@@ -579,16 +579,22 @@
         ],
         seen_flag: Some("first_ripple_seen"),
     ),
-    // intro_wake_room's `entry_cutscene`: Scout wakes on the charging cart.
-    // The fade comes up from black.
+    // This preview has no automatic trigger. A story scene can hold
+    // black after DisplayPower until it is ready to show the next view.
+    (
+        id: "scout_signal_loss",
+        beats: [
+            Sound(cue: "scout.power_off"),
+            DisplayPower(on: false, seconds: 0.9),
+            Wait(seconds: 0.35),
+        ],
+    ),
+    // The first view from the cart. Let the picture settle before Garrett speaks.
     (
         id: "intro_wake",
         beats: [
-            Fade(
-                from_alpha: 1.0,
-                to_alpha: 0.0,
-                seconds: 0.8,
-            ),
+            Sound(cue: "scout.power_on"),
+            DisplayPower(on: true, seconds: 1.2),
             Dialogue(
                 speaker_character_id: "npc_creator",
                 text: "Hey you, you're finally awake.",

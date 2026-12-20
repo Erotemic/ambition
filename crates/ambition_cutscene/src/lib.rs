@@ -89,6 +89,8 @@ pub enum CutsceneBeat {
         to_alpha: f32,
         seconds: f32,
     },
+    /// Open or close a display. Keep the final brightness until the next fade.
+    DisplayPower { on: bool, seconds: f32 },
     /// Set a save-game world flag. Useful for one-shot triggers
     /// (`seen_intro_cutscene = true`) and for tying cutscenes to the
     /// quest system via `QuestStepCondition::FlagSet`.
@@ -233,6 +235,8 @@ pub struct CutscenePresentation {
     /// current. Drawn by `ambition_render`'s cutscene overlay as a full-screen
     /// black sheet at this alpha. See [`CutsceneBeat::Fade`].
     pub fade_alpha: f32,
+    /// Direction and elapsed fraction of the current display transition.
+    pub display_power: Option<(bool, f32)>,
 }
 
 /// The camera a cutscene directs: from one point to another, `progress` of
@@ -296,6 +300,14 @@ impl CutsceneRuntime {
                 fade_alpha: standing,
                 ..Default::default()
             },
+            CutsceneBeat::DisplayPower { on, seconds } => {
+                let t = if *seconds > 0.0 { (self.elapsed / seconds).clamp(0.0, 1.0) } else { 1.0 };
+                CutscenePresentation {
+                    fade_alpha: if *on { 1.0 - t } else { t },
+                    display_power: Some((*on, t)),
+                    ..Default::default()
+                }
+            }
             CutsceneBeat::Fade {
                 from_alpha,
                 to_alpha,
@@ -386,6 +398,7 @@ impl CutsceneRuntime {
             .iter()
             .rev()
             .find_map(|beat| match beat {
+                CutsceneBeat::DisplayPower { on, .. } => Some(if *on { 0.0 } else { 1.0 }),
                 CutsceneBeat::Fade { to_alpha, .. } => Some(to_alpha.clamp(0.0, 1.0)),
                 _ => None,
             })
@@ -662,6 +675,7 @@ pub fn beat_problem(beat: &CutsceneBeat) -> Option<String> {
     };
     match beat {
         CutsceneBeat::Wait { seconds }
+        | CutsceneBeat::DisplayPower { seconds, .. }
         | CutsceneBeat::Banner { seconds, .. }
         | CutsceneBeat::CameraRelease { seconds } => duration(*seconds),
         CutsceneBeat::CameraPan { seconds, zoom, .. } => duration(*seconds).or_else(|| {
@@ -884,6 +898,7 @@ impl CutsceneRuntime {
             CutsceneBeat::CameraPan { seconds, .. }
             | CutsceneBeat::CameraTrack { seconds, .. }
             | CutsceneBeat::CameraRelease { seconds }
+            | CutsceneBeat::DisplayPower { seconds, .. }
             | CutsceneBeat::Fade { seconds, .. } => {
                 self.elapsed += dt;
                 self.elapsed >= *seconds
@@ -2113,6 +2128,7 @@ mod snapshot {
     const ATTEMPT: u32 = 16;
     const SAY: u32 = 17;
     const FAIL: u32 = 18;
+    const DISPLAY_POWER: u32 = 19;
 
     impl SnapshotState for CutsceneBeat {
         fn encode(&self, out: &mut Vec<u8>) {
@@ -2136,6 +2152,11 @@ mod snapshot {
                     if let Some(zoom) = zoom {
                         put_f32(out, *zoom);
                     }
+                }
+                Self::DisplayPower { on, seconds } => {
+                    put_u32(out, DISPLAY_POWER);
+                    put_bool(out, *on);
+                    put_f32(out, *seconds);
                 }
                 Self::Fade {
                     from_alpha,
@@ -2252,6 +2273,7 @@ mod snapshot {
                     seconds: reader.f32()?,
                     zoom: if reader.bool()? { Some(reader.f32()?) } else { None },
                 },
+                DISPLAY_POWER => Self::DisplayPower { on: reader.bool()?, seconds: reader.f32()? },
                 FADE => Self::Fade {
                     from_alpha: reader.f32()?,
                     to_alpha: reader.f32()?,

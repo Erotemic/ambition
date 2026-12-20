@@ -54,7 +54,7 @@ pub struct ScreenEffectSettings {
     /// x = robot static, y = robot tear, z = robot desaturation,
     /// w = robot scanlines.
     pub robot: Vec4,
-    /// x = underwater distortion, y = full-screen deep-dream strength, z/w = reserved.
+    /// x = underwater distortion, y = full-screen deep-dream strength, z = display progress, w = direction (+1 on, -1 off).
     pub underwater: Vec4,
     /// Origin and size of the viewport as fractions of the render target.
     pub view: Vec4,
@@ -155,38 +155,56 @@ fn sync_screen_effect_settings_from_video_settings(
     settings: Res<UserSettings>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
     time: Res<Time>,
+    active: Option<Res<ambition_cutscene::ActiveCutscene>>,
+    rooms: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::LiveRooms>>,
+    drivers: Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
+    views: Query<Option<&ambition_sim_view::ViewParticipant>, With<ambition_sim_view::LocalView>>,
     mut cameras: Query<
-        (Entity, Option<&mut ScreenEffectSettings>, Option<&bevy::camera::CompositingSpace>, Option<&Camera>),
+        (Entity, Option<&mut ScreenEffectSettings>, Option<&bevy::camera::CompositingSpace>, Option<&Camera>, Option<&ambition_sim_view::PresentsView>),
         With<ScreenEffectCamera>,
     >,
 ) {
     let mut shaders = settings.video.shaders.clone();
+    // Scene effects use the flash preference. The filter strength only
+    // controls the continuous video filters.
+    let display_enabled = settings.video.flashes.multiplier() >= 1.0
+        && quality.as_ref().is_none_or(|quality| quality.budget.shaders.screen_shader_scale > 0.001);
     if let Some(quality) = quality {
         shaders.strength = shaders
             .strength
             .min(quality.budget.shaders.screen_shader_scale);
     }
-    // The quality clamp is part of the question: the Potato tier scales
-    // `screen_shader_scale` to 0.0, and a camera whose effects are all
-    // scaled away needs no pass.
-    if !draws_anything(&shaders) {
-        for (camera, settings, _, _) in &cameras {
-            if settings.is_some() {
-                commands.entity(camera).remove::<ScreenEffectSettings>();
-            }
-        }
-        return;
-    }
-
+    let filters = draws_anything(&shaders);
     let next = ScreenEffectSettings::for_shader_settings(&shaders, time.elapsed_secs());
-    for (camera, current, space, view) in &mut cameras {
-        if view.is_some_and(|view| !view.is_active) {
+    for (camera, current, space, view, output) in &mut cameras {
+        let power = active.as_ref().filter(|_| display_enabled).and_then(|scenes| {
+            scenes.iter().find_map(|scene| {
+                let power = scene.presentation.display_power?;
+                if scene.room.is_some() && views.iter().len() > 1 {
+                    let participant = views.get(output?.0).ok()??;
+                    let rooms = rooms.as_ref()?;
+                    let seat = scene.answering_seat(
+                        drivers.iter().map(|(driver, body)| (driver.0, rooms.of(body).map(|at| at.ordinal()))),
+                        ambition_characters::control::PlayerSlot::PRIMARY,
+                    );
+                    if participant.0 != seat {
+                        return None;
+                    }
+                }
+                Some(power)
+            })
+        });
+        if (!filters && power.is_none()) || view.is_some_and(|view| !view.is_active) {
             if current.is_some() {
                 commands.entity(camera).remove::<ScreenEffectSettings>();
             }
             continue;
         }
         let mut next = next;
+        if let Some((on, progress)) = power {
+            next.underwater.z = progress;
+            next.underwater.w = if on { 1.0 } else { -1.0 };
+        }
         next.grain_and_vignette.w = stores_srgb(space);
         next.view = view.map_or(WHOLE_TARGET, view_in_target);
         match current {
@@ -212,6 +230,31 @@ fn stores_srgb(space: Option<&bevy::camera::CompositingSpace>) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_display_transition_uses_its_own_clock_and_releases_the_camera() {
+        use ambition_cutscene::{ActiveCutscene, CutsceneBeat, CutsceneRuntime, CutsceneScript};
+
+        let mut app = App::new();
+        app.init_resource::<Time>().init_resource::<UserSettings>()
+            .add_systems(Update, sync_screen_effect_settings_from_video_settings);
+        let camera = app.world_mut().spawn(ScreenEffectCamera).id();
+        let mut scene = CutsceneRuntime::new(CutsceneScript::new("loss", vec![
+            CutsceneBeat::DisplayPower { on: false, seconds: 1.0 },
+            CutsceneBeat::Wait { seconds: 1.0 },
+        ]));
+        let _ = scene.tick(0.25, false);
+        app.insert_resource(ActiveCutscene::playing(scene.clone(), None));
+        app.update();
+        let effect = app.world().get::<ScreenEffectSettings>(camera).unwrap();
+        assert_eq!(effect.underwater.z, 0.25);
+        assert_eq!(effect.underwater.w, -1.0);
+        let _ = scene.tick(0.75, false);
+        assert_eq!(scene.presentation().fade_alpha, 1.0);
+        app.insert_resource(ActiveCutscene::playing(scene, None));
+        app.update();
+        assert!(app.world().get::<ScreenEffectSettings>(camera).is_none());
+    }
 
     /// A camera is enrolled in the filter only while something is turned up.
     ///

@@ -442,7 +442,26 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     if any(view_uv < vec2<f32>(0.0)) || any(view_uv >= vec2<f32>(1.0)) {
         return textureLoad(screen_texture, vec2<i32>(in.position.xy), 0);
     }
-    let colour = shade(view_uv);
+    var colour = shade(view_uv);
+    let direction = settings.underwater.w;
+    if abs(direction) > 0.5 {
+        // The vertical sweep starts after the horizontal line has formed.
+        let t = settings.underwater.z;
+        let power = select(1.0 - t, t, direction > 0.0);
+        let xy = abs(view_uv * 2.0 - 1.0);
+        let height = 0.005 + smoothstep(0.26, 0.78, power) * 1.02;
+        let width = smoothstep(0.04, 0.23, power) * 1.02;
+        let mask = smoothstep(0.0, 0.04, power) * (1.0 - smoothstep(height, height + 0.012, xy.y))
+                 * (1.0 - smoothstep(width, width + 0.01, xy.x));
+        let beam = exp(-xy.y * 95.0) * (1.0 - smoothstep(0.26, 0.46, power));
+        let tick = floor(t * 28.0);
+        let grain = dream_hash21(floor(view_uv * screen_size() * 0.5) + vec2<f32>(tick));
+        let roll = exp(-abs(view_uv.y - fract(t * 2.0)) * 18.0);
+        let static_amount = (1.0 - smoothstep(0.45, 1.0, power)) * select(0.55, 0.22, direction > 0.0);
+        let phosphor = vec3<f32>(0.57, 0.91, 0.84);
+        let picture = mix(colour.rgb, vec3<f32>(grain * 0.65) + roll * phosphor * 0.35, static_amount);
+        colour = vec4<f32>(mask * (picture + beam * phosphor), colour.a);
+    }
     if stores_srgb() {
         return vec4<f32>(linear_to_srgb(colour.rgb), colour.a);
     }

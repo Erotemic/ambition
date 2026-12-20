@@ -305,7 +305,14 @@
         "salt_mine_check": (
             every_days: 3, hours: (10, 12), rendezvous: "@inn_common_arrival",
             brain: "goes_on_its_way",
-            leg_minutes: Some(300), site_minutes: Some(24), prep_minutes: Some(12),
+            leg_minutes: Some(300), site_minutes: Some(6), prep_minutes: Some(5),
+            rally: {
+                "npc_hobford_duckworth": "@salt_mine_rally_0",
+                "npc_hobford_cricket": "@salt_mine_rally_1",
+                "npc_fantasy_knight": "@salt_mine_rally_2",
+                "npc_hobford_gordon": "@salt_mine_rally_3",
+                "npc_hobford_jean_claude": "@salt_mine_rally_4",
+            },
             prep_rows: {"npc_hobford_cricket": "think", "npc_hobford_duckworth": "interact"},
             site_rows: {"npc_hobford_cricket": "inspect_mineral", "npc_hobford_duckworth": "block"},
             members: {

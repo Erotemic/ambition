@@ -808,6 +808,8 @@ title: hobford_gordon
 <<if condition_pair("resident.distrusts", "npc_hobford_gordon", "@initiator")>>
     Gordon: I saw you hurt one of my friends. I need some space.
     <<stop>>
+<<elseif condition("expedition.active", "salt_mine_check")>>
+    <<jump salt_walk_gordon>>
 <<elseif condition_pair("resident.witnessed_death", "npc_hobford_gordon", "npc_hobford_duckworth")>>
     Gordon: I saw Duckworth fall. I keep thinking there must have been something I could do.
 <<elseif condition_pair("resident.witnessed_harm", "npc_hobford_gordon", "npc_hobford_duckworth")>>
@@ -815,15 +817,15 @@ title: hobford_gordon
 <<else>>
     Gordon: Oh, hello. Can I help you?
 <<endif>>
+-> Could I come along to the salt mine?
+    <<jump salt_party_invitation>>
 -> Are you a healer?
     Gordon: That's right. Cuts, sprains, the odd curse. Not sure I'd know where to start with you, though.
--> How was the salt mine?
+-> How was the salt mine? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Gordon: Fine once we'd dealt with the spider. I stayed behind Duckworth for that part.
     Gordon: I'm quite happy to go after a slug. It's the legs on spiders that get me.
--> Are you getting ready to go somewhere? <<if condition("expedition.preparing", "salt_mine_check")>>
-    Gordon: Back down the salt mine. Cricket's got the sketch and I'm counting bandages. Duckworth said two. I packed four.
 -> Have you been out lately? <<if condition("expedition.returned", "salt_mine_check")>>
-    Gordon: We went to the salt mine. Cricket found a seam where the first steps go down. Duckworth watched the passage while she had a look.
+    Gordon: We went to the salt mine. Cricket found a seam above the brine cavern. Duckworth watched the passage while she had a look.
     Gordon: Nothing came out of it. Suited me fine.
 -> How did the outing go? <<if condition("expedition.turned_back", "salt_mine_check")>>
     <<if verdict("expedition.injury", "salt_mine_check") == "satisfied">>
@@ -843,16 +845,24 @@ title: hobford_gordon
 title: hobford_duckworth
 ---
 <<present_speaker "npc_hobford_duckworth">>
-Duckworth: Sorry, just adding something up. There we are.
--> How did you do today?
+<<if condition("expedition.active", "salt_mine_check")>>
+    <<jump salt_walk_duckworth>>
+<<endif>>
+<<if condition("expedition.returned", "salt_mine_check")>>
+    Duckworth: Five back safe, one sample. I'm putting that down as a good day.
+<<elseif condition("expedition.turned_back", "salt_mine_check")>>
+    Duckworth: We called it off. A little salt isn't worth losing a friend.
+<<else>>
+    Duckworth: Sorry, just adding something up. There we are.
+<<endif>>
+-> Could I come along to the salt mine?
+    <<jump salt_party_invitation>>
+-> How did you do today? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Duckworth: Eleven coins. Two each, one in the common purse. Not bad for an afternoon.
 -> What's the common purse for?
     Duckworth: Oil, bandages, things we all use. Gordon pays for too much of that out of his own pocket.
 -> What do you do in the party?
     Duckworth: Keep the accounts and keep things off the others. The shield's mostly for Gordon when we meet a spider.
--> Could I come along to the salt mine?
-    Duckworth: We go down every third morning. We meet here at ten and go out by the lane hatch.
-    Duckworth: Cricket brings the light, so you won't need a lantern of your own. Stay behind Gordon. He'll insist.
 -> Will you go back to the Barrows?
     Duckworth: I don't think the last trip covered what we spent on repairs. But that's not why we're staying away. It was a close call.
 -> ‹go›
@@ -861,7 +871,18 @@ Duckworth: Sorry, just adding something up. There we are.
 title: hobford_cricket
 ---
 <<present_speaker "npc_hobford_cricket">>
-Cricket: Hello. Mind if I finish this thought? ... There.
+<<if condition("expedition.active", "salt_mine_check")>>
+    <<jump salt_walk_cricket>>
+<<endif>>
+<<if condition("expedition.returned", "salt_mine_check")>>
+    Cricket: Look, the pink goes all the way through! I thought it was just the surface.
+<<elseif condition("expedition.turned_back", "salt_mine_check")>>
+    Cricket: We'll have to go back for that sample another day.
+<<else>>
+    Cricket: Hello. Mind if I finish this thought? ... There.
+<<endif>>
+-> Could I come along to the salt mine?
+    <<jump salt_party_invitation>>
 -> What kind of magic do you do?
     Cricket: A little fire, a little light. I'm working on a spell to dry my boots. I'd rather not take them off every time we cross a stream.
 -> Do you and Sir Cumference use the same spells?
@@ -878,8 +899,19 @@ Cricket: Hello. Mind if I finish this thought? ... There.
 title: hobford_jean_claude
 ---
 <<present_speaker "npc_hobford_jean_claude">>
-Jean-Claude: Mrs. Tallow says I have to practise outside. Probably fair.
--> How was the salt mine?
+<<if condition("expedition.active", "salt_mine_check")>>
+    <<jump salt_walk_jean_claude>>
+<<endif>>
+<<if condition("expedition.returned", "salt_mine_check")>>
+    Jean-Claude: All that way and my ankle's fine. Wait till I tell Gordon.
+<<elseif condition("expedition.turned_back", "salt_mine_check")>>
+    Jean-Claude: Next time, then. I'll keep practising.
+<<else>>
+    Jean-Claude: Mrs. Tallow says I have to practise outside. Probably fair.
+<<endif>>
+-> Could I come along to the salt mine?
+    <<jump salt_party_invitation>>
+-> How was the salt mine? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Jean-Claude: Duckworth had the spider up against the wall. I came off the wall myself and caught it right in the side.
     Jean-Claude: Best kick I've done in weeks. Turned my ankle on the way down, though.
     Jean-Claude: Gordon had it wrapped before we went after the slug.
@@ -1434,4 +1466,91 @@ title: hobford_bard_sable
 ---
 <<present_speaker "npc_hobford_bard_sable">>
 I brought a spare triangle. It fits through doors a lot better than the piano.
+===
+
+title: salt_party_invitation
+---
+<<command "expedition.start" "salt_mine_check">>
+<<if condition("expedition.active", "salt_mine_check")>>
+    <<present_speaker "npc_hobford_jean_claude">>
+    Jean-Claude: Yes! I call first kick at the slug!
+    <<present_speaker "npc_hobford_cricket">>
+    Cricket: I'll bring the light. Meet us at the stone arch under Garrett's workshop, west of the woods.
+    <<present_speaker "npc_hobford_duckworth">>
+    Duckworth: Down through the brine, out under the oak, then back here for supper. Six of us this time!
+<<else>>
+    I'd love to. Let's get all five of us together at the Plough first.
+<<endif>>
+===
+
+title: salt_walk_gordon
+---
+<<if condition("expedition.preparing", "salt_mine_check")>>
+    Gordon: Four bandages, two dry socks. Oh, you're coming too? I'll get another pair!
+<<elseif condition("expedition.approaching", "salt_mine_check")>>
+    Gordon: I'll meet you by the arch. Do you think the spiders will be awake?
+<<elseif condition("expedition.gathering", "salt_mine_check")>>
+    Gordon: Give me a moment. I'm counting heads. And trying not to count spider legs.
+<<elseif condition("expedition.outbound", "salt_mine_check")>>
+    Gordon: If you see a spider, could you tell Duckworth first?
+<<elseif condition("expedition.at_site", "salt_mine_check")>>
+    Gordon: That's a lovely shade of pink. Could we take a piece and go?
+<<elseif condition("expedition.returning", "salt_mine_check")>>
+    Gordon: I'll check everyone's feet back at the Plough. Even yours, if you like.
+<<endif>>
+-> ‹go›
+===
+
+title: salt_walk_duckworth
+---
+<<if condition("expedition.preparing", "salt_mine_check")>>
+    Duckworth: Oil, string, a little change for supper. Right. Let's go.
+<<elseif condition("expedition.approaching", "salt_mine_check")>>
+    Duckworth: West through the woods. We meet at the arch at the foot of the cliff.
+<<elseif condition("expedition.gathering", "salt_mine_check")>>
+    Duckworth: Nobody goes in alone. When the last one's here, we'll take a breath and go together.
+<<elseif condition("expedition.outbound", "salt_mine_check")>>
+    Duckworth: Keep the brine on your right till you see the steps. I'll cover Gordon.
+<<elseif condition("expedition.at_site", "salt_mine_check")>>
+    Duckworth: I'll watch the steps. Cricket needs both hands free.
+<<elseif condition("expedition.returning", "salt_mine_check")>>
+    Duckworth: Back to the Plough. Take the hatch under the oak if you're still down in the mine.
+<<endif>>
+-> ‹go›
+===
+
+title: salt_walk_cricket
+---
+<<if condition("expedition.preparing", "salt_mine_check")>>
+    Cricket: One last twist of the wick. You can share my light down there.
+<<elseif condition("expedition.approaching", "salt_mine_check")>>
+    Cricket: I'm taking the light to the arch under the workshop. See you there!
+<<elseif condition("expedition.gathering", "salt_mine_check")>>
+    Cricket: Let's wait for everyone. I hate going down those steps in the dark myself.
+<<elseif condition("expedition.outbound", "salt_mine_check")>>
+    Cricket: Stay in my light. The seam we want is up past the big slug.
+<<elseif condition("expedition.at_site", "salt_mine_check")>>
+    Cricket: Look at the pink stripe in this salt! Hold the light there while I take a sample.
+<<elseif condition("expedition.returning", "salt_mine_check")>>
+    Cricket: Mind your head on the way out. I caught mine on a root last time.
+<<endif>>
+-> ‹go›
+===
+
+title: salt_walk_jean_claude
+---
+<<if condition("expedition.preparing", "salt_mine_check")>>
+    Jean-Claude: I can get my boots on in ten seconds. Count!
+<<elseif condition("expedition.approaching", "salt_mine_check")>>
+    Jean-Claude: Race you to the arch under the workshop!
+<<elseif condition("expedition.gathering", "salt_mine_check")>>
+    Jean-Claude: Five little hops while we wait. Keeps my ankles warm. One, two...
+<<elseif condition("expedition.outbound", "salt_mine_check")>>
+    Jean-Claude: See those crystals? I bet I could bounce right up to the shelf.
+<<elseif condition("expedition.at_site", "salt_mine_check")>>
+    Jean-Claude: I can see the slug from up here. Think it can see me?
+<<elseif condition("expedition.returning", "salt_mine_check")>>
+    Jean-Claude: Last one back to the Plough gets the wobbly stool!
+<<endif>>
+-> ‹go›
 ===

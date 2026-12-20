@@ -5336,7 +5336,6 @@
             provoked_profile: Some("hobford_civilian_defender"),
             // A body to provoke: the pool a provoked resident fights with.
             max_health: Some(4),
-            locomotion: Some((run_speed: 110.0, move_style: Walk)),
             tags: ["intro", "hobford"],
             barks: (
                 idle: ["I nearly had the landing that time.", "My ankle's fine, Gordon.", "I'll practise outside later."],

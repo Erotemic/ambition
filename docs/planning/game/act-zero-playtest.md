@@ -27,7 +27,7 @@ things to find, in no order:
   the adventurers, Sir Cumference's laser sword, one of Mutton's cloud sheep.
 - Temper sells a lantern and health plates; Tuppence health cells and bombs.
 - The salt mine under the mountain: dark without a lantern (walk near
-  Cricket on the party's trip, every three days, and his light is yours), a
+  Cricket for light on a scheduled or requested trip), a
   hidden pogo climb to the gate authorization device, the cutters' strongbox
   that renews when Scout rests.
 - The gorge: the clam divers' store behind a cracked seam only a bomb
@@ -83,10 +83,12 @@ open design decisions.
 - In the medium profile, jump at the gate office and check both signs
   (`657788937a`). Look along a platform at an angle. Each post must
   stay attached to its deck as the view moves (`50176f9768`).
-- Use Interact at the ladder in the salt mine to return to the lane
-  (map assets `5bd330a`). The zone pair is `lane_to_salt_mine` and
-  `salt_run_from_millstream`. Check the map separately. Door links can
-  cross regions. The map groups rooms through edge exits.
+- Ask a party member at the Plough to visit the mine. Follow the party
+  to the arch below the workshop. Talk to one member on the road and
+  again while the party waits. Check that all five stop before entry.
+  Follow Cricket to the sample site. Use Interact at the ladder to reach
+  the woods. Return through the hatch and use the west arch to reach the
+  lane. Check the map separately. Door links can cross regions.
 
 Run these checks from the repository root. Check which tests ran.
 
@@ -444,7 +446,7 @@ Seen and left for a decision or a later pass:
 | Item | What |
 |---|---|
 | ACT0-START-BAG | Settled by Jon's 2026-10-30 ruling (everything unlocked by default): a new game keeps the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story's reward is still placed: the King's bomb bag and two bombs behind the grave goods grille. A story-only bag (the sword alone) is a later choice, not a gap. |
-| ACT0-PARTY-MINE | The party's salt-mine check runs every three days (`npc_lives.ron` expeditions), Duckworth tells Scout when it leaves, and walking within reach of Cricket lights Scout's way as a lantern would (`presentation::lantern`). Nothing makes the party wait for Scout or fight beside Scout; a human walk with them is unchecked. |
+| ACT0-PARTY-MINE | Ask for a trip or join the scheduled trip every third morning. The party waits for its five members at the arch. Check whether Scout can keep up with Cricket's light and hear each stage of the trip. The party does not wait for Scout or fight as a team. |
 | ACT0-WOODS | The canopy is still the rangers' decks on posts; `fantasy_forest_bough` is published but drawn over the cast and not a walkable branch. |
 
 ## Independent engine defects (not new Act Zero prerequisites)

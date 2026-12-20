@@ -39,8 +39,19 @@ Tom: If he gets at that stack of hoops again, call me. I've only just got them i
 title: fantasy_knight
 ---
 <<present_speaker "npc_fantasy_knight">>
-Sir Cumference: Good evening. Have you been out in the valley today?
--> What are you celebrating?
+<<if condition("expedition.active", "salt_mine_check")>>
+    <<jump salt_walk_cumference>>
+<<endif>>
+<<if condition("expedition.returned", "salt_mine_check")>>
+    Sir Cumference: An entire circuit of the mine! I'd like to draw it while I remember.
+<<elseif condition("expedition.turned_back", "salt_mine_check")>>
+    Sir Cumference: An incomplete circuit. A sensible decision, all the same.
+<<else>>
+    Sir Cumference: Good evening. Have you been out in the valley today?
+<<endif>>
+-> Could I come along to the salt mine?
+    <<jump salt_party_invitation>>
+-> What are you celebrating? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Sir Cumference: We had a good afternoon at the salt mine. Eleven coins between the five of us.
     Sir Cumference: It's been a while since we all got back in time for supper.
 -> Where are you from?
@@ -306,4 +317,22 @@ Ferryman: If the figure in the chapel moves, stay clear of its hands. The stairs
 title: fantasy_reed_ferry_trader
 ---
 Boatwright: I buy slate for ballast and sell planks to the quarry. The east road is quickest until the water starts to sing.
+===
+
+title: salt_walk_cumference
+---
+<<if condition("expedition.preparing", "salt_mine_check")>>
+    Sir Cumference: I've packed a measuring tape. Cricket says a pinch will do.
+<<elseif condition("expedition.approaching", "salt_mine_check")>>
+    Sir Cumference: We're meeting below the workshop. Follow the road west.
+<<elseif condition("expedition.gathering", "salt_mine_check")>>
+    Sir Cumference: Counting myself, that's... Just a moment. I'll start again.
+<<elseif condition("expedition.outbound", "salt_mine_check")>>
+    Sir Cumference: Watch the steps above the brine. The last one's a little higher.
+<<elseif condition("expedition.at_site", "salt_mine_check")>>
+    Sir Cumference: Cricket, may I measure the stripe before you chip it off?
+<<elseif condition("expedition.returning", "salt_mine_check")>>
+    Sir Cumference: The Plough by way of the woods. I do like a circular walk.
+<<endif>>
+-> ‹go›
 ===

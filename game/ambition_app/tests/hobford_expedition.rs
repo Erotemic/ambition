@@ -21,6 +21,8 @@ use crate::the_gate_network::{room_with, save};
 
 const MOOR: &str = "intro_moor";
 const INN: &str = "hobford_plough";
+const LANE: &str = "intro_hobford_lane";
+const WOODS: &str = "intro_woods";
 const MINE: &str = "intro_salt_run";
 
 fn set_hour(world: &mut World, hour: f32) {
@@ -116,9 +118,19 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
         sim.app_mut(),
         scout,
         ambition_platformer2d::characters::control::PlayerSlot(0),
+        LANE,
+    );
+    until(&mut sim, 2200, |world| trip_condition(world, "gathering"));
+    until(&mut sim, 600, |world| outward(world) == 0);
+    sim.step_n(base(), 30);
+    assert!(trip_condition(sim.world(), "gathering"));
+    crate::neighbor_prefetch_prepares_rooms::cross(
+        sim.app_mut(),
+        scout,
+        ambition_platformer2d::characters::control::PlayerSlot(0),
         MINE,
     );
-    until(&mut sim, 1600, |world| {
+    until(&mut sim, 5500, |world| {
         outward(world) == 0
             && party.iter().all(|id| {
                 matches!(world.resource::<AuthoredOccurrences>().whereabouts(id),
@@ -149,7 +161,13 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     }
     assert!(examining_the_seam(&mut sim), "Cricket resumes her work after loading: {:?}", sim.world().resource::<Journeys>().records);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
-    set_hour(sim.world_mut(), 11.25);
+
+    until(&mut sim, 1500, |world| {
+        party.iter().any(|id| {
+            matches!(world.resource::<AuthoredOccurrences>().whereabouts(id),
+                Some(OccurrenceWhereabouts::Placed { room, .. }) if room == WOODS)
+        })
+    });
     until(&mut sim, 1800, |world| {
         party.iter().all(|id| {
             !matches!(world.resource::<AuthoredOccurrences>().whereabouts(id),
@@ -178,4 +196,38 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     assert!(trip_condition(sim.world(), "turned_back"));
     assert!(!reported_return(sim.world()));
     assert!(trip_condition(room_with(MOOR, save(&mut sim)).world(), "injury"));
+}
+
+#[test]
+fn a_request_sends_the_party_to_the_arch() {
+    use crate::alices_reading_reaches_bob::{converse, the_shipped_session};
+    use crate::neighbor_prefetch_prepares_rooms::{alice, cross};
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    let mut app = the_shipped_session();
+    let body = alice(&mut app);
+    cross(&mut app, body, PlayerSlot(0), INN);
+    let lines = converse(&mut app, "npc_hobford_duckworth", &["Could I come along to the salt mine?"]);
+    assert!(trip_condition(app.world(), "active"), "{lines:?}");
+    app.world_mut().resource_mut::<DayClock>().seconds += 6.0;
+    for _ in 0..120 {
+        app.update();
+        if trip_condition(app.world(), "approaching") {
+            break;
+        }
+    }
+    let travelers = app.world().resource::<Journeys>().records.values()
+        .filter(|leg| leg.room == LANE && leg.place.starts_with("@salt_mine_rally_"))
+        .count();
+    assert_eq!(travelers, 5, "{lines:?}");
+}
+
+#[test]
+fn both_mine_doors_work_in_both_directions() {
+    use crate::common::walk::{pass_through, Pad};
+    let mut sim = fixed_60hz_room_sim(LANE);
+    sim.step_n(base(), 5);
+    let mut pad = Pad::new(&mut sim);
+    for room in [MINE, WOODS, MINE, LANE] {
+        pass_through(&mut pad, room).unwrap();
+    }
 }

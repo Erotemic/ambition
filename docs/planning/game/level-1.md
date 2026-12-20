@@ -147,7 +147,7 @@ to downtown. A road west from downtown reaches the mill.
 
 | Room | Purpose |
 |---|---|
-| `intro_wake_room`, `intro_hobford_lane` | Workshop and survey lane. The recharge station has a separate rest control. The lane has the salt mine hatch. |
+| `intro_wake_room`, `intro_hobford_lane` | Workshop and survey lane. The recharge station has a separate rest control. The mine opens at the foot of the cliff. |
 | `intro_woods`, `hobford_lower_meadow` | Woodland brook, canopy route, and the public approach to town. |
 | `intro_high_meadow`, `intro_gate_clearing` | The uphill path, Authority barrier, gate terminal, and bear arena. |
 | `intro_hobford`, `hobford_plough` | Upper street, smithy, and the Drover's Rest. Alice and Bob use the inn as their meeting place. |
@@ -156,7 +156,7 @@ to downtown. A road west from downtown reaches the mill.
 | `intro_moor`, `intro_barrow` | Moor and the first entrance to the Barrows. |
 | `intro_barrow_tally_vault`, `intro_barrow_gaol`, `intro_barrow_royal_tomb` | The seals, Bob's cell, and the king's arena and key. |
 | `intro_freight_yard`, `hobford_eastern_pass` | The optional eastern raider camp and the closed pass beyond it. |
-| `intro_salt_run` | The salt mine. The crew uses marked places near the entrance. |
+| `intro_salt_run` | The salt mine. The crew examines the seam above the brine cavern. |
 
 ## Scene by scene
 
@@ -197,8 +197,8 @@ of it (staging rules: [level design guide](../../authoring/level-design-guide.md
 ### Hobford Lane (`intro_hobford_lane`)
 
 Alice walks up the lane to see Garrett. The west mail stop is on the
-upper landing. The public road descends to the woodland and the salt
-mine hatch.
+upper landing. Stone ledges lead down the cliff to the mine entrance.
+The road continues east through the woods.
 
 ### The upper meadow and the gate precinct
 
@@ -229,11 +229,16 @@ can meet for a morning's fishing.
 
 ### The salt mine (`intro_salt_run`)
 
-The mine entrance is a hatch in the survey lane. A lantern lights the
-first steps and the exposed salt seam. The adventurers meet at the inn and
-use these steps for their survey. The old passage continues through the
-smugglers' race and climbs through the oak roots. The hatch at the far end
-is closed. Past the old lanterns, Scout can use the lantern from the entrance.
+Ask an adventurer at the Plough to go to the mine. The five adventurers
+also leave on their own every third morning. They meet at the stone arch
+below the workshop. The first arrival waits up to 30 game minutes for the
+others. When all five are there, they pause for three game minutes. If
+someone cannot get there in time, the group turns back.
+
+Follow Cricket's light across the brine. Pass the slug and climb the steps
+to the sample site. The party examines the salt and returns to the Plough
+through the hatch under the hollow oak. Scout can use either entrance in
+both directions and can make the trip alone.
 
 ### Hobford woods (`intro_woods`)
 

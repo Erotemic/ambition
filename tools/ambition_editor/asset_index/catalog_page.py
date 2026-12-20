@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import fcntl
 import gzip
 import hashlib
 import json
+import os
+import re
+import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -85,7 +89,44 @@ def _lineage_item_count(ids, records, fallback):
     return len(looks)
 
 
+def _collect(out: Path, *, apply: bool, grace: int):
+    index = out / INDEX
+    keep = set(read_index(index)["chunks"].values())
+    if not keep:
+        raise ValueError(f"Empty catalog index at {index}")
+    previous = index.with_suffix(".previous")
+    if previous.is_file():
+        keep.update(read_index(previous)["chunks"].values())
+    cutoff = time.time() - grace
+    counts = Counter({f"{group}_{field}": 0 for group in ("indexed", "recent", "obsolete") for field in ("files", "bytes")})
+    with os.scandir(out / CHUNKS) as entries:
+        for entry in entries:
+            if not re.fullmatch(r"[0-9a-f]{64}\.js(?:\.gz)?", entry.name) or not entry.is_file(follow_symlinks=False):
+                continue
+            stat = entry.stat()
+            group = "indexed" if entry.name[:64] in keep else "recent" if grace and stat.st_mtime > cutoff else "obsolete"
+            counts[group + "_files"] += 1
+            counts[group + "_bytes"] += stat.st_blocks * 512
+            if apply and group == "obsolete":
+                os.unlink(entry.path)
+    return dict(counts, applied=apply)
+
+
+def storage(out: Path, *, apply=False):
+    """Inspect or remove unreferenced chunks without a rebuild or preview changes."""
+    with (out / ".catalog.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _collect(out, apply=apply, grace=0)
+
+
 def write(out: Path, catalog: dict, *, prune=False):
+    # A collector must not remove chunks between their creation and the index swap.
+    with (out / ".catalog.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _write(out, catalog, prune=prune)
+
+
+def _write(out: Path, catalog: dict, *, prune=False):
     """Write all chunks before the index. An open page keeps its chunk URLs."""
     folder = out / CHUNKS
     folder.mkdir(exist_ok=True)
@@ -257,12 +298,17 @@ def write(out: Path, catalog: dict, *, prune=False):
     index = out / INDEX
     previous = index.with_suffix(".previous")
     if index.is_file():
-        replace_generated_file(previous, index.read_bytes())
+        old = read_index(index)["chunks"]
+        if old != chunks:
+            if not prune:
+                # Start the grace period when a page loses a URL, even for old files.
+                for digest in set(old.values()) - set(chunks.values()):
+                    if not re.fullmatch("[0-9a-f]{64}", digest):
+                        raise ValueError(f"Invalid catalog chunk ID: {digest}")
+                    for suffix in (".js", ".js.gz"):
+                        path = folder / (digest + suffix)
+                        if path.is_file():
+                            os.utime(path, follow_symlinks=False)
+            replace_generated_file(previous, index.read_bytes())
     replace_generated_file(index, f"{PREFIX}{_json(dict(core, chunks=chunks))};\n".encode())
-    if prune:
-        keep = set(chunks.values())
-        if previous.is_file():
-            keep.update(read_index(previous)["chunks"].values())
-        for path in folder.iterdir():
-            if path.name.endswith((".js", ".js.gz")) and path.name.split(".")[0] not in keep:
-                path.unlink(missing_ok=True)
+    _collect(out, apply=True, grace=0 if prune else 3600)

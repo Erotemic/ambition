@@ -505,6 +505,23 @@ def test_the_page_and_its_catalog_are_written_beside_each_other(built):
     assert not href.startswith("/") and (out / href).resolve() == accepted.resolve()
 
 
+def test_catalog_retains_old_pages_then_collects_both_encodings(tmp_path, monkeypatch):
+    now = time.time()
+    monkeypatch.setattr(catalog_page.time, "time", lambda: now)
+    urls = []
+    for revision in range(3):
+        catalog_page.write(tmp_path, {"lineages": {"look": revision}})
+        digest = catalog_page.read_index(tmp_path / catalog_page.INDEX)["chunks"]["lineages"]
+        urls.append(tmp_path / catalog_page.CHUNKS / (digest + ".js"))
+    assert all(path.is_file() for path in urls)
+    assert catalog_page.storage(tmp_path)["obsolete_files"] == 2
+    assert urls[0].is_file()
+    now += 3601
+    catalog_page.write(tmp_path, {"lineages": {"look": 2}})
+    assert not urls[0].exists() and not urls[0].with_suffix(".js.gz").exists()
+    assert all(path.is_file() for path in urls[1:])
+
+
 def test_browser_catalog_defers_asset_files_and_serves_cacheable_gzip(built):
     repo, out, _ = built
     index = (out / catalog_page.INDEX).read_text()
@@ -656,8 +673,8 @@ def test_related_assets_join_forms_lineages_generators_and_specs(tmp_path):
         "sheet:ann": row("ann", character_id="npc_ann", lineages=[{"lineage": "ann", "name": "Ann", "targets": ["ann", "ann_v2"]}]),
         "sheet:ann_v2": row("ann_v2", character_id="npc_ann", lineages=[{"lineage": "ann", "name": "Ann", "targets": ["ann", "ann_v2"]}]),
         "sheet:ann_strike_fx": row("ann_strike_fx"),
-        "sheet:bea": row("bea"),
-        "sheet:cid": row("cid"),
+        "sheet:bea": row("bea", display="Crew"),
+        "sheet:cid": row("cid", display="Crew"),
         "sheet:dot": row("dot"),
     }
     gens = {r["generator"]: {"family": "sprite_target", "id": r["name"]} for r in rows.values()}

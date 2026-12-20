@@ -114,6 +114,25 @@ change. The model is `design_history.attribution`'s: the resource ledger, a
 `Co-Authored-By` trailer or a model named in the message, and otherwise GPT
 (Jon's rule for a commit with no trailer).
 
+## Catalog storage
+
+Each build keeps the current and previous distinct chunk maps. It also keeps
+chunks for one hour after the current map stops using them. Each later build
+removes expired chunks. Reload an old page if it needs a removed chunk.
+
+Use these commands to measure the catalog and to remove unreferenced chunks
+immediately. Both commands use the two saved maps. They do not rebuild the
+catalog or change previews, lineage images or publication bundles.
+
+```bash
+python3 scripts/asset_inspector.py storage
+python3 scripts/asset_inspector.py storage --apply
+```
+
+The report counts allocated bytes for chunk files, including gzip copies.
+Use `build --prune` to also remove obsolete generated previews. That option
+keeps the separate lineage directory.
+
 ## Browser memory and index refreshes
 
 The Characters roster mounts cover images only near the viewport (at most 96

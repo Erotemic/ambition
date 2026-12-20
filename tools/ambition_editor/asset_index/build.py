@@ -371,6 +371,9 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="asset_index", description=__doc__.split("\n", 1)[0])
     sub = parser.add_subparsers(dest="command", required=True)
+    storage = sub.add_parser("storage", help="report catalog chunk storage without rebuilding")
+    storage.add_argument("--out", type=Path)
+    storage.add_argument("--apply", action="store_true", help="remove chunks outside the last two indexes")
     pre = sub.add_parser("preflight", help="list or prepare the generated products a world, room, or character needs")
     for selector in ("world", "room", "character", "effect"):
         pre.add_argument("--" + selector, action="append", default=[])
@@ -452,6 +455,10 @@ def main(argv: list[str] | None = None) -> int:
         argv = ["serve", "--open", *argv]
     args = parser.parse_args(argv)
     repo = repo_root()
+    if args.command == "storage":
+        out = args.out or repo / ".agent" / "asset_inspector"
+        print(json.dumps(catalog_page.storage(out, apply=args.apply), indent=2))
+        return 0
     if args.command == "scene":
         from . import scene_authoring
         return scene_authoring.cli(repo, args)

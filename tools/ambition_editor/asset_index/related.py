@@ -136,4 +136,4 @@ def relate(rows: dict[str, dict], generators: dict[str, dict], repo: Path) -> No
 
 
 def _ordered(ids: set, rows: dict[str, dict]) -> list[str]:
-    return sorted(ids, key=lambda x: (rows[x].get("display") or rows[x].get("name") or x).lower())
+    return sorted(ids, key=lambda x: ((rows[x].get("display") or rows[x].get("name") or x).lower(), x))

@@ -98,30 +98,15 @@ owns the request identity shared by Life and authored directions;
 carries native terminal outcomes to scenes. These do not widen ECP5 or
 select approximate navigation as the default.
 
-## Verify the approach under a low ceiling
+## Low ceiling approach
 
-Reproduce the High Pass case with Scout (30.065935 × 48.000004). Use a
-2048 × 640 room. Each tuple gives the left edge, top, width and height.
-
-- Put solids at `(1024,560,1024,80)`, `(1408,384,80,48)`,
-  `(1600,432,144,64)` and `(1696,496,16,64)`.
-- Put one-way platforms at `(1776,496,144,16)` and `(1408,480,192,16)`.
-- Walk left from feet at `(1583,480)` to reach `(1640,560)` below.
-
-The graph admits a drop through the platform at x 1496.48. The body
-stops at x 1503.03. Its center is at y 455.99997. Its head touches the
-right edge of the ceiling. A probe that starts at the drop settles at
-y 456 with no lateral movement. A lateral tolerance check in
-`settle_start` cannot detect the failed approach.
-
-Check the approach from each reachable side with the movement kernel.
-Try a clear takeoff farther along the same platform when the center
-fails. Preserve a walk through a tunnel when the body can traverse it.
-In a control room with only the floor and a roof at
-`(1700,448,120,64)`, a stricter head cutoff split one walking surface
-and replaced a direct walk with a double jump over the roof. Do not
-change the global clearance to fix one approach. Retain the High Pass
-winch round trip as the check for the shipped layout.
+In the High Pass, the side sweep stopped a walk to a valid drop. A
+landing could put the head one float step inside the roof. The sweep
+now accounts for rounding of the grounded center at a static ceiling
+(`5f8d2bd6ba`). The graph keeps the full walk through a tunnel that
+fits the body. Check
+`a_landing_roundoff_does_not_block_the_walk_under_a_ceiling` and the
+High Pass winch round trip.
 
 ## Ordinary slope navigation (ECP5, proposed 2026-11-27)
 

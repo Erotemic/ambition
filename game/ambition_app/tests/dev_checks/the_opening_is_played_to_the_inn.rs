@@ -313,11 +313,14 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
         go_through(app, STAIRS);
         walk_through(&mut Keys::new(app), CLEARING).expect("Scout climbs from the meadow to the precinct");
         go_route(app, &[LANE, ALICE]);
-        converse_walked(app, "npc_creator", &["Ignore Garrett.", "Ignore Garrett again."]);
+        converse_walked(app, "npc_alice", &["‹go›"]);
     } else {
         assert!(take_beats(app, |app| flag(app, "intro_wake_seen") && !a_scene_holds(app), 60 * 20),
             "Scout leaves the cart before going to the charger");
+        converse_walked(app, "npc_alice", &["Not today.", "I'll stay here today.", "‹go›"]);
     }
+    assert!(flag(app, "intro_recharge_ready"));
+    assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 1);
     assert_eq!(flag(app, "alice_errand_accepted"), do_errand);
     assert_eq!(flag(app, "bob_map_delivered"), do_errand);
     pull(app, "workshop_overnight_rest", "intro_rest_requested");

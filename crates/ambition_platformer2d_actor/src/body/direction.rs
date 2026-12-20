@@ -769,6 +769,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_condition(
         ConditionDescriptor {
+            id: ConditionId::new("actor", "listener_in"),
+            summary: "a participant controls a body in the specified room",
+            params: &[ROOM],
+        },
+        listener_in,
+    );
+    app.publish_condition(
+        ConditionDescriptor {
             id: ConditionId::new("actor", "count_is"),
             summary: "exactly this many bodies of the character are live",
             params: &[CHARACTER_KIND, COUNT],
@@ -2260,6 +2268,25 @@ fn fallen_in(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         ConditionOutcome::Satisfied
     } else {
         ConditionOutcome::NotSatisfied(WhyNot::new("actor.fallen_in", character, format!("{fallen} fallen in `{room}`, not {count}")))
+    }
+}
+
+fn listener_in(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    use ambition_characters::control::DrivingParticipant;
+    use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
+    let Some(room) = args[0].as_name() else {
+        return ConditionOutcome::Unanswerable("`actor.listener_in` needs a room".into());
+    };
+    let Some(mut listeners) = world.try_query::<(&DrivingParticipant, &InRoomInstance)>() else {
+        return ConditionOutcome::Unanswerable("No listener information is available".into());
+    };
+    if listeners.iter(world).any(|(_, at)| {
+        ambition_platformer2d_world::rooms::live_room_definition_in(world, Some(at.0))
+            .is_some_and(|definition| definition.id() == room)
+    }) {
+        ConditionOutcome::Satisfied
+    } else {
+        ConditionOutcome::NotSatisfied(WhyNot::new("actor.listener_in", room, "No participant is in the room"))
     }
 }
 

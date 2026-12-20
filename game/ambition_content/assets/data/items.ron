@@ -357,7 +357,7 @@
     (
         id: "fieldsurvey",
         display_name: "Field Survey",
-        description: "Alice and Bob's working map of Hobford Valley. Pencil marks show the public road, the gate precinct, and the paths they still plan to survey.",
+        description: "Alice’s digital map of Hobford Valley. It shows the public road and the gate precinct. Bob can add his survey.",
         category: KeyItem,
         held_item_id: None,
     ),

@@ -357,7 +357,7 @@ fn a_traveler_felled_on_the_way_goes_no_further() {
 }
 
 /// ⭐ SCOUT RESTS BEFORE HER VISIT ENDS, AND THE NIGHT WAITS FOR HER. Scout
-/// takes Alice's errand and asks Garrett to rest at once: Garrett sends her
+/// declines the trip and asks Garrett to rest. Garrett sends her
 /// home, she walks out, and only then does the night fall (the raid comes
 /// in the night, in the barn).
 #[test]
@@ -368,10 +368,10 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     let body = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
     // The wake scene sends her up from the Plough.
     crate::neighbor_prefetch_prepares_rooms::cross(&mut app, body, PlayerSlot(0), WORKSHOP);
-    converse(&mut app, "npc_alice", &[crate::alices_reading_reaches_bob::ACCEPT_CHOICE]);
+    converse(&mut app, "npc_alice", &["Not today.", "I'll stay here today.", "‹go›"]);
     assert!(app_flag(&app, "alice_met_scout"));
-    converse(&mut app, "npc_creator", &["Ignore Garrett.", "Ignore Garrett again."]);
-    let lines = converse(&mut app, "npc_creator", &["I'd like to rest."]);
+    assert!(app_flag(&app, "intro_recharge_ready"));
+    let lines = converse(&mut app, "npc_creator", &["I'd like to rest.", "Rest until night."]);
     let state = |app: &mut bevy::prelude::App| {
         use ambition_platformer2d::actors::body::journey::Journey;
         let world = app.world_mut();

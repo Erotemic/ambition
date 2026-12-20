@@ -321,7 +321,8 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
     }
     let mut lines: Vec<String> = Vec::new();
     let mut next = choices.iter();
-    let scene_plays = |app: &App| app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>().is_playing();
+    let scene_plays = |app: &App| app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>()
+        .iter().any(|scene| scene.runtime.script.holds.is_room());
     for _ in 0..200 {
         // A talk that starts a scene hands the player to it: the scene's
         // lines are not the talk's.
@@ -400,7 +401,7 @@ fn alice_survey_map_reaches_bob() {
     send_alice_to_workshop(&mut app);
     converse(&mut app, "npc_alice", &["What are you working on?", ACCEPT_CHOICE]);
     assert!(flag(&app, ERRAND_FLAG));
-    assert_eq!(bag(&app, FIELD_SURVEY), 0, "Scout is carrying the original for Bob");
+    assert_eq!(bag(&app, FIELD_SURVEY), 1, "Alice gave Scout the map before delivery");
 
     cross(&mut app, body, PlayerSlot(0), BOB);
     let lines = converse(&mut app, "npc_bob", &[MAP_CHOICE]);
@@ -421,12 +422,43 @@ fn scout_can_decline_alices_errand() {
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), ALICE);
     send_alice_to_workshop(&mut app);
-    let lines = converse(&mut app, "npc_alice", &["Not today."]);
+    let lines = converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
     assert!(lines.iter().any(|line| line.contains("That's all right.")));
     assert!(!flag(&app, ERRAND_FLAG));
     assert!(!flag(&app, "alice_left_workshop"));
     cross(&mut app, body, PlayerSlot(0), BOB);
     converse_without_options(&mut app, "npc_bob", &["What are you doing?"], &[MAP_CHOICE]);
     assert!(!flag(&app, DELIVERED_FLAG));
-    assert_eq!(bag(&app, FIELD_SURVEY), 0);
+    assert_eq!(bag(&app, FIELD_SURVEY), 1);
+}
+
+#[test]
+fn the_workshop_welcome_can_be_joined_through_garrett() {
+    let mut app = the_shipped_session();
+    hurry_unseen_travelers(&mut app);
+    let body = primary_body(&mut app);
+    cross(&mut app, body, PlayerSlot(0), ALICE);
+    press_through_scenes(&mut app, "npc_creator");
+    wait_for_speaker(&mut app, "npc_alice");
+    let garrett = npc(&mut app, "npc_creator");
+    let alice = npc(&mut app, "npc_alice");
+    let at = app.world().get::<BodyKinematics>(garrett).unwrap().pos;
+    put_body_at(&mut app, body, at - ambition_platformer2d::engine_core::Vec2::new(90.0, 0.0));
+    for _ in 0..600 {
+        if flag(&app, "intro_invited") {
+            break;
+        }
+        app.update();
+    }
+    assert!(flag(&app, "intro_invited"));
+    assert!(!flag(&app, "alice_met_scout"));
+    let host = app.world().get::<BodyKinematics>(garrett).unwrap();
+    let guest = app.world().get::<BodyKinematics>(alice).unwrap();
+    assert!(host.pos.x < guest.pos.x && host.facing > 0.0 && guest.facing < 0.0);
+    converse(&mut app, "npc_creator", &["Not today.", "I'll stay here today.", "‹go›"]);
+    assert!(flag(&app, "alice_met_scout"));
+    let log = app.world().resource::<ambition_platformer2d::dialog::RecentDialogue>();
+    let lines = log.lines(ambition_platformer2d::input::ParticipantId::PRIMARY).collect::<Vec<_>>();
+    assert_eq!(lines.iter().filter(|line| line.contains("How was the crossing?")).count(), 1, "{lines:?}");
+    assert!(lines.iter().any(|line| line.contains("I'll stay here today.")), "{lines:?}");
 }

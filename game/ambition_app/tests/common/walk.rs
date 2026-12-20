@@ -913,15 +913,11 @@ fn held_by_talk(world: &World) -> bool {
             .is_some_and(|cutscene| cutscene.is_playing())
 }
 
-/// The story fact Garrett's conversation records when Scout chooses to rest
-/// ("I'd like to rest."). The nightfall scene reads it, and the raid comes
-/// after the night falls.
+/// Garrett and the charger set this fact after Scout chooses to rest.
 pub const REST_REQUESTED: &str = "intro_rest_requested";
 
-/// Record that Scout chose to rest, as Garrett's conversation does, in the
-/// sim's save. The sim's agent action answers no dialogue box, so a sim test
-/// writes the choice's fact; the key-driven playthrough chooses it in his
-/// conversation. Rebased, so a sync test does not take the write back.
+/// Start at the night decision for isolated raid checks. The opening
+/// playthrough uses the charger after Scout speaks with Alice.
 pub fn rest_for_the_night(sim: &mut ambition_app::Platformer2dSimHarness) {
     sim.world_mut()
         .resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()

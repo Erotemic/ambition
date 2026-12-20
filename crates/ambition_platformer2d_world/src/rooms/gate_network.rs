@@ -179,6 +179,8 @@ pub struct GateRing {
     pub terminal: Option<String>,
     /// The ring's infrastructure state, from authored facts only.
     pub status: GateStatusRule,
+    /// An interval when this ring cannot keep or start a connection.
+    pub busy: Option<GateBusyPeriod>,
     /// A line the terminal shows about the ring (its upkeep, its traffic).
     pub note: String,
     /// A gate (the default) or a portal arch.
@@ -186,6 +188,15 @@ pub struct GateRing {
     /// How far a portal reaches on the flat map, in world units; `None` is
     /// [`DEFAULT_PORTAL_REACH`]. A gate states none: a gate has no reach.
     pub reach: Option<u32>,
+}
+
+/// The ring is busy from the first flag until the second flag.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GateBusyPeriod {
+    pub from_flag: String,
+    pub until_flag: String,
+    pub reason: String,
 }
 
 /// A ring's infrastructure state. Each state reads authored facts (the save's
@@ -335,6 +346,11 @@ impl GateRing {
 
 /// The ring's own state, read from authored facts.
 fn ring_status(ring: &GateRing, facts: &GateFacts<'_>) -> Result<(), DialRefusal> {
+    if let Some(period) = &ring.busy {
+        if (facts.flag)(&period.from_flag) && !(facts.flag)(&period.until_flag) {
+            return Err(DialRefusal::Busy(period.reason.clone()));
+        }
+    }
     match &ring.status {
         GateStatusRule::Online => Ok(()),
         GateStatusRule::Offline(reason) => Err(DialRefusal::Offline(reason.clone())),
@@ -355,6 +371,15 @@ fn ring_status(ring: &GateRing, facts: &GateFacts<'_>) -> Result<(), DialRefusal
         // The ring works; what its dial reaches is checked with the far ring.
         GateStatusRule::DialsOnlyWhile { .. } => Ok(()),
     }
+}
+
+fn outbound_status(from: &GateRing, far: &GateRing, facts: &GateFacts<'_>) -> Result<(), DialRefusal> {
+    if let GateStatusRule::DialsOnlyWhile { flag, zone, reason } = &from.status {
+        if (facts.flag)(flag) && far.zone != *zone {
+            return Err(DialRefusal::Offline(reason.clone()));
+        }
+    }
+    Ok(())
 }
 
 /// Decide a dial of the symbols `address` from the ring `source`: the far
@@ -397,11 +422,7 @@ pub fn resolve_dial<'a>(
     let Some(far) = catalog.ring_at(address) else {
         return Err(DialRefusal::Unknown);
     };
-    if let GateStatusRule::DialsOnlyWhile { flag, zone, reason } = &from.status {
-        if (facts.flag)(flag) && far.zone != *zone {
-            return Err(DialRefusal::Offline(reason.clone()));
-        }
-    }
+    outbound_status(from, far, facts)?;
     if far.kind != from.kind {
         return Err(DialRefusal::WrongKind);
     }
@@ -491,6 +512,13 @@ pub fn gate_network_problems(catalog: &GateNetworkCatalog) -> Vec<String> {
             }
             if let Some(other) = terminals.insert(terminal.as_str(), zone) {
                 problems.push(format!("the terminal `{terminal}` dials from both `{other}` and `{zone}`"));
+            }
+        }
+        if let Some(period) = &ring.busy {
+            if period.from_flag.trim().is_empty() || period.until_flag.trim().is_empty()
+                || period.from_flag == period.until_flag || period.reason.trim().is_empty()
+            {
+                problems.push(format!("`{zone}.busy` needs two different flags and a reason"));
             }
         }
         let status_text = match &ring.status {
@@ -620,6 +648,18 @@ impl GateNetworkState {
     fn engaged_elsewhere(&self, ring: &str, source: &str) -> bool {
         self.links.iter().any(|(from, link)| from.zone != source && link.far.zone != source
             && (from.zone == ring || link.far.zone == ring))
+    }
+
+    /// Check both ends before a waiting link can open. A dial restriction
+    /// applies only to the end that made the connection.
+    pub fn refresh_status(&mut self, catalog: &GateNetworkCatalog, facts: &GateFacts<'_>) {
+        self.links.retain(|source, link| {
+            let (Some(from), Some(far)) = (catalog.ring(&source.zone), catalog.ring(&link.far.zone)) else {
+                return false;
+            };
+            ring_status(from, facts).is_ok() && ring_status(far, facts).is_ok()
+                && outbound_status(from, far, facts).is_ok()
+        });
     }
 
     /// Closing either endpoint closes the one connection.
@@ -794,6 +834,7 @@ mod tests {
             hidden: false,
             terminal: Some(format!("{zone}_terminal")),
             status: GateStatusRule::Online,
+            busy: None,
             note: String::new(),
             kind: RingKind::Gate,
             reach: None,
@@ -838,6 +879,47 @@ mod tests {
     /// The symbols that reach the ring `zone`.
     fn at(catalog: &GateNetworkCatalog, zone: &str) -> Vec<GateSymbol> {
         catalog.ring(zone).expect("the fixture has the ring").address.clone()
+    }
+
+    #[test]
+    fn an_interruption_closes_open_and_waiting_routes_and_preserves_other_links() {
+        let mut catalog = catalog();
+        catalog.rings[0].busy = Some(GateBusyPeriod {
+            from_flag: "incident".into(), until_flag: "clear".into(), reason: "stand back".into(),
+        });
+        catalog.rings[0].status = GateStatusRule::DialsOnlyWhile {
+            flag: "smashed".into(), zone: "fort".into(), reason: "broken".into(),
+        };
+        let mut state = GateNetworkState::default();
+        let refresh = |state: &mut GateNetworkState, flags: &[&str]| {
+            state.refresh_status(&catalog, &GateFacts {
+                switch_on: &|_| false, flag: &|id| flags.contains(&id),
+                zone_exists: &|_, _| true, distance: &|_, _| Some(0.0), fits: &|_| true,
+            });
+        };
+        state.open_link(&catalog, "station", "trail").unwrap();
+        let busy = Err(DialRefusal::Busy("stand back".into()));
+        for (from, to) in [("hub", "fort"), ("fort", "hub")] {
+            let address = at(&catalog, to);
+            assert_eq!(dial(&catalog, &state, from, &address, &[]), Ok(to));
+            state.open_link(&catalog, from, to).unwrap();
+            if from == "fort" {
+                state.open_after_close(from);
+            }
+            refresh(&mut state, &["incident"]);
+            state.release_closed(|_| true);
+            assert!(!state.holds_open("hub"));
+            assert!(state.holds_open("station"));
+            assert_eq!(dial(&catalog, &state, from, &address, &["incident", "smashed"]), busy);
+            let after = ["incident", "smashed", "clear"];
+            assert_eq!(dial(&catalog, &state, from, &address, &after), Ok(to));
+        }
+        state.open_link(&catalog, "hub", "math").unwrap();
+        refresh(&mut state, &["smashed"]);
+        assert!(!state.holds_open("math"));
+        state.open_link(&catalog, "math", "hub").unwrap();
+        refresh(&mut state, &["smashed"]);
+        assert!(state.holds_open("math"));
     }
 
     /// A broken dial reaches only the ring it keeps, while its flag is set.

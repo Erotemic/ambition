@@ -80,6 +80,8 @@ pub struct AuthoredGateRing {
     #[serde(default)]
     pub status: GateStatusRule,
     #[serde(default)]
+    pub busy: Option<ambition_platformer2d_world::rooms::GateBusyPeriod>,
+    #[serde(default)]
     pub note: String,
     #[serde(default)]
     pub kind: RingKind,
@@ -180,6 +182,7 @@ impl AuthoredGateNetwork {
                     hidden: ring.hidden,
                     terminal: ring.terminal.clone(),
                     status: ring.status.clone(),
+                    busy: ring.busy.clone(),
                     note: ring.note.clone(),
                     kind: ring.kind,
                     reach: ring.reach,
@@ -276,6 +279,7 @@ mod tests {
                     hidden: false,
                     terminal: Some(format!("{zone}_terminal")),
                     status: GateStatusRule::Online,
+                    busy: None,
                     note: String::new(),
                     kind: RingKind::Gate,
                     reach: None,

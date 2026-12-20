@@ -64,8 +64,11 @@ ring's zone. A dial never moves a body.
    is set, a dial from the ring reaches only the ring at `zone`; dialed from
    another ring, it works). Hobford's ring has the last: the bear smashes its
    dial as the cartographers leave, and it keeps only the freight route's
-   address, SIDING. Live links make a ring busy for another link. No status
-   reads chance.
+   address, SIDING. A ring can also have a `busy` period. From `from_flag`
+   until `until_flag`, neither end can dial through that ring. A change in
+   status closes open or queued connections that the new status forbids.
+   Only the original dialing end must obey a dial restriction. Live links
+   make a ring busy for another link.
 8. **A connection works both ways.** Both rings open, and either one reaches
    the other without another dial. Each end shows its own destination colour
    and address. A traveller does not close the connection. It closes after

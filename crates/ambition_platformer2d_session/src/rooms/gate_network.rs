@@ -75,6 +75,16 @@ pub fn run_gate_network(
         let room = bodies.entity_of(subject).filter(|body| !out_of_play.contains(*body)).and_then(|body| rooms.spec_of(body));
         catalog.ring(zone).is_some_and(|ring| room.is_some_and(|room| room.id == ring.room))
     });
+    let data = save.data();
+    let switch_on = |id: &str| data.switch(id);
+    let flag = |id: &str| data.flag(id);
+    let zone_exists = |room: &str, zone: &str| rooms.rooms().has_zone(room, zone);
+    let distance = |a: &str, b: &str| positions.as_deref().and_then(|positions| positions.distance(a, b));
+    let facts =
+        GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &fits };
+    if !state.links.is_empty() {
+        state.refresh_status(&catalog, &facts);
+    }
     for intent in intents.read() {
         // A request reaches only the terminal that is open: a dial is made at
         // the ring, by a body that stands there.
@@ -94,13 +104,6 @@ pub fn run_gate_network(
                 // place is a redial, and to the same place changes nothing.
                 let leads_to = state.route_from(&intent.ring).map(|route| route.far.to_string());
                 state.close_link(&intent.ring);
-                let data = save.data();
-                let switch_on = |id: &str| data.switch(id);
-                let flag = |id: &str| data.flag(id);
-                let zone_exists = |room: &str, zone: &str| rooms.rooms().has_zone(room, zone);
-                let distance = |a: &str, b: &str| positions.as_deref().and_then(|positions| positions.distance(a, b));
-                let facts =
-                    GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &fits };
                 match resolve_dial(&catalog, &state, &intent.ring, address, &facts) {
                     Ok(far) => {
                         let far_zone = far.zone.clone();

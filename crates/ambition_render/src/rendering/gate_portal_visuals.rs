@@ -346,6 +346,7 @@ mod tests {
                     hidden: false,
                     terminal: None,
                     status: Default::default(),
+                    busy: None,
                     note: String::new(),
                     kind: Default::default(),
                     reach: None,

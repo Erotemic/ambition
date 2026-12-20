@@ -397,27 +397,27 @@ fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases, report_at_inn: 
 
     if report_at_inn {
         assert!(!flag(app, "alice_knows_dennis") && !flag(app, "bob_knows_dennis"));
-        let lines = converse_walked(app, "npc_alice", &["Garrett is dead.", "Not yet."]);
+        let lines = converse_walked(app, "npc_alice", &["Garrett is dead."]);
         assert!(lines.iter().any(|line| line.contains("I was only just there.")), "both get the news: {lines:?}");
         assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 1);
     } else {
-        converse_walked(app, "npc_alice", &["Not yet."]);
+        converse_walked(app, "npc_alice", &[]);
     }
     assert!(flag(app, "alice_knows_dennis") && flag(app, "bob_knows_dennis"));
-    assert!(flag(app, "intro_departure_deferred"));
-    assert!(!flag(app, "intro_departure_begun") && !flag(app, "alice_at_the_gate") && !flag(app, "bob_at_the_gate"));
-    go_through(app, "intro_hobford");
-    go_through(app, PLOUGH);
-    converse_walked(app, "npc_alice", &["I'll come."]);
+    assert!(flag(app, "intro_cartographers_informed") && !flag(app, "intro_departure_begun"));
+    assert!(take_beats(app, |app| flag(app, "intro_cartographers_departure_sent"), 60 * 20));
 
     go_route_again_after_a_death(app, &["intro_hobford", BOB, "intro_high_meadow", CLEARING]);
     phases.done(app, "back at the gate");
     assert!(
         take_beats(app, |app| flag(app, "alice_at_the_gate") && flag(app, "bob_at_the_gate"), 60 * 60 * 10),
-        "both cartographers walk to the gate after Scout accepts"
+        "both cartographers walk to the gate before Scout decides"
     );
     assert!(flag(app, "bob_back_at_the_plough"));
     pull(app, "hobford_barrier_lever", "hobford_barrier_lifted");
+    converse_walked(app, "npc_alice", &["Not yet."]);
+    assert!(flag(app, "intro_departure_deferred") && !flag(app, "intro_departure_begun"));
+    converse_walked(app, "npc_alice", &["I'll come."]);
     phases.done(app, "they are at the gate");
 }
 

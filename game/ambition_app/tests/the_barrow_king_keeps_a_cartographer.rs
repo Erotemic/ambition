@@ -204,18 +204,17 @@ fn the_cartographer_walks_home_and_hears_the_news_at_the_plough() {
     let lines = converse(&mut app, "npc_bob", &["‹go›"]);
     assert!(!lines.iter().any(|line| line.contains("get back to HQ")), "Bob has not heard the news: {lines:?}");
     assert!(!flag(&app, "bob_knows_dennis"), "Leaving Bob's conversation does not tell him the news");
-    let lines = converse(&mut app, "npc_alice", &["Garrett is dead.", "Not yet."]);
+    let lines = converse(&mut app, "npc_alice", &["Garrett is dead."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it: {lines:?}");
     assert!(lines.iter().any(|line| line.contains("We'll take the notes to HQ")), "Alice wants to go home: {lines:?}");
     assert_eq!(
         ["alice_knows_dennis", "bob_knows_dennis", "intro_cartographers_informed", "intro_departure_deferred", "intro_departure_begun"].map(|id| flag(&app, id)),
-        [true, true, true, true, false],
-        "They know, but Scout has postponed departure"
+        [true, true, true, false, false],
+        "They know. Scout has not decided yet"
     );
     assert!(!flag(&app, "alice_at_the_gate") && !flag(&app, "bob_at_the_gate"));
-    let lines = converse(&mut app, "npc_alice", &["I'll come."]);
-    assert!(!lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears the news once: {lines:?}");
-    assert!(flag(&app, "intro_departure_begun"), "acceptance at the inn starts the trip");
+    assert!(lines.iter().any(|line| line.contains("gate office")));
+
 }
 
 /// Scout can give Bob the news even when Scout gets the key before the first talk.
@@ -255,13 +254,13 @@ fn the_cartographers_share_the_news_at_the_inn() {
         assert!(flag(&app, "intro_reunited"));
         assert!(flag(&app, "alice_knows_dennis"));
         assert!(flag(&app, "bob_knows_dennis"));
-        converse(&mut app, "npc_alice", &["Not yet."]);
-        assert!(flag(&app, "intro_departure_deferred"));
+        converse(&mut app, "npc_alice", &[]);
+        assert!(flag(&app, "intro_cartographers_informed"));
         assert!(!flag(&app, "intro_departure_begun"));
     }
 }
 
-/// Scout can tell Bob first at the inn and postpone departure.
+/// Scout can tell Bob at the inn without agreeing to leave.
 #[test]
 fn bob_can_receive_the_news_at_the_inn() {
     let mut app = the_shipped_session();
@@ -274,14 +273,13 @@ fn bob_can_receive_the_news_at_the_inn() {
         app.update();
         if flag(&app, "intro_reunited") { break; }
     }
-    let lines = converse(&mut app, "npc_bob", &["Garrett is dead.", "Not yet."]);
+    let lines = converse(&mut app, "npc_bob", &["Garrett is dead."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears the news: {lines:?}");
     assert!(flag(&app, "alice_knows_dennis"));
     assert!(flag(&app, "bob_knows_dennis"));
-    assert!(flag(&app, "intro_departure_deferred"));
+    assert!(flag(&app, "intro_cartographers_informed"));
     assert!(!flag(&app, "intro_departure_begun"));
-    let lines = converse(&mut app, "npc_alice", &["Not yet."]);
-    assert!(!lines.iter().any(|line| line.contains("I was only just there.")), "The news is not repeated: {lines:?}");
+
 }
 
 /// Speaking to Rusk before the raid does not close the later report.

@@ -21,16 +21,12 @@
     "ga_mail_tram_to_lane": Bars(until: "world.flag_set hobford_ga_survey_pass"),
     "lane_to_gate_mail_tram": Bars(until: "world.flag_set hobford_ga_survey_pass"),
 
-    // Bob opens the lower passages during the overnight survey.
-    "barrow_to_votive": Bars(until: "world.flag_set intro_raid_ready"),
-    "barrow_to_tally": Bars(until: "world.flag_set intro_raid_ready"),
-
     // The Barrows (ACT0-BARROW-ACCESS): the King's Barrow on the moor is
     // the one way in. The two small mounds' doors on the cairnfield are
     // barred, from both sides, until the king falls; then they are
     // shortcuts.
-    "cairnfield_to_votive": Bars(until: "boss.cleared intro_barrow_king_vigil"),
-    "votive_to_field": Bars(until: "boss.cleared intro_barrow_king_vigil"),
-    "cairnfield_to_watch": Bars(until: "boss.cleared intro_barrow_king_vigil"),
-    "watch_to_field": Bars(until: "boss.cleared intro_barrow_king_vigil"),
+    "cairnfield_to_votive": Bars(until: "world.flag_set intro_barrow_king_fell or boss.cleared intro_barrow_king_vigil"),
+    "votive_to_field": Bars(until: "world.flag_set intro_barrow_king_fell or boss.cleared intro_barrow_king_vigil"),
+    "cairnfield_to_watch": Bars(until: "world.flag_set intro_barrow_king_fell or boss.cleared intro_barrow_king_vigil"),
+    "watch_to_field": Bars(until: "world.flag_set intro_barrow_king_fell or boss.cleared intro_barrow_king_vigil"),
 }

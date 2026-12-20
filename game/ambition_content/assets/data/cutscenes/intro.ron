@@ -105,7 +105,7 @@
     ),
     (
         id: "intro_survey_meeting_ends",
-        starts_when: Some("world.flag_set hobford_survey_meeting_done or world.flag_set intro_rest_requested"),
+        starts_when: Some("world.flag_set hobford_survey_meeting_done or world.flag_set intro_rest_requested or actor.listener_in intro_barrow"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_hobford_widdershins intro_hobford hobford_mayor_commons keeps_to_its_tasks -"),
@@ -118,7 +118,7 @@
     ),
     (
         id: "intro_alice_searches_for_bob",
-        starts_when: Some("world.flag_set intro_creator_dead and world.flag_set alice_back_at_the_plough and not world.flag_set bob_cage_unlocked and not world.flag_set bob_freed"),
+        starts_when: Some("world.flag_set intro_creator_dead and world.flag_set alice_back_at_the_plough and not world.flag_set bob_cage_unlocked and not world.flag_set bob_freed and not world.flag_set bob_avoided_capture"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_alice intro_barrow alice_barrow_search goes_on_its_way alice_reached_barrow"),
@@ -150,8 +150,14 @@
             SetFlag(id: "intro_door_barred", on: true),
             Banner(text: "THAT NIGHT", seconds: 1.6),
             Wait(seconds: 1.2),
-            Attempt(line: "actor.stage_offscreen npc_bob intro_barrow_gaol bob_cell_cot", seconds_at_most: 1.0,
-                then: [], otherwise: [SetFlag(id: "intro_bob_capture_pending", on: true)]),
+            // Read the first victory before the raid. Later fights cannot change this night.
+            Branch(condition: "world.flag_set intro_barrow_king_fell or boss.cleared intro_barrow_king_vigil", then: [
+                SetFlag(id: "bob_avoided_capture", on: true),
+                Command(line: "actor.travel_to npc_bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
+            ], otherwise: [
+                Attempt(line: "actor.stage_offscreen npc_bob intro_barrow_gaol bob_cell_cot", seconds_at_most: 1.0,
+                    then: [], otherwise: [SetFlag(id: "intro_bob_capture_pending", on: true)]),
+            ]),
             SetFlag(id: "intro_raid_ready", on: true),
             Fade(from_alpha: 1.0, to_alpha: 0.0, seconds: 0.9),
         ],
@@ -159,7 +165,7 @@
     ),
     (
         id: "intro_finish_bob_capture",
-        starts_when: Some("world.flag_set intro_bob_capture_pending and actor.count_is npc_bob 0"),
+        starts_when: Some("world.flag_set intro_bob_capture_pending and not world.flag_set bob_avoided_capture and actor.count_is npc_bob 0"),
         holds: Cast,
         beats: [
             Command(line: "actor.stage_offscreen npc_bob intro_barrow_gaol bob_cell_cot"),
@@ -197,7 +203,7 @@
         roles: [("bob", Character("npc_bob"))],
         holds: Cast,
         beats: [
-            Branch(condition: "world.flag_set bob_cage_unlocked", then: [], otherwise: [
+            Branch(condition: "world.flag_set intro_raid_ready and not world.flag_set bob_avoided_capture and not world.flag_set bob_cage_unlocked", then: [
                 Command(line: "actor.walk_to @bob bob_cell_bars keeps_to_its_tasks"),
                 Say(role: "bob", text: "Hello? Is somebody there?"),
             ]),
@@ -253,6 +259,8 @@
         roles: [("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
         holds: Cast,
         beats: [
+            Command(line: "actor.face @alice @bob"),
+            Command(line: "actor.face @bob @alice"),
             Say(role: "alice", text: "Bob! There you are."),
             Wait(seconds: 1.2),
             Say(role: "bob", text: "I'm all right, Alice."),
@@ -260,22 +268,15 @@
         seen_flag: Some("intro_reunion_hello_seen"),
     ),
     (
-        id: "intro_cartographers_prepare_to_leave",
-        starts_in: ["hobford_plough"],
-        starts_when: Some("world.flag_set intro_departure_deferred and not world.flag_set intro_departure_begun"),
-        roles: [("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
-        holds: Cast,
-        beats: [
-            Command(line: "actor.walk_to @alice alice_report_place keeps_to_its_tasks"),
-            Command(line: "actor.walk_to @bob bob_packing_place keeps_to_its_tasks"),
-        ],
-        seen_flag: Some("intro_cartographers_started_packing"),
-    ),
-    (
         id: "intro_cartographers_set_out",
-        starts_when: Some("world.flag_set intro_departure_begun and world.flag_set intro_reunited"),
+        starts_when: Some("world.flag_set intro_cartographers_informed and world.flag_set intro_reunited"),
         holds: Cast,
         beats: [
+            Branch(condition: "actor.listener_in hobford_plough", then: [
+                Command(line: "actor.walk_to npc_alice alice_report_place keeps_to_its_tasks"),
+                Command(line: "actor.walk_to npc_bob bob_packing_place keeps_to_its_tasks"),
+                Wait(seconds: 3.0),
+            ]),
             Command(line: "actor.travel_to npc_alice intro_gate_clearing alice_gate_wait goes_on_its_way alice_at_the_gate"),
             Command(line: "actor.travel_to npc_bob intro_gate_clearing bob_gate_wait goes_on_its_way bob_at_the_gate"),
         ],

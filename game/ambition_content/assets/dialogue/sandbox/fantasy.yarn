@@ -67,7 +67,7 @@ title: fantasy_knight
     Sir Cumference: Mathematics. Cricket and I were comparing spells this morning. I've got a page of working I'd quite like Cricket to look at.
 -> Will you go back to the Barrows?
     Sir Cumference: We used to go quite regularly. Last time we barely got past the stairs. I think we'll leave it for a while.
--> Bob's gone to the Barrows. <<if verdict("world.flag_set", "alice_knows_dennis") == "satisfied" and verdict("world.flag_set", "bob_freed") == "not_satisfied" and verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
+-> Bob's gone to the Barrows. <<if verdict("world.flag_set", "alice_knows_dennis") == "satisfied" and verdict("world.flag_set", "bob_freed") == "not_satisfied" and verdict("world.flag_set", "bob_avoided_capture") == "not_satisfied" and verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
     Sir Cumference: On his own? Oh dear. I hope he's only looking at the outside.
 -> ‹go›
 ===

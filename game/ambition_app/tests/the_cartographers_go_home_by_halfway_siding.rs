@@ -99,12 +99,25 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_alice");
     crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_bob");
     assert_eq!(bears(&mut app), 0, "control: no bear before they set off");
-    converse(&mut app, "npc_alice", &["I'll come."]);
-    assert!(flag(&app, "intro_departure_begun"), "they set off");
+    converse(&mut app, "npc_alice", &[]);
+    assert!(flag(&app, "intro_cartographers_informed"));
+    assert!(!flag(&app, "intro_departure_begun"));
+    for _ in 0..600 {
+        app.update();
+        if flag(&app, "intro_cartographers_departure_sent") { break; }
+    }
+    assert!(flag(&app, "intro_cartographers_departure_sent"));
     cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), CLEARING);
     crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_alice");
     crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_bob");
     assert!(flag(&app, "alice_at_the_gate") && flag(&app, "bob_at_the_gate"));
+    assert_eq!(bears(&mut app), 0);
+    converse(&mut app, "npc_alice", &["Not yet."]);
+    assert!(flag(&app, "intro_departure_deferred"));
+    assert!(!flag(&app, "intro_departure_begun"));
+    assert_eq!(bears(&mut app), 0);
+    converse(&mut app, "npc_alice", &["I'll come."]);
+    assert!(flag(&app, "intro_departure_begun"));
     assert!(!flag(&app, "hobford_barrier_lifted"), "the service incline leads to their waiting places with the ring barrier shut");
     use ambition_platformer2d::characters::actor::BodyHealth;
     let scout_health = |app: &mut bevy::prelude::App| app.world().get::<BodyHealth>(body).map_or(0, |health| health.current());

@@ -15,6 +15,7 @@ use crate::ui_fonts::{UiFontWeight, UiFonts};
 use ambition_platformer2d_shared_tangle::body::PrimaryBody;
 use ambition_platformer2d_shared_tangle::gameplay_presentation::ResolvedGameplayPresentation;
 use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt};
+use ambition_platformer2d_shared_tangle::schedule::GameMode;
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
 use ambition_sim_view::{LocalView, ResolvedViewSubject, ViewPlacement};
 
@@ -119,6 +120,7 @@ pub fn show_area_card(
     presentation: Option<Res<ResolvedGameplayPresentation>>,
     ui_fonts: Option<Res<UiFonts>>,
     active_session: Option<Res<ActiveSessionScope>>,
+    mode: Option<Res<State<GameMode>>>,
     time: Res<Time>,
 ) {
     let (Some(cards), Some(rooms)) = (cards, rooms) else {
@@ -137,6 +139,8 @@ pub fn show_area_card(
             subjects.push((Some(view), subject.0.or_else(|| primary.single().ok()), rect_of(placement)));
         }
     }
+    // Let the title fade while the pause menu covers the view.
+    let paused = mode.is_some_and(|mode| *mode.get() == GameMode::Paused);
     let dt = time.delta_secs();
     let mut wanted: Vec<(AreaCardRoot, f32, Option<(Vec2, Vec2)>)> = Vec::new();
     for (view, body, rect) in subjects {
@@ -156,7 +160,7 @@ pub fn show_area_card(
             (std::collections::hash_map::Entry::Vacant(_), None) => continue,
         };
         let alpha = shown(*age);
-        if alpha > 0.0 {
+        if !paused && alpha > 0.0 {
             wanted.push((AreaCardRoot { card: card.clone(), view }, alpha, rect));
         }
     }

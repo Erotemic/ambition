@@ -12,9 +12,8 @@
 //!   the room route takes out of it (or the place, in the destination room),
 //!   the points it goes between, and the estimate. A clear, level path
 //!   uses walking pace. Other paths add time for detours.
-//!   Gameplay ticks walk it; where the traveler is follows from them
-//!   (`DormantLeg::at`). The occurrence samples that position at regular
-//!   intervals and at the end of the leg.
+//!   The occurrence samples the leg at regular intervals. An intermediate
+//!   sample inside terrain must stay on the accessible side of that terrain.
 //! - **A crossing** at the end of a leg is admitted as a live body's is: a
 //!   locked zone or an off portal keeps it (`CrossingAdmission`), and it
 //!   waits there and tries again. A connection is not a crossing.
@@ -206,6 +205,36 @@ fn travel_seconds(room: &ambition_platformer2d_world::rooms::RoomSpec, from: ae:
     (walk.x + walk.y) * DORMANT_SLACK / speed + DORMANT_PAUSE_S
 }
 
+/// A straight line between landings can pass through a hill. Never
+/// publish that point. Keep clear air and real arrivals unchanged.
+/// When the body intersects a step, follow its upper face. If there
+/// is no headroom, retain the last placement until the next sample.
+fn walking_sample(world: &ae::World, at: ae::Vec2, size: Option<ae::Vec2>) -> Option<ae::Vec2> {
+    use ambition_platformer2d_world::rooms::body_fits;
+    // A journey can start before its actor first exists. Check at least
+    // the feet when there is no measured body yet.
+    let size = size.unwrap_or(ae::Vec2::ONE);
+    let center = |feet: ae::Vec2| feet - ae::Vec2::Y * (size.y * 0.5);
+    if body_fits(world, center(at), size) {
+        return Some(at);
+    }
+    let half = size * 0.5;
+    let mut feet = at;
+    loop {
+        let body = ae::Aabb::new(center(feet), half);
+        let top = world.blocks.iter()
+            .filter(|block| ae::collision_semantics::is_support_surface(block.kind)
+                && block.aabb.min.y < feet.y && block.aabb.max.y >= feet.y
+                && block.aabb.max.x > body.min.x && block.aabb.min.x < body.max.x)
+            .map(|block| block.aabb.min.y)
+            .min_by(f32::total_cmp)?;
+        feet.y = top;
+        if body_fits(world, center(feet), size) {
+            return Some(feet);
+        }
+    }
+}
+
 /// The step of one dormant traveler that is in `room`, at `at`.
 fn dormant_step(
     specs: &ambition_platformer2d_world::rooms::LiveRoomSpecs,
@@ -234,8 +263,14 @@ fn dormant_step(
     };
     if !leg.done() {
         let next = leg.walked + 1;
-        let row = (next % DORMANT_POSITION_TICKS == 0 || next == leg.ticks)
-            .then(|| (room.to_owned(), leg.at_tick(next)));
+        let row = if next == leg.ticks {
+            Some((room.to_owned(), leg.to))
+        } else if next % DORMANT_POSITION_TICKS == 0 {
+            walking_sample(&here.spec().world, leg.at_tick(next), record.size)
+                .map(|feet| (room.to_owned(), feet))
+        } else {
+            None
+        };
         return Some(Step::Walk { row });
     }
     // At the end of the leg. A waiting end tries again now and then.
@@ -395,5 +430,27 @@ impl Plugin for JourneyDormancyPlugin {
                 .after(ambition_platformer2d_actor::body::journey::keep_journey_records)
                 .before(ambition_platformer2d_session::room_preparation::capture_room_preparation_inputs),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unseen_walk_from_a_high_stop_to_a_lower_stop_stays_out_of_the_hill() {
+        let world = ae::World::new("hill", ae::Vec2::new(2000.0, 1408.0), ae::Vec2::ZERO, vec![
+            ae::Block::solid("ledge", ae::Vec2::new(0.0, 672.0), ae::Vec2::new(1200.0, 192.0)),
+            ae::Block::solid("rock", ae::Vec2::new(0.0, 864.0), ae::Vec2::new(1200.0, 192.0)),
+            ae::Block::solid("ceiling", ae::Vec2::new(800.0, 512.0), ae::Vec2::new(400.0, 96.0)),
+        ]);
+        let measured = Some(ae::Vec2::new(30.0, 60.0));
+        let inside = ae::Vec2::new(1033.0, 974.0);
+        let top = ae::Vec2::new(1033.0, 672.0);
+        assert_eq!(walking_sample(&world, inside, measured), Some(top));
+        assert_eq!(walking_sample(&world, inside, None), Some(top));
+        assert!(walking_sample(&world, inside, Some(ae::Vec2::new(30.0, 72.0))).is_none());
+        let airborne = ae::Vec2::new(1300.0, 1100.0);
+        assert_eq!(walking_sample(&world, airborne, measured), Some(airborne));
     }
 }

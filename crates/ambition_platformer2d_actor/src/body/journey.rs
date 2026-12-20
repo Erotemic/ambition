@@ -134,6 +134,8 @@ pub struct JourneyRecord {
     pub(crate) commitment: Option<String>,
     /// The traveler's top walking speed (px/s), for the dormant estimate.
     pub speed: f32,
+    /// Last live body dimensions. A traveler first sent while absent has no measurement.
+    pub size: Option<ae::Vec2>,
     /// The leg the traveler walks while it is not live, if it is not.
     pub dormant: Option<DormantLeg>,
 }
@@ -173,7 +175,7 @@ impl ambition_persistence::durable_section::CanonicalEncoding for DormantWait {}
 pub const DORMANT_POSITION_TICKS: u64 = 15;
 
 impl DormantLeg {
-    /// Where the traveler is on this leg.
+    /// The estimated position before the room checks clearance.
     pub fn at(&self) -> ae::Vec2 {
         self.at_tick(self.walked)
     }
@@ -226,6 +228,11 @@ impl Journeys {
             ae::snapshot::put_str(&mut bytes, record.arrival_fact.as_deref().unwrap_or(""));
             ae::snapshot::put_str(&mut bytes, record.commitment.as_deref().unwrap_or(""));
             bytes.extend(record.speed.to_bits().to_le_bytes());
+            ae::snapshot::put_bool(&mut bytes, record.size.is_some());
+            if let Some(size) = record.size {
+                bytes.extend(size.x.to_bits().to_le_bytes());
+                bytes.extend(size.y.to_bits().to_le_bytes());
+            }
             if let Some(leg) = &record.dormant {
                 leg.probe_into(&mut bytes);
             }
@@ -439,6 +446,7 @@ pub fn drive_journeys(
 fn record_of(
     journey: &Journey,
     config: &ambition_combat::actor_tuning::ActorConfig,
+    size: Option<ae::Vec2>,
     brain: Option<&ambition_characters::brain::Brain>,
 ) -> JourneyRecord {
     let top = config.tuning.max_run_speed;
@@ -448,6 +456,7 @@ fn record_of(
         brain: journey.brain.clone(),
         arrival_fact: journey.arrival_fact.clone(),
         commitment: journey.commitment.clone(),
+        size,
         speed: brain.and_then(ambition_characters::brain::Brain::travel_pace).map_or(top, |pace| pace.min(top)),
         dormant: None,
     }
@@ -460,16 +469,16 @@ fn record_of(
 #[allow(clippy::type_complexity)]
 pub fn keep_journey_records(
     mut journeys: ResMut<Journeys>,
-    travelers: Query<(&SimId, &Journey, &ambition_combat::actor_tuning::ActorConfig, Option<&ambition_characters::brain::Brain>)>,
+    travelers: Query<(&SimId, &Journey, &ambition_combat::actor_tuning::ActorConfig, Option<&ae::BodyBaseSize>, Option<&ambition_characters::brain::Brain>)>,
 ) {
-    for (id, journey, config, brain) in &travelers {
+    for (id, journey, config, shape, brain) in &travelers {
         if journey.outcome != JourneyOutcome::Pending {
             if journeys.records.contains_key(id) {
                 journeys.records.remove(id);
             }
             continue;
         }
-        let record = record_of(journey, config, brain);
+        let record = record_of(journey, config, shape.map(|shape| shape.base_size), brain);
         if journeys.records.get(id) != Some(&record) {
             journeys.records.insert(id.clone(), record);
         }
@@ -488,7 +497,7 @@ pub fn note_journey(world: &mut bevy::prelude::World, body: Entity) {
     ) else {
         return;
     };
-    let (id, record) = (id.clone(), record_of(journey, config, entity.get::<ambition_characters::brain::Brain>()));
+    let (id, record) = (id.clone(), record_of(journey, config, entity.get::<ae::BodyBaseSize>().map(|shape| shape.base_size), entity.get::<ambition_characters::brain::Brain>()));
     world.resource_mut::<Journeys>().records.insert(id, record);
 }
 
@@ -590,6 +599,8 @@ pub struct SavedJourney {
     /// The top walking speed, in whole px/s.
     pub speed: u32,
     #[serde(default)]
+    pub size_bits: Option<(u32, u32)>,
+    #[serde(default)]
     pub leg: Option<SavedDormantLeg>,
 }
 ambition_persistence::canonical_encoding!(SavedJourney {
@@ -600,6 +611,7 @@ ambition_persistence::canonical_encoding!(SavedJourney {
     arrival_fact,
     commitment,
     speed,
+    size_bits,
     leg
 });
 
@@ -641,11 +653,11 @@ impl SavedDormantLeg {
 
 impl ambition_persistence::save_data::DurableSection for JourneysSection {
     const KEY: &'static str = "actor.journeys";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     type Value = Vec<SavedJourney>;
 
     fn upgrade(version: u32, text: &str) -> Result<Self::Value, String> {
-        if matches!(version, 1 | 2) {
+        if matches!(version, 1..=3) {
             ron::from_str(text).map_err(|error| error.to_string())
         } else {
             Err(format!("unknown actor.journeys version {version}"))
@@ -666,6 +678,7 @@ fn saved_journeys(journeys: &Journeys) -> Vec<SavedJourney> {
             arrival_fact: record.arrival_fact.clone(),
             commitment: record.commitment.clone(),
             speed: record.speed.max(0.0).round() as u32,
+            size_bits: record.size.map(|size| (size.x.to_bits(), size.y.to_bits())),
             leg: record.dormant.as_ref().map(SavedDormantLeg::from_leg),
         })
         .collect()
@@ -702,6 +715,8 @@ pub fn restore_journeys(
                 arrival_fact: row.arrival_fact,
                 commitment: row.commitment,
                 speed: row.speed as f32,
+                size: row.size_bits.map(|(x, y)| ae::Vec2::new(f32::from_bits(x), f32::from_bits(y)))
+                    .filter(|size| size.is_finite() && size.min_element() > 0.0),
                 dormant: row.leg.map(SavedDormantLeg::into_leg),
             };
             (SimId::from_snapshot(row.traveler), record)
@@ -830,9 +845,23 @@ pub(crate) fn send_unseen_on(world: &mut bevy::prelude::World, id: SimId, journe
         arrival_fact: journey.arrival_fact,
         commitment: journey.commitment,
         speed,
+        size: journeys.records.get(&id).and_then(|kept| kept.size),
         // A new destination starts a new leg from where the traveler is.
         dormant: None,
     };
     journeys.records.insert(id, record);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ambition_persistence::save_data::DurableSection;
+
+    #[test]
+    fn a_saved_journey_without_body_dimensions_can_still_continue() {
+        let before = r#"[(traveler:"hen",room:"hill",place:"@nest",brain:"walk",arrival_fact:None,speed:100)]"#;
+        let saved = JourneysSection::upgrade(3, before).unwrap();
+        assert_eq!(saved[0].size_bits, None);
+    }
 }

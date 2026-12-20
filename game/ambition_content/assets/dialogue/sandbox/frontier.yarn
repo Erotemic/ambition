@@ -206,6 +206,8 @@ title: frontier_innkeeper
 <<present_speaker "npc_frontier_innkeeper">>
 <<if verdict("world.flag_set", "frontier_innkeeper_met") == "satisfied">>
     Pearl: Lie down or move along, dear. The cots are for lying down.
+    -> Can I charge up here?
+        Pearl: Just past the stairs. Mind the buckets.
     -> Where are Alice and Bob? <<if verdict("world.flag_set", "intro_arrived_siding") == "satisfied" and verdict("world.flag_set", "intro_bob_at_the_inn") == "satisfied">>
         Pearl: The cots by the window. Try not to open the curtains all at once.
     -> ‹go›
@@ -213,7 +215,7 @@ title: frontier_innkeeper
     <<command "world.set_flag" "frontier_innkeeper_met" true>>
     Pearl: Welcome to the Lie-Down. A cot by the hour, a bucket with every cot.
     -> I'm a robot. I don't get gate-sick.
-        Pearl: Then you can carry buckets. No, I'm teasing.
+        Pearl: Then you can carry buckets. No, I'm teasing. There's a charger just past the stairs.
         <<if verdict("world.flag_set", "intro_arrived_siding") == "satisfied" and verdict("world.flag_set", "intro_bob_at_the_inn") == "satisfied">>
             Pearl: Two surveyors are by the window. Try not to let the sun in on them.
         <<endif>>

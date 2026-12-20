@@ -68,6 +68,33 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
         "(came out, arrival played, walk started, Alice at the inn, Bob at the inn) at Halfway Siding; journeys {journeys}; bodies {bodies}"
     );
     assert_eq!(room_id(&mut sim), STATION, "Scout stays where the ring put it");
+
+    // Rebuild the inn from the saved journeys after both travelers arrived offscreen.
+    let saved = save(&mut sim);
+    drop(sim);
+    let mut restored = room_with("frontier_lie_down_inn", saved);
+    let world = restored.world_mut();
+    let mut occupants = world.query::<&ambition_platformer2d::characters::actor::CharacterForm>();
+    for name in ["npc_alice", "npc_bob"] {
+        assert_eq!(occupants.iter(world).filter(|form| form.id() == name).count(), 1, "{name} after load");
+    }
+
+    use ambition_platformer2d::characters::actor::BodyHealth;
+    use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
+    use ambition_platformer2d::world::rest_points::HealShrine;
+    use crate::common::walk::{Pad, walk_to};
+    let dock = world.query::<&HealShrine>().iter(world).next().expect("the inn has a charger").pos;
+    let scout = world.query_filtered::<bevy::prelude::Entity, PrimaryPlayerOnly>().iter(world).next().unwrap();
+    world.get_mut::<BodyHealth>(scout).unwrap().damage(1);
+    restored.rebase_rollback_history().expect("start the walk with a damaged Scout");
+    walk_to(&mut Pad::new(&mut restored), dock).expect("reach the charger past the cots");
+    restored.step(ambition_app::AgentAction { interact: true, interact_held: true, ..crate::common::base() });
+    for _ in 0..6 {
+        restored.step(crate::common::base());
+    }
+    let health = restored.world().get::<BodyHealth>(scout).unwrap();
+    assert_eq!(health.current(), health.max());
+    assert_eq!(save(&mut restored).checkpoint().unwrap().room_id, "frontier_lie_down_inn");
 }
 
 /// The cartographers set off after Scout accepts at the inn. At the gate

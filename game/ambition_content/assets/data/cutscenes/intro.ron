@@ -287,32 +287,40 @@
         // The bear falls after both cartographers reach the gate.
         starts_in: ["intro_gate_clearing"],
         starts_when: Some("world.flag_set intro_departure_begun and world.flag_set alice_at_the_gate and world.flag_set bob_at_the_gate"),
-        roles: [("bear", FirstOf("npc_bear_mauler"))],
+        roles: [("bear", FirstOf("npc_bear_mauler")), ("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
         beats: [
-            Wait(seconds: 1.4),
+            CameraTrack(roles: ["bear", "alice"], seconds: 0.24),
+            WaitFor(condition: "actor.landed_at @bear gate_dial_impact", seconds_at_most: 3.0),
+            Branch(condition: "actor.landed_at @bear gate_dial_impact", then: [], otherwise: [
+                Fail(reason: "The bear missed the gate dial. Leave the machine intact."),
+            ]),
+            SetFlag(id: "hobford_dial_smashed", on: true),
+            Wait(seconds: 0.38),
             Dialogue(speaker_character_id: "npc_bob", text: "Good God!"),
+            Branch(condition: "not world.flag_set hobford_barrier_lifted", then: [
+                Dialogue(speaker_character_id: "npc_alice", text: "I'll get the barrier. Bob, take the other side!"),
+                SetFlag(id: "hobford_barrier_lifted", on: true),
+            ]),
+            CameraRelease(seconds: 0.3),
             Dialogue(speaker_character_id: "npc_alice", text: "Scout, look out!"),
             Command(line: "actor.fight @bear player_robot_v3"),
+            Command(line: "actor.fight @alice @bear"),
+            Command(line: "actor.fight @bob @bear"),
             SetFlag(id: "intro_bear_fight_begun", on: true),
         ],
         seen_flag: Some("intro_bear_on_the_dial_seen"),
     ),
     (
         id: "intro_bear_runs",
-        // Hurt to half its health, the bear runs off down the freight track,
-        // over the dial, and smashes it. It survives. The dial keeps only the
-        // freight route's address
-        // (`gate_network.ron`: DialsOnlyWhile), so they go by Halfway Siding.
         starts_in: ["intro_gate_clearing"],
         starts_when: Some("world.flag_set intro_bear_fight_begun and actor.health_at_most npc_bear_mauler 0.5"),
         roles: [("bear", FirstOf("npc_bear_mauler"))],
         beats: [
+            Command(line: "actor.release npc_alice"),
+            Command(line: "actor.release npc_bob"),
             Command(line: "actor.exit_through @bear clearing_to_siding runs_where_sent"),
-            // Off the hilltop's view by then; if it is still in the clearing,
-            // the smashed dial takes it out of the room.
             WaitFor(condition: "actor.gone @bear or actor.walk_failed @bear or actor.departure_refused @bear",
                 seconds_at_most: 7.0),
-            SetFlag(id: "hobford_dial_smashed", on: true),
             SetFlag(id: "gate.known.SIDING", on: true),
             Dialogue(speaker_character_id: "npc_alice", text: "Are you all right?"),
             Dialogue(speaker_character_id: "npc_bob", text: "Oh, the dial..."),
@@ -321,7 +329,6 @@
             Dialogue(speaker_character_id: "npc_alice",
                 text: "Halfway Siding? We can get to HQ from there."),
             Dialogue(speaker_character_id: "npc_alice", text: "Would you try dialing it, Scout?"),
-            Dialogue(speaker_character_id: "npc_bob", text: "The barrier needs to be up."),
         ],
         seen_flag: Some("intro_bear_runs_seen"),
     ),

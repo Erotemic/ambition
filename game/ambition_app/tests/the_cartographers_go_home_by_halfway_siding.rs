@@ -22,7 +22,7 @@ fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
     for flag in [
         "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
         "bob_knows_dennis", "intro_departure_begun", "intro_bear_on_the_dial_seen",
-        "hobford_dial_smashed", "hobford_barrier_lifted",
+        "hobford_dial_smashed", "intro_bear_runs_seen", "hobford_barrier_lifted",
     ] {
         data.set_flag(flag, true);
     }
@@ -78,7 +78,7 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
 #[test]
 fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     use crate::alices_reading_reaches_bob::{a_scene_holds, converse, flag, tap, the_shipped_session};
-    use crate::dev_checks::the_opening_is_played_to_the_inn::{dial_and_go, press_until};
+    use crate::dev_checks::the_opening_is_played_to_the_inn::dial_and_go;
     use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
     use ambition_platformer2d::characters::actor::CharacterForm;
     use bevy::prelude::KeyCode;
@@ -120,7 +120,6 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     assert!(flag(&app, "intro_departure_begun"));
     assert!(!flag(&app, "hobford_barrier_lifted"), "the service incline leads to their waiting places with the ring barrier shut");
     use ambition_platformer2d::characters::actor::BodyHealth;
-    let scout_health = |app: &mut bevy::prelude::App| app.world().get::<BodyHealth>(body).map_or(0, |health| health.current());
     let mut saw_the_bear = false;
     for frame in 0..1800 {
         saw_the_bear |= bears(&mut app) > 0;
@@ -135,31 +134,19 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     }
     assert!(saw_the_bear, "a bear came down into the clearing");
     assert!(flag(&app, "intro_bear_fight_begun"), "the bear goes for Scout");
-    press_until(&mut app, "hobford_barrier_lever", |app| flag(app, "hobford_barrier_lifted"));
-    use crate::common::walk::{walk_to, Keys};
-    let before = scout_health(&mut app);
-    walk_to(&mut Keys::new(&mut app), ambition_platformer2d::engine_core::Vec2::new(1320.0, 672.0))
-        .expect("Scout can approach the bear from the road");
-    let mut track = Vec::new();
-    for frame in 0..60 * 15 {
-        app.update();
-        if frame % 60 == 0 {
-            use ambition_platformer2d::engine_core::BodyKinematics;
-            let scout = app.world().get::<BodyKinematics>(body).map(|kin| kin.pos.x.round());
-            let world = app.world_mut();
-            let bear = world
-                .query::<(&CharacterForm, &BodyKinematics, Option<&ambition_platformer2d::combat::components::ActorAggression>)>()
-                .iter(world)
-                .find(|(worn, ..)| worn.id() == "npc_bear_mauler")
-                .map(|(_, kin, aggression)| (kin.pos.round(), aggression.map(|a| (a.mode, a.target))));
-            track.push(format!("{}s scout {scout:?} bear {bear:?}", frame / 60));
-        }
-        if scout_health(&mut app) < before {
-            break;
+    assert!(flag(&app, "hobford_dial_smashed"));
+    assert!(flag(&app, "hobford_barrier_lifted"));
+    assert!(!flag(&app, "intro_bear_runs_seen"));
+    {
+        use ambition_platformer2d::combat::components::ActorAggression;
+        let world = app.world_mut();
+        let mut cast = world.query::<(bevy::prelude::Entity, &CharacterForm, &ActorAggression)>();
+        let bear = cast.iter(world).find(|(_, form, _)| form.id() == "npc_bear_mauler").unwrap().0;
+        for ally in ["npc_alice", "npc_bob"] {
+            let (_, _, mind) = cast.iter(world).find(|(_, form, _)| form.id() == ally).unwrap();
+            assert_eq!(mind.target, Some(bear), "{ally} joins against the bear");
         }
     }
-    assert!(scout_health(&mut app) < before, "the bear's swipe hurts Scout ({before} before): {track:#?}");
-    assert!(!flag(&app, "hobford_dial_smashed"), "the bear does not run before it is hurt");
     {
         let world = app.world_mut();
         let mut bodies = world.query::<(&CharacterForm, &mut BodyHealth)>();
@@ -171,7 +158,7 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
         }
     }
     for frame in 0..1800 {
-        if flag(&app, "hobford_dial_smashed") && !a_scene_holds(&app) {
+        if flag(&app, "intro_bear_runs_seen") && !a_scene_holds(&app) {
             break;
         }
         if a_scene_holds(&app) && frame % 10 == 0 {
@@ -183,15 +170,6 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     assert!(flag(&app, "hobford_dial_smashed"), "the bear smashed the dial");
     assert!(flag(&app, "gate.known.SIDING"), "Scout knows the address the dial keeps");
     assert_eq!(bears(&mut app), 0, "the bear is gone from the clearing");
-    // The bear's fight is with Scout: Alice and Bob come out of it whole.
-    let world = app.world_mut();
-    let hurt: Vec<(String, i32, i32)> = world
-        .query::<(&CharacterForm, &BodyHealth)>()
-        .iter(world)
-        .filter(|(worn, health)| matches!(worn.id(), "npc_alice" | "npc_bob") && health.current() < health.max())
-        .map(|(worn, health)| (worn.id().to_string(), health.current(), health.max()))
-        .collect();
-    assert!(hurt.is_empty(), "the cartographers are hurt in the bear's fight: {hurt:?}");
     assert_eq!(dial_and_go(&mut app, TERMINAL, RING, "SIDING"), STATION);
 }
 

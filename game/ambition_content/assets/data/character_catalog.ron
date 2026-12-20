@@ -321,8 +321,18 @@
             tactics: (notice_s: 0.42, backs_out_of_melee_gap: true),
             ranged_volley: Some((windup_s: 0.60, firing_s: 0.18, recovery_s: 0.90)),
         ),
-        // The bear that falls on the Hobford dial, set on Scout: slow,
-        // heavy swipes with a long gap after each.
+        "survey_skirmisher": (
+            template: MeleeBrute, aggro_radius: 850.0, attack_range: 32.0,
+            patrol_effort: 0.25, chase_effort: 0.94, attack_cooldown_s: 1.25,
+            retreat_after_swing_s: 0.55, shares_sightings: false,
+            tactics: (notice_s: 0.20, waits_its_turn: true, backs_out_of_melee_gap: true),
+        ),
+        "survey_guard": (
+            template: MeleeBrute, aggro_radius: 850.0, attack_range: 36.0,
+            patrol_effort: 0.25, chase_effort: 0.82, attack_cooldown_s: 1.05,
+            retreat_after_swing_s: 0.25, shares_sightings: false,
+            tactics: (notice_s: 0.34, waits_its_turn: true, backs_out_of_melee_gap: true),
+        ),
         "bear_mauler_brute": (
             template: MeleeBrute,
             aggro_radius: 640.0,
@@ -5705,7 +5715,9 @@
             // THE BODY: the hall walk, and the humanoid four. A person with a
             // repertoire is not a bigger body.
             locomotion_preset: Some("hall_walk"),
-            max_health: Some(4),
+            provoked_profile: Some("survey_skirmisher"),
+            death_traits: Some((beaten_at: Some(1))),
+            max_health: Some(10),
             tags: ["intro", "cartographer"],
         barks: (
             on_hit: ["Ow! What are you doing?", "Mind the instruments!", "Stop that!"],
@@ -5731,7 +5743,9 @@
             // THE BODY: the hall walk, and the humanoid four. A person with a
             // repertoire is not a bigger body.
             locomotion_preset: Some("hall_walk"),
-            max_health: Some(4),
+            provoked_profile: Some("survey_guard"),
+            death_traits: Some((beaten_at: Some(1))),
+            max_health: Some(10),
             tags: ["intro", "cartographer"],
         barks: (
             on_hit: ["Ow!", "I was just trying to help.", "Would you stop?"],
@@ -6220,7 +6234,8 @@
             locomotion: Some((run_speed: 120.0, move_style: WalkHeavy)),
             abilities: Some([Walk, Attack]),
             provoked_profile: Some("bear_mauler_brute"),
-            max_health: Some(16),
+            death_traits: Some((beaten_at: Some(1))),
+            max_health: Some(32),
             mass: Some(8.0),
             tags: ["boss", "bear"],
         barks: (

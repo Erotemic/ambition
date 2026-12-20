@@ -671,6 +671,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_condition(
         ConditionDescriptor {
+            id: ConditionId::new("actor", "landed_at"),
+            summary: "the bound body stands on the ground over the named floor mark",
+            params: &[ROOM_ANCHOR, PLACE],
+        },
+        landed_at,
+    );
+    app.publish_condition(
+        ConditionDescriptor {
             id: ConditionId::new("actor", "health_at_most"),
             summary: "a live body of the character has at most this share (0 to 1) of its most health",
             params: &[CHARACTER, SHARE],
@@ -1716,6 +1724,30 @@ fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
 
 
 
+
+/// A falling body can cross the horizontal mark before its feet reach the floor.
+fn landed_at(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let (Some(Who::Body(id, room)), Some(mark)) = (Who::of(&args[0]), args[1].as_name()) else {
+        return ConditionOutcome::Unanswerable("actor.landed_at needs a bound body and a floor mark".into());
+    };
+    let (body, alive) = match bound_body(world, id, room) {
+        Ok(body) => body,
+        Err(refusal) => return refusal,
+    };
+    let Some(kin) = world.get::<ae::BodyKinematics>(body) else {
+        return ConditionOutcome::Unanswerable(format!("{id} has no position"));
+    };
+    let Some(at) = ambition_platformer2d_world::rooms::live_room_definition_in(world, room)
+        .and_then(|definition| super::life::place_named(definition.spec(), mark, kin.pos))
+    else {
+        return ConditionOutcome::Unanswerable(format!("no floor mark {mark} in the room of {id}"));
+    };
+    let bounds = kin.aabb();
+    let landed = alive && world.get::<ae::BodyGroundState>(body).is_some_and(|ground| ground.on_ground)
+        && (bounds.min.x..=bounds.max.x).contains(&at.x)
+        && (bounds.max.y - at.y).abs() <= 2.0;
+    ConditionOutcome::from_bool(landed, || WhyNot::new("actor.landed_at", id.to_string(), format!("not standing at {mark}")))
+}
 
 fn health_at_most(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     let Some(share) = args[1].as_number().filter(|share| share.is_finite() && (0.0..=1.0).contains(share)) else {

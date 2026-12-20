@@ -432,10 +432,10 @@ fn the_departure(app: &mut App, phases: &Phases) {
     fight_here(
         app,
         &["npc_bear_mauler"],
-        |world| world.resource::<AmbitionGameSave>().data().flag("hobford_dial_smashed"),
+        |world| world.resource::<AmbitionGameSave>().data().flag("intro_bear_runs_seen"),
         Vec2::new(1900.0, 672.0),
     );
-    assert!(take_beats(app, |app| flag(app, "hobford_dial_smashed") && !a_scene_holds(app), 60 * 60), "the bear smashes the dial");
+    assert!(take_beats(app, |app| flag(app, "intro_bear_runs_seen") && !a_scene_holds(app), 60 * 60), "the bear smashes the dial");
     phases.done(app, "the bear");
 
     // The smashed dial keeps only SIDING; at Halfway Siding they walk to the

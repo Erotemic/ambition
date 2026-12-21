@@ -85,7 +85,7 @@ lists assignments for a smaller model.
 
 - Walk every required threshold in both intended directions on cold entry,
   immediately after reset, after a save and with a companion nearby.
-  Include the workshop edge, both mine entrances, inn, viaduct, gaol and ring.
+  Include the workshop edge, both mine entrances, inn, Pine Ridge, gaol and ring.
   Keep one-way exits deliberate. Check where Interact goes when a talker
   stands at a door. Verify cover, focus, camera, footing and return route.
   Keep the gate's explicit dial and subsequent crossing separate.
@@ -200,8 +200,8 @@ from both sides and center the camera on each joint under the hill.
    greeting. Let Alice sit with Garrett only after Scout has engaged
    enough to finish the introduction. Keep a clear path between them.
 4. Explain the commission through the visit. Alice cannot send her survey
-   from here. Give Scout one copy when Scout agrees to carry it.
-   Leave it with Alice on refusal. Keep private discussion
+   from here. Alice gives Scout a local copy on first contact.
+   Refusal leaves Scout with the map and no delivery obligation. Keep private discussion
    about Scout's objectives out of sight, captions and history. Give
    Alice and Garrett ordinary things to do while Scout stays.
 5. At the meadow let Scout overhear and join Bob and Widdershins the
@@ -333,7 +333,7 @@ as you find them. Compare the results in motion on the return trip.
   post joints, wet surfaces, frog movement and the difference between
   immersion and damage. Give cloud sheep a readable kinetic response.
 - **Meadow and town.** Distinguish the lower public road from the upper
-  GA perimeter, freight line, stair and viaduct. Make the triangle gate
+  GA perimeter, freight line, lift and Pine Ridge. Make the triangle gate
   a landmark. Use the creek, mill and streets to lead to a compact upper
   town and inhabited underground downtown. Walk from a home to work,
   the inn, market, forge and back. Check ordinary access to the farm,
@@ -405,7 +405,7 @@ walking left inside the mine. The lower road continues right to the woods.
 A player standing on the lower landing must see both choices at once.
 
 ```text
-workshop  ──────────► upper landing ──► GA viaduct
+workshop  ──────────► upper landing ──► Pine Ridge
                          ▼
                        ledges
                          ▼
@@ -650,7 +650,7 @@ combinations across the runs. Reuse saves at real decision points.
 | Help Bob halfway, leave, withhold news after rescue | Captured at night, signs of earlier progress, no premature departure, later report to either works |
 | Beat King alone before night, then repeat beside Bob on a fresh run | No capture, key dependency, false search or crypt joke on either run. Repeat combat cannot change that outcome |
 | Ignore the camp, then visit or clear it on another run | No case or mandatory revenge. Return to a coherent town |
-| Join the mine trip late, leave, meet again, request a guard separately | Each person can finish a task and continue. Follow across the viaduct and walk back out of the inn |
+| Join the mine trip late, leave, meet again, request a guard separately | Each person can finish a task and continue. Follow across Pine Ridge and walk back out of the inn |
 | Postpone at the gate, explore and charge, then accept | Both wait. One joint fight, one damaged machine, one group arrival |
 | Visit the precinct early, then use the expert bypass | No forced departure, raid or bear. Normal gate rules apply |
 | Interrupt a journey, report, raid, boss or gate operation | Load the last legal save. Recover correct people, custody, doors, map, dialogue, wounds and controls |
@@ -682,7 +682,7 @@ over the music. The mix did not clip.
 
 - **Picture.** Review Medium captures in motion from both directions at
   normal play size. Include the quiet and damaged workshop, forest jumps,
-  viaduct, shop, crowded inn, gaol, all boss encounters, dial and Western arrival.
+  Pine Ridge, shop, crowded inn, gaol, all boss encounters, dial and Western arrival.
   Mark the ground, next landing, speaker, threat and usable object in each
   shot. Fix ambiguous silhouettes, mixed art styles, clipping, lighting,
   feet, grips, layering, signs, camera snaps and repeated placeholder art.

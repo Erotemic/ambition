@@ -20,8 +20,8 @@ python3 scripts/compare_scene_traces.py /tmp/errand.tsv /tmp/barrows.tsv
 python3 scripts/compare_scene_traces.py /tmp/errand.tsv
 ```
 
-The first choice is the map errand. At the charger, the delivery path has
-one map and the survey pass. The other path has neither. The two paths must
+The first choice is the map errand. At the charger, Scout must have one
+map on both paths. Only delivery gives Scout the survey pass. The two paths must
 reach the Lie-Down Inn. Check the first difference and the next shared
 scene before you change the dialogue.
 
@@ -34,7 +34,7 @@ scene waits too long.
 ## Focused checks
 
 Use `cargo test -p ambition_app --test app_it -- FILTER`. Add `--ignored`
-before the filter for the last three rows.
+before the filter for the last four rows.
 
 | Filter | Check |
 | --- | --- |
@@ -45,10 +45,20 @@ before the filter for the last three rows.
 | `the_barrow_king_keeps_a_cartographer` | Report at the inn, free Bob first, win early and reload on the road home. |
 | `the_cartographers_go_home_by_halfway_siding` | Cancel the dial, reload and dial again. Compare the two identities at the inn. |
 | `the_freight_party_can_resume_between_crossings` | Save with one traveler on each side. Keep the source room live with a second player. |
-| `the_survey_pass_opens_the_high_road` | Walk back on the public road and across the guarded viaduct. |
+| `the_meadow_oak_and_terraces_are_walked_to_the_clearing` | Reach the gate from the oak without a pass. The lower exit must not take Scout back to the ford. |
+| `the_survey_pass_opens_the_high_road` | Walk both roads from Bob to Garrett. The lift and Pine Ridge must take less time. |
 | `the_party_drives_off_the_bear` | Scout, Alice and Bob each land a blow. Check the dial and the companions after the fight. |
 
 ## Changes
+
+- **Survey** (`8c54fc4730`, `801eb5991c`). Scout used to lose the map on
+  refusal. Alice now gives the map before the choice. Bob adds the eastern
+  survey. Check the flag at his meeting place and the flag at Temper's
+  shop. A survey must not count as a visit.
+- **Valley** (`801eb5991c`). The climb to the office could send Scout
+  back to the ford. Keep the terrace landings connected. Check the climb
+  and the return trip separately. A pass opens the lift and both barriers.
+  The gate terminal still checks its own authorization.
 
 - **Choices** (`514eb3dc99`). The test harness records the lines and
   choices that the game presents. Use the two paths above. Keep the

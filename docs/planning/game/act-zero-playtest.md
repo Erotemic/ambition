@@ -75,11 +75,11 @@ survey. Return to Alice after delivery, or decline twice, to learn about
 the charger. To end the day, select the night control at the charger or
 confirm the rest choice with Garrett. Alice must walk out before night.
 
-Bob's survey pass opens the Authority service incline and the viaduct.
-The high road stays outside the ring barrier. Anyone who uses
-the incline can reach the gate office before the ring is open. The public road stays open throughout.
-The lower Barrow gates currently require the raid. The target is an early
-route to the King with the starting kit. Keep unnoticed listening optional.
+Bob's survey pass opens the freight lift, both outpost barriers and
+Pine Ridge. Enter by the freight booth. Pass the ring and the gate
+office on the way west. Check that the pass gives no authority to dial.
+Without the pass, climb from the public road to reach the office. Try the
+route to the King before the raid with the starting kit.
 
 ### Workshop checks
 
@@ -128,7 +128,7 @@ cargo test -p ambition_app --test app_it -- --ignored the_opening_is_played
    if Scout misses the meeting.
 3. Bob arranges access through the Gate Authority checkpoint. Make that
    access persist after a save and reload. Compare the public road with
-   the incline and viaduct using the opening movement kit. The
+   the freight lift and Pine Ridge using the opening movement kit. The
    lower public road stays open. The ring has its own operating rules.
    Show the river and canyon on the first trip. Leave the full lower
    route for later abilities.
@@ -169,8 +169,8 @@ from the survey meeting with the opening movement kit.
 
 The save checks cover the survey pass at the meadow checkpoint and Bob's
 return after rescue. Bob has the same saved identity at the meadow, in the
-gaol, and on the road home. The front Barrow chamber is open on the first
-day. The lower passages open overnight.
+gaol, and on the road home. Scout can reach the King on the first day. Test both
+the early victory and the rescue after the raid.
 
 The rescue-first playtest skipped the errand. Scout deferred passage,
 left the inn, came back to accept, fought the bear, and found both
@@ -179,9 +179,9 @@ Room crossings on that run used the short form of the playtest.
 
 The full keyboard playtest delivered the map, reported the news to Alice
 inside the Barrows, freed Bob, and reached the same inn in Western. With
-the survey pass open, both cartographers reached the gate office while
-the ring barrier was still closed. The bear and damaged dial checks keep
-this case in the regular test suite.
+the survey pass, both cartographers can reach the gate office before
+Scout uses the lever. Check the bear and the damaged dial with the
+manual release in both positions.
 
 ## Valley rebuild order
 

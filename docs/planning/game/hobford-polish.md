@@ -14,7 +14,7 @@ applies are in the [level design guide](../../authoring/level-design-guide.md).
 
 Follow the [Act Zero production plan](act-zero.md) and [content decisions](../../authoring/content-decisions.md).
 The [playtest guide](act-zero-playtest.md) records the reunion fix.
-Start the next pass with travel out of town buildings and across the viaduct.
+Start the next pass with travel out of town buildings and across Pine Ridge.
 Reassess the old layout, chest rewards and provisional sprites in play.
 
 ## Valley geography review
@@ -23,17 +23,28 @@ The upper road and the lower river meet at two climbs. Check the
 following routes in both directions (`aaf7e750ea`, `6c9c59bf6b`).
 
 ```text
-Workshop → upper landing → woods → meadow → Hobford → farm → bridge → moor
-               ↓                          ↓                    ↓
-Salt mine ← adit ← foot of cliff       downtown              gorge
-                                          ↕                    ↕
-Western Falls → Narrows ─────────────→ mill race ─────────→ clam banks
+Workshop → landing → Pine Ridge → high road → office | ring | freight yard
+              ↓                       ↕                            ↕ lift
+Mine ← adit ← cliff → woods → cottage slope → ford → ridge → survey tent → Hobford → farm → bridge → moor
+                        ↑                                                   ↕                 ↕
+                   oak hatch                                            downtown            gorge
+                                                                            ↕                 ↕
+Western Falls → Narrows ───────────────────────────────────────────────→ mill race ──────→ clam banks
 ```
 
-Jump from the upper landing to the guarded road above the woods.
-Walk off the landing to reach the steps. The mine returns to the
-woods through the oak. Keep a clear view of a traveler on each stair.
-Check the foreground scenery in the gorge when the camera follows a fall.
+The two bars show the outpost barriers. The service incline took longer
+than the public road. The freight lift now connects the two booths
+directly (`8446059` in the map repository). Check both landings with
+and without a pass. Start at Bob and compare both trips to Garrett with
+`the_survey_pass_opens_the_high_road`.
+
+Jump from the upper landing to Pine Ridge. Walk off the landing to
+reach the steps. The mine returns to the woods through the oak. Keep
+the short wooden bridge across the brook. Use the grass edge of each
+slate shelf to show where a body lands. Check the stone against the
+hillside as the camera moves. The hill behind the shelf has no collision.
+Miss a jump at the ford and climb out on each side. Check the foreground
+in the gorge when the camera follows a fall.
 
 The street check entered and left ten upper rooms, three downtown
 rooms and two millstream rooms. The route includes the school,
@@ -498,8 +509,8 @@ When one brute falls, the survivor takes the case and orders a retreat.
 |---|---|---|
 | 1 | Player-facing "ring" to "gate" in Hobford's signs, zone names and dialogue | done: signs, zone names, room titles, `intro.yarn`, the gate network's names (the work order cutscene still says HOBFORD in capitals: cutscene text has no variables) |
 | 2 | The Creator's talk: the raid starts after the last answer has landed, not under the question; each beat finishes first | done: the questions end before the ready choice; the Creator returns to the bench before the arrival scene; each line waits for confirmation |
-| 3 | The barrier lever works from both sides and the barrier stays up once lifted | done: the lever stands beside the boom on the road's side and sets `hobford_barrier_lifted`, which no pull clears; the only rooms past it (the gate, the freight track, the siding) are reached through it, so no body is ever on the far side of a shut boom |
-| 4 | The raid: the barn is the interior and its yard is outside; the goblins start beyond the yard, out of shot, and walk in through the open barn door while the camera holds Scout, the Creator and the door. The arena lock is the yard gate (the encounter's own wall), so no one leaves mid-fight; the Creator's last words wait for the fight (`after_encounter` on the trigger) | done: the Creator opens the bar; the raiders use separate formation marks and wait until the final line is dismissed; the last words still wait for the raid to end |
+| 3 | The barrier lever works from both sides and the barrier stays up once lifted | done: the lever on the office side sets `hobford_barrier_lifted`. The survey pass also opens both barriers for travel from the freight booth |
+| 4 | The raiders approach from outside the shot | Three raiders run into the yard. The first throws the charge that breaks the door. Check the fragments before the group enters. |
 | 5 | Edges between Hobford's outdoor rooms; the barn and other interiors by doors; then a census of every world's doors with a queue row for the rest | done: level 1's outdoor joins are all edges (the four doors are gone); the census of the other worlds is below, and its candidates are the queue row [DOOR-EDGES](../queue.md#door-edges--outdoor-joins-that-are-still-doors) |
 | 6 | A Hobford background without the gate (`hobford_gateside`) for the gate clearing and the siding | done: `hobford_gateside` is the country drawn from the same seed without the ring, scaffold and cable poles; the two rooms name it in the new level field `backdrop` (the background's theme alone; the skin stays the country's) |
 | 7 | The land: hills instead of two rows of rooms joined by doors | done: one line of rooms west to east (below); the lane, the meadow and the clearing are hill rooms that climb between the hilltops' height and the valley's on filled `SurfaceChain` slopes, which the navigation graph walks (`NavLegKind::Slope`). The mountain: THE FELL (`intro_fell`, 2026-11-15), east of the siding, the line's east end. The drove road climbs 832 px from the siding's floor to a summit far above the gate's hill: slopes, the sheepfold terrace with its wall to hop and the shepherd, a scree ledge, two 64 px crags, the top with its cairn and a lookout camera zone. The census walks it with level 1's kit (slope, hop, slope, hop, hop, slope, hop). Dressed (2026-11-16): rocks and flowering gorse along the drove road and on the scree, sheep in the fold and on the top (`hill_fell_*` in `hill_village_props.py`, placed by `fell()`'s `DRESSING` table; a `_slope` piece's foot follows the road's rise, so none floats over it); the fold's wall is dry stone and the cairn a heap of stones, each a prop over its solid block (scenery draws in front of blocks). Seen in `capture_scene` captures of the fold, the road and the top |

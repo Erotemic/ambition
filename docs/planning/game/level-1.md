@@ -67,25 +67,28 @@ gunner.
 
 Hobford is a farming settlement that joined the gate network last year.
 Garrett rents a barn west of town. Scout wakes on his charging cart and
-can try the workshop lessons. Alice visits. She asks Scout to deliver her
-working map to Bob while she catches up with Garrett.
+can try the workshop lessons. Alice visits. She gives Scout a digital map.
+Scout can keep it and decline the delivery.
 
 Bob and Mayor Widdershins meet on Hobford's west approach. Bob copies the
-map and puts Scout on the survey pass for the Gate Authority service
-stairs and west mail tram. Widdershins invites Scout into Hobford. Bob
+western survey and adds the eastern route to Scout's map. Bob gives
+Scout a pass for the Gate Authority freight lift and Pine Ridge. Widdershins invites Scout into Hobford. Bob
 heads east for the Barrows. Scout can go home by the shortcut or continue
 across the valley. The map errand and overnight rest are independent.
 
-At night the raiders enter Garrett's workshop and steal his case. The
+If Scout defeats the King before night, Bob goes to the inn. Otherwise
+the King takes him prisoner. At night the raiders blast the workshop
+door and steal Garrett's case. The
 brute's bomb wounds Garrett, who dies after asking Scout to stay with
 him. Alice returns from her visit to the Drover's Rest. When Bob is
 overdue she goes to the Barrows to look for him. Scout can tell her about
 the raid or rescue Bob first. Scout uses the king's key ring to open the
 cell. Bob walks out on his own. Both cartographers return to the inn.
 
-After the reunion they offer Scout passage while they prepare to report
-the raid at HQ. Scout can defer the trip. Acceptance sends them to the
-gate. A bear falls into the precinct and smashes the dial. The surviving
+After the reunion, both cartographers must hear the news. They go to
+the gate to report the raid at HQ. Scout can defer the trip. After
+Scout agrees to go, a bear falls onto the dial. Scout, Alice and Bob
+drive the bear off together. The surviving
 address leads to Halfway Siding. The cartographers walk to the Lie-Down
 Inn. The eastern freight siding remains an optional branch.
 
@@ -94,12 +97,13 @@ Inn. The eastern freight siding remains an optional branch.
 | Event | Saved fact or item | Owner |
 |---|---|---|
 | Scout accepts the map errand | `alice_errand_accepted` | `alice_workshop__map` |
-| Bob receives the original and copies it | `bob_map_delivered`, `fieldsurvey` | `bob_survey_meeting__map` |
+| Alice gives Scout the map | `alice_met_scout`, `fieldsurvey` | `alice_workshop` |
+| Bob receives a copy and adds his survey | `bob_map_delivered` | `bob_survey_meeting__map` |
 | The GA service route opens | `hobford_ga_survey_pass` | `bob_survey_meeting__map` |
 | Bob and Widdershins leave the meeting | `hobford_survey_meeting_done` | `intro_survey_meeting_ends` |
 | Alice leaves the workshop | `alice_left_workshop` | `intro_close_the_workshop` or `creator_intro__rest` |
 | Scout rests | `intro_rest_requested` | charger rest control or Garrett's dialogue |
-| Bob is held in the gaol, the workshop door is barred | Bob's whereabouts, `intro_door_barred`, `intro_raid_ready` | `intro_nightfall` |
+| The King captures Bob unless Scout defeated him earlier | Bob's whereabouts, `bob_avoided_capture`, `intro_raid_ready` | `intro_nightfall` |
 | Garrett dies | `intro_creator_dead` | `creator_final_fragment` |
 | Alice reaches the Barrows | `alice_reached_barrow` | `intro_alice_searches_for_bob` journey |
 | Bob is met or hears the news | `bob_met_in_crypt`, `bob_knows_dennis` | `bob_crypt` |
@@ -107,7 +111,7 @@ Inn. The eastern freight siding remains an optional branch.
 | Bob sets out | `bob_freed` | `intro_bob_freed` |
 | The cartographers return to the inn | `alice_back_at_the_plough`, `bob_back_at_the_plough` | their separate journeys |
 | They reunite and share what they know | `intro_reunited` | `intro_reunion` |
-| Scout postpones or accepts passage | `intro_departure_deferred`, `intro_departure_begun` | passage offer at the inn |
+| Scout postpones or accepts passage | `intro_departure_deferred`, `intro_departure_begun` | passage offer at the gate |
 | The dial breaks | `hobford_dial_smashed`, `gate.known.SIDING` | `intro_bear_runs` |
 | They reach Halfway Siding and the inn | `intro_departed`, `intro_arrived_siding` | arrival scene and Alice's journey |
 
@@ -119,8 +123,8 @@ Inn. The eastern freight siding remains an optional branch.
   one-way floor, the strike. Every room carries `withheld_verbs`
   (`SMALL_KIT_WITHHELD`). Swimming is not withheld: water slows, it does not
   kill.
-- **The public road stays open.** A pass opens the GA service incline and
-  mail tram. The public route to the Barrows is independent of the pass
+- **The public road stays open.** A pass opens the GA freight lift and
+  Pine Ridge. The public route to the Barrows is independent of the pass
   and the gate ring.
 - **Any order.** The three directions (Alice's request, the goblins, the
   country) are reachable from the first exterior room, and each can be done
@@ -197,19 +201,24 @@ of it (staging rules: [level design guide](../../authoring/level-design-guide.md
 
 ### Hobford Lane (`intro_hobford_lane`)
 
-Alice walks up the lane to see Garrett. The west mail stop is on the
-upper landing. Stone ledges lead down the cliff to the mine entrance.
+Alice walks up the lane to see Garrett. The west end of Pine Ridge meets
+the upper landing. Stone ledges lead down the cliff to the mine entrance.
 The road continues east through the woods.
 
 ### The upper meadow and the gate precinct
 
-The public path climbs from the lower meadow. The survey pass opens a
-separate freight incline near Bob and Widdershins. Its upper door opens by the
-ring. From there the west mail tram stops outside Garrett's workshop. A
-fence, guard post, floodlight, and power cabinet mark the precinct. The lever lifts `hobford_barrier` and
-opens the approach to the ring. The precinct has room for the bear to land
-and run across the dial. The farm road remains available from the lower
-meadow. After the encounter, use the surviving Siding address.
+From the woods, take the low path east or climb past Mutton's cottage
+to the gate office. On the low path, cross the field wall and the ford.
+The shallow bed lets Scout recover from a missed jump. Climb the turf
+shelves on either side of the stone ridge. From the oak, try the higher
+route to the coin. Bob and Widdershins meet east of the ridge.
+
+Use the pass at the lift west of the survey tent. Its upper door opens
+outside the freight barrier. Walk west between the two watchtowers,
+past the ring and the office. Cross Pine Ridge to reach the workshop.
+The pass opens both barriers. The office lever also opens them. The
+gate terminal checks authorization separately. After the bear damages
+the dial, use the surviving Siding address.
 
 ### The eastern camp (`intro_freight_yard`)
 
@@ -230,12 +239,8 @@ can meet for a morning's fishing.
 
 ### The salt mine (`intro_salt_run`)
 
-**Next map revision.** Follow [ACT0-MOUTH](act-zero.md#act0-mouth--enter-the-mountain-from-the-side).
 Move right from the workshop, descend, then go left through the side
-of the mountain. Replace the current cliff Door with a pair of side
-exits. Keep the hollow oak hatch. Check the first rat with a healthy
-party and [record the fight](character-combat-quality.md#the-first-salt-mine-rat).
-The route below describes the build before this revision.
+of the mountain. The adit has a side exit. Use Interact at the oak hatch.
 
 Ask an adventurer at the Plough to go to the mine. The five adventurers
 also leave on their own every third morning. They meet at the stone arch
@@ -262,8 +267,7 @@ barrow opens off the moor. The road continues to the cairnfield and its two
 burial mounds. The entrances open the same dungeon chart from the Fantasy
 Dimension map. The chart shows the passages between known rooms.
 
-The entrance and the family graves can be visited before the raid.
-The lower gates open after Bob's survey at night. The family graves
+Scout can reach the King before the raid with the starting kit. The family graves
 lead east to the Votive Mound. A breakable stone coffer
 sits below the slab in the first pit. The Bronze Ward Key rests on a shelf
 above the Votive offerings. Break the fallen masonry to reach the Bone

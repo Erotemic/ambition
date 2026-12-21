@@ -145,8 +145,8 @@ pub struct Mountable {
     pub death_impact: MountDeathImpact,
     /// Local travel speed. Zero horizontal speed permits steering.
     pub cruise: Option<ae::Vec2>,
-    /// A held special button controls the duration of the ride.
-    pub release_on_special: bool,
+    /// Upward speed for a jump from this mount.
+    pub jump_off_speed: Option<f32>,
 }
 
 impl Mountable {
@@ -160,7 +160,7 @@ impl Mountable {
             control_grant: ControlGrant::Total,
             death_impact: MountDeathImpact::Dismount,
             cruise: None,
-            release_on_special: false,
+            jump_off_speed: None,
         }
     }
 
@@ -1260,8 +1260,6 @@ pub struct DismountRequested {
 /// waiting for the next one) is a thing the model already allows.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct RideLease {
-    /// A tap uses the lease. A sustained press can end it early.
-    pub release_armed: bool,
     /// Seconds of sim time left before the rider is put down.
     pub remaining: f32,
 }
@@ -1457,11 +1455,7 @@ pub fn board_reserved_mounts(
                 // lease on a body that is not riding is one
                 // `apply_dismount_requests` will never collect, because it skips
                 // a rider with no link.
-                let release_armed = world.get::<Mountable>(mount).is_some_and(|m| m.release_on_special)
-                    && world.get::<ambition_characters::control::ActorControl>(reservation.rider)
-                        .is_some_and(|control| control.0.special_held);
                 world.entity_mut(reservation.rider).insert(RideLease {
-                    release_armed,
                     remaining: reservation.lease_seconds,
                 });
                 bevy::log::info!(
@@ -1715,7 +1709,7 @@ pub fn board(world: &mut bevy::prelude::World, rider: Entity, mount: Entity) -> 
 /// by exactly the same road — see [`DismountRequested`].
 pub fn tick_ride_leases(
     time: bevy::prelude::Res<ambition_time::WorldTime>,
-    mut leases: Query<(Entity, &mut RideLease, Option<&ambition_characters::control::ActorControl>)>,
+    mut leases: Query<(Entity, &mut RideLease)>,
     mut dismounts: MessageWriter<DismountRequested>,
     // A lease runs at its rider's room's pace (ISL-1b).
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
@@ -1725,15 +1719,11 @@ pub fn tick_ride_leases(
     // order; `Query` iteration order is not guaranteed and the requests are
     // consumed in write order.
     let mut expired: Vec<Entity> = Vec::new();
-    for (rider, mut lease, control) in &mut leases {
+    for (rider, mut lease) in &mut leases {
         if lease.remaining <= 0.0 {
             continue;
         }
-        let step = dt * freeze.scale_of(rider);
-        lease.remaining -= step;
-        if step > 0.0 && lease.release_armed && control.is_some_and(|c| !c.0.special_held) {
-            lease.remaining = 0.0;
-        }
+        lease.remaining -= dt * freeze.scale_of(rider);
         if lease.remaining <= 0.0 {
             lease.remaining = 0.0;
             expired.push(rider);
@@ -1771,10 +1761,12 @@ pub fn apply_dismount_requests(
             &mut CenteredAabb,
             &mut ae::BodyKinematics,
             Option<&SpawnBaseline>,
+            Option<&ambition_characters::control::ActorControl>,
+            Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
         ),
         Without<MountSlot>,
     >,
-    mut mounts: Query<&mut MountSlot>,
+    mut mounts: Query<(&mut MountSlot, Option<&Mountable>)>,
     mut left: MessageWriter<RiderDismounted>,
 ) {
     // ONE END PER RIDE. Two causes can ask for one ride in one tick (a bail
@@ -1795,7 +1787,7 @@ pub fn apply_dismount_requests(
         }
     }
     for request in ends {
-        let Ok((riding, mut aabb, mut kin, baseline)) = riders.get_mut(request.rider)
+        let Ok((riding, mut aabb, mut kin, baseline, control, motion)) = riders.get_mut(request.rider)
         else {
             continue;
         };
@@ -1815,8 +1807,20 @@ pub fn apply_dismount_requests(
                 ambition_characters::control::spend_seat_interact(world, seat);
             });
         }
+        let mut slot = mounts.get_mut(mount).ok().map(|(slot, role)| {
+            // Only a jump can use the mount's impulse. Keep the rider's air jumps.
+            if request.reason == DismountReason::RiderBailed
+                && control.is_some_and(|c| c.0.jump_pressed)
+            {
+                if let Some(speed) = role.and_then(|m| m.jump_off_speed) {
+                    let down = motion.map_or(ae::Vec2::Y, |frame| frame.basis().down);
+                    ae::movement::set_jump_velocity(&mut kin.vel, down, speed);
+                }
+            }
+            slot
+        });
         dissolve_ride(&mut commands, request.rider, mount, request.reason,
-            mounts.get_mut(mount).ok().as_deref_mut(), &mut left);
+            slot.as_deref_mut(), &mut left);
     }
 }
 
@@ -2483,7 +2487,7 @@ where
     // where a body is put down is a position. A presence-only probe would
     // satisfy the coverage oracle while seeing nothing of the value.
     registrar.rollback_component_clone_probed::<RideLease>(OWNER, "mount.ride_lease", |lease| {
-        (lease.remaining.to_bits() as u64) | ((lease.release_armed as u64) << 32)
+        lease.remaining.to_bits() as u64
     });
     // ⛔ BOTH CHANNELS, because a reader's cursor is `Local` state GGRS never
     // rewinds. An abandoned future's cursor would either re-read a consumed
@@ -3519,6 +3523,32 @@ mod footprint_tests {
         app.add_systems(Update, sync_riders_to_mounts);
         let (rider, _) = pair(&mut app, envelope, ResolvedMotionFrame::default(), true);
         the_footprint_keeps_the_published_half(&mut app, rider, envelope, "the saddle pin");
+    }
+
+    #[test]
+    fn only_a_jump_from_the_mount_gives_the_rider_lift() {
+        use ambition_characters::{actor::control::ActorControlFrame, control::ActorControl};
+
+        for (jump, reason, lift) in [
+            (true, DismountReason::RiderBailed, 300.0),
+            (false, DismountReason::RiderBailed, 0.0),
+            (true, DismountReason::LeaseExpired, 0.0),
+        ] {
+            let mut app = App::new();
+            app.add_message::<DismountRequested>();
+            app.add_message::<RiderDismounted>();
+            app.add_systems(Update, apply_dismount_requests);
+            let (rider, mount) = pair(&mut app, TURNED_HALF, sideways(), true);
+            app.world_mut().get_mut::<Mountable>(mount).unwrap().jump_off_speed = Some(300.0);
+            let mut input = ActorControlFrame::neutral();
+            input.jump_pressed = jump;
+            app.world_mut().entity_mut(rider).insert((ActorControl(input), sideways()));
+            app.world_mut().get_mut::<ae::BodyKinematics>(rider).unwrap().vel.y = 50.0;
+            app.world_mut().write_message(DismountRequested { rider, reason, answering: None });
+            app.update();
+            let velocity = app.world().get::<ae::BodyKinematics>(rider).unwrap().vel;
+            assert_eq!(velocity, Vec2::new(-lift, 50.0));
+        }
     }
 
     #[test]

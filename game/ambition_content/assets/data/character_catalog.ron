@@ -4632,7 +4632,7 @@
             // rises to the dorsal fin's tip. Re-derived for the SVG-rigged
             // redraw (renderer acf4f69); the old art's (7.4, -6.8) sat on its
             // back's crest.
-            mount: Some((class: Some("shark"), saddle: Some((28.4, -10.2)))),
+            mount: Some((class: Some("shark"), saddle: Some((28.4, -10.2)), jump_off_speed: Some(501.0))),
             // It dives at the target, crashes and recovers.
             autonomous_profile: Some((template: ChargeCrash, aggro_radius: 1200.0, attack_range: 200.0, tactics: (dive_tell_s: 0.33))),
             max_health: Some(6),
@@ -8631,7 +8631,7 @@
             max_health: Some(6),
             tags: ["humanoid", "brawler", "easter_egg", "playable_candidate", "svg_rigged"],
             authoring_description: "A broad, plainly drawn law officer in a dark t-shirt, work jeans, boots and a grey campaign hat -- out of uniform from the neck down and entirely in character from the neck up. He follows the Pugnacious Polygon brawler template for every normal: no held props, and swings read by what they do to the AIR rather than by a blade catching light. The one exception is his sidearm, which is drawn on his own sheet -- a duty holster on his back and a service pistol his shoot clip puts in his fist -- not a held prop.",
-            gameplay_description: "Fire the pistol with neutral special. Use side special to ride the patrol car across a gap. Jump or dodge to dismount early. Use up special to jump and push rivals away. Use down special to tear off the shirt. The Officer moves more slowly and hits harder. Use down special again to get his speed back.",
+            gameplay_description: "Fire the pistol with neutral special. Use side special to ride the patrol car across a gap. Jump off the car to keep your double jump, or dodge to drop. Use up special to jump and push rivals away. Use down special to tear off the shirt. The Officer moves more slowly and hits harder. Use down special again to get his speed back.",
             fallback_dialogue: [
                 "I'm not here for you. Yet.",
                 "Everybody's a civilian until they aren't.",
@@ -8655,7 +8655,7 @@
             default_action_set: "peaceful",
             locomotion: Some((run_speed: 300.0, move_style: Float, baseline_free_flight: Some(true))),
             mount: Some((class: Some("rescue_bird"), saddle: Some((0.0, 82.0)),
-                         cruise: Some((0.0, -296.0)), release_on_special: true)),
+                         cruise: Some((0.0, -296.0)), jump_off_speed: Some(501.0))),
             autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
             max_health: Some(14),
             tags: ["mount"],
@@ -8671,7 +8671,7 @@
             default_action_set: "peaceful",
             locomotion: Some((run_speed: 490.0, move_style: Float, baseline_free_flight: Some(true))),
             mount: Some((class: Some("patrol"), saddle: Some((0.0, -17.0)),
-                         cruise: Some((486.0, 0.0)))),
+                         cruise: Some((486.0, 0.0)), jump_off_speed: Some(501.0))),
             autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
             max_health: Some(22),
             tags: ["mount"],
@@ -8720,7 +8720,7 @@
             max_health: Some(5),
             tags: ["humanoid", "brawler", "support", "easter_egg", "playable_candidate", "svg_rigged"],
             authoring_description: "A field paramedic off duty: black fitted top, black leggings, trainers, a high ponytail. Hand-drawn and rigged by program. Her whole vocabulary is the PALM -- heel strikes, lifts, compressions -- because a medic's trained motion is push, lift, carry, and never close the fist; anything heavy she does with both hands. Her swings read clinical: a cold white-cyan trace for tilts and a defibrillator discharge for smashes.",
-            gameplay_description: "Use Needle Jab to put a rival to sleep. Hold up special to fly with a chicken. Release to drop. Adrenaline costs one point of health and lets the Medic dash into an attack. Field Dressing restores two points if she has time to finish.",
+            gameplay_description: "Use Needle Jab to put a rival to sleep. Use up special to fly with a chicken. Jump off to rise again and keep your double jump. Adrenaline costs one point of health and lets the Medic dash into an attack. Field Dressing restores two points if she has time to finish.",
             fallback_dialogue: [
                 "I don't fight people. I move them.",
                 "Whatever you did to your shoulder, that wasn't me.",

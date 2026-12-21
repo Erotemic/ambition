@@ -31,6 +31,51 @@ fn player_pos(world: &mut World) -> ae::Vec2 {
 }
 
 #[test]
+fn a_lethal_tether_pummel_releases_scout_and_credits_the_captor() {
+    use ambition_platformer2d::characters::actor::BodyHealth;
+    use ambition_platformer2d::combat::capture::CapturedBy;
+    use ambition_platformer2d::combat::death_rules::ActorDiedMessage;
+    use bevy::ecs::message::Messages;
+    use bevy::prelude::Entity;
+
+    let mut sim = crate::common::fixed_60hz_room_sim("magical_void_ledges");
+    sim.step(AgentAction::default());
+    sim.teleport_player((4200.0, 550.0));
+    let world = sim.world_mut();
+    let scout = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
+    let captor = (0..160).find_map(|_| {
+        sim.step(AgentAction::default());
+        sim.world().get::<CapturedBy>(scout).map(|hold| hold.captor)
+    }).expect("the tether must catch Scout");
+
+    let mut health = sim.world_mut().get_mut::<BodyHealth>(scout).unwrap();
+    let cost = health.current() - 1;
+    health.damage(cost);
+    let mut deaths = sim.world().resource::<Messages<ActorDiedMessage>>().get_cursor_current();
+    let mut killers = Vec::new();
+    for _ in 0..120 {
+        sim.step(AgentAction::default());
+        let world = sim.world();
+        for death in deaths.read(world.resource::<Messages<ActorDiedMessage>>()) {
+            if death.victim == scout {
+                killers.push(death.cause.attacker);
+            }
+        }
+        let held = world.get::<CapturedBy>(scout).is_some();
+        if killers.is_empty() {
+            assert!(held, "the pummel must finish Scout before the throw");
+            continue;
+        }
+        assert!(!held, "death must end the hold");
+        if world.get::<BodyHealth>(scout).is_some_and(|h| h.alive()) {
+            assert_eq!(killers, [Some(captor)]);
+            return;
+        }
+    }
+    panic!("Scout did not die and return after the pummel. Killers {killers:?}");
+}
+
+#[test]
 fn a_void_brawler_can_catch_scout() {
     use ambition_platformer2d::characters::actor::CharacterForm;
     use ambition_platformer2d::combat::capture::CapturedBy;

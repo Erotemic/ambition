@@ -8512,7 +8512,7 @@
             locomotion: Some((run_speed: 225.0, move_style: Walk)),
             // The look of an uncharged shot: its first tier, black and white.
             ranged_vfx: Some("void_polygon_charge_shot_tier1"),
-            abilities: Some([RunJump, AirJump, FastFall, Attack, DirectionalPrimary, DirectionalSpecial, Shield, Dodge]),
+            abilities: Some([RunJump, AirJump, FastFall, Attack, DirectionalPrimary, DirectionalSpecial, Shield, Dodge, Grab]),
             // A zoner sees farthest, and its kit keeps the distance.
             autonomous_profile: Some((
                 template: Fighter,

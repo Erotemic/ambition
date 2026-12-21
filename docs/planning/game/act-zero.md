@@ -15,6 +15,27 @@ Use the [continuity review](act-zero-continuity.md) for the choice paths,
 companion travel and performance work. The guarded high road links the
 workshop cliff to the meadow above the woods.
 
+## Regenerate the opening reel
+
+Run [`scripts/dev/act_zero_reel.sh`](../../../scripts/dev/act_zero_reel.sh)
+after you publish the graphics to the local asset library. On a new checkout,
+run `scripts/setup/generated_content.sh` first. Use Bash and FFmpeg with
+libx264. Install Xvfb and `xauth` on a Linux host without a display.
+
+The script builds `capture_scene` and records 13 shots at Medium quality.
+To reuse a build, set `CAPTURE_SCENE=target/debug/capture_scene` for the
+command. Open `target/reels/act-zero/opening.mp4` to review the silent
+21-second cut. A failed capture keeps its frames and logs in the printed
+directory. The previous movie stays in place.
+
+Edit the `shot` calls in playback order. Each call sets the room, camera
+focus, frame count and number of simulation ticks between frames. Use
+`player` to follow Scout or give a fixed `x,y` point. The first simulation
+tick can vary with room load time. Check the jumps, door explosion and
+bear impact after changes to geometry or timing.
+The shots use staged inputs and story flags. Use the continuity review
+for checks that follow one save through the opening.
+
 ## What to read and what to trust
 
 - In the sibling `ambition_story` repository, start at

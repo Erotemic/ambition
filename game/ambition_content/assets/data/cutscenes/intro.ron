@@ -752,8 +752,9 @@
                 speaker_character_id: "npc_creator",
                 text: "Hey you, you're finally awake.",
             ),
-            // Alice is already on the lane when Scout wakes.
-            Branch(condition: "not world.flag_set alice_left_workshop", then: [
+            // A rest request can precede the end of the wake scene.
+            // Do not send Alice into the workshop after it closes.
+            Branch(condition: "not world.flag_set intro_rest_requested and not world.flag_set alice_left_workshop", then: [
                 Command(line: "actor.travel_to npc_alice intro_wake_room alice_visit goes_on_its_way alice_at_the_workshop"),
             ]),
             SetFlag(

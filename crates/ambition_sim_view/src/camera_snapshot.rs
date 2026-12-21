@@ -1940,7 +1940,8 @@ pub fn resolve_camera_observation(
                     // somewhere rather than travel there. Arm on either; leave
                     // ordinary following to the rates alone, or the view lags
                     // every approach for the whole match.
-                    if a_cast_member_was_lost(*live_members, cast.members) || cast.teleported {
+                    let discontinuity = a_cast_member_was_lost(*live_members, cast.members) || cast.teleported;
+                    if discontinuity {
                         *settling = CAST_FRAMING_SETTLE_SECONDS;
                     }
                     *live_members = Some(cast.members);
@@ -1986,9 +1987,9 @@ pub fn resolve_camera_observation(
                     // rate, the size at the zoom-out or zoom-in rate. The
                     // first frame of a cast ADOPTS: a match opens framed.
                     let previous = live_cast.map(CastFrame::of).map(|mut frame| {
-                        if cast.teleported {
-                            // Start from the view that contained the bodies before transit.
-                            // Its center can differ from the cast's eased target.
+                        if discontinuity {
+                            // The view can shift to keep a fighter on screen. Start
+                            // from that center when the fighter leaves or moves instantly.
                             let shown = views.iter().find_map(|(_, _, _, _, _, subject, seat, body, _, resolved, _)| {
                                 if subject.0.is_some() || seat.is_some() || body.is_some() {
                                     return None;

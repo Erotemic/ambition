@@ -636,9 +636,18 @@ the delay increases. Keep the body current and the world delayed.
   In the [rescue and escape trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#bobs-dash-attack-and-the-next-opening)
   Bob prevented the fourth hit on Alice from the left. From
   the right she still took four hits. Scout could jump or dash
-  before the grab. Even 20 presses per second did not beat the
-  throw after the catch. Check whether players see the reach
-  in time. Keep the room and Smash escape rules separate.
+  before the grab.
+- **Break free.** Even 20 presses per second could not beat
+  Bob's throw. In `51dac581d4` a room without a combat override
+  uses a flat 1.5 s hold. Keep the Smash damage curve and the
+  versus stage rules. On escape Bob still played the throw
+  sound and Projectile Polygon could start a tilt. In `016aa87b1b`
+  escape stops the throw, clears its press and plays one scrape.
+  The combat test checks the active throw and the queued press.
+  In the [escape trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#escape-during-the-throw)
+  ten presses per second beat Bob's throw. The tether throw
+  was faster. Check whether players can see the reach, hear
+  the release and avoid a second grab.
 
 ### 3. Make the exchange readable and good to play
 

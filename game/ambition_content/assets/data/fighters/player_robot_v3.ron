@@ -34,6 +34,11 @@
         crawl_speed_frac: Some(0.25),
     )),
     verbs: {
+        "special": "bubble_shield",
+        "special_air_down": "stabilizer_dive",
+        "special_down": "stabilizer_slam",
+        "special_forward": "rocket_dash",
+        "special_up": "phase_shift",
         "attack": "jab",
         "attack_forward": "tilt_forward",
         "attack_up": "tilt_up",

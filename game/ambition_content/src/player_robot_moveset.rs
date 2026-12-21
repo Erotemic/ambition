@@ -85,6 +85,12 @@ mod tests {
                 .unwrap_or_else(|| panic!("`{id}` is not prepared"))
         };
         let v3 = prepared("player_robot_v3");
+        let home = shipped("player_robot_v3");
+        let fighter = v3.moveset_in(ambition_characters::smash_fighter::FIGHTER_DAMAGE).unwrap();
+        for verb in ["special", "special_up", "special_down", "special_forward", "special_air_down"] {
+            assert!(home.move_for_verb(verb).is_none(), "Scout has {verb} in Ambition");
+            assert!(fighter.move_for_verb(verb).is_some(), "Scout lost {verb} in Smash");
+        }
         let verbs = v3.abilities.expect("v3 states what its body can do");
         // The whole kit, not a sample: every verb there is, except reset (above),
         // grab, and Morph Ball, which the Ambition experience grants its home

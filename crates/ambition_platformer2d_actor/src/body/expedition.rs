@@ -71,6 +71,7 @@ enum Setback {
     MemberUnavailable,
     Injury,
     InterruptedSurvey,
+    Loss,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -361,7 +362,7 @@ pub(crate) fn publish_operations(app: &mut App) {
         },
     );
     type Read = fn(&World, &[AuthoredArg]) -> ConditionOutcome;
-    let conditions: [(&str, &str, Read); 12] = [
+    let conditions: [(&str, &str, Read); 13] = [
         ("finishing", "a volunteer must finish a task before leaving", |world, args| {
             answer(world, args, |trip| trip.phase == Phase::Finishing)
         }),
@@ -389,6 +390,9 @@ pub(crate) fn publish_operations(app: &mut App) {
         }),
         ("turned_back", "the party ended the outing before it completed the objective", |world, args| {
             answer(world, args, |trip| trip.phase == Phase::TurnedBack)
+        }),
+        ("loss", "the party returned without a member who died on the trip", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::TurnedBack && trip.setback == Some(Setback::Loss))
         }),
         ("injury", "the party ended the outing after a member was hurt", |world, args| {
             answer(world, args, |trip| trip.phase == Phase::TurnedBack && trip.setback == Some(Setback::Injury))
@@ -737,15 +741,30 @@ fn step(
     leg_minutes: u64,
     site_minutes: u64,
 ) {
+    // A traveler in custody can return. Only a recorded death removes a
+    // member from the count required at home. Keep the original roster.
+    let fates = ambition_platformer2d_construction::PersistedFates::saved_in(world);
     let party: Vec<_> = trip
         .party
         .iter()
-        .map(|member| {
+        .filter_map(|member| {
             let id = SimId::from_snapshot(member.occurrence.clone());
+            if id.placement_key().is_some_and(|key| {
+                fates.npc_fate(&key) == ambition_platformer2d_actor_spawn::RecordedFate::Dead
+            }) {
+                return None;
+            }
             let here = traveler(world, rooms, live, &id);
-            (member, id, here)
+            Some((member, id, here))
         })
         .collect();
+    if party.len() != trip.party.len() {
+        trip.setback = Some(Setback::Loss);
+        if trip.phase != Phase::Returning {
+            trip.phase = Phase::Returning;
+            trip.deadline = minute + leg_minutes;
+        }
+    }
     // Keep enough health to survive the same damage on the way home.
     let injury = party.iter().any(|(member, _, here)| {
         here.as_ref().is_some_and(|here| {
@@ -884,7 +903,7 @@ fn step(
         if !all_home && trip.setback.is_none() {
             trip.setback = Some(Setback::Route);
         }
-        trip.phase = if all_home && trip.surveyed {
+        trip.phase = if all_home && trip.surveyed && trip.setback.is_none() {
             Phase::Returned
         } else {
             Phase::TurnedBack

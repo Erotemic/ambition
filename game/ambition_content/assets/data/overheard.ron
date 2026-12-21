@@ -31,10 +31,10 @@
             unless: ["survey_joined", "hobford_survey_meeting_done", "intro_raid_ready"],
             joinable: true,
             lines: [
-                ("npc_hobford_widdershins", "And this little mark here?"),
-                ("npc_bob", "That's the bridge, Mayor."),
-                ("npc_hobford_widdershins", "Then your bridge is in Mrs. Tallow's kitchen."),
-                ("npc_bob", "I was hoping you'd say the kitchen had moved."),
+                ("npc_hobford_widdershins", "You've missed a road."),
+                ("npc_bob", "Where?"),
+                ("npc_hobford_widdershins", "See that gap in the hedge? Follow the schoolchildren."),
+                ("npc_bob", "Oh, that goes all the way through? Pass me the green pencil."),
             ],
         ),
         (

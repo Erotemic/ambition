@@ -247,8 +247,9 @@ fn scout_can_meet_alice_during_practice_and_resume_the_lesson() {
     assert!(!flag(&app, "intro_greeting_started"));
     let host = npc(&mut app, "npc_creator");
     let station = app.world().get::<BodyKinematics>(host).unwrap().pos;
-    let lines = converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
-    assert!(lines.iter().any(|line| line.contains("I'm Alice.")), "{lines:?}");
+    let lines = converse(&mut app, "npc_alice", &[]);
+    assert!(lines.iter().any(|line| line.contains("Garrett, come over")), "{lines:?}");
+    assert!(!flag(&app, "alice_met_scout"));
     assert!(!flag(&app, "intro_training_active"));
     for _ in 0..600 {
         if flag(&app, "intro_greeting_started") { break; }
@@ -256,6 +257,8 @@ fn scout_can_meet_alice_during_practice_and_resume_the_lesson() {
     }
     assert!(flag(&app, "intro_greeting_started"));
     assert!(app.world().get::<BodyKinematics>(host).unwrap().pos.x > station.x);
+    converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
+    assert!(flag(&app, "alice_met_scout"));
     converse(&mut app, "npc_creator", &["Show me the basics."]);
     assert!(flag(&app, "intro_training_active"));
 }

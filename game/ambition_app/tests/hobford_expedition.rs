@@ -137,6 +137,7 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     until(&mut sim, 600, |world| outward(world) == 0);
     sim.step_n(base(), 30);
     assert!(trip_condition(sim.world(), "gathering"));
+    let scout = crate::common::walk::the_player(sim.world_mut());
     crate::neighbor_prefetch_prepares_rooms::cross(
         sim.app_mut(),
         scout,
@@ -196,6 +197,24 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
         );
     }
     assert!(reported_return(room_with(MOOR, save(&mut sim)).world()));
+
+    // A recorded death during the survey sends the others home. A missing
+    // worker must never be counted at the seam or assigned another journey.
+    let lost = party[0].clone();
+    let mut bereaved = saved.clone();
+    bereaved.set_flag(ambition_platformer2d::persistence::save_data::enemy_dead_flag(
+        &lost.placement_key().expect("a resident has a placement"),
+    ), true);
+    let mut survivors = room_with(MOOR, bereaved);
+    survivors.world_mut().insert_resource(DormantJourneyPace(240));
+    until(&mut survivors, 2400, |world| trip_condition(world, "loss"));
+    assert!(trip_condition(survivors.world(), "turned_back"));
+    assert!(!survivors.world().resource::<Journeys>().records.contains_key(&lost));
+    for id in &party[1..] {
+        assert!(matches!(survivors.world().resource::<AuthoredOccurrences>().whereabouts(id),
+            Some(OccurrenceWhereabouts::Placed { room, .. }) if room == INN));
+    }
+    drop(survivors);
 
     let mut sim = room_with(MINE, saved);
     sim.world_mut().insert_resource(DormantJourneyPace(240));

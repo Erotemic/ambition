@@ -91,9 +91,7 @@
 // (`d_air.landing_lag_s = Some(0.28);`)
 // The heaviest lag in the set: a missed spike over the stage should hurt.
 //
-// Authored moves overlay the derived kit; they do not replace it. The
-// Hadouken comes from the derived kit (the action set's ranged spec) and
-// keeps `special`. These three moves take the other directions.
+// The fighter facet assigns the neutral and directional Special moves.
 //
 // (`behind_nearest_foe: false,`)
 // Aimed, like every recovery: the stick, then straight up.
@@ -161,13 +159,19 @@
                         "smash_down": "smash_down",
                         "smash_forward": "smash_forward",
                         "smash_up": "smash_up",
-                        "special_air_down": "stabilizer_dive",
-                        "special_down": "stabilizer_slam",
-                        "special_forward": "rocket_dash",
-                        "special_up": "phase_shift",
                         "taunt": "player_robot_taunt",
                     },
                     moves: [
+                        (
+                            id: "bubble_shield",
+                            clip: (clip: "special", fallbacks: ["idle"]),
+                            duration_s: 0.45,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.08, tag: Startup, volumes: [], motion_scale: 1.0),
+                                (start_s: 0.08, end_s: 0.32, tag: Active, volumes: [], motion_scale: 1.0),
+                                (start_s: 0.32, end_s: 0.45, tag: Recovery, volumes: [], motion_scale: 1.0),
+                            ],
+                        ),
                         // THE BLADE AT HOME (Jon, 2026-10-12). In Ambition the robot fights as the
                         // knight of Hollow Knight does: a swing does not root it. It walks, jumps and
                         // dashes through each of these, on the ground and in the air.

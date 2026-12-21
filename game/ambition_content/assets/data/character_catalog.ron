@@ -336,7 +336,7 @@
         "bear_mauler_brute": (
             template: MeleeBrute,
             aggro_radius: 640.0,
-            attack_range: 76.0,
+            attack_range: 105.0,
             patrol_effort: 0.3,
             chase_effort: 0.75,
             attack_cooldown_s: 1.1,
@@ -695,6 +695,21 @@
             notice_radius: 320.0,
             greet_within: 260.0,
         ),
+        "watchful_bird": Roam(
+            navigation: Approximate,
+            preferred_landing_margin: 14.0,
+            local_trip_min_px: Some(44.0),
+            speed: 64.0, trot_speed: 94.0,
+            rest_min_s: 2.5, rest_max_s: 5.0,
+            company: 0.0, stay_within: 0.0, playful: 0.0,
+            notice_radius: 190.0,
+        ),
+        "unsteady_walk": Roam(
+            speed: 47.0, trot_speed: 58.0,
+            rest_min_s: 6.0, rest_max_s: 12.0,
+            company: 0.0, stay_within: 0.0, playful: 0.0,
+            notice_radius: 70.0,
+        ),
         // A grazing animal: ambles a little way, crops the grass a long while,
         // and looks up at a player who comes near. It does not follow anyone.
         "grazing_roam": Roam(
@@ -892,13 +907,11 @@
         "minotaur_charge": (
             move_style: WalkHeavy,
         ),
-        // The protagonist's own kit: a swipe, the Hadouken's bolt and a bubble
-        // shield. How the bolt fires is the row's `ranged_execution`.
+        // The fighter facet binds the bubble shield on a Smash stage.
         "player_robot": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.0, active_s: 0.10, recover_s: 0.18, damage: 1, reach_px: 36.0)),
             ranged: Some(Bolt(speed: 600.0, damage: 1)),
-            special: Some(Special("bubble_shield")),
         ),
         // Each creature's own swing, named for the one or two rows that wear it.
         "carl_swipe": (
@@ -2881,7 +2894,7 @@
             body_kind: Standard,
             standing_height: Some(30.0),
             composition: None,
-            default_brain: "patrol_peaceful",
+            default_brain: "watchful_bird",
             default_action_set: "peaceful",
             locomotion: Some((run_speed: 200.0, move_style: Hop)),
             tags: ["animal", "bird", "corvid", "no_hands"],
@@ -5723,6 +5736,8 @@
             ),
         ),
         "npc_alice": (
+            // The cartographers must be able to walk home after a defeat.
+            death_traits: Some((beaten_at: Some(1))),
             display_name: "Alice",
             cast: (importance: Primary, roles: {"story": ["ally"], "service": ["cartographer", "quest-giver"]}),
             // The v2 look (chargen body, Jon 10-25); `alice` stays renderable
@@ -5753,6 +5768,8 @@
         hall_dialogue_id: Some("hall_npc_alice"),
         ),
         "npc_bob": (
+            // The cartographers must be able to walk home after a defeat.
+            death_traits: Some((beaten_at: Some(1))),
             display_name: "Bob",
             cast: (importance: Primary),
             manifest: "sprites/full/bob_spritesheet.ron",

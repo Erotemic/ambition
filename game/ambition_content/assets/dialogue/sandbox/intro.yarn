@@ -260,9 +260,19 @@ title: alice_workshop
     -> ‹go›
 <<else>>
     <<command "actor.face" "npc_alice" "@initiator">>
-    <<if verdict("world.flag_set", "intro_training_active") == "satisfied">>
-        <<command "world.set_flag" "intro_training_active" false>>
-        Alice: Garrett, come over when you've got a moment.
+    <<if verdict("world.flag_set", "intro_greeting_started") == "not_satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied" and verdict("world.flag_set", "intro_started") == "satisfied">>
+        <<if verdict("world.flag_set", "intro_garrett_called") == "not_satisfied">>
+            Alice: Garrett, come over when you've got a moment.
+            <<command "world.set_flag" "intro_garrett_called" true>>
+        <<else>>
+            Alice: Let's give him a moment.
+        <<endif>>
+        <<if verdict("world.flag_set", "intro_training_active") == "satisfied">>
+            <<command "world.set_flag" "intro_training_active" false>>
+            <<present_speaker "npc_creator">>
+            Garrett: Coming! Scout, we can pick this up again in a minute.
+        <<endif>>
+        <<stop>>
     <<endif>>
     <<if verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
         <<if verdict("world.flag_set", "intro_greeting_started") == "satisfied">>
@@ -629,16 +639,19 @@ title: alice_plough__bob_missing
     Alice: We agreed to meet here after the survey. I'll wait up for Bob.
 <<elseif verdict("world.flag_set", "bob_cage_unlocked") == "satisfied">>
     Alice: Bob knows to come to the Drover's Rest. I'll meet him there.
+<<elseif verdict("world.flag_set", "alice_found_bob") == "satisfied">>
+    Alice: I've tried the lock. The key's with the King. I'll stay here with Bob.
+    -> ‹go›
 <<elseif verdict("world.flag_set", "alice_reached_barrow") == "satisfied">>
     Alice: There you are. Bob left his instrument box by the stairs. The old vault is below the family graves.
-    Alice: I tried the broken steps. I can climb down, but I can't climb back up from the broken stair. Can you look below?
+    Alice: He's tied a bit of red thread round the handle. That's how we mark a turn underground.
     <<if verdict("world.flag_set", "bob_met_in_crypt") == "satisfied">>
         -> The King locked Bob in the gaol.
-            Alice: Then the King has the key. I'll listen for Bob here. If we get separated, meet me at the Drover's Rest.
+            Alice: Then the King has the key. I'll go to the gaol. He shouldn't have to wait there alone.
         -> ‹go›
     <<else>>
         -> I'll look below.
-            Alice: Watch for loose stone. If we get separated, meet me at the Drover's Rest.
+            Alice: I'll follow the thread. If you find a key, bring it down to the gaol.
         -> ‹go›
     <<endif>>
 <<elseif verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
@@ -654,7 +667,7 @@ title: alice_clearing
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "hobford_dial_smashed") == "satisfied">>
     <<if verdict("world.flag_set", "intro_bear_runs_seen") == "satisfied">>
-        Alice: Try SIDING, Scout. It's the only address the dial can still reach.
+        Alice: Try «Halfway Siding», Scout. It's the only address the dial can still reach.
     <<else>>
         Alice: Stay clear of its paws!
     <<endif>>
@@ -720,7 +733,7 @@ title: alice_clearing__home
 <<elseif verdict("world.flag_set", "alice_at_the_gate") == "satisfied" and verdict("world.flag_set", "bob_at_the_gate") == "satisfied">>
     Alice: Ready to leave the valley with us?
     -> I'll come.
-        Alice: All right. We'll try LEGAL. Stay close to us as we go through.
+        Alice: Here, Scout. These five marks take us to «The Concourse». Stay close to us as we go through.
         <<command "world.set_flag" "intro_departure_deferred" false>>
         <<command "world.set_flag" "intro_departure_begun" true>>
         <<checkpoint>>
@@ -739,7 +752,7 @@ title: bob_clearing
 <<present_speaker "npc_bob">>
 <<if verdict("world.flag_set", "hobford_dial_smashed") == "satisfied">>
     <<if verdict("world.flag_set", "intro_bear_runs_seen") == "satisfied">>
-        Bob: We can dial LEGAL from Halfway Siding. We'll have to go that way.
+        Bob: We can dial «The Concourse» from Halfway Siding. We'll have to go that way.
     <<else>>
         Bob: I'll try to draw it away from the ring!
     <<endif>>
@@ -911,6 +924,10 @@ Anvil: Morning. Mind the line, would you?
 title: hobford_gordon
 ---
 <<present_speaker "npc_hobford_gordon">>
+<<if condition("expedition.loss", "salt_mine_check")>>
+    Gordon: I keep laying out five cups. Sorry, Scout. Give me a minute.
+    <<stop>>
+<<endif>>
 <<if condition_pair("resident.distrusts", "npc_hobford_gordon", "@initiator")>>
     Gordon: I saw you hurt one of my friends. I need some space.
     <<stop>>
@@ -955,6 +972,10 @@ title: hobford_gordon
 title: hobford_duckworth
 ---
 <<present_speaker "npc_hobford_duckworth">>
+<<if condition("expedition.loss", "salt_mine_check")>>
+    Duckworth: We came back a hand short. Leave that stool empty, would you?
+    <<stop>>
+<<endif>>
 <<if condition_pair("expedition.assigned", "mine_escort", "npc_hobford_duckworth")>>
     <<jump mine_guard_walk>>
 <<endif>>
@@ -962,7 +983,7 @@ title: hobford_duckworth
     <<jump salt_walk_duckworth>>
 <<endif>>
 <<if condition("expedition.returned", "salt_mine_check")>>
-    Duckworth: Five back safe, one sample. I'm putting that down as a good day.
+    Duckworth: Everyone back safe, one sample. I'm putting that down as a good day.
 <<elseif condition("expedition.turned_back", "salt_mine_check")>>
     Duckworth: We called it off. A little salt isn't worth losing a friend.
 <<else>>
@@ -988,6 +1009,10 @@ title: hobford_duckworth
 title: hobford_cricket
 ---
 <<present_speaker "npc_hobford_cricket">>
+<<if condition("expedition.loss", "salt_mine_check")>>
+    Cricket: I put the lamp away. I can't look at it just yet.
+    <<stop>>
+<<endif>>
 <<if condition("expedition.active", "salt_mine_check")>>
     <<jump salt_walk_cricket>>
 <<endif>>
@@ -1020,6 +1045,10 @@ title: hobford_cricket
 title: hobford_jean_claude
 ---
 <<present_speaker "npc_hobford_jean_claude">>
+<<if condition("expedition.loss", "salt_mine_check")>>
+    Jean-Claude: I'm staying here tonight. I don't want anyone going back down there.
+    <<stop>>
+<<endif>>
 <<if condition("expedition.active", "salt_mine_check")>>
     <<jump salt_walk_jean_claude>>
 <<endif>>
@@ -1055,6 +1084,21 @@ title: hobford_sheep
 ---
 The sheep lifts its black face, chews twice, and puts its head down to the grass again. Its fleece is very white and very light, and the wind moves it like the top of a cloud.
 -> ‹leave it›
+===
+
+title: hobford_otter
+---
+The otter is turning a little white stone over in its paws.
+-> ‹tap two stones together›
+    <<if verdict("world.flag_set", "otter_tapped_back") == "satisfied">>
+        This time it starts before you do. Tap, tap. It waits for your turn.
+    <<else>>
+        Tap, tap. The otter listens. Then, very carefully, it taps its stone twice against the bank.
+        <<command "world.set_flag" "otter_tapped_back" true>>
+    <<endif>>
+-> ‹sit quietly›
+    A crack, a crunch, and two empty shells slip into the current. So that's what the stone is for.
+-> ‹go›
 ===
 
 title: hobford_lost_hen
@@ -1211,6 +1255,17 @@ title: valley_innkeeper__business
 ---
 <<present_speaker "npc_valley_innkeeper">>
 Mrs. Tallow: Busy! Agnes is helping me again this week. I don't know what I'd do without her.
+-> Where are the adventurers? <<if condition("expedition.active", "salt_mine_check")>>
+    <<if condition("expedition.preparing", "salt_mine_check")>>
+        Mrs. Tallow: Packing up for the salt mine. Gordon's just had my last clean tea towel for bandages.
+    <<elseif condition("expedition.returning", "salt_mine_check")>>
+        Mrs. Tallow: They left for the mine this morning. They usually come back through the woods. I've kept their table.
+    <<else>>
+        Mrs. Tallow: Down at the salt mine. Take the west road. Look for the lamps under the workshop.
+    <<endif>>
+-> What's in that saucer? <<if condition("expedition.returned", "salt_mine_check")>>
+    Mrs. Tallow: Salt. Cricket left me a piece with a pink stripe down the middle.
+    Mrs. Tallow: She’s written a label for it. Just as well. I nearly put it in the stew.
 -> Has it always been this busy?
     Mrs. Tallow: Oh, no. I used to know everyone who came in for supper. Now I can fill every bed if the gate's busy.
 -> Do you buy your flour locally?
@@ -1470,7 +1525,7 @@ Gate Janitor: Don't touch the shimmer. It won't take you anywhere. Use a ring wi
 title: gate_janitor_ripple__2
 ---
 Gate Janitor: Seven used to be the Math line. Throw the breaker on the wall to power it up, then use the terminal.
-Gate Janitor: TANGENT is Math Town. You can dial another ring instead, if you have its address. I don't get paid to remember all of them.
+Gate Janitor: These marks take you to «Math Town gate hall». You can dial another ring instead, if you have its address. I don't get paid to remember all of them.
 <<command "world.set_flag" "gate.known.TANGENT" true>>
 -> Ask another question.
     <<jump gate_janitor_ripple>>
@@ -1652,17 +1707,17 @@ title: salt_party_invitation
     <<present_speaker "npc_hobford_cricket">>
     Cricket: I'll bring the light. Meet us at the mine sign below Garrett's workshop, west of the woods.
     <<present_speaker "npc_hobford_duckworth">>
-    Duckworth: Down through the brine, out under the oak, then back here for supper. Six of us this time!
+    Duckworth: Down through the brine, out under the oak, then back here for supper. You've got the last stool!
     Duckworth: We'll wait if you fall behind. Just say if you want us to go on without you.
 <<else>>
-    I'd love to. Let's get all five of us together at the Plough first.
+    I'd like to. We're short of hands just now. Ask at the Plough before we set out.
 <<endif>>
 ===
 
 title: salt_walk_gordon
 ---
 <<if condition("expedition.preparing", "salt_mine_check")>>
-    Gordon: Four bandages, two dry socks. Oh, you're coming too? I'll get another pair!
+    Gordon: Hold this end while I roll it up. There. Four bandages, and a clean cloth for the sample.
 <<elseif condition("expedition.approaching", "salt_mine_check")>>
     Gordon: I'll meet you by the mine sign. Do you think the spiders will be awake?
 <<elseif condition("expedition.gathering", "salt_mine_check")>>
@@ -1670,7 +1725,7 @@ title: salt_walk_gordon
 <<elseif condition("expedition.outbound", "salt_mine_check")>>
     Gordon: If you see a spider, could you tell Duckworth first?
 <<elseif condition("expedition.at_site", "salt_mine_check")>>
-    Gordon: That's a lovely shade of pink. Could we take a piece and go?
+    Gordon: Lay it on the cloth, Cricket. I'll tie the corners up. No sense getting brine all over the bandages.
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Gordon: I'll check everyone's feet back at the Plough. Even yours, if you like.
 <<endif>>
@@ -1742,7 +1797,7 @@ title: salt_walk_jean_claude
 <<elseif condition("expedition.outbound", "salt_mine_check")>>
     Jean-Claude: See those crystals? I bet I could bounce right up to the shelf.
 <<elseif condition("expedition.at_site", "salt_mine_check")>>
-    Jean-Claude: I can see the slug from up here. Think it can see me?
+    Jean-Claude: I've got the rope round the rock. One tug for more slack, two and I'll haul it up.
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Jean-Claude: Last one back to the Plough gets the wobbly stool!
 <<endif>>

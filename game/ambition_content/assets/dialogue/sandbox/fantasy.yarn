@@ -39,6 +39,10 @@ Tom: If he gets at that stack of hoops again, call me. I've only just got them i
 title: fantasy_knight
 ---
 <<present_speaker "npc_fantasy_knight">>
+<<if condition("expedition.loss", "salt_mine_check")>>
+    Sir Cumference: We lost a friend. There'll be no expedition today.
+    <<stop>>
+<<endif>>
 <<if condition_pair("expedition.assigned", "mine_escort", "npc_fantasy_knight")>>
     <<jump mine_guard_walk>>
 <<endif>>

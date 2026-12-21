@@ -69,6 +69,41 @@ actor page to make a quality variant.
 For character authoring, see [adding a character](../recipes/adding-a-character.md).
 The Hall of Characters is the visual review surface for the roster.
 
+### Set the resolution from the size on screen
+
+Set the size in world units first. Check the part of the image that
+the camera shows. A large frame can contain a small body and a lot of
+clear space. The renderer sets the source density in
+`authoring/texel_density.py`. Medium uses half the full width and
+height. A close camera can still magnify the result.
+
+- For a supersampled fighter, set `standing_height` in the character
+  catalog. The sprite producer reads the catalog path from
+  `producers.sprites.character_catalog` in the library manifest. The
+  path starts at the repository root. Use the largest standing height
+  for a shared sheet. For a different scale in an encounter, use the
+  height of that body as the reference.
+- Pass `part_world_height` and a body measurement function to
+  `build_sheet`. The recorder compares the height with the measured
+  body box. It retains extra samples from the original paint up to
+  the available supersampling factor. It converts the pivot and draw
+  scale together. Keep the frame, bones and attack coordinates in
+  logical pixels. Compare contact points and attack polygons relative
+  to the feet because a crop can change the frame origin.
+- For a district prop, give `Piece` the room rectangle. The default
+  uses whole samples per world unit. Large rectangles get fewer
+  samples per unit. Use `px` for an explicit density. Measure supports
+  in room units. Include the outside half of the stroke at an edge.
+- For a procedural parallax panel, use the coverage in
+  `backgrounds/scenes.py` and a detail fraction for its depth. The
+  source grid limits the result. The painter filters the original
+  colour and alpha together. The flat image and the separate room
+  sky painter have their own sizes.
+
+Rebuild each affected target or theme. A change to the common
+renderer can leave an existing bundle in use until the next build.
+Use the same quality setting and camera for comparison.
+
 ### Prepare a chargen fighter
 
 1. Use the character's catalog row. Give it a locomotion preset so the

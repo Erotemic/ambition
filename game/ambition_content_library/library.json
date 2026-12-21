@@ -38,6 +38,7 @@
       "tool": "ambition_sprite2d_renderer",
       "collection": "runtime",
       "policy": "authored/sprites.yaml",
+      "character_catalog": "game/ambition_content/assets/data/character_catalog.ron",
       "sources": [
         "authored/sprites.yaml",
         "authored/references"

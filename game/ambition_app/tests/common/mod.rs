@@ -8,6 +8,7 @@
 
 pub mod scenario;
 pub(crate) mod scene_trace;
+pub(crate) mod opening_review;
 pub mod schedule_order;
 pub mod smash;
 pub mod walk;

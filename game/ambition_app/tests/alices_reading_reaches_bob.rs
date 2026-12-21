@@ -56,6 +56,7 @@ pub(crate) fn the_player_enters(mut app: App, accept: bool) -> App {
 }
 
 pub(crate) fn tap(app: &mut App, key: KeyCode) {
+    if key == KeyCode::Space { crate::common::opening_review::read(app); }
     Buttonlike::press(&key, app.world_mut());
     app.update();
     Buttonlike::release(&key, app.world_mut());
@@ -330,6 +331,7 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
         if !dialog_active(app) || scene_plays(app) {
             break;
         }
+        crate::common::opening_review::read(app);
         let dialog = app.world().resource::<ambition_platformer2d::dialog::DialogState>();
         let body_text = dialog.body();
         // A line reveals letter by letter: a longer reading of the same line

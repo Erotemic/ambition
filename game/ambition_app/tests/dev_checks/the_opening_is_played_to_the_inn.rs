@@ -76,15 +76,26 @@ fn review_audio(_app: &mut App) {
     }
 }
 
+use crate::common::opening_review;
+
 fn new_game() -> App {
     use ambition_app::app::{build_visible_app_with, StartRoomMustResolve, StartRoomOverride, VisibleRenderMode};
 
-    let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, |app| {
-        review_audio(app);
-        app.insert_resource(StartRoomOverride(ALICE.into()));
-        app.insert_resource(StartRoomMustResolve);
-    });
-    app.finish();
+    let mut app = if let Some(dir) = opening_review::directory() {
+        opening_review::app(dir, Some(ALICE), review_audio)
+    } else {
+        let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, |app| {
+            review_audio(app);
+            app.insert_resource(StartRoomOverride(ALICE.into()));
+            app.insert_resource(StartRoomMustResolve);
+        });
+        app.finish();
+        app
+    };
+    if opening_review::directory().is_some() || std::env::var_os("AMBITION_OPENING_READ").is_some() {
+        app.init_resource::<opening_review::Reader>();
+        opening_review::watch_startup(&mut app);
+    }
     // Use one content generation from the workshop to the station.
     app.world_mut().remove_resource::<ambition_content::content_watch::ContentSourceWatch>();
     app.world_mut().remove_resource::<ambition_content::content_watch::YarnSourceWatch>();
@@ -348,6 +359,11 @@ const GAOL: &str = "intro_barrow_gaol";
 
 /// Take the Barrow King's key ring through the normal dungeon route.
 fn the_barrows(app: &mut App) {
+    reach_the_seals(app);
+    take_the_royal_key(app);
+}
+
+fn reach_the_seals(app: &mut App) {
     {
         let mut keys = Keys::new(app);
         walk_through(&mut keys, "intro_barrow_votive").expect("take the votive passage");
@@ -379,6 +395,9 @@ fn the_barrows(app: &mut App) {
         walk_through(&mut keys, VAULT).expect("both keys to the seals");
         assert!(!gate_stands(keys.world_mut(), "barrow_crown_seal"), "the crown seal opens");
     }
+}
+
+fn take_the_royal_key(app: &mut App) {
     let mut keys = Keys::new(app);
     walk_through(&mut keys, TOMB).expect("into the royal tomb");
     // The room's gates are built a few frames after the arrival.
@@ -391,6 +410,28 @@ fn the_barrows(app: &mut App) {
         keys.step(Press::default());
     }
     assert!(has_key(keys.world(), "barrowcryptkey"), "the king's key ring");
+}
+
+/// Give Bob time to finish his own survey before Scout wakes the King.
+#[test]
+#[ignore = "dev check: follow the survey into the tomb before the first night"]
+fn bob_joins_the_early_fight_in_the_tomb() {
+    let mut app = new_game();
+    crate::common::walk::the_designed_kit(&mut Keys::new(&mut app));
+    if !crate::common::walk::walks_every_room() {
+        crate::alices_reading_reaches_bob::hurry_unseen_travelers(&mut app);
+    }
+    converse_walked(&mut app, "npc_alice", &[ACCEPT_CHOICE]);
+    go_route(&mut app, WORKSHOP_TO_BOB);
+    converse_walked(&mut app, "npc_bob", &[MAP_CHOICE]);
+    go_route(&mut app, &["intro_hobford"]);
+    go_route_again_after_a_death(&mut app, HOBFORD_TO_BARROWS);
+    reach_the_seals(&mut app);
+    assert!(take_beats(&mut app, |app| flag(app, "bob_reached_royal_tomb"), 60 * 60 * 4),
+        "Bob follows Scout through the open seals");
+    take_the_royal_key(&mut app);
+    assert!(flag(&app, "bob_fought_the_king"));
+    assert!(!flag(&app, "intro_rest_requested") && !flag(&app, "bob_cage_unlocked"));
 }
 
 /// Free Bob. The reunion and the passage offer take place at the inn.
@@ -475,9 +516,14 @@ fn reopen_inn(mut app: App) {
     assert_eq!(written.checkpoint().unwrap().room_id, INN);
     drop(app);
 
-    let mut restored = build_visible_app(VisibleRenderMode::NoWindow, true);
+    let mut restored = if let Some(dir) = opening_review::directory() {
+        opening_review::app(dir, None, |_| {})
+    } else {
+        let mut restored = build_visible_app(VisibleRenderMode::NoWindow, true);
+        restored.finish();
+        restored
+    };
     restored.insert_resource(root);
-    restored.finish();
     restored.update();
     assert_eq!(restored.world().resource::<AmbitionGameSave>().data(), &written);
     restored.world_mut().write_message(ShellCommand::ReplaceWith {
@@ -490,6 +536,9 @@ fn reopen_inn(mut app: App) {
         crate::alices_reading_reaches_bob::npc(&mut restored, id);
     }
     assert!(!a_scene_holds(&restored));
+    if opening_review::directory().is_some() {
+        for _ in 0..120 { restored.update(); }
+    }
 }
 
 /// Deliver the map and tell Alice at the inn before freeing Bob.

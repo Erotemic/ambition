@@ -20,7 +20,7 @@ RATE = 48000
 FRAME_BYTES = 8
 
 
-def read_pcm(path: Path, seconds: float) -> None:
+def read_pcm(path: Path, seconds: float, ticks: Path | None) -> None:
     start = time.monotonic()
     count = 0
     limit = int(seconds * RATE) * FRAME_BYTES
@@ -32,9 +32,17 @@ def read_pcm(path: Path, seconds: float) -> None:
             output.write(block)
             count += len(block)
             # The null PCM has no device clock. Pipe pressure sets its rate.
-            delay = count / (RATE * FRAME_BYTES) - (time.monotonic() - start)
-            if delay > 0:
-                time.sleep(delay)
+            if ticks is None:
+                delay = count / (RATE * FRAME_BYTES) - (time.monotonic() - start)
+                if delay > 0:
+                    time.sleep(delay)
+            else:
+                # The renderer adds one byte per 60 Hz update. Keep the
+                # native mixer on that clock even during slow GPU readback.
+                while ticks.exists() and ticks.stat().st_size * (RATE // 60) * FRAME_BYTES < count:
+                    if ticks.with_suffix(".finished").exists():
+                        break
+                    time.sleep(0.002)
     path.with_suffix(path.suffix + ".done").write_text(str(count))
 
 
@@ -64,6 +72,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--seconds", type=float, default=30.0)
+    parser.add_argument("--ticks", type=Path, help="Follow a 60 Hz review clock file")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
@@ -76,8 +85,14 @@ def main() -> int:
     done = path.with_suffix(path.suffix + ".done")
     if path.exists() or done.exists():
         parser.error("Select a new output path")
+    if args.ticks:
+        args.ticks = args.ticks.resolve()
+        if args.ticks.exists() or args.ticks.with_suffix(".finished").exists():
+            parser.error("Select a new review clock")
+        args.ticks.parent.mkdir(parents=True, exist_ok=True)
+        args.ticks.touch()
     reader = shlex.join([
-        sys.executable, str(Path(__file__).resolve()), "--read", str(path), str(args.seconds),
+        sys.executable, str(Path(__file__).resolve()), "--read", str(path), str(args.seconds), str(args.ticks or ""),
     ])
     with tempfile.TemporaryDirectory(prefix="ambition-alsa-") as directory:
         config = Path(directory) / "asound.conf"
@@ -102,6 +117,9 @@ def main() -> int:
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
             raise
+        finally:
+            if args.ticks:
+                args.ticks.with_suffix(".finished").touch()
         deadline = time.monotonic() + 2
         while not done.exists() and time.monotonic() < deadline:
             time.sleep(0.02)
@@ -116,6 +134,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--read"]:
-        read_pcm(Path(sys.argv[2]), float(sys.argv[3]))
+        read_pcm(Path(sys.argv[2]), float(sys.argv[3]), Path(sys.argv[4]) if sys.argv[4] else None)
     else:
         sys.exit(main())

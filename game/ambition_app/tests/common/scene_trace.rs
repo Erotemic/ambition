@@ -48,7 +48,7 @@ pub fn install(app: &mut App) {
     let mut file = File::create(path).unwrap();
     writeln!(
         file,
-        "tick\troom\tkind\tscene\ttarget\tspeaker\tname\tclip\ttext\tfacts\tcast"
+        "tick\troom\tkind\tscene\ttarget\tspeaker\tname\tclip\ttext\tfacts\tcast\tvideo_seconds"
     )
     .unwrap();
     app.insert_resource(Trace {
@@ -316,10 +316,12 @@ fn sample(world: &mut World, choice: Option<&str>) {
         cast.push(part);
     }
     cast.sort();
+    let time = super::opening_review::timecode(world)
+        .map_or_else(|| "-".to_owned(), |seconds| format!("{seconds:.3}"));
     let mut trace = world.resource_mut::<Trace>();
     for row in rows {
         trace.last = format!(
-            "{tick}\t{room}\t{}\t{facts}\t{} absent={}",
+            "{tick}\t{room}\t{}\t{facts}\t{} absent={}\t{time}",
             row.replace(['\n', '\r'], " "),
             cast.join(" | "),
             missing.join(",")

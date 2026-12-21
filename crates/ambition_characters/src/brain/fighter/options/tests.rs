@@ -3496,6 +3496,17 @@ fn incoming_reach_uses_the_attackers_side_axis_and_the_receivers_width_on_that_a
     assert!(!incoming_attack(&Perceived::cheating(&view)));
 }
 
+#[test]
+fn a_cornered_walker_can_leave_either_wall_before_it_can_strike() {
+    let kit = [candidate("jab", 0.05, 30.0)];
+    for x in [50.0, 750.0] {
+        let view = view_with(x, 400.0);
+        let situation = crate::brain::fighter::situation::classify(Perceived::cheating(&view));
+        assert_eq!(situation, Situation::Disadvantage);
+        assert_eq!(top_movement(&view, situation, &kit), MovementVerb::Approach);
+    }
+}
+
 /// Beyond its own reach the body closes; at its reach and still moving in it
 /// backs off, and at its reach moving out it closes again — the dash-dance,
 /// read off the body's own velocity.

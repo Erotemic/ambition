@@ -1285,13 +1285,13 @@ pub fn generate_options(
                     gap >= near && gap <= far
                 });
             }
-            // A planted move needs a live region at the target's height.
             let frames = &attack.frames;
             // A planted swing cannot use the prediction margin to reach
             // a stationary target. Include the attacker's braking distance.
             let still_target = me.on_ground && foe.on_ground && foe.vel == ae::Vec2::ZERO;
-            if (anti_air || frames.captures || still_target)
-                && frames.roots_steering
+            let check_regions = ((anti_air || frames.captures) && frames.roots_steering)
+                || (still_target && frames.hazard.is_none());
+            if check_regions
                 && !frames.has_timed_motion
                 && !frames.contact_regions.is_empty()
             {
@@ -2335,6 +2335,13 @@ fn movement_options(
     // away, which is the genre's neutral at a stand-off and comes out of the
     // body's own velocity rather than a stored phase.
     let spacing = target.filter(|_| my_reach > 0.0).map(|foe| foe_near_edge(view, foe));
+    // Do not dance at the outer limit of a kit when no strike can
+    // reach a stationary body on the same floor.
+    let needs_step = !can_swing && me.on_ground && target.is_some_and(|foe| {
+        foe.on_ground && foe.vel == ae::Vec2::ZERO && !foe.shield_raised
+            && ((foe.pos - me.pos).dot(me.gravity_down) + foe.half_extent.y - me.half_extent.y).abs() <= 2.0
+            && foe_near_edge(view, foe) > me.half_extent.x + me.stop_distance
+    });
     let beyond_reach = spacing.is_some_and(|edge| edge > my_reach * 1.15);
     let at_reach = spacing.is_some() && !beyond_reach;
     let side = me.acceleration_frame().side;
@@ -2487,21 +2494,8 @@ fn movement_options(
             }
         }
         Situation::Disadvantage => {
-            // A SHIELD IS A REACTION, NOT A STANCE — and scoring it as a
-            // stance produced a match of two statues.
-            //
-            // `Disadvantage` covers "in hitstun" AND "cornered", and on a small stage two fighters
-            // who open near the edges are BOTH cornered on the first tick. Shield outscored
-            // Retreat, shielding does not un-corner anybody, and the situation that selected it
-            // therefore never changes: an absorbing state, one per fighter, reached in the opening
-            // second and held for the rest of the match.
-            //
-            // the genre's own answer is the fix: you shield an ATTACK. A
-            // cornered player with nothing incoming retreats, rolls or jumps
-            // out — pressing guard against nothing is how you get grabbed. So
-            // the verb is offered only when a hostile is actually swinging, and
-            // "cornered with nothing incoming" falls through to Retreat, which
-            // solves the problem being cornered actually poses.
+            // Guard a swing. When the corner is quiet, take space in
+            // front of the body before the opponent closes that route.
             let threatened = view
                 .actors
                 .iter()
@@ -2517,6 +2511,9 @@ fn movement_options(
                 }
             } else if me.can_shield && threatened {
                 push(MovementVerb::Shield, 0.8);
+            }
+            if !threatened && !can_swing && me.on_ground && me.phase != BodyPhase::Hitstun && target.is_some() {
+                push(MovementVerb::Approach, 0.8);
             }
             push(MovementVerb::Retreat, 0.7);
             // a roll is a real answer to a swing, and a dash is not. The
@@ -2592,7 +2589,7 @@ fn movement_options(
             } else if beyond_reach {
                 push(MovementVerb::Approach, 0.55);
                 push(MovementVerb::Retreat, 0.3);
-            } else if at_reach && moving_in && !can_swing && foe_standing {
+            } else if at_reach && moving_in && !can_swing && foe_standing && !needs_step {
                 push(MovementVerb::Retreat, 0.55);
                 push(MovementVerb::Approach, 0.45);
             } else {

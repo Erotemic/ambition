@@ -72,6 +72,7 @@ impl TextKeys for HostText {
         TextKey::plain("menu.map.legend.door"),
         TextKey::plain("menu.map.legend.resident"),
         TextKey::plain("menu.map.legend.shrine"),
+        TextKey::plain("menu.map.legend.survey"),
         TextKey::plain("menu.map.legend.unvisited"),
         TextKey::plain("menu.quest.carried"),
         TextKey::plain("menu.quest.carried_none"),

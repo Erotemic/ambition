@@ -30,6 +30,9 @@ pub struct MapRoomNode {
     /// What the map marks in this room once it is visited, in the room's own
     /// coordinates.
     pub pins: Vec<view::MapPin>,
+    /// A survey can show a room before anyone visits it.
+    pub charted: bool,
+    pub landmarks: std::collections::BTreeMap<String, Vec2>,
 }
 
 #[derive(Resource)]
@@ -38,6 +41,7 @@ pub struct MapMenuState {
     pub minimap_enabled: bool,
     pub visited: BTreeSet<String>,
     pub rooms: Vec<MapRoomNode>,
+    pub survey: BTreeSet<String>,
     pub zoom: f32,
     /// The developer map: the whole dimension, every room shown as visited,
     /// with no fog of war (`view::map_view`). Backquote on the open map toggles it.
@@ -57,6 +61,7 @@ impl Default for MapMenuState {
             minimap_enabled: false,
             visited: BTreeSet::new(),
             rooms: Vec::new(),
+            survey: BTreeSet::new(),
             zoom: 1.0,
             reveal_all: DEVELOPER_MAP_BY_DEFAULT,
         }

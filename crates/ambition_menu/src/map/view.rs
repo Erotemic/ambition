@@ -37,6 +37,8 @@ pub enum MapPinKind {
     Resident,
     /// A shrine.
     Shrine,
+    /// A destination marked by a survey.
+    Survey,
 }
 
 /// A thing marked on the map: in a room's own coordinates on a
@@ -177,7 +179,7 @@ pub fn map_view(state: &MapMenuState, current: &str, aspect: f32) -> Option<MapV
     let shown: Vec<usize> = region_rooms
         .iter()
         .copied()
-        .filter(|&i| visited(i) || region_rooms.iter().any(|&j| visited(j) && (open_edge(&rooms[j], &rooms[i]) || open_edge(&rooms[i], &rooms[j]))))
+        .filter(|&i| rooms[i].charted || visited(i) || region_rooms.iter().any(|&j| visited(j) && (open_edge(&rooms[j], &rooms[i]) || open_edge(&rooms[i], &rooms[j]))))
         .collect();
     let lo = shown.iter().map(|&i| rooms[i].world_min).reduce(Vec2::min)?;
     let hi = shown.iter().map(|&i| rooms[i].world_min + rooms[i].world_size).reduce(Vec2::max)?;
@@ -227,8 +229,11 @@ pub fn map_view(state: &MapMenuState, current: &str, aspect: f32) -> Option<MapV
     }
     let pins = shown
         .iter()
-        .filter(|&&i| visited(i))
-        .flat_map(|&i| rooms[i].pins.iter().map(move |pin| (rooms[i].world_min + pin.at, pin.kind)))
+        .flat_map(|&i| {
+            rooms[i].pins.iter()
+                .filter(move |pin| visited(i) || pin.kind == MapPinKind::Survey)
+                .map(move |pin| (rooms[i].world_min + pin.at, pin.kind))
+        })
         .filter(|&(at, _)| in_window(at, at))
         .map(|(at, kind)| MapPin { at: to_frame(at), kind })
         .collect();

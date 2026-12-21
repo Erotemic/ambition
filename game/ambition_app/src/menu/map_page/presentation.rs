@@ -340,6 +340,7 @@ enum Symbol {
     Door,
     Resident,
     Shrine,
+    Survey,
 }
 
 impl Symbol {
@@ -348,6 +349,7 @@ impl Symbol {
             Self::Door => "menu.map.legend.door",
             Self::Resident => "menu.map.legend.resident",
             Self::Shrine => "menu.map.legend.shrine",
+            Self::Survey => "menu.map.legend.survey",
         }
     }
 
@@ -356,6 +358,7 @@ impl Symbol {
             Self::Door => palette.door,
             Self::Resident => palette.pin_resident,
             Self::Shrine => palette.pin_shrine,
+            Self::Survey => [1.0, 0.69, 0.12, 1.0],
         }
     }
 }
@@ -371,6 +374,7 @@ impl Landmark {
         let size = match self.symbol {
             Symbol::Door => Vec2::new(1.05, 1.7),
             Symbol::Resident => Vec2::new(0.85, 1.28),
+            Symbol::Survey => Vec2::new(2.1, 2.9),
             Symbol::Shrine => Vec2::new(1.35, 2.0),
         };
         Rect::from_center_size(self.centre, size)
@@ -388,6 +392,7 @@ fn landmarks(view: &MapBrowserView) -> Vec<Landmark> {
             symbol: match pin.kind {
                 MapPinKind::Resident => Symbol::Resident,
                 MapPinKind::Shrine => Symbol::Shrine,
+                MapPinKind::Survey => Symbol::Survey,
             },
             centre: chart_point(pin.at),
         }))
@@ -421,6 +426,14 @@ fn draw_symbol(model: &mut MapModel, palette: &MapLook, mark: Landmark, clip: Op
                 tier::MARK_INK,
             );
             draw(bounds, accent, tier::RESIDENT);
+        }
+        Symbol::Survey => {
+            let pole = Rect::from_corners(bounds.min, bounds.min + Vec2::new(0.36, bounds.height()));
+            let flag = Rect::from_corners(bounds.min, bounds.max - Vec2::new(0.0, bounds.height() * 0.5));
+            for part in [pole, flag] {
+                draw(Rect::from_center_size(part.center(), part.size() + Vec2::splat(0.32)), ink, tier::MARK_INK);
+                draw(part, accent, tier::SHRINE);
+            }
         }
         Symbol::Shrine => {
             draw(
@@ -491,7 +504,7 @@ fn draw_footer(model: &mut MapModel, view: &MapBrowserView, palette: &MapLook, m
             colour(palette.muted_label),
         );
     }
-    let symbols: Vec<_> = [Symbol::Door, Symbol::Resident, Symbol::Shrine]
+    let symbols: Vec<_> = [Symbol::Door, Symbol::Resident, Symbol::Shrine, Symbol::Survey]
         .into_iter()
         .filter(|symbol| marks.iter().any(|mark| mark.symbol == *symbol))
         .collect();

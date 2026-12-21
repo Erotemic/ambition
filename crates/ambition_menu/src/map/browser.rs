@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use bevy::prelude::*;
 
 use super::{
-    view::{title_from_id, MapPin},
+    view::{title_from_id, MapPin, MapPinKind},
     MapRoomNode, MAP_ZOOM_MIN, MAP_ZOOM_STEP,
 };
 
@@ -360,7 +360,7 @@ impl MapBrowser {
                 || access.visited.contains(&room.area)
         };
         let visible = |room: &MapRoomNode| {
-            visited(room)
+            visited(room) || room.charted
                 || atlas
                     .entries
                     .iter()
@@ -547,7 +547,8 @@ impl MapBrowser {
                     };
                     pieces.push(piece);
                     // Leave space between markers at the scale of the visible piece.
-                    if visited && piece.size().cmpge(Vec2::new(0.035, 0.045)).all() {
+                    let show_details = visited && piece.size().cmpge(Vec2::new(0.035, 0.045)).all();
+                    if show_details {
                         doors.extend(
                             room.doors
                                 .iter()
@@ -557,14 +558,16 @@ impl MapBrowser {
                                 .filter(|&at| frame.contains(at))
                                 .map(point),
                         );
-                        pins.extend(room.pins.iter().filter_map(|pin| {
-                            let at = room.world_min + pin.at;
-                            frame.contains(at).then(|| MapPin {
-                                at: point(at),
-                                kind: pin.kind,
-                            })
-                        }));
                     }
+                    // A survey can mark a destination before the first visit.
+                    // Keep it in view even when the other markers would crowd the map.
+                    pins.extend(room.pins.iter().filter_map(|pin| {
+                        if pin.kind != MapPinKind::Survey && !show_details {
+                            return None;
+                        }
+                        let at = room.world_min + pin.at;
+                        frame.contains(at).then(|| MapPin { at: point(at), kind: pin.kind })
+                    }));
                 }
                 MapEntryView {
                     id,

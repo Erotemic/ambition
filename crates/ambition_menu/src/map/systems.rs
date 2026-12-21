@@ -60,16 +60,8 @@ pub fn track_room_visits(
     }
 }
 
-/// Keep the map's visited set equal to what the save says.
-///
-/// The visited set is a projection of the save, with the save's lifetime.
-/// `MapMenuState` is process-lived UI state; only this field mirrors the
-/// save, and it is rebuilt whenever the save changes (reset, load, new
-/// visit). So a new game does not inherit the old map, and a second save is
-/// read.
-///
-/// Assigned only when different: the map view rebuilds on
-/// `map.is_changed()`, and the save changes often for other reasons.
+/// Read visits and survey marks from the active save. A new save must
+/// clear both sets. Update the map only when one of the sets changes.
 pub fn sync_map_from_save(
     save: Res<ambition_persistence::save::AmbitionGameSave>,
     mut map: ResMut<MapMenuState>,
@@ -83,8 +75,38 @@ pub fn sync_map_from_save(
         .iter()
         .filter_map(|flag| room_from_visited_flag(&flag.id).map(str::to_string))
         .collect();
+    let survey = save
+        .data()
+        .flags()
+        .iter()
+        .filter_map(|flag| flag.id.strip_prefix("map_survey.").map(str::to_owned))
+        .collect();
+    if map.survey != survey {
+        map.survey = survey;
+        apply_survey(&mut map);
+    }
     if map.visited != visited {
         map.visited = visited;
+    }
+}
+
+/// A survey names rooms and optional destinations in those rooms.
+/// Resolve positions from the level each time the survey or geometry changes.
+fn apply_survey(map: &mut MapMenuState) {
+    use super::view::{MapPin, MapPinKind};
+    for room in &mut map.rooms {
+        room.charted = map.survey.contains(&room.id);
+        room.pins.retain(|pin| pin.kind != MapPinKind::Survey);
+        for mark in &map.survey {
+            let Some((id, key)) = mark.split_once('.') else { continue };
+            if id != room.id {
+                continue;
+            }
+            if let Some(&at) = room.landmarks.get(key) {
+                room.charted = true;
+                room.pins.push(MapPin { at, kind: MapPinKind::Survey });
+            }
+        }
     }
 }
 
@@ -106,10 +128,8 @@ pub fn populate_map_rooms(
             }
         }
     }
-    if !map.rooms.is_empty() {
-        return;
-    }
     map.rooms = project.0.levels.iter().map(map_room_node).collect();
+    apply_survey(&mut map);
 }
 
 /// One level as the map knows it.
@@ -126,6 +146,7 @@ pub fn map_room_node(level: &ambition_platformer2d_ldtk::LdtkLevel) -> MapRoomNo
     let mut edge_exits = Vec::new();
     let mut doors = Vec::new();
     let mut pins = Vec::new();
+    let mut landmarks = std::collections::BTreeMap::new();
     let middle = |entity: &ambition_platformer2d_ldtk::LdtkEntityInstance| {
         Vec2::new(
             entity.px[0] as f32 + entity.width as f32 * 0.5,
@@ -145,6 +166,7 @@ pub fn map_room_node(level: &ambition_platformer2d_ldtk::LdtkLevel) -> MapRoomNo
             "LoadingZone" => {
                 let Some(target) = text(fields, "target_room") else { continue };
                 let zone = text(fields, "id").unwrap_or(&entity.iid);
+                landmarks.insert(zone.to_owned(), middle(entity));
                 let mut exit = super::view::MapDoor {
                     zone: zone.to_string(),
                     target_zone: text(fields, "target_zone").unwrap_or_default().to_string(),
@@ -165,7 +187,9 @@ pub fn map_room_node(level: &ambition_platformer2d_ldtk::LdtkLevel) -> MapRoomNo
             }
             // Someone with something to say; a sign or a prop that talks has
             // no character.
-            "NpcSpawn" if text(fields, "dialogue_id").is_some() && text(fields, "character_id").is_some() => {
+            "NpcSpawn" if text(fields, "dialogue_id").is_some() => {
+                let Some(id) = text(fields, "character_id") else { continue };
+                landmarks.insert(id.to_owned(), middle(entity));
                 pins.push(pin(entity, super::view::MapPinKind::Resident));
             }
             "ShrineSpawn" => pins.push(pin(entity, super::view::MapPinKind::Shrine)),
@@ -189,5 +213,7 @@ pub fn map_room_node(level: &ambition_platformer2d_ldtk::LdtkLevel) -> MapRoomNo
         edge_exits,
         doors,
         pins,
+        landmarks,
+        charted: false,
     }
 }

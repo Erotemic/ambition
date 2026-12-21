@@ -618,9 +618,18 @@ the delay increases. Keep the body current and the world delayed.
   [repeat from both sides](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#direction-after-the-first-hit),
   Bob hit the attacker again. The fourth hit on Alice came later.
   Check whether an earlier interruption can prevent that hit.
-- **Close the gap.** Compare pursuit and support access before changing
-  attack weights. Check braking, impulses and active shapes when a
-  fighter arrives but misses.
+- **Close the gap.** A fighter stopped to prepare a press that
+  exceeded its action limit. In `87f539f4cb` it keeps moving.
+  The combat tests use a jab in range to check the limit and
+  movement. A roll could also reverse or extend a lunge. In
+  `0b6abca2e7` the fighter checks swing direction and stopping
+  distance. In `8066489a6b` the movement resolver tells the
+  fighter if it can dodge in place. The fighter tests check
+  both types of ground dodge. In the
+  [rescue repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#approach-during-a-rescue)
+  both helpers hit earlier from the left. Both took an extra
+  hit on clear ground. Bob lost his second counter. Check
+  whether a short strike can keep him behind the attacker.
 
 ### 3. Make the exchange readable and good to play
 

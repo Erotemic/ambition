@@ -4237,3 +4237,22 @@ fn a_strike_uses_the_visible_hurt_box_and_a_grab_uses_the_body() {
         }
     }
 }
+
+#[test]
+fn a_strike_can_outlast_the_observed_flash() {
+    use crate::perception::DelayedPerception;
+    let mut view = view_with(300.0, 340.0);
+    view.actors[0].protection_remaining = 0.5;
+    let mut live = view.clone();
+    live.sim_time += 0.2;
+    live.actors[0].protection_remaining = 0.0;
+    let mut perception = DelayedPerception::new(1);
+    perception.observe(view);
+    perception.observe(live);
+    let kit = [candidate("early", 0.1, 70.0), candidate("late", 0.25, 70.0)];
+    let options = generate_options(
+        perception.perceive().unwrap(), Situation::Neutral, &kit, &UtilityWeights::v1(),
+    );
+    assert_eq!(options.attacks.len(), 1);
+    assert_eq!(options.attacks[0].move_id, "late");
+}

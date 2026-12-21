@@ -92,7 +92,7 @@ pub struct ShadowFighter {
     pub damage: i32,
     pub health_max: i32,
     pub shield_raised: bool,
-    pub invulnerable: bool,
+    pub protection_remaining: f32,
     /// Set when a KO event fired for this fighter; a KOed body stops updating.
     pub koed: bool,
     /// The reach of the move this fighter plays, when it is known: the
@@ -194,7 +194,7 @@ fn fighter_from_self(view: &SelfView, gravity_down: ae::Vec2) -> ShadowFighter {
         damage: view.damage_taken,
         health_max: view.health_max,
         shield_raised: matches!(view.phase, BodyPhase::Shielding),
-        invulnerable: view.invulnerable,
+        protection_remaining: view.protection_remaining,
         koed: false,
         attack_reach: None,
     }
@@ -230,7 +230,7 @@ fn fighter_from_actor(actor: &PerceivedActor, gravity_down: ae::Vec2) -> ShadowF
         damage: actor.damage_taken,
         health_max: actor.health_max,
         shield_raised: actor.shield_raised,
-        invulnerable: actor.invulnerable,
+        protection_remaining: actor.protection_remaining,
         koed: false,
         attack_reach: actor.attack_reach,
     }
@@ -302,6 +302,7 @@ impl ShadowState {
         let age = view.staleness_s();
         if age > 0.0 {
             foe_body.pos += foe.vel * age;
+            foe_body.protection_remaining = (foe_body.protection_remaining - age).max(0.0);
             if foe_body.on_ground {
                 foe_body.ground_level = Some(foe_body.pos.dot(down_unit(gravity_down)));
             }
@@ -406,7 +407,7 @@ pub fn shadow_step(
         let delta = me.pos - p.pos;
         let overlaps = delta.dot(frame.side).abs() <= me.half_extent.x
             && delta.dot(down).abs() <= me.half_extent.y;
-        if overlaps && !me.invulnerable && !me.koed {
+        if overlaps && me.protection_remaining <= 0.0 && !me.koed {
             if !(me.shield_raised && me.on_ground) {
                 me.damage += p.damage;
                 events.push(ShadowEvent::Hit {
@@ -440,6 +441,7 @@ pub fn shadow_step(
 }
 
 fn advance_phase(f: &mut ShadowFighter, dt: f32, tuning: &ShadowTuning) {
+    f.protection_remaining = (f.protection_remaining - dt).max(0.0);
     if f.koed {
         return;
     }
@@ -697,7 +699,7 @@ fn my_move_lands(
     side: ae::Vec2,
     down: ae::Vec2,
 ) -> Option<i32> {
-    if me.koed || foe.koed || foe.invulnerable {
+    if me.koed || foe.koed || foe.protection_remaining > 0.0 {
         return None;
     }
     let ShadowPhase::Move {
@@ -757,7 +759,7 @@ fn foe_attack_lands(
     down: ae::Vec2,
     tuning: &ShadowTuning,
 ) -> bool {
-    if foe.koed || me.koed || me.invulnerable {
+    if foe.koed || me.koed || me.protection_remaining > 0.0 {
         return false;
     }
     let ShadowPhase::Committed {

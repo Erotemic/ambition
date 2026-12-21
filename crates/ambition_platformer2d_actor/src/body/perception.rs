@@ -126,7 +126,7 @@ pub struct PerceptionBody {
     /// contract's "move phase / animation state" (fighter-brain.md §1).
     pub phase: BodyPhase,
     pub phase_remaining: f32,
-    pub invulnerable: bool,
+    pub protection_remaining: f32,
     /// Falling out of a launch — the next landing is a knockdown unless it is
     /// teched. Read off this body's OWN peer row, like `phase`, so it cannot
     /// know itself more precisely than its opponents know it.
@@ -211,7 +211,7 @@ pub struct PerceptionPeer {
     pub attack_captures: bool,
     /// See [`ambition_characters::perception::PerceivedActor::threat_reach`].
     pub threat_reach: Option<f32>,
-    pub invulnerable: bool,
+    pub protection_remaining: f32,
     /// Falling out of a launch, so the next landing is a knockdown unless it is
     /// teched. Visible from across the stage — a tumbling body is tumbling in
     /// plain sight — which is why it rides the peer row rather than being a
@@ -410,9 +410,9 @@ pub(crate) fn threat_reach_of(moveset: Option<&ambition_combat::moveset::ActorMo
         .reduce(f32::max)
 }
 
-/// True while the body is in post-hit i-frames — visible, because it flashes.
-fn body_invulnerable(combat: Option<&ambition_characters::actor::BodyCombat>) -> bool {
-    combat.is_some_and(|c| c.damage_invuln_timer > 0.0)
+/// Read the flash duration from the same sample as the attack phase.
+fn body_protection_remaining(combat: Option<&ambition_characters::actor::BodyCombat>) -> f32 {
+    combat.map_or(0.0, |c| c.damage_invuln_timer)
 }
 
 pub(crate) fn read_requirement(brain: &Brain, module: Option<&ModuleObservation>) -> PerceptionRequirement {
@@ -618,7 +618,7 @@ fn collect_peer_rows(
             // the edge, which is the same distinction `resolve_ledge_trumps`
             // draws and for the same reason — it is no longer contesting one.
             ledge_hanging: facts.is_some_and(|f| f.ledge.is_some_and(|ledge| !ledge.climbing)),
-            invulnerable: body_invulnerable(combat),
+            protection_remaining: body_protection_remaining(combat),
             damage_taken: health.damage_taken(),
             health_max: health.max(),
             team,
@@ -1094,7 +1094,7 @@ pub fn build_world_view<'p>(
         helpless: body.helpless,
         phase: body.phase,
         phase_remaining: body.phase_remaining,
-        invulnerable: body.invulnerable,
+        protection_remaining: body.protection_remaining,
         tumbling: body.tumbling,
         damage_taken: body.damage_taken,
         health_max: body.health_max,
@@ -1169,7 +1169,7 @@ pub fn build_world_view<'p>(
             attack_reach: p.attack_reach,
             attack_captures: p.attack_captures,
             threat_reach: p.threat_reach,
-            invulnerable: p.invulnerable,
+            protection_remaining: p.protection_remaining,
             tumbling: p.tumbling,
             ledge_hanging: p.ledge_hanging,
             damage_taken: p.damage_taken,
@@ -1472,7 +1472,7 @@ pub(crate) fn perception_body_for(
         helpless: body.jump.post_recovery_helpless && !body.ground.on_ground,
         phase: self_peer.map(|p| p.phase).unwrap_or_default(),
         phase_remaining: self_peer.map_or(0.0, |p| p.phase_remaining),
-        invulnerable: self_peer.is_some_and(|p| p.invulnerable),
+        protection_remaining: self_peer.map_or(0.0, |p| p.protection_remaining),
         tumbling: self_peer.is_some_and(|p| p.tumbling),
         damage_taken: body.health.damage_taken(),
         health_max: body.health.max(),

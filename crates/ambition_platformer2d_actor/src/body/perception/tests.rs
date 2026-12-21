@@ -198,7 +198,7 @@ fn body(pos: ae::Vec2, faction: ActorFaction) -> PerceptionBody {
         team: None,
         phase: BodyPhase::Neutral,
         phase_remaining: 0.0,
-        invulnerable: false,
+        protection_remaining: 0.0,
         tumbling: false,
         damage_taken: 0,
         health_max: 100,
@@ -228,7 +228,7 @@ fn peer(id: &str, pos: ae::Vec2, faction: ActorFaction) -> PerceptionPeer {
         attack_reach: None,
         attack_captures: false,
         threat_reach: None,
-        invulnerable: false,
+        protection_remaining: 0.0,
         tumbling: false,
         ledge_hanging: false,
         damage_taken: 0,
@@ -1118,9 +1118,9 @@ fn a_swing_in_recovery_reports_the_time_left_in_it() {
 fn i_frames_are_perceivable_because_the_body_flashes() {
     use ambition_characters::actor::BodyCombat;
     let mut c = BodyCombat::default();
-    assert!(!body_invulnerable(Some(&c)));
+    assert_eq!(body_protection_remaining(Some(&c)), 0.0);
     c.damage_invuln_timer = 0.2;
-    assert!(body_invulnerable(Some(&c)));
+    assert_eq!(body_protection_remaining(Some(&c)), c.damage_invuln_timer);
 }
 
 trait CountOrNone {

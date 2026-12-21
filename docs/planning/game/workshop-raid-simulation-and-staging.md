@@ -76,9 +76,10 @@ replacements and send the surviving escort out.
 Keep Garrett where combat ends. Show the brute and Scout together.
 If Scout is out of reach, the brute moves in before the hammer swing.
 The blow knocks Scout down before the brute draws the bomb. Scout
-braces on one knee and the visor flickers. Keep the reaction in the
-`injured` row. The `scene` pose ends when control returns, including
-on a skip. The blow does not reduce Scout's health or movement speed.
+braces on one knee. Short bursts of static interrupt the visor display.
+After Garrett falls, Scout stands up as the camera returns to Scout.
+Keep the room and clock continuous. The `scene` pose ends when control
+returns, including on a skip. The blow does not reduce Scout's health or movement speed.
 
 Face Garrett and the brute toward each other. The item step checks the throw against room solids
 at release. It can select a lower arc under an obstruction. The check

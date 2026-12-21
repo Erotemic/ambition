@@ -73,7 +73,8 @@ fn reach_of_subject(
     let room = rooms.live().of(subject);
     let reach = InteractReach::of(kin, step, frame, room,
         geometry.as_deref().and_then(|geometry| geometry.motion_for(subject, room)));
-    let door = rooms.nearest_door_under(subject, reach.collision_box(), reach.pos());
+    let nearest = rooms.nearest_door_zone_under(subject, reach.collision_box(), reach.pos());
+    let door = nearest.map(|door| targets.door_preference(&reach, door));
     let chosen = targets.chosen(subject, &reach, door).map(|(entity, _)| entity);
     let name = |entity: Entity| names.get(entity).map_or_else(|_| format!("{entity}"), |id| id.as_str().to_owned());
     let me = name(subject);
@@ -104,10 +105,9 @@ fn reach_of_subject(
     if let Some(spec) = rooms.spec_of(subject) {
         use ambition_platformer2d_core::AabbExt as _;
         for zone in spec.loading_zones.iter().filter(|zone| zone.activation == ambition_platformer2d_world::rooms::LoadingZoneActivation::Door) {
-            let distance = zone.aabb.center().distance(reach.pos());
             let refused = if !touch.strict_intersects(zone.aabb) {
                 Some("outside the door")
-            } else if door.is_some_and(|nearest| distance > nearest) {
+            } else if nearest.is_some_and(|(first, _)| first.id != zone.id) {
                 Some("a nearer door takes the press")
             } else if chosen.is_some() {
                 Some("an interactable takes the press")

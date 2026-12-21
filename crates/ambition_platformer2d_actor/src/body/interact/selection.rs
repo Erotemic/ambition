@@ -24,6 +24,7 @@ use bevy::prelude::*;
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct InteractTargets<'w, 's> {
     talkable: super::TalkableBodies<'w, 's>,
+    admission: ambition_platformer2d_world::rooms::CrossingAdmission<'w>,
     switches: Query<
         'w,
         's,
@@ -43,6 +44,23 @@ pub struct InteractTargets<'w, 's> {
 }
 
 impl InteractTargets<'_, '_> {
+    /// Inside an open portal the press is for the crossing. A traveler
+    /// waiting in the opening can still answer from outside the ring.
+    pub fn door_preference(
+        &self,
+        reach: &InteractReach,
+        (zone, distance): (&ambition_platformer2d_world::rooms::LoadingZone, f32),
+    ) -> f32 {
+        let at = reach.pos();
+        if self.admission.is_portal(&zone.id) && self.admission.lets_through(&zone.id)
+            && at.clamp(zone.aabb.min, zone.aabb.max) == at
+        {
+            0.0
+        } else {
+            distance
+        }
+    }
+
     /// Whether the body has a short reply, for the reach observer.
     pub fn actor_has_response(&self, entity: Entity) -> bool {
         self.talkable.has_response(entity)
@@ -143,8 +161,6 @@ pub fn select_interactions(
     // The portal openings that cut a body: a switch or a chest is touched by
     // the body's admitted material.
     geometry: Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
-    // A locked door's press is offered as what it does: "Unlock" or "Locked".
-    admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     // A door shut by its mechanism is offered as what a press does there.
     zone_routes: Option<Res<ambition_platformer2d_world::rooms::ZoneRoutes>>,
     mut out: ResMut<InteractSelection>,
@@ -159,7 +175,7 @@ pub fn select_interactions(
         let room = rooms.as_ref().and_then(|rooms| rooms.live().of(body));
         let reach = InteractReach::of(kin, step, frame, room, geometry.as_deref().and_then(|geometry| geometry.motion_for(body, room)));
         let door_zone = rooms.as_ref().and_then(|rooms| rooms.nearest_door_zone_under(body, reach.collision_box(), reach.pos()));
-        let door = door_zone.map(|(_, distance)| distance);
+        let door = door_zone.map(|door| targets.door_preference(&reach, door));
         let target = targets
             .chosen(body, &reach, door)
             .map(|(entity, kind)| InteractSelected { operation: kind.into(), target: Some(entity) });
@@ -175,7 +191,7 @@ pub fn select_interactions(
                 .zip(zone_routes.as_deref())
                 .and_then(|(definition, routes)| routes.route(definition.id(), &zone.id));
             use ambition_platformer2d_world::rooms::{DoorLockKind, ZoneRoute};
-            let operation = match (route, admission.refusing_lock(&zone.id)) {
+            let operation = match (route, targets.admission.refusing_lock(&zone.id)) {
                 (Some(ZoneRoute::Calls), _) => InteractOperation::Call,
                 (Some(ZoneRoute::Closed), _) => InteractOperation::Shut,
                 (_, None) => InteractOperation::Use,

@@ -344,6 +344,23 @@ on the floor. The same guard input from tick zero let the tether
 catch her on tick 8. In a separate run with guard from tick 4,
 the up throw released her on tick 60.
 
+**Approach against guard.** Alice could stop out of grab range
+for four sweeps in succession. Each sweep cost the defender some
+shield strength. In `e12fccad0d` the fighter can also continue
+a short approach against a frequent guard. The range test checks
+speed and grab permission. Keep the normal reach check at the
+next decision. In the [guard trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#closing-on-a-shield),
+Alice used standing and running grabs. The defender could drop
+guard and hit her during the approach.
+
+**Attack before a catch.** A jab could start inside a hold when
+the shield release ended. In `aeae0ffb10` a control hold also
+prevents queued moves from starting. The buffer test checks the
+hold and a short release. Keep the clock on the queued press.
+In the [counter trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#attack-queued-before-the-catch),
+the early strike stopped the grab. The late input expired during
+the hold.
+
 **Grab recovery.** A struggling defender could leave the tether
 before the first pummel. In `dc5e6fb9b2` Alice, Bob and both
 polygons can start a pummel or throw during grab recovery.

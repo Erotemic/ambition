@@ -3027,7 +3027,7 @@ fn a_weapon_at_its_live_shot_limit_refuses_the_firing_move() {
     );
 }
 
-/// Only the `"attack"` move projects a swing.
+/// The observer sees a strike even when a special supplies its own animation.
 #[test]
 fn a_ranged_move_does_not_project_a_phantom_melee_swing() {
     use ambition_characters::brain::action_set::{MeleeActionSpec, RangedActionSpec, SwipeSpec};
@@ -3045,15 +3045,17 @@ fn a_ranged_move_does_not_project_a_phantom_melee_swing() {
     special.id = "special".to_string();
 
     let moveset = ActorMoveset(contract);
-    let swing_of = |spec| melee_swing_of(Some(&MovePlayback::new(spec, 1.0)), Some(&moveset));
-    assert!(
-        swing_of(special).is_none(),
-        "a body mid-SPECIAL reads as mid-swing — `is_melee_swing_move` is \
-         classifying by playback presence rather than by verb, which is exactly \
-         the phantom swing this read exists to prevent"
-    );
-    assert!(swing_of(fire).is_none(), "a firing body must not read as mid-swing");
-    assert!(swing_of(attack).is_some(), "the attack move still gives its swing");
+    let mut world = World::new();
+    let actor = world.spawn(moveset).id();
+    let mut query = world.query::<MeleeSwingQuery>();
+    let mut read = |spec| {
+        world.entity_mut(actor).insert(MovePlayback::new(spec, 1.0));
+        let row = query.get(&world, actor).unwrap();
+        (row.swing().is_some(), row.observed_swing().is_some())
+    };
+    assert_eq!(read(special), (false, true), "a special with a strike has a visible windup");
+    assert_eq!(read(fire), (false, false), "a projectile cast gives no melee warning");
+    assert_eq!(read(attack), (true, true));
 }
 
 /// Routing derives from the melee VERB family, not from requiring a base

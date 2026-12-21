@@ -560,7 +560,7 @@ fn collect_peer_rows(
             }
             threat_reach_of(Some(moveset))
         });
-        let swing = melee.swing();
+        let swing = melee.observed_swing();
         let (phase, phase_remaining) = body_phase(combat, swing.as_ref(), shield);
         let team = team.map(|team| {
             let mut previous = peers.rows.get_mut(count).and_then(|peer| peer.team.take()).map(|team| team.0).unwrap_or_default();

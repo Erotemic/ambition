@@ -37,6 +37,17 @@ impl MeleeSwingQueryItem<'_, '_> {
     pub fn swing(&self) -> Option<MeleeSwing> {
         melee_swing_of(self.playback, self.moveset)
     }
+
+    /// A special with a strike volume also has a visible attack phase.
+    /// Keep projectile casts and travel without a strike out of this clock.
+    pub fn observed_swing(&self) -> Option<MeleeSwing> {
+        let playback = self.playback?;
+        if playback.spec.windows.iter().any(is_strike_window) {
+            Some(synth_swing_from_move(playback))
+        } else {
+            self.swing()
+        }
+    }
 }
 
 /// Which input verb a move answers in this moveset, if any.

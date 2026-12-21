@@ -303,8 +303,8 @@ pub struct PerceivedActor {
     /// with no moveset. Frame data a player who knows the character knows;
     /// a spacing objective stands just outside it.
     pub threat_reach: Option<f32>,
-    /// Currently in i-frames (post-hit invulnerability). Visible: the body flashes.
-    pub invulnerable: bool,
+    /// Seconds left in the visible protection window after a hit.
+    pub protection_remaining: f32,
     /// Falling out of a launch, so this body's next landing is a knockdown
     /// unless it techs. Visible from across the stage, which is why a watcher
     /// gets it and not only the body itself.
@@ -508,8 +508,8 @@ pub struct SelfView {
     pub phase: BodyPhase,
     /// Seconds left in `phase` (see [`PerceivedActor::phase_remaining`]).
     pub phase_remaining: f32,
-    /// Self is in i-frames.
-    pub invulnerable: bool,
+    /// Seconds left in the protection window after a hit.
+    pub protection_remaining: f32,
     /// Falling out of a launch: the next landing is a knockdown unless it is
     /// teched. See [`PerceivedActor::tumbling`] — a body cannot know this about
     /// itself more precisely than a watcher knows it.

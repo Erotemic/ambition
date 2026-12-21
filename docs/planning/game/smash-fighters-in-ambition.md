@@ -617,10 +617,37 @@ the delay increases. Keep the body current and the world delayed.
   The delayed sighting test checks the direction. In the
   [repeat from both sides](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#direction-after-the-first-hit),
   Bob hit the attacker again. The fourth hit on Alice came later.
-  Check whether an earlier interruption can prevent that hit.
-- **Close the gap.** Compare pursuit and support access before changing
-  attack weights. Check braking, impulses and active shapes when a
-  fighter arrives but misses.
+- **Close the gap.** A fighter stopped to prepare a press that
+  exceeded its action limit. In `87f539f4cb` it keeps moving.
+  The combat tests use a jab in range to check the limit and
+  movement. A roll could also reverse or extend a lunge. In
+  `0b6abca2e7` the fighter checks swing direction and stopping
+  distance. In `8066489a6b` the movement resolver tells the
+  fighter if it can dodge in place. The fighter tests check
+  both types of ground dodge. In the
+  [rescue repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#approach-during-a-rescue)
+  both helpers hit earlier from the left. Both took an extra
+  hit on clear ground. Bob lost his second counter.
+- **Stop after the swing.** Bob slid past Scout and tried a
+  follow-up during protection. In `9be18044bb` Bob plants his
+  foot after the swing. The wrench gives a metal sound on contact.
+  In `ddaaf8ae29` the fighter checks when protection ends. The
+  delayed observation test checks an early and a late strike.
+  In the [rescue and escape trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#bobs-dash-attack-and-the-next-opening)
+  Bob prevented the fourth hit on Alice from the left. From
+  the right she still took four hits. Scout could jump or dash
+  before the grab.
+- **Break free.** Even 20 presses per second could not beat
+  Bob's throw. In `51dac581d4` a room without a combat override
+  uses a flat 1.5 s hold. Keep the Smash damage curve and the
+  versus stage rules. On escape Bob still played the throw
+  sound and Projectile Polygon could start a tilt. In `016aa87b1b`
+  escape stops the throw, clears its press and plays one scrape.
+  The combat test checks the active throw and the queued press.
+  In the [escape trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#escape-during-the-throw)
+  ten presses per second beat Bob's throw. The tether throw
+  was faster. Check whether players can see the reach, hear
+  the release and avoid a second grab.
 
 ### 3. Make the exchange readable and good to play
 

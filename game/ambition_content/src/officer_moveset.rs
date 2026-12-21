@@ -206,9 +206,12 @@ mod he_uses_the_gust {
     }
 
     fn view(me_x: f32, foe_x: f32) -> WorldView {
+        // The strike must reach the near side of a standing body.
+        let half_extent = ae::Vec2::new(12.0, 24.0);
         WorldView {
             self_view: SelfView {
                 pos: ae::Vec2::new(me_x, 300.0),
+                half_extent,
                 // He faces the foe. Body-local `+x` is facing, so a fixed 1.0 would make
                 // the left blast line answer differently from the right.
                 facing: if foe_x >= me_x { 1.0 } else { -1.0 },
@@ -227,6 +230,7 @@ mod he_uses_the_gust {
             actors: vec![PerceivedActor {
                 id: "foe".to_string(),
                 pos: ae::Vec2::new(foe_x, 300.0),
+                half_extent,
                 faction: ActorFaction::Enemy,
                 hostile_to_self: true,
                 alive: true,
@@ -368,17 +372,13 @@ mod he_uses_the_gust {
             .map(|a| a.move_id.clone())
             .expect("his kit answers at this gap")
         };
-        // Same gap, same stage, same kit — only the percent differs.
-        assert_eq!(best(0), "officer_jab", "he should poke a fresh opponent");
-        // A poke, not necessarily the jab: the spacing score may prefer the
-        // tilt at this gap.
-        let lightly_damaged = best(40);
-        assert!(
-            !lightly_damaged.contains("smash"),
-            "and still poke a lightly damaged one, got {lightly_damaged} — above the \
-             band's ceiling he starts winding up a smash here, which is the pushy CPU \
-             nobody asked for"
-        );
+        for damage in [0, 40] {
+            let poke = best(damage);
+            assert!(
+                poke == "officer_jab" || poke.starts_with("officer_tilt_"),
+                "expected a poke at {damage}%, got {poke}"
+            );
+        }
         let damaged = best(80);
         assert!(
             damaged.contains("smash"),

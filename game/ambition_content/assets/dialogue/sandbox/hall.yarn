@@ -21,7 +21,7 @@ title: hall_pirate_admiral
 ---
 Badely: Ahoy! R. Badely, at your service. Provided you're not with the customs office.
 -> Were you always a pirate?
-    Badely: No. I signed up with the Authority. Got gate-sick on a crossing to PVN and ended up taking to the sea there.
+    Badely: No. I signed up with the Administration. Got gate-sick on a crossing to PVN and ended up taking to the sea there.
 -> Would you go through another gate?
     Badely: I'd dearly like to see the Noodle Dimension. Think I'll stick to ships for now.
 -> What makes a good captain?
@@ -129,7 +129,7 @@ title: hall_npc_general
 ---
 General: AT EASE. I command the Iron Bastion. I am inspecting the facilities here today.
 -> What do you do here?
-    General: The garrison guards the military annex in the Authority dimension. I would like to know who is supposed to be guarding this hall.
+    General: The garrison guards the military annex in the Administration dimension. I would like to know who is supposed to be guarding this hall.
 -> Are we in danger?
     General: You are seventh on today's threat list. Sandbag is eighth. Do not celebrate.
 ===
@@ -400,7 +400,7 @@ title: hall_npc_gate_janitor
 Gate Janitor: If the floor is wet, go around it.
 -> Does the gate need much cleaning?
     Gate Janitor: Mud from the hill country, sand from the ports. Once somebody walked through with six chicks and a leaking egg basket.
--> Do you work for the Authority?
+-> Do you work for the Administration?
     Gate Janitor: They pay for the mop. If you want to know whether they pay for the bucket, ask the man at the Manifest Office.
 ===
 
@@ -5729,7 +5729,7 @@ Registrar: Take a number.
 ===
 title: hall_npc_authority_first_commissioner
 ---
-First Commissioner: The Authority keeps the gates open and the peace closed. Some days I am not sure which is harder.
+First Commissioner: The Administration keeps the gates open and the peace closed. Some days I am not sure which is harder.
 ===
 
 title: hall_npc_authority_chief_gatewright
@@ -5764,7 +5764,7 @@ Councillor: Eight arms, and every one of them is signing something.
 
 title: hall_npc_authority_tortoise_leader
 ---
-Elder: I have outlived three Authorities. This one is my favourite so far. Do not tell it.
+Elder: I have outlived three Administrations. This one is my favourite so far. Do not tell it.
 ===
 
 title: hall_npc_authority_captain

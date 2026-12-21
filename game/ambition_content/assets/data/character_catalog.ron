@@ -5472,7 +5472,7 @@
                 idle: ["I must get back to the office before noon.", "I still haven't heard back about that road.", "I should cut a little more off that speech."],
                 on_hit: ["Good heavens!", "Stop that at once!"],
                 provoked: ["Enough of this!"],
-                hall: ["If it's the gate you want, you'll need the Authority.", "I really must find some time for the garden."],
+                hall: ["If it's the gate you want, you'll need the Administration.", "I really must find some time for the garden."],
             ),
         ),
         "npc_hobford_purl": (
@@ -15526,7 +15526,7 @@
         barks: (
             on_hit: ["That was not authorised.", "Report! Who allowed that?", "Noted. Filed. Punished."],
             idle: ["Everything is proceeding according to plan.", "Hold the line. Hold every line."],
-            hall: ["I planned this exhibit. I planned you reading it.", "The Gate Authority calls it a stalemate. I call it a schedule.", "Every square of this floor answers to me. Mind where you stand."],
+            hall: ["I planned this exhibit. I planned you reading it.", "The Gate Administration calls it a stalemate. I call it a schedule.", "Every square of this floor answers to me. Mind where you stand."],
         ),
         ),
         // The Command Uplink: the mast the Supreme Leader calls down into his
@@ -22442,7 +22442,7 @@
         // Candidates for the Gate Authority's highest office, drawn as alternatives
         // (the renderer's chargen files say so); none is cast yet.
         "npc_authority_elephant_leader": (
-            display_name: "Gate Authority Chancellor",
+            display_name: "Gate Administration Chancellor",
             manifest: "sprites/full/authority_elephant_leader_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -22455,7 +22455,7 @@
             hall_dialogue_id: Some("hall_npc_authority_elephant_leader"),
         ),
         "npc_authority_cephalopod_leader": (
-            display_name: "Gate Authority Councillor",
+            display_name: "Gate Administration Councillor",
             manifest: "sprites/full/authority_cephalopod_leader_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -22468,7 +22468,7 @@
             hall_dialogue_id: Some("hall_npc_authority_cephalopod_leader"),
         ),
         "npc_authority_tortoise_leader": (
-            display_name: "Gate Authority Elder",
+            display_name: "Gate Administration Elder",
             manifest: "sprites/full/authority_tortoise_leader_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

@@ -41,12 +41,13 @@
         roles: [("dennis", Character("npc_creator")), ("scout", Character("player_robot_v3"))],
         beats: [
             SetFlag(id: "intro_brute_scene_seen", on: true),
+            Command(line: "actor.pose @scout injured scene"),
             Command(line: "actor.face @scout @dennis"),
             Command(line: "actor.face @dennis @scout"),
             Command(line: "actor.pose @dennis injured loop"),
-            CameraTrack(roles: ["dennis"], seconds: 0.45),
+            CameraTrack(roles: ["dennis", "scout"], seconds: 0.45),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Scout? Are you hurt?"),
+                text: "Scout? Can you hear me?"),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "Oh. I think I need to sit down."),
             Dialogue(speaker_character_id: "npc_creator",
@@ -59,6 +60,7 @@
             Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.7),
             CameraRelease(seconds: 0.4),
             Command(line: "world.advance_clock morning"),
+            Command(line: "actor.pose @scout idle scene"),
             Fade(from_alpha: 1.0, to_alpha: 0.0, seconds: 0.9),
         ],
         seen_flag: Some("intro_creator_fragment_seen"),
@@ -519,18 +521,21 @@
                 Command(line: "actor.pose @dennis idle loop"),
             ]),
             Command(line: "actor.pose @brute idle loop"),
-            CameraTrack(roles: ["brute", "dennis"], seconds: 0.3),
+            CameraTrack(roles: ["brute", "scout"], seconds: 0.3),
             Dialogue(speaker_character_id: "npc_raid_brute",
                 text: "Back to the lane! I'll get the case."),
-            Branch(condition: "actor.within @brute @scout 112", then: [
+            BeforeFact(flag: "intro_dennis_wounded", beats: [
+                Branch(condition: "not actor.within @brute @scout 112", then: [
+                    Attempt(line: "actor.approach @brute @scout 72 runs_where_sent", seconds_at_most: 5.0, if_late: Cancel),
+                ]),
                 Command(line: "actor.face @brute @scout"),
                 Command(line: "actor.pose @brute smash_down hold"),
                 Wait(seconds: 0.22),
                 Command(line: "world.sound swing.heavy"),
                 Command(line: "actor.knock_back @brute @scout 1320 -510"),
-                Wait(seconds: 0.52),
-            ]),
-            BeforeFact(flag: "intro_dennis_wounded", beats: [
+                Wait(seconds: 0.48),
+                Command(line: "actor.pose @scout injured scene"),
+                CameraTrack(roles: ["brute", "dennis"], seconds: 0.3),
                 Command(line: "actor.pose @brute idle loop"),
                 Command(line: "actor.face @brute @dennis"),
                 Command(line: "actor.face @dennis @brute"),
@@ -539,7 +544,7 @@
                 // full hand) leaves the scene to go on without the throw.
                 Attempt(line: "actor.draw @brute bomb", seconds_at_most: 1.0, if_late: Cancel, then: [
                     Dialogue(speaker_character_id: "npc_creator",
-                        text: "Scout, look out!"),
+                        text: "Leave Scout alone!"),
                     // A civilian can register a hit without taking a wound.
                     // Keep Garrett in the fight until the charge strikes.
                     Command(line: "actor.fight @dennis @brute"),
@@ -580,6 +585,7 @@
                 ]),
             ]),
             SetFlag(id: "intro_case_taken", on: true),
+            Command(line: "actor.face @scout @dennis"),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "No! My notes!"),
             CameraTrack(roles: ["brute"], seconds: 0.55),
@@ -589,7 +595,7 @@
                     Fail(reason: "the brute could not reach his way out, twice"),
                 ]),
             ]),
-            CameraTrack(roles: ["dennis"], seconds: 0.55),
+            CameraTrack(roles: ["dennis", "scout"], seconds: 0.55),
             // The case goes out with the raid's freight. A refused delivery
             // fails the scene, so the flag below says the case left.
             Command(line: "custody.deliver placement:intro_bench_case npc_raid_brute hobford_outbound_shipment"),

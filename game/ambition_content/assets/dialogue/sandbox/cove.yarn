@@ -19,7 +19,7 @@ Admiral: Ahoy, landstrider! Admiral R. Badely, at your service. If you're buying
 
 title: pirate_admiral__1
 ---
-Admiral: There's a shipment come through the gate, and the Authority's hired Zorlack to see it safely on its way.
+Admiral: There's a shipment come through the gate, and the Administration's hired Zorlack to see it safely on its way.
 Admiral: I've sent the navigator out to look at the shipping lanes. If there's a good place to board her, we'll find it.
 -> Are you planning to raid it?
     <<jump pirate_admiral__3>>
@@ -87,7 +87,7 @@ Admiral: Aye? Pull up a chair.
 title: pirate_admiral__business
 ---
 Admiral: Used to go after the big merchant ships. These days there's freight coming through that gate every day. We sell what we take.
--> Do you have anything against the Authority?
+-> Do you have anything against the Administration?
     Admiral: I've plenty against some of 'em. There's people in there I'd be glad to have a drink with, too.
     Admiral: Doesn't mean I'm giving their cargo back.
     <<jump pirate_admiral__personal>>
@@ -101,7 +101,7 @@ Admiral: Used to go after the big merchant ships. These days there's freight com
 
 title: pirate_admiral__authority
 ---
-Admiral: No. I signed up with the Gate Authority. I was a recruit when they sent me through.
+Admiral: No. I signed up with the Gate Administration. I was a recruit when they sent me through.
 Admiral: Signed up to see the worlds. Got as far as this one.
 Admiral: Took me a long time before I could stand a rolling deck. Once I could, I liked it out there. Still do.
 -> What happened at the gate?
@@ -329,7 +329,7 @@ Raider: Oi. If the quartermaster sent you about the missing pork, I haven't seen
 
 title: pirate_raider__1
 ---
-Raider: Next raid. The Authority's got a shipment and the ninjas are guarding it. The Admiral's got an idea how to get round 'em. Haven't heard which end of the ship he wants us on yet.
+Raider: Next raid. The Admin's got a shipment and the ninjas are guarding it. The Admiral's got an idea how to get round 'em. Haven't heard which end of the ship he wants us on yet.
 -> Ask another question.
     <<jump pirate_raider>>
 -> Carry on.

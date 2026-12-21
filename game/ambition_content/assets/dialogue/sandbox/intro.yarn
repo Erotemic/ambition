@@ -334,7 +334,7 @@ title: alice_workshop__ask
 -> Not today.
     <<jump alice_workshop__decline>>
 -> What are you working on?
-    Alice: A map of the valley. The old Authority map still shows a bridge that washed away ten years ago.
+    Alice: A map of the valley. The old Administration map still shows a bridge that washed away ten years ago.
     -> I'll take it.
         <<jump alice_workshop__map>>
     -> ‹stay a while›
@@ -633,7 +633,7 @@ title: alice_plough__told
 Alice: Garrett?
 Alice: Oh, God...
 Alice: I was only just there.
-Alice: The Authority will need to hear about this.
+Alice: The Administration will need to hear about this.
 <<jump alice_plough__bob_missing>>
 ===
 
@@ -820,7 +820,7 @@ title: hobford_widdershins
     Widdershins: We're opening the new drain on Saturday. I thought the people who dug it deserved a little ceremony.
     Widdershins: Mrs. Tallow has suggested that I keep the speech short.
 -> Can you open the gate for me?
-    Widdershins: I'm afraid not. You want the Authority's man at the clearing.
+    Widdershins: I'm afraid not. You want the Administration's man at the clearing.
 -> Is there anywhere to live in Hobford?
     Widdershins: To rent? Let me think. No, that one's gone as well.
     Widdershins: There are a few cottages I'd like to see built, if we can get hold of the land.
@@ -829,7 +829,7 @@ title: hobford_widdershins
 -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "hobford_mayor_knows_dennis") == "not_satisfied">>
     <<command "world.set_flag" "hobford_mayor_knows_dennis" true>>
     Widdershins: Garrett? That's dreadful. Have you told anyone at the gate?
-    Widdershins: I'd better get a letter off to the Authority.
+    Widdershins: I'd better get a letter off to the Administration.
 -> ‹go›
 ===
 
@@ -1297,7 +1297,7 @@ Tuppence: Hello! Are you looking for anything in particular?
     Tuppence: No. People leave broken things out by the old quarry. I expect that's where he gets them.
     Tuppence: If you've bought something from me that doesn't work, bring it back here first. Kit can sometimes put it right.
 -> Did the goblins come in here?
-    Tuppence: Some with a handcart? The big one asked if I had any Authority equipment. I told him I didn't stock what he was after. Didn't like the look of him.
+    Tuppence: Some with a handcart? The big one asked if I had any Administration equipment. I told him I didn't stock what he was after. Didn't like the look of him.
 -> ‹go›
 ===
 
@@ -1500,7 +1500,7 @@ Drain Market Bulletin: ► BREAK-IN AT A WORKSHOP NEAR {$village}. ONE DEAD. INQ
 
 title: news_board_lab_incident__1
 ---
-Drain Market Bulletin: ► THE GATE AUTHORITY REMINDS CARRIERS THAT THE FARM GATES ARE FOR LICENSED FREIGHT.
+Drain Market Bulletin: ► THE GATE ADMINISTRATION REMINDS CARRIERS THAT THE FARM GATES ARE FOR LICENSED FREIGHT.
 Drain Market Bulletin: ► RING SEVEN: CHECK BREAKER BEFORE DIALING. SOUP: TUESDAYS.
 -> ‹leave the board to its work›
 ===

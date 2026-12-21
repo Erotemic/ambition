@@ -6,6 +6,20 @@ A command asked for its result (a script's `story_command` with a `reply`, a sce
 
 ## Commands
 
+### `actor.approach <character> <target> <distance> <brain>`
+
+walk toward the nearest target's current position and stop short of it
+
+- answers: later; cancel: its native owner stops it and gives back what it held before answering, or refuses
+- `arrived` (Applied): the body stands at the place
+- `no_route` (Failed): no surface or route the body can use leads there
+- `execution_failed` (Failed): the body could not complete the route after its retries
+- `walk_replaced` (Canceled): another direction of the body replaced the walk
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<target>` (Individual): a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body
+- `<distance>` (Number): horizontal separation in room pixels
+- `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
+
 ### `actor.depart <character>`
 
 retire a body that reached its last mark
@@ -199,7 +213,7 @@ draw each body of a character in the asking room with a named row of its sheet, 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<row>` (Name): a named row of the body's sheet
-- `<mode>` (Name): `loop` the row, or `hold` its last frame
+- `<mode>` (Name): `loop` the row, `hold` its last frame, or `scene` to loop only during the cutscene hold
 
 ### `actor.push <character> <vx> <vy>`
 

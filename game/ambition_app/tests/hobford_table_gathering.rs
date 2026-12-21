@@ -136,7 +136,7 @@ fn supper_waits_for_company_and_uses_the_seated_pose() {
         cast.iter(world).find(|(_, form)| form.id() == "npc_hobford_jean_claude").unwrap().0
     };
     // Hold a member away from the table until the others start.
-    sim.world_mut().entity_mut(late).insert(Posed { row: "idle".into(), since: 0, looping: true });
+    sim.world_mut().entity_mut(late).insert(Posed { row: "idle".into(), since: 0, looping: true, during_hold: false });
     let opening = "Let's start. There'll be more in the pot.";
     let mut opened = false;
     let mut ate = false;

@@ -784,15 +784,57 @@ pub fn tick_capture_holds(
         &mut ambition_characters::smash_hold_state::SmashHoldState,
         Option<&mut ambition_platformer2d_core::BodyGroundState>,
         Option<&mut ambition_characters::control::ControlHolds>,
+        Option<&ae::BodyKinematics>,
     )>,
     mut animation: Query<&mut ambition_characters::actor::BodyAnimFacts>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    mut sfx: ambition_sfx::BodySfxWriter,
+    mut captors: Query<(
+        Option<&mut ambition_characters::control::ActorControl>,
+        Option<&mut ae::BodyActionBuffer>,
+        Option<&mut crate::moveset::MovePlayback>,
+    )>,
 ) {
     let dt = time.sim_dt();
-    for (victim, held, mut state, ground, holds) in &mut captives {
+    for (victim, held, mut state, ground, holds, body) in &mut captives {
         state.held_for += dt * freeze.scale_of(victim);
         if !state.escaped() {
             continue;
+        }
+        // The press belongs to the hold. Combat reads it later this tick,
+        // when the same press would start a free attack.
+        if let Ok((control, buffer, playback)) = captors.get_mut(held.captor) {
+            if let Some(mut control) = control {
+                control.0.melee_pressed = false;
+            }
+            if let Some(mut buffer) = buffer {
+                buffer.attack = 0.0;
+            }
+            if let Some(mut playback) = playback {
+                use ambition_entity_catalog::smash_capture::{CAPTURE_PUMMEL, CAPTURE_THROW};
+                // Stop the throw or pummel before its contact cue. Keep
+                // recovery on the initial grab and on independent moves.
+                if playback.spec.events.iter().any(|event| matches!(
+                    &event.kind, ambition_entity_catalog::MoveEventKind::Effect(effect)
+                        if matches!(effect.key.as_str(), CAPTURE_PUMMEL | CAPTURE_THROW)
+                )) {
+                    crate::moveset::cancel_move_playback(
+                        &mut commands, held.captor, &mut playback, crate::moveset::MoveEnd::Interrupted,
+                    );
+                }
+            }
+        }
+        // A throw or an interrupted hold also clears the relation. Only
+        // the escape clock can give the captive the breakaway sound.
+        if let Some(body) = body {
+            sfx.in_space(ambition_vfx::sfx_space(rooms.of(victim))).write_for(
+                victim,
+                ambition_sfx::SfxMessage::Play {
+                    id: ambition_sfx::SfxId::from_static("fighter.grab.escape"),
+                    emitter: body.pos.into(),
+                },
+            );
         }
         use ambition_characters::actor::body::CaptureReaction;
         for (body, beat) in [(victim, CaptureReaction::Escape), (held.captor, CaptureReaction::Release)] {
@@ -2392,6 +2434,7 @@ mod tests {
             time.set_sim_dt(1.0 / 60.0);
             time.set_wall_dt(1.0 / 60.0);
             app.insert_resource(time);
+            app.add_message::<ambition_sfx::OwnedSfxMessage>();
             app.add_systems(Update, (sample_capture_escape, tick_capture_holds).chain());
             let captor = grounded_body(&mut app, "captor", ae::Vec2::ZERO);
             let victim = grounded_body(&mut app, "victim", ae::Vec2::new(16.0, 0.0));
@@ -2709,6 +2752,38 @@ mod tests {
             fresh_hold(),
         ));
         (app, captor, victim)
+    }
+
+    #[test]
+    fn escape_during_windup_stops_the_throw_and_its_repeat_press() {
+        use ambition_characters::control::ActorControl;
+        use ambition_characters::smash_hold_state::SmashHoldState;
+        use ambition_entity_catalog::smash_capture::{author_throw, capture_beat, CaptureThrowParams};
+        use crate::moveset::MovePlayback;
+
+        let (mut app, captor, victim) = throw_app();
+        app.init_resource::<ambition_time::WorldTime>()
+            .add_message::<ambition_sfx::OwnedSfxMessage>()
+            .add_systems(Update, tick_capture_holds.before(apply_capture_throws));
+        let spec = author_throw(capture_beat("throw", "throw", 0.3), 0.15, CaptureThrowParams {
+            damage: 8, knockback: 100.0, knockback_growth: 0.0, launch_dir: (1.0, -1.0),
+        });
+        let mut press = ambition_characters::actor::control::ActorControlFrame::neutral();
+        press.melee_pressed = true;
+        app.world_mut().entity_mut(captor).insert((
+            MovePlayback::new(spec, 1.0),
+            ActorControl(press),
+            ae::BodyActionBuffer { attack: 0.1, ..Default::default() },
+        ));
+        let mut hold = app.world_mut().get_mut::<SmashHoldState>(victim).unwrap();
+        hold.mash_credit = hold.escape_seconds;
+        app.update();
+
+        let world = app.world();
+        assert!(world.get::<CapturedBy>(victim).is_none());
+        assert!(world.get::<MovePlayback>(captor).is_none());
+        assert!(!world.get::<ActorControl>(captor).unwrap().0.melee_pressed);
+        assert_eq!(world.get::<ae::BodyActionBuffer>(captor).unwrap().attack, 0.0);
     }
 
     fn throw(captor: Entity, growth: f32) -> crate::capture::CaptureThrowRequested {

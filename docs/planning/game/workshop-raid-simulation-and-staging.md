@@ -73,9 +73,14 @@ replacements and send the surviving escort out.
 
 ### Wound Garrett
 
-Use the positions at the end of combat. If Scout is in reach, the
-brute swings the hammer to clear space. Face Garrett and the brute
-toward each other. The item step checks the throw against room solids
+Keep Garrett where combat ends. Show the brute and Scout together.
+If Scout is out of reach, the brute moves in before the hammer swing.
+The blow knocks Scout down before the brute draws the bomb. Scout
+braces on one knee and the visor flickers. Keep the reaction in the
+`injured` row. The `scene` pose ends when control returns, including
+on a skip. The blow does not reduce Scout's health or movement speed.
+
+Face Garrett and the brute toward each other. The item step checks the throw against room solids
 at release. It can select a lower arc under an obstruction. The check
 assumes a stationary target and no intervening bodies or portals.
 

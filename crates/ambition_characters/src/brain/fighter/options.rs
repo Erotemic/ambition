@@ -211,15 +211,25 @@ fn swing_pending(view: &Perceived<'_>, foe: &PerceivedActor) -> bool {
             && (view.staleness_s() == 0.0 || view.staleness_s() < foe.phase_remaining))
 }
 
-fn hostile_swing(view: &Perceived<'_>) -> bool {
-    view.hostiles().any(|foe| swing_pending(view, foe))
+// A fighter outside reach can still roll into a strike. A swing
+// away from the fighter leaves the approach open.
+fn swing_toward_self(view: &Perceived<'_>) -> bool {
+    view.hostiles().any(|foe| {
+        swing_pending(view, foe) && own_side_in_foe_frame(view, foe).0 * foe.facing >= 0.0
+    })
 }
 
 /// Use the same direction for the floor check and the stick.
 pub fn dodge_direction(view: &Perceived<'_>, toward: f32) -> f32 {
     if view.self_view.on_ground && incoming_attack(view) {
-        0.0
-    } else if hostile_swing(view) {
+        // A body without a spot dodge rolls through the attack.
+        // Give the floor check the direction of that roll.
+        if matches!(view.self_view.burst, ae::BurstManeuver::GroundDodge { can_spot_dodge: true }) {
+            0.0
+        } else {
+            toward
+        }
+    } else if swing_toward_self(view) {
         -toward
     } else {
         toward
@@ -255,7 +265,7 @@ fn crosses_body(offset: ae::Vec2, travel: ae::Vec2, half: ae::Vec2) -> bool {
 /// leave the target open to a grab.
 fn shot_may_have_hit(view: &Perceived<'_>, foe: &PerceivedActor) -> bool {
     let age = view.staleness_s();
-    if age <= 0.0 || foe.shield_raised || foe.invulnerable {
+    if age <= 0.0 || foe.shield_raised || foe.protection_remaining > 0.0 {
         return false;
     }
     let frame = foe.gravity_down.map(ae::AccelerationFrame::new)
@@ -1011,6 +1021,24 @@ pub fn generate_options(
         thrown_at + flight
     };
 
+    // Use the delayed flash and allow time for the strike. A trap,
+    // counter or push can still be useful before protection ends.
+    let protected_for = foe.protection_remaining - view.staleness_s();
+    let can_connect = |frames: &MoveFrameData| {
+        if protected_for <= 0.0 || frames.captures || frames.push_coverage.is_some()
+            || frames.counter_stance.is_some()
+        {
+            return true;
+        }
+        if let Some(hazard) = frames.hazard {
+            if !hazard.strikes_on_arrival() || arrival_of(frames, hazard) >= protected_for {
+                return true;
+            }
+        }
+        frames.max_damage == 0 && frames.hazard.is_none()
+            || frames.active_spans.iter().any(|&(_, end)| end > protected_for)
+    };
+
     let mut attacks: Vec<AttackOption> = kit
         .iter()
         // AN ATTACK THE BODY CANNOT BEGIN IS NOT AN OPTION. (measured
@@ -1029,7 +1057,7 @@ pub fn generate_options(
         // question the trigger system asks. A brain guessing from its own phase
         // would be answering a different question than the one that drops the
         // press.
-        .filter(|c| c.legality == ActionLegality::Now)
+        .filter(|c| c.legality == ActionLegality::Now && can_connect(&c.frames))
         .filter(|c| {
             !me.on_ground
                 || !me.running
@@ -2053,7 +2081,10 @@ fn running_smash_has_opening(
     frames: &MoveFrameData,
     commitment: f32,
 ) -> bool {
-    if foe.invulnerable || !foe.on_ground || commitment <= frames.startup_s {
+    if foe.protection_remaining > view.staleness_s() + frames.startup_s
+        || !foe.on_ground
+        || commitment <= frames.startup_s
+    {
         return false;
     }
     let me = &view.self_view;
@@ -2230,13 +2261,11 @@ impl PushGeometry<'_> {
 
 /// Context value of acquiring a capture on `foe`, normalized to `[0, 1]`.
 ///
-/// Captures have no damage payoff of their own, so their value comes from current
-/// opponent state. Dead, invulnerable, airborne, or already-hitstunned targets are not
-/// valuable/eligible; guarding and vulnerable commitments increase value. Reach is scored
-/// separately by [`coverage_fit`].
+/// A guard or a long commitment increases the value of a grab.
+/// See [`coverage_fit`] for reach.
 pub fn capture_value(foe: &PerceivedActor) -> f32 {
-    // Nothing to hold, or nothing that can be held.
-    if !foe.alive || foe.invulnerable {
+    // A flash gives no bonus. The grab can still catch the target.
+    if !foe.alive || foe.protection_remaining > 0.0 {
         return 0.0;
     }
     // a body already reeling is the WRONG grab. It is in hitstun, so it
@@ -2523,8 +2552,7 @@ fn movement_options(
     let approach_walks_off = toward_foe != 0.0 && walks_off(view, toward_foe);
     let approach_overshoots = target.is_some_and(|foe| overshoots(view, foe, toward_foe));
     let retreat_walks_off = toward_foe != 0.0 && walks_off(view, -toward_foe);
-    // A ground roll goes where `apply_movement` aims it: away from a swing,
-    // toward the foe otherwise. It replaces the run's velocity with its own, so
+    // A roll replaces the velocity of the run with its own velocity, so
     // a roll aimed at the edge leaves the stage as surely as a run does.
     // Measured with `ko_envelope selfko`: Robot v3 rolled off the left ledge
     // from 33 px out at 530 px/s and lost three stocks in 15 s to a seat that
@@ -2610,7 +2638,10 @@ fn movement_options(
         // An approach roll can reverse a committed lunge before contact.
         // Keep the dodge available for a threat that reaches this fighter.
         _ if keep_strike => None,
-        ae::BurstManeuver::GroundDodge | ae::BurstManeuver::AirDodge => Some(MovementVerb::Dodge),
+        // Let a lunge coast past the target. A second burst during
+        // recovery can put the fighter in the next swing.
+        _ if me.phase == BodyPhase::AttackRecovery && approach_overshoots && !incoming => None,
+        ae::BurstManeuver::GroundDodge { .. } | ae::BurstManeuver::AirDodge => Some(MovementVerb::Dodge),
         ae::BurstManeuver::Dash => Some(MovementVerb::Dash),
         ae::BurstManeuver::None => None,
     };
@@ -2641,7 +2672,7 @@ fn movement_options(
         Situation::Disadvantage => {
             // Guard a swing. When the corner is quiet, take space in
             // front of the body before the opponent closes that route.
-            let threatened = hostile_swing(view);
+            let threatened = swing_toward_self(view);
             // A swing that REACHES is the sharper read: shield, or the spot
             // dodge beside it in the mix.
             if incoming {

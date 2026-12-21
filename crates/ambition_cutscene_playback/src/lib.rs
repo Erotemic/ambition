@@ -513,6 +513,7 @@ pub fn project_cutscene_hold(
             Option<&ambition_platformer2d_actor::body::errand::Errand>,
             Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
             Option<&ambition_combat::components::SceneDamageFloor>,
+            Option<&ambition_platformer2d_actor::body::direction::Posed>,
             Has<ambition_characters::control::DrivingParticipant>,
         ),
         With<ambition_characters::control::ActorControl>,
@@ -521,7 +522,7 @@ pub fn project_cutscene_hold(
     use ambition_characters::actor::Invulnerability;
     use ambition_characters::control::ControlHold;
     use ambition_combat::components::SceneDamageFloor;
-    for (body, holds, health, visit, errand, identity, floor, driven) in &mut bodies {
+    for (body, holds, health, visit, errand, identity, floor, pose, driven) in &mut bodies {
         if replay.as_ref().is_some_and(|replay| !replay.allows(rooms.of(body))) {
             continue;
         }
@@ -535,6 +536,10 @@ pub fn project_cutscene_hold(
         });
         let staged = scene.is_some() && !driven;
         let held = !going && !fetching && (staged || active.holds(room));
+        // A skip can return control while other roles still have work.
+        if !held && pose.is_some_and(|pose| pose.during_hold) {
+            commands.entity(body).remove::<ambition_platformer2d_actor::body::direction::Posed>();
+        }
         let exposure = scene.zip(identity).and_then(|(scene, id)| {
             scene.runtime.script.beats[..scene.runtime.beat_index].iter().rev().find_map(|beat| {
                 let ambition_cutscene::CutsceneBeat::AllowDamage { role, minimum_health } = beat else { return None };

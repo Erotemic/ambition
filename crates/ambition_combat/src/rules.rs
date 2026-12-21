@@ -619,11 +619,10 @@ pub enum DownwardHitStyle {
     Spike,
 }
 
-pub const FLAT_GRAB_HOLD_SECONDS: f32 = 4.0;
-/// What one mash press buys in an undeclared world, in seconds. Twenty
-/// presses cleared the old fractional accumulator, and twenty of these clear
-/// [`FLAT_GRAB_HOLD_SECONDS`].
-pub const FLAT_GRAB_MASH_SECONDS: f32 = FLAT_GRAB_HOLD_SECONDS / 20.0;
+/// A grab in a room without combat rules has no damage bonus.
+pub const FLAT_GRAB_HOLD_SECONDS: f32 = 1.5;
+/// Five presses in half a second can beat a pummel and a delayed throw.
+pub const FLAT_GRAB_MASH_SECONDS: f32 = 0.2;
 
 impl ResolvedCombatTuning {
     /// Fold the match's rules into the feel row the hit path reads.

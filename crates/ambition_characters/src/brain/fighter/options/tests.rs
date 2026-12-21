@@ -2089,6 +2089,23 @@ fn a_hold_is_never_worth_a_grab_the_body_cannot_reach() {
     );
 }
 
+#[test]
+fn a_short_approach_can_reach_a_guard_without_permitting_an_early_grab() {
+    let mut kit = [grab_candidate(40.0), candidate("poke", 0.1, 100.0)];
+    let view = guarding(view_with(300.0, 380.0));
+    let can_close = |view: &WorldView, kit: &[AttackCandidate], speed| {
+        let seen = Perceived::cheating(view);
+        let options = generate_options(seen, Situation::Neutral, kit, &UtilityWeights::v1());
+        assert_eq!(options.best_attack().unwrap().move_id, "poke");
+        options.can_close_on_guard(&seen, kit, speed)
+    };
+    assert!(can_close(&view, &kit, 200.0));
+    assert!(!can_close(&view, &kit, 50.0));
+    assert!(!can_close(&view_with(300.0, 380.0), &kit, 200.0));
+    kit[0].legality = ActionLegality::Refused;
+    assert!(!can_close(&view, &kit, 200.0));
+}
+
 /// And the converse, so the guard above is not satisfied by a policy that
 /// never fires: in reach and against a shield, the grab DOES win.
 #[test]

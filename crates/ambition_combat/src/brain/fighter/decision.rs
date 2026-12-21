@@ -912,6 +912,16 @@ fn decide(
         // A maneuver changes the stance used to build the attack kit.
         // Choose the attack from the next stance, after the maneuver starts.
         None if movement_owns_press => None,
+        // Choose between pressure and a step into grab range. Keep a
+        // step in progress while the opponent continues to guard.
+        None if situation == Situation::Neutral
+            && chosen == Some(MovementVerb::Approach)
+            && state.habits.read(situation).is_some_and(|(choice, frequency)| {
+                let me = &view.self_view;
+                let closing = me.vel.dot(me.acceleration_frame().side) * frame.locomotion.x > 0.0;
+                choice == Choice::Shield && (closing || attack_mix < 0.5 * frequency)
+            })
+            && options.can_close_on_guard(&view, &snapshot.attack_kit, tuning.ground_speed) => None,
         // An ordinary situation: no recovery search ran, and the ranking is
         // exactly right.
         // A binding that just whiffed is declined while its refusal runs; the

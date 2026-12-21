@@ -533,6 +533,36 @@ impl OptionSet {
         self.attacks.first()
     }
 
+    /// Can a short approach put a grab in reach before the strike ends?
+    /// The next decision must check the actual range before the press.
+    pub fn can_close_on_guard(
+        &self,
+        view: &Perceived<'_>,
+        kit: &[AttackCandidate],
+        speed: f32,
+    ) -> bool {
+        let Some(foe) = view.fighter_target() else { return false };
+        let me = &view.self_view;
+        if !me.on_ground || !foe.on_ground || !foe.shield_raised
+            || self.attacks.iter().any(|a| a.frames.ignores_guard || a.frames.captures)
+        {
+            return false;
+        }
+        let Some(strike) = self.best_attack() else { return false };
+        let (side, down) = predicted_actor_offset(view, foe, 0.0);
+        let extent = foe_extent_in(foe, me.acceleration_frame());
+        kit.iter().any(|grab| {
+            if grab.legality != ActionLegality::Now || !grab.frames.captures {
+                return false;
+            }
+            let Some(bounds) = grab.frames.coverage.as_ref() else { return false };
+            let centers = contact_centers(bounds, extent);
+            let gap = side.abs() - centers.max.x;
+            gap > 0.0 && gap < speed * (strike.frames.total_s - grab.frames.startup_s)
+                && down > centers.min.y && down < centers.max.y
+        })
+    }
+
     pub fn best_movement(&self) -> Option<MoveOption> {
         self.movement.first().copied()
     }

@@ -16,8 +16,8 @@
     "lab_key_door": Key(key: "barrowwardkey"),
     "door_lock_lab_east": Bars(until: "world.switch_on door_lock_lab_lever"),
 
-    "meadow_to_ga_service_stairs": Bars(until: "world.flag_set hobford_ga_survey_pass"),
-    "ga_precinct_to_service_stairs": Bars(until: "world.flag_set hobford_ga_survey_pass"),
+    "meadow_lift_up": Bars(until: "world.flag_set hobford_ga_survey_pass"),
+    "precinct_lift_down": Bars(until: "world.flag_set hobford_ga_survey_pass"),
     "meadow_to_viaduct": Bars(until: "world.flag_set hobford_ga_survey_pass"),
     "lane_to_viaduct": Bars(until: "world.flag_set hobford_ga_survey_pass"),
 

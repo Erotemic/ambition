@@ -274,11 +274,23 @@ title: alice_workshop
         <<else>>
             Alice: You must be Scout. I'm Alice. I make maps with my friend Bob.
         <<endif>>
+        Alice: See that line on your display? That's the way I came, through the woods. The map's yours.
+        <<if verdict("inventory.holds", "fieldsurvey") == "not_satisfied">>
+            <<give_item "fieldsurvey" 1>>
+        <<endif>>
+        <<command "world.set_flag" "map_survey.intro_hobford_lane" true>>
+        <<command "world.set_flag" "map_survey.intro_woods" true>>
+        <<command "world.set_flag" "map_survey.intro_high_meadow" true>>
+        <<command "world.set_flag" "map_survey.hobford_lower_meadow" true>>
+        <<command "world.set_flag" "map_survey.intro_gate_clearing" true>>
+        <<if verdict("world.flag_set", "hobford_survey_meeting_done") == "not_satisfied">>
+            <<command "world.set_flag" "map_survey.hobford_lower_meadow.npc_bob" true>>
+        <<endif>>
         <<command "world.set_flag" "alice_met_scout" true>>
         <<checkpoint>>
     <<endif>>
     <<if verdict("world.flag_set", "bob_map_delivered") == "satisfied">>
-        Alice: Oh, you found him. Thank you, Scout. Did he show you the ford?
+        Alice: Oh, you found him. Thank you, Scout. I was beginning to think I'd have to walk back down there myself.
         <<jump alice_workshop__charge>>
     <<elseif verdict("world.flag_set", "intro_recharge_ready") == "satisfied">>
         <<jump alice_workshop__charge>>
@@ -288,7 +300,7 @@ title: alice_workshop
         <<else>>
             Alice: Bob's meeting the mayor by the west end of Hobford. Follow the public road through the woods and across the meadow.
         <<endif>>
-        -> I can't take the map after all.
+        -> I can't make the delivery after all.
             <<command "world.set_flag" "alice_errand_accepted" false>>
             <<jump alice_workshop__decline>>
         -> ‹go›
@@ -303,9 +315,9 @@ title: alice_workshop__ask
 ---
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "hobford_survey_meeting_done") == "satisfied">>
-    Alice: Bob wanted to survey the Barrows after he saw the mayor. If you go that way, would you take him this map?
+    Alice: Bob wanted to survey the Barrows after he saw the mayor. If you go that way, could you pass him a copy?
 <<else>>
-    Alice: Bob's meeting Mayor Widdershins just outside Hobford. Would you take him the map while I catch up with Garrett?
+    Alice: Bob's meeting Mayor Widdershins just outside Hobford. I've marked the spot. Could you take him a copy? I can't get a signal here.
 <<endif>>
 -> I'll take it.
     <<jump alice_workshop__map>>
@@ -360,10 +372,6 @@ title: alice_workshop__map
 ---
 <<present_speaker "npc_alice">>
 <<command "world.set_flag" "alice_errand_accepted" true>>
-<<if verdict("inventory.holds", "fieldsurvey") == "not_satisfied">>
-    Alice: Hold still a moment. There, the valley map should be on your display now.
-    <<give_item "fieldsurvey" 1>>
-<<endif>>
 <<if verdict("world.flag_set", "hobford_survey_meeting_done") == "satisfied">>
     Alice: Thank you. The Barrows are east of Hobford, across the gorge. Look for the big mound.
 <<else>>
@@ -415,7 +423,7 @@ title: bob_survey_meeting
         <<jump bob_survey_meeting__map>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_map_delivered") == "satisfied">>
-    Bob: I'm taking the public road east, past the farm and over the gorge. If you're going back, take the incline by the checkpoint sign.
+    Bob: I'm taking the public road east, past the farm and over the gorge. If you're going back, take the freight lift by the checkpoint sign.
     -> ‹go›
 <<else>>
     <<command "actor.face" "npc_bob" "@initiator">>
@@ -441,16 +449,23 @@ title: bob_survey_meeting__map
 ---
 <<present_speaker "npc_bob">>
 Bob: Alice found the ford! Let me connect to your map. There, I've added our survey of the valley.
+<<command "world.set_flag" "map_survey.intro_hobford" true>>
+<<command "world.set_flag" "map_survey.hobford_east_farm" true>>
+<<command "world.set_flag" "map_survey.intro_fell" true>>
+<<command "world.set_flag" "map_survey.intro_moor" true>>
+<<command "world.set_flag" "map_survey.hobford_ga_viaduct" true>>
 <<command "world.set_flag" "bob_map_delivered" true>>
 <<if verdict("world.flag_set", "hobford_survey_meeting_done") == "not_satisfied">>
     <<present_speaker "npc_hobford_widdershins">>
     Widdershins: I was just telling Bob the road to the Barrows is clear. Inside is another matter. Mind the old stairs, both of you.
-    Widdershins: And do come into Hobford. Tell Mrs. Tallow I sent you if you fancy something warm.
+    Widdershins: And do come into Hobford. See that flag? Temper's smithy. Best place to get your edge back.
+    <<command "world.set_flag" "map_survey.intro_hobford.hobford_gate_goods_entry" true>>
+    Widdershins: I'm something of a cartographer myself.
     <<present_speaker "npc_bob">>
     Bob: I'll try the old survey hatch next. I want to know where those lower passages come out.
 <<endif>>
-Bob: If you'd rather go back, I've put you on our survey pass. The service incline above the meadow goes up to the gate precinct.
-Bob: Take the upper road west from there. Tell Garrett I owe him a cup of tea.
+Bob: If you'd rather go back, I've put you on our survey pass. The lift in the meadow comes out by the freight gate.
+Bob: Both gates will open for you. Straight west past the ring to Garrett's. The pass won't let you dial.
 <<command "world.set_flag" "hobford_ga_survey_pass" true>>
 <<command "world.set_flag" "hobford_survey_meeting_done" true>>
 <<checkpoint>>
@@ -1744,9 +1759,9 @@ title: viaduct_watch
 ---
 <<present_speaker "npc_authority_gatekeeper">>
 <<if verdict("world.flag_set", "hobford_ga_survey_pass") == "satisfied">>
-Watch officer: Survey party? Bob sent word. Straight across for the gate, west for the workshop.
+Watch officer: Bob sent word. Follow the ridge west to the workshop. Keep clear of the freight track.
 <<else>>
-Watch officer: The high road is for survey crews. Take the woodland path below to Hobford.
+Watch officer: Freight goes east. The ring is to the west. You need clearance to use the ridge road.
 <<endif>>
 -> ‹go›
 ===

@@ -24,7 +24,7 @@ use ambition_content::gate_terminal::{ListRow, TerminalUi};
 use ambition_platformer2d::world::rooms::{GateNetworkState, GatePortalPhases};
 use bevy::prelude::{App, KeyCode, World};
 
-use crate::a_playthrough_of_the_persistent_world::{go_route, go_through, live_room};
+use crate::a_playthrough_of_the_persistent_world::{go_route, live_room};
 use crate::alices_reading_reaches_bob::{
     a_scene_holds, converse_walked, flag, tap, the_player_enters, ACCEPT_CHOICE, ALICE, BOB, MAP_CHOICE,
 };
@@ -38,7 +38,6 @@ const TERMINAL: &str = "hobford_gate_terminal";
 const STATION: &str = "frontier_siding_station";
 const INN: &str = "frontier_lie_down_inn";
 const LANE: &str = "intro_hobford_lane";
-const STAIRS: &str = "hobford_ga_service_stairs";
 const WORKSHOP_TO_BOB: &[&str] = &[LANE, "intro_woods", "intro_high_meadow", BOB];
 const LANE_TO_HOBFORD: &[&str] = &[LANE, "intro_woods", "intro_high_meadow", BOB, "intro_hobford"];
 const HOBFORD_TO_BARROWS: &[&str] = &["hobford_east_farm", "intro_fell", "intro_moor", "intro_barrow"];
@@ -64,9 +63,9 @@ fn the_survey_pass_opens_the_high_road() {
     }
 
     let road = walk_back(false, &["intro_high_meadow", "intro_woods", LANE, ALICE]);
-    let shortcut = walk_back(true, &[STAIRS, CLEARING, "intro_high_meadow", "hobford_ga_viaduct", LANE, ALICE]);
+    let shortcut = walk_back(true, &[CLEARING, "intro_high_meadow", "hobford_ga_viaduct", LANE, ALICE]);
     eprintln!("[walk] public road: {road} frames, high road: {shortcut} frames");
-
+    assert!(shortcut < road, "the pass must shorten the trip home");
 }
 
 fn new_game() -> App {
@@ -312,8 +311,7 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
         go_route(app, WORKSHOP_TO_BOB);
         converse_walked(app, "npc_bob", &[MAP_CHOICE]);
         assert!(flag(app, "hobford_ga_survey_pass"));
-        go_through(app, STAIRS);
-        walk_through(&mut Keys::new(app), CLEARING).expect("Scout climbs from the meadow to the precinct");
+        walk_through(&mut Keys::new(app), CLEARING).expect("Scout takes the freight lift from the meadow");
         go_route(app, &["intro_high_meadow", "hobford_ga_viaduct", LANE, ALICE]);
         converse_walked(app, "npc_alice", &["‹go›"]);
     } else {
@@ -322,7 +320,7 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
         converse_walked(app, "npc_alice", &["Not today.", "I'll stay here today.", "‹go›"]);
     }
     assert!(flag(app, "intro_recharge_ready"));
-    assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), u32::from(do_errand));
+    assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 1);
     assert_eq!(flag(app, "alice_errand_accepted"), do_errand);
     assert_eq!(flag(app, "bob_map_delivered"), do_errand);
     pull(app, "workshop_overnight_rest", "intro_rest_requested");
@@ -401,7 +399,7 @@ fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases, report_at_inn: 
         assert!(!flag(app, "alice_knows_dennis") && !flag(app, "bob_knows_dennis"));
         let lines = converse_walked(app, "npc_alice", &["Garrett is dead."]);
         assert!(lines.iter().any(|line| line.contains("I was only just there.")), "both get the news: {lines:?}");
-        assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 0);
+        assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 1);
     } else {
         converse_walked(app, "npc_alice", &[]);
     }

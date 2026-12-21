@@ -174,9 +174,10 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
     assert!(flag(&app, "hobford_ga_survey_pass"));
 
     arrive_in(&mut app, CLEARING);
-    assert!(gate_stands(&app, RETURN_LOCK), "control: the barrier stands before its lever");
+    assert!(!gate_stands(&app, RETURN_LOCK), "the pass opens the west wall");
+    assert!(!gate_stands(&app, "hobford_freight_barrier"), "the pass opens the freight wall");
     pull_the_barrier_lever(&mut app);
-    assert!(!gate_stands(&app, RETURN_LOCK), "the lever lifts the barrier");
+    assert!(!gate_stands(&app, RETURN_LOCK), "the permit and lever both allow passage");
     assert!(the_player_holds(&mut app, &blink));
     arrive_in(&mut app, MEADOW);
     let (root, written) = the_save_file(&mut app);
@@ -189,7 +190,7 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
         app.update();
     }
     let mut admission = bevy::ecs::system::SystemState::<ambition_platformer2d::world::rooms::CrossingAdmission>::new(app.world_mut());
-    assert!(admission.get(app.world()).expect("crossing admission is available").lets_through("meadow_to_ga_service_stairs"));
+    assert!(admission.get(app.world()).expect("crossing admission is available").lets_through("meadow_lift_up"));
     assert_eq!(
         (bag(&app, FIELD_SURVEY), flag(&app, ERRAND_FLAG), flag(&app, DELIVERED_FLAG), flag(&app, BARRIER_FLAG)),
         (1, true, true, true),

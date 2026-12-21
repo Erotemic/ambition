@@ -111,6 +111,7 @@
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_hobford_widdershins intro_hobford hobford_mayor_commons keeps_to_its_tasks -"),
+            SetFlag(id: "map_survey.hobford_lower_meadow.npc_bob", on: false),
             SetFlag(id: "hobford_survey_meeting_done", on: true),
             Branch(condition: "not world.flag_set intro_raid_ready", then: [
                 Command(line: "actor.travel_to npc_bob intro_moor bob_barrow_survey goes_on_its_way bob_reached_barrow_survey"),
@@ -335,7 +336,7 @@
         entrance: Some((role: "bear", title: "THE MAULER", cry: "boss.bear_mauler.roar", lead_in: [
             CameraTrack(roles: ["alice", "bob"], seconds: 0.3),
             Branch(condition: "not world.flag_set hobford_barrier_lifted", then: [
-                Dialogue(speaker_character_id: "npc_alice", text: "I'll lift the barrier. Bob, have you got the address?"),
+                Dialogue(speaker_character_id: "npc_alice", text: "I'll lock the barriers open. Bob, have you got the address?"),
                 SetFlag(id: "hobford_barrier_lifted", on: true),
             ]),
             Command(line: "actor.walk_to @alice alice_gate_defense goes_on_its_way"),

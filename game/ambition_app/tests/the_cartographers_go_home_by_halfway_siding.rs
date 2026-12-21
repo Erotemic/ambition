@@ -173,7 +173,7 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     assert_eq!(bears(&mut app), 0);
     converse(&mut app, "npc_alice", &["I'll come."]);
     assert!(flag(&app, "intro_departure_begun"));
-    assert!(!flag(&app, "hobford_barrier_lifted"), "the service incline leads to their waiting places with the ring barrier shut");
+    assert!(!flag(&app, "hobford_barrier_lifted"), "the pass works without the manual release");
     use ambition_platformer2d::characters::actor::BodyHealth;
     use ambition_platformer2d::engine_core::BodyKinematics;
     let mut falling = false;

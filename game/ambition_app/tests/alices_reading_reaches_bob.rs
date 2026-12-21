@@ -395,6 +395,12 @@ pub(crate) fn bag(app: &App, dialog_id: &str) -> u32 {
 
 #[test]
 fn alice_survey_map_reaches_bob() {
+    use ambition_platformer2d::menu::map::{view::MapPinKind, MapMenuState};
+    let marked = |app: &App, id: &str| {
+        let map = app.world().resource::<MapMenuState>();
+        let room = map.rooms.iter().find(|room| room.id == id).unwrap();
+        room.charted && room.pins.iter().any(|pin| pin.kind == MapPinKind::Survey)
+    };
     let mut app = the_shipped_session();
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), BOB);
@@ -406,7 +412,8 @@ fn alice_survey_map_reaches_bob() {
     cross(&mut app, body, PlayerSlot(0), ALICE);
     send_alice_to_workshop(&mut app);
     converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
-    assert_eq!(bag(&app, FIELD_SURVEY), 0);
+    assert_eq!(bag(&app, FIELD_SURVEY), 1);
+    assert!(marked(&app, BOB));
     converse(&mut app, "npc_alice", &["What are you working on?", ACCEPT_CHOICE]);
     assert!(flag(&app, ERRAND_FLAG));
     assert_eq!(bag(&app, FIELD_SURVEY), 1, "Alice gave Scout the map before delivery");
@@ -416,6 +423,7 @@ fn alice_survey_map_reaches_bob() {
     assert!(lines.iter().any(|line| line.contains("do come into Hobford")));
     assert!(flag(&app, DELIVERED_FLAG));
     assert!(flag(&app, "hobford_ga_survey_pass"));
+    assert!(marked(&app, "intro_hobford"));
     assert_eq!(bag(&app, FIELD_SURVEY), 1);
 
     cross(&mut app, body, PlayerSlot(0), ALICE);
@@ -432,12 +440,13 @@ fn scout_can_decline_alices_errand() {
     send_alice_to_workshop(&mut app);
     let lines = converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
     assert!(lines.iter().any(|line| line.contains("That's all right.")));
+    assert!(flag(&app, "map_survey.hobford_lower_meadow.npc_bob"));
     assert!(!flag(&app, ERRAND_FLAG));
     assert!(!flag(&app, "alice_left_workshop"));
     cross(&mut app, body, PlayerSlot(0), BOB);
     converse_without_options(&mut app, "npc_bob", &["What are you doing?"], &[MAP_CHOICE]);
     assert!(!flag(&app, DELIVERED_FLAG));
-    assert_eq!(bag(&app, FIELD_SURVEY), 0);
+    assert_eq!(bag(&app, FIELD_SURVEY), 1);
 }
 
 #[test]

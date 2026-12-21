@@ -300,6 +300,9 @@ links to.
   completed native reaction/credit slices, remaining per-hit finalization,
   and the distinct struck surface and health recipient in GNU's limb injury.
 - [`engine/expressive-move-capabilities.md`](engine/expressive-move-capabilities.md)
+- [`engine/mortality-and-death-styles.md`](engine/mortality-and-death-styles.md) —
+  agreed design: authored `mortality` and `death` trees (`When`, `First`,
+  `Pick`) over hit tags replace the three mortality switches.
 - [`engine/performer-up-b-the-wire.md`](engine/performer-up-b-the-wire.md) —
   built; feel is open.
 - [`engine/unified-movement-kernel.md`](engine/unified-movement-kernel.md)

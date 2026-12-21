@@ -180,6 +180,7 @@ pub struct PerceptionBody {
 /// kinematics + faction + body-state) before the per-body loop.
 #[derive(Clone)]
 pub struct PerceptionPeer {
+    pub damage_to_defeat: Option<i32>,
     /// This peer's match team, when it is seated in one. Paired with
     /// [`PerceptionBody::team`]; both are needed or the relation is undecidable.
     pub team: Option<ambition_combat::targeting::MatchTeam>,
@@ -456,7 +457,9 @@ type PeerRead = (
     // AN ECS ENTITY INDEX.** See the id assignment below.
     Option<&'static ambition_platformer2d_shared_tangle::sim_id::SimId>,
     &'static ambition_platformer2d_core::BodyKinematics,
-    &'static ambition_characters::actor::BodyHealth,
+    (&'static ambition_characters::actor::BodyHealth,
+     Option<&'static ambition_combat::CombatCapabilities>,
+     Option<&'static ambition_combat::components::SceneDamageFloor>),
     &'static ActorFaction,
     Option<&'static ae::BodyGroundState>,
     Option<&'static ae::BodyShieldState>,
@@ -507,7 +510,7 @@ fn collect_peer_rows(
         id,
         sim_id,
         kin,
-        health,
+        (health, caps, scene_floor),
         faction,
         ground,
         shield,
@@ -566,7 +569,10 @@ fn collect_peer_rows(
         let mut id = peers.rows.get_mut(count).map(|peer| std::mem::take(&mut peer.id)).unwrap_or_default();
         id.clear();
         id.push_str(stable_id);
+        let floor = scene_floor.map(|floor| floor.0).or_else(|| caps.and_then(|c| c.beaten_at));
         let peer = PerceptionPeer {
+            damage_to_defeat: (health.policy().kills_at_max() && !caps.is_some_and(|c| c.never_dies))
+                .then(|| (health.current() - floor.unwrap_or(0)).max(0)),
             knockback_weight: tuning.map_or(1.0, |t| t.weight),
             entity,
             id,
@@ -1125,6 +1131,12 @@ pub fn build_world_view<'p>(
             // the team relation decides and factions have nothing to say. A
             // grudge still overrides, exactly as it does for damage.
             hostile_to_self: peer_is_hostile_to_body(body, relations, p),
+            ally: match ambition_combat::targeting::team_allows_damage(body.team.as_ref(), p.team.as_ref()) {
+                Some(opposed) => !opposed,
+                None => relations.is_allied(body.faction, p.faction),
+            },
+            provoker: body.grudge.and_then(ambition_combat::components::Grudge::body) == Some(p.entity),
+            damage_to_defeat: p.damage_to_defeat,
             alive: p.alive,
             on_ground: p.on_ground,
             shield_raised: p.shield_raised,

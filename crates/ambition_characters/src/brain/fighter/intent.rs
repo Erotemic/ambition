@@ -90,7 +90,7 @@ pub fn select(
     if !matches!(situation, Situation::Neutral | Situation::Advantage) {
         return None;
     }
-    let foe = view.nearest_hostile()?;
+    let foe = view.fighter_target()?;
     let commitment = foe_commitment(&view, foe);
     let gap = foe_near_edge(&view, foe);
     if commitment > 0.0 && opened(&view, foe) {

@@ -270,6 +270,12 @@ pub struct PerceivedActor {
     /// (resolved against `FactionRelations` at build time). The relational,
     /// non-player-centric "is this a target" signal (invariants behind S3e).
     pub hostile_to_self: bool,
+    /// A visible member of this body's side.
+    pub ally: bool,
+    /// This body joined the fight against this specific opponent.
+    pub provoker: bool,
+    /// Health above the defeat threshold. A percent meter has no such limit.
+    pub damage_to_defeat: Option<i32>,
     pub alive: bool,
     pub on_ground: bool,
     /// Whether this body currently has its reactive guard raised (S3c) — a brain

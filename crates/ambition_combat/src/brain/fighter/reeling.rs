@@ -137,7 +137,7 @@ pub fn survival_stick(view: Perceived<'_>) -> Option<ae::LocalAxes> {
     // because an upward launch returns the victim to the attacker; the way out
     // is to not come down in the same place.
     let escapes = |candidate: Vec2| -> f32 {
-        let Some(foe) = view.nearest_hostile() else {
+        let Some(foe) = view.fighter_target() else {
             return 0.0;
         };
         steer(candidate).map_or(f32::NEG_INFINITY, |steered| {

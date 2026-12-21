@@ -108,7 +108,7 @@ pub fn classify(view: Perceived<'_>) -> Situation {
 
     // A body with nobody to fight is in neutral, however uncomfortable its
     // position. "Cornered" against an empty stage is just standing near an edge.
-    let Some(foe) = view.nearest_hostile() else {
+    let Some(foe) = view.fighter_target() else {
         return if me.phase == BodyPhase::Hitstun {
             // ...unless it is being hit by something that is not an actor: a
             // hazard, a boss volume, a stray projectile. Reeling is reeling.

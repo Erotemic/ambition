@@ -411,7 +411,7 @@ pub fn throw_direction(
     view: ambition_characters::perception::Perceived<'_>,
 ) -> ambition_characters::actor::attack_gesture::AttackDir {
     use ambition_characters::actor::attack_gesture::AttackDir;
-    let Some(foe) = view.nearest_hostile() else {
+    let Some(foe) = view.fighter_target() else {
         return AttackDir::Forward;
     };
     let me = &view.self_view;
@@ -571,7 +571,7 @@ fn decide(
             std::env::var("AMBITION_INTENT_TRACE").is_ok_and(|value| value != "0")
         });
         if *INTENT_TRACE {
-            if let Some(foe) = view.nearest_hostile() {
+            if let Some(foe) = view.fighter_target() {
                 eprintln!(
                     "[intent] {:?} {:?} gap={:.0} foe={:?} left={:.2} commit={:.2} threat={:?} moves={:?} attacks={:?}",
                     snapshot.subject,
@@ -595,8 +595,8 @@ fn decide(
         std::env::var("AMBITION_RANK_TRACE").is_ok_and(|value| value != "0")
     });
     if *RANK_TRACE {
-        let foe_pct = view.nearest_hostile().map_or(0.0, |f| f.damage_frac());
-        if let Some(foe) = view.nearest_hostile() {
+        let foe_pct = view.fighter_target().map_or(0.0, |f| f.damage_frac());
+        if let Some(foe) = view.fighter_target() {
             let a = &options.admission;
             eprintln!(
                 "[admit] {:?} {:?} gap={:.0} candidates={} admitted={} off_axis={} miss={:.0} along={:.0} across={:.0} me_ground={} foe_ground={} foe_phase={:?} stale={:.2}",
@@ -788,7 +788,7 @@ fn decide(
     let mix_margin = MIX_MARGIN_BASE + MIX_MARGIN_PER_NOISE * cfg.profile.execution_noise.max(0.0);
     // How long the foe cannot answer: what the ranking priced its advantage
     // against, and what a charge is bounded by.
-    let commitment = view.nearest_hostile().map_or(0.0, |foe| {
+    let commitment = view.fighter_target().map_or(0.0, |foe| {
         ambition_characters::brain::fighter::options::foe_commitment(&view, foe)
     });
     let chosen = pick_movement_mixed(
@@ -1814,7 +1814,7 @@ fn trace_decision(
 
 /// What the foe looks like from across the stage, or `None` when there is no foe.
 fn foe_sample(view: ambition_characters::perception::Perceived<'_>) -> Option<FoeSample> {
-    let foe = view.nearest_hostile()?;
+    let foe = view.fighter_target()?;
     let toward = foe.pos - view.self_view.pos;
     Some(FoeSample {
         attacking: matches!(
@@ -1877,7 +1877,7 @@ fn apply_movement(
         crate::util::SignumOr::signum_or(frame_axes.to_local(world_delta).x, 0.0)
     };
     let toward = view
-        .nearest_hostile()
+        .fighter_target()
         .map(|foe| side_toward(foe.pos - view.self_view.pos))
         .unwrap_or(0.0);
     frame.shield_held = false;

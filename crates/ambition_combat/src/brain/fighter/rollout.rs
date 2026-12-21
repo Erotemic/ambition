@@ -261,7 +261,7 @@ impl ShadowState {
     /// fact below arrived through the delay buffer like everything else the
     /// brain knows.
     pub fn from_perceived(view: Perceived<'_>) -> Option<Self> {
-        let foe = view.nearest_hostile()?;
+        let foe = view.fighter_target()?;
         let gravity_down = view.self_view.gravity_down;
         // The one place with the terrain to answer "how far does my floor
         // reach", projected into the gravity frame the shadow integrates in.

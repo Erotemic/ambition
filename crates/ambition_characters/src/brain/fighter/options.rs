@@ -117,7 +117,7 @@ fn seen_commitment(view: &Perceived<'_>, foe: &PerceivedActor) -> f32 {
 /// The side-axis gap between the two bodies' boxes, `INFINITY` with nobody to
 /// measure to. Never negative: overlapping boxes are a gap of zero.
 pub fn side_gap(view: &Perceived<'_>) -> f32 {
-    let Some(foe) = view.nearest_hostile() else {
+    let Some(foe) = view.fighter_target() else {
         return f32::INFINITY;
     };
     (foe_near_edge(view, foe) - view.self_view.half_extent.x).max(0.0)
@@ -150,23 +150,56 @@ fn own_side_in_foe_frame(view: &Perceived<'_>, foe: &PerceivedActor) -> (f32, f3
     (center, half_width)
 }
 
-/// IS A SWING COMING THAT REACHES ME — the foe is in a swing's startup or active
-/// window, faces this body, and the move's reach (`attack_reach`, frame data a
-/// player who knows the character knows) covers the gap. The read behind the
-/// genre's "shield when the attack comes in range" and behind the spot dodge
-/// that is its mix-up; a swing that cannot reach is nothing to answer.
-pub fn incoming_attack(view: &Perceived<'_>) -> bool {
-    let Some(foe) = view.nearest_hostile() else {
-        return false;
-    };
+/// Is the swing close enough to threaten this body in the attacker's frame?
+fn threatens(foe: &PerceivedActor, pos: ae::Vec2, extent: ae::Vec2, frame: ae::AccelerationFrame) -> bool {
     if !matches!(foe.phase, BodyPhase::AttackStartup | BodyPhase::AttackActive) {
         return false;
     }
-    let Some(reach) = foe.attack_reach else {
-        return false;
-    };
-    let (center, half_width) = own_side_in_foe_frame(view, foe);
-    center * foe.facing >= 0.0 && near_edge(center, half_width) <= reach + INCOMING_SLACK_PX
+    let Some(reach) = foe.attack_reach else { return false };
+    let theirs = foe.gravity_down.map_or(frame, ae::AccelerationFrame::new);
+    let delta = theirs.to_local(pos - foe.pos);
+    delta.x * foe.facing >= 0.0
+        && near_edge(delta.x, frame.half_extent_along(extent, theirs.side)) <= reach + INCOMING_SLACK_PX
+        && near_edge(delta.y, frame.half_extent_along(extent, theirs.down)) <= foe.half_extent.y + INCOMING_SLACK_PX
+}
+
+impl crate::perception::WorldView {
+    /// All parts of a fighter decision use the same observed target.
+    /// Answer an immediate attack first. To help an ally, divert at most
+    /// one extra attack reach. A grudge breaks a close choice.
+    pub fn fighter_target(&self) -> Option<&PerceivedActor> {
+        let me = &self.self_view;
+        let frame = me.acceleration_frame();
+        let mut foes = self.hostiles();
+        let first = foes.next()?;
+        let Some(second) = foes.next() else { return Some(first) };
+        let cost = |foe: &PerceivedActor| {
+            let distance = me.pos.distance(foe.pos);
+            let danger = threatens(foe, me.pos, me.half_extent, frame);
+            let rescue = !danger && foe.attack_reach.is_some() && self.actors.iter().any(|ally| {
+                ally.alive && ally.ally && !ally.hostile_to_self && threatens(
+                    foe, ally.pos, ally.half_extent, ally.gravity_down.map_or(frame, ae::AccelerationFrame::new),
+                )
+            });
+            let extra = if rescue { foe.attack_reach.unwrap_or_default() } else if foe.provoker { me.half_extent.x } else { 0.0 };
+            (!danger, distance - extra)
+        };
+        let mut best = first;
+        let mut rank = cost(first);
+        for foe in std::iter::once(second).chain(foes) {
+            let next = cost(foe);
+            if next < rank {
+                rank = next;
+                best = foe;
+            }
+        }
+        Some(best)
+    }
+}
+
+pub fn incoming_attack(view: &Perceived<'_>) -> bool {
+    let me = &view.self_view;
+    view.fighter_target().is_some_and(|foe| threatens(foe, me.pos, me.half_extent, me.acceleration_frame()))
 }
 
 /// A scored movement option.
@@ -567,7 +600,7 @@ pub fn generate_options(
     weights: &UtilityWeights,
 ) -> OptionSet {
     let me = &view.self_view;
-    let foe = view.nearest_hostile();
+    let foe = view.fighter_target();
 
     // Nothing here knows whose body it is.
     let lifts = lifting_candidates(kit);
@@ -730,7 +763,9 @@ pub fn generate_options(
     // ceiling — scaling only the numerator would make a worn move look weak
     // against a fresh kit maximum that no longer exists.
     let worn_damage = |c: &AttackCandidate| c.frames.strongest_hit() as f32 * c.wear.damage;
-    let kit_max_damage = kit.iter().map(worn_damage).fold(0.0_f32, f32::max);
+    // A larger hit cannot remove more health than the opponent has left.
+    let remaining = foe.damage_to_defeat.map_or(f32::INFINITY, |hp| hp as f32);
+    let kit_max_damage = kit.iter().map(worn_damage).fold(0.0_f32, f32::max).min(remaining);
     // ⭐⭐ **THE LAUNCH LAW THIS BODY IS ACTUALLY FIGHTING UNDER, ASSEMBLED
     // ONCE.** It used to be `base + growth × victim_damage` and nothing else,
     // on the reasoning that the ruleset's percent scale, the per-`base`
@@ -865,7 +900,6 @@ pub fn generate_options(
                 || running_smash_has_opening(&view, foe, &c.frames, their_commitment)
         })
         .map(|c| {
-            use crate::brain::attack_kit::AttackVerb;
             // A pure counter is ready when its stance opens, and its
             // `startup_s` is its whole duration (a stance is not a live hit).
             // Whether the stance meets a swing is `counter_value`'s question.
@@ -886,7 +920,7 @@ pub fn generate_options(
                 None => threat_at(&c.frames),
             };
             let power = if kit_max_damage > 0.0 {
-                worn_damage(c) / kit_max_damage
+                worn_damage(c).min(remaining) / kit_max_damage
             } else {
                 0.0
             };
@@ -914,7 +948,7 @@ pub fn generate_options(
             let payoff_power = match c.frames.hazard {
                 Some(hazard) if !hazard.strikes_on_arrival() => {
                     if kit_max_damage > 0.0 {
-                        c.frames.max_damage as f32 * c.wear.damage / kit_max_damage
+                        (c.frames.max_damage as f32 * c.wear.damage).min(remaining) / kit_max_damage
                     } else {
                         0.0
                     }
@@ -1016,13 +1050,18 @@ pub fn generate_options(
                 // also when they cannot ANSWER — which is the window a charge
                 // exists for, and the reason the two are a `max` rather than a
                 // product.
-                kill_potential: kill_readiness(foe.damage_frac())
-                    * if kit_max_launch > 0.0 {
-                        c.frames.strongest_launch(worn_conditions(c)) / kit_max_launch
-                    } else {
-                        0.0
-                    }
-                    * reach_fit.max(hazard_fit).max(fa.max(0.0)),
+                kill_potential: if remaining.is_finite() {
+                    // A delayed hazard can still miss after placement.
+                    let hit = match c.frames.hazard {
+                        Some(h) if !h.strikes_on_arrival() => c.frames.max_damage as f32 * c.wear.damage,
+                        _ => worn_damage(c),
+                    };
+                    if remaining > 0.0 && hit >= remaining { 1.0 } else { 0.0 }
+                } else if kit_max_launch > 0.0 {
+                    kill_readiness(foe.damage_frac()) * c.frames.strongest_launch(worn_conditions(c)) / kit_max_launch
+                } else {
+                    0.0
+                } * reach_fit.max(hazard_fit).max(fa.max(0.0)),
 
                 // ⛔⛤ **THIS WAS THE SAME NUMBER FOR EVERY CANDIDATE TOO, AND
                 // FOR THE SAME REASON `kill_potential` WAS.** `edge_proximity`
@@ -1105,13 +1144,8 @@ pub fn generate_options(
                 // strike by construction, so only launchers move.
                 expected_payoff: payoff_power
                     * frame_advantage(connects_at, their_commitment, connects_at).max(0.0),
-                // Only a capture asks this question, and `capture_value` answers
-                // zero for everything else — stated at the call site so the
-                // feature cannot quietly start pricing ordinary swings.
-                capture_value: match c.binding.verb {
-                    AttackVerb::Grab => capture_value(foe),
-                    AttackVerb::Basic | AttackVerb::Smash | AttackVerb::Special => 0.0,
-                },
+                // A command grab beats guard through its capture window.
+                capture_value: if c.frames.captures { capture_value(foe) } else { 0.0 },
                 counter_value: stance
                     .map_or(0.0, |stance| counter_value(foe, me, stance, view.staleness_s())),
             };
@@ -1253,7 +1287,10 @@ pub fn generate_options(
             }
             // A planted move needs a live region at the target's height.
             let frames = &attack.frames;
-            if (anti_air || frames.captures)
+            // A planted swing cannot use the prediction margin to reach
+            // a stationary target. Include the attacker's braking distance.
+            let still_target = me.on_ground && foe.on_ground && foe.vel == ae::Vec2::ZERO;
+            if (anti_air || frames.captures || still_target)
                 && frames.roots_steering
                 && !frames.has_timed_motion
                 && !frames.contact_regions.is_empty()
@@ -1725,7 +1762,7 @@ pub fn strike_meets_foe(
     strikes_in_s: f32,
     windup: StrikeWindup,
 ) -> Option<bool> {
-    let foe = view.nearest_hostile()?;
+    let foe = view.fighter_target()?;
     let coverage = frames.coverage.as_ref()?;
     let me = &view.self_view;
     let extent = foe_extent_in(foe, me.acceleration_frame());
@@ -2250,7 +2287,7 @@ pub fn foe_on_higher_support(view: &Perceived<'_>) -> bool {
     let me = &view.self_view;
     let down = me.gravity_down;
     let frame = me.acceleration_frame();
-    view.nearest_hostile().is_some_and(|foe| {
+    view.fighter_target().is_some_and(|foe| {
         // The foe's extent along this body's down, whatever its own gravity.
         let foe_down = foe_extent_in(foe, frame).1;
         let rise = (me.pos.dot(down) + me.half_extent.y) - (foe.pos.dot(down) + foe_down);
@@ -2286,11 +2323,7 @@ fn movement_options(
     // floor is still there. Zero when there is nobody to approach, and a zero
     // direction reads as "no ledge question", which is correct: a brain with no
     // foe is not closing on anything.
-    // The NEAREST hostile, the one body every other layer of this brain
-    // targets. This read the first hostile in the actor list, so with three
-    // or four fighters the ledge question was asked toward whoever happened
-    // to be enumerated first.
-    let target = view.nearest_hostile();
+    let target = view.fighter_target();
     let toward_foe = target.map(|foe| view.side_sign_toward(foe.pos)).unwrap_or(0.0);
     // THE GENRE'S DEFENSIVE READ. A swing that reaches is answered on the
     // ground with a shield, or with a spot dodge as the mix-up — both outrank
@@ -2324,6 +2357,22 @@ fn movement_options(
     let boards = !can_swing
         && foe_on_higher_support(view)
         && (me.on_ground || (me.vel.dot(me.gravity_down) > 0.0 && me.air_jumps_left > 0));
+    // Give a partner space only while their swing already covers this foe.
+    // A fighter in range can still attack from either side.
+    let partner_in_front = !can_swing && me.on_ground && target.is_some_and(|foe| {
+        let frame = me.acceleration_frame();
+        let gap = (foe.pos - me.pos).dot(frame.side).abs();
+        view.actors.iter().any(|ally| {
+            if !ally.alive || !ally.ally || ally.hostile_to_self || !ally.on_ground {
+                return false;
+            }
+            let offset = frame.to_local(ally.pos - me.pos);
+            let ahead = offset.x * toward_foe;
+            ahead > 0.0 && ahead < gap && ahead <= me.half_extent.x + ally.half_extent.x + me.stop_distance
+                && offset.y.abs() < me.half_extent.y + ally.half_extent.y
+                && threatens(ally, foe.pos, foe.half_extent, foe.gravity_down.map_or(frame, ae::AccelerationFrame::new))
+        })
+    });
     let approach_walks_off = toward_foe != 0.0 && walks_off(view, toward_foe);
     let approach_overshoots = target.is_some_and(|foe| overshoots(view, foe, toward_foe));
     let retreat_walks_off = toward_foe != 0.0 && walks_off(view, -toward_foe);
@@ -2341,7 +2390,7 @@ fn movement_options(
     let roll_walks_off = me.on_ground && toward_foe != 0.0 && walks_off(view, roll_toward);
     // ⛔⛔ A FOE-RELATIVE VERB WITH NO FOE IS AN OPTION THE EMITTER CANNOT ACT
     // ON. `apply_movement` builds Approach/Retreat/Dash from the direction to
-    // `nearest_hostile()` and emits a ZERO stick when there is none — so the
+    // `fighter_target()` and emits a ZERO stick when there is none — so the
     // brain chose "approach", pressed nothing, and the trace read
     // `chose=Some(Approach) emit_x=0.0` for as long as the body stood there.
     //
@@ -2537,7 +2586,10 @@ fn movement_options(
             if foe_above && me.on_ground {
                 push(MovementVerb::ShortHop, 0.7);
             }
-            if beyond_reach {
+            if partner_in_front && !incoming && !boards {
+                push(MovementVerb::Retreat, 0.55);
+                push(MovementVerb::Approach, 0.35);
+            } else if beyond_reach {
                 push(MovementVerb::Approach, 0.55);
                 push(MovementVerb::Retreat, 0.3);
             } else if at_reach && moving_in && !can_swing && foe_standing {

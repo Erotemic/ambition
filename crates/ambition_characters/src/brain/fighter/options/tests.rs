@@ -1994,6 +1994,7 @@ fn grab_candidate(reach: f32) -> AttackCandidate {
         max: (reach, 12.0),
     });
     //  the two facts that make a grab a grab and not a weak poke.
+    frames.captures = true;
     frames.max_damage = 0;
     frames.ignores_guard = true;
     AttackCandidate {
@@ -2115,30 +2116,24 @@ fn in_reach_and_against_a_guard_the_grab_wins() {
 #[test]
 fn only_a_capture_carries_capture_value() {
     let view = guarding(view_with(300.0, 330.0));
-    let kit = [grab_candidate(42.0), candidate("poke", 0.1, 40.0)];
+    let mut collar = grab_candidate(42.0);
+    collar.move_id = "collar".into();
+    collar.binding.verb = AttackVerb::Special;
+    collar.binding.direction = AttackDir::Forward;
+    let kit = [grab_candidate(42.0), collar, candidate("poke", 0.1, 40.0)];
     let opts = generate_options(
         Perceived::cheating(&view),
         Situation::Neutral,
         &kit,
         &UtilityWeights::v1(),
     );
-    let mut saw_grab = false;
-    for attack in &opts.attacks {
-        if attack.move_id == "grab" {
-            saw_grab = true;
-            assert!(attack.features.capture_value > 0.0);
-        } else {
-            assert_eq!(
-                attack.features.capture_value, 0.0,
-                "`{}` is not a capture and was priced as one",
-                attack.move_id
-            );
-        }
+    for id in ["grab", "collar"] {
+        let grab = opts.attacks.iter().find(|a| a.move_id == id).expect("a grab reaches guard");
+        assert!(grab.features.capture_value > 0.0);
     }
-    assert!(
-        saw_grab,
-        "the grab was filtered out, so this measured nothing"
-    );
+    for attack in opts.attacks.iter().filter(|a| !a.frames.captures) {
+        assert_eq!(attack.features.capture_value, 0.0);
+    }
 }
 
 ///  A HOLD ON AN AIRBORNE BODY IS WORTH NOTHING, because the rules refuse
@@ -3956,4 +3951,72 @@ fn a_lunge_is_led_from_where_it_carries_the_body() {
     assert!(!admitted(0.0, 120.0), "the control: a standing poke does not reach 120 px");
     assert!(admitted(400.0, 120.0), "a 400 px/s lunge carries the box 60 px onto the foe");
     assert!(!admitted(400.0, 20.0), "a 400 px/s lunge carries the body through a foe 20 px away");
+}
+
+#[test]
+fn a_fighter_turns_to_a_nearby_attack_on_an_ally_until_the_threat_ends() {
+    let mut view = view_with(300.0, 330.0);
+    let mut threat = view.actors[0].clone();
+    threat.id = "attacker".into();
+    threat.pos.x = 245.0;
+    threat.phase = BodyPhase::AttackStartup;
+    threat.facing = -1.0;
+    threat.attack_reach = Some(35.0);
+    let mut partner = threat.clone();
+    partner.id = "partner".into();
+    partner.ally = true;
+    partner.hostile_to_self = false;
+    partner.phase = BodyPhase::Neutral;
+    partner.pos.x = 218.0;
+    view.actors.extend([threat, partner]);
+    assert_eq!(view.fighter_target().unwrap().id, "attacker");
+    // An immediate threat to the rescuer takes priority.
+    view.actors[0].phase = BodyPhase::AttackActive;
+    view.actors[0].facing = -1.0;
+    view.actors[0].attack_reach = Some(35.0);
+    assert_eq!(view.fighter_target().unwrap().id, "foe");
+    view.actors[0].phase = BodyPhase::Neutral;
+    view.actors[1].phase = BodyPhase::AttackRecovery;
+    assert_eq!(view.fighter_target().unwrap().id, "foe");
+}
+
+#[test]
+fn a_fast_finishing_hit_beats_a_slow_launch_in_a_health_fight() {
+    let mut view = view_with(300.0, 325.0);
+    view.actors[0].damage_taken = 95;
+    view.actors[0].damage_to_defeat = Some(5);
+    let mut quick = candidate_with_launch("jab", 0.05, 40.0, 20.0);
+    quick.frames.max_damage = 5;
+    let mut slow = candidate_with_launch("launcher", 0.25, 40.0, 500.0);
+    slow.frames.max_damage = 4;
+    let kit = [slow, quick];
+    let options = generate_options(Perceived::cheating(&view), Situation::Neutral, &kit, &UtilityWeights::v1());
+    assert_eq!(options.attacks.len(), 2);
+    assert_eq!(options.best_attack().unwrap().move_id, "jab");
+    assert_eq!(options.attacks[1].features.kill_potential, 0.0);
+}
+
+#[test]
+fn a_partner_covering_the_gap_leaves_the_other_side_open() {
+    let mut view = view_with(300.0, 362.0);
+    view.self_view.half_extent = ae::Vec2::new(14.0, 22.0);
+    view.self_view.stop_distance = 12.0;
+    let mut ally = view.actors[0].clone();
+    ally.id = "partner".into();
+    ally.pos.x = 332.0;
+    ally.half_extent = view.self_view.half_extent;
+    ally.ally = true;
+    ally.hostile_to_self = false;
+    ally.phase = BodyPhase::AttackStartup;
+    ally.attack_reach = Some(40.0);
+    ally.facing = 1.0;
+    view.actors.push(ally);
+    let choice = |v: &WorldView| {
+        let options = movement_options(&Perceived::cheating(v), Situation::Neutral, false, 30.0, false);
+        options.into_iter().max_by(|a,b| a.score.total_cmp(&b.score)).unwrap().verb
+    };
+    assert_eq!(choice(&view), MovementVerb::Retreat);
+    view.actors[1].pos.x = 390.0;
+    view.actors[1].facing = -1.0;
+    assert_eq!(choice(&view), MovementVerb::Approach);
 }

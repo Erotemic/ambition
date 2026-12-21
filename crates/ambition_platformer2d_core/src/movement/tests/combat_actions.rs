@@ -820,9 +820,29 @@ fn only_a_launch_over_the_authored_threshold_tumbles() {
     );
 }
 
-/// Every other case above launches a body that is ALREADY AIRBORNE — they each set `on_ground =
-/// false` first — so the one situation a platform fighter is actually in when it gets hit, standing
-/// on the stage, was never stepped. A launched body carried its stale resting contact into the same
+/// The first tick of a rising hit must clear the floor even below the tumble threshold.
+#[test]
+fn a_rising_hit_keeps_its_side_speed_when_it_leaves_the_floor() {
+    let world = test_world();
+    for side in [-1.0, 1.0] {
+        let mut body = scratch_at(world.spawn);
+        for _ in 0..120 {
+            step_scratch(&world, &mut body, InputState::default());
+            if body.ground.on_ground { break; }
+        }
+        assert!(body.ground.on_ground);
+        let start = body.kinematics.pos;
+        let launch = Vec2::new(90.0 * side, -160.0);
+        body.flight.carried_run = launch.x;
+        body.flight.carried_hold = 0.2;
+        body.flight.pending_launch = launch;
+        step_scratch(&world, &mut body, InputState::default());
+        assert!(body.kinematics.pos.y < start.y);
+        assert!((body.kinematics.pos.x - start.x) * side > 0.0, "the ground brake erased the launch");
+    }
+}
+
+/// A launched body carried its stale resting contact into the same
 /// step's `tick_knockdown`, which read `on_ground == true`, called that *touched down while still
 /// tumbling*, and resolved it to a KNOCKDOWN: `vel = ZERO` on the tick the launch was applied.
 ///

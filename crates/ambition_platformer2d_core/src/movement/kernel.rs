@@ -677,6 +677,11 @@ fn accept_external_launch(
             }
             if travel == LaunchTravel::Applied {
                 clusters.kinematics.vel = launch;
+                // A rising hit lifts the body before the first movement step.
+                // Ground braking would remove the side speed of a weak launch.
+                if !flinchless && launch.dot(ctx.frame.down()) < 0.0 {
+                    clusters.ground.on_ground = false;
+                }
             }
             // A hit gives the ledge grabs back. A launch that is not
             // flinchless is the hit that charges hitstun (`hit_reaction`), so
@@ -704,15 +709,8 @@ fn accept_external_launch(
                     ctx.frame,
                 )
             {
-                // Without it a launched body carried its stale resting contact into the same
-                // step's `tick_knockdown`, which read `on_ground == true`, called that a
-                // landing *while still tumbling*, and resolved the whole thing to a KNOCKDOWN —
-                // `kinematics.vel = ZERO` on the tick the launch was applied.
-                //
-                // gated on the tumble answer rather than on the launch's
-                // direction on purpose: a shove that does not throw you leaves
-                // you planted, and a body whose authored `tumble_speed` is `0.0`
-                // — every body in Ambition today — is byte-identical to before.
+                // A horizontal or downward tumble also needs a new contact
+                // before it can cause a knockdown.
                 axis.state.tumble_untechable |= no_tech;
                 if no_tech { axis.state.tech_press_timer = 0.0; }
                 clusters.ground.on_ground = false;

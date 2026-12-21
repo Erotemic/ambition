@@ -322,16 +322,16 @@
             ranged_volley: Some((windup_s: 0.60, firing_s: 0.18, recovery_s: 0.90)),
         ),
         "survey_skirmisher": (
-            template: MeleeBrute, aggro_radius: 850.0, attack_range: 32.0,
-            patrol_effort: 0.25, chase_effort: 0.94, attack_cooldown_s: 1.25,
-            retreat_after_swing_s: 0.55, shares_sightings: false,
-            tactics: (notice_s: 0.20, waits_its_turn: true, backs_out_of_melee_gap: true),
+            template: Fighter, fighter_level: 5,
+            aggro_radius: 850.0, attack_range: 32.0,
+            patrol_effort: 0.25, chase_effort: 0.94,
+            tactics: (notice_s: 0.20),
         ),
         "survey_guard": (
-            template: MeleeBrute, aggro_radius: 850.0, attack_range: 36.0,
-            patrol_effort: 0.25, chase_effort: 0.82, attack_cooldown_s: 1.05,
-            retreat_after_swing_s: 0.25, shares_sightings: false,
-            tactics: (notice_s: 0.34, waits_its_turn: true, backs_out_of_melee_gap: true),
+            template: Fighter, fighter_level: 5,
+            aggro_radius: 850.0, attack_range: 36.0,
+            patrol_effort: 0.25, chase_effort: 0.82,
+            tactics: (notice_s: 0.34),
         ),
         "bear_mauler_brute": (
             template: MeleeBrute,
@@ -5758,6 +5758,7 @@
             // repertoire is not a bigger body.
             locomotion_preset: Some("hall_walk"),
             provoked_profile: Some("survey_skirmisher"),
+            actor_default_grants: [Dodge, Grab],
             max_health: Some(10),
             tags: ["intro", "cartographer"],
         barks: (
@@ -5785,6 +5786,7 @@
             attack_vfx: Some("bob_strike_fx"),
             locomotion: Some((run_speed: 200.0, move_style: Walk)),
             provoked_profile: Some("survey_guard"),
+            actor_default_grants: [Dodge, Grab],
             max_health: Some(10),
             tags: ["intro", "cartographer"],
         barks: (

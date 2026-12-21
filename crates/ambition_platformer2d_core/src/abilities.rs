@@ -981,6 +981,8 @@ pub enum AbilityGrant {
     Shield,
     /// Evade: a dodge roll on the ground and an air dodge in the air.
     Dodge,
+    /// Start a grab with empty hands.
+    Grab,
     /// Catch and hang from a ledge.
     LedgeGrab,
     /// Climb a wall while clinging to it. [`WallMobility`](Self::WallMobility)
@@ -1094,6 +1096,10 @@ impl AbilityGrant {
             },
             Self::Dodge => AbilitySet {
                 dodge: true,
+                ..AbilitySet::NONE
+            },
+            Self::Grab => AbilitySet {
+                grab: true,
                 ..AbilitySet::NONE
             },
             Self::LedgeGrab => AbilitySet {

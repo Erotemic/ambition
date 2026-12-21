@@ -2104,9 +2104,13 @@ fn finalize_character(
         })
     });
     let abilities = abilities.or_else(|| catalog?.ability_set(&id));
-    let actor_abilities = abilities
-        .or_else(|| authorities.declarations.as_ref()?.actor_abilities(&provider))
-        .unwrap_or(ambition_platformer2d_core::AbilitySet::NONE);
+    let actor_abilities = abilities.unwrap_or_else(|| {
+        use ambition_platformer2d_core::AbilitySet;
+        let base = authorities.declarations.as_ref()
+            .and_then(|d| d.actor_abilities(&provider))
+            .unwrap_or(AbilitySet::NONE);
+        catalog_row.map_or(base, |row| base.union(AbilitySet::compose(&row.actor_default_grants)))
+    });
     // The policy a provocation installs: the character's own, else its
     // provider's declared default, else none, and a character with none is not
     // provokable. Resolved here like every other silent-character answer.

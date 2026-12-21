@@ -650,6 +650,16 @@ fn a_catalog_rows_grants_fold_into_the_prepared_abilities() {
         "the definition states no verbs and its catalog row grants RunJump"
     );
 
+    let extra = CATALOG.replace("abilities: Some([RunJump])", "actor_default_grants: [Grab]");
+    let extra = CharacterCatalog::from_data(crate::actor::character_catalog::parse_catalog(&extra));
+    let resident = prepare_and_finalize_against_for_test(
+        CharacterDefinition::new("runner", "Runner", "test"),
+        &CharacterBindings::default(),
+        Some(&extra),
+    ).prepared;
+    assert!(resident.actor_abilities.grab);
+    assert!(resident.abilities.is_none(), "a seat can still supply its default kit");
+
     let stated = prepare_and_finalize_against_for_test(
         CharacterDefinition::new("runner", "Runner", "test").with_abilities(AbilitySet::NONE),
         &CharacterBindings::default(),

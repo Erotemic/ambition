@@ -871,6 +871,10 @@ pub struct CharacterCatalogEntry {
     /// into that kit. See [`AbilityGrant`].
     #[serde(default)]
     pub abilities: Option<Vec<AbilityGrant>>,
+    /// Add these grants to the provider's default actor kit. An explicit
+    /// ability list takes precedence. A seat keeps its own default kit.
+    #[serde(default)]
+    pub actor_default_grants: Vec<AbilityGrant>,
     /// Per-character axis-swept movement feel (the air-jump count today). `Some`
     /// authors this body's tuning so its live parameters come from the row
     /// instead of the global F3 dev tuning — the per-character analogue of

@@ -10,7 +10,7 @@
 //! - **parry flash**: a hard white-gold snap for a perfect shield that caught
 //!   a strike. It reads `parry_flash_secs`, not `parrying()`: the parry window
 //!   is open on every guard raise.
-//! - **damage flash**: pure white, held, then faded over its `hit_flash` timer.
+//! - **damage flash**: white highlights fade over the `hit_flash` timer.
 //! - **intangibility blink**: a pale pulse, selected by the active route from
 //!   the sim-published causes of untouchability. Character-owned effects stay
 //!   independent, so Mary-O's empowerment can draw a quasar while a dodge
@@ -231,8 +231,7 @@ pub struct HitFlashMaterial {
     #[texture(2)]
     #[sampler(3)]
     pub color_texture: Handle<Image>,
-    /// `rgb` is the silhouette colour; `a` is unused. A uniform because one
-    /// overlay draws every cue.
+    /// RGB sets the colour. Alpha sets the fraction of light on black ink.
     #[uniform(4)]
     pub tint: Vec4,
 }
@@ -270,6 +269,22 @@ pub struct PresentedFlash {
     pub intensity: f32,
     pub tint: Vec3,
     pub(crate) transit: f32,
+}
+
+#[cfg(not(target_os = "android"))]
+impl PresentedFlash {
+    fn material_tint(&self) -> Vec4 {
+        // Keep the face and weapon visible through a series of hits.
+        // The first impact lights more of the shadows than the damage tail.
+        let shadow = if self.tint == IMPACT_TINT {
+            0.16
+        } else if self.tint == FLASH_TINT {
+            0.035
+        } else {
+            1.0
+        };
+        self.tint.extend(shadow)
+    }
 }
 
 #[cfg(not(target_os = "android"))]
@@ -368,7 +383,7 @@ impl FlashPainter<'_, '_> {
                 uv_rect: region.uv_rect(),
                 control: Vec4::new(flash.intensity, 0.0, 0.0, 0.0),
                 color_texture: image.clone(),
-                tint: flash.tint.extend(1.0),
+                tint: flash.material_tint(),
             };
             #[cfg(feature = "card_view")]
             let paint_order = BodyPartSurface(_index);
@@ -428,7 +443,7 @@ pub(super) fn sync_hit_flash_overlays(
                 uv_rect: image.region.uv_rect(),
                 control: Vec4::new(flash.intensity, f32::from(image.flip_bits()), flash.transit, seconds),
                 color_texture: image.image,
-                tint: flash.tint.extend(1.0),
+                tint: flash.material_tint(),
             };
             state.whole = Some(painter.show(
                 state.whole,

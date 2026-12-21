@@ -1,5 +1,5 @@
 // Generic character-body overlay: samples the source sprite's atlas frame
-// and outputs a flat-tinted silhouette whose alpha is modulated by the
+// and outputs a tinted silhouette whose alpha is modulated by the
 // `intensity` uniform. Used as a sibling-mesh overlay on top of the
 // regular character sprite — when `intensity` falls to zero the
 // overlay produces transparent fragments (discarded) and the source
@@ -8,7 +8,7 @@
 // Every cue shares it: the flashes, the blink, the charge, and the gate
 // transit. The colour is a uniform because which cue is showing — and its
 // priority — is decided on the CPU, in one place, from resolved simulation
-// facts. The gate transit alone is more than a flat silhouette: the body
+// facts. During gate transit the body
 // turns to light in scanlines that slip sideways, and dissolves into it cell
 // by cell, each cell's edge white as it goes (or condenses out of it, when
 // the transit falls).
@@ -26,7 +26,7 @@
 @group(#{MATERIAL_BIND_GROUP}) @binding(1) var<uniform> control: vec4<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(2) var color_texture: texture_2d<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(3) var color_sampler: sampler;
-// tint.rgb = silhouette colour; tint.a is unused.
+// tint.a sets the minimum light on dark pixels. Use 1 for a flat tint.
 @group(#{MATERIAL_BIND_GROUP}) @binding(4) var<uniform> tint: vec4<f32>;
 
 fn hash2(p: vec2<f32>) -> f32 {
@@ -81,10 +81,11 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
         let light = mix(tint.rgb, vec3<f32>(1.0), clamp(rim + 0.25 * scan, 0.0, 1.0));
         return vec4<f32>(light, sample.a * intensity * clamp(0.45 + 0.35 * scan + rim, 0.0, 1.0));
     }
-    // Flat tint, alpha-masked by the source pixel and modulated by
-    // intensity. Pre-multiplied alpha would be `vec4(intensity*a, ...)`,
-    // but Bevy's 2D blend pipeline expects straight alpha here.
-    return vec4<f32>(tint.rgb, sample.a * intensity);
+    // Light the paint more than the ink. Use the same sample for each
+    // rig part and for a complete frame.
+    let luma = dot(sample.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
+    let light = mix(tint.a, 1.0, min(1.6 * luma, 1.0));
+    return vec4<f32>(tint.rgb, sample.a * intensity * light);
 }
 
 // The camera blends in the space its main texture stores: under `SRGB_OUTPUT`

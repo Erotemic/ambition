@@ -107,6 +107,10 @@ impl EncounterMobSpec {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EncounterWaveSpec {
+    /// Replace losses in the preceding group. After this many losses, add
+    /// this wave. Stop replacements when this wave takes its first loss.
+    #[serde(default)]
+    pub reinforce_after: Option<usize>,
     pub label: String,
     pub mobs: Vec<EncounterMobSpec>,
 }
@@ -223,6 +227,7 @@ mod wave_book_tests {
         map.insert(
             trigger.to_string(),
             vec![EncounterWaveSpec {
+                reinforce_after: None,
                 label: "only".into(),
                 mobs: Vec::new(),
             }],

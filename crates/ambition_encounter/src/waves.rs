@@ -49,6 +49,10 @@ pub struct EncounterRun {
     /// Whether [`WAVES_EXHAUSTED_SIGNAL`] was already published this
     /// activation.
     pub exhausted_signaled: bool,
+    /// Each position follows its current occupant by participant ID.
+    formation: Vec<(String, EncounterMobSpec)>,
+    escort: Vec<(String, EncounterMobSpec)>,
+    defeats: usize,
 }
 
 /// The wave policy COMPONENT: the authored spec plus the live spawn-cadence
@@ -121,6 +125,37 @@ impl EncounterWaves {
         self.run = EncounterRun::default();
     }
 
+    fn spawn(
+        counter: &mut u32,
+        encounter: &str,
+        wave_index: usize,
+        mob: &EncounterMobSpec,
+        participants: &mut EncounterParticipants,
+        events: &mut Vec<EncounterEvent>,
+    ) -> String {
+        *counter = counter.saturating_add(1);
+        let id = format!(
+            "encounter:{}:w{}:{}",
+            encounter, wave_index, counter
+        );
+        events.push(EncounterEvent::EnemySpawned {
+            kind: mob.kind.clone(),
+        });
+        events.push(EncounterEvent::SpawnCommand {
+            id: id.clone(),
+            character: mob.character.clone(),
+            kind: mob.kind.clone(),
+            pos: mob.spawn,
+            size: mob.size,
+        });
+        participants.members.push(EncounterParticipant::spawned(
+            id.clone(),
+            None,
+            EncounterRole::Minion,
+        ));
+        id
+    }
+
     /// Advance the spawn cadence one `Active` tick. Appends spawned `Minion`
     /// participants, emits `WaveStarted`/`EnemySpawned`/`SpawnCommand` events,
     /// and returns `true` when [`WAVES_EXHAUSTED_SIGNAL`] should be published
@@ -150,44 +185,64 @@ impl EncounterWaves {
         };
         self.run.wave_elapsed += dt;
 
+        let next_wave = wave_index + 1;
+        let threshold = self.spec.waves.get(next_wave).and_then(|wave| wave.reinforce_after);
+        let alive = |members: &EncounterParticipants, id: &str| {
+            members.members.iter().rev().any(|m| m.id == id && m.alive)
+        };
+        if self.run.formation.iter().any(|(id, _)| !alive(participants, id)) {
+            // A simultaneous loss must not send a new escort into a retreat.
+            self.run.escort.clear();
+            if threshold.is_none() {
+                self.run.formation.clear();
+            }
+        }
+        let mut spawn = |index, mob: &EncounterMobSpec, members: &mut EncounterParticipants| {
+            Self::spawn(&mut self.spawn_counter, &self.spec.id, index, mob, members, events)
+        };
+        for (index, slots) in [
+            (wave_index.saturating_sub(1), &mut self.run.escort),
+            (wave_index, &mut self.run.formation),
+        ] {
+            for (id, mob) in slots {
+                if !alive(participants, id) {
+                    *id = spawn(index, mob, participants);
+                    if index == wave_index {
+                        self.run.defeats += 1;
+                    }
+                }
+            }
+        }
+
         // Spawn pending mobs whose delay has elapsed → a `SpawnCommand` the
         // adapter applies + a live `Minion` participant (spawned + owned).
         let mut still_pending = Vec::with_capacity(self.run.pending.len());
         for mob in std::mem::take(&mut self.run.pending) {
             if mob.delay <= self.run.wave_elapsed {
-                self.spawn_counter = self.spawn_counter.saturating_add(1);
-                let id = format!(
-                    "encounter:{}:w{}:{}",
-                    self.spec.id, wave_index, self.spawn_counter
-                );
-                events.push(EncounterEvent::EnemySpawned {
-                    kind: mob.kind.clone(),
-                });
-                events.push(EncounterEvent::SpawnCommand {
-                    id: id.clone(),
-                    character: mob.character.clone(),
-                    kind: mob.kind.clone(),
-                    pos: mob.spawn,
-                    size: mob.size,
-                });
-                participants.members.push(EncounterParticipant::spawned(
-                    id,
-                    None,
-                    EncounterRole::Minion,
-                ));
+                let id = spawn(wave_index, &mob, participants);
+                if threshold.is_some() || !self.run.escort.is_empty() {
+                    self.run.formation.push((id, mob));
+                }
             } else {
                 still_pending.push(mob);
             }
         }
         self.run.pending = still_pending;
 
-        // Wave defeated → arm the next wave (dead members are retained; only
-        // the alive count gates the advance).
-        if self.run.pending.is_empty() && Self::alive_minions(participants) == 0 {
-            let next_wave = wave_index + 1;
+        let advance = match threshold {
+            Some(n) => self.run.defeats >= n,
+            None => self.run.pending.is_empty() && Self::alive_minions(participants) == 0,
+        };
+        if self.run.pending.is_empty() && advance {
             if let Some(next) = self.spec.waves.get(next_wave) {
                 self.run.wave_index = Some(next_wave);
-                self.run.pending = add_inter_wave_delay(&next.mobs);
+                self.run.pending = if threshold.is_some() {
+                    self.run.escort = std::mem::take(&mut self.run.formation);
+                    next.mobs.clone()
+                } else {
+                    add_inter_wave_delay(&next.mobs)
+                };
+                self.run.defeats = 0;
                 self.run.wave_elapsed = 0.0;
                 events.push(EncounterEvent::WaveStarted {
                     wave_index: next_wave,
@@ -200,6 +255,7 @@ impl EncounterWaves {
         // Every authored wave has fully spawned → publish the exhaustion
         // signal (the objective then completes when the last minion falls).
         if self.run.pending.is_empty()
+            && self.run.escort.is_empty()
             && self.run.wave_index == Some(self.spec.waves.len().saturating_sub(1))
         {
             return self.mark_exhausted();
@@ -308,6 +364,7 @@ mod tests {
 
     fn wave(label: &str, mob_count: usize) -> EncounterWaveSpec {
         EncounterWaveSpec {
+            reinforce_after: None,
             label: label.into(),
             mobs: (0..mob_count)
                 .map(|i| EncounterMobSpec::new(format!("mob_{i}"), [0.0, 0.0]))
@@ -356,6 +413,37 @@ mod tests {
         for m in &mut participants.members {
             m.alive = false;
         }
+    }
+
+    #[test]
+    fn a_reinforced_line_replaces_losses_until_a_leader_falls() {
+        let mut leaders = wave("leaders", 2);
+        leaders.reinforce_after = Some(2);
+        let mut waves = EncounterWaves::new(spec(vec![wave("line", 2), leaders]));
+        let mut members = EncounterParticipants::default();
+        let tick = |waves: &mut EncounterWaves, members: &mut EncounterParticipants| {
+            waves.tick_active(1.0 / 60.0, members, &mut Vec::new())
+        };
+        tick(&mut waves, &mut members);
+        members.members[0].alive = false;
+        tick(&mut waves, &mut members);
+        assert_eq!(EncounterWaves::alive_minions(&members), 2);
+        assert_eq!(waves.run.wave_index, Some(0));
+        members.members[2].alive = false;
+        tick(&mut waves, &mut members);
+        tick(&mut waves, &mut members);
+        assert_eq!(EncounterWaves::alive_minions(&members), 4);
+        members.members[1].alive = false;
+        assert!(!tick(&mut waves, &mut members));
+        assert_eq!(EncounterWaves::alive_minions(&members), 4);
+        // A leader and a member of the line fall on the same tick.
+        members.members[4].alive = false;
+        members.members[3].alive = false;
+        assert!(tick(&mut waves, &mut members));
+        assert_eq!(EncounterWaves::alive_minions(&members), 2);
+        kill_all(&mut members);
+        assert!(!tick(&mut waves, &mut members));
+        assert_eq!(EncounterWaves::alive_minions(&members), 0);
     }
 
     #[test]

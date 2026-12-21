@@ -161,6 +161,7 @@ fn fallback_waves_from_enemy_spawns(
         Vec::new()
     } else {
         vec![EncounterWaveSpec {
+            reinforce_after: None,
             label: "wave 1".into(),
             mobs: wave_mobs,
         }]

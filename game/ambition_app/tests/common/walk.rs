@@ -967,7 +967,7 @@ pub fn through_the_raid(walker: &mut impl Walker) -> Result<usize, String> {
             .collect();
         return Err(format!("the raid was not called: the night fell and the raiders did not come; Alice: {alice:?}"));
     }
-    // Both waves use the same sword raiders. The second wave adds the hammer pair.
+    // The hammer pair joins the sword raiders during the fight.
     let raider = |world: &World, entity: Entity| {
         world
             .get::<ambition_platformer2d::characters::actor::CharacterForm>(entity)

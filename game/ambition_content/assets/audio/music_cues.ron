@@ -454,8 +454,7 @@
     ],
     encounter_bindings: [
         (
-            // Level 1's workshop raid: the knock, the three raiders, the
-            // brute's wave, and the lament when it is won.
+            // The hammer pair joins the fight on the third loss.
             encounter_id: "intro_workshop_raid",
             cue_id: "hobford_goblins",
             starting_state: "break_in",

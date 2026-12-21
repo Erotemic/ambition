@@ -112,10 +112,12 @@ fn lab_spec() -> EncounterSpec {
         room_id: "goblin_encounter".into(),
         waves: vec![
             EncounterWaveSpec {
+                reinforce_after: None,
                 label: "wave 1".into(),
                 mobs: vec![EncounterMobSpec::new("dummy", [100.0, 100.0])],
             },
             EncounterWaveSpec {
+                reinforce_after: None,
                 label: "wave 2".into(),
                 mobs: vec![
                     EncounterMobSpec::new("dummy", [120.0, 100.0]),
@@ -464,6 +466,7 @@ fn delayed_sub_spawn_holds_then_fires() {
     spec.intro_seconds = 0.0;
     // One immediate, one delayed-by-2s.
     spec.waves = vec![EncounterWaveSpec {
+        reinforce_after: None,
         label: "wave 1".into(),
         mobs: vec![
             EncounterMobSpec::new("medium_striker", [100.0, 100.0]),
@@ -503,6 +506,7 @@ fn wave_clears_only_when_all_pending_and_alive_are_resolved() {
     spec.intro_seconds = 0.0;
     spec.waves = vec![
         EncounterWaveSpec {
+            reinforce_after: None,
             label: "wave 1".into(),
             mobs: vec![
                 EncounterMobSpec::new("medium_striker", [100.0, 100.0]),
@@ -510,6 +514,7 @@ fn wave_clears_only_when_all_pending_and_alive_are_resolved() {
             ],
         },
         EncounterWaveSpec {
+            reinforce_after: None,
             label: "wave 2".into(),
             mobs: vec![EncounterMobSpec::new("large_brute", [150.0, 100.0])],
         },
@@ -551,6 +556,7 @@ fn just_spawned_mob_survives_one_tick_before_liveness_refresh() {
     let mut spec = lab_spec();
     spec.intro_seconds = 0.0;
     spec.waves = vec![EncounterWaveSpec {
+        reinforce_after: None,
         label: "wave 1".into(),
         mobs: vec![EncounterMobSpec::new("medium_striker", [100.0, 100.0])],
     }];

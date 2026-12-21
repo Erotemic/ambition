@@ -40,7 +40,7 @@ each seat against the other three. Check these actions in the crowd.
 | Fighter | What to check |
 | --- | --- |
 | Director | Fire the seeker with neutral-B. Guide Train of Thought back into the Director with side-B. Check the star at the end of Revision. In Ambition, check the pen poses on the stage boss with the microphone and keyboard. |
-| Officer | Fire the pistol on neutral-B. Ride the car on side-B. Drive the bumper into a rival. Try a horizontal recovery. Use up-B to rise and push without damage. Repeat after the shirt tear. Check the slower run and the stronger strikes. |
+| Officer | Fire the pistol on neutral-B. Start side-B beyond each ledge and release B as the car arrives. Check that the Officer stays aboard until he crosses the lip. Repeat with B held. Jump to exit early. Drive the bumper into a rival. Use up-B to rise and push without damage. Repeat after the shirt tear. Check the slower run and the stronger strikes. |
 | Medic | Cancel the Adrenaline dash into an attack. Test Needle Jab against a shield and an exposed rival. Hit the sleeping rival to wake them. Hold up-B and release it early. Check that the bird flies up alone. Hit the bird until it drops the Medic. Interrupt Field Dressing before the pulse. |
 | Performer | Check both beats of Monologue. Land The Line and cancel it into an attack. Miss and check that the delay remains. Steer the wire near both edges. Check the exit from Trapdoor. |
 

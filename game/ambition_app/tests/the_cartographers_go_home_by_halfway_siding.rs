@@ -285,3 +285,22 @@ fn the_freight_party_can_resume_between_crossings() {
     assert_eq!(locations(&sim), [STATION, STATION]);
     assert!(save(&mut sim).flag("intro_departed"));
 }
+
+/// The mine device and a known address let Scout leave before the first night.
+/// Stage the two approaches. Keep the pickup and the crossing in the simulation.
+#[test]
+#[ignore = "two room boots and a gate crossing"]
+fn the_mine_traveler_can_leave_before_the_first_night() {
+    let mut mine = crate::common::scenario::Scenario::in_room("intro_salt_run");
+    mine.sim.teleport_player((3280.0, 90.0));
+    mine.until("inventory.holds gateauthorization", 2.0).unwrap();
+    let data = save(&mut mine.sim);
+    drop(mine);
+
+    let mut sim = room_with(CLEARING, data);
+    assert_eq!(travel(&mut sim, TERMINAL, RING, "LEGACY"), "boss_lobby");
+    let after = save(&mut sim);
+    for flag in ["intro_raid_ready", "intro_creator_dead", "intro_departure_begun", "hobford_dial_smashed"] {
+        assert!(!after.flag(flag), "independent travel set {flag}");
+    }
+}

@@ -17,6 +17,7 @@ use ambition_extension_host::{ExtensionAppExt, ExtensionOutbox};
 use ambition_extension_sdk::phases::TECHNIQUE_EXECUTION;
 use ambition_mount::{DismountReason, DismountRequested, MountReservedFor, MountSlot};
 use ambition_platformer2d_core::BodyKinematics;
+use ambition_platformer2d_shared_tangle::body::MountDied;
 use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
 use ambition_platformer2d_shared_tangle::schedule::{ActorDecisionSet, GameplayGated, PlayerInputSet, SimScheduleExt};
 use bevy::prelude::*;
@@ -38,6 +39,8 @@ const SUMMON_RIDE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_result
 pub fn install_for_technique_execution(app: &mut App) {
     app.add_message::<ambition_characters::summon::SummonRequest>();
     app.add_message::<DismountRequested>();
+    app.add_message::<ambition_mount::RiderDismounted>();
+    app.add_message::<MountDied>();
     app.install_extension_submitted_request::<SummonRidePort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_summon_rides);
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app,
         ambition_combat_port::ride::SUMMON_RIDE_DOMAIN,
@@ -54,6 +57,12 @@ pub fn install_for_technique_execution(app: &mut App) {
     // before movement, and before the control gate, so every restriction
     // sees it.
     let sim = app.sim_schedule();
+    app.add_systems(
+        sim,
+        end_ride_move
+            .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
+            .in_set(GameplayGated),
+    );
     app.add_systems(
         sim,
         steer_held_courses
@@ -264,3 +273,24 @@ pub fn steer_held_courses(mut bodies: Query<(&HeldCourse, &mut ActorControl)>) {
 
 #[cfg(test)]
 mod tests;
+
+/// Remove the riding pose and its hitboxes when the mount leaves.
+/// A separate attack that the rider started in the saddle can continue.
+fn end_ride_move(
+    mut commands: Commands,
+    mut left: MessageReader<ambition_mount::RiderDismounted>,
+    mut lost: MessageReader<MountDied>,
+    mut moves: Query<&mut ambition_combat::moveset::MovePlayback, Without<ambition_mount::Mounted>>,
+) {
+    use ambition_combat::moveset::{cancel_move_playback, MoveEnd};
+    use ambition_entity_catalog::{smash_ride::SUMMON_RIDE, MoveEventKind};
+    let riders = left.read().map(|event| event.rider).chain(lost.read().map(|event| event.rider));
+    for rider in riders {
+        let Ok(mut playback) = moves.get_mut(rider) else { continue };
+        if playback.spec.events.iter().any(|ev| {
+            ev.at_s <= playback.t && matches!(&ev.kind, MoveEventKind::Effect(effect) if effect.key == SUMMON_RIDE)
+        }) {
+            cancel_move_playback(&mut commands, rider, &mut playback, MoveEnd::Interrupted);
+        }
+    }
+}

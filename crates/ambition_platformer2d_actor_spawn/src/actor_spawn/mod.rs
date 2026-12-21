@@ -834,6 +834,8 @@ pub fn spawn_runtime_minion_into(sprite_content: &ambition_sprite_sheet::SpriteC
             mount.class.as_deref(),
             Some(aabb.half_size() * 2.0),
             mount.death_splash,
+            mount.cruise.map(|(x, y)| ae::Vec2::new(x, y)),
+            mount.release_on_special,
             mount.saddle,
             mount.back,
             &mount.ledges,
@@ -1258,6 +1260,8 @@ pub fn attach_character_mount_role(
         mount.class.as_deref(),
         Some(body_size),
         mount.death_splash,
+        mount.cruise.map(|(x, y)| ae::Vec2::new(x, y)),
+        mount.release_on_special,
         mount.saddle,
         mount.back,
         &mount.ledges,
@@ -1281,6 +1285,8 @@ fn attach_mount_role_from(
     mount_class: Option<&str>,
     default_size: Option<ae::Vec2>,
     death_splash: Option<i32>,
+    cruise: Option<ae::Vec2>,
+    release_on_special: bool,
     saddle: Option<(f32, f32)>,
     back: Option<ambition_characters::actor::MountBack>,
     ledges: &[ambition_characters::actor::MountBack],
@@ -1304,6 +1310,8 @@ fn attach_mount_role_from(
         scope.insert((
             ambition_mount::Mountable {
                 seat,
+                cruise,
+                release_on_special,
                 class: ambition_mount::MountClass(class.to_string()),
                 control_grant: ambition_mount::ControlGrant::Total,
                 death_impact: match death_splash {

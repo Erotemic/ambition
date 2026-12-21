@@ -331,6 +331,9 @@ pub fn apply_summon_effects(
         for (rider, mount_id, ride) in board_after_commit {
             match receipt.entity(&mount_id) {
                 Some(mount) => {
+                    if ride.entry_speed.is_none() {
+                        place_local_ride(world, rider, mount);
+                    }
                     bevy::log::info!(
                         target: "ambition::mount",
                         "summon built, reserved for its summoner: mount={mount:?} rider={rider:?}",
@@ -416,5 +419,22 @@ fn refuse_summons(world: &mut bevy::prelude::World, replies: Vec<ambition_charac
             "",
             Vec::new(),
         );
+    }
+}
+
+fn place_local_ride(world: &mut bevy::prelude::World, rider: bevy::prelude::Entity, mount: bevy::prelude::Entity) {
+    use ambition_platformer2d_core::BodyKinematics;
+    let Some(body) = world.get::<BodyKinematics>(rider).copied() else { return };
+    let Some(seat) = world.get::<ambition_mount::Mountable>(mount).map(|role| role.seat) else { return };
+    let Some(mut carrier) = world.get_mut::<BodyKinematics>(mount) else { return };
+    carrier.facing = body.facing;
+    // Place the seat at the soles so that a hanging rider stays in place.
+    if seat.y > 0.0 {
+        if let Ok(anchor) = ambition_mount::mount_root_beneath(seat, &carrier, false, &body) {
+            carrier.pos = anchor;
+        }
+    } else {
+        let offset = (body.canonical_size.y - carrier.canonical_size.y) * 0.5;
+        carrier.pos.y += offset;
     }
 }

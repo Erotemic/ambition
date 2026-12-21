@@ -1,21 +1,8 @@
-//! The shark ride: the pirate summons a burning flying shark and rides it.
-//!
-//! When a move authors `smash.summon_ride`, its fighter summons the move's
-//! character at the edge of the room (`ambition.world.summon_ride`), reserved for her
-//! to ride for the move's `seconds`. The mount system boards her, steers the
-//! shark by her stick, and ends the ride when its lease runs out; this
-//! module adds the genre's half, with a status on each of the two.
-//!
-//! On the rider ([`RIDING`]): a jump or a dodge means "put me down", a hit
-//! that launches her takes her off (a flinch does not), leaving play takes
-//! her off (or her respawn would snap back onto the shark), and a shark that
-//! dies puts her down (or its death would keep her riding nothing).
-//!
-//! On the shark ([`SUMMONED`]), which it holds from birth: once nobody rides
-//! it and nobody is coming (its rider left, for any reason, or never got
-//! on), it flies off toward the nearer side of its room and is dismissed.
-//! "Off screen" is not a fact the simulation may read: peers with different
-//! windows would desync.
+//! A ride starts at the fighter or approaches from the edge of the room.
+//! The mount system controls boarding, steering and the time limit.
+//! A jump, dodge, launch, knockout or loss of the mount ends the ride.
+//! The empty mount leaves through the top or the nearest side of the room.
+//! Use simulation time for removal. Peers can have different camera views.
 
 use ambition_combat_port::{
     BodyPresses, BodyPressesPort, BodyRoomPort, DismissPort, Dismiss, DismountPort, Dismount, DismountWhy, FighterSpecial,
@@ -35,6 +22,7 @@ pub const SUMMON_RIDE: &str = "smash.summon_ride";
 pub const RIDING: &str = "smash.riding";
 
 /// The status a summoned shark holds from birth.
+const ASCENDING: &str = "smash.ascending_ride";
 pub const SUMMONED: &str = "smash.summoned_ride";
 
 /// The entry that ticks a riding fighter.
@@ -117,6 +105,15 @@ pub fn module() -> ModuleDescriptor {
                 vec![HoldCoursePort::KEY, DismissPort::KEY],
                 mount_tick,
             ),
+            entry(
+                "smash.ascending_tick",
+                StatusTickPort::KEY,
+                ASCENDING,
+                vec![SaddlePort::KEY, BodyRoomPort::KEY],
+                vec![Departure::KEY],
+                vec![HoldCoursePort::KEY, DismissPort::KEY],
+                |inv| tick_departure(inv, true),
+            ),
         ],
     }
 }
@@ -126,8 +123,9 @@ pub fn module() -> ModuleDescriptor {
 pub fn ride_of(special: &FighterSpecial) -> Result<SummonRide, Fault> {
     let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
     let character_id = special.text("character_id").ok_or(Fault::Module("character_id".into()))?;
+    let entry_speed = special.number("entry_speed").filter(|v| *v > 0.0);
     Ok(SummonRide {
-        label: SHARK_ID.into(),
+        label: if entry_speed.is_some() { SHARK_ID.into() } else { format!("smash_ride_{character_id}").into() },
         character_id: character_id.into(),
         half_size: [number("half_extents[0]")?, number("half_extents[1]")?],
         health: Some(number("health")? as u32),
@@ -137,8 +135,8 @@ pub fn ride_of(special: &FighterSpecial) -> Result<SummonRide, Fault> {
         seconds: number("seconds")?,
         board_within: number("board_radius")?,
         board_deadline_s: number("board_deadline_s")?,
-        entry_speed: Some(number("entry_speed")?),
-        holds: SUMMONED.into(),
+        entry_speed,
+        holds: if special.flag("depart_up").unwrap_or(false) { ASCENDING } else { SUMMONED }.into(),
         reply: None,
     })
 }
@@ -220,14 +218,19 @@ fn rider_tick(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     }
 }
 
-/// Send a riderless shark away, and dismiss it at the end.
+/// Send an empty mount away and remove it after the departure interval.
 fn mount_tick(inv: &mut Invocation<'_>) -> Result<(), Fault> {
+    tick_departure(inv, false)
+}
+
+fn tick_departure(inv: &mut Invocation<'_>, ascend: bool) -> Result<(), Fault> {
     let x = inv.trigger::<StatusTickPort>()?.position[0];
     let saddle = *inv.observe::<SaddlePort>()?;
     let room_width = inv.observe::<BodyRoomPort>()?.size.map(|[width, _]| width);
     match mount_tick_of(&Departure::load(inv)?, saddle, x, room_width, inv.dt()) {
         MountTick::Wait => Ok(()),
         MountTick::Leave { velocity, departure } => {
+            let velocity = if ascend { [0.0, -DEPART_SPEED] } else { velocity };
             departure.store(inv)?;
             inv.submit::<HoldCoursePort>(HoldCourse { velocity: Some(velocity) })
         }

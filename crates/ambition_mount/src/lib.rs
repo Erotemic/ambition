@@ -143,6 +143,10 @@ pub struct Mountable {
     pub control_grant: ControlGrant,
     /// What the rider suffers when this mount dies (default `Dismount`).
     pub death_impact: MountDeathImpact,
+    /// Local travel speed. Zero horizontal speed permits steering.
+    pub cruise: Option<ae::Vec2>,
+    /// A held special button controls the duration of the ride.
+    pub release_on_special: bool,
 }
 
 impl Mountable {
@@ -155,6 +159,8 @@ impl Mountable {
             class: MountClass::default(),
             control_grant: ControlGrant::Total,
             death_impact: MountDeathImpact::Dismount,
+            cruise: None,
+            release_on_special: false,
         }
     }
 
@@ -940,6 +946,16 @@ pub fn steer_mount_from_rider(
             jump_released: rider_frame.jump_released,
             ..ambition_characters::actor::control::ActorControlFrame::neutral()
         };
+        if let Some(cruise) = mountable.cruise {
+            let down = mount_motion.map_or(ae::Vec2::Y, |motion| motion.basis().down);
+            let side = ae::Vec2::new(down.y, -down.x);
+            let target = mount_frame.velocity_target.vec();
+            let facing = rider_kin.map_or(1.0, |body| body.facing);
+            let x = if cruise.x == 0.0 { target.dot(side) } else { cruise.x * facing };
+            let y = cruise.y;
+            mount_frame.velocity_target = ae::WorldVec2(side * x + down * y);
+            mount_frame.locomotion = Default::default();
+        }
         // ⛔ A MOUNT DOES NOT CARRY ITS RIDER INTO SOLID. The mount collides as
         // its own box and the saddle sits a rider-height above it, so a pair
         // climbing to the ceiling stopped with the RIDER inside the tiles, and
@@ -1244,6 +1260,8 @@ pub struct DismountRequested {
 /// waiting for the next one) is a thing the model already allows.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct RideLease {
+    /// A tap uses the lease. A sustained press can end it early.
+    pub release_armed: bool,
     /// Seconds of sim time left before the rider is put down.
     pub remaining: f32,
 }
@@ -1439,7 +1457,11 @@ pub fn board_reserved_mounts(
                 // lease on a body that is not riding is one
                 // `apply_dismount_requests` will never collect, because it skips
                 // a rider with no link.
+                let release_armed = world.get::<Mountable>(mount).is_some_and(|m| m.release_on_special)
+                    && world.get::<ambition_characters::control::ActorControl>(reservation.rider)
+                        .is_some_and(|control| control.0.special_held);
                 world.entity_mut(reservation.rider).insert(RideLease {
+                    release_armed,
                     remaining: reservation.lease_seconds,
                 });
                 bevy::log::info!(
@@ -1693,7 +1715,7 @@ pub fn board(world: &mut bevy::prelude::World, rider: Entity, mount: Entity) -> 
 /// by exactly the same road — see [`DismountRequested`].
 pub fn tick_ride_leases(
     time: bevy::prelude::Res<ambition_time::WorldTime>,
-    mut leases: Query<(Entity, &mut RideLease)>,
+    mut leases: Query<(Entity, &mut RideLease, Option<&ambition_characters::control::ActorControl>)>,
     mut dismounts: MessageWriter<DismountRequested>,
     // A lease runs at its rider's room's pace (ISL-1b).
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
@@ -1703,11 +1725,15 @@ pub fn tick_ride_leases(
     // order; `Query` iteration order is not guaranteed and the requests are
     // consumed in write order.
     let mut expired: Vec<Entity> = Vec::new();
-    for (rider, mut lease) in &mut leases {
+    for (rider, mut lease, control) in &mut leases {
         if lease.remaining <= 0.0 {
             continue;
         }
-        lease.remaining -= dt * freeze.scale_of(rider);
+        let step = dt * freeze.scale_of(rider);
+        lease.remaining -= step;
+        if step > 0.0 && lease.release_armed && control.is_some_and(|c| !c.0.special_held) {
+            lease.remaining = 0.0;
+        }
         if lease.remaining <= 0.0 {
             lease.remaining = 0.0;
             expired.push(rider);
@@ -2457,7 +2483,7 @@ where
     // where a body is put down is a position. A presence-only probe would
     // satisfy the coverage oracle while seeing nothing of the value.
     registrar.rollback_component_clone_probed::<RideLease>(OWNER, "mount.ride_lease", |lease| {
-        lease.remaining.to_bits() as u64
+        (lease.remaining.to_bits() as u64) | ((lease.release_armed as u64) << 32)
     });
     // ⛔ BOTH CHANNELS, because a reader's cursor is `Local` state GGRS never
     // rewinds. An abandoned future's cursor would either re-read a consumed

@@ -1042,7 +1042,6 @@ pub fn rebuild_nameplate_index(
             &FeatureId,
             &ActorIdentity,
             &CenteredAabb,
-            Option<&ambition_characters::actor::BodyCombat>,
             Option<&ambition_characters::actor::BodyHealth>,
             Option<&BossPhase>,
             // ⭐⭐ IS THIS BODY DRIVEN — asked of the body, not of the camera.
@@ -1052,6 +1051,8 @@ pub fn rebuild_nameplate_index(
         ),
         With<FeatureSimEntity>,
     >,
+    rides: ambition_mount::ActiveRides,
+    mounts: Query<&CenteredAabb, With<ambition_mount::MountSlot>>,
     cast: ambition_characters::session_cast::SessionCast,
     // A boss's own rows, which say whether its title card has been given.
     bosses: Res<BossRenderIndex>,
@@ -1073,7 +1074,7 @@ pub fn rebuild_nameplate_index(
     // policy wants the second.
 
     index.begin_rebuild();
-    for (entity, feature_id, identity, aabb, _combat, health, boss_phase, driven, worn, plane) in &actors {
+    for (entity, feature_id, identity, aabb, health, boss_phase, driven, worn, plane) in &actors {
         // A body behind the playable plane is scenery: no plate. A prize
         // that waits behind a stage door would show its name through it.
         if plane.is_some_and(|plane| !plane.is_playable()) {
@@ -1106,7 +1107,13 @@ pub fn rebuild_nameplate_index(
         if !visible {
             continue;
         }
-        index.upsert(feature_id.as_str(), identity.name(), center, size, driven, room);
+        // A rider can hang below the mount. Keep the label above both bodies.
+        let mut extent = size;
+        if let Some(carrier) = rides.mount_of(entity).and_then(|mount| mounts.get(mount).ok()) {
+            let top = carrier.center.y - carrier.size().y * 0.5;
+            extent.y = extent.y.max((center.y - top) * 2.0);
+        }
+        index.upsert(feature_id.as_str(), identity.name(), center, extent, driven, room);
     }
     index.end_rebuild();
 }

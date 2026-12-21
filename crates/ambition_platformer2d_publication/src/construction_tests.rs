@@ -879,6 +879,8 @@ fn a_mount_link_with_an_incompatible_class_is_detected() {
         class: ambition_mount::MountClass("shark".into()),
         control_grant: ambition_mount::ControlGrant::Total,
         death_impact: ambition_mount::MountDeathImpact::Dismount,
+        cruise: None,
+        release_on_special: false,
     });
 
     let violations = verify_bare(&mut world, &plan, &receipt, &baseline)

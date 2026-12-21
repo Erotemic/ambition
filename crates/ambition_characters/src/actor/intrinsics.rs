@@ -106,6 +106,12 @@ pub struct CharacterMount {
     /// shoulder says where the shoulder is.
     #[serde(default)]
     pub saddle: Option<(f32, f32)>,
+    /// Travel speed along the facing and down axes. Zero forward speed permits steering.
+    #[serde(default)]
+    pub cruise: Option<(f32, f32)>,
+    /// Release the rider when the rider releases the special button.
+    #[serde(default)]
+    pub release_on_special: bool,
     /// The body a room seats on this mount conducts it: it poses the mount's
     /// hands and chooses the rows the mount and its hands are drawn with. So a
     /// hand of a mount seated this way is built as the rider's: on the rider's

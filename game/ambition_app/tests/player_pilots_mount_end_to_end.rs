@@ -511,6 +511,7 @@ mod constrained_motion {
             ));
             sim.world_mut().entity_mut(rider).insert(RideLease {
                 remaining: 8.0 / 60.0,
+                release_armed: false,
             });
             for (body, offset) in [(mount, ae::Vec2::ZERO), (rider, ae::Vec2::new(10.0, -70.0))] {
                 let mut kin = sim.world_mut().get_mut::<BodyKinematics>(body).unwrap();

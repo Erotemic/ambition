@@ -668,6 +668,46 @@ pub fn lifting_candidates(kit: &[AttackCandidate]) -> Vec<&AttackCandidate> {
     lifts
 }
 
+/// A new sighting can show a launch between the decision and the press.
+/// Only cancel a grab before its input reaches the body.
+pub fn capture_still_possible(view: &Perceived<'_>, attack: &AttackCandidate) -> bool {
+    let Some(foe) = view.fighter_target() else { return false };
+    let me = &view.self_view;
+    if !me.on_ground || !foe.on_ground || shot_may_have_hit(view, foe) {
+        return false;
+    }
+    let frames = &attack.frames;
+    if frames.has_timed_motion || frames.contact_regions.is_empty() {
+        return true;
+    }
+    let (offset, extent) = contact_target(me, foe, frames);
+    reaches_region(view, foe, frames, attack.binding.verb, offset, extent)
+}
+
+fn reaches_region(
+    view: &Perceived<'_>,
+    foe: &PerceivedActor,
+    frames: &MoveFrameData,
+    verb: AttackVerb,
+    offset: ae::Vec2,
+    foe_extent: (f32, f32),
+) -> bool {
+    let me = &view.self_view;
+    let motion = ActionTravel::starting(me, frames, verb);
+    let relative = |t| motion.relative_to(view, foe, t) + offset;
+    if !contact_opportunity(frames, foe_extent, 0.0, f32::INFINITY, relative) {
+        return false;
+    }
+    // A grab needs overlap if a free opponent slowed during the
+    // time since the observation. A poke can wager on its lead.
+    let free_time = (view.staleness_s() - seen_commitment(view, foe)).max(0.0);
+    let drift = 0.5 * free_time * facing_local(me, foe.vel).x;
+    !frames.captures || drift == 0.0 || contact_opportunity(
+        frames, foe_extent, 0.0, f32::INFINITY,
+        |t| relative(t) - ae::Vec2::new(drift, 0.0),
+    )
+}
+
 /// L2. Enumerate and score every legal option for this tick.
 ///
 /// `situation` is L1's answer, passed in rather than recomputed: the two layers
@@ -1373,19 +1413,7 @@ pub fn generate_options(
                 && !frames.has_timed_motion
                 && !frames.contact_regions.is_empty()
             {
-                let motion = ActionTravel::starting(me, frames, attack.binding.verb);
-                let relative = |t| motion.relative_to(&view, foe, t) + offset;
-                if !contact_opportunity(frames, foe_extent, 0.0, f32::INFINITY, relative) {
-                    return false;
-                }
-                // A grab needs overlap if a free opponent slowed during the
-                // time since the observation. A poke can wager on its lead.
-                let free_time = (view.staleness_s() - seen_commitment(&view, foe)).max(0.0);
-                let drift = 0.5 * free_time * facing_local(me, foe.vel).x;
-                return !frames.captures || drift == 0.0 || contact_opportunity(
-                    frames, foe_extent, 0.0, f32::INFINITY,
-                    |t| relative(t) - ae::Vec2::new(drift, 0.0),
-                );
+                return reaches_region(&view, foe, frames, attack.binding.verb, offset, foe_extent);
             }
             // A swing can reach one side early and the other side late.
             // Admit each region on its own clock.

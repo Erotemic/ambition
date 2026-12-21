@@ -983,6 +983,31 @@ fn the_held_frame_carries_sustains_and_never_re_emits_an_edge() {
 /// direction at either facing is
 /// [`the_aimed_stick_round_trips_through_the_bodys_own_resolver`].
 #[test]
+fn a_launch_before_the_grab_press_can_take_the_foe_out_of_reach() {
+    let mut snapshot = armed_snapshot();
+    let attack = &mut snapshot.attack_kit[0];
+    attack.frames.captures = true;
+    attack.frames.roots_steering = true;
+    attack.binding.verb = AttackVerb::Grab;
+    let binding = attack.binding;
+    for (speed, reaches) in [(0.0, true), (600.0, false)] {
+        let (cfg, mut state) = rig(immediate_profile());
+        state.ticks_until_decision = 30;
+        state.pending_press = Some(PendingAttack { binding, ..planted_press(1) });
+        let mut view = scene(300.0, 350.0);
+        view.actors[0].half_extent = Vec2::new(12.0, 20.0);
+        let mut out = ActorControlFrame::neutral();
+        tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+        assert!(!out.grab_pressed);
+        view.actors[0].vel.x = speed;
+        tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+        assert_eq!(out.grab_pressed, reaches);
+        assert_eq!(state.apm.presses, u32::from(reaches));
+        assert!(state.pending_press.is_none());
+    }
+}
+
+#[test]
 fn a_pending_attack_matures_into_the_press_that_reaches_its_move() {
     let (cfg, mut state) = rig(immediate_profile());
     let snapshot = BrainSnapshot::idle();

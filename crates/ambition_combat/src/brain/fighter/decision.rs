@@ -16,7 +16,7 @@ use ambition_characters::brain::fighter::data::{
 };
 use ambition_characters::brain::fighter::habit::Choice;
 use ambition_characters::brain::fighter::options::{
-    generate_options, MovementVerb, UtilityWeights,
+    capture_still_possible, generate_options, MovementVerb, UtilityWeights,
 };
 use ambition_characters::brain::fighter::situation::{classify, Situation};
 use ambition_characters::brain::BrainSnapshot;
@@ -240,10 +240,14 @@ pub fn tick_fighter_owned(
         Some(PendingAttack { ticks: 0, .. }) => {
             let PendingAttack { binding, move_id, hold_ticks: hold, move_ticks, .. } =
                 state.pending_press.take().expect("a press is due");
+            let lost_grip_range = snapshot.attack_kit.iter().any(|attack| {
+                attack.frames.captures && attack.binding == binding && attack.move_id == move_id.as_ref()
+                    && state.perception.perceive().is_some_and(|view| !capture_still_possible(&view, attack))
+            });
             // THE ONE EMISSION POINT. A press with no APM token is DROPPED
             // and the held movement stays, which is what makes the humanity
             // histogram a measurement of behaviour rather than of intent.
-            if state.apm.may_press(cfg.profile.apm_cap, cfg.tick_hz) {
+            if !lost_grip_range && state.apm.may_press(cfg.profile.apm_cap, cfg.tick_hz) {
                 pressed_binding = Some(binding);
                 state.apm.presses = state.apm.presses.saturating_add(1);
                 // The charge starts on the frame the press does, because the

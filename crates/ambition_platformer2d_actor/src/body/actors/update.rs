@@ -2151,7 +2151,7 @@ pub(super) fn attack_kit_of(
     // to release a currently charging attack. `tick_fighter` decrements both
     // countdowns before checking: 0/1 for decisions, >1 for a charge that
     // remains live after the decrement (and has an own attack to inspect).
-    // On other ticks it only publishes held intent, buffers and reflexes.
+    // A grab due between decisions needs only its own binding.
     //
     // Deriving the kit clones owned move ids and frame data; the caller also
     // resolves authored sprite hit geometry for every candidate. Skipping
@@ -2185,16 +2185,21 @@ pub(super) fn attack_kit_of(
     held: ambition_combat::moveset::HeldMelee,
 ) -> Vec<ambition_characters::brain::attack_kit::AttackCandidate> {
     use ambition_characters::brain::{Brain, StateMachineCfg};
-    if !matches!(
-        brain,
-        Some(Brain::StateMachine(StateMachineCfg::Fighter { state, .. }))
-            if state.ticks_until_decision <= 1
-                || (state.charge_hold_ticks > 1 && state.own_attack.is_some())
-    ) {
+    let (Some(Brain::StateMachine(StateMachineCfg::Fighter { state, .. })), Some(moveset)) = (brain, moveset) else {
         return Vec::new();
-    }
-    let Some(moveset) = moveset else {
-        return Vec::new();
+    };
+    let only = if state.ticks_until_decision <= 1
+        || (state.charge_hold_ticks > 1 && state.own_attack.is_some())
+    {
+        None
+    } else {
+        let Some(press) = state.pending_press.as_ref().filter(|press| press.ticks == 0) else {
+            return Vec::new();
+        };
+        if !moveset.0.move_by_id(&press.move_id).is_some_and(|spec| spec.attempts_capture()) {
+            return Vec::new();
+        }
+        Some(press.binding)
     };
     use ambition_characters::actor::attack_gesture::AttackDir;
     use ambition_characters::brain::attack_kit::{AttackBinding, AttackCandidate, AttackVerb};
@@ -2206,7 +2211,7 @@ pub(super) fn attack_kit_of(
     // The 3 verbs x 5 directions + grab offer at most 16 distinct moves.
     // Reserve from the authored contract so each due-decision kit normally
     // grows once rather than repeatedly reallocating while resolving presses.
-    let mut kit: Vec<AttackCandidate> = Vec::with_capacity(moveset.0.moves.len().min(16));
+    let mut kit: Vec<AttackCandidate> = Vec::with_capacity(only.map_or(moveset.0.moves.len().min(16), |_| 1));
     for verb in [AttackVerb::Basic, AttackVerb::Smash, AttackVerb::Special] {
         for direction in [
             AttackDir::Neutral,
@@ -2215,6 +2220,9 @@ pub(super) fn attack_kit_of(
             AttackDir::Up,
             AttackDir::Down,
         ] {
+            if only.is_some_and(|press| press.verb != verb || press.direction != direction) {
+                continue;
+            }
             // The kit resolves a press with `move_for_attack(.., running)`,
             // as the press road does, so a running body is offered the dash
             // attack that its press starts. This was behind the measurement
@@ -2307,6 +2315,9 @@ pub(super) fn attack_kit_of(
                 run_stance: selected.running_attack,
             });
         }
+    }
+    if only.is_some_and(|press| press.verb != AttackVerb::Grab) {
+        return kit;
     }
     // AND THE GRAB, which the three loops above cannot reach: it answers its
     // own button, not a direction on one of theirs.

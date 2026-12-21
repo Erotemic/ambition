@@ -81,6 +81,17 @@ from changes that are in the game.
   above the road to the woods. The planner now excludes legs through
   room edges (`ae097ae947`). The journey check follows her occurrence
   into the woods while Scout stays in the lane.
+- **Review corrections.** A skip let Scout die while the brute still
+  had to collect the case. Keep the named cast safe through the pending
+  actions. The escort leaves at the start of the retreat. Keep Garrett
+  in view until the fade (`c92ae9cb5f`). An open portal takes priority
+  over speech inside its opening (`edb64d1d53`). Use the split-party
+  reload check below if this order changes.
+- **Presentation.** The startup question and the gate list now clear the
+  controls on short displays (`f3ea75367c`). Repeated hits could hide
+  warnings under speech. Ambition uses a lower chance of a spoken
+  reaction. The bear can complete a swipe against a close group
+  (`732083be00`).
 
 1. Record one continuous run with game sound, ordinary movement, normal
    offscreen travel and time to read. Keep the controls and camera that
@@ -782,18 +793,56 @@ or Fantasy encounter. Stop before the train plot.
 
 ### Route review
 
-The delivery route passed from the cart through 46 crossings to the
-Lie-Down Inn with normal walking and offscreen travel. Scout followed
-the cartographers, spoke to Alice, went outside and came back. A new app
-loaded the autosave and found both travelers at the inn. The rescue-first
-route passed with short travel. Both checks use `reopen_inn`
-(`387363ec2e`). The mine party also returned after a save and a loss.
+Both routes ran from the startup card to a fresh load at the Lie-Down
+Inn at Medium quality. The delivery route took 46 crossings. The
+rescue-first route took 35. Both used normal travel and allowed time
+to read. Both found Alice and Bob at the inn after the reload.
+The walks use keyboard input and the starting kit. They omit the optional
+lesson. Check that exercise separately with `intro_training`.
 
-The full walk used the combat data from before the survey fighter changes.
-The check advances dialogue quickly. It starts after the vanity card.
-The audio capture and scene trace come from a windowless run. Keep the
-continuous picture and sound review at reading speed open. Check the new
-combat behavior and the remaining branches below.
+On Linux, select a new directory for each recording. The last command
+starts with the party at the gate. It plays the fight with normal damage.
+
+```sh
+scripts/dev/act_zero_walk.sh .agent/actzero/delivery delivery
+scripts/dev/act_zero_walk.sh .agent/actzero/rescue rescue
+scripts/dev/act_zero_walk.sh .agent/actzero/bear bear
+```
+
+The recorder (`7c007282b2`, `46e6e19f7d`) uses the game camera, the
+native game mix and a 60 Hz clock. It writes `walk.mp4` at 20 frames per
+second. Use `video_seconds` in `scenes.tsv` to find each event. The final
+reload has no audio. Software rendering can take longer than playback.
+The two long recordings led to the corrections above. Use fresh clips
+for the revised camera and bear. In the focused fight Scout, Alice and
+Bob each struck the bear. The bear struck Scout and escaped alive.
+
+The early King checks passed alone and with Bob. The camp checks
+(`20a8ee1356`) kept Scout on the gantry in both directions and cleared
+both waves on the ground in a separate run. The mine party returned
+after a save and a loss. The split-party check resumed travel with one
+cartographer at each end of the gate. Run these checks with the same
+content throughout the session.
+
+The rescue check (`3e5df74897`) starts after a partial survey. Bob
+remembers the vault at the bars. On reload he finishes the walk home.
+Neither cartographer learns of Garrett's death until someone tells them.
+The adventurers use the name on the sign, the Drover's Rest. The room
+ID remains `hobford_plough`.
+
+The chimney check measured each jump separately. The independent
+crossing check (`4c0139806e`) started Scout at the niche, collected the
+device and loaded that save at the clearing. Scout dialed a known hidden
+address and crossed without starting the raid or the group departure.
+This checks access with the device. The device does not impose a new
+restriction on other dials.
+
+```sh
+cargo test -p ambition_app --test app_it -- --include-ignored the_surveyors_chimney the_mine_traveler
+cargo test -p ambition_app --test app_it -- --ignored bob_joins_the_early_fight the_barrow_king_approaches
+cargo test -p ambition_app --test app_it -- --ignored the_gantry_passes scout_can_clear_the_freight_yard
+cargo test -p ambition_app --test app_it -- --ignored the_freight_party_can_resume duckworth_stays_above
+```
 
 Use the [playtest guide](act-zero-playtest.md) and the shipped app. Start from fresh state for each incompatible branch.
 Keep ordinary travel speed for the final runs. Cover the following
@@ -854,6 +903,16 @@ for the short Medium review. The reel uses staged shots and has no audio.
 It includes the door blast (`5726883765`).
 The recorded opening had one power-on cue and four speech sounds
 over the music. The mix did not clip.
+
+The two full walks and the short bear recording decoded from start to
+finish. The return to the workshop bench keeps Garrett in view through
+the fall. Check the revised scene separately from the two long walks.
+The input checks used software events for controller input, touch
+controls and remapping. The quality checks changed the graphics tier
+and checked character identity and page loading. The picture review
+used Medium for both walks. Low checks at 768 × 432 showed the mine
+signs, rat, damaged dial and meadow landings. Speaker playback, web
+loading and checks on physical handheld devices remain open.
 
 - **Picture.** Review Medium captures in motion from both directions at
   normal play size. Include the quiet and damaged workshop, forest jumps,

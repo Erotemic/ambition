@@ -512,6 +512,37 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.knock_back",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "attacker",
+          "summary": "`@role`: the one body or object the invocation bound (`@brute_bomb`), or a placement"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "the body that takes the blow"
+        },
+        {
+          "kind": "Number",
+          "name": "speed",
+          "summary": "horizontal speed away from the attacker in pixels per second"
+        },
+        {
+          "kind": "Number",
+          "name": "vy",
+          "summary": "the speed down, in room pixels a second (negative is up)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "knock one body away from another without damage"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.launch",
       "kind": "command",
       "outcomes": [],
@@ -2333,8 +2364,8 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "4912f76dab70f0d8",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "18ca48697aac332a",
-    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3ed0799fbf74eb64",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "b42b4908fcbf270b",
+    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "87c945e617c32a6f",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",

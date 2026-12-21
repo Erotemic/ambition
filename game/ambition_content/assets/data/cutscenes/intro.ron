@@ -527,8 +527,8 @@
                 Command(line: "actor.pose @brute smash_down hold"),
                 Wait(seconds: 0.22),
                 Command(line: "world.sound swing.heavy"),
-                Command(line: "actor.shove @brute 112"),
-                Wait(seconds: 0.38),
+                Command(line: "actor.knock_back @brute @scout 1320 -510"),
+                Wait(seconds: 0.52),
             ]),
             BeforeFact(flag: "intro_dennis_wounded", beats: [
                 Command(line: "actor.pose @brute idle loop"),

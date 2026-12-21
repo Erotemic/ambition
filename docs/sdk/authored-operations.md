@@ -149,6 +149,16 @@ join the fighters against a foe without changing control or defeat rules
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<target>` (Individual): a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body
 
+### `actor.knock_back <attacker> <target> <speed> <vy>`
+
+knock one body away from another without damage
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<attacker>` (Individual): `@role`: the one body or object the invocation bound (`@brute_bomb`), or a placement
+- `<target>` (Individual): the body that takes the blow
+- `<speed>` (Number): horizontal speed away from the attacker in pixels per second
+- `<vy>` (Number): the speed down, in room pixels a second (negative is up)
+
 ### `actor.launch <character> <vx> <vy> <seconds>`
 
 knock a body clean out: it flies and spins through the room's solids, then leaves the scene in a knockout blast

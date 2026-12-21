@@ -697,6 +697,19 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_command(
         CommandDescriptor {
+            id: CommandId::new("actor", "knock_back"),
+            summary: "knock one body away from another without damage",
+            params: &[
+                ATTACKER,
+                ParamSpec { name: "target", kind: ParamKind::Individual, summary: "the body that takes the blow" },
+                ParamSpec { name: "speed", kind: ParamKind::Number, summary: "horizontal speed away from the attacker in pixels per second" },
+                LAUNCH_VY,
+            ],
+        },
+        knock_back,
+    );
+    app.publish_command(
+        CommandDescriptor {
             id: CommandId::new("actor", "push"),
             summary: "push the named bodies at a specified velocity without damage or hitstun",
             params: &[CHARACTER, PUSH_X, PUSH_Y],
@@ -1725,6 +1738,31 @@ fn shove(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     if !(radius.is_finite() && radius > 0.0) {
         return CommandOutcome::refused("`actor.shove` needs a finite radius above zero");
     }
+    apply_shove(world, character, room, Shove::Radial(radius))
+}
+
+enum Shove {
+    Radial(f32),
+    Directed { target: Entity, speed: f32, vy: f32 },
+}
+
+fn knock_back(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let (Some(source), Some(target)) = (Who::of(&args[0]), Who::of(&args[1])) else {
+        return CommandOutcome::refused("actor.knock_back needs an attacker and a target");
+    };
+    let velocity = |arg: &AuthoredArg| arg.as_number().map(|n| n as f32).filter(|n| n.is_finite());
+    let (Some(speed), Some(vy)) = (velocity(&args[2]).filter(|n| *n >= 0.0), velocity(&args[3])) else {
+        return CommandOutcome::refused("actor.knock_back needs a nonnegative speed and a finite vertical velocity");
+    };
+    let target = match cast_of(world, target, context.room) {
+        Ok(cast) if cast.len() == 1 => cast[0].0,
+        Ok(_) => return CommandOutcome::refused("actor.knock_back needs one target"),
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    apply_shove(world, source, context.room, Shove::Directed { target, speed, vy })
+}
+
+fn apply_shove(world: &mut World, character: Who<'_>, room: Option<LiveRoomInstance>, shove: Shove) -> CommandOutcome {
     let cast = match cast_of(world, character, room) {
         Ok(cast) => cast,
         Err(why) => return CommandOutcome::refused(why),
@@ -1744,23 +1782,34 @@ fn shove(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
             )>,
         )> = SystemState::new(world);
         let Ok((rooms, mut bodies)) = state.get_mut(world) else {
-            continue;
+            return CommandOutcome::refused("the room cannot apply a shove");
         };
+        let mut struck = false;
         for (body, kinematics, mut flight, health, combat) in &mut bodies {
             if body == shover || rooms.of(body) != at || !alive(health) {
                 continue;
             }
             let apart = kinematics.pos - center;
-            let distance = apart.length();
-            if distance > radius {
-                continue;
-            }
+            let (speed, vy) = match shove {
+                Shove::Radial(radius) => {
+                    let distance = apart.length();
+                    if distance > radius {
+                        continue;
+                    }
+                    (SHOVE_SPEED * (1.0 - 0.4 * distance / radius), -SHOVE_LIFT)
+                }
+                Shove::Directed { target, speed, vy } if body == target => (speed, vy),
+                Shove::Directed { .. } => continue,
+            };
             let away = if apart.x.abs() > 0.5 { apart.x.signum() } else { facing.signum() };
-            let speed = SHOVE_SPEED * (1.0 - 0.4 * distance / radius);
-            flight.stage_launch(ae::Vec2::new(away * speed, -SHOVE_LIFT), false, Default::default());
+            struck = true;
+            flight.stage_launch(ae::Vec2::new(away * speed, vy), false, Default::default());
             if let Some(mut combat) = combat {
                 combat.hitstun_timer = combat.hitstun_timer.max(SHOVE_STUN_S);
             }
+        }
+        if !struck && matches!(shove, Shove::Directed { .. }) {
+            return CommandOutcome::refused("the target cannot take a blow in this room");
         }
         state.apply(world);
         world.write_message(ambition_vfx::vfx::VfxInRoom {

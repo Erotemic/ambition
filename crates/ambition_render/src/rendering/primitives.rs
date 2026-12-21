@@ -213,16 +213,18 @@ pub(super) const OCCURRENCE_DEPTH_STEP: f32 = 0.01;
 /// How many such steps a layer has. The span stays inside a depth plane, and
 /// a body's flash (+1.5) still stays under an enclosure (`BODY_DEPTH_BAND`).
 const OCCURRENCE_TIES: u64 = 16;
+/// Reserve a block above ordinary bodies and their riders for a captive.
+const CAPTIVE_TIE: u64 = OCCURRENCE_TIES + 1;
 /// The most a tie raises a body. An overlay drawn over every body of a layer
 /// (the bubble shield) is drawn above this.
-pub(crate) const OCCURRENCE_SPAN: f32 = (OCCURRENCE_TIES + 1) as f32 * OCCURRENCE_DEPTH_STEP;
-const _: () = assert!(OCCURRENCE_SPAN < DEPTH_PLANE_Z_STEP);
+pub(crate) const OCCURRENCE_SPAN: f32 = (CAPTIVE_TIE + 2) as f32 * OCCURRENCE_DEPTH_STEP;
+const _: () = assert!(2.0 * OCCURRENCE_SPAN < DEPTH_PLANE_Z_STEP);
 const _: () = assert!(1.5 + OCCURRENCE_SPAN < super::BODY_DEPTH_BAND);
 
 /// Place a body in a depth band from its published order block.
 pub(super) fn order_block_tie(order: ambition_sim_view::OrderBlock) -> f32 {
-    let body = order.body.unwrap_or_default();
-    ((body % OCCURRENCE_TIES) + u64::from(order.seat)) as f32 * OCCURRENCE_DEPTH_STEP
+    let tie = if order.captive { CAPTIVE_TIE } else { order.body.unwrap_or_default() % OCCURRENCE_TIES };
+    (tie + u64::from(order.seat)) as f32 * OCCURRENCE_DEPTH_STEP
 }
 
 /// A feature's z: its kind's layer, stepped back by its depth plane.

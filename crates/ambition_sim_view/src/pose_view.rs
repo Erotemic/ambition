@@ -478,6 +478,7 @@ pub struct BodyPoseView {
     pub wire_anchor: Option<ambition_platformer2d_core::Vec2>,
     /// Grip and tip of the tether in world space.
     pub grab_reach: Option<ambition_characters::actor::body::GrabLine>,
+    pub captive: bool,
     /// A POINT THIS BODY IS LINED TO, in world space — a ledge tether's latched
     /// anchor today, and `None` for a body lined to nothing.
     ///
@@ -629,6 +630,7 @@ impl Default for BodyPoseView {
             taken_by_death_look: false,
             wire_anchor: None,
             grab_reach: None,
+            captive: false,
             line_anchor: None,
             charge_tier: None,
             charge_offset: None,
@@ -1286,6 +1288,7 @@ pub(crate) fn rebuild_body_pose_views(
             // own event offsets rather than publishing body-local ones.
             line_anchor: line_anchor.map(|anchor| anchor.0),
             grab_reach: anim_facts.and_then(|f| f.tether),
+            captive: anim_facts.is_some_and(|facts| facts.held),
             charge_tier,
             charge_offset,
             move_charge: charge,

@@ -172,7 +172,7 @@ mod tests {
     #[test]
     fn portal_exits_keep_the_source_order_in_both_views() {
         let mut main = MainWorld::default();
-        let block = |body| OrderBlock { body: Some(body), seat: 0 };
+        let block = |body| OrderBlock { body: Some(body), seat: 0, ..Default::default() };
         let pose = |z| GlobalTransform::from_xyz(0.0, 0.0, z);
         let front = main.spawn((block(33), pose(20.0))).id();
         let rear = main.spawn((block(17), pose(20.0))).id();

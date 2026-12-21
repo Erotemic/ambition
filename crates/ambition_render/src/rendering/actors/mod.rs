@@ -401,7 +401,10 @@ pub fn sync_visuals(
             continue;
         };
         let draw_pos = ambition_sim_view::presented_pose::draw_pos(pose, presented);
-        let block = sim_id.map_or_else(OrderBlock::default, |id| OrderBlock::from_identity(id.as_str(), 0));
+        let block = OrderBlock {
+            captive: pose.captive,
+            ..sim_id.map_or_else(OrderBlock::default, |id| OrderBlock::from_identity(id.as_str(), 0))
+        };
         publish_body_order(&mut commands, entity, order, block);
         let player_z = WORLD_Z_PLAYER + super::primitives::order_block_tie(block);
         transform.translation = world_to_bevy(&world.0, draw_pos, player_z);
@@ -653,7 +656,10 @@ pub fn sync_visuals(
             let block = if view.order.body.is_some() {
                 view.order
             } else {
-                OrderBlock::from_identity(&visual.id, view.order.seat)
+                OrderBlock {
+                    captive: view.order.captive,
+                    ..OrderBlock::from_identity(&visual.id, view.order.seat)
+                }
             };
             publish_body_order(&mut commands, entity, order, block);
             let corpse_depth = if view.hp_max > 0 && !view.alive {

@@ -353,7 +353,7 @@ mod tests {
         let world = app.world_mut();
         world.spawn(Camera2d);
         let frame = || PreparedSpriteFrame::colored(Color::WHITE, Vec2::splat(8.0));
-        let block = |body| OrderBlock { body: Some(body), seat: 0 };
+        let block = |body| OrderBlock { body: Some(body), seat: 0, ..Default::default() };
         let back = world.spawn((frame(), block(17), Transform::from_xyz(0.0, 0.0, 15.0))).id();
         let flash = world.spawn((frame(), BodySurfaceOverlay::for_body(back), Transform::from_xyz(0.0, 0.0, 16.5))).id();
         let front = world.spawn((frame().with_plane(), block(33), Transform::from_xyz(0.0, 0.0, 15.0))).id();
@@ -423,8 +423,8 @@ mod tests {
         let [other_body, other_part, first_flash, first_part, first_body, scenery] =
             std::array::from_fn(|_| world.spawn_empty().id());
         let mut orders = WorldDrawOrders::default();
-        let first = BodyDrawOrder { depth: FloatOrd(15.0), block: OrderBlock { body: Some(17), seat: 0 } };
-        let other = BodyDrawOrder { depth: FloatOrd(15.0), block: OrderBlock { body: Some(33), seat: 0 } };
+        let first = BodyDrawOrder { depth: FloatOrd(15.0), block: OrderBlock { body: Some(17), seat: 0, ..Default::default() } };
+        let other = BodyDrawOrder { depth: FloatOrd(15.0), block: OrderBlock { body: Some(33), seat: 0, ..Default::default() } };
         orders.bodies.insert(first_body, first);
         orders.bodies.insert(other_body, other);
         orders.copy_body_order(first_part, first_body);

@@ -26,13 +26,15 @@ use ambition_platformer2d_shared_tangle::sim_id::SimId;
 /// A body uses seat 0 of its own block. An active rider uses seat 1 of its mount.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct OrderBlock {
+    /// A captive must stay visible when the pull crosses another body.
+    pub captive: bool,
     pub body: Option<u64>,
     pub seat: u8,
 }
 
 impl OrderBlock {
     pub fn from_identity(identity: &str, seat: u8) -> Self {
-        Self { body: Some(ae::sim_random::sim_salt_for_name(identity)), seat }
+        Self { body: Some(ae::sim_random::sim_salt_for_name(identity)), seat, captive: false }
     }
 }
 
@@ -580,7 +582,10 @@ pub fn rebuild_feature_view_index(
                     let identity = body_ids.get(body).ok()
                         .and_then(|(sim, feature)| sim.map(SimId::as_str).or_else(|| feature.map(FeatureId::as_str)))
                         .unwrap_or(id.as_str());
-                    OrderBlock::from_identity(identity, seat)
+                    OrderBlock {
+                        captive: anim_facts.is_some_and(|facts| facts.held),
+                        ..OrderBlock::from_identity(identity, seat)
+                    }
                 },
             },
         );

@@ -70,7 +70,7 @@ pub fn sync_tether_visuals(
                 Some((
                     tip,
                     line.grip,
-                    z + super::flyline::WIRE_UNDER_BODY,
+                    z + super::primitives::OCCURRENCE_SPAN,
                     Some(line.phase),
                     claw?,
                 ))

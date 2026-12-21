@@ -150,8 +150,8 @@ fn an_active_rider_draws_just_over_the_mount_it_sits() {
     use ambition_sim_view::OrderBlock;
     for mount_body in [0_u64, 3, 15, 16, 31, 1_000] {
         let (rider, mount) = drawn_rider_and_mount(
-            OrderBlock { body: Some(mount_body), seat: 1 },
-            OrderBlock { body: Some(mount_body), seat: 0 },
+            OrderBlock { body: Some(mount_body), seat: 1, ..Default::default() },
+            OrderBlock { body: Some(mount_body), seat: 0, ..Default::default() },
         );
         assert!(rider > mount, "mount body {mount_body}: the rider draws over its mount: rider {rider}, mount {mount}");
         assert!(rider - mount < 2.0 * crate::rendering::primitives::OCCURRENCE_SPAN,
@@ -160,8 +160,18 @@ fn an_active_rider_draws_just_over_the_mount_it_sits() {
     // The control: two bodies of their own blocks keep their own ties, so a
     // rider that is not seated can draw under the body beside it.
     let (alone, beside) = drawn_rider_and_mount(
-        OrderBlock { body: Some(2), seat: 0 },
-        OrderBlock { body: Some(9), seat: 0 },
+        OrderBlock { body: Some(2), seat: 0, ..Default::default() },
+        OrderBlock { body: Some(9), seat: 0, ..Default::default() },
     );
     assert!(alone < beside, "unseated, the lower block draws under: {alone} vs {beside}");
+}
+
+#[test]
+fn a_captive_draws_over_a_bystander_even_at_the_lowest_identity_tie() {
+    use ambition_sim_view::OrderBlock;
+    let (captive, bystander) = drawn_rider_and_mount(
+        OrderBlock { body: Some(0), captive: true, ..Default::default() },
+        OrderBlock { body: Some(15), seat: 1, ..Default::default() },
+    );
+    assert!(captive > bystander);
 }

@@ -175,6 +175,13 @@ impl crate::common::walk::Walker for Watching<'_, '_> {
         }
         let health = creator_health(self.pad.world_mut());
         if self.thrown_at.is_none() && a_bomb_flies(self.pad.world_mut()) {
+            if !self.skip {
+                use ambition_platformer2d::actors::body::direction::Posed;
+                let world = self.pad.world_mut();
+                assert!(world.query::<(&CharacterForm, &Posed)>().iter(world)
+                    .any(|(form, pose)| form.id() == "player_robot_v3" && pose.row == "injured"),
+                    "Scout is down before the bomb leaves the brute's hand");
+            }
             self.thrown_at = health;
         }
         if self.thrown_at.is_some() {
@@ -285,6 +292,11 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
             pad.step(Press { confirm: frame % 10 == 0, ..Press::default() });
         }
         assert!(flag(pad.world(), "intro_creator_fragment_seen"), "the final words play after the raid");
+        pad.step(Press::default());
+        let world = pad.world_mut();
+        assert!(!world.query::<(&CharacterForm, &ambition_platformer2d::actors::body::direction::Posed)>().iter(world)
+            .any(|(form, _)| form.id() == "player_robot_v3"),
+            "Scout can move normally after the fade");
         assert_eq!(creator_health(pad.world_mut()), Some(0), "Garrett dies after his final words");
         return;
     }

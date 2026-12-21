@@ -352,6 +352,13 @@ the cast passed Bob and caught Alice when Bob was an ally.
 After a team change it caught Bob. Keep the target free to
 evade during startup.
 
+Bob could hide Alice as the claw pulled her past him. In
+`2fbcdf619e` the renderer draws the captive in front of other
+fighters on the same plane and the claw in front of the captive.
+The depth test checks the lowest draw priority. The
+[Medium comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#claw-visibility-in-a-group)
+shows the crossing and the catch after the team change.
+
 **Approach against guard.** Alice could stop out of grab range
 for four sweeps in succession. Each sweep cost the defender some
 shield strength. In `e12fccad0d` the fighter can also continue

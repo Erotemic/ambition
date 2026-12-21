@@ -900,6 +900,11 @@ moves the opponent off the floor. The render test checks the
 length of the line with a bystander in its path. Keep the cast
 as a preview. Only the active grab can start a hold.
 
+A bystander could hide the captive during the pull. In
+`2fbcdf619e` the captive stays in front of bystanders and
+behind the claw. The depth test checks this order against a rider
+on the same plane.
+
 On a catch the jaws close, the cable changes color and the hand
 stays at the same end of the line. On a miss the jaws fold before
 the arm returns to rest.

@@ -704,9 +704,10 @@
             company: 0.0, stay_within: 0.0, playful: 0.0,
             notice_radius: 190.0,
         ),
+        // Follow travel orders. Rest for the hour that Alice asks for at the inn.
         "unsteady_walk": Roam(
             speed: 47.0, trot_speed: 58.0,
-            rest_min_s: 6.0, rest_max_s: 12.0,
+            rest_min_s: 3600.0, rest_max_s: 3600.0,
             company: 0.0, stay_within: 0.0, playful: 0.0,
             notice_radius: 70.0,
         ),

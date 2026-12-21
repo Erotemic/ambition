@@ -429,16 +429,18 @@ fn throw_direction(
         if !ally.alive || !ally.ally || ally.hostile_to_self || !ally.on_ground || ally.id == captive_id {
             continue;
         }
-        let offset = ally.pos - me.pos;
-        let side = offset.dot(ahead);
+        // A partner can cross behind the captor during the reaction delay.
+        let (side, down) = ambition_characters::brain::fighter::options::predicted_actor_offset(&view, ally, 0.0);
         let axes = ally.gravity_down.map_or(frame, ae::AccelerationFrame::new);
-        if side.abs() > reach + me.half_extent.x + axes.half_extent_along(ally.half_extent, ahead)
-            || offset.dot(frame.down).abs() > me.half_extent.y + axes.half_extent_along(ally.half_extent, frame.down)
+        let clearance = me.half_extent.x + axes.half_extent_along(ally.half_extent, ahead);
+        if side.abs() > reach + clearance
+            || down.abs() > me.half_extent.y + axes.half_extent_along(ally.half_extent, frame.down)
         {
             continue;
         }
-        front |= side >= 0.0;
-        back |= side <= 0.0;
+        // A partner who overlaps the captor can cross during the throw.
+        front |= side >= -clearance;
+        back |= side <= clearance;
     }
     match (front, back) {
         (true, true) => return AttackDir::Up,

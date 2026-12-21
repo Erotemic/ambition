@@ -849,7 +849,7 @@ pub fn generate_options(
     // the rig's press rates stopped ordering by rung. That case stays on the
     // straight lead until the airborne kit is asked the question.
     let relative_fall = falls_toward(me, foe);
-    let lead_of = |startup_s: f32| led_foe(&view, foe, startup_s);
+    let lead_of = |startup_s: f32| predicted_actor_offset(&view, foe, startup_s);
     // WHEN A SWING CAN MEET A MOVING FOE: at the moment its threat opens,
     // and across its active window — a body on an arc that is outside the
     // region when the hitbox opens can be inside it before the hitbox
@@ -1711,7 +1711,7 @@ fn motion_of(frames: &MoveFrameData) -> (f32, f32) {
 }
 
 /// The foe's fall relative to this body for the lead: gravity when the foe is
-/// airborne over a grounded body, nothing otherwise. See [`led_foe`].
+/// airborne over a grounded body, nothing otherwise. See [`predicted_actor_offset`].
 fn falls_toward(me: &crate::perception::SelfView, foe: &PerceivedActor) -> f32 {
     if !foe.on_ground && me.on_ground {
         NOMINAL_GRAVITY_PX_S2
@@ -1720,38 +1720,28 @@ fn falls_toward(me: &crate::perception::SelfView, foe: &PerceivedActor) -> f32 {
     }
 }
 
-/// Where `foe` will be `after_s` from now, in this body's local frame (`+x`
-/// toward its facing, `+y` toward its feet).
-///
-/// ⭐ TWO CLOCKS. This body is seen NOW (Q167) and the foe `staleness` late,
-/// so the foe is carried `staleness + after_s` and this body `after_s`: a
-/// relative velocity times one dt would move this body through a past it has
-/// already lived.
-///
-/// THE ARC ENDS AT THE FLOOR. A foe coming down onto a grounded body falls
-/// under gravity (`falls_toward`) and stops where the two stand on one
-/// floor (their half-heights apart). Without the stop, rung 1's 0.5 s
-/// staleness (½·g·t² = 180 px) led a falling foe through the floor and out of
-/// every region.
-pub fn led_foe(view: &Perceived<'_>, foe: &PerceivedActor, after_s: f32) -> (f32, f32) {
+/// Estimate the position in the fighter's facing frame. Advance the
+/// observed actor through the delay and the requested interval. The
+/// fighter's own position is current. Stop a fall at the shared floor.
+pub fn predicted_actor_offset(view: &Perceived<'_>, actor: &PerceivedActor, after_s: f32) -> (f32, f32) {
     let me = &view.self_view;
     let basis = me.acceleration_frame();
     let facing = if me.facing < 0.0 { -1.0 } else { 1.0 };
     let local = |v: ae::Vec2| (v.dot(basis.side) * facing, v.dot(basis.down));
-    let foe_local = local(foe.pos - me.pos);
-    let foe_dt = view.staleness_s() + after_s;
+    let actor_local = local(actor.pos - me.pos);
+    let actor_dt = view.staleness_s() + after_s;
     let my_dt = after_s.max(0.0);
-    if foe_dt <= 0.0 {
-        return foe_local;
+    if actor_dt <= 0.0 {
+        return actor_local;
     }
-    let relative_fall = falls_toward(me, foe);
-    let (foe_v, my_v) = (local(foe.vel), local(me.vel));
-    let along = foe_local.0 + foe_v.0 * foe_dt - my_v.0 * my_dt;
+    let relative_fall = falls_toward(me, actor);
+    let (actor_v, my_v) = (local(actor.vel), local(me.vel));
+    let along = actor_local.0 + actor_v.0 * actor_dt - my_v.0 * my_dt;
     let across =
-        foe_local.1 + foe_v.1 * foe_dt + 0.5 * relative_fall * foe_dt * foe_dt - my_v.1 * my_dt;
+        actor_local.1 + actor_v.1 * actor_dt + 0.5 * relative_fall * actor_dt * actor_dt - my_v.1 * my_dt;
     let across = if relative_fall > 0.0 {
-        let standing_across = me.half_extent.y - foe.half_extent.y;
-        across.min(standing_across.max(foe_local.1))
+        let standing_across = me.half_extent.y - actor.half_extent.y;
+        across.min(standing_across.max(actor_local.1))
     } else {
         across
     };
@@ -1886,7 +1876,7 @@ impl ActionTravel {
     }
 
     fn relative_to(&self, view: &Perceived<'_>, foe: &PerceivedActor, time: f32) -> ae::Vec2 {
-        ae::Vec2::from(led_foe(view, foe, time)) + self.prior_velocity * time - self.displacement(time)
+        ae::Vec2::from(predicted_actor_offset(view, foe, time)) + self.prior_velocity * time - self.displacement(time)
     }
 }
 

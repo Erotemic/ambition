@@ -2444,6 +2444,22 @@ fn a_throw_clears_a_grounded_ally_on_either_side() {
             };
             view.actors.push(ally.clone());
             assert_eq!(throw(&view), AttackDir::Back);
+
+            view.self_view.half_extent = ae::Vec2::new(10.0, 16.0);
+            view.actors[1].half_extent = ae::Vec2::new(10.0, 16.0);
+            view.actors[1].pos = center + ahead * 15.0;
+            assert_eq!(throw(&view), AttackDir::Up);
+            view.actors[1].pos = ally.pos;
+
+            // The partner started in front and ran behind us during the delay.
+            let mut delayed = ambition_characters::perception::DelayedPerception::new(1);
+            let mut sighting = view.clone();
+            sighting.actors[1].vel = -ahead * 250.0;
+            delayed.observe(sighting);
+            view.sim_time += 0.3;
+            delayed.observe(view.clone());
+            assert_eq!(throw_direction(delayed.perceive().unwrap(), "foe"), AttackDir::Forward);
+
             ally.id = "second partner".into();
             ally.pos = center - ahead * 50.0;
             view.actors.push(ally);

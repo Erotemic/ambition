@@ -238,6 +238,18 @@ covers the foe can make a second fighter give space. The second
 fighter can still attack if a move reaches. The fighter tests cover
 a threat that ends and an approach from the other side.
 
+**Commitment during a special.** Alice could roll away one tick
+after Key Exchange started its lunge. Her own view showed an idle
+body. `f6f46efeea` gives a special with a strike volume a visible
+attack phase. The melee animation still uses its own verb.
+The swing test checks a strike, a special and a projectile cast.
+
+`8fc66f1e25` keeps a nearby attack on a companion in the target
+score through recovery. During startup and active frames the AI
+keeps the lunge unless it sees a threat that can reach it. The
+fighter tests check a direct threat, a swing away from the fighter
+and the end of the opening for a reply.
+
 Health fights cap the reward for damage at the amount left above
 the scene floor or defeat threshold. A direct hit that can finish
 gets credit. A delayed hazard must still land. A percent fight keeps
@@ -424,11 +436,15 @@ The delay test checks that the fighter keeps the last sighting while
 the delay increases. Keep the body current and the world delayed.
 
 - **Protect an ally.** In the [spacing trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#spacing-and-rescue),
-  both observers selected the attacker after the first hit. At
-  60 px neither hit the attacker. At 125 px both did. The companion
-  still lost 4 health in each of those runs. Check the direction
-  of travel at the first active tick. Count prevented attacks
-  separately from damage. The score has no cost for switching.
+  both observers selected the attacker after the first hit. In
+  the [repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#strike-timing-during-a-rescue),
+  both hit the attacker from all four starting distances. The
+  companion still took damage. Ground braking could erase a
+  rising hit below the tumble threshold. `ba3f2efaf4` releases
+  floor contact on lift. The movement test checks both directions.
+  In the [last repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#lift-from-the-floor),
+  the attacker moved but remained close enough to attack again.
+  Count prevented attacks separately from damage.
 - **Share space.** In the [two-threat trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#two-threats),
   the pair chose the same enemy from one side. From opposite
   sides they split up. Bob changed focus 21 ticks after his target

@@ -34,7 +34,7 @@
                         (
                             id: "officer_patrol",
                             display_name: Some("Hot Pursuit"),
-                            clip: (clip: "crouch", fallbacks: ["brace", "idle"]),
+                            clip: (clip: "patrol", fallbacks: ["crouch", "idle"]),
                             duration_s: 0.90,
                             windows: [
                                 (start_s: 0.0, end_s: 0.15, tag: Startup),

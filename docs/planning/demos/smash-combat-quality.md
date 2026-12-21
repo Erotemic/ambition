@@ -40,9 +40,13 @@ each seat against the other three. Check these actions in the crowd.
 | Fighter | What to check |
 | --- | --- |
 | Director | Fire the seeker with neutral-B. Guide Train of Thought back into the Director with side-B. Check the star at the end of Revision. In Ambition, check the pen poses on the stage boss with the microphone and keyboard. |
-| Officer | Fire the pistol on neutral-B. Start side-B beyond each ledge and release B as the car arrives. Check that the Officer stays aboard until he crosses the lip. Repeat with B held. Jump to exit early. Drive the bumper into a rival. Use up-B to rise and push without damage. Repeat after the shirt tear. Check the slower run and the stronger strikes. |
-| Medic | Cancel the Adrenaline dash into an attack. Test Needle Jab against a shield and an exposed rival. Hit the sleeping rival to wake them. Hold up-B and release it early. Check that the bird flies up alone. Hit the bird until it drops the Medic. Interrupt Field Dressing before the pulse. |
+| Officer | Check the grip below the barrel during neutral-B. Check the flash and the recoil in both directions. Start side-B beyond each ledge and release B as the car arrives. Check that the Officer stays aboard until he crosses the lip. Repeat with B held. Jump off the roof and use the double jump. Drive the bumper into a rival. Use up-B to rise and push without damage. Repeat after the shirt tear. Check the slower run and the stronger strikes. |
+| Medic | Cancel the Adrenaline dash into an attack. Test Needle Jab against a shield and an exposed rival. Hit the sleeping rival to wake them. Tap up-B on the ground and offstage. Release B just after the catch. Land and repeat. Hold B for the next ride. Jump off the bird and then use the double jump. Check that the bird flies up alone. Spend the double jump first and check that only the jump from the bird remains. Hit the bird until it drops the Medic. Interrupt Field Dressing before the pulse. |
 | Performer | Check both beats of Monologue. Land The Line and cancel it into an attack. Miss and check that the delay remains. Steer the wire near both edges. Check the exit from Trapdoor. |
+
+Check the same jump rule on the Pirate Admiral's shark. The jump from
+each mount uses its own upward speed. It leaves the air jump count unchanged.
+A dodge, a hit that ends the ride, or the end of the ride timer gives no lift.
 
 `be24a9c0d3` counts additional foes in the live parts of a swing. It
 excludes allies, protected bodies and single catches. A form can set

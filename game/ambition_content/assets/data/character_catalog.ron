@@ -2015,7 +2015,8 @@
                 visual: Some("pistol_round"),
                 refire_s: 0.0,
                 aim_assist: Some((max_angle_rad: 1.5707963267948966, max_range: 280.0)),
-                discharge: Some((muzzle: Hand(ahead: 10.0),
+                // The level barrel on the firing frame scales with both forms.
+                discharge: Some((muzzle: Offset(x: 0.45, y: -0.22),
                     fire_sfx: Some("enemy.pirate.pistol_shoot"))),
             ))),
         ),

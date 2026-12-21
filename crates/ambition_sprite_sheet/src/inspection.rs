@@ -59,7 +59,9 @@ pub fn semantic_key(name: &str) -> Option<String> {
 /// Minimum poses implied by the catalog's declared body capabilities.
 pub fn requirements(entry: &ambition_characters::actor::character_catalog::CharacterCatalogEntry) -> Vec<&'static str> {
     let mut actions = vec!["idle", "hit"];
-    if entry.part_of.is_none() && !entry.death_traits.as_ref().is_some_and(|traits| traits.never_dies) {
+    if entry.part_of.is_none() && entry.death_traits.as_ref().is_none_or(|traits| {
+        ambition_characters::actor::mortality::can_die(traits.mortality.as_ref())
+    }) {
         actions.push("death");
     }
     if let Some(grants) = &entry.abilities {

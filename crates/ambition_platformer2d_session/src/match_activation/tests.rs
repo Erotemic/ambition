@@ -3182,7 +3182,7 @@ fn a_character_authors_its_own_death_traits_and_absence_retracts_them() {
     let mut app = seating_app();
     let mut sandbag = CharacterDefinition::new("sandbag", "Sandbag", "demo");
     sandbag.death_traits = Some(ambition_characters::actor::CharacterDeathTraits {
-        never_dies: true,
+        mortality: Some(ambition_characters::actor::mortality::MortalityNode::Survive),
         ..Default::default()
     });
     app.register_character(sandbag);
@@ -3206,7 +3206,7 @@ fn a_character_authors_its_own_death_traits_and_absence_retracts_them() {
             (
                 entity,
                 worn.id().to_string(),
-                caps.is_some_and(|caps| caps.never_dies),
+                caps.is_some_and(|caps| caps.mortality.is_some()),
             )
         })
         .collect();
@@ -3214,7 +3214,7 @@ fn a_character_authors_its_own_death_traits_and_absence_retracts_them() {
     assert_eq!(seen.len(), 2, "{seen:?}");
     assert!(
         seen[1].2,
-        "the sandbag authored `never_dies` and must carry it: {seen:?}"
+        "the sandbag authored its mortality and must carry it: {seen:?}"
     );
     assert!(
         !seen[0].2,
@@ -3253,7 +3253,7 @@ fn a_character_authors_its_own_death_traits_and_absence_retracts_them() {
          out of the actor cluster query entirely"
     );
     assert!(
-        !after.expect("checked above").never_dies,
+        after.expect("checked above").mortality.is_none(),
         "wearing a character that authors no death traits must retract the \
          previous character's, or a swap through the sandbag is a free immortality"
     );

@@ -331,6 +331,8 @@ impl CharacterCatalogRegistry {
         let mut defaults = BTreeMap::new();
         let mut declarations = BTreeMap::new();
         let mut owners: BTreeMap<String, String> = BTreeMap::new();
+        let mut hit_tags: Vec<String> = Vec::new();
+        let mut tree_problems: Vec<String> = Vec::new();
 
         for (provider_id, fragment) in &self.fragments {
             let brain_names: BTreeMap<String, String> = fragment
@@ -364,6 +366,8 @@ impl CharacterCatalogRegistry {
                 action_set_presets.insert(action_names[local_name].clone(), preset.clone());
             }
 
+            hit_tags.extend(fragment.catalog.hit_tags.iter().cloned());
+
             for (character_id, entry) in &fragment.catalog.characters {
                 if let Some(existing_provider) = owners.get(character_id) {
                     return Err(CharacterCatalogAssemblyError::DuplicateCharacter {
@@ -373,6 +377,13 @@ impl CharacterCatalogRegistry {
                     });
                 }
                 let mut entry = entry.clone();
+                // A row's trees name fragments of its own provider; the
+                // assembled catalog holds the fragments in place.
+                if let Some(traits) = entry.death_traits.as_mut() {
+                    if let Err(problem) = inline_death_trees(traits, &fragment.catalog) {
+                        tree_problems.push(format!("character '{character_id}': {problem}"));
+                    }
+                }
                 // the provider, stated rather than inferred later. See
                 // `CharacterCatalogEntry::provider`: this is the one moment the
                 // pairing is known for certain, so it is written down here
@@ -426,9 +437,17 @@ impl CharacterCatalogRegistry {
             locomotion_presets,
             brain_presets,
             action_set_presets,
+            hit_tags: {
+                hit_tags.sort_unstable();
+                hit_tags.dedup();
+                hit_tags
+            },
+            mortality_fragments: BTreeMap::new(),
+            death_fragments: BTreeMap::new(),
             characters,
         });
-        let validation = validator::validate(catalog.data());
+        let mut validation = validator::validate(catalog.data());
+        validation.extend(tree_problems);
         if !validation.is_empty() {
             return Err(CharacterCatalogAssemblyError::InvalidAssembly(validation));
         }
@@ -443,6 +462,21 @@ impl CharacterCatalogRegistry {
             owners: CharacterCatalogOwners(owners),
         })
     }
+}
+
+/// Copy the provider's fragments in place of every `Use` in a row's trees.
+pub(crate) fn inline_death_trees(
+    traits: &mut crate::actor::CharacterDeathTraits,
+    catalog: &CharacterCatalogData,
+) -> Result<(), String> {
+    use crate::actor::mortality::Inline;
+    if let Some(tree) = traits.mortality.as_ref() {
+        traits.mortality = Some(tree.inline(&catalog.mortality_fragments).map_err(|e| format!("mortality: {e}"))?);
+    }
+    if let Some(tree) = traits.death.as_ref() {
+        traits.death = Some(tree.inline(&catalog.death_fragments).map_err(|e| format!("death: {e}"))?);
+    }
+    Ok(())
 }
 
 fn namespaced(provider_id: &str, local_name: &str) -> String {

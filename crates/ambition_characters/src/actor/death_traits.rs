@@ -21,22 +21,15 @@ pub struct CharacterDeathTraits {
     pub divides_into: Option<String>,
     /// A fast charge stopped dead by a wall destroys this body.
     pub charge_crash_explodes: bool,
-    /// Damage never kills — a training dummy with an effectively infinite pool.
-    ///
-    ///  not an on-death consequence; a MORTALITY policy. Its consumer is
-    /// the damage resolver (`ambition_damage::resolve_body_hit`), which decides
-    /// whether a hit kills
-    /// at all, so it sits one step before the other four rather than beside
-    /// them. Grouped here because it is the same kind of authored character
-    /// fact and has the same one consumer family; if this struct ever grows a
-    /// second mortality knob, that is the moment to split them.
-    pub never_dies: bool,
-    /// Damage stops at this much health: the body is beaten, not killed, and
-    /// a scene decides what a beaten body does next (`actor.beaten`). `None`
-    /// lets damage kill it.
-    pub beaten_at: Option<i32>,
-    /// Minimum health for the last live body of this character in an encounter.
-    pub last_survivor_at: Option<i32>,
+    /// Whether a hit kills this body: the `mortality` tree
+    /// ([`crate::actor::mortality`]). `None`: any lethal hit kills.
+    pub mortality: Option<crate::actor::mortality::MortalityNode>,
+    /// Which death the body plays: the `death` tree, over the styles in
+    /// [`Self::deaths`]. `None`, or a tree that gives no answer: the plain
+    /// `death` row.
+    pub death: Option<crate::actor::mortality::DeathNode>,
+    /// The named deaths the `death` tree chooses among.
+    pub deaths: std::collections::BTreeMap<String, crate::actor::mortality::DeathStyle>,
     /// Whether the body drops its live held item on death.
     pub drops_held_item: bool,
     /// The cue this body plays when it dies, as an SFX bank id. `None` plays

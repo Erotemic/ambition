@@ -208,7 +208,7 @@ pub const SMASH_IDLE_BRAIN: &str = "stand_still";
 ///
 /// A dummy, not a mirror: every subject is measured against the same target.
 /// A copy of the subject would bring its own body size, hurtbox and stocks.
-/// `never_dies` means a long grid run cannot end a take by killing it.
+/// Its `mortality` is `Survive`, so a long grid run cannot end a take by killing it.
 pub const INSPECTION_TARGET: &str = "sandbag_infinite";
 
 /// The same roster, with every seat after the first standing still.

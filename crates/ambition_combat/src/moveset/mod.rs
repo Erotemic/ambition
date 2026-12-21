@@ -1151,6 +1151,30 @@ impl MovePlayback {
 #[require(crate::stale::BodyStaleMoves)]
 pub struct ActorMoveset(pub MovesetContract);
 
+/// The verb families that bind the move a strike volume belongs to, in the
+/// moveset of the body that swings it: `smash_forward` binds a `smash`. A
+/// move bound under two families carries both. Read from the owner's verb
+/// table when the volume opens, and rewound with the volume it rides.
+#[derive(bevy::prelude::Component, Clone, Debug, PartialEq, Eq)]
+pub struct StrikeVerbs(pub std::sync::Arc<[&'static str]>);
+
+impl StrikeVerbs {
+    /// The families of the verbs in `moveset` that bind `move_id`, or `None`
+    /// when no verb does.
+    pub fn of(moveset: Option<&ActorMoveset>, move_id: &str) -> Option<Self> {
+        let mut families: Vec<&'static str> = moveset?
+            .0
+            .verbs
+            .iter()
+            .filter(|(_, bound)| bound.as_str() == move_id)
+            .filter_map(|(verb, _)| ambition_entity_catalog::verb_family(verb))
+            .collect();
+        families.sort_unstable();
+        families.dedup();
+        (!families.is_empty()).then(|| Self(families.into()))
+    }
+}
+
 impl ActorMoveset {
     /// Find the overhead support that this body can use for a move.
     pub fn overhead_anchor_distance(
@@ -1364,6 +1388,9 @@ pub fn advance_move_playback(
     // see the handoff carry below.
     live_strike_volumes: Query<&HitboxHits, With<StrikeVolume>>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
+    // The owner's verb table, so a strike volume can say which verb families
+    // bind its move (`StrikeVerbs`).
+    movesets: Query<&ActorMoveset>,
 ) {
     // The tuning a body that carries none is read under — one value, borrowed by
     // every owner below, rather than a second spelling of the defaults.
@@ -2006,6 +2033,9 @@ pub fn advance_move_playback(
                             // its successor. See `AttackerMoveInstance`.
                             AttackerMoveInstance(pb.instance),
                         ));
+                        if let Some(verbs) = StrikeVerbs::of(movesets.get(owner).ok(), &pb.spec.id) {
+                            ec.insert(verbs);
+                        }
                         if volume.depicted_by_owner {
                             ec.insert(crate::strike::DepictedByOwner);
                         }

@@ -28,7 +28,7 @@ def _pack(repo: Path, game: str, catalog: str) -> None:
     (root / "data").mkdir(parents=True)
     (root / "pack.ron").write_text(
         f'(id: "{game}", namespace: "{game}_ns", sources: '
-        '[(path: "data/character_catalog.ron", schema: "character_catalog", version: 1)])'
+        '[(path: "data/character_catalog.ron", schema: "character_catalog", version: 2)])'
     )
     (root / "data" / "character_catalog.ron").write_text(catalog)
 

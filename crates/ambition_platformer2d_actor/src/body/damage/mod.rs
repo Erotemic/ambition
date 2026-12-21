@@ -219,6 +219,20 @@ pub struct BarkDraw<'w, 's> {
 }
 
 impl BarkDraw<'_, '_> {
+    /// What the struck body's mortality and death trees draw against.
+    pub fn fates(
+        &self,
+        last_survivor: bool,
+        victim: Option<ambition_platformer2d_shared_tangle::sim_id::SimId>,
+    ) -> HitFates {
+        HitFates {
+            last_survivor,
+            tick: self.tick.as_deref().copied(),
+            context: self.context.as_deref().copied(),
+            victim,
+        }
+    }
+
     /// The world's feel tuning, or the default for a composition without it.
     pub fn feel(&self) -> ambition_combat::feel::FeelTuning {
         self.feel_tuning.as_deref().copied().unwrap_or_default()
@@ -252,6 +266,23 @@ impl BarkDraw<'_, '_> {
             // a bare fixture — which the salt below answers explicitly.
             victim,
         )
+    }
+}
+
+/// What a struck body's mortality and death trees need beyond the hit: its
+/// place in its encounter, and the tick, run and name a draw is salted by.
+#[derive(Clone, Debug, Default)]
+pub struct HitFates {
+    pub last_survivor: bool,
+    tick: Option<ambition_time::SimTick>,
+    context: Option<ambition_platformer2d_core::sim_random::MatchRandomContext>,
+    victim: Option<ambition_platformer2d_shared_tangle::sim_id::SimId>,
+}
+
+impl HitFates {
+    /// The weighted draw for this body's trees (`death_beat::death_draw`).
+    pub fn draw(&self) -> impl FnMut(&[u32], u64) -> Option<usize> + '_ {
+        ambition_combat::death_beat::death_draw(self.tick.as_ref(), self.context.as_ref(), self.victim.as_ref())
     }
 }
 
@@ -546,17 +577,19 @@ pub fn apply_feature_hit_events(
         let mut actor_hit_this_event = false;
         // Resolve each hit against the health left by the previous hit. A
         // single blast can strike the last two members in the same tick.
-        let survivor_floor = actor_target.and_then(|victim| {
-            let (.., cluster, _) = actors.get(victim).ok()?;
-            let floor = cluster.caps.last_survivor_at?;
-            let (_, encounter, form) = writers.encounter_bodies.get(victim).ok()?;
+        // Asked only of a body whose mortality reads it.
+        let last_survivor = actor_target.is_some_and(|victim| {
+            let Ok((.., cluster, _)) = actors.get(victim) else { return false };
+            if !cluster.caps.reads_last_survivor() {
+                return false;
+            }
+            let Ok((_, encounter, form)) = writers.encounter_bodies.get(victim) else { return false };
             let room = rooms.of(victim);
-            let has_peer = writers.encounter_bodies.iter().any(|(other, group, worn)| {
+            !writers.encounter_bodies.iter().any(|(other, group, worn)| {
                 other != victim && group == encounter && worn.id() == form.id()
                     && rooms.of(other) == room
                     && actors.get(other).is_ok_and(|(.., peer, _)| peer.health.alive())
-            });
-            (!has_peer).then_some(floor)
+            })
         });
         let mut body_targets = actors.iter_many_mut(actor_target);
         while let Some((
@@ -604,7 +637,7 @@ pub fn apply_feature_hit_events(
             };
             if apply_actor_hit(
                 event_for_body,
-                survivor_floor,
+                bark_draw.fates(last_survivor, writers.identities.get(actor_entity).ok().cloned()),
                 catalogs.prepared.get(),
                 actor_entity,
                 *disposition,

@@ -1,8 +1,9 @@
 # Mortality and death styles
 
-**State:** DESIGN AGREED, NOT IMPLEMENTED. Agreed with Jon 2026-12-21
-([Q203](../maintainer-decisions.md)). Source read at `e07d0f4d2`. No code
-has changed for this plan.
+**State:** IMPLEMENTED 2026-12-21, except the odds report and the
+unplayable-style list (see [Implementation](#implementation)). Agreed with
+Jon 2026-12-21 ([Q203](../maintainer-decisions.md)). Reference:
+[mortality and death styles](../../systems/mortality-and-death-styles.md).
 **First use:** the practice bag (`practice_sandbag`) in `intro_wake_room`
 dies when a smash attack hits it, and it plays a brutality death.
 **Contracts:** [combat reception](combat-reception-and-injury.md) and
@@ -179,3 +180,38 @@ Eight authored rows use the switches today: four `never_dies` (one in
    reference page.
 5. **The practice bag.** Publish the sandbag's brutality rows, then author
    its trees.
+
+## Implementation
+
+Work items 1 to 5 are done. The practice bag's sheet publishes both
+brutality rows, and its trees are authored. These points differ from the
+design above:
+
+- **Tag names have a namespace.** Engine tags are `source.<kind>`
+  (`source.melee`, `source.left_world`, ...) and `verb.<family>`
+  (`verb.smash`, ...). Game tags are the hit's existing `damage_types`
+  (`ambition.electric`), declared in the catalog's `hit_tags`. Moves and
+  projectiles have no separate tag list yet; add one when content needs a
+  tag that is not a damage type.
+- **The verb family comes from the attacker's moveset.** Each strike volume
+  carries `StrikeVerbs`, the families of the verbs that bind its move. It is
+  rollback state (`combat.strike_verbs`), and `HitOrigin` folds the families
+  into its checksum.
+- **`Floor(at: N)` is a fifth mortality leaf.** It replaces
+  `last_survivor_at` with `(when: LastSurvivor, then: Floor(at: N))`.
+  `Beaten` is a standing state: the content check refuses it under a hit
+  condition or a `Pick`.
+- **`unstoppable` stays.** It still bypasses defenses. Leaving the world is
+  the engine rule (`Kill`) that runs before the tree.
+- **No `Kill(death:)` override.** Write the death condition in the `death`
+  tree.
+- **No `Flag` condition.** Add it when content needs a world fact.
+- **The player road keeps `undying`.** God mode is a player switch, not a
+  tree.
+- **The catalog schema version is 2,** because the three switches are gone.
+- **The reference page is hand-written,** not generated.
+- **A death no hit chose** (a scene, a fall) reads the tree with no tags.
+- **Remaining:** the content check does not report odds yet, and it does not
+  list the styles each sheet cannot draw. `mortality::odds` computes the
+  exact odds; a report needs the content CLI to read the character catalog.
+

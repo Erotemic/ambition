@@ -542,6 +542,20 @@ pub enum HitSource {
 }
 
 impl HitSource {
+    /// The engine tag a death condition reads for this source
+    /// (`ambition_characters::actor::mortality::tags`).
+    pub fn tag(&self) -> &'static str {
+        use ambition_characters::actor::mortality::tags;
+        match self {
+            Self::Melee => tags::SOURCE_MELEE,
+            Self::Projectile => tags::SOURCE_PROJECTILE,
+            Self::Contact => tags::SOURCE_CONTACT,
+            Self::Hazard => tags::SOURCE_HAZARD,
+            Self::LeftTheWorld => tags::SOURCE_LEFT_WORLD,
+            Self::Pogo => tags::SOURCE_POGO,
+        }
+    }
+
     /// Whether this unresolved strike still needs victim resolution.
     /// Resolved `HitTarget::Body` events already name their victim.
     pub fn seeks_victims(&self) -> bool {
@@ -673,6 +687,25 @@ pub struct HitContact {
     pub point: ae::Vec2,
     pub normal: ae::Vec2,
     pub target_path: Vec<u32>,
+}
+
+impl HitEvent {
+    /// What a body's mortality and death trees can know about this hit: its
+    /// source, the damage types its origin declares, and the verb families of
+    /// the move that made it.
+    pub fn mortality_facts(&self, last_survivor: bool) -> ambition_characters::actor::mortality::TaggedHit {
+        let mut tags = vec![self.source.tag().to_owned()];
+        if let Some(origin) = &self.origin {
+            tags.extend(origin.damage_types.names().map(str::to_owned));
+            tags.extend(
+                origin
+                    .verb_families
+                    .iter()
+                    .map(|family| ambition_characters::actor::mortality::tags::verb(family)),
+            );
+        }
+        ambition_characters::actor::mortality::TaggedHit { tags, last_survivor }
+    }
 }
 
 impl From<&ae::frame::material_cast::SampledPieceHit> for HitContact {

@@ -470,6 +470,12 @@ impl CharacterAnimator {
             && self.spec.maps(CharacterAnim::StandUp);
         if anim == CharacterAnim::Death {
             self.social_pose = SocialPose::Stand;
+            // A chosen death style names its own row (the only clip a dead
+            // body is given); the plain death plays the `death` row below.
+            if let Some(slot) = clip {
+                self.request_clip_slot(slot, anim);
+                return true;
+            }
             // The death row plays once. After it, a sheet that publishes a
             // `death_idle` row draws the body lying there from that row, on a
             // loop; a sheet with none holds the last frame of its death row.

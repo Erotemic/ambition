@@ -3742,7 +3742,7 @@
         ),
         //  THE IMMORTAL DUMMY IS A DIFFERENT CREATURE (D77). It shares the
         // sandbag's sheet and its stance and differs in the one fact that
-        // matters to a combat-feel lab: it cannot be destroyed. `never_dies` is
+        // matters to a combat-feel lab: it cannot be destroyed. Mortality is
         // a CHARACTER trait (`CharacterDeathTraits`), not a placement one, so
         // "the same sandbag, made invincible here" is not expressible — and
         // pretending it is would put a mortality policy on a spawn point.
@@ -3756,7 +3756,24 @@
             composition: None,
             default_action_set: "peaceful",
             practice_target: true,
-            death_traits: Some((never_dies: true)),
+            // It takes any beating but a smash. A smash bursts it, one of two
+            // ways, drawn at even odds.
+            death_traits: Some((
+                mortality: Some(First([
+                    (when: Tag("verb.smash"), then: Kill),
+                    (then: Survive),
+                ])),
+                death: Some(Pick([
+                    (weight: 1, then: Style("rupture")),
+                    (weight: 1, then: Style("shred")),
+                ])),
+                deaths: {
+                    // The seams split and the sand pours out of the sack.
+                    "rupture": (clip: ["death_brutality", "death"]),
+                    // The sack tears apart and its pieces scatter.
+                    "shred": (clip: ["death_brutality_shred", "death"]),
+                },
+            )),
             locomotion: Some((run_speed: 155.0, move_style: Walk)),
             autonomous_profile: Some((template: StandStill, patrol_effort: 0.6774, chase_effort: 1.0)),
             max_health: Some(6),
@@ -3783,7 +3800,7 @@
             // a separate creature and not a flag on the sandbag. It states no contact
             // damage: a character says "none" by not speaking.
             practice_target: true,
-            death_traits: Some((never_dies: true)),
+            death_traits: Some((mortality: Some(Survive))),
             locomotion: Some((run_speed: 155.0, move_style: Walk)),
             autonomous_profile: Some((
                 template: StandStill,
@@ -3897,7 +3914,7 @@
                 tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0, backs_out_of_melee_gap: true),
             )),
             max_health: Some(10),
-            death_traits: Some((last_survivor_at: Some(1))),
+            death_traits: Some((mortality: Some(First([(when: LastSurvivor, then: Floor(at: 1))])))),
             // The charge in his pouch: the workshop scene draws it and he
             // throws it at the Creator (`intro_brute_takes_the_case`).
             goods: [("bomb", 1)],
@@ -5738,7 +5755,7 @@
         ),
         "npc_alice": (
             // The cartographers must be able to walk home after a defeat.
-            death_traits: Some((beaten_at: Some(1))),
+            death_traits: Some((mortality: Some(Beaten(at: 1)))),
             display_name: "Alice",
             cast: (importance: Primary, roles: {"story": ["ally"], "service": ["cartographer", "quest-giver"]}),
             // The v2 look (chargen body, Jon 10-25); `alice` stays renderable
@@ -5775,7 +5792,7 @@
         ),
         "npc_bob": (
             // The cartographers must be able to walk home after a defeat.
-            death_traits: Some((beaten_at: Some(1))),
+            death_traits: Some((mortality: Some(Beaten(at: 1)))),
             display_name: "Bob",
             cast: (importance: Primary),
             manifest: "sprites/full/bob_spritesheet.ron",
@@ -5826,7 +5843,7 @@
             // The raid wounds him and does not kill him: the brute's bomb is
             // the blow, and he falls after his last words
             // (`creator_final_fragment`).
-            death_traits: Some((beaten_at: Some(5))),
+            death_traits: Some((mortality: Some(Beaten(at: 5)))),
             tags: ["developed", "intro", "story", "finch"],
         barks: (
             on_hit: ["Ow. That's my good arm.", "Not the bench!", "Careful!"],
@@ -16451,7 +16468,7 @@
             default_action_set: "peaceful",
             locomotion: Some((run_speed: 60.0, move_style: Float, baseline_free_flight: Some(true))),
             max_health: Some(3),
-            death_traits: Some((never_dies: true)),
+            death_traits: Some((mortality: Some(Survive))),
             tags: ["animal", "sheep", "cloud", "valley_village", "peaceful", "sheep_cloud"],
             fallback_dialogue: ["The cloud has a sheep's face. It has its eyes shut."],
             barks: (

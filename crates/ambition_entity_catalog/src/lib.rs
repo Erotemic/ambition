@@ -4032,6 +4032,17 @@ pub fn is_melee_verb(verb: &str) -> bool {
 pub fn is_ranged_verb(verb: &str) -> bool {
     verb == RANGED_VERB || verb.starts_with("ranged_")
 }
+
+/// The verb families: the base each verb starts with (`smash_forward` is a
+/// `smash`). A hit from a move carries the family of each verb that binds the
+/// move, and a death condition can ask for it (`verb.smash`).
+pub const VERB_FAMILIES: &[&str] = &["attack", "smash", "special", "ranged", "taunt", "grab", "capture"];
+
+/// The family of `verb`, or `None` when its base is not a verb family.
+pub fn verb_family(verb: &str) -> Option<&'static str> {
+    let base = verb.split('_').next().unwrap_or(verb);
+    VERB_FAMILIES.iter().copied().find(|family| *family == base)
+}
 /// The canonical verb id a body's signature special binds to in its moveset.
 /// `special_pressed` resolves the facing-relative directional `special` chain;
 /// a body only has a real special when its moveset authors a matching

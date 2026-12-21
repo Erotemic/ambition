@@ -572,7 +572,7 @@ fn collect_peer_rows(
         let mut id = peers.rows.get_mut(count).map(|peer| std::mem::take(&mut peer.id)).unwrap_or_default();
         id.clear();
         id.push_str(stable_id);
-        let floor = scene_floor.map(|floor| floor.0).or_else(|| caps.and_then(|c| c.beaten_at));
+        let floor = scene_floor.map(|floor| floor.0).or_else(|| caps.and_then(|c| c.beaten_at()));
         // Use the same material map as damage. Only the observed bounds
         // travel with a delayed sighting. A future pose can change them.
         let hurt_bounds = damageable.and_then(|volumes| {
@@ -584,7 +584,11 @@ fn collect_peer_rows(
         });
         let peer = PerceptionPeer {
             hurt_bounds,
-            damage_to_defeat: if health.policy().kills_at_max() && !caps.is_some_and(|c| c.never_dies) {
+            // How a body stands to ordinary damage: one that a plain hit cannot
+            // kill (its mortality survives a hit with no tags) has no number.
+            damage_to_defeat: if health.policy().kills_at_max()
+                && !caps.is_some_and(|c| c.standing() == ambition_characters::actor::mortality::MortalityOutcome::Survive)
+            {
                 std::num::NonZeroI32::new((health.current() - floor.unwrap_or(0)).max(0))
             } else {
                 None

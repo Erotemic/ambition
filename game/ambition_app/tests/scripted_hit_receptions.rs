@@ -132,10 +132,12 @@ fn loaded_rules_receive_bounded_native_decisions_on_either_controller_and_replay
         ));
         *world.get_mut::<BodyCombat>(body).unwrap() = BodyCombat::default();
     }
-    world
-        .get_mut::<CombatCapabilities>(teacher)
-        .unwrap()
-        .never_dies = false;
+    // The teacher's own mortality stays: a `Survive` would protect it from
+    // every hit, and its beaten threshold keeps these hits from being lethal.
+    assert_ne!(
+        world.get::<CombatCapabilities>(teacher).unwrap().standing(),
+        ambition_platformer2d::characters::actor::mortality::MortalityOutcome::Survive,
+    );
     for body in [player, teacher] {
         world
             .entity_mut(body)

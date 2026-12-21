@@ -21,7 +21,11 @@ pub fn advance_death_beats(
         &mut DeathBeat,
         Option<&crate::CombatCapabilities>,
         Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+        // The body's simulation name salts the draw of a death no hit chose.
+        Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
     )>,
+    // Which run of the world draws (`sim_random`); none outside a match.
+    context: Option<Res<ambition_platformer2d_core::sim_random::MatchRandomContext>>,
     // The kill's own beat, as the game of the body's room states it.
     beats: ambition_platformer2d_world::governing_rules::RulesOf<crate::KillBeat>,
     tick: Option<Res<ambition_time::SimTick>>,
@@ -42,14 +46,26 @@ pub fn advance_death_beats(
         std::collections::BTreeMap::new();
     // And the longest kill freeze of each live room, which holds that room.
     let mut freeze_of_rooms = std::collections::BTreeMap::new();
-    for (entity, health, mut beat, caps, room) in &mut bodies {
+    for (entity, health, mut beat, caps, room, sim_id) in &mut bodies {
         let alive = health.alive();
         if !beat.needs_update(alive) {
             continue;
         }
         let was_dead = beat.since_s.is_some();
+        // A death no kill chose (a fall, a scene, the player's road) is chosen
+        // here, from no hit: the death tree's answer when nothing about a hit
+        // is known.
+        if !alive && !was_dead && beat.lived && !beat.chosen {
+            let style = caps.and_then(|caps| {
+                let mut draw = death_draw(tick.as_deref(), context.as_deref(), sim_id);
+                caps.choose_death(&ambition_characters::actor::mortality::NoHit, &mut draw)
+            });
+            let row_s = caps.and_then(|caps| caps.death_style(style)).and_then(|s| s.row.as_ref()).map(|row| row.1);
+            beat.choose(style, row_s);
+        }
+        let style = beat.style;
         beat.advance(alive, || dt * paces.p0().scale_of(entity), || {
-            caps.and_then(|caps| caps.corpse)
+            caps.and_then(|caps| caps.death_style(style).and_then(|s| s.style.corpse).or(caps.corpse))
                 .or_else(|| rules.of(entity).copied())
                 .unwrap_or_default()
         });
@@ -87,6 +103,28 @@ pub fn advance_death_beats(
                 shake.write(ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest { amplitude_px, room });
             }
         }
+    }
+}
+
+/// The draw that chooses a death: `sim_random_weighted` in the mortality
+/// domain at this tick and run, salted by the body's simulation name. A world
+/// with no clock takes the heaviest eligible branch, so it still chooses.
+pub fn death_draw<'a>(
+    tick: Option<&'a ambition_time::SimTick>,
+    context: Option<&'a ambition_platformer2d_core::sim_random::MatchRandomContext>,
+    victim: Option<&'a ambition_platformer2d_shared_tangle::sim_id::SimId>,
+) -> impl FnMut(&[u32], u64) -> Option<usize> + 'a {
+    use ambition_platformer2d_core::sim_random as random;
+    let body = victim.map_or(0, |id| random::sim_salt_for_name(id.as_str()));
+    move |weights, path| match tick {
+        Some(tick) => random::sim_random_weighted(
+            random::DOMAIN_MORTALITY,
+            context.copied().unwrap_or_default().0,
+            tick.get(),
+            body ^ path.wrapping_mul(0x9E37_79B9_7F4A_7C15),
+            weights,
+        ),
+        None => ambition_characters::actor::mortality::heaviest(weights, path),
     }
 }
 

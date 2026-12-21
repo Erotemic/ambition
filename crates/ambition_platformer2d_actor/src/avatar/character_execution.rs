@@ -498,8 +498,7 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
             let authored = registry
                 .as_deref()
                 .and_then(|registry| registry.get(id))
-                .and_then(|prepared| prepared.death_traits.as_ref())
-                .map(ambition_combat::CombatCapabilities::from);
+                .and_then(|prepared| ambition_body_seed::worn_death_capabilities(&sprite_content, prepared));
             // What the previous application installed, from its record: the
             // previous id in this cast may no longer say what was applied.
             let previous_authored = baseline.is_some_and(|baseline| baseline.death_traits_applied);

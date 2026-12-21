@@ -163,7 +163,7 @@ pack's contents depend on filesystem enumeration order.
 
 ```ron
 sources: [
-    (path: "data/character_catalog.ron", schema: "character_catalog", version: 1),
+    (path: "data/character_catalog.ron", schema: "character_catalog", version: 2),
 ]
 ```
 

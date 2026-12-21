@@ -139,7 +139,7 @@ def _built_at(path: Path) -> str | None:
 # `moveset_render` default `--target` to) and `DEFAULT_SCENARIO_TARGET` in
 # `web/app.js`. The immortal training dummy is the ONE target every subject
 # shares, so the same move on two fighters is measured against the same body;
-# `never_dies` also means a long grid run cannot end a take by killing it.
+# its `mortality: Survive` also means a long grid run cannot end a take by killing it.
 DEFAULT_SCENARIO_TARGET = "sandbag_infinite"
 
 

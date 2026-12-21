@@ -23,7 +23,7 @@ def editor(tmp_path):
     (pack / "pack.ron").write_text('''(
         id: "fixture", namespace: "fixture",
         sources: [
-            (path: "data/character_catalog.ron", schema: "character_catalog", version: 1),
+            (path: "data/character_catalog.ron", schema: "character_catalog", version: 2),
             (path: "data/music.ron", schema: "music_registry", version: 1),
         ],
     )''')

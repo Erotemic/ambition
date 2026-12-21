@@ -50,6 +50,10 @@ pub const DOMAIN_ITEM_SPAWN: RandomDomain = 0x1734_0000_5A11_0001;
 /// so an item drop and a bark would arrive together forever.
 pub const DOMAIN_BARK: RandomDomain = 0x1734_0000_BA12_0002;
 
+/// Which death a body plays, and whether a hit kills it, when its authored
+/// trees draw (`ambition_characters::actor::mortality`).
+pub const DOMAIN_MORTALITY: RandomDomain = 0x1734_0000_DEA7_0003;
+
 /// WHICH RUN OF THE WORLD is drawing — a match, a session, a seeded run.
 ///
 /// ⭐⭐ WITHOUT THIS, EVERY MATCH IS THE SAME MATCH. A draw is a pure function of

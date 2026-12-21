@@ -890,6 +890,8 @@ pub fn apply_hitbox_damage(
         Option<&crate::strike::HitboxExclusions>,
         Option<&crate::HitOrigin>,
         Option<&crate::strike::HitboxTarget>,
+        // The verb families of the move this volume belongs to.
+        Option<&crate::moveset::StrikeVerbs>,
     )>,
     // Owner-position fallback when the owner carries no `CenteredAabb`
     // (bare test bodies); every real body — player included — publishes one.
@@ -1009,7 +1011,7 @@ pub fn apply_hitbox_damage(
             })
         })
         .collect();
-    for (hitbox_entity, hitbox, cause, mut hits, move_instance, captured, mut feature_pulse, exclusions, origin, target) in &mut hitboxes {
+    for (hitbox_entity, hitbox, cause, mut hits, move_instance, captured, mut feature_pulse, exclusions, origin, target, verbs) in &mut hitboxes {
         let Some(owner_pos) = owner_position(hitbox) else {
             continue;
         };
@@ -1468,7 +1470,7 @@ pub fn apply_hitbox_damage(
                     launch_dir,
                     follow,
                 });
-                out.hit_events.write(HitEvent {
+                out.hit_events.write_from_move(HitEvent {
                     origin: origin.cloned(),
                     properties: hitbox.properties,
                     contact: None,
@@ -1496,7 +1498,7 @@ pub fn apply_hitbox_damage(
                     status: hitbox.status,
                     ignored_targets: Vec::new(),
                                     attacker_move_instance: move_instance.map(|i| i.0),
-                });
+                }, verbs);
                 out.landed.write(LandedBodyHit {
                     hitbox: hitbox_entity,
                     attacker: hitbox.owner,
@@ -1530,7 +1532,7 @@ pub fn apply_hitbox_damage(
             let fixed = matches!(hitbox.anchor, HitboxAnchor::World { .. });
             if target.is_none() && (!fixed || !feature_pulse.emitted) {
                 if fixed { feature_pulse.emitted = true; }
-                out.hit_events.write(HitEvent { status: None,
+                out.hit_events.write_from_move(HitEvent { status: None,
                     origin: origin.cloned(),
                     properties: hitbox.properties,
                     contact: None,
@@ -1546,7 +1548,7 @@ pub fn apply_hitbox_damage(
                     knockback: None,
                     ignored_targets: attacker.already_hit(hitbox.owner),
                                     attacker_move_instance: move_instance.map(|i| i.0),
-                });
+                }, verbs);
             }
             continue;
         }

@@ -244,18 +244,38 @@ pub struct ActorClusterSeed {
     pub render_size: Option<ae::Vec2>,
 }
 
-/// The death beat of a body that wears `sheet`: as long as the sheet's `death`
-/// row plays.
-fn death_beat_of(sprite_content: &ambition_sprite_sheet::SpriteContent,
+/// How a body that wears `sheet` dies: its death traits as combat reads them,
+/// each death style bound to the first row of its clip the sheet draws (a
+/// style the sheet cannot draw is never chosen), and its death beat, as long
+/// as the sheet's plain `death` row plays.
+fn death_of(sprite_content: &ambition_sprite_sheet::SpriteContent,
     authored: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     sheet: Option<&str>,
-) -> ambition_combat::components::DeathBeat {
+    death_traits: Option<&ambition_characters::actor::CharacterDeathTraits>,
+) -> (ambition_combat::CombatCapabilities, ambition_combat::components::DeathBeat) {
     let record = sheet.and_then(|sheet| {
         authored
             .get(sheet)
             .or_else(|| ambition_sprite_sheet::character::sheets::record_for_sheet_key(&sprite_content, sheet))
     });
-    ambition_combat::components::DeathBeat::with_row(record.and_then(|record| record.row_seconds("death")))
+    let row_seconds = |row: &str| record.and_then(|record| record.row_seconds(row));
+    let caps = death_traits.map(ambition_combat::CombatCapabilities::from).unwrap_or_default().with_death_rows(row_seconds);
+    (caps, ambition_combat::components::DeathBeat::with_row(row_seconds("death")))
+}
+
+/// The death traits `prepared` authors, as combat reads them, each death style
+/// bound to the rows its sheet draws: what a body that comes to wear the
+/// character takes. `None`: the character authors none.
+pub fn worn_death_capabilities(
+    sprite_content: &ambition_sprite_sheet::SpriteContent,
+    prepared: &ambition_characters::prepared::PreparedCharacterDefinition,
+) -> Option<ambition_combat::CombatCapabilities> {
+    let traits = prepared.death_traits.as_ref()?;
+    let record = prepared
+        .sheet
+        .as_deref()
+        .and_then(|sheet| ambition_sprite_sheet::character::sheets::record_for_sheet_key(sprite_content, sheet));
+    Some(ambition_combat::CombatCapabilities::from(traits).with_death_rows(|row| record.and_then(|record| record.row_seconds(row))))
 }
 
 /// The geometry a character's body is built from: see
@@ -525,6 +545,12 @@ impl ActorClusterSeed {
             // sized the collider, not this road's catalog join above.
             return seed;
         }
+        let (caps, death_beat) = death_of(
+            &sprite_content,
+            authored,
+            prepared_character.and_then(|character| character.sheet.as_deref()),
+            prepared_character.and_then(|prepared| prepared.death_traits.as_ref()),
+        );
         Self {
             kin: BodyKinematics { material: Default::default(),
                 pos,
@@ -580,13 +606,10 @@ impl ActorClusterSeed {
             // an id nobody prepared (reported as a content error) have no author
             // and no provider, so they get NONE.
             body: ActorBody::from_abilities(form.abilities, is_aerial, collision_size),
-            caps: prepared_character
-                .and_then(|prepared| prepared.death_traits.as_ref())
-                .map(ambition_combat::CombatCapabilities::from)
-                .unwrap_or_default(),
+            caps,
             hurt_feedback: actor_hurt_feedback(prepared_character.is_some_and(|character| character.mechanical)),
             blows: ambition_combat::components::BlowResponse::Staggers,
-            death_beat: death_beat_of(&sprite_content, authored, prepared_character.and_then(|character| character.sheet.as_deref())),
+            death_beat,
             // Resolved above when the character authors a sprite body; `None`
             // for a placement whose character states no `BodySource`.
             posed,
@@ -735,6 +758,7 @@ impl ActorClusterSeed {
         // ONE spelling of the authored scale, read by the live surface state
         // AND recorded on the baseline a reset restores.
         let gravity_scale = form.gravity_scale();
+        let (caps, death_beat) = death_of(&sprite_content, authored, sheet, death_traits);
         Self {
             kin: BodyKinematics { material: ae::frame::BodyMaterial::IDENTITY.with_profile(environmental_profile),
                 pos,
@@ -807,16 +831,14 @@ impl ActorClusterSeed {
             // used to set it after this returned, and the peaceful NPC and
             // runtime minion roads did not: the Hall's exploding mite neither
             // exploded nor its dividing mite split.
-            caps: death_traits
-                .map(ambition_combat::CombatCapabilities::from)
-                .unwrap_or_default(),
+            caps,
             hurt_feedback: actor_hurt_feedback(mechanical),
             blows: ambition_combat::components::BlowResponse::Staggers,
             // Resolved above, beside the collision size, and carried rather
             // than re-derived — see the field's own note.
             posed: geometry.posed,
             render_size: geometry.render,
-            death_beat: death_beat_of(&sprite_content, authored, sheet),
+            death_beat,
         }
     }
     pub fn into_components(self) -> ActorClusterBundle {

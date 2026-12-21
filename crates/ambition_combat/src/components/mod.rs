@@ -71,14 +71,18 @@ pub struct CombatCapabilities {
     pub divides_into: Option<String>,
     /// A fast charge stopped dead by a wall destroys this actor.
     pub charge_crash_explodes: bool,
-    /// Damage never kills (training dummy with an effectively
-    /// infinite pool).
-    pub never_dies: bool,
-    /// Damage stops at this much health: the body is beaten, not killed. See
-    /// [`ambition_characters::actor::CharacterDeathTraits::beaten_at`].
-    pub beaten_at: Option<i32>,
-    /// Minimum health for the last live body of this character in an encounter.
-    pub last_survivor_at: Option<i32>,
+    /// Whether a hit kills this body: the character's `mortality` tree
+    /// ([`ambition_characters::actor::mortality`]). `None`: any lethal hit
+    /// kills. Fragments are in place.
+    pub mortality: Option<std::sync::Arc<ambition_characters::actor::mortality::MortalityNode>>,
+    /// Which death this body plays: the character's `death` tree over
+    /// [`Self::death_styles`]. `None`: the plain `death` row.
+    pub death: Option<std::sync::Arc<ambition_characters::actor::mortality::DeathNode>>,
+    /// The character's death styles, sorted by name.
+    /// [`DeathBeat::style`](crate::components::DeathBeat::style) indexes this
+    /// list. The body's construction resolves each style's row against the
+    /// body's own sheet.
+    pub death_styles: std::sync::Arc<[BodyDeathStyle]>,
     /// Whether the corpse leaves what the body was HOLDING as a wieldable
     /// `GroundItem` — the "steal the enemy's weapon" rule.
     ///
@@ -134,11 +138,85 @@ impl TurnsBlows {
     }
 }
 
+/// One death style of a body: the authored style, and the row of the body's
+/// sheet it plays.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BodyDeathStyle {
+    pub name: String,
+    pub style: ambition_characters::actor::mortality::DeathStyle,
+    /// The first row of the style's `clip` that the body's sheet draws, and
+    /// how long it plays. `None`: the sheet draws none of them, and the style
+    /// is not eligible.
+    pub row: Option<(String, f32)>,
+}
+
 impl CombatCapabilities {
     /// Whether this body's death row leads into what it becomes (its blast,
     /// its two halves), which comes at the row's end and not at the kill.
     pub fn has_death_row_finale(&self) -> bool {
         self.explodes_on_death || self.divides_into.is_some()
+    }
+
+    /// How this body stands when nothing about a hit matters (see
+    /// [`ambition_characters::actor::mortality::standing`]).
+    pub fn standing(&self) -> ambition_characters::actor::mortality::MortalityOutcome {
+        ambition_characters::actor::mortality::standing(self.mortality.as_deref())
+    }
+
+    /// The health at which this body is beaten, not killed. Validation keeps
+    /// `Beaten` free of the hit, so the standing answer is the answer.
+    pub fn beaten_at(&self) -> Option<i32> {
+        match self.standing() {
+            ambition_characters::actor::mortality::MortalityOutcome::Beaten { at } => Some(at),
+            _ => None,
+        }
+    }
+
+    /// Whether this body's mortality asks about its place in its encounter.
+    pub fn reads_last_survivor(&self) -> bool {
+        self.mortality
+            .as_deref()
+            .is_some_and(ambition_characters::actor::mortality::reads_last_survivor)
+    }
+
+    /// The style at `index` of [`Self::death_styles`].
+    pub fn death_style(&self, index: Option<u8>) -> Option<&BodyDeathStyle> {
+        self.death_styles.get(usize::from(index?))
+    }
+
+    /// Choose this body's death for `facts`: an index into
+    /// [`Self::death_styles`], or `None` for the plain death. A style the
+    /// body's sheet does not draw is not eligible.
+    pub fn choose_death(
+        &self,
+        facts: &dyn ambition_characters::actor::mortality::HitFacts,
+        draw: &mut ambition_characters::actor::mortality::Draw<'_>,
+    ) -> Option<u8> {
+        let tree = self.death.as_deref()?;
+        let playable = |name: &&str| self.death_styles.iter().any(|s| s.name == *name && s.row.is_some());
+        let chosen = ambition_characters::actor::mortality::evaluate(tree, facts, &playable, draw, 0)?;
+        self.death_styles
+            .iter()
+            .position(|s| s.name == chosen)
+            .and_then(|index| u8::try_from(index).ok())
+    }
+
+    /// Resolve each death style's row against the body's sheet: `row_seconds`
+    /// answers how long a named row plays, `None` when the sheet lacks it.
+    pub fn with_death_rows(mut self, row_seconds: impl Fn(&str) -> Option<f32>) -> Self {
+        self.death_styles = self
+            .death_styles
+            .iter()
+            .map(|style| BodyDeathStyle {
+                row: style
+                    .style
+                    .clip
+                    .iter()
+                    .find_map(|row| row_seconds(row).map(|seconds| (row.clone(), seconds))),
+                ..style.clone()
+            })
+            .collect();
+        self
     }
 }
 
@@ -150,9 +228,9 @@ impl From<&ambition_characters::actor::CharacterDeathTraits> for CombatCapabilit
             explodes_on_death,
             divides_into,
             charge_crash_explodes,
-            never_dies,
-            beaten_at,
-            last_survivor_at,
+            mortality,
+            death,
+            deaths,
             drops_held_item,
             death_sound,
             corpse,
@@ -162,9 +240,12 @@ impl From<&ambition_characters::actor::CharacterDeathTraits> for CombatCapabilit
             explodes_on_death: *explodes_on_death,
             divides_into: divides_into.clone(),
             charge_crash_explodes: *charge_crash_explodes,
-            never_dies: *never_dies,
-            beaten_at: *beaten_at,
-            last_survivor_at: *last_survivor_at,
+            mortality: mortality.clone().map(std::sync::Arc::new),
+            death: death.clone().map(std::sync::Arc::new),
+            death_styles: deaths
+                .iter()
+                .map(|(name, style)| BodyDeathStyle { name: name.clone(), style: style.clone(), row: None })
+                .collect(),
             drops_held_item: *drops_held_item,
             death_sound: death_sound.clone(),
             corpse: *corpse,

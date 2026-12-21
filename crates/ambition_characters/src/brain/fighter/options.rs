@@ -2420,6 +2420,9 @@ fn movement_options(
     // walking into it. `incoming_attack` is the one rule; the decision's
     // `apply_movement` reads it again to make that dodge a SPOT dodge.
     let incoming = me.on_ground && incoming_attack(view);
+    let can_block = me.can_shield && !target.is_some_and(|foe| {
+        foe.attack_captures && threatens(foe, me.pos, me.half_extent, me.acceleration_frame())
+    });
     let keep_strike = !incoming && matches!(me.phase, BodyPhase::AttackStartup | BodyPhase::AttackActive);
     // SPACING: where this body stands relative to its own reach. Beyond it,
     // close; at it, the dash-dance — away when moving in and in when moving
@@ -2603,13 +2606,13 @@ fn movement_options(
             // A swing that REACHES is the sharper read: shield, or the spot
             // dodge beside it in the mix.
             if incoming {
-                if me.can_shield {
+                if can_block {
                     push(MovementVerb::Shield, 0.9);
                 }
                 if evade == Some(MovementVerb::Dodge) {
                     push(MovementVerb::Dodge, 0.85);
                 }
-            } else if me.can_shield && threatened {
+            } else if can_block && threatened {
                 push(MovementVerb::Shield, 0.8);
             }
             if !threatened && !can_swing && me.on_ground && me.phase != BodyPhase::Hitstun && target.is_some() {
@@ -2641,7 +2644,7 @@ fn movement_options(
         }
         Situation::EdgeGuard | Situation::Advantage => {
             if incoming {
-                if me.can_shield {
+                if can_block {
                     push(MovementVerb::Shield, 0.9);
                 }
                 if evade == Some(MovementVerb::Dodge) {
@@ -2673,7 +2676,7 @@ fn movement_options(
         }
         Situation::Neutral => {
             if incoming {
-                if me.can_shield {
+                if can_block {
                     push(MovementVerb::Shield, 0.9);
                 }
                 if evade == Some(MovementVerb::Dodge) {

@@ -3119,6 +3119,14 @@ impl MoveSpec {
         })
     }
 
+    /// A capture can have a startup and an active window without a strike volume.
+    pub fn attempts_capture(&self) -> bool {
+        self.windows.iter().any(|window| {
+            window.tag == WindowTag::Active && window.sustain_effect.as_ref()
+                .is_some_and(|effect| effect.key == smash_capture::CAPTURE_ATTEMPT)
+        })
+    }
+
     fn active_captures(&self) -> impl Iterator<Item = crate::smash_capture::CaptureAttemptParams> + '_ {
         self.windows
             .iter()
@@ -3221,7 +3229,7 @@ impl MoveSpec {
         // derivation is here, where the params and key are declared, so a
         // command grab on an ordinary attack verb gets the same answer as the
         // neutral grab.
-        let captures = || self.active_captures();
+        let captures = self.attempts_capture();
         let authored = |_: &MoveWindow, v: &HitVolume| Some(box_of(v));
         let contact_regions: std::sync::Arc<[MoveContactRegion]> = self.windows.iter()
             .flat_map(|w| w.contact_regions(&authored)).collect();
@@ -3232,7 +3240,7 @@ impl MoveSpec {
         // unblockable (`VolumeGuard::Unblockable`, S0.3): the planner reads
         // the same fact the guard does. A ruleset can still set it for an
         // unblockable this code cannot recognize.
-        let ignores_guard = captures().next().is_some()
+        let ignores_guard = captures
             || active_volumes().any(|v| hittable(v) && v.guard == VolumeGuard::Unblockable);
         // Reach through something the move spawns: see [`hazard_of`]. Ask
         // every authored effect, one-shot events and window sustains alike,
@@ -3410,7 +3418,7 @@ impl MoveSpec {
             contact_regions,
             push_coverage,
             push_dir,
-            captures: captures().next().is_some(),
+            captures,
             max_damage,
             max_knockback,
             launch,

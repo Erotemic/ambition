@@ -38,11 +38,11 @@ impl MeleeSwingQueryItem<'_, '_> {
         melee_swing_of(self.playback, self.moveset)
     }
 
-    /// A special with a strike volume also has a visible attack phase.
-    /// Keep projectile casts and travel without a strike out of this clock.
+    /// A grab or a special with a strike has a visible attack phase.
+    /// A projectile cast alone has no melee phase.
     pub fn observed_swing(&self) -> Option<MeleeSwing> {
         let playback = self.playback?;
-        if playback.spec.windows.iter().any(is_strike_window) {
+        if playback.spec.windows.iter().any(is_strike_window) || playback.spec.attempts_capture() {
             Some(synth_swing_from_move(playback))
         } else {
             self.swing()

@@ -3053,6 +3053,17 @@ fn a_ranged_move_does_not_project_a_phantom_melee_swing() {
         let row = query.get(&world, actor).unwrap();
         (row.swing().is_some(), row.observed_swing().is_some())
     };
+    use ambition_entity_catalog::smash_capture::{author_standing_grab, grab_shell, CaptureAttemptParams};
+    let grab = author_standing_grab(
+        grab_shell("grab", "grab", 0.1, 0.05, 0.2),
+        CaptureAttemptParams {
+            tether: true,
+            offset: (48.0, 0.0),
+            half_extents: (36.0, 10.0),
+            hold_offset: (32.0, 0.0),
+        },
+    );
+    assert_eq!(read(grab), (false, true), "a grab has a visible windup without a melee strike");
     assert_eq!(read(special), (false, true), "a special with a strike has a visible windup");
     assert_eq!(read(fire), (false, false), "a projectile cast gives no melee warning");
     assert_eq!(read(attack), (true, true));

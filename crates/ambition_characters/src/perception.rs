@@ -295,6 +295,8 @@ pub struct PerceivedActor {
     /// as the phase is: a player who knows the character knows how far its
     /// swing reaches.
     pub attack_reach: Option<f32>,
+    /// A shield cannot stop a grab.
+    pub attack_captures: bool,
     /// How far this body threatens before it swings: the longest reach among
     /// its grounded normals and smashes (`MoveFrameData::reach`, measured
     /// from the front of the body as `attack_reach` is). `None` for a body

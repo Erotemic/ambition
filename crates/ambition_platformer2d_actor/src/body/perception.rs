@@ -207,6 +207,8 @@ pub struct PerceptionPeer {
     pub phase_remaining: f32,
     /// See [`ambition_characters::perception::PerceivedActor::attack_reach`].
     pub attack_reach: Option<f32>,
+    /// A shield cannot stop a grab.
+    pub attack_captures: bool,
     /// See [`ambition_characters::perception::PerceivedActor::threat_reach`].
     pub threat_reach: Option<f32>,
     pub invulnerable: bool,
@@ -606,6 +608,7 @@ fn collect_peer_rows(
             shield_raised: shield.is_some_and(|s| s.active),
             phase,
             phase_remaining,
+            attack_captures: melee.playback.is_some_and(|playback| playback.spec.attempts_capture()),
             attack_reach: melee.playback.and_then(|playback| {
                 strikes.for_owner(entity, kin.canonical_size).map(|body| body.reach(&playback.spec))
             }),
@@ -1164,6 +1167,7 @@ pub fn build_world_view<'p>(
             phase: p.phase,
             phase_remaining: p.phase_remaining,
             attack_reach: p.attack_reach,
+            attack_captures: p.attack_captures,
             threat_reach: p.threat_reach,
             invulnerable: p.invulnerable,
             tumbling: p.tumbling,

@@ -3513,6 +3513,11 @@ fn a_swing_that_reaches_is_shielded_and_one_that_cannot_is_not() {
         MovementVerb::Shield
     );
 
+    let mut grab = view.clone();
+    grab.actors[0].attack_captures = true;
+    grab.self_view.burst = ae::BurstManeuver::GroundDodge;
+    assert_eq!(top_movement(&grab, Situation::Neutral, &kit), MovementVerb::Dodge);
+
     let mut away = view.clone();
     away.actors[0].facing = 1.0;
     assert_ne!(

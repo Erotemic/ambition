@@ -41,8 +41,10 @@
         roles: [("dennis", Character("npc_creator")), ("scout", Character("player_robot_v3"))],
         beats: [
             SetFlag(id: "intro_brute_scene_seen", on: true),
+            Command(line: "actor.face @scout @dennis"),
+            Command(line: "actor.face @dennis @scout"),
             Command(line: "actor.pose @dennis injured loop"),
-            CameraTrack(roles: ["dennis", "scout"], seconds: 0.45),
+            CameraTrack(roles: ["dennis"], seconds: 0.45),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "Scout? Are you hurt?"),
             Dialogue(speaker_character_id: "npc_creator",
@@ -53,8 +55,9 @@
             Fall(character: "npc_creator"),
             SetFlag(id: "intro_creator_dead", on: true),
             SetFlag(id: "intro_creator_fragment_normal", on: true),
-            CameraRelease(seconds: 0.4),
+            Wait(seconds: 0.6),
             Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.7),
+            CameraRelease(seconds: 0.4),
             Command(line: "world.advance_clock morning"),
             Fade(from_alpha: 1.0, to_alpha: 0.0, seconds: 0.9),
         ],
@@ -505,8 +508,10 @@
         // A player cannot catch or take his charge while the scene plays.
         reserves: ["brute_bomb"],
         beats: [
+            // A skip returns control while the brute still has to collect the case.
+            // Give the escort its exit order before it can resume the fight.
             Branch(condition: "not actor.group_count npc_lab_raider 0 @dennis", then: [
-                Command(line: "actor.form_up npc_lab_raider intro_brute_departure -52 runs_where_sent"),
+                Command(line: "actor.group_exit npc_lab_raider workshop_to_lane runs_where_sent"),
             ]),
             CameraTrack(roles: ["brute", "scout"], seconds: 0.3),
             // Clear the throwing lane even if the other brute fell out in the yard.
@@ -573,9 +578,6 @@
             SetFlag(id: "intro_case_taken", on: true),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "No! My notes!"),
-            Branch(condition: "not actor.group_count npc_lab_raider 0 @dennis", then: [
-                Command(line: "actor.group_exit npc_lab_raider workshop_to_lane runs_where_sent"),
-            ]),
             CameraTrack(roles: ["brute"], seconds: 0.55),
             // `actor.depart` takes only a body that reached its last mark.
             Attempt(line: "actor.walk_to @brute intro_brute_departure runs_where_sent", seconds_at_most: 20.0, if_late: Cancel, otherwise: [
@@ -583,7 +585,7 @@
                     Fail(reason: "the brute could not reach his way out, twice"),
                 ]),
             ]),
-            CameraTrack(roles: ["dennis", "scout"], seconds: 0.55),
+            CameraTrack(roles: ["dennis"], seconds: 0.55),
             // The case goes out with the raid's freight. A refused delivery
             // fails the scene, so the flag below says the case left.
             Command(line: "custody.deliver placement:intro_bench_case npc_raid_brute hobford_outbound_shipment"),

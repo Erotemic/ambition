@@ -494,7 +494,8 @@ pub fn publish_scene_holds(
 /// A pending visit or errand can move while the scene plays. An autonomous
 /// body bound to a role stays protected during the move unless its role has
 /// an `AllowDamage` beat. After a skip, the scene continues to direct these
-/// bodies while the participants regain control.
+/// bodies while the participants regain control. A skip keeps damage
+/// protection for each named role until the last action finishes.
 ///
 /// A projection of [`ActiveCutscene`], rewritten each tick, so a rewind that
 /// restores the cutscene restores the hold with it.
@@ -566,7 +567,10 @@ pub fn project_cutscene_hold(
             None => {}
         }
         if let Some(mut health) = health {
-            let protected = (held || staged) && exposure.is_none();
+            // A participant can skip the picture while the cast still moves.
+            // Death must not reset the room during those pending actions.
+            let finishing = scene.is_some_and(|scene| scene.runtime.skipping);
+            let protected = (held || staged || finishing) && exposure.is_none();
             if health.health.invulnerable.holds(Invulnerability::CUTSCENE) != protected {
                 health.health.invulnerable.set(Invulnerability::CUTSCENE, protected);
             }

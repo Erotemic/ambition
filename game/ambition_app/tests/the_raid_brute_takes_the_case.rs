@@ -190,7 +190,8 @@ impl crate::common::walk::Walker for Watching<'_, '_> {
             let all = cases(self.pad.world_mut());
             assert!(all.len() <= 1, "the case has one physical identity: {all:?}");
             if let [(ItemCustody::Held { holder }, _)] = all.as_slice() {
-                assert!(self.pad.world().get::<CharacterForm>(*holder).is_some_and(|form| form.id() == "npc_raid_brute"));
+                let form = self.pad.world().get::<CharacterForm>(*holder).map(|form| form.id());
+                assert_eq!(form, Some("npc_raid_brute"), "case holder {holder:?}, identity {:?}", self.pad.world().get::<SimId>(*holder));
                 self.carried = true;
             }
         }
@@ -276,7 +277,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
     }
     if dennis_starts_behind_brute {
         let mut pad = Pad::new(&mut sim);
-        for frame in 0..240 {
+        for frame in 0..60 * 10 {
             if flag(pad.world(), "intro_creator_fragment_seen") {
                 break;
             }
@@ -293,7 +294,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
             fixed_60hz_room_options("intro_wake_room").with_save(save.clone()),
         ).expect("the workshop boots after departure");
         let mut pad = Pad::new(&mut resumed);
-        for frame in 0..240 {
+        for frame in 0..60 * 10 {
             if flag(pad.world(), "intro_creator_fragment_seen") {
                 break;
             }

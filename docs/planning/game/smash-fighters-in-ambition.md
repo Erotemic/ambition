@@ -261,6 +261,24 @@ A command grab now gets capture value from the move window. It keeps
 its special input. The ordinary grab still needs its own legal slot.
 The tests put both options against guard.
 
+**Grabs after a challenge.** The AI could select a grab against a
+guarding challenger. [Capture acquisition](../../../crates/ambition_combat/src/capture/systems.rs)
+discarded the personal grudge. It rejected the same body a strike
+could hit. `189ea49cd8` supplies the grudge to the shared relation
+check. A test puts an uninvolved ally closer to the grab than the
+challenger. Only the challenger enters the hold.
+
+**Throw direction.** A second enemy could supply the damage value
+for the throw. The [fighter decision](../../../crates/ambition_combat/src/brain/fighter/decision.rs)
+now finds the captive by the hold identity in the delayed view.
+It uses a forward throw if the view has no record of that captive.
+At high damage in a percent fight it favors the nearer blast line.
+Otherwise it throws away from a nearby grounded ally. With allies
+on both sides it throws up. The tests cover a change of target,
+both facings and sideways gravity. In the [guard trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#throws-near-an-ally)
+both residents caught, pummeled and threw the challenger in all
+12 runs. The partner stood still.
+
 **Projectile defense.** Scout could hit residents who read the shot
 as harmless. `fe904a743f` checks damage eligibility and projects
 the delayed sighting across the fighter's path. The perception and
@@ -338,6 +356,12 @@ The first back throw put Bob at the feet of Projectile Polygon.
 Use `--repress attack_back@39` in the grab exercise. The
 [inspector](../moveset-inspector.md) accepts this follow-up and
 reports the name of the cast sound in `9fe5bd07a4`.
+
+Alice also landed the captive at her feet. `e93fca09a9` raises
+her back throw without changing damage or strength. In the
+[Medium comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#alice-back-throw)
+the two Alices finished 16.6 px apart. The first gap was 3.5 px.
+Check the extra time in the air against a moving defender.
 
 At 44 px, Bob's rivets requested a ring, two taps and a gong. Alice
 took 17 damage. With guard up she took none. The four impact cues

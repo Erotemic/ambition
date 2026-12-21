@@ -328,7 +328,7 @@
                             id: "director_second_draft",
                             display_name: None,
                             clip: (
-                                clip: "special",
+                                clip: "revise",
                                 fallbacks: [
                                     "attack",
                                     "idle",

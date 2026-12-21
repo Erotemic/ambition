@@ -1,21 +1,5 @@
-// This file is the source of the officer's moves. It borrows the Pugnacious Polygon's table
-// under its own name (`borrows`), so tuning the archetype tunes this fighter too.
-// `moveset` holds only what this fighter changes: a move with an archetype move's
-// id replaces it, a new move is added, and a verb it binds is rebound.
-//
-// DESIGN NOTES, carried from the Rust table this file replaced. A note in
-// parentheses names the line it was written beside.
-//
-// The Officer: the brawler archetype's table under his own name, plus his
-// own specials.
-//
-// Unarmed for every normal, on the Pugnacious Polygon's skeleton and clip
-// vocabulary. He uses the archetype's punches and timings; the difference is
-// in the sprite sheet, not this table.
-//
-// `MovesetBorrow` (in `ambition_entity_catalog`) says why the borrowed ids are
-// renamed rather than shared or copied.
-//
+// Down special changes the kit on the ground or in the air.
+// Riot gear trades the sidearm and push for a command grab and a counter.
 // `DRAW_AT_S` = 0.116:
 // These four numbers come from the art. `shoot.clip.json` runs 12 frames at
 // 58ms: it raises `sidearm_vis` on frame 2, marks `hitbox.active` and draws
@@ -44,7 +28,8 @@
                 moveset: Some((
                     verbs: {
                         "special": "officer_disperse",
-                        "special_down": "officer_riot_shield",
+                        "special_down": "officer_gear_up",
+                        "special_air_down": "officer_gear_up",
                         "special_forward": "officer_the_draw",
                     },
                     moves: [
@@ -87,7 +72,7 @@
                             id: "officer_disperse",
                             display_name: None,
                             clip: (
-                                clip: "attack_side",
+                                clip: "special",
                                 fallbacks: [
                                     "attack_side",
                                     "attack",
@@ -250,36 +235,46 @@
                             equips: None,
                             flow: None,
                         ),
-                        // Down special: he plants a riot shield and EATS what is thrown at him.
-                        //
-                        // A counter stance whose response is to absorb. A stance already gets a
-                        // reflector (the projectile road gates on the same `parrying()` window);
-                        // `absorbs_projectiles` makes the caught shot disappear instead, through the
-                        // same `intercept_projectile` operation the parry uses.
-                        //
-                        // It suits him: absorbing rewards standing your ground with a riot shield,
-                        // and his other authored move is a gun, so he answers ranged pressure at
-                        // both ends.
-                        //
-                        // Absorbing a shot leaves him near the thrower, so the standing grab is the
-                        // follow-up.
-                        //
-                        // (`0.12,`)
-                        // Slower to plant than a sword counter: a commitment to a position, not a
-                        // read on one attack.
-                        //
-                        // (`window_s: 0.05,`)
-                        // A heartbeat, not a duration: `parry_window_timer` decays, and the stance
-                        // re-arms it every live frame.
-                        //
-                        // (`answers_the_attacker: false,`)
-                        // Its own answer, as every counter but the clerk's is.
-                        //
-                        // (`absorbs_projectiles: true,`)
-                        // The point of this move.
                         (
-                            id: "officer_riot_shield",
-                            display_name: None,
+                            id: "officer_gear_up",
+                            display_name: Some("Gear Up"),
+                            clip: (clip: "brace", fallbacks: ["taunt"]),
+                            duration_s: 0.42,
+                            windows: [(start_s: 0.0, end_s: 0.42, tag: Startup, motion_scale: 0.4)],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.24, kind: Sfx(cue: "player.robot.slash.impact.metal.chink")),
+                                (at_s: 0.24, kind: Vfx(effect: "four_point_glint")),
+                                (at_s: 0.4, kind: Effect((key: "smash.change_form", params: ({"into": "officer_buff", "cpu_at_damage": 45})))),
+                            ],
+                        ),
+                    ],
+                )),
+            ),
+        ),
+        (
+            id: "officer_buff",
+            contracts: (
+                body: None,
+                hurtboxes: None,
+                presentation: None,
+                borrows: Some((
+                    archetype: "pugnacious_polygon",
+                    prefixes: [
+                        "polygon_brawler",
+                        "pugnacious_polygon",
+                    ],
+                )),
+                moveset: Some((
+                    verbs: {
+                        "special": "officer_buff_riot_shield",
+                        "special_down": "officer_buff_stand_down",
+                        "special_air_down": "officer_buff_stand_down",
+                    },
+                    moves: [
+                        (
+                            id: "officer_buff_riot_shield",
+                            display_name: Some("Riot Shield"),
                             clip: (
                                 clip: "special",
                                 fallbacks: [
@@ -358,6 +353,19 @@
                             sprite_spin_hz: None,
                             equips: None,
                             flow: None,
+                        ),
+                        (
+                            id: "officer_buff_stand_down",
+                            display_name: Some("Stand Down"),
+                            clip: (clip: "unbrace", fallbacks: ["taunt"]),
+                            duration_s: 0.42,
+                            windows: [(start_s: 0.0, end_s: 0.42, tag: Startup, motion_scale: 0.4)],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.24, kind: Sfx(cue: "player.robot.slash.impact.metal.chink")),
+                                (at_s: 0.24, kind: Vfx(effect: "four_point_glint")),
+                                (at_s: 0.4, kind: Effect((key: "smash.change_form", params: ({"into": "officer"})))),
+                            ],
                         ),
                     ],
                 )),

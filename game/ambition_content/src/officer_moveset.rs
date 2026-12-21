@@ -171,7 +171,11 @@ mod he_uses_the_gust {
     /// actor tick (the same `move_for_attack` over the same three verbs and five
     /// directions), so every scored move is reachable by a button.
     fn kit() -> Vec<AttackCandidate> {
-        let set = crate::authored_movesets::shipped("officer");
+        kit_for("officer")
+    }
+
+    fn kit_for(character: &str) -> Vec<AttackCandidate> {
+        let set = crate::authored_movesets::shipped(character);
         let mut kit: Vec<AttackCandidate> = Vec::new();
         for (verb, verb_name) in [
             (AttackVerb::Basic, ambition_entity_catalog::ATTACK_VERB),
@@ -492,7 +496,7 @@ mod he_uses_the_gust {
             .map(|a| a.move_id.clone())
     }
 
-    const RIOT_SHIELD: &str = "officer_riot_shield";
+    const RIOT_SHIELD: &str = "officer_buff_riot_shield";
 
     fn offers(kit: &[AttackCandidate], v: &WorldView, id: &str) -> bool {
         generate_options(Perceived::cheating(v), Situation::Neutral, kit, &UtilityWeights::v1())
@@ -501,15 +505,10 @@ mod he_uses_the_gust {
             .any(|a| a.move_id == id)
     }
 
-    /// The Officer raises his riot shield (a counter, stance 0.12-0.32 s)
-    /// against a swing that meets the stance and that none of his strikes can
-    /// answer first, and swings himself when a strike of his lands first.
-    /// The band of `counter_value`'s weight on his real kit (2026-10-12):
-    /// the shield beats the gust at 100 px from 0.49, and beats the uppercut
-    /// (0.08 s, which lands before a swing live in 0.13-0.30 s) from 1.17.
+    /// In riot gear the Officer can absorb a strike during the stance.
     #[test]
     fn a_counter_is_chosen_against_a_swing_that_meets_its_stance() {
-        let kit = kit();
+        let kit = kit_for("officer_buff");
         let weights = UtilityWeights::v1();
         // Out of every strike's reach, inside the foe's: the stance answers.
         assert_eq!(

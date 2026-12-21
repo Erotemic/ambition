@@ -8575,7 +8575,7 @@
             max_health: Some(5),
             tags: ["humanoid", "pen_fighter", "easter_egg", "playable_candidate", "svg_rigged"],
             authoring_description: "The person writing the game, standing in it: red hair, beard, glasses, work shirt and jeans, levelling an oversized red-and-brass fountain pen at everything. He follows the Pointed Polygon sword template exactly -- one rigid prop on the hand bone, occupying the blade's axis and length -- so the shared humanoid swing library retargets onto him without a pose being re-authored. He is meant to be found, not announced.",
-            gameplay_description: "A medium-weight fundamentals fighter with sword spacing, delivered by a pen. His swings leave ink rather than steel-light; the timings are the sword archetype's, because his identity is who he is and what he holds rather than how he swings.",
+            gameplay_description: "Set the distance with the pen. Use Train of Thought to cut across the stage or Second Draft to escape a strike. The heavy pen strokes take time to recover.",
             fallback_dialogue: [
                 "I did write you, you know.",
                 "This is not the scene I planned.",
@@ -8612,7 +8612,7 @@
             max_health: Some(6),
             tags: ["humanoid", "brawler", "easter_egg", "playable_candidate", "svg_rigged"],
             authoring_description: "A broad, plainly drawn law officer in a dark t-shirt, work jeans, boots and a grey campaign hat -- out of uniform from the neck down and entirely in character from the neck up. He follows the Pugnacious Polygon brawler template for every normal: no held props, and swings read by what they do to the AIR rather than by a blade catching light. The one exception is his sidearm, which is drawn on his own sheet -- a duty holster on his back and a service pistol his shoot clip puts in his fist -- not a held prop.",
-            gameplay_description: "A medium-weight close-range fundamentals brawler with one ranged answer. Tilts throw a pale whoosh and smashes open a re-entry plume that leads with its tip, so an unarmed hitbox stays as legible as an armed one. His side special is the draw: he plants, clears the holster and fires one round down the side he was pointed, which is his only way to touch someone he cannot reach. The rest of the timings are the brawler archetype's.",
+            gameplay_description: "Clear space with a shove or draw the sidearm. Use down special to put on riot gear. The extra weight slows the Officer. It gives him a command grab and a shield that absorbs shots. Use down special again to remove the gear.",
             fallback_dialogue: [
                 "I'm not here for you. Yet.",
                 "Everybody's a civilian until they aren't.",
@@ -8624,6 +8624,21 @@
                 provoked: ["You're going to want to sit down."],
             ),
             hall_dialogue_id: Some("hall_officer"),
+        ),
+        "officer_buff": (
+            display_name: "The Officer (Riot Gear)",
+            manifest: "sprites/full/officer_buff_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            standing_height: Some(78.0),
+            composition: None,
+            default_brain: "melee_brute_striker",
+            default_action_set: "striker_swipe",
+            attack_vfx: Some("officer_strike_fx"),
+            locomotion: Some((run_speed: 194.0, move_style: Walk)),
+            max_health: Some(6),
+            form_of: Some("officer"),
+            tags: ["humanoid", "brawler", "easter_egg", "variant", "svg_rigged"],
         ),
         "medic": (
             display_name: "The Medic",
@@ -8652,7 +8667,7 @@
             max_health: Some(5),
             tags: ["humanoid", "brawler", "support", "easter_egg", "playable_candidate", "svg_rigged"],
             authoring_description: "A field paramedic off duty: black fitted top, black leggings, trainers, a high ponytail. Hand-drawn and rigged by program. Her whole vocabulary is the PALM -- heel strikes, lifts, compressions -- because a medic's trained motion is push, lift, carry, and never close the fist; anything heavy she does with both hands. Her swings read clinical: a cold white-cyan trace for tilts and a defibrillator discharge for smashes.",
-            gameplay_description: "A light, fast two-handed brawler on the Pugnacious Polygon's timings, retimed shorter. Low raw KO power, long combo strings, and every heavy commitment is a TWO-HANDED one -- which is what makes her smashes slow and her tilts quick. She is the only fighter here who can PUT SOMETHING BACK: her neutral spends a point of her own margin and buys frame advantage with it, her down special kneels and repays two, her side special throws a strap that drags what it catches into her range, and her up special is the one move in the kit that costs her nothing.",
+            gameplay_description: "Run in for quick strikes or pull a rival close with Tourniquet. Adrenaline costs one point of health and lets the Medic attack early. Field Dressing restores two points if she has time to finish.",
             fallback_dialogue: [
                 "I don't fight people. I move them.",
                 "Whatever you did to your shoulder, that wasn't me.",
@@ -8660,7 +8675,7 @@
             ],
             barks: (
                 idle: ["Stay down. I'm not asking.", "Look at me. Can you hear me?"],
-                on_hit: ["I've got you.", "You're going to be fine. Probably."],
+                on_hit: ["I've got you.", "Still breathing."],
                 provoked: ["Don't make me carry you."],
             ),
             hall_dialogue_id: Some("hall_medic"),
@@ -8693,7 +8708,7 @@
             max_health: Some(6),
             tags: ["humanoid", "duellist", "performer", "easter_egg", "playable_candidate", "svg_rigged"],
             authoring_description: "A working performer between calls: an oversized grey cardigan over a dark tank, flared trousers, worn boots, an auburn updo coming down at the edges. Hand-drawn and rigged by program. Long unbroken lines, three greys and one auburn, and the far side of her drawn one step back in tone -- baked into opaque fills, never alpha, because every rig part rasterizes to its own layer.",
-            gameplay_description: "A committed mid-range duellist on the Pointed Polygon's timings, held longer. Her forward smash is THE DUEL SCENE: a fencer's lunge with a blade of stage light conjured for exactly the frames the role calls for it, authored as the swing's own axis extended past her hand -- so the blade a player sees is the blade that hits them. A thin volume over a long reach, on purpose. Outside those frames her hands are empty and short, and everything she throws is held long enough to be punished.",
+            gameplay_description: "Use long jumps and a quick dash to set the distance. In the Duel Scene, the Performer lunges with a narrow blade of stage light. Use Trapdoor to slip out of a crowd or Curtain Call to get back on stage.",
             fallback_dialogue: [
                 "I'm not playing anyone right now. It's disconcerting, isn't it.",
                 "Everyone's in costume. Most of them just don't know it.",
@@ -8701,7 +8716,7 @@
             ],
             barks: (
                 idle: ["From the top.", "That was your cue."],
-                on_hit: ["Louder. The back row paid too.", "I can do this all night. I have."],
+                on_hit: ["Louder!", "Encore?"],
                 provoked: ["You are stepping on my line."],
             ),
             hall_dialogue_id: Some("hall_performer"),

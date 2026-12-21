@@ -2705,7 +2705,7 @@
                                 (
                                     at_s: 0.225,
                                     kind: Sfx(
-                                        cue: "player.slash",
+                                        cue: "swing.heavy",
                                     ),
                                 ),
                             ],
@@ -2807,7 +2807,7 @@
                                 (
                                     at_s: 0.18,
                                     kind: Sfx(
-                                        cue: "player.slash",
+                                        cue: "swing.light",
                                     ),
                                 ),
                             ],

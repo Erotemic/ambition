@@ -38,8 +38,7 @@
 // correction.
 //
 // (`0.18,`)
-// The frame the plate meets the floor: the same instant as the slam's
-// shockwave and landing puff, so it appears where the impact is drawn.
+// The plate deploys under Bob when the wrench hits the floor.
 //
 // (`half_extents: (26.0, 6.0),`)
 // A plate, not a platform: wide enough to step on, thin enough to miss.
@@ -1777,7 +1776,7 @@
                                             launch_dir: Some((0.7, -0.66)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            vfx: Some("slash_fall"),
                                             geometry: Sprite,
                                             hit_sfx: Some("player.robot.slash.impact.metal.gong"),
                                         ),
@@ -1803,6 +1802,12 @@
                                 ),
                             ],
                             events: [
+                                (
+                                    at_s: 0.10,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
+                                    ),
+                                ),
                                 (
                                     at_s: 0.18,
                                     kind: Effect((
@@ -1833,18 +1838,9 @@
                                 (
                                     at_s: 0.18,
                                     kind: Vfx(
-                                        effect: "shockwave",
-                                        at: (0.0, 20.0),
-                                        scale: 1.2,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.18,
-                                    kind: Vfx(
-                                        effect: "landing_puff",
-                                        at: (0.0, 22.0),
-                                        scale: 0.85,
+                                        effect: "brass_spark",
+                                        at: (30.0, 16.0),
+                                        scale: 1.0,
                                         sfx: None,
                                     ),
                                 ),

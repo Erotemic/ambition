@@ -76,6 +76,20 @@ distance for the planted foot and the published `gait_cycle_px`.
 The four rigs share the distances in `_ensemble_gait.py` (renderer
 `7678fb9d`).
 
+Check both roll directions from guard. The six old poses kept the
+hips below the shoulders. `297301c51f` (renderer `34fda834`) gives the
+four fighters and both Officer forms a full turn. Check the hand
+plant, chin tuck, shoulder contact and return to guard. The pen must
+stay clear of the floor. Keep the movement clock and travel unchanged.
+
+Down special could leave the Performer standing at crouch height.
+`dd9ea34131` restores her base size with her feet on the floor when
+she enters Trapdoor. The actor test
+`a_crouched_entry_keeps_its_footing_and_surfaces_at_full_height`
+checks the transition. End Trapdoor with a press, then let it time
+out on the next use. After each landing, raise the shield. Check that
+the bubble covers her and that her name stays above her head.
+
 #### Sprite resolution follow-up
 
 Compare the rendered height of the body with the available pixels

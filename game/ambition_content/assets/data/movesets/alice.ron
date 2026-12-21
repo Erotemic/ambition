@@ -1935,6 +1935,23 @@
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
+                                (
+                                    start_s: 0.11,
+                                    end_s: 0.29000002,
+                                    tag: Cancelable(
+                                        into: [
+                                            "capture_pummel",
+                                            "capture_throw_forward",
+                                            "capture_throw_back",
+                                            "capture_throw_up",
+                                            "capture_throw_down",
+                                        ],
+                                        condition: Always,
+                                    ),
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
                             ],
                             events: [],
                             gates: (
@@ -2007,6 +2024,23 @@
                                     start_s: 0.14333333,
                                     end_s: 0.5233334,
                                     tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.14333333,
+                                    end_s: 0.5233334,
+                                    tag: Cancelable(
+                                        into: [
+                                            "capture_pummel",
+                                            "capture_throw_forward",
+                                            "capture_throw_back",
+                                            "capture_throw_up",
+                                            "capture_throw_down",
+                                        ],
+                                        condition: Always,
+                                    ),
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,

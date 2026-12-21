@@ -907,7 +907,7 @@ pub enum WindowTag {
 /// besides a literal move id.
 ///
 /// Derived from [`cancel_names_for`], not restated, so the validator and the
-/// runtime accept the same names. The locomotion escapes are added here
+/// runtime accept the same names. Capture inputs and locomotion escapes are added here
 /// because `trigger_moveset_moves` passes them directly and not through
 /// `cancel_names_for`.
 pub fn cancel_class_names() -> Vec<&'static str> {
@@ -925,6 +925,14 @@ pub fn cancel_class_names() -> Vec<&'static str> {
     // The locomotion escapes are not verbs. The trigger road passes them
     // directly to `cancel_permits(.., &[name])`.
     .chain(["jump", "dash"])
+    // A hold accepts each capture verb by its full name.
+    .chain([
+        CAPTURE_PUMMEL_VERB,
+        CAPTURE_THROW_FORWARD_VERB,
+        CAPTURE_THROW_BACK_VERB,
+        CAPTURE_THROW_UP_VERB,
+        CAPTURE_THROW_DOWN_VERB,
+    ])
     .collect();
     names.sort_unstable();
     names.dedup();

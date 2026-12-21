@@ -4732,6 +4732,35 @@ fn a_captor_pressing_attack_pummels_rather_than_jabbing() {
     );
 }
 
+#[test]
+fn a_grab_can_cancel_into_a_pummel_only_after_the_captive_reaches_the_grip() {
+    use ambition_characters::smash_hold_state::SmashHoldState;
+    for (held, reeling, expected) in [
+        (false, false, "grab"),
+        (true, true, "grab"),
+        (true, false, "pummel"),
+    ] {
+        let (mut app, body) = capture_context_app(
+            ambition_characters::actor::control::ActorControlFrame::neutral(),
+            held,
+        );
+        if reeling {
+            let world = app.world_mut();
+            let mut states = world.query::<&mut SmashHoldState>();
+            states.single_mut(world).unwrap().reel_delta = ae::Vec2::new(40.0, 0.0);
+        }
+        let mut grab = gesture_test_move("grab");
+        grab.windows.push(cancel_window(
+            &[CAPTURE_PUMMEL_VERB],
+            CancelCondition::Always,
+        ));
+        app.world_mut().entity_mut(body).insert(MovePlayback::new(grab, 1.0));
+        set_frame(&mut app, body, |f| f.melee_pressed = true);
+        app.update();
+        assert_eq!(played(&app, body).as_deref(), Some(expected));
+    }
+}
+
 /// FORWARD + ATTACK IS THE THROW.
 #[test]
 fn a_captor_pressing_forward_attack_throws() {

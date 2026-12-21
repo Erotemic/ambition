@@ -442,16 +442,26 @@ the delay increases. Keep the body current and the world delayed.
   companion still took damage. Ground braking could erase a
   rising hit below the tumble threshold. `ba3f2efaf4` releases
   floor contact on lift. The movement test checks both directions.
-  In the [last repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#lift-from-the-floor),
+  In the [lift trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#lift-from-the-floor),
   the attacker moved but remained close enough to attack again.
-  Count prevented attacks separately from damage.
+  A watcher used the fallback box even when the sprite supplied
+  a longer strike. `c3125fe907` uses the strike resolver during
+  playback. The perception test checks a missing row, a longer
+  strike and an empty sample. In the [repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#observed-reach),
+  the reach changed from 48 to 94 px. Companion loss stayed the same.
 - **Share space.** In the [two-threat trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#two-threats),
   the pair chose the same enemy from one side. From opposite
   sides they split up. Bob changed focus 21 ticks after his target
   left. Keep joint attacks possible.
-- **Value the result.** Compare a quick health finish with a rescue
-  by displacement near a real hazard. A damage threshold alone cannot
-  predict a fall or an armored response.
+- **Value the result.** In the [hazard comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#rescue-near-a-hazard),
+  both helpers defeated an attacker at one health after two hits on
+  the companion. With full health and a hazard 5 px away, the attacker
+  hit the companion a third time before death. Bob prevented one hit
+  relative to the passive control. Alice prevented none. On a clear
+  floor her strike moved the attacker into range of both residents.
+  Compare the direction of a launch with the next swing and the
+  position of the ally. Include the time until the hazard can hurt
+  the attacker. Keep a passive control for each position.
 - **Close the gap.** Compare pursuit and support access before changing
   attack weights. Check braking, impulses and active shapes when a
   fighter arrives but misses.

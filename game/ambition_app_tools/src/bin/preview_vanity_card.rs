@@ -55,6 +55,7 @@ fn main() {
     }));
     app.add_plugins(MinimalShellPlugins);
     ambition_app::app::host_pack::HOST_PACK.import_libraries(app.world_mut());
+    ambition_content::pack::select(app.world_mut());
     let snapshot = app.world().resource::<LibraryAssets>().snapshot();
     let manifest = snapshot
         .libraries

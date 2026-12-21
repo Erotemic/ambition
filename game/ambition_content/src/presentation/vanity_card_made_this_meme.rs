@@ -11,7 +11,7 @@ use ambition_platformer2d::game_shell::{
 use ambition_render::ui_fonts::{UiFontWeight, UiFonts};
 use ambition_sprite_sheet::{
     SpriteContent,
-    character::rigged::{PartDraw, RiggedSpriteAsset, blend_from},
+    character::rigged::{PartDraw, RiggedSpriteAsset},
     game_assets::load_sheet_image,
 };
 use bevy::prelude::*;
@@ -110,7 +110,7 @@ impl CardActor {
 
     fn blend(&mut self, row: &str, frame: usize, fraction: f32) {
         if let Some(from) = self.rig.frame(row, frame) {
-            blend_from(from, fraction, &mut self.draws);
+            self.rig.blend_from(from, fraction, &mut self.draws);
         }
     }
 
@@ -463,13 +463,18 @@ struct CardNodes<'w, 's> {
 
 impl CardNodes<'_, '_> {
     fn place(&mut self, entity: Entity, center: Vec2, size: Vec2, rotation: Rot2) {
+        // Keep every pivot on the same layout grid. The UI rounds node
+        // edges to pixels. Apply the part pose after that rounding.
+        const CELL: f32 = 64.0;
         if let Ok(mut node) = self.nodes.get_mut(entity) {
-            node.left = Val::Px(center.x - size.x / 2.0);
-            node.top = Val::Px(center.y - size.y / 2.0);
-            node.width = Val::Px(size.x);
-            node.height = Val::Px(size.y);
+            node.left = Val::Px(0.0);
+            node.top = Val::Px(0.0);
+            node.width = Val::Px(CELL);
+            node.height = Val::Px(CELL);
         }
         if let Ok(mut transform) = self.transforms.get_mut(entity) {
+            transform.translation = Val2::px(center.x - CELL * 0.5, center.y - CELL * 0.5);
+            transform.scale = size / CELL;
             transform.rotation = rotation;
         }
     }

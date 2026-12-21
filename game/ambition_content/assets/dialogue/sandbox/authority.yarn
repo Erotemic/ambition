@@ -20,8 +20,8 @@ title: authority_information__topics
     Ottilie: Our terminal also posts a way back to the public hub. If you know another address, you can dial it yourself.
     <<jump authority_information__topics>>
 -> Where am I?
-    Ottilie: The Concourse, seat of the Gate Authority. Copy these marks for «The Concourse».
-    Ottilie: Authority Plaza is east. Lost Baggage is down through the grate. Mind the claw.
+    Ottilie: The Concourse, seat of the Gate Administration. Copy these marks for «The Concourse».
+    Ottilie: Administration Plaza is east. Lost Baggage is down through the grate. Mind the claw.
     <<jump authority_information__topics>>
 -> What is the Iron Bastion?
     Ottilie: The military tower. The General has his office there; ask him if you need clearance for the military annex. We handle the civilian ring here.
@@ -61,7 +61,7 @@ title: authority_gatekeeper
     Imre: Morning. Keep the gate clear, please.
 <<elseif verdict("world.flag_set", "authority_gatekeeper_met") == "not_satisfied">>
     <<command "world.set_flag" "authority_gatekeeper_met" true>>
-    Imre: Gatekeeper Imre, Gate Authority. Papers?
+    Imre: Gatekeeper Imre, Gate Administration. Papers?
     Imre: If you've just arrived, keep to this side while I clear the landing area.
 <<else>>
     <<stop>>
@@ -71,7 +71,7 @@ title: authority_gatekeeper
 
 title: authority_gatekeeper__topics
 ---
--> What does the Authority do?
+-> What does the Administration do?
     Imre: We survey rings, maintain terminals, and keep records of crossings at our posts. Anybody can dial a working gate if they know the address.
     Imre: People tend to come to us when they need the address, or when something breaks.
     <<jump authority_gatekeeper__topics>>
@@ -127,7 +127,7 @@ title: authority_registrar__topics
 
 title: plaza_bastion_sentry
 ---
-Sentry: The Iron Bastion. Military side of the Authority. Civilian business is at the Manifest Office, back along the Plaza.
+Sentry: The Iron Bastion. Military side of the Administration. Civilian business is at the Manifest Office, back along the Plaza.
 -> Who's inside?
     Sentry: The garrison, the armoury, signals, and the General at the top. If you're going up, take the ladders slowly. The hatches don't have railings.
 -> Can anyone go in?

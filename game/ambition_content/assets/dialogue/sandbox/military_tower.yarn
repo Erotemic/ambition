@@ -1,7 +1,7 @@
 title: military_tower_context
 ---
 // Garrison of the Iron Bastion (military_tower, authority.ldtk). Its door
-// opens on Authority Plaza; the gate annex is off the parade deck.
+// opens on Administration Plaza; the gate annex is off the parade deck.
 // The General speaks through military_general in factions.yarn. Mallory,
 // his aide, and her sister Eve keep the war room with him and Brandt.
 // No placement names this node.
@@ -79,7 +79,7 @@ Brandt: Major Brandt, adjutant. The General sees visitors on the hour.
     Brandt: Duty rosters and correspondence with the Manifest Office. The civilians have requested another copy of the annex logs. I sent a copy yesterday.
     Brandt: Ruiz tells me they want the sentry's report as well. That is not what the letter said. I suppose I had better ask Dorsey for it.
 -> Is the General here all day?
-    Brandt: Unless he's inspecting the troops. If he leaves the tower for a meeting at the Authority, I have to go with him and carry the papers.
+    Brandt: Unless he's inspecting the troops. If he leaves the tower for a meeting at the Administration, I have to go with him and carry the papers.
 -> Thank you, Major.
 ===
 
@@ -92,7 +92,7 @@ Mallory: Appointments with the General go through me. I'm his aide. Mallory.
 -> Who is that by the medal case?
     Mallory: My sister. She isn't here. Don't encourage her.
 -> Can I see the map?
-    Mallory: Look all you like. The markers are last week's. I move them on Thursdays, when he's at the Authority.
+    Mallory: Look all you like. The markers are last week's. I move them on Thursdays, when he's at the Administration.
 -> I'll leave you to it.
     Mallory: Mind the hatch on your way out. It's open more often than the rules say it should be.
 ===
@@ -130,7 +130,7 @@ Diagnostic Operator: Careful with the cable. That one goes to the annex ring.
 -> What do you check?
     Diagnostic Operator: The ring's power, and whether the printer agrees with it. Ruiz trusts the tape. I trust the meter. When they disagree, we both go and look.
 -> Is the ring safe?
-    Diagnostic Operator: It's a triangle. The Authority licenses triangles. I'm told that settles it.
+    Diagnostic Operator: It's a triangle. The Administration licenses triangles. I'm told that settles it.
 -> I'll leave you to it.
 ===
 

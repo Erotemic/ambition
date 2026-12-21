@@ -1261,7 +1261,7 @@
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
                                             geometry: Sprite,
-                                            hit_sfx: None,
+                                            hit_sfx: Some("player.robot.slash.impact.metal.chink"),
                                         ),
                                     ],
                                     motion_scale: 1.0,
@@ -1284,6 +1284,8 @@
                                         mode: Add,
                                     ),
                                 ),
+                                // Plant the front foot when the wrench clears the target.
+                                (at_s: 0.14, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                             ],
                             gates: (
                                 grounded: Some(true),

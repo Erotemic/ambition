@@ -1990,12 +1990,13 @@ mod tests {
         let captor = grounded_body(&mut app, "captor", ae::Vec2::ZERO);
         let victim = grounded_body(&mut app, "victim", ae::Vec2::new(16.0, 0.0));
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        frame.locomotion = ae::LocalAxes::X;
+        frame.facing = -1.0;
+        frame.locomotion = -ae::LocalAxes::X;
         frame.jump_pressed = true;
         frame.special_pressed = true;
         frame.shield_held = true;
         frame.melee_pressed = true;
-        frame.attack_axis = ae::LocalAxes::X;
+        frame.attack_axis = -ae::LocalAxes::X;
         app.world_mut()
             .entity_mut(captor)
             .insert(ambition_characters::control::ActorControl(frame));
@@ -2014,10 +2015,11 @@ mod tests {
             .get::<ambition_characters::control::ActorControl>(captor)
             .unwrap()
             .0;
+        assert_eq!(held.facing, 0.0, "a back throw turned the captor");
         assert_eq!(held.locomotion, ae::LocalAxes::ZERO, "a captor walked away");
         assert!(!held.jump_pressed && !held.special_pressed && !held.shield_held);
         assert!(
-            held.melee_pressed && held.attack_axis == ae::LocalAxes::X,
+            held.melee_pressed && held.attack_axis == -ae::LocalAxes::X,
             "the attack press was stripped, so this captor can hold a body and \
              never pummel or throw it"
         );
@@ -3384,6 +3386,9 @@ pub fn restrict_captor_control(
         // move a repositioning tool rather than an instant KO, and turning the
         // jump back on later is one line here rather than a redesign.
         if !carrying.contains(&entity) {
+            // A back throw uses the direction opposite the grip. A turn
+            // would move the captive across the body before release.
+            frame.facing = 0.0;
             frame.locomotion = ae::LocalAxes::ZERO;
             frame.velocity_target = ae::WorldVec2(ae::Vec2::ZERO);
         }

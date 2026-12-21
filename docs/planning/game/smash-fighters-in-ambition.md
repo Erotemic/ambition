@@ -624,6 +624,16 @@ the delay increases. Keep the body current and the world delayed.
 
 ### 3. Make the exchange readable and good to play
 
+**Dash reversals.** The initial dash exceeded the speed limit for
+body contact. `726f03f619` includes this speed and sets full
+resistance in Smash. The movement test checks a dash and a slow
+roll at contact. A landing or standing turn could hide the stride.
+In `e9bef463b0` both pose histories keep the run during the dash.
+The actor animation test covers a dash after landing. Alice and
+Bob keep the leg motion during One Time Pad and Rivet Gun. The
+[rendered trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#dash-and-roll-contact)
+shows the two fighters keep their sides until the roll.
+
 **Camera after an elimination.** The view could jump when a
 fighter left play. In `e39990745a` the camera starts the move
 from the last center on screen. This applied the combat

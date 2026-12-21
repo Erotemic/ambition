@@ -986,6 +986,7 @@ mod tests {
     #[test]
     fn being_caught_restores_the_captives_double_jump_and_air_dodge() {
         let mut app = capture_app();
+        app.add_message::<ambition_sfx::OwnedSfxMessage>();
         app.add_systems(Update, finalize_new_capture_pose.after(acquire_captures));
         let captor = grounded_body(&mut app, "captor", ae::Vec2::ZERO);
         let victim = grounded_body(&mut app, "victim", ae::Vec2::new(16.0, 0.0));
@@ -2961,7 +2962,7 @@ type CaptorPoses<'w, 's> = Query<
 /// pose of the named point this tick, and its hold stands.
 #[derive(Default)]
 struct PosedCaptives {
-    admitted: Vec<Entity>,
+    admitted: Vec<(Entity, Entity, ae::Vec2)>,
     released: Vec<Entity>,
 }
 
@@ -3078,7 +3079,7 @@ fn pose_captives(
         if let Some(mut aabb) = aabb {
             aabb.center = pos;
         }
-        posed.admitted.push(entity);
+        posed.admitted.push((entity, held.captor, pos));
     }
     posed
 }
@@ -3138,6 +3139,8 @@ pub fn finalize_new_capture_pose(
         Option<&mut ae::SweepSample>,
     )>,
     caught: Query<(Entity, &CaughtThisTick)>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    mut sfx: ambition_sfx::BodySfxWriter,
     mut playbacks: Query<&mut crate::moveset::MovePlayback>,
 ) {
     let mut commands = commands;
@@ -3149,7 +3152,15 @@ pub fn finalize_new_capture_pose(
     for (victim, catch) in &caught {
         let mut entity = commands.entity(victim);
         entity.remove::<CaughtThisTick>();
-        if posed.admitted.contains(&victim) {
+        if let Some(&(_, captor, pos)) = posed.admitted.iter().find(|(body, ..)| *body == victim) {
+            // Only the first accepted hold pose makes a grip sound.
+            sfx.in_space(ambition_vfx::sfx_space(rooms.of(captor))).write_for(
+                captor,
+                ambition_sfx::SfxMessage::Play {
+                    id: ambition_sfx::ids::PLAYER_LEDGE_GRAB,
+                    emitter: pos.into(),
+                },
+            );
             entity.queue_silenced(settle_admitted_catch(catch.replaces_reaction));
         }
         // The captive's move ends with any hold that stands, posed or left

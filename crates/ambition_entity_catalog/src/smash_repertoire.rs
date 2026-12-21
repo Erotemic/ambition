@@ -487,7 +487,7 @@ mod tests {
             // A real, minimal kit, because the slot is required. The fixture
             // exercises the verb table, so the capture verbs are tested here.
             capture: crate::smash_capture::SmashCaptureRepertoire {
-                cues: crate::smash_capture::CaptureCues::GENERIC,
+                cues: crate::smash_capture::CaptureCues::default(),
                 grab: crate::smash_capture::author_standing_grab(
                     crate::smash_capture::grab_shell("grab", "attack", 0.07, 0.05, 0.2),
                     crate::smash_capture::CaptureAttemptParams {

@@ -32,29 +32,13 @@ pub const CAPTURE_CARRY: &str = "smash.capture_carry";
 /// The effect key a throw's authored release frame emits, once.
 pub const CAPTURE_THROW: &str = "smash.capture_throw";
 
-/// The three cues a capture shows, authored per fighter.
-///
-/// Not constants here: some fighters' tests require every effect in their kit
-/// to come from their own sheet. The helper owns when a cue fires; the
-/// fighter owns which effect it is.
-#[derive(Debug, Clone, PartialEq)]
+/// Optional visual effects for a fighter's capture moves.
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct CaptureCues {
-    /// Fires on the grab's first live frame, so a whiff reads as an attempt at
-    /// the moment it could have caught somebody.
-    pub reach: &'static str,
-    /// Fires on the pummel's own `at_s`.
-    pub impact: &'static str,
-    /// Fires on the throw's release frame.
-    pub release: &'static str,
-}
-
-impl CaptureCues {
-    /// The shipped generic rows, for a fighter whose art is generic anyway.
-    pub const GENERIC: Self = Self {
-        reach: "smoke_burst",
-        impact: "classic_burst",
-        release: "shockwave",
-    };
+    /// This effect also runs when the grab misses.
+    pub reach: Option<&'static str>,
+    pub impact: Option<&'static str>,
+    pub release: Option<&'static str>,
 }
 
 /// Authored parameters of a grab attempt.
@@ -461,7 +445,8 @@ pub fn author_standing_grab(mut spec: MoveSpec, params: CaptureAttemptParams) ->
 
 /// The cue a capture beat carries. Fighters author values; the strings stay
 /// in this module. Naming the effect names the cue.
-fn burst(mut spec: MoveSpec, at_s: f32, effect: &str, scale: f32) -> MoveSpec {
+fn burst(mut spec: MoveSpec, at_s: f32, effect: Option<&str>, scale: f32) -> MoveSpec {
+    let Some(effect) = effect else { return spec };
     spec.events.push(crate::MoveEvent {
         at_s,
         kind: crate::MoveEventKind::Vfx {
@@ -478,7 +463,7 @@ fn burst(mut spec: MoveSpec, at_s: f32, effect: &str, scale: f32) -> MoveSpec {
 
 /// The cue for a beat that already carries a gameplay `Effect`. It uses the
 /// same instant, so retuning the beat moves its flash too.
-fn cue_at_effect(spec: MoveSpec, effect: &str, scale: f32) -> MoveSpec {
+fn cue_at_effect(spec: MoveSpec, effect: Option<&str>, scale: f32) -> MoveSpec {
     let at = spec
         .events
         .iter()
@@ -489,7 +474,7 @@ fn cue_at_effect(spec: MoveSpec, effect: &str, scale: f32) -> MoveSpec {
 }
 
 /// The grab's cue, on the first live frame rather than at zero.
-fn cue_at_reach(spec: MoveSpec, effect: &str) -> MoveSpec {
+fn cue_at_reach(spec: MoveSpec, effect: Option<&str>) -> MoveSpec {
     let at = spec
         .windows
         .iter()
@@ -585,9 +570,6 @@ pub struct SmashCaptureRepertoire {
     pub back_throw: Option<MoveSpec>,
     pub up_throw: Option<MoveSpec>,
     pub down_throw: Option<MoveSpec>,
-    /// What this fighter's capture shows. [`CaptureCues::GENERIC`] for a
-    /// fighter with generic art; its own rows for a fighter whose tests require
-    /// every effect to come from its own sheet.
     pub cues: CaptureCues,
 }
 
@@ -642,9 +624,6 @@ fn row_first(mut spec: MoveSpec, rows: &[&str]) -> MoveSpec {
 impl SmashCaptureRepertoire {
     /// The `(verb, spec)` rows this kit contributes to a moveset contract.
     ///
-    /// Every capture move is grounded for now; aerial and command grabs are
-    /// future techniques.
-    ///
     /// Public, because a contract built by hand still needs this verb mapping.
     /// Otherwise that table would copy the verb names.
     pub fn bound(self) -> Vec<(&'static str, MoveSpec)> {
@@ -657,11 +636,6 @@ impl SmashCaptureRepertoire {
             down_throw,
             cues,
         } = self;
-        // The cues are applied here, where every beat is already walked, so a
-        // fighter cannot author a throw and forget its release flash.
-        // The running grab is derived here from the authored standing grab,
-        // before the cues are applied, so it gets the fighter's timing and
-        // its own reach flash.
         let running_grab = running_grab_from(&grab);
         let mut out = vec![
             (
@@ -914,7 +888,7 @@ mod tests {
     #[test]
     fn an_unauthored_throw_is_absent_rather_than_substituted() {
         let kit = SmashCaptureRepertoire {
-            cues: CaptureCues::GENERIC,
+            cues: CaptureCues::default(),
             grab: author_standing_grab(
                 spec("g", vec![window(WindowTag::Active, 0.0, 0.1)]),
                 attempt(),
@@ -954,7 +928,7 @@ mod tests {
     #[test]
     fn a_capture_beat_asks_for_its_verbs_row_before_the_authored_one() {
         let kit = SmashCaptureRepertoire {
-            cues: CaptureCues::GENERIC,
+            cues: CaptureCues::default(),
             grab: author_standing_grab(
                 spec("g", vec![window(WindowTag::Active, 0.0, 0.1)]),
                 attempt(),
@@ -1107,9 +1081,9 @@ mod capture_cue_tests {
     #[test]
     fn every_capture_beat_carries_the_fighters_own_cue() {
         let bound = kit(CaptureCues {
-            reach: "mine_reach",
-            impact: "mine_impact",
-            release: "mine_release",
+            reach: Some("mine_reach"),
+            impact: Some("mine_impact"),
+            release: Some("mine_release"),
         })
         .bound();
 
@@ -1133,18 +1107,11 @@ mod capture_cue_tests {
         );
     }
 
-    /// A generic kit gets the shipped rows, so fighters without a bespoke
-    /// sheet still show their capture.
     #[test]
-    fn a_generic_kit_still_shows_its_capture() {
-        let bound = kit(CaptureCues::GENERIC).bound();
-        for (verb, spec) in &bound {
-            assert_eq!(
-                effects(spec).len(),
-                1,
-                "`{verb}` carries {} cues, not one",
-                effects(spec).len()
-            );
+    fn an_ordinary_grab_can_miss_without_an_impact_effect() {
+        let bound = kit(CaptureCues::default()).bound();
+        for (_, spec) in bound {
+            assert!(effects(&spec).is_empty());
         }
     }
 }

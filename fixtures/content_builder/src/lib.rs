@@ -201,7 +201,7 @@ mod artifact_tests {
 pub fn a_capture_kit() -> ambition_entity_catalog::smash_capture::SmashCaptureRepertoire {
     use ambition_entity_catalog::smash_capture as capture;
     capture::SmashCaptureRepertoire {
-        cues: capture::CaptureCues::GENERIC,
+        cues: capture::CaptureCues::default(),
         grab: capture::author_standing_grab(
             capture::grab_shell("outside_grab", "grab", 0.07, 0.05, 0.2),
             capture::CaptureAttemptParams {

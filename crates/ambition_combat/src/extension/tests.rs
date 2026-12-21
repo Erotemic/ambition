@@ -467,6 +467,7 @@ fn held_from_the_captor(captor: JawCaptor, hold_at: Option<&str>, hold_offset: [
                 run: EntryCode::Native(seize_at_a_named_point),
             }],
         });
+    app.add_message::<ambition_sfx::OwnedSfxMessage>();
     app.finish();
     let body = app
         .world_mut()

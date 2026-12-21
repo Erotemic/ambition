@@ -1954,17 +1954,7 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [
-                                (
-                                    at_s: 0.07,
-                                    kind: Vfx(
-                                        effect: "smoke_burst",
-                                        at: (0.0, 0.0),
-                                        scale: 0.45,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
+                            events: [],
                             gates: (
                                 grounded: Some(true),
                                 recovery: r#None,
@@ -2039,17 +2029,7 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [
-                                (
-                                    at_s: 0.10333334,
-                                    kind: Vfx(
-                                        effect: "smoke_burst",
-                                        at: (0.0, 0.0),
-                                        scale: 0.45,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
+                            events: [],
                             gates: (
                                 grounded: Some(true),
                                 recovery: r#None,
@@ -2095,11 +2075,8 @@
                                 ),
                                 (
                                     at_s: 0.08,
-                                    kind: Vfx(
-                                        effect: "classic_burst",
-                                        at: (0.0, 0.0),
-                                        scale: 0.55,
-                                        sfx: None,
+                                    kind: Sfx(
+                                        cue: "hit.impact.light",
                                     ),
                                 ),
                             ],
@@ -2155,11 +2132,8 @@
                                 ),
                                 (
                                     at_s: 0.13,
-                                    kind: Vfx(
-                                        effect: "shockwave",
-                                        at: (0.0, 0.0),
-                                        scale: 1.15,
-                                        sfx: None,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
                                     ),
                                 ),
                             ],
@@ -2215,11 +2189,8 @@
                                 ),
                                 (
                                     at_s: 0.14,
-                                    kind: Vfx(
-                                        effect: "shockwave",
-                                        at: (0.0, 0.0),
-                                        scale: 1.15,
-                                        sfx: None,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
                                     ),
                                 ),
                             ],
@@ -2275,11 +2246,8 @@
                                 ),
                                 (
                                     at_s: 0.13,
-                                    kind: Vfx(
-                                        effect: "shockwave",
-                                        at: (0.0, 0.0),
-                                        scale: 1.15,
-                                        sfx: None,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
                                     ),
                                 ),
                             ],
@@ -2335,11 +2303,8 @@
                                 ),
                                 (
                                     at_s: 0.14,
-                                    kind: Vfx(
-                                        effect: "shockwave",
-                                        at: (0.0, 0.0),
-                                        scale: 1.15,
-                                        sfx: None,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
                                     ),
                                 ),
                             ],

@@ -4047,22 +4047,27 @@ fn a_lunge_is_led_from_where_it_carries_the_body() {
 #[test]
 fn a_late_sighting_of_a_finished_strike_does_not_trigger_a_dodge() {
     use crate::perception::DelayedPerception;
-    let danger = |phase, remaining| {
+    let response = |phase, remaining, reach| {
         let mut view = view_with(300.0, 340.0);
         view.actors[0].phase = phase;
         view.actors[0].facing = -1.0;
-        view.actors[0].attack_reach = Some(50.0);
+        view.actors[0].attack_reach = Some(reach);
         view.actors[0].phase_remaining = remaining;
         let mut perception = DelayedPerception::new(1);
         let mut live = view.clone();
         live.sim_time += 0.2;
         perception.observe(view);
         perception.observe(live);
-        incoming_attack(&perception.perceive().unwrap())
+        let seen = perception.perceive().unwrap();
+        (incoming_attack(&seen), dodge_direction(&seen, 1.0))
     };
-    assert!(!danger(BodyPhase::AttackActive, 0.1));
-    assert!(danger(BodyPhase::AttackActive, 0.3));
-    assert!(danger(BodyPhase::AttackStartup, 0.1));
+    // A finished swing leaves an approach open. A live swing can
+    // require a spot dodge in reach or a roll away outside reach.
+    assert_eq!(response(BodyPhase::AttackRecovery, 0.3, 50.0), (false, 1.0));
+    assert_eq!(response(BodyPhase::AttackActive, 0.1, 50.0), (false, 1.0));
+    assert_eq!(response(BodyPhase::AttackActive, 0.3, 50.0), (true, 0.0));
+    assert_eq!(response(BodyPhase::AttackStartup, 0.1, 50.0), (true, 0.0));
+    assert_eq!(response(BodyPhase::AttackActive, 0.3, 1.0), (false, -1.0));
 }
 
 #[test]

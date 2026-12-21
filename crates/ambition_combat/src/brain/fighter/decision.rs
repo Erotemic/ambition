@@ -16,7 +16,7 @@ use ambition_characters::brain::fighter::data::{
 };
 use ambition_characters::brain::fighter::habit::Choice;
 use ambition_characters::brain::fighter::options::{
-    capture_still_possible, generate_options, MovementVerb, UtilityWeights,
+    capture_still_possible, dodge_direction, generate_options, MovementVerb, UtilityWeights,
 };
 use ambition_characters::brain::fighter::situation::{classify, Situation};
 use ambition_characters::brain::BrainSnapshot;
@@ -1969,23 +1969,7 @@ fn apply_movement(
             // poked out of. The read is perceivable — is anybody swinging at me
             // — so a human watching the same stage could make it too, which is
             // the no-cheat contract this brain is held to.
-            let threatened = view
-                .actors
-                .iter()
-                .any(|actor| actor.hostile_to_self && actor.alive && actor.phase.is_attacking());
-            // A SPOT DODGE answers a swing that reaches: the stick is centred,
-            // the body stays put inside its i-frames and the foe's recovery is
-            // right there to punish. A roll answers a swing that does not
-            // reach, or closes on a foe that is not swinging.
-            let roll = if view.self_view.on_ground
-                && ambition_characters::brain::fighter::options::incoming_attack(&view)
-            {
-                0.0
-            } else if threatened {
-                -toward
-            } else {
-                toward
-            };
+            let roll = dodge_direction(&view, toward);
             frame.burst_pressed = true;
             frame.locomotion = ae::LocalAxes::new(roll, 0.0);
             // facing tracks the FOE, not the roll. A body that rolls away

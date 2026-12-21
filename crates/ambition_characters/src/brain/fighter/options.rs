@@ -204,15 +204,33 @@ impl crate::perception::WorldView {
     }
 }
 
+// Startup can lead to contact. Recovery and an expired active window cannot.
+fn swing_pending(view: &Perceived<'_>, foe: &PerceivedActor) -> bool {
+    foe.phase == BodyPhase::AttackStartup
+        || (foe.phase == BodyPhase::AttackActive
+            && (view.staleness_s() == 0.0 || view.staleness_s() < foe.phase_remaining))
+}
+
+fn hostile_swing(view: &Perceived<'_>) -> bool {
+    view.hostiles().any(|foe| swing_pending(view, foe))
+}
+
+/// Use the same direction for the floor check and the stick.
+pub fn dodge_direction(view: &Perceived<'_>, toward: f32) -> f32 {
+    if view.self_view.on_ground && incoming_attack(view) {
+        0.0
+    } else if hostile_swing(view) {
+        -toward
+    } else {
+        toward
+    }
+}
+
 pub fn incoming_attack(view: &Perceived<'_>) -> bool {
     let me = &view.self_view;
     let frame = me.acceleration_frame();
     if view.fighter_target().is_some_and(|foe| {
-        // An old active window can end before the fighter reacts.
-        // The end of startup can still lead to a live strike.
-        let expired = foe.phase == BodyPhase::AttackActive
-            && view.staleness_s() > 0.0 && view.staleness_s() >= foe.phase_remaining;
-        !expired && threatens(foe, me.pos, me.half_extent, frame)
+        swing_pending(view, foe) && in_swing_path(foe, me.pos, me.half_extent, frame)
     }) {
         return true;
     }
@@ -2511,12 +2529,8 @@ fn movement_options(
     // Measured with `ko_envelope selfko`: Robot v3 rolled off the left ledge
     // from 33 px out at 530 px/s and lost three stocks in 15 s to a seat that
     // never pressed anything.
-    let swung_at = view
-        .actors
-        .iter()
-        .any(|actor| actor.hostile_to_self && actor.alive && actor.phase.is_attacking());
-    let roll_toward = if swung_at { -toward_foe } else { toward_foe };
-    let roll_walks_off = me.on_ground && toward_foe != 0.0 && walks_off(view, roll_toward);
+    let roll_toward = if me.on_ground { dodge_direction(view, toward_foe) } else { 0.0 };
+    let roll_walks_off = roll_toward != 0.0 && walks_off(view, roll_toward);
     // ⛔⛔ A FOE-RELATIVE VERB WITH NO FOE IS AN OPTION THE EMITTER CANNOT ACT
     // ON. `apply_movement` builds Approach/Retreat/Dash from the direction to
     // `fighter_target()` and emits a ZERO stick when there is none — so the
@@ -2627,10 +2641,7 @@ fn movement_options(
         Situation::Disadvantage => {
             // Guard a swing. When the corner is quiet, take space in
             // front of the body before the opponent closes that route.
-            let threatened = view
-                .actors
-                .iter()
-                .any(|actor| actor.hostile_to_self && actor.alive && actor.phase.is_attacking());
+            let threatened = hostile_swing(view);
             // A swing that REACHES is the sharper read: shield, or the spot
             // dodge beside it in the mix.
             if incoming {

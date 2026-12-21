@@ -152,9 +152,11 @@ fn own_side_in_foe_frame(view: &Perceived<'_>, foe: &PerceivedActor) -> (f32, f3
 
 /// Is the swing close enough to threaten this body in the attacker's frame?
 fn threatens(foe: &PerceivedActor, pos: ae::Vec2, extent: ae::Vec2, frame: ae::AccelerationFrame) -> bool {
-    if !matches!(foe.phase, BodyPhase::AttackStartup | BodyPhase::AttackActive) {
-        return false;
-    }
+    matches!(foe.phase, BodyPhase::AttackStartup | BodyPhase::AttackActive)
+        && in_swing_path(foe, pos, extent, frame)
+}
+
+fn in_swing_path(foe: &PerceivedActor, pos: ae::Vec2, extent: ae::Vec2, frame: ae::AccelerationFrame) -> bool {
     let Some(reach) = foe.attack_reach else { return false };
     let theirs = foe.gravity_down.map_or(frame, ae::AccelerationFrame::new);
     let delta = theirs.to_local(pos - foe.pos);
@@ -176,11 +178,16 @@ impl crate::perception::WorldView {
         let cost = |foe: &PerceivedActor| {
             let distance = me.pos.distance(foe.pos);
             let danger = threatens(foe, me.pos, me.half_extent, frame);
-            let rescue = !danger && foe.attack_reach.is_some() && self.actors.iter().any(|ally| {
-                ally.alive && ally.ally && !ally.hostile_to_self && threatens(
-                    foe, ally.pos, ally.half_extent, ally.gravity_down.map_or(frame, ae::AccelerationFrame::new),
-                )
-            });
+            // Keep the attacker in focus through the opening for a reply.
+            // Recovery alone cannot trigger a dodge or outrank a direct threat.
+            let rescue = !danger
+                && foe.attack_reach.is_some()
+                && matches!(foe.phase, BodyPhase::AttackStartup | BodyPhase::AttackActive | BodyPhase::AttackRecovery)
+                && self.actors.iter().any(|ally| {
+                    ally.alive && ally.ally && !ally.hostile_to_self && in_swing_path(
+                        foe, ally.pos, ally.half_extent, ally.gravity_down.map_or(frame, ae::AccelerationFrame::new),
+                    )
+                });
             let extra = if rescue { foe.attack_reach.unwrap_or_default() } else if foe.provoker { me.half_extent.x } else { 0.0 };
             (!danger, distance - extra)
         };
@@ -2473,6 +2480,9 @@ fn movement_options(
     // ([`BurstManeuver`]). The brain is handed a fact rather than a rule to
     // re-derive.
     let evade = match me.burst {
+        // An approach roll can reverse a committed lunge before contact.
+        // Keep the dodge available for a threat that reaches this fighter.
+        _ if !incoming && matches!(me.phase, BodyPhase::AttackStartup | BodyPhase::AttackActive) => None,
         ae::BurstManeuver::GroundDodge | ae::BurstManeuver::AirDodge => Some(MovementVerb::Dodge),
         ae::BurstManeuver::Dash => Some(MovementVerb::Dash),
         ae::BurstManeuver::None => None,

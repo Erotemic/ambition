@@ -3988,7 +3988,26 @@ fn a_lunge_is_led_from_where_it_carries_the_body() {
 }
 
 #[test]
-fn a_fighter_turns_to_a_nearby_attack_on_an_ally_until_the_threat_ends() {
+fn a_lunge_keeps_its_motion_unless_the_fighter_must_evade() {
+    let mut view = view_with(300.0, 360.0);
+    view.self_view.burst = ae::BurstManeuver::GroundDodge;
+    view.actors[0].phase = BodyPhase::AttackActive;
+    view.actors[0].attack_reach = Some(70.0);
+    let offered = |v: &crate::perception::WorldView| {
+        generate_options(Perceived::cheating(v), Situation::Neutral, &[], &UtilityWeights::v1())
+            .movement.iter().any(|m| m.verb == MovementVerb::Dodge)
+    };
+    for phase in [BodyPhase::AttackStartup, BodyPhase::AttackActive] {
+        view.self_view.phase = phase;
+        view.actors[0].facing = 1.0;
+        assert!(!offered(&view), "a roll could reverse a lunge against a foe facing away");
+        view.actors[0].facing = -1.0;
+        assert!(offered(&view), "a swing that reaches the fighter still permits a dodge");
+    }
+}
+
+#[test]
+fn a_fighter_can_answer_an_attack_on_an_ally_through_recovery() {
     let mut view = view_with(300.0, 330.0);
     let mut threat = view.actors[0].clone();
     threat.id = "attacker".into();
@@ -4011,6 +4030,8 @@ fn a_fighter_turns_to_a_nearby_attack_on_an_ally_until_the_threat_ends() {
     assert_eq!(view.fighter_target().unwrap().id, "foe");
     view.actors[0].phase = BodyPhase::Neutral;
     view.actors[1].phase = BodyPhase::AttackRecovery;
+    assert_eq!(view.fighter_target().unwrap().id, "attacker");
+    view.actors[1].phase = BodyPhase::Neutral;
     assert_eq!(view.fighter_target().unwrap().id, "foe");
 }
 

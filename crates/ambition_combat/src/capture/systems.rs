@@ -825,7 +825,10 @@ pub fn mirror_capture_into_anim_facts(
             let pb = playback?;
             let (socket, tip) = pb.tether_line()?;
             let socket = at(socket, pb.facing);
-            Some((socket, clear_tip(&collision, room, entity, socket, at(tip, pb.facing))))
+            let tip = at(tip, pb.facing);
+            let end = clear_tip(&collision, room, entity, kin.pos, tip);
+            // A wall can lie between the body and the extended hand.
+            ((end - socket).dot(tip - socket) > 0.0).then_some((socket, end))
         });
         if anim.tether != tether {
             anim.tether = tether;

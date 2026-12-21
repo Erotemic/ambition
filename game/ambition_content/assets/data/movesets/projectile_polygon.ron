@@ -104,7 +104,7 @@
 // 86 + 64 = `THE_TETHERS_REACH`. Her up-B reads the constant, so the two
 // stay equal.
 //
-// (`hold_offset: (14.0, 3.0),`)
+// (`hold_offset: (26.0, 3.0),`)
 // The same hold as before: where a captive is held depends on her hands,
 // not on how far away she caught them, and the throws are shared.
 //
@@ -1848,12 +1848,7 @@
                             flow: None,
                         ),
                         // (`let grab = author_standing_grab(`)
-                        // The tether is her grab, not a special or a new mechanic: she is the
-                        // grid's ranged fighter. `acquire_captures` builds its box as
-                        // `CenteredAabb::new(captor.pos + placed.world_offset, placed.half_extent)`
-                        // with no distance limit in `ambition_combat::capture`, so a tether grab is
-                        // only authored reach.
-                        //
+                        // The line stops at a solid. Pull the target to the extended hand.
                         // The height shrinks as the reach grows. 150px of reach at 16px tall would
                         // be a grabbing wall; at 10px it is a line she must aim by height.
                         //
@@ -1895,7 +1890,7 @@
                                                 10.0,
                                             ],
                                             "hold_offset": [
-                                                14.0,
+                                                26.0,
                                                 3.0,
                                             ],
                                             "offset": [
@@ -1971,7 +1966,7 @@
                                                 10.0,
                                             ],
                                             "hold_offset": [
-                                                14.0,
+                                                26.0,
                                                 3.0,
                                             ],
                                             "offset": [

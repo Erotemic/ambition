@@ -768,7 +768,9 @@ impl MovePlayback {
             } else {
                 1.0 - (self.t - w.end_s) / REEL_SECONDS
             };
-            let socket = ae::Vec2::from(params.hold_offset);
+            // The line starts at the near edge of the reach. The hold
+            // offset locates the captive's center beyond the wrist.
+            let socket = ae::Vec2::new(params.offset.0 - params.half_extents.0, params.reach_y());
             let tip = ae::Vec2::new(params.reach_x(), params.reach_y());
             (fraction > 0.0).then(|| (socket, socket.lerp(tip, fraction)))
         })

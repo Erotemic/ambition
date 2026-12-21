@@ -988,16 +988,6 @@ fn decide(
     if let (Some((binding, move_id)), None, false) =
         (wants_attack.as_ref(), state.pending_press.as_ref(), charging)
     {
-        aim_the_stick(*binding, snapshot.actor_facing, frame);
-        // The admission forecast starts the move from this decision: a rooted
-        // ground move brakes and a body in the air keeps its velocity. Hold a
-        // neutral stick until the press so that the body does that. A body
-        // that keeps its approach until the jittered press overshoots the
-        // region that admitted the move. A recovery route keeps its steering.
-        if situation != Situation::Recovery {
-            frame.locomotion = ae::LocalAxes::ZERO;
-        }
-        keep_the_run(snapshot, *binding, move_id, view, frame);
         // ⛔⛤ **THIS WAS `(sample * noise * interval).round()`, AND IT MADE THE
         // HARDEST CPU FRAME-PERFECT.** `round()` returns 0 for every possible
         // sample whenever `noise * interval < 0.5`, and the shipped ladder's rung
@@ -1062,6 +1052,20 @@ fn decide(
         let presses_endorsed_route =
             endorsed_recovery.as_ref().is_some_and(|verdict| verdict.regained() && verdict.route.is_some());
         let jitter = if presses_endorsed_route { 0 } else { jitter };
+        // A new press first runs on the next tick. Keep the selected
+        // movement if the action limit will reject the press. A hit can
+        // delay a buffered press, so check the limit again at emission.
+        let mut at_press = state.apm;
+        at_press.elapsed_ticks = at_press.elapsed_ticks.saturating_add(jitter.saturating_add(1));
+        if at_press.may_press(cfg.profile.apm_cap, cfg.tick_hz) {
+            aim_the_stick(*binding, snapshot.actor_facing, frame);
+            // The strike forecast assumes ground braking or air drift
+            // until the press. A recovery route keeps its steering.
+            if situation != Situation::Recovery {
+                frame.locomotion = ae::LocalAxes::ZERO;
+            }
+            keep_the_run(snapshot, *binding, move_id, view, frame);
+        }
         state.pending_press = Some(PendingAttack {
             ticks: jitter,
             binding: *binding,

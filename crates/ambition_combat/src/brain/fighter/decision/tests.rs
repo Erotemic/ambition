@@ -344,7 +344,7 @@ fn presses_never_exceed_the_profiles_apm_cap() {
     cfg.decision_interval_ticks = 1;
     let mut state = FighterState::new(&cfg, 7);
 
-    run(&cfg, &mut state, 600); // ten seconds at 60 Hz
+    assert!(run_armed(&cfg, &mut state, 600).contains(&true));
     let measured = state.apm.apm(cfg.tick_hz);
     assert!(
         measured <= 120.0,
@@ -364,11 +364,15 @@ fn a_dropped_press_does_not_stop_the_body_moving() {
     cfg.decision_interval_ticks = 1;
     let mut state = FighterState::new(&cfg, 11);
 
-    let frames = run(&cfg, &mut state, 120);
-    assert!(
-        frames.iter().any(|f| f.locomotion.x != 0.0),
-        "an APM-starved brain stopped moving as well as stopped pressing"
-    );
+    let snapshot = armed_snapshot();
+    let view = scene(300.0, 340.0);
+    let mut out = ActorControlFrame::neutral();
+    tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+    assert!(state.pending_press.is_some());
+    assert!(out.locomotion.x > 0.0);
+    tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+    assert!(!out.melee_pressed);
+    assert!(out.locomotion.x > 0.0);
 }
 
 /// The noise stream reproduces, which is what makes the brain rollback-safe:

@@ -2538,11 +2538,11 @@
                                         key: "smash.flyline",
                                         params: ({
                                             "lift_s": 0.55,
-                                            "max_swing_deg": 18.0,
+                                            "max_swing_deg": 24.0,
                                             "release_rise": 90.0,
                                             "rise": 420.0,
                                             "rope_length": 720.0,
-                                            "sfx": "world.door.heavy_open",
+                                            "sfx": "fighter.gunner.tether_cast",
                                             "swing_accel": 3.4,
                                             "vfx": None,
                                         }),
@@ -2683,6 +2683,8 @@
                                 ),
                             ],
                             events: [
+                                (at_s: 0.225, kind: Vfx(effect: "standing_wave", at: (10.0, -6.0), scale: 0.9, sfx: None)),
+                                (at_s: 0.45, kind: Vfx(effect: "phase_ripple", at: (0.0, 0.0), scale: 0.65, sfx: None)),
                                 (
                                     at_s: 0.45,
                                     kind: Effect((
@@ -2705,7 +2707,7 @@
                                 (
                                     at_s: 0.225,
                                     kind: Sfx(
-                                        cue: "swing.heavy",
+                                        cue: "player.theorem_1",
                                     ),
                                 ),
                             ],
@@ -2802,12 +2804,15 @@
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
+                                (start_s: 0.3, end_s: 0.48, tag: Cancelable(
+                                    into: ["attack", "performer_curtain_call"], condition: OnHit,
+                                )),
                             ],
                             events: [
                                 (
                                     at_s: 0.18,
                                     kind: Sfx(
-                                        cue: "swing.light",
+                                        cue: "player.robot.blade.thrust",
                                     ),
                                 ),
                             ],

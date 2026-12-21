@@ -8,33 +8,6 @@
 use ambition_entity_catalog::MovesetContract;
 
 #[cfg(test)]
-mod tourniquet_tests {
-
-    /// The drag does not weaken as the victim takes damage.
-    ///
-    /// `strike` stores a builder growth of zero as `None`, and `None` means the
-    /// ruleset's growth applies. This asserts `Some(0.0)`, not "small": a
-    /// magnitude check would pass a plausible small growth.
-    #[test]
-    fn the_tourniquet_pulls_the_same_at_every_percent() {
-        let strap = crate::authored_movesets::shipped("medic")
-            .move_by_id("medic_tourniquet")
-            .expect("medic_tourniquet exists")
-            .clone();
-        let volumes: Vec<_> = strap.windows.iter().flat_map(|w| w.volumes.iter()).collect();
-        assert!(!volumes.is_empty(), "the strap still has a hitbox");
-        for volume in volumes {
-            assert_eq!(
-                volume.knockback_growth,
-                Some(0.0),
-                "`None` here means the stage decides, which is the bug this \
-                 move's own comment describes"
-            );
-        }
-    }
-}
-
-#[cfg(test)]
 mod tests {
     use super::*;
     use ambition_entity_catalog::smash_vitality::{VitalityParams, VITALITY};
@@ -64,7 +37,7 @@ mod tests {
         let set = crate::authored_movesets::shipped("medic");
         for (verb, expected) in [
             ("special", "medic_adrenaline"),
-            ("special_forward", "medic_tourniquet"),
+            ("special_forward", "medic_needle_jab"),
             ("special_down", "medic_field_dressing"),
             ("special_air_down", "medic_field_dressing_air"),
             ("special_up", "medic_rescue_lift"),
@@ -128,33 +101,6 @@ mod tests {
         );
     }
 
-    /// The strap pulls. With the default launch direction it would send the
-    /// victim away, and nothing else would look wrong.
-    #[test]
-    fn the_tourniquet_launches_its_victim_toward_her() {
-        let set = crate::authored_movesets::shipped("medic");
-        let strap = set
-            .moves
-            .iter()
-            .find(|m| m.id == "medic_tourniquet")
-            .expect("the tourniquet");
-        let dirs: Vec<(f32, f32)> = strap
-            .windows
-            .iter()
-            .flat_map(|w| w.volumes.iter())
-            .filter_map(|v| v.launch_dir)
-            .collect();
-        assert!(!dirs.is_empty(), "the strap has a live volume");
-        for dir in dirs {
-            assert!(
-                dir.0 < 0.0,
-                "the strap must launch back along her own axis, and it authored {dir:?}"
-            );
-        }
-    }
-
-    /// The recovery is free: a price on a recovery is only collected at the
-    /// ledge.
     #[test]
     fn the_rescue_lift_costs_her_nothing() {
         let set = crate::authored_movesets::shipped("medic");

@@ -73,6 +73,7 @@ tween_rows:
   busy_beaver: [idle, walk, work, hurt]
   carl_runga: [idle, walk, run, fall, land_hard, attack_up, attack_down, hit, taunt, stage_smash]
   cassowary: [idle, walk, run, jump, fall, slash, taunt, notice, windup]
+  patrol_car: [idle, run, fly, jump, fall]
   chicken: [idle, walk, run, jump, fall, slash, taunt, notice, windup]
   chicken_hen: [idle, walk, run, jump, fall, slash, taunt, notice, windup]
   compsognathus: [idle, walk, run, jump, fall, slash, taunt, notice, windup]

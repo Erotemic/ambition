@@ -6,9 +6,6 @@
 // the muzzle flare on frame 6, and returns to `hand_vis` on frame 11. Firing
 // on any other frame would put the round away from the flash.
 //
-// `officer_moveset`:
-// Complete brawler-fundamentals repertoire, attributed to the Officer, with his
-// own side special in place of the archetype's shoulder rush.
 (
     schema_version: 1,
     entities: [
@@ -27,50 +24,45 @@
                 )),
                 moveset: Some((
                     verbs: {
-                        "special": "officer_disperse",
+                        "special": "officer_the_draw",
                         "special_down": "officer_bulk_up",
                         "special_air_down": "officer_bulk_up",
-                        "special_forward": "officer_the_draw",
+                        "special_forward": "officer_patrol",
+                        "special_up": "officer_disperse",
                     },
                     moves: [
-                        // Neutral special: he shoves the room back, and it does not hurt anybody.
-                        //
-                        // A windbox (`VolumeReaction::Windbox`; see
-                        // `ambition_entity_catalog::authoring::gust`). `hit_reaction` treats it as a
-                        // push, not a hit (`flinchless: hitbox.windbox().is_some()`).
-                        //
-                        // It fits his kit: a sidearm, a riot shield, and "get back".
-                        //
-                        // The cost: it replaces the brawler's `haymaker` (`damage: 13,
-                        // knockback: 142`) and does no damage. He keeps every smash, tilt and
-                        // `the_draw`, so he still has finishers, but he trades a kill button for a
-                        // space-making button.
-                        //
-                        // Sustained, so it pushes every frame you stand in it: a wall, not a shove.
-                        // That is why `repeating` is authored; a one-shot version would be a worse
-                        // haymaker.
-                        //
-                        // (`startup_s: 0.20,`)
-                        // Slower to open than the haymaker it replaces: holding ground is
-                        // not a read, and he should not win the exchange by pressing first.
-                        //
-                        // (`active_s: 0.34,`)
-                        // Long: the haymaker's danger lasted 0.08s; this lasts over four times as
-                        // long, because a gust is an area you cannot walk through.
-                        //
-                        // (`offset: (30.0, 2.0),`)
-                        // In front and slightly low: he pushes at chest height with a shield.
-                        //
-                        // (`push: 96.0,`)
-                        // Firm enough to break a rush and take someone off a ledge, well short of a
-                        // launch. It must never be a kill button.
-                        //
-                        // (`push_dir: (1.0, -0.22),`)
-                        // Away and slightly up, so a shoved fighter is briefly airborne. Authored,
-                        // not derived: wind blows one way, whichever side you came from.
+                        (
+                            id: "officer_patrol",
+                            display_name: Some("Hot Pursuit"),
+                            clip: (clip: "crouch", fallbacks: ["brace", "idle"]),
+                            duration_s: 0.80,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.15, tag: Startup),
+                                (start_s: 0.15, end_s: 0.68, tag: Active, volumes: [
+                                    (shape: Rect(offset: (36.0, 49.0), half_extents: (19.0, 19.0)),
+                                     damage: 10, knockback: 235.0, knockback_growth: Some(2.2),
+                                     launch_dir: Some((1.0, -0.52)), hit_sfx: Some("player.hit")),
+                                ]),
+                                (start_s: 0.68, end_s: 0.80, tag: Recovery),
+                            ],
+                            gates: (recovery: SpendWithoutFreefall, forbidden_while_held: true),
+                            events: [
+                                (at_s: 0.12, kind: Vfx(effect: "skid_puff", at: (-32.0, 28.0), scale: 0.85, sfx: None)),
+                                (at_s: 0.12, kind: Sfx(cue: "player.dash")),
+                                (at_s: 0.12, kind: Effect((
+                                    key: "smash.summon_ride",
+                                    params: ({
+                                        "character_id": "patrol_car", "half_extents": [54.0, 23.0],
+                                        "seconds": 0.6, "reach": 282.0, "health": 22,
+                                        "board_radius": 90.0, "board_deadline_s": 0.25,
+                                        "depart_up": false,
+                                    }),
+                                ))),
+                            ],
+                        ),
                         (
                             id: "officer_disperse",
-                            display_name: None,
+                            display_name: Some("Disperse"),
                             clip: (
                                 clip: "special",
                                 fallbacks: [
@@ -124,10 +116,14 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (at_s: 0.2, kind: Vfx(effect: "skid_puff", at: (-4.0, 30.0), scale: 1.1, sfx: None)),
+                                (at_s: 0.2, kind: Impulse(local: (45.0, -935.0), mode: Set)),
+                                (at_s: 0.2, kind: Sfx(cue: "player.robot.slash.air")),
+                            ],
                             gates: (
                                 grounded: None,
-                                recovery: r#None,
+                                recovery: SpendAndFreefall,
                                 forbidden_while_held: false,
                                 roots_steering: false,
                                 recovery_route: None,
@@ -145,26 +141,7 @@
                             equips: None,
                             flow: None,
                         ),
-                        // Side special: he draws the sidearm and fires one round.
-                        //
-                        // Jon: *"give him a side b that pulls out and shoots a gun."*
-                        //
-                        // No `equips`, unlike the admiral's `run_out_the_guns` (otherwise the
-                        // template). The admiral's gun-sword is a separate prop sprite. The
-                        // Officer's sidearm is part of his own sheet (`holster` and `sidearm` parts
-                        // on an opacity channel, raised by the `shoot` clip); equipping a held item
-                        // would draw a second gun.
-                        //
-                        // So the capability is the body's: `MoveEventKind::Ranged` fires the owner's
-                        // ranged action, which his character states in `crate::authored::officer`.
-                        //
-                        // No melee volume: the round is the damage.
-                        //
-                        // No forward impulse: he plants his feet to draw, so the shot does not go
-                        // further out of a run.
-                        //
-                        // The shoot clip puts the flash at the barrel.
-                        // The weapon supplies the report and the projectile.
+                        // The pistol is part of the hand rig. The flash and shot start together.
                         (
                             id: "officer_the_draw",
                             display_name: Some("The Draw"),
@@ -253,11 +230,12 @@
                         "pugnacious_polygon",
                     ],
                 )),
-                takes: [(from: "officer", moves: ["officer_disperse", "officer_the_draw"])],
+                takes: [(from: "officer", moves: ["officer_disperse", "officer_the_draw", "officer_patrol"])],
                 moveset: Some((
                     verbs: {
-                        "special": "officer_disperse",
-                        "special_forward": "officer_the_draw",
+                        "special": "officer_the_draw",
+                        "special_forward": "officer_patrol",
+                        "special_up": "officer_disperse",
                         "special_down": "officer_buff_stand_down",
                         "special_air_down": "officer_buff_stand_down",
                     },

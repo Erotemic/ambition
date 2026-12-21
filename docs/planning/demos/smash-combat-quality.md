@@ -39,10 +39,10 @@ each seat against the other three. Check these actions in the crowd.
 
 | Fighter | What to check |
 | --- | --- |
-| Director | Follow the pen through the windup and the forward stroke. Use Train of Thought and Second Draft in sequence. In Ambition, check the same rest pose, side sweep, raised arm and floor slam on `bossofthegame` with the microphone and keyboard. |
-| Officer | Push two rivals away, then draw the pistol. Use down special on the ground and in the air. Watch the hands pull the shirt apart. Repeat the shove and the draw. Check the slower run and the stronger punches. Use down special again to get the speed back. |
-| Medic | Check the quick dash strike and the pull from Tourniquet. Start Field Dressing near two rivals. Check the pulse and the damage decrease on completion. Interrupt it before the pulse. |
-| Performer | Catch both edges. The hands must meet the lip during the swing. Check the light blade during the lunge, the wire lift, and the exit from Trapdoor. |
+| Director | Fire the seeker with neutral-B. Guide Train of Thought back into the Director with side-B. Check the star at the end of Revision. In Ambition, check the pen poses on the stage boss with the microphone and keyboard. |
+| Officer | Fire the pistol on neutral-B. Ride the car on side-B. Drive the bumper into a rival. Try a horizontal recovery. Use up-B to rise and push without damage. Repeat after the shirt tear. Check the slower run and the stronger strikes. |
+| Medic | Cancel the Adrenaline dash into an attack. Test Needle Jab against a shield and an exposed rival. Hit the sleeping rival to wake them. Hold up-B and release it early. Check that the bird flies up alone. Hit the bird until it drops the Medic. Interrupt Field Dressing before the pulse. |
+| Performer | Check both beats of Monologue. Land The Line and cancel it into an attack. Miss and check that the delay remains. Steer the wire near both edges. Check the exit from Trapdoor. |
 
 `be24a9c0d3` counts additional foes in the live parts of a swing. It
 excludes allies, protected bodies and single catches. A form can set
@@ -63,7 +63,7 @@ specs give the contact frames. Run `python -m ambition_sprite2d_renderer.devtool
 in the renderer before publication. Set weight, speed, attack times
 and percent damage in the fighter's `data/fighters` row. Keep the
 Officer's two kits in `data/movesets/officer.ron`. Only the base form
-gets a selection card. The buff form takes Disperse and The Draw
+gets a selection card. The buff form takes Disperse, Hot Pursuit and The Draw
 from `officer` (`05810f3c41`). Change the timing and damage of the
 punches in the two fighter files. A form can take a move that its
 source authors directly, even if the source borrows other moves

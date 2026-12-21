@@ -14,8 +14,8 @@
 // in the sprite sheet, not this table.
 //
 // Her specials are one kit with one currency: Adrenaline buys tempo with
-// health, Field Dressing buys health back with frames, Tourniquet drags a
-// fighter into punching range, and Rescue Lift costs nothing, because a
+// health, Field Dressing buys health back with frames, Needle Jab puts a
+// fighter to sleep, and Chicken Lift costs nothing, because a
 // recovery she has to pay for kills her at the ledge.
 //
 // The timings come from the clips in `medic_triage_v1`: each effect lands on
@@ -33,12 +33,12 @@
 // plume from frame 1 to frame 7. The dressing takes hold in the middle, not
 // on the first frame.
 //
-// `STRAP_STARTUP_S` = 0.18:
-// Tourniquet, from `shoot.clip.json`: 8 frames at 60ms, strap live on frames
+// `NEEDLE_STARTUP_S` = 0.18:
+// Needle Jab, from `shoot.clip.json`: 8 frames at 60ms, needle live on frames
 // 3 and 4.
 //
 // `LIFT_AT_S` = 0.12:
-// Rescue Lift, from `fly.clip.json`: 8 frames at 60ms. She drops, then goes.
+// Chicken Lift, from `fly.clip.json`: 8 frames at 60ms. She drops, then goes.
 //
 // `ADRENALINE_COST` = 1:
 // What one press of Adrenaline costs, and the margin it will not spend.
@@ -74,7 +74,7 @@
                         "special": "medic_adrenaline",
                         "special_air_down": "medic_field_dressing_air",
                         "special_down": "medic_field_dressing",
-                        "special_forward": "medic_tourniquet",
+                        "special_forward": "medic_needle_jab",
                         "special_up": "medic_rescue_lift",
                     },
                     moves: [
@@ -133,6 +133,8 @@
                                 ),
                             ],
                             events: [
+                                (at_s: 0.35, kind: Vfx(effect: "dash_streak", at: (-12.0, 0.0), scale: 0.8, sfx: None)),
+                                (at_s: 0.35, kind: Impulse(local: (410.0, -55.0), mode: Set)),
                                 (
                                     at_s: 0.35,
                                     kind: Effect((
@@ -172,35 +174,9 @@
                             equips: None,
                             flow: None,
                         ),
-                        // Side special: a strap comes off her belt and goes out flat; what it catches,
-                        // it drags back.
-                        //
-                        // The pull is `launch_dir`, not a new mechanic. A launch direction is
-                        // authored per move and mirrors with facing, so aiming it back along her
-                        // axis launches the victim toward her.
-                        //
-                        // Small damage on purpose: the payoff is position. An unarmed brawler's
-                        // punches only matter in a range the opponent avoids; this takes that choice
-                        // away. A drag that also hurt would be a command grab with no commitment.
-                        //
-                        // (`offset: (46.0, -4.0),`)
-                        // Out flat and far: the reach is the move.
-                        //
-                        // (`knockback_growth: 0.0,`)
-                        // It must not grow with damage: a growing drag would pull a softened
-                        // fighter in less. The builder stores zero as `None` ("the stage decides"),
-                        // so `fixed_knockback` below is what actually fixes it.
-                        //
-                        // (`launch_dir: Some((-1.0, 0.22)),`)
-                        // Back along her axis and slightly down: toward her, and onto the ground
-                        // where her normals work.
-                        //
-                        // (`let spec = fixed_knockback(spec);`)
-                        // This makes the drag flat: only a volume carrying `Some(0.0)` is fixed.
-                        // See `knockback_growth` above.
                         (
-                            id: "medic_tourniquet",
-                            display_name: Some("Tourniquet"),
+                            id: "medic_needle_jab",
+                            display_name: Some("Needle Jab"),
                             clip: (
                                 clip: "shoot",
                                 fallbacks: [
@@ -227,17 +203,17 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (46.0, -4.0),
-                                                half_extents: (34.0, 12.0),
+                                                offset: (71.0, -6.0),
+                                                half_extents: (10.0, 5.0),
                                             ),
                                             damage: 4,
-                                            knockback: 96.0,
+                                            knockback: 12.0,
                                             knockback_growth: Some(0.0),
-                                            launch_dir: Some((-1.0, 0.22)),
+                                            geometry: Sprite,
+                                            status: Some((kind: Sleep, duration_s: 1.25)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
+                                            vfx: Some("four_point_glint"),
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -430,75 +406,52 @@
                             equips: None,
                             flow: None,
                         ),
-                        // Up special: she drops, then goes straight up under whatever is above her.
-                        //
-                        // Wrap through the slot so `gates.recovery` is stamped: this is inserted
-                        // after `SmashRepertoire::into_contract`, and an up-B that costs nothing is
-                        // flight.
-                        //
-                        // It is the one special that charges her no health: a recovery with a
-                        // health price would only collect it at the ledge, when it is fatal.
-                        //
-                        // (`let spec = impulse(spec, LIFT_AT_S, (34.0, -905.0), ImpulseMode::Set);`)
-                        // Mostly vertical, with a little drift to correct a bad angle.
                         (
                             id: "medic_rescue_lift",
-                            display_name: Some("Rescue Lift"),
+                            display_name: Some("Chicken Lift"),
                             clip: (
                                 clip: "fly",
                                 fallbacks: [
                                     "idle",
                                 ],
                             ),
-                            duration_s: 0.48,
+                            duration_s: 1.24,
                             windows: [
                                 (
                                     start_s: 0.0,
                                     end_s: 0.12,
                                     tag: Startup,
                                     volumes: [],
-                                    motion_scale: 0.0,
+                                    motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
                                     start_s: 0.12,
-                                    end_s: 0.48,
+                                    end_s: 1.24,
                                     tag: Recovery,
                                     volumes: [],
-                                    motion_scale: 0.0,
+                                    motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                             ],
                             events: [
-                                (
-                                    at_s: 0.12,
-                                    kind: Impulse(
-                                        local: (34.0, -905.0),
-                                        mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.0,
-                                    kind: Sfx(
-                                        cue: "player.attack.charge",
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.12,
-                                    kind: Vfx(
-                                        effect: "classic_burst",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.12, kind: Effect((
+                                    key: "smash.summon_ride",
+                                    params: ({
+                                        "character_id": "rescue_chicken", "half_extents": [20.0, 18.0],
+                                        "seconds": 1.1, "reach": 300.0, "health": 14,
+                                        "board_radius": 90.0, "board_deadline_s": 0.25,
+                                        "depart_up": true,
+                                    }),
+                                ))),
+                                (at_s: 0.12, kind: Sfx(cue: "enemy.chicken.swing")),
                             ],
                             gates: (
                                 grounded: None,
-                                recovery: SpendAndFreefall,
-                                forbidden_while_held: false,
+                                recovery: SpendWithoutFreefall,
+                                forbidden_while_held: true,
                                 roots_steering: false,
-                                recovery_route: None,
+                                recovery_route: Some(SustainedAuthority(seconds: 1.1, reach: 300.0)),
                                 costs: [],
                                 when_refused: None,
                             ),

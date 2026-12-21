@@ -14,12 +14,12 @@ mod tests {
     /// (+ `special_air_down`). A rebind in the file aimed at an unused name would
     /// add an unreachable move and leave the archetype's side special bound.
     #[test]
-    fn the_draw_answers_the_side_special_and_the_shoulder_rush_is_gone() {
+    fn the_draw_answers_the_neutral_special_and_the_shoulder_rush_is_gone() {
         let set = crate::authored_movesets::shipped("officer");
         assert_eq!(
-            set.verbs.get("special_forward").map(String::as_str),
+            set.verbs.get("special").map(String::as_str),
             Some("officer_the_draw"),
-            "his side special is the draw"
+            "his neutral special is the draw"
         );
         assert!(
             !set.moves.iter().any(|m| m.id.contains("shoulderrush")),
@@ -76,12 +76,12 @@ mod tests {
     /// shoves a damaged fighter further (a hit's rule, not wind's); and without
     /// `repeating` the wall becomes a single shove.
     #[test]
-    fn his_neutral_is_a_wall_of_air_that_hurts_nobody() {
+    fn his_up_special_is_a_wall_of_air_that_hurts_nobody() {
         let set = crate::authored_movesets::shipped("officer");
         assert_eq!(
-            set.verbs.get("special").map(String::as_str),
+            set.verbs.get("special_up").map(String::as_str),
             Some("officer_disperse"),
-            "his neutral must be the shove"
+            "his up special must be the shove"
         );
         let gust = set
             .moves

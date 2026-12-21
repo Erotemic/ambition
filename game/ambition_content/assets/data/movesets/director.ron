@@ -240,7 +240,7 @@
                                     kind: Effect((
                                         key: "smash.teleport",
                                         params: ({
-                                            "arrive_vfx": "four_point_glint",
+                                            "arrive_vfx": "starburst",
                                             "behind_gap": 0.0,
                                             "behind_nearest_foe": false,
                                             "depart_vfx": "four_point_glint",
@@ -491,8 +491,8 @@
                                             "radius": 11.0,
                                             "self_launch": 700.0,
                                             "speed": 300.0,
-                                            "trail_every_s": 0.05,
-                                            "trail_vfx": "four_point_glint",
+                                            "trail_every_s": 0.045,
+                                            "trail_vfx": "starburst",
                                             "turn_rate_deg": 220.0,
                                         }),
                                     )),
@@ -500,7 +500,7 @@
                                 (
                                     at_s: 0.2,
                                     kind: Sfx(
-                                        cue: "player.attack.charge",
+                                        cue: "player.theorem_1",
                                     ),
                                 ),
                             ],
@@ -574,6 +574,7 @@
                                 ),
                             ],
                             events: [
+                                (at_s: 0.24, kind: Vfx(effect: "fixed_point_acquire", at: (24.0, -12.0), scale: 0.65, sfx: None)),
                                 (
                                     at_s: 0.24,
                                     kind: Effect((
@@ -599,7 +600,7 @@
                                 (
                                     at_s: 0.24,
                                     kind: Sfx(
-                                        cue: "player.attack.charge",
+                                        cue: "player.theorem_2",
                                     ),
                                 ),
                             ],

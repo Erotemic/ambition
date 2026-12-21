@@ -25,7 +25,7 @@ is not a claim that all these moves currently work or even exist.
 | Mary-O | Close reference to Mario | Study Mario's movement, normal/aerial attacks, specials and motion in Melee and modern Smash. Retain Mary-O's identity; repair or replace her kit and art to make the reference work. Do not copy assets or source. |
 | PCA | Glider attack | Must launch a glider. Mechanism, input, trajectory, art and tuning are open. |
 | Projectile Polygon | Mewtwo-like charge ball | A variable-charge ball with useful storage and release behavior. The present execution is not a constraint; rework it freely. |
-| Officer | Side-B gun | Draw and fire a gun on side-B. Gun design, motion, projectile and timing can change. |
+| Officer | Pistol and patrol car | Draw the pistol on neutral-B. Ride the car on side-B. Both forms use the same controls. |
 | Oiler | Down-B transformation | Transform between caster and heavy close-range brawler. Buff is a different style, not a stronger form. Other attacks in either kit are open. |
 
 If a new decision explicitly protects another concept, add it here. A
@@ -49,7 +49,7 @@ to the maintainer.
 | Performer | tilts, smashes, aerials | *"attacks rarely ever feel like they connect"*; larger, longer-lived hitboxes; posing and sequencing closer to Smash Ultimate | first pass shipped; keep evaluating feel in the Smash demo (`normal_contact_windows_match_the_authored_light_and_pose_clock`) |
 | Director | up-B | *"Mewtwo / Palutena / Zelda style teleports"* | his idea; execution *"isn't great right now"*; polish invited, low priority |
 | Director | side-B | *"I want the director to have side-b be the pk-thunder style 'mind' attack."* | |
-| Officer | side-B | *"we should also polish the officer and give him a side b that pulls out and shoots a gun."* | |
+| Officer | side-B | *"we should also polish the officer and give him a side b that pulls out and shoots a gun."* | The pistol moved to neutral-B when the car took side-B. |
 | Officer | shield | *"this is a push, not a hit"* | |
 | Projectile Polygon | neutral-B | *"This should have parity with samus / mewtwo 'b', so that means it needs to be able to store a charge and fire at different sizes."* | |
 | Projectile Polygon | side-B | *"I think the projectile polygon should be able to use her ponytail as a boomarang for her side-b."* | |

@@ -68,10 +68,19 @@ fn the_survey_pass_opens_the_high_road() {
     assert!(shortcut < road, "the pass must shorten the trip home");
 }
 
+/// Use the same device path as play when recording with capture_native_audio.py.
+fn review_audio(_app: &mut App) {
+    #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
+    if std::env::var_os("AMBITION_OPENING_AUDIO").is_some() {
+        _app.insert_resource(ambition_platformer2d::audio::AudioOutputMode::Device);
+    }
+}
+
 fn new_game() -> App {
     use ambition_app::app::{build_visible_app_with, StartRoomMustResolve, StartRoomOverride, VisibleRenderMode};
 
     let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, |app| {
+        review_audio(app);
         app.insert_resource(StartRoomOverride(ALICE.into()));
         app.insert_resource(StartRoomMustResolve);
     });
@@ -434,8 +443,12 @@ fn the_departure(app: &mut App, phases: &Phases) {
     // The smashed dial keeps only SIDING; at Halfway Siding they walk to the
     // inn, and Scout follows them there.
     assert_eq!(dial_and_go(app, TERMINAL, RING, "SIDING"), STATION);
-    assert!(take_beats(app, |app| flag(app, "intro_arrived_siding") && !a_scene_holds(app), 60 * 60), "they reach the inn");
+    // Follow the travelers while the street is live. Each has a separate walk.
+    assert!(take_beats(app, |app| flag(app, "intro_siding_walk_begun") && !a_scene_holds(app), 60 * 60),
+        "the travelers leave the station");
     go_route(app, &["frontier_siding_street", INN]);
+    assert!(take_beats(app, |app| flag(app, "intro_arrived_siding") && flag(app, "intro_bob_at_the_inn"), 60 * 180),
+        "both travelers reach the inn");
     let lines = converse_walked(app, "npc_alice", &["I'll wait with you."]);
     assert!(lines.iter().any(|line| line.contains("about an hour before we can face another gate")), "Alice at the inn: {lines:?}");
     phases.done(app, "the inn");
@@ -452,6 +465,31 @@ fn the_departure(app: &mut App, phases: &Phases) {
         "each fact of the opening's chronology is in the save"
     );
     phases.done(app, "done");
+}
+
+fn reopen_inn(mut app: App) {
+    use ambition_app::app::{build_visible_app, VisibleRenderMode};
+    use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
+
+    let (root, written) = crate::a_playthrough_of_the_persistent_world::the_save_file(&mut app);
+    assert_eq!(written.checkpoint().unwrap().room_id, INN);
+    drop(app);
+
+    let mut restored = build_visible_app(VisibleRenderMode::NoWindow, true);
+    restored.insert_resource(root);
+    restored.finish();
+    restored.update();
+    assert_eq!(restored.world().resource::<AmbitionGameSave>().data(), &written);
+    restored.world_mut().write_message(ShellCommand::ReplaceWith {
+        route: ShellRouteId::new("ambition_gameplay"),
+        request: None,
+    });
+    crate::common::step_until_route_is_active_and_settled(&mut restored, "ambition_gameplay");
+    assert_eq!(live_room(&mut restored), INN);
+    for id in ["npc_bob", "npc_alice"] {
+        crate::alices_reading_reaches_bob::npc(&mut restored, id);
+    }
+    assert!(!a_scene_holds(&restored));
 }
 
 /// Deliver the map and tell Alice at the inn before freeing Bob.
@@ -479,6 +517,7 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
     phases.done(&mut app, "the king");
     the_cage_and_back_to_the_gate(&mut app, &phases, false);
     the_departure(&mut app, &phases);
+    reopen_inn(app);
 }
 
 /// Scout frees Bob before either cartographer hears the news.
@@ -498,18 +537,24 @@ fn the_opening_is_played_the_barrows_first() {
     phases.done(&mut app, "the king");
     the_cage_and_back_to_the_gate(&mut app, &phases, true);
     the_departure(&mut app, &phases);
+    reopen_inn(app);
 }
 
 /// Start with the two travelers at the office. Play the fight with normal inputs.
 #[test]
 #[ignore = "plays the encounter on the shipped simulation"]
 fn the_party_drives_off_the_bear() {
-    use crate::alices_reading_reaches_bob::{run_line, the_shipped_session};
+    use crate::alices_reading_reaches_bob::run_line;
     use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
     use crate::the_barrow_king_keeps_a_cartographer::set_flags;
     use ambition_platformer2d::characters::control::PlayerSlot;
 
-    let mut app = the_shipped_session();
+    let mut app = ambition_app::app::build_visible_app_with(ambition_app::app::VisibleRenderMode::NoWindow, true, |app| {
+        review_audio(app);
+        crate::common::in_the_sandbox_hub(app);
+    });
+    app.finish();
+    let mut app = the_player_enters(app, false);
     let body = primary_body(&mut app);
     run_line(&mut app, "actor.stage_offscreen npc_alice intro_gate_clearing alice_gate_wait");
     run_line(&mut app, "actor.stage_offscreen npc_bob intro_gate_clearing bob_gate_wait");

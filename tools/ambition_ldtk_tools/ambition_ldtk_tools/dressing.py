@@ -865,6 +865,10 @@ def apply(report: dict) -> str:
     history = _history(report["room"])
     previous = (history / "current").read_text().strip() if (history / "current").is_file() else ""
     keep = history / revision
+    if not changed:
+        report["written"] = []
+        shutil.rmtree(stage.root, ignore_errors=True)
+        return previous
     manifest = []
     for real, staged in changed:
         saved = keep / "before" / _rel(real)
@@ -881,11 +885,17 @@ def apply(report: dict) -> str:
         for real, staged in changed:
             os.replace(staged, real)
             done.append(real)
+        pointer = keep / "current"
+        pointer.write_text(revision + "\n")
+        os.replace(pointer, history / "current")
     except OSError:
-        for real in done:  # every file or none
-            shutil.copyfile(keep / "before" / _rel(real), real)
+        for real in done:
+            saved = keep / "before" / _rel(real)
+            if saved.exists():
+                shutil.copyfile(saved, real)
+            else:
+                real.unlink(missing_ok=True)
         raise
-    (_history(report["room"]) / "current").write_text(revision + "\n")
     shutil.rmtree(stage.root, ignore_errors=True)
     return revision
 
@@ -1112,13 +1122,13 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
                 for room_id in set(room_ids):
                     cards[room_id] = list(_cards(_level(kept, room_id)).values())
                 scenery_file.write(real, cards, staged_cards)
+        report = {"room": room, "stage": stage, "lines": lines}
+        revision = apply(report)
     except BaseException:
         for real in [world.resolve(), *worlds]:
             _WORKING.pop(str(real), None)  # a kept parse may be half-edited: read the file again next time
         shutil.rmtree(stage.root, ignore_errors=True)
         raise
-    report = {"room": room, "stage": stage, "lines": lines}
-    revision = apply(report)
     for real in worlds:
         kept, _ = _working_unchecked(real)
         _WORKING[str(real)] = (_stamp(real), kept, real.read_text())

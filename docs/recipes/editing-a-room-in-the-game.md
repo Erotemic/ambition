@@ -35,14 +35,22 @@ The player is held while the editor is open.
 | Move | Drag it, or arrows (Shift: 16 px). A prop rests on the floor when "Props rest on the floor" is on. A side exit moves with its pair in the next room, along the seam only (`move_exit`); validation warns when a pair no longer meets. A building takes its doors with it: each Door zone inside the moved prop moves by what the prop moved. |
 | Nearer / deeper (cards) | PgUp / PgDn, or the panel's buttons. |
 | Remove | Delete, or the panel's Remove. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
-| Edit fields | Select it: its fields are listed; change text, Apply fields. |
+| Edit fields | Select the object. Edit the LDtk fields. Select **Save** or press Ctrl+S. |
 | Add | "Add a prop, character, card or mark": pick one, click where its feet go. A new prop or character gets the usual size of its kind in the world. A mark is a named place on the floor that a resident's routine sends them to (`"@name"` in `npc_lives.ron`). |
 | Paint collision | "Paint collision": pick a value (Erase for none), drag a rectangle. |
 | Duplicate | Ctrl+D or Duplicate: a copy a little to the right. |
-| Room fields | "Room fields": the room's music, backdrop, darkness, ...; edit, or name a new one, then Apply. |
+| Room fields | Open **Room fields**. Change a value or add a field. Select **Save**. |
 | Undo | Ctrl+Z or Undo last edit: the room's last revision. |
 
-Each save takes a fraction of a second; the game then reloads the world.
+**Unsaved changes** means that an edit needs a write. **Save** sends
+the room fields and entity fields together. Moves, paint and Scene
+Composer edits start a write when you finish the operation. Wait for
+**Saving** to change to **Saved**. The game then reloads the world.
+
+If a write fails, correct the field or the cause of the error and select
+**Save** again. **Discard** drops the local edit. It does not undo an
+edit that is already in the source. If you close with a draft, select
+**Cancel** to continue work on that draft.
 Without the editor server the game runs `scripts/regen/dress.sh` (slower).
 
 ## From an agent

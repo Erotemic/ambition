@@ -53,10 +53,19 @@ def test_the_editors_fast_path_moves_an_exit_with_its_pair(monkeypatch):
     exit dragged there moves with its pair, as `prepare` moves it."""
     from ambition_ldtk_tools import room_model
 
+    import pytest
+
+    def refuse(report):
+        raise OSError("world is read-only")
+
     applied = []
-    monkeypatch.setattr(dressing, "apply", lambda report: applied.append(report) or "revision")
+    monkeypatch.setattr(dressing, "apply", refuse)
     monkeypatch.setattr(room_model, "adopt", lambda *_: None)
     try:
+        # A retry must move each end once, even if the writer failed after staging.
+        with pytest.raises(OSError, match="read-only"):
+            dressing.fast_apply("intro_hobford_lane", [{"op": "move_exit", "id": "lane_to_salt_mine", "dy": -16}])
+        monkeypatch.setattr(dressing, "apply", lambda report: applied.append(report) or "revision")
         result = dressing.fast_apply("intro_hobford_lane", [{"op": "move_exit", "id": "lane_to_salt_mine", "dy": -16}])
     finally:
         dressing._WORKING.clear()  # the kept parses hold the unwritten move

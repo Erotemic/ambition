@@ -8,24 +8,17 @@ room format, a Rust world writer or a model benchmark.
 
 ## Save and unsaved changes
 
-**Immediate editor task.** Make **Save** visible in Shift+F11. Show
-**Unsaved changes** beside the room name while the current edit differs
-from the last confirmed source state. Use text as well as color. Include
-pending field edits and scenery changes. Show which source owns each
-change when a selection spans LDtk and Scene Composer.
+**Delivered in `1fbef78ea6`.** Shift+F11 shows Saved, Unsaved changes
+or Saving. Save and Ctrl+S send the current entity fields and room fields
+in one request. A move, paint stroke or scenery operation writes on release.
+Keep one writer in flight. A failed write must not leave a move in the
+server cache. The paired exit test in `test_dressing.py` retries the same
+move after a refusal. Undo checks for external changes first.
 
-Trace the existing preview, Apply, immediate writes and undo first.
-Use one save operation for the button and keyboard shortcut. Include
-the active field. Keep live previews responsive. Do not write a change
-twice if an existing operation already saved it. Show **Saving** until
-the writer confirms the affected files. An older reply must not clear
-newer edits. On failure keep the edits, identify the file and allow retry.
-
-Check edit, undo to saved, redo, save, reopen and an external source
-change. Before closing or switching rooms with pending edits, offer
-Save, Discard or Cancel. Cancel keeps the preview. Discard must not
-revert an external edit. Check a failed write on a fixture copy.
-Deliver this for the current tools without waiting for new tile tools.
+See [the editing recipe](../../recipes/editing-a-room-in-the-game.md).
+Check keyboard focus, field undo and redo, Cancel, Discard and reopen
+in the live editor. If a reply is lost, inspect the source before retry.
+Keep the file owner visible when a future selection spans both sources.
 
 ## First delivery — tweak one place in play
 

@@ -60,10 +60,27 @@ for checks that follow one save through the opening.
 
 ## Next production pass
 
-These are open tasks from the latest playthrough. Use this order to
-test the shared changes in the scenes that need them. The short runs
-prove that two paths reach the inn. The reel uses separate shots.
-Neither shows how long a player waits during an ordinary trip.
+Use the following list for the release review. Keep open checks separate
+from changes that are in the game.
+
+- **Tools and movement.** Save and retry are in `1fbef78ea6`. Directed
+  doors share the passage clock. An edge hold advances the visible stride
+  while the body stays safe (`05ced8f855`). The vanity preview loads the
+  gifts and uses the same joint blend as play (`9f7c9a8bd7`).
+- **Valley and cast.** `2661d090f7` includes the deeper river, clearer
+  Falls, darker mine, crow, otter, meadow talk and Scout's fighter controls.
+  It also changes the workshop meeting, gaol search and party response to
+  a loss. A defeat could leave Bob unable to return from the vault. Alice
+  and Bob can now recover from defeat. Keep death possible for the mine party.
+- **Departure.** The drop interrupts the score. The impact waits for the
+  landing. Each traveler has a separate recovery at the inn (`aabe19eb31`).
+  Each dial follows its ring. Dialogue and history show the address
+  marks (`2df217cfaa`). The travelers rest at the inn for the hour
+  that Alice asks for (`4149e5a1c0`).
+- **Navigation.** Alice could walk to the end of the viaduct and wait
+  above the road to the woods. The planner now excludes legs through
+  room edges (`ae097ae947`). The journey check follows her occurrence
+  into the woods while Scout stays in the lane.
 
 1. Record one continuous run with game sound, ordinary movement, normal
    offscreen travel and time to read. Keep the controls and camera that
@@ -108,9 +125,9 @@ Follow a traveler, lead them, and watch each side with two rooms live.
 Check a blocked threshold and a save between crossings. Offscreen travel
 must preserve progress and identity when an observer arrives.
 
-**Workshop.** Keep Alice's call to Garrett. In `intro.yarn`, the call
-currently depends on `intro_training_active` and flows directly into
-the introduction. Decide whether to call from Garrett's actual position.
+**Workshop.** Keep Alice's call to Garrett. In `intro.yarn`, the call ends
+the current exchange. The workshop routine checks both bodies at the desk
+before it starts the introduction.
 If he is teaching, let him tell Scout they can resume later. Cancel the
 active exercise and its prompts. Keep practice available. Let Garrett
 walk while Alice waits. Start the shared exchange when he reaches her
@@ -602,8 +619,8 @@ text. Check the quiet workshop first so the loss has a visible cost.
 Track who knows about Garrett separately from Bob's safety and each
 person's location. Alice can hear the news, pause and set out to find an
 overdue Bob. Let Scout follow, meet her at the entrance, or continue
-alone. Replace the broken-stair excuse in `alice_plough__bob_missing`.
-Give Alice an actual search route past the instrument box to the gaol.
+alone. Alice follows the survey to the bars when the crown route opens.
+The meeting flag comes from her arrival at the gaol.
 Let her inspect the lock, try to help and stay with Bob while Scout
 seeks the key. Let Scout talk to Alice outside the cell and to Bob through the bars.
 If the way is blocked, let Alice work toward the obstruction and resume
@@ -765,10 +782,18 @@ or Fantasy encounter. Stop before the train plot.
 
 ### Route review
 
-Both opening checks reached the inn. One gave Alice the news first.
-The other freed Bob first. These runs used short travel and fast
-offscreen movement. The second run also checked the new combat teams
-(`728a84a008`). The mine route used ordinary movement in both directions.
+The delivery route passed from the cart through 46 crossings to the
+Lie-Down Inn with normal walking and offscreen travel. Scout followed
+the cartographers, spoke to Alice, went outside and came back. A new app
+loaded the autosave and found both travelers at the inn. The rescue-first
+route passed with short travel. Both checks use `reopen_inn`
+(`387363ec2e`). The mine party also returned after a save and a loss.
+
+The full walk used the combat data from before the survey fighter changes.
+The check advances dialogue quickly. It starts after the vanity card.
+The audio capture and scene trace come from a windowless run. Keep the
+continuous picture and sound review at reading speed open. Check the new
+combat behavior and the remaining branches below.
 
 Use the [playtest guide](act-zero-playtest.md) and the shipped app. Start from fresh state for each incompatible branch.
 Keep ordinary travel speed for the final runs. Cover the following
@@ -800,6 +825,17 @@ cargo test -p ambition_app --test app_it -- the_raid_brute_takes_the_case the_ba
 AMBITION_WALK_EVERY_ROOM=1 cargo test -p ambition_app --test app_it -- --ignored the_opening_is_played
 ```
 
+To record the game mix on Linux, use a new output path. The bear check
+stages the party at the gate. Use the opening filter for a longer recording.
+Allow time for the build before you start the capture.
+
+```sh
+cargo test -p ambition_app --test app_it --no-run
+AMBITION_OPENING_AUDIO=1 AMBITION_QUALITY_PROFILE=medium \
+  python3 scripts/measure/capture_native_audio.py --out .cache/bear.raw --seconds 240 -- \
+  cargo test -p ambition_app --test app_it -- --ignored the_party_drives_off_the_bear --nocapture
+```
+
 The short opening check places Scout near exits and speeds up unseen
 travel. Use it during editing. For release evidence record which legs
 were walked, accelerated, staged or skipped. Update the paths when the
@@ -811,7 +847,11 @@ needs separate checks for alternate orders and visual quality.
 The short landscape display let Select cover the dialogue. The reading
 area now shares the space between the thumb controls (`d728d31c80`).
 The area name clears during a blocking conversation (`1d65558cc8`).
-Check Garrett at 640 × 360 and 854 × 393 with touch controls active.
+Garrett's greeting cleared the controls at 640 × 360 and 854 × 393.
+The [dial review](gate-network.md#dial-and-address-presentation)
+includes the small Hobford display. Use `scripts/dev/act_zero_reel.sh`
+for the short Medium review. The reel uses staged shots and has no audio.
+It includes the door blast (`5726883765`).
 The recorded opening had one power-on cue and four speech sounds
 over the music. The mix did not clip.
 

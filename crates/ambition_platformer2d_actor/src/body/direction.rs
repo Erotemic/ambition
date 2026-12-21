@@ -186,7 +186,7 @@ pub fn settle_fights(
 ) {
     use ambition_extension_sdk::action::ActionStage;
     let down = |health: &ambition_characters::actor::BodyHealth, caps: Option<&ambition_combat::components::CombatCapabilities>| {
-        !health.alive() || caps.and_then(|caps| caps.beaten_at).is_some_and(|floor| health.health.current <= floor)
+        !health.alive() || caps.and_then(|caps| caps.beaten_at()).is_some_and(|floor| health.health.current <= floor)
     };
     for (body, mut fighting) in &mut fighters {
         let foe = bodies.iter().find(|(other, id, ..)| **id == fighting.foe && rooms.of(*other) == rooms.of(body));
@@ -2035,7 +2035,7 @@ fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
                 .get::<ambition_characters::actor::BodyHealth>(body)
                 .zip(world.get::<ambition_combat::components::CombatCapabilities>(body))
                 .is_some_and(|(health, caps)| {
-                    health.alive() && caps.beaten_at.is_some_and(|floor| health.health.current <= floor)
+                    health.alive() && caps.beaten_at().is_some_and(|floor| health.health.current <= floor)
                 });
             return if beaten {
                 ConditionOutcome::Satisfied
@@ -2055,7 +2055,7 @@ fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     let beaten = bodies.iter(world).any(|(worn, health, caps)| {
         worn.0.as_str() == character
             && health.alive()
-            && caps.beaten_at.is_some_and(|floor| health.health.current <= floor)
+            && caps.beaten_at().is_some_and(|floor| health.health.current <= floor)
     });
     if beaten {
         ConditionOutcome::Satisfied

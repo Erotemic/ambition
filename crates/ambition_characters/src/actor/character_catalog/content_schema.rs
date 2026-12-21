@@ -53,7 +53,7 @@ pub const LOCOMOTION_PRESET_SCHEMA: &str = "locomotion_preset";
 
 /// The schema version this handler reads. Bump it when the authored shape
 /// changes meaning, never when a field is merely added with a default.
-pub const CHARACTER_CATALOG_VERSION: SchemaVersion = SchemaVersion(1);
+pub const CHARACTER_CATALOG_VERSION: SchemaVersion = SchemaVersion(2);
 
 /// Typed reference markers, for shipped Rust consumers.
 ///
@@ -201,6 +201,12 @@ fn declare(facet: &FacetSource<'_>, catalog: &CharacterCatalogData, out: &mut Fa
                     format!("character `{character}` states a `{field}` that cannot be built"),
                 )
                 .fix(rule.to_string()),
+            FindingKind::Tree { problem } => facet
+                .diagnostic(
+                    DiagnosticCode::MalformedSource,
+                    format!("character `{character}` states a `{field}` tree that cannot be evaluated"),
+                )
+                .fix(problem),
             FindingKind::BothStated { inline_field, what } => facet
                 .diagnostic(
                     DiagnosticCode::MalformedSource,

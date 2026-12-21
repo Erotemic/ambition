@@ -104,6 +104,7 @@ impl DamageBoxOrigins<'_, '_> {
                     projectile: None,
                     damage_types: Default::default(),
                     ray_jump: None,
+                    verb_families: Vec::new(),
                 }),
             owner,
             scope,

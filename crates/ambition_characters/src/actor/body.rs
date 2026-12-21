@@ -165,6 +165,18 @@ impl BodyHealth {
         }
     }
 
+    /// A lethal hit: the meter takes `amount` and the pool empties, whatever
+    /// health was left and whatever the death policy. Returns whether this
+    /// call killed the body. The caller has already decided the hit lands.
+    pub fn take_lethal(&mut self, amount: i32) -> bool {
+        if !self.alive() {
+            return false;
+        }
+        self.accumulated = self.accumulated.saturating_add(amount.max(0));
+        self.health.current = 0;
+        true
+    }
+
     /// PAY health for something, never falling below `floor`.
     ///
     /// ⭐⭐ A COST IS NOT AN INJURY, and the whole reason this is not

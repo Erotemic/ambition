@@ -64,8 +64,8 @@ behavior, verb, spacing, optional chain schedule, and the shared hold policy.
 A request that names no target gets `sandbag_infinite`, the immortal training
 dummy — the same default `moveset_takes` and `moveset_render` apply to
 `--target`, so the viewer and the tools stage one fight and not two. One target
-for every subject keeps a move comparable fighter to fighter, and `never_dies`
-means a long grid run cannot end a take by killing the dummy. A mirror is still
+for every subject keeps a move comparable fighter to fighter, and its
+`mortality: Survive` means a long grid run cannot end a take by killing the dummy. A mirror is still
 an ordinary scenario, represented as `target == subject`; omission is normalized
 at the server boundary, so CPU and passive mirrors have different scenario and
 cache identities.

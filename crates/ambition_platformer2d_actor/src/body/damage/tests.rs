@@ -2704,6 +2704,7 @@ fn a_projectile_hit_flashes_its_victim_but_never_its_thrower() {
         projectile: Some(ambition_combat::HitIdentity { id: None, session: None, room: None }),
         damage_types: Default::default(),
         ray_jump: None,
+        verb_families: Vec::new(),
     };
     assert_eq!(thrower_flash_after_hit(HitSource::Contact, Some(carried)), 0.0, "her kicked shell ran an enemy down and SHE flashed");
     assert!(thrower_flash_after(HitSource::Contact) > 0.0, "her own contact still flashes her");

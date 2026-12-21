@@ -1451,6 +1451,20 @@ pub struct CharacterCatalogData {
     pub locomotion_presets: BTreeMap<String, crate::actor::CharacterLocomotion>,
     pub brain_presets: BTreeMap<String, BrainPreset>,
     pub action_set_presets: BTreeMap<String, ActionSetPreset>,
+    /// The hit tags this game's hits can carry beside the engine's own
+    /// (`source.*`, `verb.<family>`): the damage types its sources declare,
+    /// such as `ambition.electric`. A mortality or death condition may ask only
+    /// for an engine tag or one listed here, so a misspelled tag is refused
+    /// rather than never matching.
+    #[serde(default)]
+    pub hit_tags: Vec<String>,
+    /// Named parts of `mortality` trees that rows share with `Use("name")`.
+    /// Assembly copies each into the rows that use it, within its provider.
+    #[serde(default)]
+    pub mortality_fragments: BTreeMap<String, crate::actor::mortality::MortalityNode>,
+    /// Named parts of `death` trees that rows share with `Use("name")`.
+    #[serde(default)]
+    pub death_fragments: BTreeMap<String, crate::actor::mortality::DeathNode>,
     pub characters: BTreeMap<String, CharacterCatalogEntry>,
 }
 

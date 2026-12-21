@@ -130,11 +130,17 @@ mod death_flag_tests {
     }
 }
 
+/// The root of the mortality tree's draws, apart from the death tree's (`0`),
+/// so one hit's two trees do not draw the same number.
+const MORTALITY_PATH: u64 = 0x6d6f_7274;
+
 /// A dead hostile actor returns `false` (no-op).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_actor_hit(
     event: &HitEvent,
-    survivor_floor: Option<i32>,
+    // The facts the body's mortality and death trees draw against beyond the
+    // hit itself.
+    fates: super::HitFates,
     cast: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
     actor_entity: Entity,
     disposition: ActorDisposition,
@@ -309,6 +315,32 @@ pub(crate) fn apply_actor_hit(
         // Resolved BEFORE the shared mechanics, because it decides whether they
         // apply at all: the blast zone is not a hit anything can defend against.
         let left_the_world = matches!(event.source, HitSource::LeftTheWorld);
+        // What this hit may do to the body's life: its mortality tree's answer
+        // (`ambition_characters::actor::mortality`). The engine's own rule comes
+        // first: leaving the world kills. A tree with no answer is the default.
+        let facts = event.mortality_facts(fates.last_survivor);
+        let outcome = {
+            use ambition_characters::actor::mortality::{self as fate, MortalityOutcome};
+            if left_the_world {
+                MortalityOutcome::Kill
+            } else {
+                caps.mortality
+                    .as_deref()
+                    .and_then(|tree| fate::evaluate(tree, &facts, &|_| true, &mut fates.draw(), MORTALITY_PATH))
+                    .unwrap_or(MortalityOutcome::Dies)
+            }
+        };
+        let (mortality, beaten_at, held_at) = {
+            use ambition_characters::actor::mortality::MortalityOutcome;
+            use ambition_damage::HitMortality;
+            match outcome {
+                MortalityOutcome::Kill => (HitMortality::Kill, None, None),
+                MortalityOutcome::Dies => (HitMortality::Dies, None, None),
+                MortalityOutcome::Survive => (HitMortality::Survive, None, None),
+                MortalityOutcome::Beaten { at } => (HitMortality::Dies, Some(at), None),
+                MortalityOutcome::Floor { at } => (HitMortality::Dies, None, Some(at)),
+            }
+        };
         let shield_tuning = motion_model.shield_tuning();
         // `Copy` reads taken before the guard borrows the velocity.
         let victim_facing = em.kin.facing;
@@ -323,14 +355,16 @@ pub(crate) fn apply_actor_hit(
             (Some(scene), Some(held)) => Some(scene.max(held)),
             (scene, held) => scene.or(held),
         }
-        .or(caps.beaten_at)
-        .max(survivor_floor);
+        .or(beaten_at)
+        .max(held_at);
         let damage = match floor {
-            Some(floor) if !left_the_world => event.damage.min((em.health.current() - floor).max(0)),
+            Some(floor) if mortality != ambition_damage::HitMortality::Kill => {
+                event.damage.min((em.health.current() - floor).max(0))
+            }
             _ => event.damage,
         };
         let resolution = if event.mode == ambition_combat::HitMode::Capture {
-            ambition_damage::resolve_capture_damage(Some(&mut *em.health), damage, caps.never_dies)
+            ambition_damage::resolve_capture_damage(Some(&mut *em.health), damage, mortality)
         } else {
             ambition_damage::resolve_body_hit(
                 reaction,
@@ -353,7 +387,7 @@ pub(crate) fn apply_actor_hit(
                 gravity_dir,
                 damage,
                 1.0,
-                caps.never_dies,
+                mortality,
                 ambition_damage::BodyHitFeel {
                     hit_flash: 0.16,
                     // SCALED BY THE MATCH'S RULE, so a game whose moves author
@@ -404,11 +438,27 @@ pub(crate) fn apply_actor_hit(
         // world does"; filtering the world's own kill through the meter's
         // policy would leave such a body immortal, which is exactly why nothing
         // in production had ever selected `Unbounded`.
+        // A `Kill` empties the pool whatever the death policy, so it ends an
+        // `Unbounded` body too.
         let killed = left_the_world
             || (matches!(
                 resolution,
                 ambition_damage::BodyHitResolution::Damaged { died: true, .. }
-            ) && em.health.policy().kills_at_max());
+            ) && (em.health.policy().kills_at_max() || mortality == ambition_damage::HitMortality::Kill));
+        // Which death the body plays, chosen with the hit in hand and written
+        // to its death beat before the beat starts this tick.
+        let death_style = if killed {
+            let style = caps.choose_death(&facts, &mut fates.draw());
+            let row_s = caps.death_style(style).and_then(|chosen| chosen.row.as_ref()).map(|row| row.1);
+            writers.commands.entity(actor_entity).queue(move |mut body: bevy::prelude::EntityWorldMut| {
+                if let Some(mut beat) = body.get_mut::<ambition_combat::components::DeathBeat>() {
+                    beat.choose(style, row_s);
+                }
+            });
+            caps.death_style(style).map(|chosen| chosen.style.clone())
+        } else {
+            None
+        };
         if killed {
             // The defeat as a fact, before any owner takes its consequences.
             let object = writers.objects.reference(actor_entity);
@@ -773,7 +823,11 @@ pub(crate) fn apply_actor_hit(
             }
             // A body dies in its OWN voice: the cue its character authors, or
             // the death cue of the game that owns the body.
-            let death_cue = match caps.death_sound.as_deref() {
+            let death_cue = match death_style
+                .as_ref()
+                .and_then(|style| style.sound.as_deref())
+                .or(caps.death_sound.as_deref())
+            {
                 Some(sound) => SfxMessage::Play {
                     id: ambition_sfx::SfxId::new(sound),
                     emitter: (em.kin.pos).into(),

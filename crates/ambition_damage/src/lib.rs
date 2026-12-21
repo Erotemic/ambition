@@ -248,20 +248,44 @@ impl<'a> WalletArmor<'a> {
     }
 }
 
+/// What a hit may do to a body's life, decided before the hit is resolved:
+/// the answer of the body's `mortality` tree
+/// (`ambition_characters::actor::mortality`) to this hit, or the player's
+/// policy. A floor on health is applied to the damage by the caller.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HitMortality {
+    /// The hit kills when it takes the body's health to zero.
+    #[default]
+    Dies,
+    /// The hit takes no health: the body is protected.
+    Survive,
+    /// The hit kills the body whatever its health, once it lands.
+    Kill,
+}
+
+impl HitMortality {
+    fn apply(self, health: &mut BodyHealth, damage: i32) -> bool {
+        match self {
+            Self::Kill => health.take_lethal(damage),
+            _ => health.damage(damage),
+        }
+    }
+}
+
 /// The captor already won the defense check. Apply the authored amount
 /// once, without a second launch, hit pause, or protection timer.
 pub fn resolve_capture_damage(
     health: Option<&mut BodyHealth>,
     damage: i32,
-    never_dies: bool,
+    mortality: HitMortality,
 ) -> BodyHitResolution {
     let Some(health) = health.filter(|h| h.alive() && !h.health.invulnerable.any()) else {
         return BodyHitResolution::Ignored;
     };
-    if never_dies {
+    if mortality == HitMortality::Survive {
         return BodyHitResolution::Protected;
     }
-    BodyHitResolution::Damaged { damage, died: health.damage(damage) }
+    BodyHitResolution::Damaged { damage, died: mortality.apply(health, damage) }
 }
 
 /// MECHANICS contract:
@@ -270,7 +294,8 @@ pub fn resolve_capture_damage(
 ///   mute feedback, but the event must flow).
 /// - `damage_multiplier` is a policy hook (player: difficulty × assist;
 ///   actors: 1.0). A landed hit always deals at least 1 damage.
-/// - `never_dies` bodies (training dummies) take no health damage at all.
+/// - a hit whose `mortality` is `Survive` takes no health at all; one whose
+///   mortality is `Kill` empties the pool once it lands.
 /// - `health: None` (headless test bodies) resolves as damaged-but-undying.
 #[allow(clippy::too_many_arguments)]
 pub fn resolve_body_hit(
@@ -290,10 +315,11 @@ pub fn resolve_body_hit(
     gravity_dir: ae::Vec2,
     raw_damage: i32,
     damage_multiplier: f32,
-    never_dies: bool,
+    // What this hit may do to the body's life (`HitMortality`).
+    mortality: HitMortality,
     feel: BodyHitFeel,
     // Whether this hit is UNSTOPPABLE: no i-frame gate, no shield, no armor,
-    // no wallet, and not even `never_dies`.
+    // no wallet, and not even a `Survive` mortality.
     //
     // Exactly one source is — the blast zone. Every defence above is a defence
     // against BEING HIT, and nothing hit this body: the world stopped. You
@@ -396,8 +422,8 @@ pub fn resolve_body_hit(
         return BodyHitResolution::Blocked;
     }
     // Generic — any body carrying a `WornEquipment` with a `ConsumeAsArmor` row gets this; the
-    // player is the only wirer today. `never_dies` bodies still spend armor (a downgrade is a
-    // state change worth honoring), then reach the no-death path below anyway.
+    // player is the only wirer today. A `Survive` hit still spends armor (a downgrade is a
+    // state change worth honoring), then reaches the no-death path below anyway.
     if let Some(armor) = armor.filter(|_| !unstoppable) {
         if armor.consume_armor().is_some() {
             combat.hit_flash = feel.hit_flash;
@@ -435,12 +461,12 @@ pub fn resolve_body_hit(
     let damage = ((raw_damage as f32) * damage_multiplier).round() as i32;
     // Preserve zero damage. Apply the floor only when the original value was positive.
     let damage = if raw_damage <= 0 { 0 } else { damage.max(1) };
-    if never_dies && !unstoppable {
+    if mortality == HitMortality::Survive && !unstoppable {
         return BodyHitResolution::Protected;
     }
     let died = health
         .as_deref_mut()
-        .map(|health| health.damage(damage))
+        .map(|health| mortality.apply(health, damage))
         .unwrap_or(false);
     // ⭐ A KILLING BLOW SAYS HOW BIG IT WAS. "Its health pool reached zero" is
     // true of a chip and of a detonation alike, and the two want opposite fixes:
@@ -455,6 +481,13 @@ pub fn resolve_body_hit(
         );
     }
     BodyHitResolution::Damaged { damage, died }
+}
+
+/// The player's mortality: its god mode's, not its character's tree. The
+/// player road has never read a character's mortality, and a player that
+/// cannot be killed is a debug power, not content.
+fn player_mortality(undying: bool) -> HitMortality {
+    if undying { HitMortality::Survive } else { HitMortality::Dies }
 }
 
 // Every ruleset that wanted a death to MEAN something had to claw the body back from that,
@@ -570,7 +603,7 @@ pub(crate) fn handle_player_damage_events(
     let pos_now = clusters.kinematics.pos;
     let size_now = clusters.kinematics.size();
     let resolution = if damage.mode == ambition_combat::HitMode::Capture {
-        resolve_capture_damage(player_health.as_deref_mut(), damage.damage, undying)
+        resolve_capture_damage(player_health.as_deref_mut(), damage.damage, player_mortality(undying))
     } else {
         resolve_body_hit(
             damage.knockback.as_ref().map_or(Default::default(), |hit| hit.reaction),
@@ -591,7 +624,7 @@ pub(crate) fn handle_player_damage_events(
             gravity_dir,
             damage.damage,
             difficulty_multiplier,
-            undying,
+            player_mortality(undying),
             BodyHitFeel {
                 hit_flash: 0.20,
                 // SCALED BY THE MATCH'S RULE. This road's own window is Mario-style

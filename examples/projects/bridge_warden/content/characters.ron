@@ -53,7 +53,7 @@
             default_brain: "still",
             default_action_set: "walking",
             provoked_profile: Some("stand"),
-            death_traits: Some((never_dies: true)),
+            death_traits: Some((mortality: Some(Survive))),
             max_health: Some(6),
             locomotion: Some((run_speed: 120.0, move_style: Walk)),
         ),

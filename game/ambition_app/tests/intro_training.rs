@@ -286,3 +286,78 @@ fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
     assert!(body(&mut sim, "npc_creator").1.current() > 0,
         "Garrett lives until the scripted bomb injury");
 }
+
+/// The practice bag takes a jab and dies to a smash, and the smash plays one
+/// of its two brutality deaths: its `mortality` and `death` trees, read from
+/// the hit's verb family, under rewinds.
+#[test]
+fn the_practice_bag_dies_to_a_smash_and_plays_a_brutality_death() {
+    use ambition_platformer2d::combat::{components::DeathBeat, CombatCapabilities};
+    use ambition_platformer2d::sim::AttackStrengthHint;
+
+    let mut sim = workshop(false, 4);
+    let bag = body(&mut sim, "practice_sandbag").0;
+    sim.teleport_player((bag.pos.x + 110.0, bag.pos.y - 24.0));
+    sim.rebase_rollback_history().unwrap();
+    for tick in 0..40 {
+        sim.step(AgentAction { move_x: if tick >= 26 { -1.0 } else { 0.0 }, ..base() });
+    }
+    let mut struck = false;
+    for tick in 0..60 {
+        sim.step(AgentAction {
+            move_x: if tick == 0 { -1.0 } else { 0.0 },
+            attack: tick == 0,
+            attack_strength: AttackStrengthHint::Tilt,
+            ..base()
+        });
+        let world = sim.world_mut();
+        struck |= world
+            .query::<(&CharacterForm, &BodyCombat)>()
+            .iter(world)
+            .any(|(form, combat)| form.id() == "practice_sandbag" && combat.recently_struck());
+    }
+    let after_jab = body(&mut sim, "practice_sandbag").1;
+    assert!(struck, "the jab lands on the bag");
+    assert!(after_jab.alive(), "the bag survives a jab: {after_jab:?}");
+
+    // The player's moves, for the failure message: a smash that missed and a
+    // smash that landed untagged read differently.
+    let mut smashed = Vec::new();
+    for tick in 0..90 {
+        {
+            use ambition_platformer2d::combat::moveset::MovePlayback;
+            let world = sim.world_mut();
+            if let Some(pb) = world.query_filtered::<&MovePlayback, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>().iter(world).next() {
+                smashed.push(pb.spec.id.to_string());
+            }
+        }
+        sim.step(match tick {
+            0 => AgentAction {
+                move_x: -1.0,
+                attack: true,
+                attack_held: true,
+                attack_strength: AttackStrengthHint::Smash,
+                ..base()
+            },
+            _ => base(),
+        });
+    }
+    let world = sim.world_mut();
+    let (health, beat, caps) = world
+        .query::<(&CharacterForm, &BodyHealth, &DeathBeat, &CombatCapabilities)>()
+        .iter(world)
+        .find(|(form, ..)| form.id() == "practice_sandbag")
+        .map(|(_, health, beat, caps)| (*health, *beat, caps.clone()))
+        .expect("the bag is present");
+    smashed.dedup();
+    assert!(!health.alive(), "a smash kills the bag: {health:?}, moves {smashed:?}");
+    let row = caps
+        .death_style(beat.style)
+        .and_then(|style| style.row.as_ref())
+        .map(|row| row.0.clone());
+    assert!(
+        matches!(row.as_deref(), Some("death_brutality" | "death_brutality_shred")),
+        "the smash plays a brutality row, not the plain death: {row:?} ({beat:?})"
+    );
+    sim.rollback_health().unwrap();
+}

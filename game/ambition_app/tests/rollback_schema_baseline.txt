@@ -181,6 +181,7 @@ combat.room_pace	component-clone-custom-checksum	RoomPace	bevy_ggrs clone snapsh
 combat.scene_damage_floor	component-clone	SceneDamageFloor	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 combat.stale_moves	component-canonical	BodyStaleMoves	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 combat.strike_cause	component-canonical	HitSource	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+combat.strike_verbs	component-clone	StrikeVerbs	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 combat.strike_volume	component-clone	StrikeVolume	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
 combat.tuning	component-clone	CombatTuning	bevy_ggrs clone snapshot; not in the session checksum
 component.boss_anim_frame	component-clone-cursor	BossAnimFrame	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection

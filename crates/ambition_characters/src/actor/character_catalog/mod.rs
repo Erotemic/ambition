@@ -102,6 +102,9 @@ impl CharacterCatalog {
             locomotion_presets: Default::default(),
             brain_presets: Default::default(),
             action_set_presets: Default::default(),
+            hit_tags: Default::default(),
+            mortality_fragments: Default::default(),
+            death_fragments: Default::default(),
             characters: Default::default(),
         }.into())
     }

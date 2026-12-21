@@ -23,6 +23,11 @@ pub struct HitOrigin {
     pub projectile: Option<HitIdentity>,
     pub damage_types: DamageTypes,
     pub ray_jump: Option<RayJumpOnDamage>,
+    /// The verb families of the move this hit came from: the family of each
+    /// verb that binds the move in its body's moveset (`smash_forward` is a
+    /// `smash`). Empty for a hit no move made. A death condition reads them as
+    /// `verb.<family>` tags.
+    pub verb_families: Vec<&'static str>,
 }
 
 /// The ray settings that a confirmed damage hit uses for a jump.
@@ -53,6 +58,7 @@ impl HitOrigin {
             }),
             damage_types: Default::default(),
             ray_jump: None,
+            verb_families: Vec::new(),
         }
     }
 
@@ -73,6 +79,10 @@ impl HitOrigin {
         wire::put_u32(out, types.len() as u32);
         for name in types {
             wire::put_str(out, name);
+        }
+        wire::put_u32(out, self.verb_families.len() as u32);
+        for family in &self.verb_families {
+            wire::put_str(out, family);
         }
         wire::put_bool(out, self.ray_jump.is_some());
         if let Some(ray) = &self.ray_jump {
@@ -117,9 +127,37 @@ impl HitWriter<'_, '_> {
                 projectile: None,
                 damage_types: Default::default(),
                 ray_jump: None,
+                verb_families: Vec::new(),
             });
         }
         self.messages.write(hit)
+    }
+
+    /// [`Self::write`] for a strike of a move: the hit carries the move's verb
+    /// families on its origin.
+    pub fn write_from_move(
+        &mut self,
+        mut hit: HitEvent,
+        verbs: Option<&crate::moveset::StrikeVerbs>,
+    ) -> bevy::ecs::message::MessageId<HitEvent> {
+        if let Some(verbs) = verbs.filter(|verbs| !verbs.0.is_empty()) {
+            let attacker = hit.attacker.and_then(|entity| {
+                self.identities.get(entity).ok().map(|(id, session)| HitIdentity {
+                    id: id.cloned(),
+                    session: session.map(|scope| scope.0),
+                    room: self.rooms.of(entity),
+                })
+            });
+            let origin = hit.origin.get_or_insert_with(|| HitOrigin {
+                attacker,
+                projectile: None,
+                damage_types: Default::default(),
+                ray_jump: None,
+                verb_families: Vec::new(),
+            });
+            origin.verb_families = verbs.0.to_vec();
+        }
+        self.write(hit)
     }
 }
 

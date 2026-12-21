@@ -101,6 +101,8 @@ pub(crate) struct ActorClipData {
     anim_override: Option<&'static ActorAnimOverride>,
     pinned: Option<&'static ambition_sprite_sheet::character::PinnedRow>,
     death_beat: Option<&'static ambition_combat::components::DeathBeat>,
+    // The body's death styles: the row a chosen death plays.
+    caps: Option<&'static ambition_combat::CombatCapabilities>,
     target: Option<&'static ambition_combat::components::ActorTarget>,
 }
 
@@ -613,6 +615,18 @@ impl ClipRequest {
     pub fn only(clip: &'static str) -> Self {
         Self { candidates: vec![ClipCandidate::new(ClipRows::One(clip))] }
     }
+
+    /// The clip of the death style `beat` chose, timed from the death, or
+    /// `None` for the plain death.
+    fn death_style(
+        beat: &ambition_combat::components::DeathBeat,
+        caps: Option<&ambition_combat::CombatCapabilities>,
+    ) -> Option<Self> {
+        let style = caps?.death_style(beat.style)?;
+        let mut candidate = ClipCandidate::new(ClipRows::Owned(style.style.clip.clone().into_boxed_slice()));
+        candidate.time = Some(ClipTime::ActionSeconds(beat.since_s?));
+        Some(Self { candidates: vec![candidate] })
+    }
 }
 
 /// The sheet row a body holding a ranged charge asks for, above its hips.
@@ -1103,6 +1117,12 @@ pub(crate) fn rebuild_actor_anim_index(
         frame.opacity = a.death_beat.map_or(1.0, |beat| beat.opacity());
         frame.gravity_dir = a.frame.map_or(ae::DEFAULT_GRAVITY_DIR, |f| f.down());
         frame.move_charge = charge;
+        // A dead body draws its death: the chosen style's clip on the death's
+        // own clock, or the plain `death` row its pose plays (no clip).
+        if let Some(beat) = a.death_beat.filter(|beat| beat.since_s.is_some()) {
+            frame.clip = ClipRequest::death_style(beat, a.caps);
+            continue;
+        }
         if let Some(chain) = row.passage_clip {
             frame.clip = ClipRequest::from_chain(chain);
             continue;

@@ -126,6 +126,6 @@ def test_a_pack_role_source_tags_its_character(tmp_path):
     (tmp_path / "data/fighters/alice.ron").write_text('(\n    character: "npc_alice",\n    knockback_weight: Some(0.94),\n)')
     (tmp_path / "pack.ron").write_text('''(sources: [
         (path: "data/fighters/alice.ron", schema: "smash_fighter", version: 1),
-        (path: "data/other.ron", library: Some("shared"), schema: "character_catalog", version: 1),
+        (path: "data/other.ron", library: Some("shared"), schema: "character_catalog", version: 2),
     ])''')
     assert inventory.role_tags(tmp_path) == {"npc_alice": {"smash-fighter"}}

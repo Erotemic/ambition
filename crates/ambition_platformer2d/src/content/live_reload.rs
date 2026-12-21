@@ -1315,7 +1315,7 @@ mod tests {
         std::fs::write(
             root.join("pack.ron"),
             r#"(id: "live_reload_probe", version: "0.1.0", namespace: "probe", requires: [], sources: [
-                (path: "data/cast.ron", schema: "character_catalog", version: 1),
+                (path: "data/cast.ron", schema: "character_catalog", version: 2),
                 (path: "data/newcomer.ron", schema: "moveset", version: 1),
             ])"#,
         )

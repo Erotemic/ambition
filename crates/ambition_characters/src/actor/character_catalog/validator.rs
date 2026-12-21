@@ -80,6 +80,8 @@ pub(crate) enum FindingKind<'a> {
     /// The value in `field` cannot become what it describes. `rule` says what
     /// the value must be.
     OutOfRange { rule: &'static str },
+    /// The row's `mortality` or `death` tree cannot be evaluated as written.
+    Tree { problem: String },
 }
 
 /// Every problem and preset reference of `catalog`, row by row in id order.
@@ -311,8 +313,28 @@ pub(crate) fn findings<'a>(catalog: &'a CharacterCatalogData) -> Vec<Finding<'a>
                 },
             );
         }
+        if let Some(traits) = entry.death_traits.as_ref() {
+            for problem in tree_problems(traits, catalog) {
+                push("death_traits", FindingKind::Tree { problem });
+            }
+        }
     }
     out
+}
+
+/// The problems of a row's mortality and death trees, with its provider's
+/// fragments in place.
+fn tree_problems(traits: &crate::actor::CharacterDeathTraits, catalog: &CharacterCatalogData) -> Vec<String> {
+    let mut traits = traits.clone();
+    if let Err(problem) = super::registry::inline_death_trees(&mut traits, catalog) {
+        return vec![problem];
+    }
+    crate::actor::mortality::problems(
+        traits.mortality.as_ref(),
+        traits.death.as_ref(),
+        &traits.deaths,
+        &|tag| catalog.hit_tags.iter().any(|known| known == tag),
+    )
 }
 
 /// Every problem in `catalog`, as one line each. An empty list means the
@@ -340,6 +362,7 @@ pub fn validate(catalog: &CharacterCatalogData) -> Vec<String> {
             FindingKind::OutOfRange { rule } => {
                 Some(format!("character '{character}' {field} is out of range: {rule}"))
             }
+            FindingKind::Tree { problem } => Some(format!("character '{character}' {field}: {problem}")),
         })
         .collect()
 }

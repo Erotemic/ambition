@@ -649,6 +649,18 @@ where
     // without it would grow the unauthored stand-in over its owner's own art.
     registrar.rollback_component_clone::<crate::strike::DepictedByOwner>(OWNER, "combat.depicted_by_owner",
     );
+    // The verb families of a strike's move ride the strike entity family: a
+    // volume restored without them would land a smash that a mortality tree
+    // cannot see as one. Value-probed: a replay that restored other families
+    // must be found.
+    registrar.rollback_component_clone_probed::<crate::moveset::StrikeVerbs>(OWNER, "combat.strike_verbs", |verbs| {
+        // FNV-1a over the family names, each ended by a zero byte.
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for byte in verbs.0.iter().flat_map(|family| family.bytes().chain([0])) {
+            h = (h ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+        h
+    });
     // A ray's geometry rides its strike: restored with it, so the drawn ray
     // and the volume that hurts stay one line.
     // Value-probed: a held ray is cast again each tick, so a replay that put
@@ -922,6 +934,7 @@ mod pending_hit_checksum_tests {
         pending.0[0].event.origin = Some(HitOrigin {
             damage_types: Default::default(),
             ray_jump: None,
+            verb_families: Vec::new(),
             projectile: Some(HitIdentity { id: Some(SimId::placement("shot")), room: Some(LiveRoomInstance::ACTIVATION), session: Some(SessionScopeId(1)) }),
             attacker: Some(HitIdentity { id: Some(SimId::placement("deflector")), room: Some(LiveRoomInstance::ACTIVATION), session: Some(SessionScopeId(1)) }),
         });

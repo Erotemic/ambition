@@ -231,10 +231,10 @@ own binding/admission point (SS7). None needs a new scripting language.
 - **The acceptance scene** (all content): `intro_brute_takes_the_case`
   (2026-11-17; it replaced the last raider running at two fallen, which
   left the Creator's death unexplained). The raid's second wave is a brute
-  (`npc_raid_brute`, `beaten_at: 1`). The scene starts at `actor.beaten
+  (`npc_raid_brute`; its `mortality` holds the last brute standing at 1 health). The scene starts at `actor.beaten
   npc_raid_brute`: he roars and throws everyone back, goes to the bench, the
   Creator is set on him, and he throws a bomb that wounds the Creator (the
-  Creator is `beaten_at: 1` too, so the blast cannot kill him before his
+  Creator is `Beaten` too, so the blast cannot kill him before his
   last words). Then he takes the case, opens the yard gate
   (`intro_case_taken`; the Creator's last words set it too). In the
   current scene he walks to the departure mark, the case shipment is

@@ -123,7 +123,7 @@ fn resolver_ignores_a_hit_inside_the_i_frame_window() {
         DOWN,
         3,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -153,7 +153,7 @@ fn resolver_ignores_a_hit_on_a_dead_body() {
         DOWN,
         3,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -186,7 +186,7 @@ fn resolver_shield_blocks_a_faced_hit_and_arms_the_guard_i_frame() {
         DOWN,
         3,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -220,7 +220,7 @@ fn resolver_shield_blocks_a_faced_hit_and_arms_the_guard_i_frame() {
         DOWN,
         3,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -253,7 +253,7 @@ fn resolver_scales_damage_arms_feel_and_floors_at_one() {
         DOWN,
         3,
         2.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -284,7 +284,7 @@ fn resolver_scales_damage_arms_feel_and_floors_at_one() {
         DOWN,
         1,
         0.1,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -317,7 +317,7 @@ fn resolver_reports_death_and_never_dies_takes_no_damage() {
         DOWN,
         5,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -348,7 +348,7 @@ fn resolver_reports_death_and_never_dies_takes_no_damage() {
         DOWN,
         5,
         1.0,
-        true,
+        HitMortality::Survive,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -375,7 +375,7 @@ fn resolver_reports_death_and_never_dies_takes_no_damage() {
         DOWN,
         5,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -972,7 +972,7 @@ fn a3_worn_armor_absorbs_a_hit_downgrades_then_the_next_hit_damages_hp() {
         DOWN,
         4,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -1005,7 +1005,7 @@ fn a3_worn_armor_absorbs_a_hit_downgrades_then_the_next_hit_damages_hp() {
         DOWN,
         4,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -1267,7 +1267,7 @@ fn wallet_shield_spends_currency_before_a_lethal_hit_reaches_health() {
         DOWN,
         99,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -1308,7 +1308,7 @@ fn losing_a_purse_arms_the_same_beat_as_losing_armor() {
         DOWN,
         99,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -1352,7 +1352,7 @@ fn empty_wallet_shield_does_not_make_the_body_immortal() {
         DOWN,
         1,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -1426,7 +1426,7 @@ fn an_unstoppable_hit_passes_every_defence_a_body_has() {
             DOWN,
             99,
             1.0,
-            false,
+            HitMortality::Dies,
             TEST_FEEL,
             // Not evading — these fixtures exercise the resolver itself.
             false,
@@ -1468,7 +1468,7 @@ fn an_unstoppable_hit_passes_every_defence_a_body_has() {
             DOWN,
             99,
             1.0,
-            false,
+            HitMortality::Dies,
             TEST_FEEL,
             // Not evading — these fixtures exercise the resolver itself.
             false,
@@ -1512,7 +1512,7 @@ fn the_blast_zone_kills_a_body_that_cannot_be_damaged_to_death() {
         DOWN,
         99,
         1.0,
-        true,
+        HitMortality::Survive,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -1540,7 +1540,7 @@ fn the_blast_zone_kills_a_body_that_cannot_be_damaged_to_death() {
         DOWN,
         99,
         1.0,
-        true,
+        HitMortality::Survive,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -1583,7 +1583,7 @@ fn even_an_unstoppable_hit_refuses_a_body_that_is_already_dead() {
         DOWN,
         99,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -1869,7 +1869,7 @@ fn a_raised_shield_blocks_the_hit_and_a_lowered_one_does_not() {
             down,
             3,
             1.0,
-            false,
+            HitMortality::Dies,
             BodyHitFeel {
                 hit_flash: 0.0,
                 damage_invuln_time: 0.0,
@@ -1952,7 +1952,7 @@ fn a_blocked_blow_records_where_it_landed() {
             DOWN,
             2,
             1.0,
-            false,
+            HitMortality::Dies,
             TEST_FEEL,
             false,
             false,
@@ -1995,7 +1995,7 @@ fn a_blocked_hit_shoves_the_blocker_laterally_away_from_it() {
         down,
         10,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -2042,7 +2042,7 @@ fn an_unlimited_guard_is_not_pushed() {
         ae::Vec2::new(0.0, 1.0),
         10,
         1.0,
-        false,
+        HitMortality::Dies,
         TEST_FEEL,
         // Not evading — these fixtures exercise the resolver itself.
         false,
@@ -2228,7 +2228,7 @@ fn the_damage_floor_preserves_zero() {
             DOWN,
             raw,
             multiplier,
-            false,
+            HitMortality::Dies,
             TEST_FEEL,
             false,
             false,
@@ -2289,7 +2289,7 @@ fn repeating_wind_allows_the_following_strike() {
             DOWN,
             damage,
             1.0,
-            false,
+            HitMortality::Dies,
             TEST_FEEL,
             false,
             false,
@@ -2575,7 +2575,7 @@ fn an_unblockable_hit_lands_through_a_guard_and_a_guard_breaker_spends_more() {
             DOWN,
             3,
             1.0,
-            false,
+            HitMortality::Dies,
             TEST_FEEL,
             false,
             false,

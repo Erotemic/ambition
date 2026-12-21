@@ -742,9 +742,18 @@ impl BossPhase {
 /// [`Corpse`]: ambition_characters::actor::Corpse
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct DeathBeat {
-    /// Seconds the body's death row plays: its sheet's `death` row, read at
-    /// spawn.
+    /// Seconds the body's death row plays: the chosen death style's row, or
+    /// the plain `death` row of its sheet (read at spawn).
     pub row_s: f32,
+    /// Seconds the plain `death` row plays, read at spawn.
+    pub plain_row_s: f32,
+    /// The death style this death plays, as an index into the body's
+    /// [`CombatCapabilities::death_styles`](crate::CombatCapabilities). `None`:
+    /// the plain death.
+    pub style: Option<u8>,
+    /// The death has been chosen: by the kill that knew the hit, or on the
+    /// tick the beat starts when no kill chose it. Cleared when the body lives.
+    pub chosen: bool,
     /// Seconds since the body died. `None` while it lives, and for a body that
     /// was never alive since it was built (a cleared boss built dead is not
     /// seen to die again).
@@ -773,13 +782,25 @@ impl DeathBeat {
     /// The beat of a body whose death row plays for `row_s` (`None`: it has
     /// none).
     pub fn with_row(row_s: Option<f32>) -> Self {
+        let row_s = row_s.filter(|s| s.is_finite() && *s > 0.0).unwrap_or(Self::NO_ROW_S);
         Self {
-            row_s: row_s.filter(|s| s.is_finite() && *s > 0.0).unwrap_or(Self::NO_ROW_S),
+            row_s,
+            plain_row_s: row_s,
+            style: None,
+            chosen: false,
             since_s: None,
             lived: false,
             corpse: ambition_characters::actor::Corpse::default(),
             finale_due: false,
         }
+    }
+
+    /// Fix which death this one is: `style` of the body's death styles, which
+    /// plays `row_s`; `None` plays the plain row.
+    pub fn choose(&mut self, style: Option<u8>, row_s: Option<f32>) {
+        self.chosen = true;
+        self.style = style;
+        self.row_s = row_s.filter(|s| s.is_finite() && *s > 0.0).unwrap_or(self.plain_row_s);
     }
 
     pub(crate) fn needs_update(&self, alive: bool) -> bool {
@@ -796,6 +817,9 @@ impl DeathBeat {
             self.lived = true;
             self.since_s = None;
             self.finale_due = false;
+            self.chosen = false;
+            self.style = None;
+            self.row_s = self.plain_row_s;
             return;
         }
         match self.since_s {

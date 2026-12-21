@@ -41,7 +41,7 @@ impl Sandbox {
                 namespace: "ambition",
                 requires: [],
                 sources: [
-                    (path: "data/character_catalog.ron", schema: "character_catalog", version: 1),
+                    (path: "data/character_catalog.ron", schema: "character_catalog", version: 2),
                 ],
             )"#,
         )

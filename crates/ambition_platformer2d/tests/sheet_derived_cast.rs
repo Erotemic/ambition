@@ -80,7 +80,7 @@ fn a_sheet_edit_states_again_the_body_scale_of_the_cast_made_from_it() {
     std::fs::write(
         root.join("pack.ron"),
         r#"(id: "sheet_derived_cast_probe", version: "0.1.0", namespace: "probe", requires: [], libraries: ["../tree/library.json"], sources: [
-            (path: "data/cast.ron", schema: "character_catalog", version: 1),
+            (path: "data/cast.ron", schema: "character_catalog", version: 2),
         ])"#,
     )
     .unwrap();

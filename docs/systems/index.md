@@ -47,6 +47,7 @@ presenting their findings as current architecture.
 | Wearables | [Worn gear](worn-gear.md) |
 | Factions | [Factions](factions.md) |
 | Card games | [Saloon poker](poker.md) |
+| Death and survival | [Mortality and death styles](mortality-and-death-styles.md) |
 
 To locate current implementation symbols and test ownership, use
 `python scripts/agent_query.py "<system>"`. Do not treat an archived plan or

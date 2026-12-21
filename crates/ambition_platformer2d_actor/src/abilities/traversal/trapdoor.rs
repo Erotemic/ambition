@@ -114,7 +114,16 @@ pub fn apply_authored_trapdoors(
             // being on the move's own timeline rather than emitted here: the
             // misdirection is spent whether or not the trick worked, which is
             // what makes the airborne press a feint instead of a dead button.
-            if !clusters.ground.on_ground {
+            // Down special can start in a crouch. The submerged body uses
+            // the standing box for floor travel and exit clearance. Keep the
+            // feet on the boards when the crouch ends.
+            if !clusters.ground.on_ground
+                || ae::resize_feet_planted(
+                    clusters.kinematics,
+                    clusters.base_size.base_size,
+                    gravity_dir,
+                ).is_err()
+            {
                 if let Ok(mut playback) = playbacks.get_mut(message.actor) {
                     ambition_combat::moveset::cancel_move_playback(
                         &mut commands,

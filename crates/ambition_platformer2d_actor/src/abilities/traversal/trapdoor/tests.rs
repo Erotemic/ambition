@@ -69,7 +69,7 @@ fn app_with_body_in_posture(pos: ae::Vec2) -> (bevy::prelude::App, bevy::prelude
                 vel: ae::Vec2::new(120.0, 340.0),
                 ..Default::default()
             },
-            ae::BodyBaseSize::default(),
+            ae::BodyBaseSize { base_size: HALF * 2.0 },
             ae::BodyGroundState::default(),
             ae::BodyWallState::default(),
             ae::BodyJumpState::default(),
@@ -221,6 +221,20 @@ fn trap_spec() -> ambition_entity_catalog::MoveSpec {
         0.16,
         0.54,
     )
+}
+
+#[test]
+fn a_crouched_entry_keeps_its_footing_and_surfaces_at_full_height() {
+    let (mut app, body) = app_with_body(ae::Vec2::new(0.0, -HALF.y / 2.0));
+    app.world_mut().get_mut::<ae::BodyKinematics>(body).unwrap().canonical_size.y = HALF.y;
+    app.world_mut().get_mut::<ae::BodyModeState>(body).unwrap().body_mode = ae::BodyMode::Crouching;
+    fire(&mut app, body, down(120.0));
+    let under = kin(&app, body);
+    assert_eq!(under.canonical_size, HALF * 2.0);
+    assert_eq!(under.pos.y + under.half_extent().y, 0.0);
+    fire(&mut app, body, up(120.0));
+    assert_eq!(mode(&app, body), ae::BodyMode::Standing);
+    assert_eq!(kin(&app, body).canonical_size, HALF * 2.0);
 }
 
 #[test]

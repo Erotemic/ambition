@@ -491,6 +491,7 @@ mod tests {
                 grab: crate::smash_capture::author_standing_grab(
                     crate::smash_capture::grab_shell("grab", "attack", 0.07, 0.05, 0.2),
                     crate::smash_capture::CaptureAttemptParams {
+                        tether: false,
                         offset: (12.0, 1.0),
                         half_extents: (18.0, 15.0),
                         hold_offset: (13.0, 3.0),

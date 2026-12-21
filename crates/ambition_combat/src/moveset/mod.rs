@@ -52,6 +52,8 @@ use ambition_characters::control::ActorControl;
 use ambition_sfx::{PresentationSourceId, SfxId, SfxMessage, SfxWriter};
 use ambition_time::WorldTime;
 
+pub(crate) const REEL_SECONDS: f32 = 0.15;
+
 // The four moveset verb ids now live beside the contract they key into
 // (`ambition_entity_catalog`), because a verb name is authoring vocabulary
 // rather than runtime behaviour — and because a character DEFINITION must be
@@ -743,45 +745,33 @@ impl MovePlayback {
         self
     }
 
-    /// WHERE THIS MOVE IS REACHING right now, body-local, if a capture attempt
-    /// is live under the clock.
-    ///
-    /// ⭐⭐ FOR PRESENTATION, and it exists because a 150px tether that draws
-    /// nothing is the mechanic without the read. A grab whose reach is the
-    /// length of an arm needs no line; one that crosses a third of the stage is
-    /// unreadable without one, and neither player can respect a threat they
-    /// cannot see.
-    ///
-    /// ⛔ THE LIVE WINDOW, NOT THE MOVE'S. Scanning every window would answer
-    /// "this move grabs at some point", which is true through its startup and
-    /// its recovery too — so the line would be drawn for the whole animation
-    /// and mean nothing.
-    ///
-    /// Returns the REACH ITSELF, body-local — the leading edge of the grab box,
-    /// not the box. The caller resolves facing and the acceleration frame,
-    /// because it has them and this does not.
-    ///
-    /// ⛔⛔ IT USED TO RETURN `(offset, half_extent)` AND LET EACH CALLER ADD
-    /// THEM, which put `offset.x + half.x` in the two view sites while the
-    /// BRAIN computed the same sum for `AttackCandidate::reach`. Three copies of
-    /// one formula answering two questions about one move: change one and the
-    /// line a player reads parts company with the distance the AI aims at, and
-    /// nothing fails, because both stay self-consistent. ⇒ The sum lives once,
-    /// on `CaptureAttemptParams::reach_x`, and this hands out its answer.
-    pub fn live_capture_reach(&self) -> Option<ae::Vec2> {
-        self.spec
-            .windows
-            .iter()
-            .filter(|w| w.start_s <= self.t && self.t < w.end_s)
-            .find_map(|w| {
-                let effect = w.sustain_effect.as_ref()?;
-                if effect.key != ambition_entity_catalog::smash_capture::CAPTURE_ATTEMPT {
-                    return None;
-                }
-                let params: ambition_entity_catalog::smash_capture::CaptureAttemptParams =
-                    effect.params.hydrate().ok()?;
-                Some(ae::Vec2::new(params.reach_x(), params.reach_y()))
-            })
+    /// The grip and the tip in the local frame of a tether grab.
+    /// Only the active window can catch. The line travels on either side of it.
+    pub(crate) fn tether_line(&self) -> Option<(ae::Vec2, ae::Vec2)> {
+        if self.settled() || self.landed_hit {
+            return None;
+        }
+        self.spec.windows.iter().find_map(|w| {
+            let effect = w.sustain_effect.as_ref()?;
+            if effect.key != ambition_entity_catalog::smash_capture::CAPTURE_ATTEMPT {
+                return None;
+            }
+            let params: ambition_entity_catalog::smash_capture::CaptureAttemptParams =
+                effect.params.hydrate().ok()?;
+            if !params.tether {
+                return None;
+            }
+            let fraction = if self.t < w.start_s {
+                self.t / w.start_s
+            } else if self.t < w.end_s {
+                1.0
+            } else {
+                1.0 - (self.t - w.end_s) / REEL_SECONDS
+            };
+            let socket = ae::Vec2::from(params.hold_offset);
+            let tip = ae::Vec2::new(params.reach_x(), params.reach_y());
+            (fraction > 0.0).then(|| (socket, socket.lerp(tip, fraction)))
+        })
     }
 
     /// The three facts a cancel condition asks about, as one value.
@@ -3950,9 +3940,13 @@ pub fn trigger_moveset_moves(
             // ⛔ THE RULESET'S LATCH, read off the ruleset's own component. A
             // hold with no `SmashHoldState` is one this ruleset has no throw
             // vocabulary for, and it arms nothing.
-            let throw_armed = crate::capture::captive_of(entity, &captives)
-                .and_then(|victim| hold_states.get(victim).ok())
-                .is_some_and(|state| state.throw_armed);
+            let hold = crate::capture::captive_of(entity, &captives)
+                .and_then(|victim| hold_states.get(victim).ok());
+            // A pummel or throw needs the captive at the grip.
+            if hold.is_some_and(|h| h.reel_delta != ae::Vec2::ZERO && h.held_for < REEL_SECONDS) {
+                continue;
+            }
+            let throw_armed = hold.is_some_and(|state| state.throw_armed);
             resolve_capture_action(
                 &moveset.0,
                 gesture.pressed.map(|intent| intent.direction),

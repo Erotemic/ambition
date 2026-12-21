@@ -259,6 +259,7 @@ fn the_shipped_support_table_refuses_a_grab_that_reaches_nothing() {
     };
     let reach = |half_extents| {
         ParamValue::from_typed(&CaptureAttemptParams {
+            tether: false,
             offset: (20.0, 0.0),
             half_extents,
             hold_offset: (18.0, -2.0),

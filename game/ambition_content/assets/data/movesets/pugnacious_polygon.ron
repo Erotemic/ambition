@@ -1356,7 +1356,7 @@
                                 (at_s: 0.16, kind: HoldVelocity(seconds: 0.07)),
                             ],
                             gates: (
-                                grounded: None,
+                                grounded: Some(true),
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: false,

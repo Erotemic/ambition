@@ -862,6 +862,8 @@ pub struct BodyAnimFacts {
     pub held: bool,
     /// Whether this body currently holds another body.
     pub holding: bool,
+    /// World positions of the grip and the end of the line.
+    pub tether: Option<(bevy::prelude::Vec2, bevy::prelude::Vec2)>,
     /// Time remaining on the death pose, which may outlive the liveness transition itself.
     pub death_anim_timer: f32,
 }
@@ -956,6 +958,7 @@ impl BodyAnimFacts {
             rolling: _,
             held: _,
             holding: _,
+            tether: _,
             capture_reaction,
         } = self;
         capture_reaction.is_some()

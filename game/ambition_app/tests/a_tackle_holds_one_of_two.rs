@@ -80,6 +80,7 @@ fn charging(captor_hitstun: f32, captor_holds: bool) -> Tackle {
             // A plain grab of the third body, held behind the captor so it
             // stays out of the charge's box.
             world.write_message(CaptureAttemptRequested {
+                tether: false,
                 captor,
                 offset: bevy::math::Vec2::ZERO,
                 half_extents: bevy::math::Vec2::splat(40.0),

@@ -171,6 +171,7 @@ fn strike_reach_counts_active_hits_and_captures_but_not_windboxes() {
     strike.windows[active].sustain_effect = Some(EffectRef {
         key: crate::smash_capture::CAPTURE_ATTEMPT.into(),
         params: ParamValue::from_typed(&crate::smash_capture::CaptureAttemptParams {
+            tether: false,
             offset: (60.0, 0.0),
             half_extents: (20.0, 12.0),
             hold_offset: (12.0, 0.0),

@@ -27,8 +27,8 @@ pub fn sync_tether_visuals(
         "Tether line",
         |body| {
             body.grab_reach
-                .or(body.line_anchor)
-                .map(|reach| (reach, body.pos, super::flyline::wire_z(&roots, body.visual)))
+                .or_else(|| body.line_anchor.map(|anchor| (body.pos, anchor)))
+                .map(|(socket, reach)| (reach, socket, super::flyline::wire_z(&roots, body.visual)))
         },
         |room, transform, art, (reach, at, z)| {
             super::flyline::place_wire(room, transform, art, *reach, *at, *z)

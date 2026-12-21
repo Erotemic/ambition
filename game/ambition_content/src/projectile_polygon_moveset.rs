@@ -138,6 +138,7 @@ mod tests {
             .find(|effect| effect.key == ambition_entity_catalog::smash_capture::CAPTURE_ATTEMPT)
             .and_then(|effect| effect.params.hydrate().ok())
             .expect("her grab captures");
+        assert!(capture.tether);
 
         let lift = set
             .moves

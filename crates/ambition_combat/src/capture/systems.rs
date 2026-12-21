@@ -62,6 +62,21 @@ pub struct CaptorView {
     frame: Option<&'static ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
 }
 
+fn clear_tip(
+    collision: &ambition_platformer2d_world::collision::CollisionWorld,
+    room: Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+    entity: Entity,
+    origin: ae::Vec2,
+    tip: ae::Vec2,
+) -> ae::Vec2 {
+    let delta = tip - origin;
+    let Some(direction) = delta.try_normalize() else { return tip };
+    collision.room(room)
+        .and_then(|room| room.solids_for(entity))
+        .and_then(|world| ae::cast::raycast_solids(&*world, origin, direction, delta.length(), false))
+        .map_or(tip, |(point, _)| point)
+}
+
 /// Acquire a captive for each live grab attempt that reaches an eligible body.
 ///
 /// Captor and victim must both be grounded, alive, uncaptured
@@ -70,6 +85,7 @@ pub struct CaptorView {
 /// candidates are ordered by distance to the grab volume, then stable [`SimId`],
 /// so arbitration is deterministic rather than query-order dependent.
 pub fn acquire_captures(
+    collision: ambition_platformer2d_world::collision::CollisionWorld,
     mut commands: Commands,
     mut attempts: ReplayMessageReader<CaptureAttemptRequested>,
     mut parried: MessageWriter<GrabsParried>,
@@ -168,6 +184,7 @@ pub fn acquire_captures(
         let reach_centre = captor.body.kin.pos + placed.world_offset;
         let reach = ae::CenteredAabb::new(reach_centre, placed.half_extent).aabb();
 
+        let room = captor_room.map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
         // Gather, then rank.  never "take the first overlap": see the doc.
         let mut candidates: Vec<(f32, &SimId, Entity)> = Vec::new();
         for victim in &victims {
@@ -231,6 +248,14 @@ pub fn acquire_captures(
             let body = victim.aabb.aabb();
             if attempt.target.is_none() && !reach.intersects(&body) {
                 continue;
+            }
+            // A line cannot pull a captive through a solid wall.
+            if attempt.tether {
+                let origin = captor.body.kin.pos;
+                let tip = body.center();
+                if clear_tip(&collision, room.as_ref(), attempt.captor, origin, tip) != tip {
+                    continue;
+                }
             }
             //  a body with no `SimId` cannot participate in the deterministic
             // tie-break, so it cannot be captured. That is a fixture shape, not
@@ -333,6 +358,16 @@ pub fn acquire_captures(
             // and no hold its pose refuses, loses its launch or stun (AC3).
             attempt.replaces_reaction,
         );
+        if attempt.tether {
+            let captor = captors.get(attempt.captor).expect("admitted captor");
+            let body = participants.get(victim).expect("admitted captive");
+            let basis = captor.frame.map(|f| f.basis())
+                .unwrap_or(ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR));
+            let mut from = basis.to_local(body.kin.pos - captor.body.kin.pos);
+            from.x *= captor.body.kin.facing;
+            commands.entity(victim).entry::<ambition_characters::smash_hold_state::SmashHoldState>()
+                .and_modify(move |mut hold| hold.reel_delta = from - attempt.hold_offset);
+        }
         // ⭐ A GRAB THAT CATCHES IS A USE THAT CONNECTED, marked on the same
         // flag the hitbox road and the throw mark theirs. Nothing else sets
         // it for a grab: the capture box is a sustain effect, not a strike
@@ -760,26 +795,48 @@ pub fn tick_capture_holds(
 /// when a hold ended. The sim publishes the fact here, and every picker — the
 /// controlled road and the actor road alike — reads the same one.
 pub fn mirror_capture_into_anim_facts(
-    //  a SECOND read of the same relation, because the captor is not reachable
-    // from its own row: `CapturedBy` lives on the CAPTIVE and names the captor,
-    // so the only way to ask "is anybody holding me... or am I holding anybody"
-    // is to read every hold once.
-    holds: Query<&CapturedBy>,
+    collision: ambition_platformer2d_world::collision::CollisionWorld,
+    holds: Query<(
+        &CapturedBy,
+        Option<&ambition_characters::smash_hold_state::SmashHoldState>,
+        Option<&ae::BodyKinematics>,
+    )>,
     mut bodies: Query<(
         Entity,
         &mut ambition_characters::actor::BodyAnimFacts,
         Option<&CapturedBy>,
+        Option<&ae::BodyKinematics>,
+        Option<&crate::moveset::MovePlayback>,
+        Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     )>,
 ) {
-    let captors: Vec<Entity> = holds.iter().map(|hold| hold.captor).collect();
-    for (entity, mut anim, held) in &mut bodies {
+    let captors: Vec<_> = holds.iter().collect();
+    for (entity, mut anim, held, kin, playback, frame, room) in &mut bodies {
+        let capture = captors.iter().copied().find(|(hold, ..)| hold.captor == entity);
+        let tether = kin.and_then(|kin| {
+            let basis = frame.map(|f| f.basis()).unwrap_or(ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR));
+            let at = |p: ae::Vec2, facing: f32| kin.pos + basis.to_world(ae::Vec2::new(p.x * facing, p.y));
+            if let Some((hold, state, captive)) = capture {
+                let state = state?;
+                return (state.reel_delta != ae::Vec2::ZERO && state.held_for < crate::moveset::REEL_SECONDS)
+                    .then_some((at(hold.hold_offset_local, kin.facing), captive?.pos));
+            }
+            let pb = playback?;
+            let (socket, tip) = pb.tether_line()?;
+            let socket = at(socket, pb.facing);
+            Some((socket, clear_tip(&collision, room, entity, socket, at(tip, pb.facing))))
+        });
+        if anim.tether != tether {
+            anim.tether = tether;
+        }
         let now = held.is_some();
         //  `is_changed()` writes must be idempotent under rollback, so only
         // touch the component when the answer actually moved.
         if anim.held != now {
             anim.held = now;
         }
-        let holding = captors.contains(&entity);
+        let holding = capture.is_some();
         if anim.holding != holding {
             anim.holding = holding;
         }
@@ -867,6 +924,7 @@ mod tests {
 
     fn attempt(captor: Entity) -> CaptureAttemptRequested {
         CaptureAttemptRequested {
+            tether: false,
             captor,
             offset: ae::Vec2::new(16.0, 0.0),
             half_extents: ae::Vec2::new(12.0, 14.0),
@@ -937,6 +995,54 @@ mod tests {
     /// (the capture box writes no `LandedBodyHit`), so a grab that caught,
     /// pummelled and threw still read as a whiff to the brain and the report.
     /// Another use of the move (a stale instance) is left alone.
+    #[test]
+    fn a_solid_stops_a_tether_before_it_catches() {
+        let mut app = capture_app();
+        ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(
+            app.world_mut(),
+            ae::RoomGeometry(ae::World::new(
+                "wall", ae::Vec2::splat(500.0), ae::Vec2::splat(50.0),
+                vec![ae::Block::solid("wall", ae::Vec2::new(95.0, 0.0), ae::Vec2::new(8.0, 100.0))],
+            )),
+        );
+        let captor = grounded_body(&mut app, "captor", ae::Vec2::splat(50.0));
+        let victim = grounded_body(&mut app, "victim", ae::Vec2::new(170.0, 50.0));
+        app.world_mut().entity_mut(victim).insert(ambition_characters::actor::ActorFaction::Player);
+        app.world_mut().write_message(CaptureAttemptRequested {
+            tether: true,
+            offset: ae::Vec2::new(86.0, 0.0),
+            half_extents: ae::Vec2::new(64.0, 10.0),
+            ..attempt(captor)
+        });
+        app.update();
+        assert!(app.world().get::<CapturedBy>(victim).is_none());
+    }
+
+    #[test]
+    fn a_tether_draws_the_captive_to_the_grip_over_the_hold_clock() {
+        use ambition_characters::smash_hold_state::SmashHoldState;
+        let mut app = capture_app();
+        app.add_systems(Update, maintain_existing_capture_pose.after(acquire_captures));
+        let captor = grounded_body(&mut app, "captor", ae::Vec2::ZERO);
+        let victim = grounded_body(&mut app, "victim", ae::Vec2::new(120.0, 0.0));
+        app.world_mut().entity_mut(victim).insert(ambition_characters::actor::ActorFaction::Player);
+        app.world_mut().write_message(CaptureAttemptRequested {
+            tether: true,
+            offset: ae::Vec2::new(86.0, 0.0),
+            half_extents: ae::Vec2::new(64.0, 10.0),
+            ..attempt(captor)
+        });
+        app.update();
+        let x = |app: &App| app.world().get::<ae::BodyKinematics>(victim).unwrap().pos.x;
+        assert_eq!(x(&app), 120.0);
+        for (phase, expected) in [(0.5, 69.0), (1.0, 18.0)] {
+            app.world_mut().get_mut::<SmashHoldState>(victim).unwrap().held_for =
+                phase * crate::moveset::REEL_SECONDS;
+            app.update();
+            assert_eq!(x(&app), expected);
+        }
+    }
+
     #[test]
     fn a_grab_that_catches_marks_its_move_use_as_connected() {
         for (claims, expect) in [(true, true), (false, false)] {
@@ -2992,10 +3098,11 @@ fn pose_captives(
         &mut ambition_platformer2d_core::BodyGroundState,
         Option<&mut crate::components::CenteredAabb>,
         Option<&mut ae::SweepSample>,
+        Option<&ambition_characters::smash_hold_state::SmashHoldState>,
     )>,
 ) -> PosedCaptives {
     let mut posed = PosedCaptives::default();
-    for (entity, mut held, mut kin, mut ground, aabb, mut sweep) in &mut captives {
+    for (entity, mut held, mut kin, mut ground, aabb, mut sweep, state) in &mut captives {
         let Ok((captor_kin, captor_frame, captor_pose, captor_feet, captor_ground, captor_rig)) = captors.get(held.captor) else {
             // The captor is gone. Releasing is the RELEASE path's job, not this
             // one's — a constraint system that also dissolved relationships
@@ -3045,7 +3152,11 @@ fn pose_captives(
                 crate::body_landmarks::rig_point_in_world(at, captor_feet, captor_kin)
             }
         };
-        let offset = ae::Vec2::new(held.hold_offset_local.x * captor_kin.facing, held.hold_offset_local.y);
+        let mut offset = held.hold_offset_local;
+        if let Some(state) = state.filter(|s| !s.carrying && s.held_for < crate::moveset::REEL_SECONDS) {
+            offset += state.reel_delta * (1.0 - state.held_for / crate::moveset::REEL_SECONDS);
+        }
+        offset.x *= captor_kin.facing;
         let refused = match anchor {
             Ok(anchor) => {
                 let desired = ae::BodyKinematics { pos: anchor + frame.to_world(offset), vel: captor_kin.vel, ..*kin };
@@ -3116,6 +3227,7 @@ pub fn maintain_existing_capture_pose(
         &mut ambition_platformer2d_core::BodyGroundState,
         Option<&mut crate::components::CenteredAabb>,
         Option<&mut ae::SweepSample>,
+        Option<&ambition_characters::smash_hold_state::SmashHoldState>,
     )>,
 ) {
     let mut commands = commands;
@@ -3144,6 +3256,7 @@ pub fn finalize_new_capture_pose(
         &mut ambition_platformer2d_core::BodyGroundState,
         Option<&mut crate::components::CenteredAabb>,
         Option<&mut ae::SweepSample>,
+        Option<&ambition_characters::smash_hold_state::SmashHoldState>,
     )>,
     caught: Query<(Entity, &CaughtThisTick)>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
@@ -3769,6 +3882,7 @@ pub fn translate_authored_capture_effects(
                 // rejected during startup.
                 match params.hydrate::<ambition_entity_catalog::smash_capture::CaptureAttemptParams>() {
                     Ok(p) => attempts.write(super::CaptureAttemptRequested {
+                        tether: p.tether,
                         captor: message.actor,
                         offset: ambition_platformer2d_core::Vec2::new(p.offset.0, p.offset.1),
                         half_extents: ambition_platformer2d_core::Vec2::new(p.half_extents.0, p.half_extents.1),

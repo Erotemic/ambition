@@ -28,6 +28,9 @@
 /// without pummelling them.
 #[derive(bevy::prelude::Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct SmashHoldState {
+    /// Initial distance from the grip in the frame of the captor.
+    /// A direct grab starts at the grip.
+    pub reel_delta: bevy::prelude::Vec2,
     pub pummels_landed: u8,
     /// How long this hold has lasted, in the same scaled seconds a move
     /// timeline advances in — so a capture does not age during hitstop.

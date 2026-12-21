@@ -54,6 +54,9 @@ pub struct CaptureCues {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CaptureAttemptParams {
+    /// Extend a line from the grip and pull the caught body to it.
+    #[serde(default)]
+    pub tether: bool,
     /// Centre of the grab reach, body-local: `+x` = the captor's committed
     /// facing, `+y` = gravity-down. This is the contract of an authored
     /// `HitVolume`, so a grab box and an attack box rotate together under any
@@ -720,6 +723,7 @@ mod tests {
 
     fn attempt() -> CaptureAttemptParams {
         CaptureAttemptParams {
+            tether: false,
             offset: (14.0, 0.0),
             half_extents: (10.0, 12.0),
             hold_offset: (16.0, -2.0),
@@ -986,6 +990,7 @@ mod admission_check_tests {
 
     fn attempt(half_extents: (f32, f32)) -> ParamValue {
         ParamValue::from_typed(&CaptureAttemptParams {
+            tether: false,
             offset: (20.0, 0.0),
             half_extents,
             hold_offset: (18.0, -2.0),
@@ -1051,6 +1056,7 @@ mod capture_cue_tests {
             grab: author_standing_grab(
                 grab_shell("g", "attack", 0.07, 0.05, 0.2),
                 CaptureAttemptParams {
+                    tether: false,
                     offset: (12.0, 1.0),
                     half_extents: (18.0, 15.0),
                     hold_offset: (13.0, 3.0),

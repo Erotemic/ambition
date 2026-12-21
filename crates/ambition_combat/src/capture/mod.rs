@@ -217,6 +217,8 @@ pub fn sort_by_capture_priority<T>(
 /// THIS. The generic runtime matches no strings.
 #[derive(Message, Clone, Copy, Debug, PartialEq)]
 pub struct CaptureAttemptRequested {
+    /// A line must have a clear path to pull a captive to the grip.
+    pub tether: bool,
     /// The body attempting the capture.
     pub captor: Entity,
     /// Centre of the grab reach, captor-body-local.

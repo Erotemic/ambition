@@ -1889,6 +1889,7 @@
                                     sustain_effect: Some((
                                         key: "smash.capture_attempt",
                                         params: ({
+                                            "tether": true,
                                             "half_extents": [
                                                 64.0,
                                                 10.0,
@@ -1964,6 +1965,7 @@
                                     sustain_effect: Some((
                                         key: "smash.capture_attempt",
                                         params: ({
+                                            "tether": true,
                                             "half_extents": [
                                                 64.0,
                                                 10.0,

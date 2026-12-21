@@ -65,11 +65,8 @@ pub struct FeatureView {
     /// needs the point to draw a rope to, and a bool would make it re-derive one
     /// out of tuning it must not read.
     pub wire_anchor: Option<ae::Vec2>,
-    /// WHERE A LIVE GRAB IS REACHING TO, in world space — the twin of
-    /// `BodyPoseView::grab_reach`, and present here for the reason the anchor
-    /// above it is: a match fighter takes THIS road, and a presentation rule
-    /// stated only on the player road never fires in a versus match.
-    pub grab_reach: Option<ae::Vec2>,
+    /// Grip and tip of the tether in world space.
+    pub grab_reach: Option<(ae::Vec2, ae::Vec2)>,
     /// A POINT THIS BODY IS LINED TO, in world space — a ledge tether's latched
     /// anchor today. The twin of `BodyPoseView::line_anchor`, here for the same
     /// reason `grab_reach` above it is: a match fighter takes THIS road, and a
@@ -347,14 +344,9 @@ pub fn rebuild_feature_view_index(
             // absent, and this row is the ONE authority for whether an actor is
             // drawn — the same field that already hides a dead one.
             Option<&ambition_platformer2d_core::BodyModeState>,
-            // THE MOVE THIS BODY IS PLAYING, read for one thing: where a live
-            // grab is reaching. It carries its own locked facing, which is why
-            // this needs no body facing beside it.
-            // ⛔ NESTED, because a bevy `Query` tuple stops at sixteen and this
-            // one is at the ceiling. Grouping the two move-adjacent reads keeps
-            // the addition honest rather than dropping a fact to make room.
             (
                 Option<&ambition_combat::moveset::MovePlayback>,
+                Option<&ambition_characters::actor::BodyAnimFacts>,
                 Option<&ambition_platformer2d_core::BodyLineAnchor>,
                 // A limb's host, for the bond `limb_host` projects, and where a
                 // game says the bond starts instead.
@@ -466,7 +458,7 @@ pub fn rebuild_feature_view_index(
         sprite_offset,
         respawn_grace,
         body_mode,
-        (playback, line_anchor, limb, bond_start, depth_plane, entity, out_of_the_world, death_beat, riding, mounted, pin),
+        (playback, anim_facts, line_anchor, limb, bond_start, depth_plane, entity, out_of_the_world, death_beat, riding, mounted, pin),
     ) in &actors
     {
         // ONE actor kind. "enemy vs NPC vs training-dummy" was never a render
@@ -535,12 +527,7 @@ pub fn rebuild_feature_view_index(
                     )
                 }),
                 depth_plane: depth_plane.copied().unwrap_or_default(),
-                grab_reach: playback.and_then(|pb| {
-                    pb.live_capture_reach().map(|reach| {
-                        let side = if pb.facing >= 0.0 { 1.0 } else { -1.0 };
-                        aabb.center + ae::Vec2::new(reach.x * side, reach.y)
-                    })
-                }),
+                grab_reach: anim_facts.and_then(|f| f.tether),
                 flash,
                 breakable_state: None,
                 chest_opened: false,

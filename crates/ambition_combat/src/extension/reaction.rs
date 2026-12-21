@@ -73,6 +73,7 @@ pub fn lower_struck_seizes(
             continue;
         }
         attempts.write(crate::capture::CaptureAttemptRequested {
+            tether: false,
             captor,
             offset: ambition_platformer2d_core::Vec2::ZERO,
             half_extents: ambition_platformer2d_core::Vec2::ZERO,

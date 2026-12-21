@@ -31,6 +31,7 @@ snapshot_unit_enum!(crate::actor::ai::CharacterAiMode {
 // and these four are the ruleset's, so they rewind under this crate's ownership
 // rather than widening a row somebody else owns.
 snapshot_pod!(crate::smash_hold_state::SmashHoldState {
+    reel_delta: vec2,
     pummels_landed: u8,
     held_for: f32,
     mash_credit: f32,

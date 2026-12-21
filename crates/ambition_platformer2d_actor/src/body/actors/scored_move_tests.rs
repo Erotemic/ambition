@@ -246,6 +246,7 @@ fn jab_and_grab() -> MovesetContract {
         // scorer prefers a strictly better move, which is not a question.
         grab_shell("grab", "grab", 0.16, 0.06, 0.30),
         CaptureAttemptParams {
+            tether: false,
             offset: (20.0, 0.0),
             half_extents: (24.0, 13.0),
             hold_offset: (20.0, -2.0),

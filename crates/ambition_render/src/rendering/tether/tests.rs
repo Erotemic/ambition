@@ -37,7 +37,7 @@ fn actor_view(
         visible: true,
         submerged: false,
         wire_anchor: None,
-        grab_reach,
+        grab_reach: grab_reach.map(|tip| (AT, tip)),
         line_anchor: None,
         limb_host: None,
         depth_plane: Default::default(),
@@ -207,7 +207,7 @@ fn body_attachments_follow_room_identity_and_retire_with_their_owners() {
             ambition_sim_view::BodyPoseView {
                 pos: AT,
                 size: ambition_platformer2d_core::Vec2::new(30.0, 48.0),
-                grab_reach: Some(REACH),
+                grab_reach: Some((AT, REACH)),
                 wire_anchor: Some(AT),
                 submerged: true,
                 ..Default::default()

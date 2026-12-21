@@ -205,6 +205,7 @@ pub fn a_capture_kit() -> ambition_entity_catalog::smash_capture::SmashCaptureRe
         grab: capture::author_standing_grab(
             capture::grab_shell("outside_grab", "grab", 0.07, 0.05, 0.2),
             capture::CaptureAttemptParams {
+                tether: false,
                 offset: (16.0, 0.0),
                 half_extents: (14.0, 12.0),
                 hold_offset: (18.0, 2.0),

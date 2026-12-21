@@ -921,8 +921,10 @@ A backward press could turn a stationary captor and move the
 captive across the body. `0a24290aa9` keeps the grip in place.
 The captor control test checks the turn and attack channels.
 `d907d3554f` raises the back throw so the captive lands behind
-the captor. Repeat the [four throws](../game/smash-fighters-in-ambition.md#checks-after-the-changes)
-with the guard up. Check the clip and the landing on both sides.
+the captor. In the [guard comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#throws-through-guard-in-both-directions)
+all four throws used the requested clip. Each pair had the same
+damage and landing relative to the caster. Keep the grip ahead
+until the throw releases the target.
 
 ### 6.1. A second chargen fighter must be cheap
 

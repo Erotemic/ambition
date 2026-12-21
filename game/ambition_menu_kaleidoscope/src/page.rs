@@ -96,9 +96,9 @@ pub(super) fn spawn_node<Action>(
             active,
             None,
         ),
-        MenuNode::Image { rect, image } => {
+        MenuNode::Image { rect, image, column } => {
             let handle = asset_server.load::<Image>(image.clone());
-            let material = materials.add(icon_material(handle, Color::WHITE));
+            let material = materials.add(picture_material(handle, *column));
             ui.spawn((
                 Name::new("menu picture"),
                 KaleidoscopeFade { base_alpha: 1.0 },
@@ -900,6 +900,17 @@ pub(super) fn solid_material(color: Color) -> StandardMaterial {
 }
 
 /// An item icon's material: the sprite, tinted, blended over the cell.
+pub(super) fn picture_material(image: Handle<Image>, column: Option<(u32, u32, u32)>) -> StandardMaterial {
+    let mut material = icon_material(image, Color::WHITE);
+    if let Some((index, count, _)) = column {
+        let width = 1.0 / count as f32;
+        material.uv_transform = bevy::math::Affine2::from_scale_angle_translation(
+            Vec2::new(width, 1.0), 0.0, Vec2::new(index as f32 * width, 0.0),
+        );
+    }
+    material
+}
+
 pub(super) fn icon_material(image: Handle<Image>, tint: Color) -> StandardMaterial {
     StandardMaterial {
         base_color: tint,

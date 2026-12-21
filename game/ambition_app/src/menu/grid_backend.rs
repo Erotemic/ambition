@@ -722,7 +722,7 @@ pub(crate) fn grid_menu_republish_view(
             map_page.page(map_aspect.and_then(|aspect| {
                 map_page.view(body.as_ref().map(|body| body.entity), map_browsers.get(menu_entity).ok().as_deref(), aspect)
             }).as_ref()),
-            tab_state.quest.page(&inventory, body_source.items(), body_source.history.as_deref(), menu_owner.owner),
+            tab_state.quest.page(&inventory, body_source.items(), body_source.history.as_deref(), body_source.address_sheet(), menu_owner.owner),
             key.layout,
         );
         let Some(page) = built

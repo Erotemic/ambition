@@ -54,12 +54,17 @@ pub(super) fn spawn_node<Action>(
             align,
             color,
         } => Some(spawn_text_line(body, menu, *x, *y, *size, text, *align, *color, font, None)),
-        MenuNode::Image { rect, image } => {
+        MenuNode::Image { rect, image, column } => {
             // No asset server (a headless app) draws no picture.
             assets.map(|assets| {
                 body.spawn((
                     node_from_rect(*rect),
-                    ImageNode::new(assets.load(image.clone())),
+                    ImageNode {
+                        rect: column.map(|(index, _, width)| bevy::prelude::Rect::new(
+                            (index * width) as f32, 0.0, ((index + 1) * width) as f32, width as f32,
+                        )),
+                        ..ImageNode::new(assets.load(image.clone()))
+                    },
                     ZIndex(panel_layer(rect)),
                     Name::new("picture"),
                 )).id()

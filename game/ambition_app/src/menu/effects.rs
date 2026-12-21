@@ -77,6 +77,10 @@ pub fn status_for(items: &ItemCatalog, action: MenuAction) -> String {
 /// Read the body controlled by a menu's participant, without a controller-kind filter.
 #[derive(bevy::ecs::system::SystemParam)]
 pub(crate) struct MenuBodySource<'w, 's> {
+    #[cfg(feature = "render")]
+    gates: Option<Res<'w, ambition_platformer2d::world::rooms::GateNetworkCatalog>>,
+    #[cfg(feature = "render")]
+    glyphs: Option<Res<'w, ambition_content::presentation::gate_terminal::GlyphIcons>>,
     pub(crate) history: Option<Res<'w, ambition_platformer2d::dialog::RecentDialogue>>,
     items: ambition_platformer2d::items::ItemCatalogRead<'w>,
     /// The game's equipment grid, a presentation of the catalog.
@@ -113,6 +117,16 @@ impl MenuBodyFacts {
 }
 
 impl MenuBodySource<'_, '_> {
+    pub(crate) fn address_sheet(&self) -> Option<super::model::AddressSheet<'_>> {
+        #[cfg(feature = "render")]
+        {
+            let (path, size) = self.glyphs.as_ref()?.sheet()?;
+            Some(super::model::AddressSheet { catalog: self.gates.as_deref()?, path, size })
+        }
+        #[cfg(not(feature = "render"))]
+        None
+    }
+
     /// An absent or ambiguous binding has no body. It cannot select another seat.
     pub(crate) fn read(&self, owner: ambition_platformer2d::input::ParticipantId) -> Option<MenuBodyFacts> {
         let participant = ambition_platformer2d::actors::participant_seat::player_slot_of(owner);

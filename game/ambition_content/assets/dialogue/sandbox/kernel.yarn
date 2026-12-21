@@ -55,7 +55,8 @@ Kernel Guide: Up already aims, climbs, and flies. A single Up press should not o
 title: hub_guide__gate
 ---
 Kernel Guide: Open the terminal, select a listed destination or enter its chevrons, and walk into the ring when it opens. The connection works both ways. More than one traveller can use it before it times out.
-Kernel Guide: TANGENT is Math Town. GENESIS is the primeval trail. CITADEL is the forest under Castle Godwin. Every ring out there lists LEGAL, the Gate Authority's Concourse, and theirs lists TESTING. That's here. Home is at most two dials from any working ring on the network.
+Kernel Guide: Start with «Math Town gate hall». The directory there also lists the Concourse.
+Kernel Guide: Every working ring lists «The Concourse». From there, dial «Central Hub public gate» to come home.
 <<command "world.set_flag" "gate.known.TESTING" true>>
 <<command "world.set_flag" "gate.known.TANGENT" true>>
 <<command "world.set_flag" "gate.known.GENESIS" true>>

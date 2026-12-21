@@ -29,6 +29,12 @@
     // The ring's inscription, ΛΕΓΑΛΛΥ ΔΙΣΤΙΝΧΤ, as the letters it spells: one
     // letter per chevron, fifteen chevrons, each its own glyph.
     inscription: "LEGALLYDISTINCT",
+    symbol_names: [
+        "open peak", "three bars on a stem", "upper left corner", "peak with a crossbar",
+        "peak with a circle inside", "peak with a circle on top", "fork", "solid triangle",
+        "post with two caps", "zigzag", "post with a top cap", "two caps and a circle",
+        "two posts with a diagonal", "crossed lines", "top cap and a circle",
+    ],
     facilities: [
         (id: "home_gate_station", name: "Home Gate Station", dimension: "sandbox"),
         // The old gate stack under the hub: its own facility, so the public
@@ -164,7 +170,7 @@
             status: DialsOnlyWhile(
                 flag: "hobford_dial_smashed",
                 zone: "frontier_siding_gate",
-                reason: "The dial is smashed. It only takes the freight route's address: SIDING.",
+                reason: "The dial is smashed. Only the freight keys to Halfway Siding still move.",
             ),
             note: "Freight window daily at noon, to Halfway Siding. Persons by appointment.",
         ),

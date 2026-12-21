@@ -21,6 +21,17 @@
 //! ([`GATE_TERMINAL_CONTEXT`]), so the body at the terminal stands still.
 
 use ambition_content_schemas::gate_network::Chevron;
+
+/// Read the address in the order in which the traveler enters the marks.
+pub fn quoted_addresses<'a>(text: &'a str, catalog: &'a GateNetworkCatalog)
+    -> impl Iterator<Item = &'a ambition_platformer2d::world::rooms::GateRing>
+{
+    text.split('«').skip(1).filter_map(|part| {
+        let name = part.split_once('»')?.0;
+        catalog.rings.iter().find(|ring| ring.name == name && !ring.address.is_empty())
+    })
+}
+
 use crate::gate_inscription::address_fits;
 use ambition_content_schemas::gate_network::GateWords;
 use ambition_platformer2d::world::rooms::{

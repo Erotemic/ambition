@@ -150,7 +150,17 @@ shape=)`.
 
 ## Dial and address presentation
 
-**Open for Act Zero.** Use the shape of the local ring for the dial.
+The dial reads the local portal's ring prop. The pointer and stick
+use the same key positions. The trailhead has a circle. Hobford has
+a triangle. The Medium review included both rings and the small
+Hobford display with touch controls.
+
+Put a gate name in guillemets in speech or a choice. For example,
+write `«Halfway Siding»`. Use the exact name from `gate_network.ron`.
+The dialogue box and history read the address from that entry.
+The symbol names in the same file describe the dial keys.
+
+Keep these checks for changes to the ring art or the controls.
 Lay out a triangle for a triangular gate and a circle for a round gate.
 Use the ring art's plaque order, orientation and glyphs. Share placement
 data between drawing, pointer hit areas, touch and controller focus.

@@ -146,6 +146,8 @@ pub enum MenuNode<Action> {
     Image {
         rect: MenuRect,
         image: String,
+        /// Column index, column count and square cell width in pixels.
+        column: Option<(u32, u32, u32)>,
     },
     Control {
         rect: MenuRect,
@@ -382,6 +384,7 @@ impl<PageId, Action> MenuPageModel<PageId, Action> {
         self.nodes.push(MenuNode::Image {
             rect,
             image: image.into(),
+            column: None,
         });
     }
 

@@ -117,13 +117,13 @@ fn terminal_scale(environment: Option<&PresentationEnvironment>) -> f32 {
 
 /// The model the panel shows now, to rebuild only on a change.
 #[derive(Component, Default)]
-struct ShownTerminal(Option<(TerminalModel, Rect)>);
+struct ShownTerminal(Option<(TerminalModel, Rect, bool)>);
 
 /// The glyph picture and its cells.
 #[derive(Resource)]
-struct GlyphIcons {
+pub struct GlyphIcons {
+    descriptions: Vec<String>,
     image: Handle<Image>,
-    layout: Option<Handle<TextureAtlasLayout>>,
 }
 
 /// The chevrons a terminal's user has entered and not yet dialed, by the
@@ -240,6 +240,8 @@ pub(super) fn install(app: &mut App) {
 
 #[derive(bevy::ecs::system::SystemParam)]
 struct TerminalParticipants<'w, 's> {
+    portals: Option<Res<'w, ambition_platformer2d::world::rooms::GatePortalRegistry>>,
+    props: Query<'w, 's, &'static ambition_render::rendering::PropVisual>,
     inputs: Query<'w, 's, (Entity, &'static ambition_input::participant::InputParticipant)>,
     roots: Query<'w, 's, (&'static ambition_platformer2d_shared_tangle::lifecycle::SessionRoot,
         &'static ambition_platformer2d::session::participants::SessionParticipants)>,
@@ -250,6 +252,13 @@ struct TerminalParticipants<'w, 's> {
 }
 
 impl TerminalParticipants<'_, '_> {
+    fn triangular(&self, ring: &str) -> bool {
+        let Some((_, portal)) = self.portals.as_ref().and_then(|p| p.iter().find(|(id, _)| id.as_str() == ring)) else {
+            return false;
+        };
+        self.props.iter().any(|prop| prop.name == portal.ring_sprite_name && prop.kind == "triangle_gate_ring")
+    }
+
     fn menu_open(&self, participant: ambition_input::ParticipantId) -> bool {
         self.menus.iter().any(|(menu, state)| menu.owner == participant && state.visible)
     }
@@ -298,11 +307,14 @@ impl TerminalWidgets<'_, '_> {
     }
 }
 
-fn load_glyph_icons(sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>, mut commands: Commands, asset_server: Res<AssetServer>) {
+fn load_glyph_icons(pack: Option<Res<crate::pack::SelectedContentPack>>, sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>, mut commands: Commands, asset_server: Res<AssetServer>) {
     use ambition_sprite_sheet::game_assets::load_sheet_image;
+    let descriptions = pack.as_deref()
+        .and_then(|pack| ambition_content_schemas::gate_network::lowered_gate_network(pack.get()))
+        .map(|network| network.symbol_names.clone()).unwrap_or_default();
     commands.insert_resource(GlyphIcons {
+        descriptions,
         image: load_sheet_image(Some(&sprite_content), &asset_server, "gate-terminal", GLYPH_ICONS),
-        layout: None,
     });
 }
 
@@ -315,6 +327,25 @@ struct PointerInputs<'w, 's> {
     mouse_buttons: Option<Res<'w, ButtonInput<MouseButton>>>,
     moves: MessageReader<'w, 's, bevy::window::CursorMoved>,
     scrolls: MessageReader<'w, 's, bevy::input::mouse::MouseWheel>,
+}
+
+fn terminal_rect(
+    surface: &ambition_render::ui_surface::ParticipantSurface,
+    owner: ambition_input::ParticipantId,
+    owners: &[ambition_input::ParticipantId],
+) -> Option<Rect> {
+    let mut area = surface.menu_rect(owner, owners)?;
+    // Keep the stick and Back available. The keys can use the full height
+    // between the thumb controls, including the space below dialogue.
+    if let Some(reading) = surface.rect(Some(ambition_input::InputOwner::Participant(owner))) {
+        let left = area.min.x.max(reading.min.x);
+        let right = area.max.x.min(reading.max.x);
+        if right - left >= area.width() * 0.5 {
+            area.min.x = left;
+            area.max.x = right;
+        }
+    }
+    Some(area)
 }
 
 /// Read every input road into the terminal's state, and send what a press
@@ -371,7 +402,7 @@ fn drive_gate_terminal(
             *ui = TerminalUi { subject: Some(subject.clone()), ..default() };
         }
         let menu = Some(frames.for_seat(participant.id.slot()));
-        let over_surface = pointer_position.is_some_and(|position| surface.menu_rect(participant.id, &owners).is_some_and(|region| region.contains(position)));
+        let over_surface = pointer_position.is_some_and(|position| terminal_rect(&surface, participant.id, &owners).is_some_and(|region| region.contains(position)));
         let scrolled = if over_surface { wheel_steps } else { 0 };
         if ui.ring.as_deref() != Some(ring.as_str()) {
             let seen = state.report_for(&subject, &ring).map(|report| report.serial);
@@ -508,7 +539,7 @@ fn drive_gate_terminal(
                 let stick = menu.as_ref().map_or(Vec2::ZERO, |menu| menu.analog);
                 let angle = (stick.length() >= STICK_POINTS).then(|| stick.y.atan2(stick.x).to_degrees());
                 if let Some(angle) = angle {
-                    ui.point(WheelSlot::at_angle(angle, count));
+                    ui.point(dial_slot(angle, count, participants.triangular(&ring)));
                 }
                 angle.is_some()
             };
@@ -584,14 +615,13 @@ fn draw_gate_terminal(
     ),
     roots: Query<(Entity, &GateTerminalRoot, &ComputedNode)>,
     ui_fonts: Option<Res<UiFonts>>,
-    mut icons: Option<ResMut<GlyphIcons>>,
-    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
+    icons: Option<Res<GlyphIcons>>,
 ) {
     let Some(scope) = participants.scope.get() else { return; };
     let text_scale = terminal_scale(environment.as_deref());
     let owners: Vec<_> = participants.inputs.iter().filter(|(entity, _)| participants.contains(*entity)).map(|(_, participant)| participant.id).collect();
     for (owner, participant, ui, mut shown) in &mut users {
-        let region = surface.menu_rect(participant.id, &owners);
+        let region = terminal_rect(&surface, participant.id, &owners);
         let model = match (catalog.as_deref(), state.as_deref(), ui.ring.as_deref()) {
             (Some(catalog), Some(state), Some(ring)) if !participants.menu_open(participant.id)
                 && ui.subject.as_ref().and_then(|subject| state.terminals.get(subject)).map(String::as_str) == Some(ring) => {
@@ -606,25 +636,19 @@ fn draw_gate_terminal(
             }
             _ => None,
         };
-        let wanted = model.clone().zip(region);
+        let triangle = ui.ring.as_deref().is_some_and(|ring| participants.triangular(ring));
+        let wanted = model.clone().zip(region).map(|(model, rect)| (model, rect, triangle));
         if shown.0 == wanted { continue; }
         // The height the last panel was laid out at, to fit the wheel.
         let height = region.map_or(0.0, |region| region.height());
         let width = region.map_or(0.0, |region| region.width());
-        let stacked = model.as_ref().is_some_and(|model| model.focus == TerminalFocus::Wheel) && width < WHEEL + 360.0;
+        let stacked = width < WHEEL + 300.0;
         for (entity, root, _) in &roots {
             if root.owner == owner { commands.entity(entity).despawn(); }
         }
         shown.0 = wanted;
-        let (Some(model), Some(region), Some(icons)) = (model, region, icons.as_mut()) else { continue; };
-        let count = model.inscription.len();
-        let layout = icons
-            .layout
-            .get_or_insert_with(|| {
-                layouts.add(TextureAtlasLayout::from_grid(UVec2::splat(GLYPH_ICON_PX), count as u32, 1, None, None))
-            })
-            .clone();
-        let glyphs = Glyphs { image: icons.image.clone(), layout };
+        let (Some(model), Some(region), Some(icons)) = (model, region, icons.as_deref()) else { continue; };
+        let glyphs = icons;
         let font = |size: f32, weight: UiFontWeight| {
             let size = size * text_scale;
             ui_fonts.as_deref().map(|fonts| fonts.text_font(size, weight)).unwrap_or(TextFont {
@@ -667,33 +691,62 @@ fn draw_gate_terminal(
                     Name::new("Gate Terminal Panel"),
                 ))
                 .with_children(|panel| match model.focus {
-                    TerminalFocus::List => spawn_list(panel, &model, &glyphs, &font, text_scale),
+                    TerminalFocus::List => spawn_list(panel, &model, glyphs, &font, text_scale),
                     TerminalFocus::Wheel => {
                         // The wheel shrinks to fit a short screen (a phone held
                         // sideways); its layout stays the ring's.
-                        let available_height = height - if stacked { 300.0 } else { 60.0 };
+                        let available_height = height - if stacked { 116.0 } else { 60.0 };
                         let scale = (available_height.min(width - 60.0) / WHEEL).clamp(0.2, 1.0);
-                        spawn_wheel(panel, &model, &glyphs, &font, scale);
-                        spawn_dial_side(panel, &model, &font, text_scale);
+                        spawn_wheel(panel, &model, glyphs, &font, scale, triangle);
+                        if stacked {
+                            panel.spawn(Node {
+                                max_width: Val::Percent(100.0), column_gap: Val::Px(10.0),
+                                align_items: AlignItems::Center, ..default()
+                            }).with_children(|bar| {
+                                bar.spawn((
+                                    Button, DialBackButton,
+                                    Node { padding: UiRect::all(Val::Px(10.0)), flex_shrink: 0.0, ..default() },
+                                    BackgroundColor(ROW), Text::new("‹ List"),
+                                    font(14.0, UiFontWeight::Semibold), TextColor(CYAN),
+                                ));
+                                bar.spawn((
+                                    Text::new(model.status.clone()), font(12.0, UiFontWeight::Semibold),
+                                    TextColor(if model.refused { REFUSED } else { INK }),
+                                ));
+                            });
+                        } else {
+                            spawn_dial_side(panel, &model, &font, text_scale);
+                        }
                     }
                 });
             });
     }
 }
 
-/// The glyph picture and its cells, for one rebuild.
-struct Glyphs {
-    image: Handle<Image>,
-    layout: Handle<TextureAtlasLayout>,
-}
+impl GlyphIcons {
+    fn describe(&self, key: Chevron) -> bevy::a11y::AccessibilityNode {
+        let shape = self.descriptions.get(usize::from(key)).map_or("symbol", String::as_str);
+        let mut accessible = bevy::a11y::AccessibilityNode::default();
+        accessible.set_description(format!("Dial key {}, {shape}", key + 1));
+        accessible
+    }
 
-impl Glyphs {
+    pub fn sheet(&self) -> Option<(String, u32)> {
+        Some((self.image.path()?.to_string(), GLYPH_ICON_PX))
+    }
+
     /// Chevron `chevron`'s glyph, `size` pixels square, tinted, turned
     /// clockwise by `turn` degrees.
-    fn node(&self, chevron: Chevron, size: f32, tint: Color, turn: f32) -> impl Bundle {
+    pub(super) fn node(&self, chevron: Chevron, size: f32, tint: Color, turn: f32) -> impl Bundle {
         (
-            ImageNode::from_atlas_image(self.image.clone(), TextureAtlas { layout: self.layout.clone(), index: chevron.into() })
-                .with_color(tint),
+            self.describe(chevron),
+            ImageNode {
+                rect: Some(Rect::from_corners(
+                    Vec2::new(f32::from(chevron), 0.0) * GLYPH_ICON_PX as f32,
+                    Vec2::new(f32::from(chevron) + 1.0, 1.0) * GLYPH_ICON_PX as f32,
+                )),
+                ..ImageNode::new(self.image.clone()).with_color(tint)
+            },
             Node { width: Val::Px(size), height: Val::Px(size), ..default() },
             UiTransform::from_rotation(Rot2::degrees(turn)),
         )
@@ -714,12 +767,34 @@ fn placed(x: f32, y: f32, w: f32, h: f32) -> Node {
     }
 }
 
+// The first seven keys climb the left face. Delta is at the apex.
+// Use the same centers for stick selection and pointer targets.
+fn triangle_key(index: usize, count: usize) -> (Vec2, f32) {
+    let offset = index as i32 - (count / 2) as i32;
+    if offset == 0 { return (Vec2::new(0.0, -182.0), -90.0); }
+    let side = offset.signum() as f32;
+    let t = (offset.abs() - 1) as f32 / (count / 2).saturating_sub(1).max(1) as f32;
+    (Vec2::new(side * (48.0 + t * 134.0), -124.0 + t * 264.0), -90.0 + side * 63.0)
+}
+
+fn dial_slot(angle: f32, count: usize, triangle: bool) -> WheelSlot {
+    if !triangle { return WheelSlot::at_angle(angle, count); }
+    let direction = Vec2::from_angle(angle.to_radians());
+    let mut best = (direction.y, WheelSlot::Engage);
+    for i in 0..count {
+        let score = triangle_key(i, count).0.normalize().dot(direction);
+        if score > best.0 { best = (score, WheelSlot::Chevron(i as Chevron)); }
+    }
+    best.1
+}
+
 fn spawn_wheel(
     panel: &mut ChildSpawnerCommands,
     model: &TerminalModel,
-    glyphs: &Glyphs,
+    glyphs: &GlyphIcons,
     font: &impl Fn(f32, UiFontWeight) -> TextFont,
     scale: f32,
+    triangle: bool,
 ) {
     let count = model.inscription.len();
     let c = WHEEL / 2.0;
@@ -745,19 +820,33 @@ fn spawn_wheel(
         .with_children(|wheel| {
             // The bronze ring, and the dark face inside it.
             let outer = WHEEL_R + BAND / 2.0;
-            wheel.spawn((
-                Node { border: UiRect::all(Val::Px(BAND)), border_radius: BorderRadius::MAX, ..placed(c, c, 2.0 * outer, 2.0 * outer) },
-                BorderColor::all(BRONZE),
-            ));
-            let face = WHEEL_R - BAND / 2.0;
+            if triangle {
+                let apex = triangle_key(count / 2, count).0;
+                for end in [0, count.saturating_sub(1)] {
+                    let arm = triangle_key(end, count).0 - apex;
+                    let mid = apex + arm * 0.5;
+                    wheel.spawn((
+                        placed(c + mid.x, c + mid.y, arm.length(), 30.0),
+                        UiTransform::from_rotation(Rot2::radians(arm.to_angle())),
+                        BackgroundColor(BRONZE),
+                    ));
+                }
+                wheel.spawn((placed(c, c + 140.0, 364.0, 30.0), BackgroundColor(BRONZE)));
+            } else {
+                wheel.spawn((
+                    Node { border: UiRect::all(Val::Px(BAND)), border_radius: BorderRadius::MAX, ..placed(c, c, 2.0 * outer, 2.0 * outer) },
+                    BorderColor::all(BRONZE),
+                ));
+            }
+            let face = if triangle { 86.0 } else { WHEEL_R - BAND / 2.0 };
             wheel
                 .spawn((
                     Node {
                         flex_direction: FlexDirection::Column,
                         row_gap: Val::Px(6.0),
                         border: UiRect::all(Val::Px(3.0)),
-                        border_radius: BorderRadius::MAX,
-                        ..placed(c, c, 2.0 * face, 2.0 * face)
+                        border_radius: if triangle { BorderRadius::all(Val::Px(12.0)) } else { BorderRadius::MAX },
+                        ..placed(c, if triangle { c + 60.0 } else { c }, 2.0 * face, if triangle { 126.0 } else { 2.0 * face })
                     },
                     BackgroundColor(FACE),
                     BorderColor::all(BRONZE_LIGHT),
@@ -776,7 +865,7 @@ fn spawn_wheel(
                         })
                         .with_children(|address| {
                             for chevron in &model.entered {
-                                address.spawn(glyphs.node(*chevron, 28.0, CYAN, 0.0));
+                                address.spawn(glyphs.node(*chevron, if triangle { 20.0 } else { 28.0 }, CYAN, 0.0));
                             }
                             // The place of the next chevron.
                             address.spawn((
@@ -784,15 +873,18 @@ fn spawn_wheel(
                                 BorderColor::all(CYAN_DIM),
                             ));
                         });
-                    let word = model.entered_word.clone().unwrap_or_default();
-                    middle.spawn((Text::new(word), font(15.0, UiFontWeight::Semibold), TextColor(CYAN)));
                 });
             // The chevrons, each foot toward the middle, as on the ring: its
             // plaque stands on its ray, the glyph inward and its position
             // grid outward, lit as the ring will light it.
             for index in 0..count {
-                let angle = chevron_angle(index, count);
-                let (x, y) = (c + WHEEL_R * angle.to_radians().cos(), c + WHEEL_R * angle.to_radians().sin());
+                let (offset, angle) = if triangle {
+                    triangle_key(index, count)
+                } else {
+                    let angle = chevron_angle(index, count);
+                    (Vec2::from_angle(angle.to_radians()) * WHEEL_R, angle)
+                };
+                let (x, y) = (c + offset.x, c + offset.y);
                 let chevron = index as Chevron;
                 let slot = WheelSlot::Chevron(chevron);
                 let pointed = model.pointed == Some(slot) && wheel_focus;
@@ -809,7 +901,11 @@ fn spawn_wheel(
                             border_radius: BorderRadius::all(Val::Px(8.0)),
                             ..placed(x, y, CHEVRON_BOX, PLAQUE_TALL)
                         },
-                        UiTransform::from_rotation(Rot2::degrees(angle + 90.0)),
+                        UiTransform {
+                            rotation: Rot2::degrees(angle + 90.0),
+                            scale: Vec2::splat(if triangle { 0.80 } else { 1.0 }),
+                            ..default()
+                        },
                         BackgroundColor(if lit {
                             PLAQUE_LIT
                         } else if pointed {
@@ -819,6 +915,7 @@ fn spawn_wheel(
                         }),
                         BorderColor::all(if pointed { INK } else if lit { CYAN } else { BRONZE_LIGHT }),
                         WheelButton(slot),
+                        glyphs.describe(chevron),
                         Name::new(format!("Gate dial chevron {index}")),
                     ))
                     .with_children(|button| {
@@ -878,7 +975,7 @@ fn spawn_wheel(
 fn spawn_list(
     panel: &mut ChildSpawnerCommands,
     model: &TerminalModel,
-    glyphs: &Glyphs,
+    glyphs: &GlyphIcons,
     font: &impl Fn(f32, UiFontWeight) -> TextFont,
     scale: f32,
 ) {
@@ -948,20 +1045,14 @@ fn spawn_list(
                     ListRow::Dimensions => {
                         line.spawn((Text::new("◀  All dimensions"), font(17.0, UiFontWeight::Semibold), TextColor(CYAN)));
                     }
-                    ListRow::Address { address, word, name, recent } => {
+                    ListRow::Address { address, name, recent, .. } => {
                         line.spawn((
                             Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, ..default() },
                         ))
                         .with_children(|text| {
                             text.spawn((Text::new(name.clone()), font(19.0, UiFontWeight::Semibold), TextColor(INK)));
-                            let detail = match (word.is_empty(), recent) {
-                                (true, true) => "recent".to_string(),
-                                (true, false) => String::new(),
-                                (false, true) => format!("{word}  ·  recent"),
-                                (false, false) => word.clone(),
-                            };
-                            if !detail.is_empty() {
-                                text.spawn((Text::new(detail), font(13.0, UiFontWeight::Regular), TextColor(DIM_INK)));
+                            if *recent {
+                                text.spawn((Text::new("recent"), font(13.0, UiFontWeight::Regular), TextColor(DIM_INK)));
                             }
                         });
                         line.spawn(Node { flex_direction: FlexDirection::Row, column_gap: Val::Px(1.0), ..default() }).with_children(

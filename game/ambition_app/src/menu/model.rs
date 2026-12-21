@@ -1624,6 +1624,12 @@ pub fn system_detail_slot_text(
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct QuestScroll(pub usize);
 
+pub struct AddressSheet<'a> {
+    pub catalog: &'a ambition_platformer2d::world::rooms::GateNetworkCatalog,
+    pub path: String,
+    pub size: u32,
+}
+
 impl QuestScroll {
     pub fn navigate(
         &mut self,
@@ -1650,6 +1656,7 @@ impl QuestScroll {
         owned: &Inventory<'_>,
         items: &ItemCatalog,
         history: Option<&ambition_platformer2d::dialog::RecentDialogue>,
+        sheet: Option<AddressSheet<'_>>,
         owner: ambition_platformer2d::input::ParticipantId,
     ) -> MenuPageModel<MenuPage, MenuPageAction> {
         let count = history.map_or(0, |log| log.lines(owner).count());
@@ -1688,7 +1695,10 @@ impl QuestScroll {
             .skip(offset - 1)
         {
             let lines = wrap_text(speech, QUEST_WRAP_COLS);
-            if y > 29.0 && y + lines.len() as f32 * 3.5 > 82.0 {
+            let addresses = sheet.iter().flat_map(|sheet|
+                ambition_content::gate_terminal::quoted_addresses(speech, sheet.catalog)
+            ).collect::<Vec<_>>();
+            if y > 29.0 && y + lines.len() as f32 * 3.5 + addresses.len() as f32 * 6.0 > 82.0 {
                 break;
             }
             for text in lines {
@@ -1701,6 +1711,20 @@ impl QuestScroll {
                     colour(menu_look().body),
                 );
                 y += 3.5;
+            }
+            if let Some(sheet) = &sheet {
+                for ring in addresses {
+                    let width = 4.0;
+                    let left = 50.0 - width * ring.address.len() as f32 / 2.0;
+                    for (index, &key) in ring.address.iter().enumerate() {
+                        page.nodes.push(ambition_platformer2d::menu::MenuNode::Image {
+                            rect: MenuRect::new(left + width * index as f32, y, width, 5.5),
+                            image: sheet.path.clone(),
+                            column: Some((key.into(), sheet.catalog.symbols() as u32, sheet.size)),
+                        });
+                    }
+                    y += 6.0;
+                }
             }
             y += 2.0;
         }

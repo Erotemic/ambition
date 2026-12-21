@@ -143,7 +143,7 @@ pub(crate) fn republish_kaleidoscope_pages(
             system_nav.open_entry,
             key.quality,
             map_page.page(key.map.as_ref()),
-            scroll.quest.page(&inventory, body_source.items(), body_source.history.as_deref(), menu_owner.owner),
+            scroll.quest.page(&inventory, body_source.items(), body_source.history.as_deref(), body_source.address_sheet(), menu_owner.owner),
             key.layout,
         );
         pages.replace_pages(built, active);

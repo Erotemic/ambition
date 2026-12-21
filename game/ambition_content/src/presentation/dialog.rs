@@ -452,6 +452,9 @@ impl DialogChoiceWindow {
 /// What every box reads to draw itself: its art, words, colours and fonts.
 #[derive(bevy::ecs::system::SystemParam)]
 struct BoxInputs<'w> {
+    save: Option<Res<'w, ambition_persistence::save::AmbitionGameSave>>,
+    gates: Option<Res<'w, ambition_platformer2d::world::rooms::GateNetworkCatalog>>,
+    glyphs: Option<Res<'w, super::gate_terminal::GlyphIcons>>,
     sprite_content: Res<'w, ambition_platformer2d::sprite_sheet::SpriteContent>,
     ui_fonts: Option<Res<'w, UiFonts>>,
     character_catalog: Res<'w, CharacterCatalog>,
@@ -574,6 +577,7 @@ fn spawn_ambition_box(
     state: &mut AmbitionDialogBox,
 ) {
     let BoxInputs {
+        save, gates, glyphs,
         sprite_content,
         ui_fonts,
         character_catalog,
@@ -632,9 +636,11 @@ fn spawn_ambition_box(
         .map(str::to_owned)
         .unwrap_or_else(|| placeholder_monogram(speaker_label));
 
+    let sick = character_id.is_some_and(|id| super::gate_sickness::unwell(save.as_deref(), id));
+    let requested = (!dialogue.portrait_clip.trim().is_empty()).then_some(dialogue.portrait_clip.trim());
     let resolved_portrait = resolve_portrait_visual(
         character_id,
-        (!dialogue.portrait_clip.trim().is_empty()).then_some(dialogue.portrait_clip.trim()),
+        requested.or(sick.then_some("hurt")),
         &character_catalog,
         &portrait_catalog,
         &portrait_registry,
@@ -745,6 +751,7 @@ fn spawn_ambition_box(
                     panel,
                     portrait_image,
                     portrait_source_rect,
+                    sick,
                     &monogram,
                     accent,
                     &match role {
@@ -792,10 +799,27 @@ fn spawn_ambition_box(
                         ));
                     });
 
+                // A quoted station name shows the marks on its dial in entry order.
+                if let (Some(gates), Some(glyphs)) = (gates.as_deref(), glyphs.as_deref()) {
+                    for ring in crate::gate_terminal::quoted_addresses(&dialogue.body, &gates) {
+                        let name = &ring.name;
+                        let size = (rect.width() * 0.8 / ring.address.len() as f32).min(36.0);
+                        panel.spawn(Node { justify_content: JustifyContent::Center, ..default() }).with_children(|row| {
+                            for (index, &key) in ring.address.iter().enumerate() {
+                                row.spawn((
+                                    glyphs.node(key, size, rgb(look.body_ink), 0.0),
+                                    Name::new(format!("{name}, symbol {} of {}, dial key {}", index + 1, ring.address.len(), key + 1)),
+                                ));
+                            }
+                        });
+                    }
+                }
+
                 if !dialogue.option_labels.is_empty() {
                     spawn_choice_viewport(
                         panel,
                         &dialogue,
+                        gates.as_deref().zip(glyphs.as_deref()),
                         choice_window,
                         selected_marker,
                         &profile,
@@ -1024,6 +1048,7 @@ fn spawn_dialog_header(
     parent: &mut ChildSpawnerCommands,
     image: Option<Handle<Image>>,
     source_rect: Option<Rect>,
+    sick: bool,
     monogram: &str,
     accent: Color,
     speaker_label: &str,
@@ -1049,6 +1074,7 @@ fn spawn_dialog_header(
                 header,
                 image,
                 source_rect,
+                sick,
                 monogram,
                 accent,
                 profile,
@@ -1075,6 +1101,7 @@ fn spawn_portrait(
     parent: &mut ChildSpawnerCommands,
     image: Option<Handle<Image>>,
     source_rect: Option<Rect>,
+    sick: bool,
     monogram: &str,
     accent: Color,
     profile: &DialogLayoutProfile,
@@ -1103,6 +1130,7 @@ fn spawn_portrait(
             if let Some(handle) = image {
                 let mut image_node = ImageNode::new(handle);
                 image_node.rect = source_rect;
+                if sick { image_node.color = super::gate_sickness::pallor(Color::WHITE); }
                 portrait.spawn((
                     image_node,
                     Node {
@@ -1129,6 +1157,7 @@ fn spawn_portrait(
 fn spawn_choice_viewport(
     parent: &mut ChildSpawnerCommands,
     dialogue: &DialogView,
+    marks: Option<(&ambition_platformer2d::world::rooms::GateNetworkCatalog, &super::gate_terminal::GlyphIcons)>,
     window: DialogChoiceWindow,
     selected_marker: &str,
     profile: &DialogLayoutProfile,
@@ -1201,6 +1230,7 @@ fn spawn_choice_viewport(
                                     rows,
                                     index,
                                     label,
+                                    marks,
                                     index == dialogue.selected_option,
                                     selected_marker,
                                     profile,
@@ -1249,6 +1279,7 @@ fn spawn_choice_row(
     parent: &mut ChildSpawnerCommands,
     index: usize,
     label: &str,
+    marks: Option<(&ambition_platformer2d::world::rooms::GateNetworkCatalog, &super::gate_terminal::GlyphIcons)>,
     selected: bool,
     selected_marker: &str,
     profile: &DialogLayoutProfile,
@@ -1289,6 +1320,13 @@ fn spawn_choice_row(
                     ..default()
                 },
             ));
+            if let Some((gates, glyphs)) = marks {
+                for ring in crate::gate_terminal::quoted_addresses(label, gates) {
+                    for &key in &ring.address {
+                        choice.spawn(glyphs.node(key, profile.choice_font_size, foreground, 0.0));
+                    }
+                }
+            }
         });
 }
 

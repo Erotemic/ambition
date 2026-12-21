@@ -36,14 +36,14 @@ title: station_okafor
 <<elseif verdict("world.flag_set", "orbital_consignment_query") == "satisfied">>
     Officer Okafor: Still need a count I can stamp. Surveyor's Office, Math town. Ask for Canter.
     -> Where is the Math town?
-        Officer Okafor: Dial TANGENT. Go up the stairs from the gate hall; the office is on the second terrace.
+        Officer Okafor: Dial «Math Town gate hall». Go up the stairs from the gate hall; the office is on the second terrace.
         <<command "world.set_flag" "gate.known.TANGENT" true>>
     -> ‹step away›
 <<elseif verdict("world.flag_set", "orbital_consignment_query") == "not_satisfied">>
     Officer Okafor: Customs. Crate 0447, survey lenses from Math Town for the Remainder. Quantity: "aleph-null". I cannot clear an infinite crate.
     -> I can ask the sender.
         <<command "world.set_flag" "orbital_consignment_query" true>>
-        Officer Okafor: Surveyor's Office, Math town. The gate address is TANGENT. Bring me a number I can stamp.
+        Officer Okafor: Surveyor's Office, Math town. Dial «Math Town gate hall». Bring me a number I can stamp.
         <<command "world.set_flag" "gate.known.TANGENT" true>>
     -> Why so careful?
         Officer Okafor: Seed stock, spores, mail with ideas in it. The ring moves anything. Somebody has to look first.

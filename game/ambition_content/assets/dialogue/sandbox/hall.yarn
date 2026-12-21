@@ -5699,7 +5699,7 @@ title: hall_npc_authority_information
 ---
 Ottilie: Information! How can I direct you?
 -> What address gets me to the Concourse?
-    Ottilie: LEGAL. Look for it on the terminal's directory. To get back to the public hub, look for TESTING at the Concourse.
+    Ottilie: «The Concourse». Look for it on the terminal's directory. To get back to the public hub, look for «Central Hub public gate» at the Concourse.
 -> Where can I get military clearance?
     Ottilie: Ask the General at the Iron Bastion. If you're here to recover from a crossing, you can sit in the Concourse without a permit.
 ===

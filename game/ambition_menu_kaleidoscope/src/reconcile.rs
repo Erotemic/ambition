@@ -394,16 +394,17 @@ fn patch_node<Action>(
             MenuNode::Image {
                 rect: old_rect,
                 image: old_image,
+                column: old_column,
             },
-            MenuNode::Image { rect, image },
+            MenuNode::Image { rect, image, column },
         ) => {
             let mut plane = out.commands.entity(entity);
             if old_rect != rect {
                 plane.insert(rect_layout(*rect));
             }
-            if old_image != image {
+            if old_image != image || old_column != column {
                 let handle = out.asset_server.load::<Image>(image.clone());
-                let material = out.materials.add(icon_material(handle, Color::WHITE));
+                let material = out.materials.add(super::page::picture_material(handle, *column));
                 plane.insert(MeshMaterial3d(material));
             }
         }

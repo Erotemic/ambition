@@ -37,6 +37,9 @@ pub struct AuthoredGateNetwork {
     /// chevrons a terminal shows. A letter may stand on several chevrons;
     /// each chevron is its own symbol.
     pub inscription: String,
+    /// Spoken shapes in the same order as the keys on the ring.
+    #[serde(default)]
+    pub symbol_names: Vec<String>,
     /// Each logistical facility that holds rings.
     pub facilities: Vec<AuthoredGateFacility>,
     /// Each ring of the network.
@@ -262,6 +265,7 @@ mod tests {
         AuthoredGateNetwork {
             idle_timeout_secs: 30,
             inscription: "LEGALLYDISTINCT".into(),
+            symbol_names: Vec::new(),
             facilities: ["home", "math", "ninja"]
                 .iter()
                 .map(|id| AuthoredGateFacility { id: (*id).into(), name: (*id).into(), dimension: "home".into() })

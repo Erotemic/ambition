@@ -888,6 +888,27 @@ and a live escape. Repeat all four throws against different heights.
 Listen to the game mix with a second fighter present. A grab must have
 no blast. A miss must have no impact cue.
 
+#### Projectile Polygon
+
+`d06b784036` gives both ground grabs a cable and a claw. The ledge line keeps
+the plain wire. The aerial lash still deals a hit.
+
+Watch the hand through the first step. During startup the claw
+approaches the first visible body in its path. Combat still tests
+the full clear reach when the grab opens. A bystander can affect
+the picture during startup. Only an admitted hold can pull a body.
+On a catch the jaws close, the cable changes color and the hand
+stays at the same end of the line. On a miss the jaws fold before
+the arm returns to rest.
+
+The cast has a short spool sound. An early version used a hook
+sound with a second metal strike even on a miss. Keep the grip
+sound on the first accepted pose. In the Medium stage replay the
+claw caught Alice at 82 px on tick 8. At 192 px the cast played
+alone. The running grab facing left caught her on tick 10 from
+a starting offset of 60 px. Use these offsets with a grounded
+target. Alice needs a vertical offset of 1.55 px on this stage.
+
 ### 6.1. A second chargen fighter must be cheap
 
 Alice is a first reference for humanlike chargen rigs. Locate the actual

@@ -34,6 +34,22 @@ Only a catch plays the grip sound. `d06b784036` and `ecaf11899f`
 keep the claw in front of the body and the ledge line behind it.
 Pugnacious Polygon has a grounded command grab.
 
+**Tether in Ambition.** The Void Projectile Polygon had throw
+damage values but lacked Grab. `20c43bd11d` enables the tether.
+Scout hid the jaws during the pull. `34d210a1a8` draws them above
+both body layers. See the [Medium room trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#tether-in-the-void).
+The enemy caught Scout through a shield. A jump or dodge at the
+start of the cast escaped it. At 280 px the enemy opened with a
+shot, then missed two dash grabs. Check the predicted gap at the
+active frame before increasing the range.
+
+A lethal pummel or throw left Scout at zero health without a
+respawn. `39f8c7aebf` sends HP damage to the victim's damage
+system. The capture still owns the reaction. Keep one defense
+check and one launch. The [room test](../../../game/ambition_app/tests/enemy_attacks_player.rs)
+checks the release, death credit and return after a lethal pummel.
+Percent fights still add throw damage before launch.
+
 ## Which controller got which moves at the start?
 
 | Situation | Decision and body | What to expect |

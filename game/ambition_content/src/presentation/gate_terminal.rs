@@ -456,9 +456,13 @@ fn drive_gate_terminal(
             // As many rows as the screen holds: a phone shows fewer, and scrolls.
             // The screen is the size the panel's root was laid out at (not the
             // window's, which an offscreen target or a UI scale does not share).
-            if let Some(height) = widgets.roots.iter().find(|(_, root, _)| root.owner == owner).map(|(_, _, node)| node.size().y * node.inverse_scale_factor()) {
-                let compact = height < COMPACT_BELOW;
-                let chrome = if compact { COMPACT_CHROME } else { LIST_CHROME } * scale;
+            if let Some((_, _, node)) = widgets.roots.iter().find(|(_, root, _)| root.owner == owner) {
+                let size = node.size() * node.inverse_scale_factor();
+                let height = size.y;
+                let compact = height < COMPACT_BELOW * scale;
+                // In a narrow region the station name, status and hint can wrap.
+                let wrap = if size.x < 620.0 * scale { ROW_HEIGHT + ROW_GAP } else { 0.0 };
+                let chrome = (if compact { COMPACT_CHROME } else { LIST_CHROME } + wrap) * scale;
                 let fit = (((height - chrome) / (ROW_HEIGHT * scale + ROW_GAP)).floor() as usize).clamp(2, 12);
                 if ui.list_rows != fit || ui.compact != compact {
                     ui.list_rows = fit;

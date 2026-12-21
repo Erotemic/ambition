@@ -586,8 +586,8 @@ fn animate_vanity_card(
             line.map(|line| {
                 (
                     line,
-                    Vec2::new(421.0, 30.0),
-                    Vec2::new(30.0, 32.0),
+                    Vec2::new(312.0, 26.0),
+                    Vec2::new(98.0, 32.0),
                     root.director.point("head") - Vec2::new(0.0, 56.0),
                 )
             })

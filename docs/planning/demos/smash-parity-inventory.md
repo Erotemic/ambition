@@ -536,7 +536,7 @@ complete kits
 | `P08` | Attack-strength hint | E1 | ✔ `AttackStrengthHint`. |
 | `P09` | Shield/OOS arbitration | E1 | ✔ `OutOfShield`, one gate. |
 | `P10` | Tech surfaces and result | E1 | ✔ surfaces and presentation. The brain must not see `tumble_untechable`: a tech into an untechable launch costs the option, which makes teching a read. |
-| `P11` | Capture acquisition policy | E2 | ◐ one writer of `CaptureAttemptRequested` (`translate_authored_capture_effects`); standing, dash, pivot and command grabs ship; tether, hit-grab and aerial do not (§6). |
+| `P11` | Capture acquisition policy | E2 | ◐ one writer of `CaptureAttemptRequested` (`translate_authored_capture_effects`). Standing, dash, pivot, command, grounded tether and hit-grabs ship. Airborne capture is excluded (§6). See the [animation and variant campaign](smash-combat-quality.md#grab-animation-and-variants). |
 | `P12` | Recovery-use budget | E1 | ✔ `recovery_charges`. Helplessness is a stored episode, not `charges == 0`. |
 | `P13` | Participant-generic item path | E2 | ✔ `DrivenBodies`. |
 | `P14` | Resolved presentation facts | E1 | ✔ charge, unhittable, launch beat, shield-break phase, `KnockoutBeatRequested::eliminated` and `::launch` (the ring-out blast shoots from the crossed edge, opposite the launch), `KnockedOutOfTheWorld` (a ringed-out fighter is not drawn until it respawns), finish zoom. |

@@ -836,10 +836,10 @@ shared behavior. Reorder within this scope when evidence warrants it.
 
 | Packet | Work and review result |
 | --- | --- |
-| FQ1: establish combat, coverage and spacing | Record a short reference bout and a GNU-ton baseline. Prioritize §4.1: diagnose and improve engagement range, contact opportunity and ordinary attacks, including a usable coverage probe. Compare ground attack transitions, moving hit volumes and aerial landing with Melee. Deliver actual combat and counterplay improvements early. Begin Alice's motion work. |
+| FQ1: establish combat, coverage and spacing | Record a short reference bout and a GNU-ton baseline. Prioritize §4.1: diagnose and improve engagement range, contact opportunity and ordinary attacks, including a usable coverage probe. Compare ground attack transitions, moving hit volumes and aerial landing with Melee. Deliver actual combat and counterplay improvements early. Begin Alice's motion work. Remove the [grab explosion and animate the catch](#grab-animation-and-variants). |
 | FQ2: GNU-ton fight and CPU | Improve GNU-ton's fighter kit and use the resulting capabilities in his actual shoulder-platform duel against Scout. Trace, improve and exercise the shared fighter brain alongside content. Verify spacing, attack selection, follow-ups, defense, evasion, vulnerability and recovery under real encounter rules. |
 | FQ3: chargen reuse | Improve Alice's shared humanoid pose and motion recipes, then add playable Fia using them where suitable. Prove that Fia has a distinct, usable kit, not just a different skin. Fix the authoring barriers that make the second body expensive. |
-| FQ4: protected concepts and variety | Use Mario as Mary-O's close reference. Improve the protected specials with the relevant reference and actual play. Develop both Oiler forms and other selected play styles. Improve presentation and the CPU as defects appear. |
+| FQ4: protected concepts and variety | Use Mario as Mary-O's close reference. Improve the protected specials with the relevant reference and actual play. Deliver [tether and command grabs](#grab-animation-and-variants). Develop both Oiler forms and other selected play styles. Improve presentation and the CPU as defects appear. |
 | FQ5: expand and transfer | Review the reference bouts and actual GNU-ton and ordinary NPC encounters. Transfer proven body, weapon, effect and decision primitives to other chargen bodies and NPC-KIT-1/2 batches. Expand the cast incrementally without a new executor per fighter. |
 
 FQ1 must deliver gameplay changes early. Reference study alone cannot close
@@ -850,6 +850,66 @@ existing engine and art owners. Use cheap local checks and narrow regression
 tests for real invariants. No startup validation or artwork-count gates.
 A warning is sufficient for valid but incomplete authored content when
 safe play can continue.
+
+### Grab animation and variants
+
+**FQ1 priority, maintainer request 2026-12-20. Remove the explosion from
+grabs.** An ordinary reach, catch, pummel or release must never produce
+a generic explosion or its sound. Fix the cue first. Do not wait for all
+of the animation work.
+
+[CaptureCues::GENERIC](../../../crates/ambition_entity_catalog/src/smash_capture.rs)
+uses `smoke_burst` for reach. The helper adds it at the body origin on
+the first active frame of standing and dash grabs. The event runs even
+on a miss. [Alice](../../../game/ambition_content/assets/data/movesets/alice.ron)
+and [Bob](../../../game/ambition_content/assets/data/movesets/bob.ron)
+already have these events in their move data. The
+[explosion sheet](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/props/generic_explosions.py)
+supplies flame, smoke and embers. With `sfx: None`, the
+[effect consumer](../../../crates/ambition_render/src/fx.rs) uses the
+sheet cue. The generic pummel and throw also request `classic_burst`
+and `shockwave`.
+
+1. **Remove the source of the effect.** Let a capture beat have no VFX.
+   Remove generic bursts from the shared recipe and existing authored
+   capture events across packs. Check borrowed moves and overrides.
+   Keep intentional effects on unrelated moves. A miss can have a reach
+   sound. Use a short grip sound only when the hold starts. Time the
+   pummel and throw sounds to contact and release. Check the result
+   with audio enabled.
+2. **Animate both bodies.** Start with Alice and Bob. Check the existing
+   rows in motion. Give each fighter a distinct anticipation, open hand,
+   reach, grip and missed recovery. Show the running plant and pivot.
+   Align the hand with the capture region at the active frame. Keep the
+   victim at the grip during hold and pummel. Show resistance, escape,
+   interruption and the four throw directions through release and
+   follow-through. Check opposite facings and different heights. Keep
+   Bob's wrench and Alice's pole clear of the gripping hand. Reuse rig
+   parts and motion where the anatomy permits. A named row alone cannot
+   demonstrate a convincing catch.
+3. **FQ4 tether grabber.** Use [Projectile Polygon](../../../game/ambition_content/assets/data/movesets/projectile_polygon.ron).
+   Her grounded grab already has a long narrow capture region. Show the
+   line leave its socket, extend, catch, pull the victim into the hold
+   or retract empty. Align visible reach and timing with acquisition.
+   Check near, tip, beyond tip, obstructed and interrupted attempts.
+   Show the opening to punish a miss. Keep the aerial lash a hit and
+   the ledge pull a recovery under the [capture rules](smash-parity-inventory.md#6-grabs-and-capture).
+4. **FQ4 command grabber.** Use the [stand-in lunge](../../../game/ambition_demo_smash/assets/data/movesets/smash_duelist_a.ron)
+   as the mechanical reference. Deliver a distinct grounded command
+   grab on a selectable fighter in the full game. Give the special a
+   visible commitment, travel, catch, follow-through and punishable
+   miss. Compare it with a normal grab against guard, retreat and jump.
+   An overlap grab can beat guard. The Goblin's hit-grab requires a
+   landed strike. Keep both on the shared capture system.
+5. **FQ5 transfer and acceptance.** Play each variation and face it.
+   Capture a miss, catch, escape and throw at Medium with sound and
+   inspect the same actions with geometry visible. Check that a whiff
+   has no impact cue and a catch has no blast. In an unforced CPU fight,
+   trace a guard opening from legal offer to press, hold and release.
+   Check that the CPU respects reach, approach time, recovery risk and
+   the body's Grab slot. A command grab uses its own bound slot. Repeat
+   with an ally and an enemy in Ambition. Use the [Alice and Bob review](../game/smash-fighters-in-ambition.md)
+   for the control and targeting checks.
 
 ### 6.1. A second chargen fighter must be cheap
 

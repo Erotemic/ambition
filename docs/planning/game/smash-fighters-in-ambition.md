@@ -16,7 +16,10 @@ and evaluation. [Character combat quality](character-combat-quality.md)
 owns the wider cast. This review connects those plans for two fighters
 who must also work as residents, allies and opponents.
 
-**First art task.** Review Bob's neutral and side specials together.
+**First art task.** [Remove the grab explosion and animate both bodies](../demos/smash-combat-quality.md#grab-animation-and-variants).
+The campaign also covers tether and command grabs.
+
+**Bob's specials.** Review Bob's neutral and side specials together.
 They have different mechanics and share the same first available animation.
 The neutral special accounted for 52 damage in one CPU mirror fight.
 

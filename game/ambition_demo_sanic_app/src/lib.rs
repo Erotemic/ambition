@@ -38,7 +38,7 @@ pub fn build_demo_app_with_home(home_route: &str) -> App {
     // TODO(sanic-demo-trail-toggle): `PlatformerHostPlugins` currently carries
     // the sandbox's B-key trail debug affordance. Move that behind an explicit
     // host/dev capability later; it is inherited here, not a Sanic ability.
-    compose_sanic_shell(&mut app, home_route);
+    compose_sanic_shell(&mut app, home_route, ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE);
     // Pin the frame dt to the tick dt so one `update()` is exactly one sim tick.
     let timestep = app.world().resource::<Time<Fixed>>().timestep();
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(timestep));
@@ -49,7 +49,7 @@ pub fn build_demo_app_with_home(home_route: &str) -> App {
 /// mechanism, the minimal shell, the reusable Sanic provider, and a launcher
 /// home. The provider is host-independent — only these host lines (the two
 /// routes, and the host spec) are host-specific.
-fn compose_sanic_shell(app: &mut App, home_route: &str) {
+fn compose_sanic_shell(app: &mut App, home_route: &str, initial_route: &str) {
     ambition_input_opinions::install(app);
     use ambition_demo_sanic::{SanicExperiencePlugin, SANIC_GAMEPLAY_ROUTE};
 
@@ -61,6 +61,7 @@ fn compose_sanic_shell(app: &mut App, home_route: &str) {
         home_route,
         SANIC_GAMEPLAY_ROUTE,
     )
+    .starting_at(initial_route)
     .with_frontend_audio(
         ambition_platformer2d::audio::selection::FrontendAudioProfile::new(
             ambition_demo_sanic::SANIC_EXPERIENCE,
@@ -93,7 +94,14 @@ fn compose_sanic_shell(app: &mut App, home_route: &str) {
 /// `tests/ov1_draws_the_world.rs` meaningful without a GPU.
 #[cfg(feature = "visible")]
 pub fn build_windowed_demo_app(render: RenderMode) -> App {
-    build_windowed_demo_app_with_home(render, ambition_demo_sanic::SANIC_LAUNCHER_ROUTE)
+    let initial_route = if matches!(render, RenderMode::Windowed)
+        && ambition_platformer2d::scripted_input::autoplay_from_env().is_none()
+    {
+        ambition_demo_sanic::SANIC_SELECT_ROUTE
+    } else {
+        ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE
+    };
+    build_windowed_demo_app_at(render, ambition_demo_sanic::SANIC_LAUNCHER_ROUTE, initial_route)
 }
 
 /// The windowed host with an explicitly named home route.
@@ -103,6 +111,11 @@ pub fn build_windowed_demo_app(render: RenderMode) -> App {
 /// this by writing a blank file first.
 #[cfg(all(feature = "visible", not(target_arch = "wasm32")))]
 pub fn build_windowed_demo_app_with_home(render: RenderMode, home_route: &str) -> App {
+    build_windowed_demo_app_at(render, home_route, ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE)
+}
+
+#[cfg(all(feature = "visible", not(target_arch = "wasm32")))]
+fn build_windowed_demo_app_at(render: RenderMode, home_route: &str, initial_route: &str) -> App {
     let mut app = App::new();
     // Sanic-specific and it stays: a headless shell RECORDS audio rather than
     // opening an output device. Inserted before the foundation for the same
@@ -136,7 +149,7 @@ pub fn build_windowed_demo_app_with_home(render: RenderMode, home_route: &str) -
     // Visible and headless hosts share one provider/shell/session lifecycle.
     // The provider installs Sanic's content definitions before the shared asset
     // catalog is assembled below.
-    compose_sanic_shell(&mut app, home_route);
+    compose_sanic_shell(&mut app, home_route, initial_route);
     if matches!(render, RenderMode::Windowed) {
         use ambition_platformer2d::persistence::{
             settings::platform_paths::data_dir_root, PersistenceRoot, UserSettingsPersistencePlugin,

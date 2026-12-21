@@ -11845,7 +11845,7 @@
         ),
         // Avecicicic: a deliberately crude blue speedster grotesque (`_avecicicic_art.py`), a relation of nobody in particular.
         "avecicicic": (
-            display_name: "Avecicicic",
+            display_name: "Avecicicic (Magic Dimension)",
             manifest: "sprites/full/avecicicic_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

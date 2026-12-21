@@ -773,6 +773,11 @@ fn an_act_without_markers_sounds_no_milestone() {
 /// the verb; generic flight never sees it.
 #[test]
 fn the_declared_utility_technique_toggles_both_forms_and_eats_the_fly_verb() {
+    check_transform_pair(SANIC_CHARACTER_ID, SUPER_SANIC_CHARACTER_ID);
+    check_transform_pair(AVECICICIC_CHARACTER_ID, CHARGED_AVECICICIC_CHARACTER_ID);
+}
+
+fn check_transform_pair(normal: &str, empowered: &str) {
     use ambition_platformer2d::characters::action_scheme::{
         ActorTechniques, ResolvedTechniqueEdges, derive_action_scheme, resolve_control_slots,
     };
@@ -783,7 +788,7 @@ fn the_declared_utility_technique_toggles_both_forms_and_eats_the_fly_verb() {
         .world_mut()
         .spawn((
             ambition_platformer2d::characters::control::ActorControl::default(),
-            ambition_platformer2d::characters::actor::CharacterForm::new(SANIC_CHARACTER_ID),
+            ambition_platformer2d::characters::actor::CharacterForm::new(normal),
             ae::BodyKinematics::default(),
             ae::MotionModel::surface_momentum(ae::MomentumParams::default()),
             // `#[require]` pulls in `ResolvedTechniqueEdges` — the seam the gate
@@ -846,13 +851,13 @@ fn the_declared_utility_technique_toggles_both_forms_and_eats_the_fly_verb() {
     }
 
     press_utility(&mut app);
-    assert_eq!(worn(&app), SUPER_SANIC_CHARACTER_ID);
+    assert_eq!(worn(&app), empowered);
     assert!(
         !app.world().get::<ae::BodyEffects>(entity).unwrap().holds(crate::monitors::SPEED_SHOES),
         "the super form kept the speed shoes"
     );
     press_utility(&mut app);
-    assert_eq!(worn(&app), SANIC_CHARACTER_ID);
+    assert_eq!(worn(&app), normal);
 }
 
 /// H2: Sanic's transformation sounds like Sanic, not like the host.

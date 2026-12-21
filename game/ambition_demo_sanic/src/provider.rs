@@ -11,12 +11,13 @@ use ambition_platformer2d::session::StartingCharacter;
 use ambition_platformer2d::runtime::PreparedPlatformerSource;
 
 use crate::{
-    sanic_darkness, sanic_highway, sanic_speedway, SanicRulesPlugin, SANIC_CHARACTER_ID,
+    sanic_darkness, sanic_highway, sanic_speedway, SanicRulesPlugin, AVECICICIC_CHARACTER_ID,
     SPEEDWAY_ROOM_ID,
 };
 
 pub const SANIC_EXPERIENCE: &str = "sanic";
 pub const SANIC_GAMEPLAY_ROUTE: &str = "sanic_gameplay";
+pub const SANIC_SELECT_ROUTE: &str = "sanic_select";
 pub const SANIC_LAUNCHER_ROUTE: &str = "sanic_launcher";
 
 #[derive(Clone)]
@@ -57,6 +58,14 @@ pub fn start_at_act(act: u32) -> Result<(), String> {
 }
 
 pub fn sanic_session_world(pack: &ambition_platformer2d::content::PreparedContentPack, sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> SanicSessionWorld {
+    sanic_session_world_for(pack, sprite_content, crate::select::Runner::default())
+}
+
+fn sanic_session_world_for(
+    pack: &ambition_platformer2d::content::PreparedContentPack,
+    sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent,
+    runner: crate::select::Runner,
+) -> SanicSessionWorld {
     let start = start_room();
     let rooms = vec![sanic_speedway(pack, sprite_content), sanic_highway(pack, sprite_content), sanic_darkness(pack, sprite_content)];
     let geometry = ae::RoomGeometry(
@@ -72,7 +81,7 @@ pub fn sanic_session_world(pack: &ambition_platformer2d::content::PreparedConten
     SanicSessionWorld {
         geometry,
         room_set,
-        starting_character: StartingCharacter::new(SANIC_CHARACTER_ID),
+        starting_character: StartingCharacter::new(runner.character_id()),
     }
 }
 
@@ -96,7 +105,7 @@ pub fn sanic_starting_room_metadata() -> ambition_platformer2d::world::rooms::Ro
 }
 
 pub fn sanic_authored_catalogs() -> AuthoredCatalogFragments {
-    AuthoredCatalogFragments::new(SANIC_CHARACTER_ID, SANIC_EXPERIENCE)
+    AuthoredCatalogFragments::new(AVECICICIC_CHARACTER_ID, SANIC_EXPERIENCE)
         .with_music()
         .with_procedural_sfx()
         .with_packed_sfx()
@@ -107,6 +116,7 @@ pub struct SanicExperiencePlugin;
 impl Plugin for SanicExperiencePlugin {
     fn build(&self, app: &mut App) {
         crate::install_sanic_content(app);
+        crate::select::install(app);
         // A development build reads the three acts off disk, so the
         // developer's world reload reads them again into the running session.
         ambition_platformer2d::provider::declare_world_reload_source(
@@ -133,6 +143,7 @@ impl Plugin for SanicExperiencePlugin {
         )
         // The look of its launcher row.
         .with_launcher_look("open_sky")
+        .entered_at(SANIC_SELECT_ROUTE)
         // Speed is the whole game: soft velocity-aware framing on every
         // platform, so the camera leads the runner instead of trailing it.
         .with_presentation_profiles(profiles::high_speed_full_bleed())
@@ -193,8 +204,9 @@ impl Plugin for SanicExperiencePlugin {
 fn sanic_prepared_session_world(
     sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
     packs: ambition_platformer2d::content::SelectedPacks,
+    runner: Res<crate::select::SelectedRunner>,
 ) -> PreparedPlatformerSource {
-    let source = sanic_session_world(&packs.of(&crate::pack::PACK), &sprite_content);
+    let source = sanic_session_world_for(&packs.of(&crate::pack::PACK), &sprite_content, runner.0);
     PreparedPlatformerSource::new(
         SANIC_EXPERIENCE,
         source.room_set,

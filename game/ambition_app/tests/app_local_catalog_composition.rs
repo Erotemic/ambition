@@ -97,7 +97,7 @@ fn three_real_providers_compose_independent_of_registration_order() {
 
     let defaults = forward.world().resource::<CharacterCatalogDefaults>();
     assert_eq!(defaults.for_provider("ambition"), Some("player_robot_v3"));
-    assert_eq!(defaults.for_provider("sanic"), Some("sanic"));
+    assert_eq!(defaults.for_provider("sanic"), Some(ambition_demo_sanic::AVECICICIC_CHARACTER_ID));
     assert_eq!(defaults.for_provider("mary_o"), Some("mary_o"));
 
     let owners = forward.world().resource::<CharacterCatalogOwners>();

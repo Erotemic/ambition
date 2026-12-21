@@ -33,7 +33,7 @@ use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::lifecycle::LiveRoomInstance;
 use ambition_platformer2d::platformer::markers::PlayerEntity;
 
-use crate::SUPER_SANIC_CHARACTER_ID;
+use crate::is_empowered_runner;
 
 /// Authored block-name prefix that marks a block as a monitor.
 pub const MONITOR_PREFIX: &str = "monitor_";
@@ -342,7 +342,7 @@ pub fn break_monitor_boxes(
                     // resolves them over the authored params and spends the
                     // interval, so a second pair only restarts the clock. The super
                     // form authors its own speed, so it takes no shoes.
-                    if worn.id() != SUPER_SANIC_CHARACTER_ID && matches!(model, ae::MotionModel::SurfaceMomentum(_)) {
+                    if !is_empowered_runner(worn.id()) && matches!(model, ae::MotionModel::SurfaceMomentum(_)) {
                         effects.grant(SPEED_SHOES, &[
                             (ae::NumericAttribute::TopSpeed, ae::NumericOp::Mul(shoes.top_speed_factor)),
                             (ae::NumericAttribute::GroundAccel, ae::NumericOp::Mul(shoes.accel_factor)),

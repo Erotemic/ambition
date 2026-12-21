@@ -125,6 +125,9 @@ fn a_second_session_shares_no_entity_handle_cache_or_view_with_the_first() {
     app.world_mut()
         .write_message(ShellLauncherCommand::LaunchSelected);
     settle(&mut app);
+    assert_eq!(active_route(&app).as_deref(), Some(ambition_demo_sanic::SANIC_SELECT_ROUTE));
+    app.world_mut().write_message(ShellCommand::GoTo(ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE.into()));
+    settle(&mut app);
     assert_eq!(active_route(&app), Some("sanic_gameplay".to_owned()));
 
     let scope_b = live_scope(&app).expect("a fresh session is live after relaunch");
@@ -313,6 +316,9 @@ fn a_second_session_does_not_inherit_the_first_sessions_occurrence_ledger() {
 
     app.world_mut()
         .write_message(ShellLauncherCommand::LaunchSelected);
+    settle(&mut app);
+    assert_eq!(active_route(&app).as_deref(), Some(ambition_demo_sanic::SANIC_SELECT_ROUTE));
+    app.world_mut().write_message(ShellCommand::GoTo(ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE.into()));
     settle(&mut app);
     assert_eq!(active_route(&app), Some("sanic_gameplay".to_owned()));
     let scope_b = live_scope(&app).expect("a fresh session is live after relaunch");

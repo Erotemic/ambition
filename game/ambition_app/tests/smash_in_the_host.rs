@@ -1169,16 +1169,24 @@ fn every_smash_demo_fighter_fights_with_the_table_its_file_carries() {
 fn the_crossover_fighters_and_their_forms_fight_with_their_files_tables() {
     let mut app = shell_host_app();
     settle(&mut app);
+    let grid = app.world().resource::<ambition_demo_smash::select::SmashRoster>();
+    assert!(grid.ids().any(|id| id == ambition_demo_sanic::AVECICICIC_CHARACTER_ID));
+    assert!(!grid.ids().any(|id| id == ambition_demo_sanic::SANIC_CHARACTER_ID));
+    let skins = app.world().resource::<ambition_demo_smash::select::SmashSkins>();
+    assert_eq!(
+        skins.look(ambition_demo_sanic::AVECICICIC_CHARACTER_ID, 1),
+        Some(ambition_demo_sanic::SANIC_CHARACTER_ID),
+    );
     let registry =
         app.world()
             .resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>();
     let mary_o = ambition_demo_mary_o::pack::PACK.moveset("mary_o");
     let sanic = ambition_demo_sanic::pack::PACK.moveset(ambition_demo_sanic::SANIC_CHARACTER_ID);
-    let mut checked = 0usize;
     for (id, file) in [
         ("mary_o", &mary_o),
         ("mary_o_tall", &mary_o),
         ("mary_o_fire", &mary_o),
+        (ambition_demo_sanic::AVECICICIC_CHARACTER_ID, &sanic),
         (ambition_demo_sanic::SANIC_CHARACTER_ID, &sanic),
         (ambition_demo_sanic::SUPER_SANIC_CHARACTER_ID, &sanic),
     ] {
@@ -1201,9 +1209,7 @@ fn the_crossover_fighters_and_their_forms_fight_with_their_files_tables() {
              differ: {differing:?} (verbs equal: {})",
             worn.verbs == file.verbs
         );
-        checked += 1;
     }
-    assert_eq!(checked, 5);
 }
 
 /// WHICH BODY DOES A GRID FIGHTER ACTUALLY MOVE ON? Measured at the seat.

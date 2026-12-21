@@ -24,6 +24,9 @@ impl TextKeys for SanicText {
         TextKey::plain("launcher.label"),
         TextKey::plain("launcher.description"),
         TextKey::plain("launcher.preparing"),
+        TextKey::plain("select.title"),
+        TextKey::plain("select.choose"),
+        TextKey::plain("select.back"),
     ];
 }
 

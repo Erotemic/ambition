@@ -7,7 +7,8 @@ use bevy::prelude::*;
 
 use ambition_platformer2d::game_shell::{ShellCommand, ShellLauncherCommand, ShellRouter};
 use ambition_platformer2d::platformer::lifecycle::{ActiveSessionScope, SessionScopeId, SessionScopedEntity};
-use ambition_demo_sanic::SanicActState;
+use ambition_demo_sanic::{SanicActState, AVECICICIC_CHARACTER_ID, SANIC_CHARACTER_ID, SANIC_SELECT_ROUTE};
+use ambition_platformer2d::input::MenuControlFrame;
 use ambition_demo_sanic_app::{build_demo_app, build_demo_app_with_home};
 
 fn active_route(app: &App) -> Option<String> {
@@ -45,6 +46,28 @@ fn settle(app: &mut App) {
     }
 }
 
+fn choose_runner(app: &mut App, sanic: bool) {
+    assert_eq!(active_route(app).as_deref(), Some(SANIC_SELECT_ROUTE));
+    assert_eq!(primary_players(app), 0);
+    if sanic {
+        app.world_mut().insert_resource(MenuControlFrame { down: true, ..default() });
+        app.update();
+    }
+    app.world_mut().insert_resource(MenuControlFrame { select: true, ..default() });
+    app.update();
+    app.world_mut().remove_resource::<MenuControlFrame>();
+    settle(app);
+}
+
+fn worn_runner(app: &mut App) -> String {
+    use ambition_platformer2d::{
+        characters::actor::CharacterForm, platformer::markers::PrimaryPlayer,
+    };
+    let world = app.world_mut();
+    world.query_filtered::<&CharacterForm, With<PrimaryPlayer>>()
+        .single(world).unwrap().id().to_owned()
+}
+
 #[test]
 fn sanic_launch_quit_relaunch_is_leak_free() {
     let mut app = build_demo_app();
@@ -63,6 +86,7 @@ fn sanic_launch_quit_relaunch_is_leak_free() {
         1,
         "the sanic act owner exists in-session"
     );
+    assert_eq!(worn_runner(&mut app), AVECICICIC_CHARACTER_ID);
     let first = live_session_scope(&app).expect("a session is live during gameplay");
 
     // Quit to the host's home (the Sanic launcher). Host-relative: the provider
@@ -91,6 +115,8 @@ fn sanic_launch_quit_relaunch_is_leak_free() {
     app.world_mut()
         .write_message(ShellLauncherCommand::LaunchSelected);
     settle(&mut app);
+    choose_runner(&mut app, true);
+    assert_eq!(worn_runner(&mut app), SANIC_CHARACTER_ID);
     assert_eq!(active_route(&app), Some("sanic_gameplay".to_owned()));
     assert_eq!(
         primary_players(&mut app),
@@ -153,6 +179,8 @@ fn simulation_sleeps_at_the_launcher_and_wakes_per_session() {
     app.world_mut()
         .write_message(ShellLauncherCommand::LaunchSelected);
     settle(&mut app);
+    choose_runner(&mut app, false);
+    assert_eq!(worn_runner(&mut app), AVECICICIC_CHARACTER_ID);
     let relaunched = app.world().resource::<ambition_platformer2d::runtime::SimTick>().0;
     app.update();
     app.update();

@@ -20,5 +20,8 @@
     // The game's row of a launcher.
     "launcher.label": "Sanic",
     "launcher.description": "Three-act momentum course with loops and portals",
-    "launcher.preparing": "Prepare Sanic",
+    "launcher.preparing": "Prepare the speedway",
+    "select.title": "Choose a runner",
+    "select.choose": "Choose",
+    "select.back": "Back",
 }

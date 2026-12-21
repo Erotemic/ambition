@@ -50,12 +50,12 @@ fn canonical_player_carries_the_selected_identity_and_derives_gameplay() {
     let worn = worn_of_primary(&mut app).expect("the primary player carries a CharacterForm");
     assert_eq!(
         worn.id(),
-        "sanic",
+        ambition_demo_sanic::AVECICICIC_CHARACTER_ID,
         "the demo's selected character became the canonical identity"
     );
     assert_eq!(
         primary_name(&mut app).as_deref(),
-        Some("Sanic"),
+        Some("Avecicicic"),
         "gameplay (the display name) is derived from the worn identity"
     );
 }
@@ -67,7 +67,7 @@ fn canonical_player_carries_the_selected_identity_and_derives_gameplay() {
 fn identity_does_not_track_the_startup_selection_resource_after_spawn() {
     let mut app = ambition_demo_sanic_app::build_demo_app();
     settle_until_primary_player(&mut app);
-    assert_eq!(worn_of_primary(&mut app).unwrap().id(), "sanic");
+    assert_eq!(worn_of_primary(&mut app).unwrap().id(), ambition_demo_sanic::AVECICICIC_CHARACTER_ID);
 
     // Change the session's startup selection to a DIFFERENT id after spawn.
     ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<StartingCharacter>(
@@ -83,10 +83,10 @@ fn identity_does_not_track_the_startup_selection_resource_after_spawn() {
     // component, not from the mutated app-local resource.
     assert_eq!(
         worn_of_primary(&mut app).unwrap().id(),
-        "sanic",
+        ambition_demo_sanic::AVECICICIC_CHARACTER_ID,
         "the canonical identity does not track startup selection after spawn"
     );
-    assert_eq!(primary_name(&mut app).as_deref(), Some("Sanic"));
+    assert_eq!(primary_name(&mut app).as_deref(), Some("Avecicicic"));
 }
 
 /// The demo genuinely uses Sanic MOVEMENT, not just the name. The catalog's

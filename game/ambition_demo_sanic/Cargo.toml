@@ -17,7 +17,11 @@ static_content = ["dep:ambition_content_library"]
 content_check = ["ambition_platformer2d/content_check"]
 # The demo's looks: its prop clips and the portal view cone. A visible
 # composition selects it; the simulation family does not.
-render = ["ambition_platformer2d/ambition_render", "ambition_platformer2d/ambition_portal2d_presentation"]
+render = [
+    "ambition_platformer2d/ambition_render",
+    "ambition_platformer2d/ambition_portal2d_presentation",
+    "ambition_platformer2d/ambition_menu",
+]
 
 [build-dependencies]
 ambition_sprite_part_format = { path = "../../crates/ambition_sprite_part_format" }

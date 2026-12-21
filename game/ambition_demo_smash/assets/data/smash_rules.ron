@@ -16,7 +16,7 @@
         // Mary-O's tall form. Both Mary-O ids have identical kits; only the
         // sheet differs, so no test notices a swap.
         "mary_o_tall",
-        "sanic",
+        "avecicicic_runner",
         // Ambition's own cast.
         "npc_pirate_admiral",
         "npc_ninja_shadow_oni_leader",
@@ -199,6 +199,7 @@
     // sheet drawn on this fighter's body and kit. The void polygons are their
     // own enemies in the adventure, and here the polygons' void skins.
     skins: {
+        "avecicicic_runner": ["sanic"],
         "pointed_polygon": ["void_pointed_polygon"],
         "pugnacious_polygon": ["void_pugnacious_polygon"],
         "projectile_polygon": ["void_projectile_polygon"],

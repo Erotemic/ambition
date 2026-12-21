@@ -247,7 +247,7 @@ fn the_demo_spawns_a_renderable_player_sprite() {
         ), With<ambition_platformer2d::platformer::lifecycle::PlayerVisual>>(
         );
         q.iter(app.world())
-            .filter(|(bound, _)| bound.id == "sanic")
+            .filter(|(bound, _)| bound.id == ambition_demo_sanic::AVECICICIC_CHARACTER_ID)
             .count()
     };
     assert_eq!(
@@ -258,7 +258,7 @@ fn the_demo_spawns_a_renderable_player_sprite() {
 }
 
 #[test]
-fn changing_the_worn_form_rebinds_the_existing_super_sanic_sheet_path() {
+fn changing_the_worn_form_rebinds_the_charged_avecicicic_sheet_path() {
     let mut app = drawn_demo();
     settle(&mut app);
 
@@ -272,7 +272,7 @@ fn changing_the_worn_form_rebinds_the_existing_super_sanic_sheet_path() {
             .next()
             .expect("the visible demo spawned its canonical player");
         *worn = ambition_platformer2d::characters::actor::CharacterForm::new(
-            ambition_demo_sanic::SUPER_SANIC_CHARACTER_ID,
+            ambition_demo_sanic::CHARGED_AVECICICIC_CHARACTER_ID,
         );
     }
     settle(&mut app);
@@ -283,11 +283,11 @@ fn changing_the_worn_form_rebinds_the_existing_super_sanic_sheet_path() {
             With<ambition_platformer2d::platformer::lifecycle::PlayerVisual>,
         >();
         q.iter(app.world())
-            .any(|bound| bound.id == ambition_demo_sanic::SUPER_SANIC_CHARACTER_ID)
+            .any(|bound| bound.id == ambition_demo_sanic::CHARGED_AVECICICIC_CHARACTER_ID)
     };
     assert!(
         rebound,
-        "the generic binder must rebind the same player to the Super Sanic catalog row"
+        "the generic binder must rebind the same player to the Charged Avecicicic catalog row"
     );
 }
 
@@ -402,6 +402,13 @@ fn visible_sanic_presentation_retires_and_relaunches_with_the_session() {
 
     app.world_mut()
         .write_message(ShellLauncherCommand::LaunchSelected);
+    settle(&mut app);
+    assert_eq!(active_route(&app), Some(ambition_demo_sanic::SANIC_SELECT_ROUTE));
+    let world = app.world_mut();
+    let labels: Vec<_> = world.query::<&Text>().iter(world).map(|text| text.0.as_str()).collect();
+    assert!(labels.contains(&"Avecicicic"));
+    assert!(labels.contains(&"Sanic"));
+    app.world_mut().write_message(ShellCommand::GoTo(ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE.into()));
     settle(&mut app);
     assert_eq!(active_route(&app), Some("sanic_gameplay"));
     assert!(

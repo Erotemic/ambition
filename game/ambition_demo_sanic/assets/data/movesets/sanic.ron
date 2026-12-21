@@ -2325,5 +2325,14 @@
                 )),
             ),
         ),
+        (
+            id: "avecicicic_runner",
+            contracts: (
+                borrows: Some((
+                    archetype: "sanic",
+                    prefixes: [],
+                )),
+            ),
+        ),
     ],
 )

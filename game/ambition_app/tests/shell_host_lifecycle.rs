@@ -125,7 +125,7 @@ fn sanic_stays_above_the_floor_after_a_hosted_pit_death() {
     use ambition_platformer2d::session::sole_live_room_component;
     let mut app = shell_host_app_hosted_by(ambition_platformer2d::runtime::SimulationHost::Rollback);
     settle(&mut app);
-    launch_labeled(&mut app, "Sanic");
+    launch_sanic_default(&mut app);
     for _ in 0..120 { app.update(); }
     let room = sole_live_room_component::<ae::RoomGeometry>(app.world()).unwrap().0.clone();
     for rolled in [false, true] {
@@ -354,6 +354,17 @@ fn launch_labeled(app: &mut App, label: &str) {
     launch_entry(app, index);
 }
 
+fn launch_sanic_default(app: &mut App) {
+    use ambition_platformer2d::input::MenuControlFrame;
+
+    launch_labeled(app, "Sanic");
+    assert_eq!(active_route(app).as_deref(), Some(ambition_demo_sanic::SANIC_SELECT_ROUTE));
+    app.world_mut().insert_resource(MenuControlFrame { select: true, ..default() });
+    app.update();
+    app.world_mut().remove_resource::<MenuControlFrame>();
+    settle(app);
+}
+
 /// Move the launcher cursor to `index` and prove it arrived, without launching.
 ///
 /// See the exit block in the lifecycle walk.
@@ -568,7 +579,7 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     #[allow(unused_mut)]
     let mut expected = vec![
         ambition_content::provider::AMBITION_GAMEPLAY_ROUTE,
-        ambition_demo_sanic::provider::SANIC_GAMEPLAY_ROUTE,
+        ambition_demo_sanic::SANIC_SELECT_ROUTE,
         ambition_demo_mary_o::provider::MARY_O_GAMEPLAY_ROUTE,
         // Smash's row opens its select screen, not a match.
         ambition_demo_smash::SMASH_SELECT_ROUTE,
@@ -642,12 +653,12 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     };
 
     // ── Sanic ──────────────────────────────────────────────────────────
-    launch_labeled(&mut app, "Sanic");
+    launch_sanic_default(&mut app);
     let scope = assert_in_game(
         &mut app,
         "sanic_gameplay",
         "sanic",
-        Some("sanic"),
+        Some(ambition_demo_sanic::AVECICICIC_CHARACTER_ID),
         "sanic",
         "sanic #1",
     );
@@ -791,12 +802,12 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     assert_home(&mut app, "after ambition");
 
     // ── Sanic again: a FRESH session, not a resurrection ───────────────
-    launch_labeled(&mut app, "Sanic");
+    launch_sanic_default(&mut app);
     let scope = assert_in_game(
         &mut app,
         "sanic_gameplay",
         "sanic",
-        Some("sanic"),
+        Some(ambition_demo_sanic::AVECICICIC_CHARACTER_ID),
         "sanic",
         "sanic #2",
     );
@@ -3496,7 +3507,7 @@ fn a_session_prepared_while_another_experience_plays_is_built_from_its_own_save(
     fn in_sanic(save: &AmbitionGameSaveData) -> (App, SessionScopeId, String) {
         let mut app = host(save);
         let ambition = owner(&app);
-        launch_labeled(&mut app, "Sanic");
+        launch_sanic_default(&mut app);
         let sanic = live_scope(&app).expect("Sanic is live");
         assert_ne!(owner(&app), ambition, "the premise: Sanic has the live save");
         assert!(

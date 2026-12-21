@@ -124,6 +124,12 @@ pub static SPEEDWAY_WORLD: PackText = ambition_platformer2d::content_text!("asse
 pub const SANIC_CHARACTER_ID: &str = "sanic";
 
 pub const SUPER_SANIC_CHARACTER_ID: &str = "super_sanic";
+pub const AVECICICIC_CHARACTER_ID: &str = "avecicicic_runner";
+pub const CHARGED_AVECICICIC_CHARACTER_ID: &str = "charged_avecicicic_runner";
+
+fn is_empowered_runner(id: &str) -> bool {
+    matches!(id, SUPER_SANIC_CHARACTER_ID | CHARGED_AVECICICIC_CHARACTER_ID)
+}
 
 /// The animated ring sprite sheet (generated `sanic_ring_prop` target: an
 /// idle-spin row and a collect row). Each ring pickup names it, so the pickup
@@ -358,6 +364,7 @@ pub mod badnik;
 pub mod ball_dash;
 pub mod autoplay;
 pub mod monitors;
+mod select;
 pub mod pack;
 pub mod provider;
 pub mod rules;
@@ -367,7 +374,7 @@ mod smash_moveset;
 pub mod text;
 pub mod trail;
 pub use provider::{
-    SANIC_EXPERIENCE, SANIC_GAMEPLAY_ROUTE, SANIC_LAUNCHER_ROUTE, SanicExperiencePlugin,
+    SANIC_EXPERIENCE, SANIC_GAMEPLAY_ROUTE, SANIC_LAUNCHER_ROUTE, SANIC_SELECT_ROUTE, SanicExperiencePlugin,
     SanicSessionWorld, sanic_session_world, sanic_starting_room_metadata,
 };
 
@@ -383,7 +390,7 @@ pub fn install_sanic_content(app: &mut App) {
     // row. What a Sanic character that states no verbs can do as an actor is
     // a provider fact.
     pack::PACK
-        .cast(provider::SANIC_EXPERIENCE, Some(SANIC_CHARACTER_ID))
+        .cast(provider::SANIC_EXPERIENCE, Some(AVECICICIC_CHARACTER_ID))
         .with_actor_default_abilities(ambition_platformer2d::engine_core::AbilitySet::classic_actor(),
         )
         .register(app);
@@ -828,6 +835,8 @@ fn toggle_sanic_form(
     let next = match worn.id() {
         SANIC_CHARACTER_ID => SUPER_SANIC_CHARACTER_ID,
         SUPER_SANIC_CHARACTER_ID => SANIC_CHARACTER_ID,
+        AVECICICIC_CHARACTER_ID => CHARGED_AVECICICIC_CHARACTER_ID,
+        CHARGED_AVECICICIC_CHARACTER_ID => AVECICICIC_CHARACTER_ID,
         _ => return,
     };
     // The transform sound fires from the worn-identity edge in
@@ -881,7 +890,7 @@ fn sync_super_form_traits(
     // the emit position while the body is borrowed.
     let (worn_is_super, pos, body, was_super) = match players.single_mut() {
         Ok((body, worn, kinematics, latch)) => {
-            let is_super = worn.id() == SUPER_SANIC_CHARACTER_ID;
+            let is_super = is_empowered_runner(worn.id());
             (
                 Some(is_super),
                 kinematics.pos,

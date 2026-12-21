@@ -119,7 +119,7 @@ fn the_smash_grid_is_the_roster_the_shipped_host_can_seat() {
     for id in forms {
         let fighter = registry.get(id).unwrap();
         let wears_fighter_kit = wish_list.iter().any(|entry| entry == id)
-            || matches!(catalog.form_of(id), Some("mary_o" | "sanic" | "npc_oiler"));
+            || matches!(catalog.form_of(id), Some("mary_o" | "npc_oiler"));
         let skin_base = skins.0.iter().find(|(_, looks)| looks.iter().any(|look| look == id))
             .map(|(base, _)| base.as_str());
         let gameplay = skin_base.or_else(|| fighter.skin_of.as_ref().map(|base| base.as_str()))
@@ -457,7 +457,11 @@ fn the_platformer_protagonists_keep_their_own_kits_at_home() {
         .get_resource::<CharacterCatalog>()
         .expect("the composed host has an assembled character catalog");
 
-    for id in ["mary_o", "sanic", "super_sanic"] {
+    for id in [
+        "mary_o", "sanic", "super_sanic",
+        ambition_demo_sanic::AVECICICIC_CHARACTER_ID,
+        ambition_demo_sanic::CHARGED_AVECICICIC_CHARACTER_ID,
+    ] {
         let kit = catalog.ability_set(id).unwrap_or_else(|| {
             panic!(
                 "`{id}` authors no grant list, so its own game hands it the dev \
@@ -705,7 +709,7 @@ fn the_smash_stage_reads_each_fighters_move_clocks_and_home_keeps_its_own() {
     }
     // Sanic has no facet, George is Rust-authored, Mary-O, Fia and the four
     // easter eggs play borrowed tables: those keep their own clocks for now.
-    let allowed = ["sanic", "smash_george_booul", "mary_o_tall", "npc_fia", "director", "performer", "officer", "medic"];
+    let allowed = [ambition_demo_sanic::AVECICICIC_CHARACTER_ID, "smash_george_booul", "mary_o_tall", "npc_fia", "director", "performer", "officer", "medic"];
     without_lag.retain(|id| !allowed.contains(&id.as_str()));
     assert!(without_lag.is_empty(), "nair without landing lag on the Smash stage: {without_lag:?}");
 }

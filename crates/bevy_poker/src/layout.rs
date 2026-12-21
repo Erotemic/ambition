@@ -190,6 +190,8 @@ pub struct TableLayout {
 /// The height of a card in canvas units at `card_scale` 1.
 pub const CARD_SIZE: Vec2 = Vec2::new(125.0, 175.0);
 
+const HERO_CARD_TILTS: [f32; 2] = [0.1, -0.09];
+
 impl TableLayout {
     /// The layout for the design frame with `seats` seats and the hero at
     /// `hero` (or no hero: everyone sits across the far side).
@@ -234,7 +236,11 @@ impl TableLayout {
         let board_card_scale = 0.82 * (1.0 - 0.12 * short);
         let hero_h = CARD_SIZE.y * hero_card_scale;
         let board_h = CARD_SIZE.y * board_card_scale;
-        let hero_y = bottom + hero_h * 0.5 + 11.5 * (1.0 - short);
+        let tilted_half_height = HERO_CARD_TILTS.into_iter().map(|tilt| {
+            let (sin, cos) = tilt.sin_cos();
+            (sin.abs() * CARD_SIZE.x + cos.abs() * CARD_SIZE.y) * hero_card_scale * 0.5
+        }).fold(0.0, f32::max);
+        let hero_y = bottom + tilted_half_height + (11.5 * (1.0 - short)).max(5.0);
         let board_y = hero_y + hero_h * 0.5 + 60.75 - 21.0 * short + board_h * 0.5;
         let board_top = board_y + board_h * 0.5;
         let felt_gap = 34.75 + tall * 0.5;
@@ -418,7 +424,7 @@ impl TableLayout {
         let s = &self.seats[seat];
         if s.hero {
             let at = self.hero_cards[index];
-            let tilt = if index == 0 { 0.1 } else { -0.09 };
+            let tilt = HERO_CARD_TILTS[index];
             return Transform::from_xyz(at.x, at.y, depth::HERO_CARDS + index as f32)
                 .with_rotation(Quat::from_rotation_z(tilt))
                 .with_scale(Vec3::splat(self.hero_card_scale));
@@ -473,9 +479,10 @@ mod tests {
 
     /// The test matrix: full screens, Steam Deck, two side by side, two one
     /// over the other, four in quarters, on 1280 by 720 and 1920 by 1080.
-    const VIEWS: [Vec2; 7] = [
+    const VIEWS: [Vec2; 8] = [
         Vec2::new(1280.0, 720.0),
         Vec2::new(1280.0, 800.0),
+        Vec2::new(780.0, 355.0),
         Vec2::new(640.0, 720.0),
         Vec2::new(1280.0, 360.0),
         Vec2::new(640.0, 360.0),
@@ -520,11 +527,15 @@ mod tests {
                             assert!(inside(l.frame, boxed(slot, board_card)), "{at}: a board card leaves the frame");
                         }
                         if let Some(hero) = hero {
-                            let hero_card = CARD_SIZE * l.hero_card_scale;
-                            for card in l.hero_cards {
-                                let card = boxed(card, hero_card);
-                                assert!(card.min.x >= -l.frame.x * 0.5 && card.max.x <= l.frame.x * 0.5, "{at}: a hero card leaves the frame");
-                                assert!(card.max.y < l.board[0].y - board_card.y * 0.5, "{at}: the hero's cards reach the board");
+                            for index in 0..2 {
+                                let card = l.seat_card(hero, index);
+                                for x in [-0.5, 0.5] {
+                                    for y in [-0.5, 0.5] {
+                                        let corner = card.transform_point((CARD_SIZE * Vec2::new(x, y)).extend(0.0)).truncate();
+                                        assert!(inside(l.frame, Rect::from_corners(corner, corner)), "{at}: a hero card leaves the frame at {corner}");
+                                        assert!(corner.y < l.board[0].y - board_card.y * 0.5, "{at}: the hero's cards reach the board");
+                                    }
+                                }
                             }
                             // The hero's character, drawn over the felt,
                             // leaves the board's near end clear.

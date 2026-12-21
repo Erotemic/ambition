@@ -21,16 +21,30 @@ use ambition_platformer2d::input::{
     ActiveDevice, ButtonRoute, InputAction, InputParticipant, NamedControl, ParticipantContexts, ParticipantId,
     PhysicalControl, SeatActiveDevices, SeatBindings, SeatDeviceOwners,
 };
+use ambition_platformer2d::presentation::gameplay_presentation::DisplaySafeAreaInsets;
 use ambition_platformer2d::render::control_glyphs::ControlGlyphImages;
 use bevy::input::gamepad::Gamepad;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use bevy_poker::ui::Control;
 use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_UNDER_HUD_CAMERA_ORDER};
-use bevy_poker::{ControlPrompts, PokerBindings, PokerInputSource, PokerSession, Press, Prompt, TableCameraOrder, TableViewer};
+use bevy_poker::{ControlPrompts, PokerBindings, PokerInputSource, PokerSession, Press, Prompt, TableCameraOrder, TableDisplayInsets, TableViewer};
 
 use crate::in_world::POKER_CONTEXT;
 use crate::tables::PLAYER_SEAT;
+
+pub(crate) fn fit_to_safe_area(
+    display: Option<Res<DisplaySafeAreaInsets>>,
+    mut table: ResMut<TableDisplayInsets>,
+) {
+    if let Some(display) = display {
+        let insets = display.0;
+        table.set_if_neq(TableDisplayInsets {
+            top_left: Vec2::new(insets.left, insets.top),
+            bottom_right: Vec2::new(insets.right, insets.bottom),
+        });
+    }
+}
 
 /// The participant who plays the table's human seat. The table has one, and
 /// the primary participant opens it (from the launcher or a story).

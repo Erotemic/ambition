@@ -575,7 +575,7 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     ];
     // The poker table draws, so the hub installs it only in a build that renders.
     #[cfg(feature = "render")]
-    expected.extend([ambition_poker::POKER_ROUTE, ambition_poker::showcase::SHOWCASE_ROUTE]);
+    expected.push(ambition_poker::POKER_ROUTE);
     assert_eq!(
         entries,
         expected,
@@ -596,7 +596,11 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     // ⚠ POCKET LEFT THE SHIPPED COMPOSITION 2026-09-01 (it was already unlisted;
     // now it is not registered either, and builds only for tests). `Versus` still
     // carries this property — an experience may be REGISTERED and not offered.
-    for unlisted in [ambition_app::app::versus::VERSUS_GAMEPLAY_ROUTE] {
+    for unlisted in [
+        ambition_app::app::versus::VERSUS_GAMEPLAY_ROUTE,
+        #[cfg(feature = "render")]
+        ambition_poker::showcase::SHOWCASE_ROUTE,
+    ] {
         assert!(
             registered.iter().any(|name| name == unlisted),
             "`{unlisted}` must stay REGISTERED while being unlisted; found {registered:?}"

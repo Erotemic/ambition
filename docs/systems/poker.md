@@ -17,7 +17,7 @@ routes and story commands.
 |---|---|
 | The table, from the start | `./run_game.sh poker` (`AMBITION_BOOT_ROUTE=poker_table`) |
 | The showcase | `./run_game.sh poker-showcase` (`AMBITION_BOOT_ROUTE=poker_showcase`) |
-| From the title screen | The launcher lists "Saloon Poker" and "Saloon Poker: showcase" |
+| From the title screen | Select "Saloon Poker" in the launcher |
 | In the story | Frontier, the Wet Whistle: talk to Elias Crane, ask "Is there a card game in this town?", then "Deal me in." |
 | A replay of one deal sequence | `AMBITION_POKER_SEED=1234 ./run_game.sh poker` |
 | Another character as the player | `AMBITION_POKER_AVATAR=fia ./run_game.sh poker` (an id or a name: `npc_galwah`, `fia`, `card_shark`, ...). The others sit across. |
@@ -82,7 +82,8 @@ full screen (`bevy_poker` README, "Layout for each view"). A half-width
 view has a table as wide as the view, the far seats' plates in a row on
 their chests and the action bar as a column; a half-height view gives the
 far seats and the room less and the player's cards more; a quarter does
-both. A window that changes size is laid out again at once.
+both. A window that changes size is laid out again at once. On Android, the
+table views fit inside the area clear of system bars and display cutouts.
 
 ## Tables in the story
 

@@ -51,10 +51,12 @@ impl Plugin for AmbitionPokerPlugin {
             );
             registry.register(
                 ExperienceRegistration::new(showcase::SHOWCASE_EXPERIENCE, "Saloon Poker: showcase", showcase::SHOWCASE_ROUTE)
-                    .with_description("The poker table's characters and motions, played from a script"),
+                    .with_description("The poker table's characters and motions, played from a script")
+                    .unlisted(),
             );
         }
         app.init_resource::<showcase::Showcase>();
+        app.add_systems(PreUpdate, controls::fit_to_safe_area);
         app.init_resource::<RouteTable>();
         app.init_resource::<TableActivation>();
         in_world::publish(app);

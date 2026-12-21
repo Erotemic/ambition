@@ -53,6 +53,13 @@ impl Default for ViewArea {
     }
 }
 
+/// The part of each edge of the window that the system covers, in physical pixels.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
+pub struct TableDisplayInsets {
+    pub top_left: Vec2,
+    pub bottom_right: Vec2,
+}
+
 impl ViewArea {
     /// Area `index` of `count` side by side: two views share the window as
     /// halves, three or four as quarters.
@@ -67,13 +74,18 @@ impl ViewArea {
         Self(Rect::from_corners(Vec2::new(column, row) * size, Vec2::new(column + 1.0, row + 1.0) * size))
     }
 
-    /// The area in a target of `size` physical pixels; `None` for the whole.
-    fn viewport(self, size: UVec2) -> Option<Viewport> {
-        if self == Self::default() {
+    /// Fit the split inside the safe part of the render target.
+    fn viewport(self, size: UVec2, insets: TableDisplayInsets) -> Option<Viewport> {
+        let target = size.as_vec2();
+        let safe = Rect::from_corners(Vec2::ZERO, target);
+        let min = insets.top_left.max(Vec2::ZERO);
+        let max = target - insets.bottom_right.max(Vec2::ZERO);
+        let safe = if (max - min).cmpge(Vec2::ONE).all() { Rect { min, max } } else { safe };
+        let at = (safe.min + self.0.min * safe.size()).round().as_uvec2();
+        let end = (safe.min + self.0.max * safe.size()).round().as_uvec2().min(size);
+        if at == UVec2::ZERO && end == size {
             return None;
         }
-        let at = (self.0.min * size.as_vec2()).round().as_uvec2();
-        let end = (self.0.max * size.as_vec2()).round().as_uvec2().min(size);
         Some(Viewport { physical_position: at, physical_size: (end - at).max(UVec2::ONE), ..default() })
     }
 }
@@ -138,12 +150,13 @@ pub struct TableCameraOrder(pub isize);
 #[allow(clippy::type_complexity)]
 pub(crate) fn place_cameras(
     viewers: Query<(&TableViewer, &ViewArea, &TableCameraOrder)>,
+    insets: Res<TableDisplayInsets>,
     mut flat: Query<(&mut Camera, &InView), With<TableCamera>>,
     #[cfg(feature = "spatial")] mut deep: Query<(&mut Camera, &InView), (With<crate::spatial::TableCamera3d>, Without<TableCamera>)>,
 ) {
     let fit = |camera: &mut Camera, area: ViewArea| {
         let Some(size) = camera.physical_target_size() else { return };
-        let viewport = area.viewport(size);
+        let viewport = area.viewport(size, *insets);
         // `Viewport` has no equality: compare where it is and its size.
         let key = |v: &Option<Viewport>| v.as_ref().map(|v| (v.physical_position, v.physical_size));
         if key(&camera.viewport) != key(&viewport) {
@@ -180,12 +193,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn split_areas_tile_the_safe_part_of_a_phone_display() {
+        let display = UVec2::new(1080, 480);
+        let insets = TableDisplayInsets {
+            top_left: Vec2::new(48.0, 0.0),
+            bottom_right: Vec2::new(0.0, 36.0),
+        };
+        let full = ViewArea::default().viewport(display, insets).unwrap();
+        assert_eq!((full.physical_position, full.physical_size), (UVec2::new(48, 0), UVec2::new(1032, 444)));
+        let half = ViewArea::split(1, 2).viewport(display, insets).unwrap();
+        assert_eq!((half.physical_position, half.physical_size), (UVec2::new(564, 0), UVec2::new(516, 444)));
+    }
+
+    #[test]
     fn split_areas_tile_the_window() {
         assert_eq!(ViewArea::split(0, 1), ViewArea::default());
         assert_eq!(ViewArea::split(1, 2).0, Rect::new(0.5, 0.0, 1.0, 1.0));
         assert_eq!(ViewArea::split(2, 3).0, Rect::new(0.0, 0.5, 0.5, 1.0));
-        let viewport = ViewArea::split(1, 2).viewport(UVec2::new(1280, 720)).unwrap();
+        let viewport = ViewArea::split(1, 2).viewport(UVec2::new(1280, 720), TableDisplayInsets::default()).unwrap();
         assert_eq!((viewport.physical_position, viewport.physical_size), (UVec2::new(640, 0), UVec2::new(640, 720)));
-        assert!(ViewArea::default().viewport(UVec2::new(1280, 720)).is_none());
+        assert!(ViewArea::default().viewport(UVec2::new(1280, 720), TableDisplayInsets::default()).is_none());
     }
 }

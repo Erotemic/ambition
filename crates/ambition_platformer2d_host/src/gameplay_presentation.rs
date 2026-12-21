@@ -24,7 +24,7 @@ use ambition_platformer2d_shared_tangle::gameplay_presentation::{
     resolve_gameplay_presentation, ActiveGameplayPresentationProfiles, AspectRatio, ControlFootprints,
     DisplaySafeAreaInsets, GameplayPresentationInput, GameplayPresentationSet,
     GameplayViewportPolicy, NormalizedScreenRegion, PlacedControl, PresentationEnvironment,
-    ResolvedGameplayPresentation, ScreenRect,
+    ResolvedGameplayPresentation, ScreenInsets, ScreenRect,
 };
 use ambition_sim_view::camera_snapshot::{
     CameraObservationSet, CameraScreenFraming, CameraViewport,
@@ -247,20 +247,30 @@ pub fn resolve_host_gameplay_presentation(
     // A window if there is one; otherwise the surface this composition declared.
     // Neither means nothing is being drawn to, and resolving a layout for a
     // surface that does not exist would be inventing one.
-    let display_px = match windows.single() {
-        Ok(window) => ae::Vec2::new(window.width().max(1.0), window.height().max(1.0)),
+    let (display_px, scale_factor) = match windows.single() {
+        Ok(window) => (
+            ae::Vec2::new(window.width().max(1.0), window.height().max(1.0)),
+            window.scale_factor(),
+        ),
         Err(_) => match headless {
-            Some(surface) => ae::Vec2::new(surface.0.x.max(1.0), surface.0.y.max(1.0)),
+            Some(surface) => (ae::Vec2::new(surface.0.x.max(1.0), surface.0.y.max(1.0)), 1.0),
             None => return,
         },
     };
+    let safe = insets.0;
+    let safe_area_insets = ScreenInsets::new(
+        safe.left / scale_factor,
+        safe.right / scale_factor,
+        safe.top / scale_factor,
+        safe.bottom / scale_factor,
+    );
     let player_aspect = settings
         .and_then(|settings| settings.video.view_shape.aspect())
         .map(|(width, height)| AspectRatio::new(width, height));
     let profile = profiles.0.for_environment(*environment).with_player_aspect(player_aspect, *environment);
     let next = resolve_gameplay_presentation(GameplayPresentationInput {
         display_px,
-        safe_area_insets: insets.0,
+        safe_area_insets,
         profile: &profile,
         occlusions: &occupancy.0,
         control_footprints: *footprints,

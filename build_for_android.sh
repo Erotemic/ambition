@@ -680,11 +680,12 @@ EOF
 
 JAVA_PACKAGE_PATH=$(printf '%s' "$APP_ID" | tr '.' '/')
 JAVA_SRC_DIR="$APP_DIR/src/main/java/$JAVA_PACKAGE_PATH"
-mkdir -p "$JAVA_SRC_DIR"
+mkdir -p "$JAVA_SRC_DIR" "$APP_DIR/src/main/java/org/erotemic/ambition/platform"
+cp "$ROOT/game/ambition_app/android/SafeAreaActivity.java" "$APP_DIR/src/main/java/org/erotemic/ambition/platform/"
 cat > "$JAVA_SRC_DIR/MainActivity.java" <<EOF
 package $APP_ID;
 
-import com.google.androidgamesdk.GameActivity;
+import org.erotemic.ambition.platform.SafeAreaActivity;
 
 /**
  * Thin launcher activity for the generated Ambition Android project.
@@ -694,7 +695,7 @@ import com.google.androidgamesdk.GameActivity;
  * and so the native Rust library is loaded before GameActivity enters native
  * code.
  */
-public class MainActivity extends GameActivity {
+public class MainActivity extends SafeAreaActivity {
     static {
         System.loadLibrary("$ANDROID_NATIVE_LIB_NAME");
     }

@@ -94,6 +94,22 @@ fn main_camera_viewport(app: &mut App) -> Option<Viewport> {
     viewport
 }
 
+#[test]
+fn window_scale_converts_platform_insets_to_layout_units() {
+    let mut app = host_app(
+        ae::Vec2::new(780.0, 355.0),
+        2.0,
+        profiles::fixed_four_by_three(),
+        PresentationEnvironment::Desktop,
+    );
+    app.insert_resource(DisplaySafeAreaInsets(ScreenInsets::new(48.0, 0.0, 0.0, 36.0)));
+    app.update();
+
+    let safe = resolved(&app).display_safe_rect;
+    assert_eq!(safe.min, ae::Vec2::new(24.0, 0.0));
+    assert_eq!(safe.max, ae::Vec2::new(780.0, 337.0));
+}
+
 /// Oracle 3 — the camera observer reports the GAMEPLAY viewport dimensions, not blindly the
 /// window dimensions.
 #[test]

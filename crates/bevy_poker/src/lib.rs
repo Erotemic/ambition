@@ -45,7 +45,7 @@ pub use session::{TablePresentation,
 };
 pub use skin::PokerSkin;
 pub use view::{Beat, TableView};
-pub use viewer::{InView, LayoutFit, TableCameraOrder, TableViewer, ViewArea};
+pub use viewer::{InView, LayoutFit, TableCameraOrder, TableDisplayInsets, TableViewer, ViewArea};
 
 /// Everything the plugin spawns for a table; removed when it closes.
 #[derive(Component, Clone, Copy, Debug, Default)]
@@ -194,6 +194,7 @@ impl Plugin for PokerPlugin {
                         .in_set(PokerSystems::Draw),
                 ),
             )
+            .init_resource::<TableDisplayInsets>()
             .add_systems(Update, viewer::place_cameras.in_set(PokerSystems::Draw))
             // The ribbon fits the line's layout, made in this frame's PostUpdate.
             .add_systems(PostUpdate, scene::fit_result_ribbon.after(bevy::sprite::update_text2d_layout));

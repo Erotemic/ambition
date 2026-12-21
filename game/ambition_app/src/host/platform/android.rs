@@ -32,6 +32,35 @@ use bevy::window::{AppLifecycle, WindowFocused, WindowOccluded};
 #[cfg(target_os = "android")]
 use ambition_platformer2d::game_shell::PauseRequested;
 
+#[cfg(target_os = "android")]
+use ambition_platformer2d::presentation::gameplay_presentation::{DisplaySafeAreaInsets, ScreenInsets};
+
+#[cfg(target_os = "android")]
+static WINDOW_INSETS: std::sync::Mutex<ScreenInsets> = std::sync::Mutex::new(ScreenInsets::ZERO);
+
+/// Receive surface insets from the Android UI thread.
+#[cfg(target_os = "android")]
+#[unsafe(export_name = "Java_org_erotemic_ambition_platform_SafeAreaActivity_publishInsets")]
+pub extern "system" fn publish_insets(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+) {
+    if let Ok(mut insets) = WINDOW_INSETS.lock() {
+        *insets = ScreenInsets::new(left as f32, right as f32, top as f32, bottom as f32);
+    }
+}
+
+#[cfg(target_os = "android")]
+fn read_window_insets(mut display: ResMut<DisplaySafeAreaInsets>) {
+    if let Ok(insets) = WINDOW_INSETS.lock() {
+        display.set_if_neq(DisplaySafeAreaInsets(*insets));
+    }
+}
+
 // ⭐ THE ANDROID FONT SEEDING IS THE ENGINE'S JOB NOW, and it is a better job.
 //
 // Under Bevy 0.18 this module ran a startup system that reached into
@@ -76,6 +105,8 @@ impl Plugin for AndroidPlatformPlugin {
             });
             _app.init_resource::<AndroidSuspendState>();
             _app.add_message::<PauseRequested>();
+            _app.init_resource::<DisplaySafeAreaInsets>();
+            _app.add_systems(First, read_window_insets);
             _app.add_systems(PreUpdate, detect_android_suspend_state);
             _app.add_systems(Update, request_the_pause_menu_on_suspend);
             #[cfg(feature = "audio")]

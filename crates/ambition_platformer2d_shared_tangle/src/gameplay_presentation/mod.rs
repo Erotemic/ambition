@@ -262,11 +262,8 @@ impl ScreenInsets {
 
 /// Platform safe-area insets for the primary display.
 ///
-/// Nothing writes a non-zero value yet — no supported platform exposes
-/// cutout information to this codebase today. The resource exists so the
-/// policy is already inset-correct (and tested asymmetrically): when an
-/// Android/iOS bridge lands it writes this resource and no presentation code
-/// changes. Zero is the honest fallback, not a placeholder.
+/// The platform host supplies the insets in physical pixels. Use zero when
+/// the platform supplies no insets.
 #[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
 pub struct DisplaySafeAreaInsets(pub ScreenInsets);
 

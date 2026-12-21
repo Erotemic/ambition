@@ -222,7 +222,13 @@ fn swing_toward_self(view: &Perceived<'_>) -> bool {
 /// Use the same direction for the floor check and the stick.
 pub fn dodge_direction(view: &Perceived<'_>, toward: f32) -> f32 {
     if view.self_view.on_ground && incoming_attack(view) {
-        0.0
+        // A body without a spot dodge rolls through the attack.
+        // Give the floor check the direction of that roll.
+        if matches!(view.self_view.burst, ae::BurstManeuver::GroundDodge { can_spot_dodge: true }) {
+            0.0
+        } else {
+            toward
+        }
     } else if swing_toward_self(view) {
         -toward
     } else {
@@ -2527,8 +2533,7 @@ fn movement_options(
     let approach_walks_off = toward_foe != 0.0 && walks_off(view, toward_foe);
     let approach_overshoots = target.is_some_and(|foe| overshoots(view, foe, toward_foe));
     let retreat_walks_off = toward_foe != 0.0 && walks_off(view, -toward_foe);
-    // A ground roll goes where `apply_movement` aims it: away from a swing,
-    // toward the foe otherwise. It replaces the run's velocity with its own, so
+    // A roll replaces the velocity of the run with its own velocity, so
     // a roll aimed at the edge leaves the stage as surely as a run does.
     // Measured with `ko_envelope selfko`: Robot v3 rolled off the left ledge
     // from 33 px out at 530 px/s and lost three stocks in 15 s to a seat that
@@ -2617,7 +2622,7 @@ fn movement_options(
         // Let a lunge coast past the target. A second burst during
         // recovery can put the fighter in the next swing.
         _ if me.phase == BodyPhase::AttackRecovery && approach_overshoots && !incoming => None,
-        ae::BurstManeuver::GroundDodge | ae::BurstManeuver::AirDodge => Some(MovementVerb::Dodge),
+        ae::BurstManeuver::GroundDodge { .. } | ae::BurstManeuver::AirDodge => Some(MovementVerb::Dodge),
         ae::BurstManeuver::Dash => Some(MovementVerb::Dash),
         ae::BurstManeuver::None => None,
     };

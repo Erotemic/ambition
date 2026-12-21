@@ -1296,7 +1296,7 @@ fn the_evade_verb_is_whichever_maneuver_the_dash_button_actually_produces() {
             .collect()
     };
 
-    for rolling in [BurstManeuver::GroundDodge, BurstManeuver::AirDodge] {
+    for rolling in [BurstManeuver::GroundDodge { can_spot_dodge: false }, BurstManeuver::AirDodge] {
         let offered = verbs(rolling);
         assert!(
             offered.contains(&MovementVerb::Dodge) && !offered.contains(&MovementVerb::Dash),
@@ -1333,7 +1333,7 @@ fn the_evade_outscores_a_plain_dash_when_something_is_swinging() {
     let score_of = |dodge: bool, verb: MovementVerb| {
         let mut v = view_with(300.0, 400.0);
         v.self_view.burst = if dodge {
-            ambition_platformer2d_core::BurstManeuver::GroundDodge
+            ambition_platformer2d_core::BurstManeuver::GroundDodge { can_spot_dodge: false }
         } else {
             ambition_platformer2d_core::BurstManeuver::Dash
         };
@@ -3515,7 +3515,7 @@ fn a_swing_that_reaches_is_shielded_and_one_that_cannot_is_not() {
 
     let mut grab = view.clone();
     grab.actors[0].attack_captures = true;
-    grab.self_view.burst = ae::BurstManeuver::GroundDodge;
+    grab.self_view.burst = ae::BurstManeuver::GroundDodge { can_spot_dodge: false };
     assert_eq!(top_movement(&grab, Situation::Neutral, &kit), MovementVerb::Dodge);
 
     let mut away = view.clone();
@@ -4049,6 +4049,7 @@ fn a_late_sighting_of_a_finished_strike_does_not_trigger_a_dodge() {
     use crate::perception::DelayedPerception;
     let response = |phase, remaining, reach, facing| {
         let mut view = view_with(300.0, 340.0);
+        view.self_view.burst = ae::BurstManeuver::GroundDodge { can_spot_dodge: true };
         view.actors[0].phase = phase;
         view.actors[0].facing = facing;
         view.actors[0].attack_reach = Some(reach);
@@ -4114,7 +4115,7 @@ fn the_fighter_finishes_a_ground_strike_before_it_looks_for_an_aerial() {
 #[test]
 fn a_lunge_keeps_its_motion_unless_the_fighter_must_evade() {
     let mut view = view_with(300.0, 360.0);
-    view.self_view.burst = ae::BurstManeuver::GroundDodge;
+    view.self_view.burst = ae::BurstManeuver::GroundDodge { can_spot_dodge: false };
     view.actors[0].phase = BodyPhase::AttackActive;
     view.actors[0].attack_reach = Some(70.0);
     let offered = |v: &crate::perception::WorldView| {
@@ -4128,6 +4129,7 @@ fn a_lunge_keeps_its_motion_unless_the_fighter_must_evade() {
         view.actors[0].facing = 1.0;
         assert!(!offered(&view), "a roll could reverse a lunge against a foe facing away");
         view.actors[0].facing = -1.0;
+        assert_eq!(dodge_direction(&Perceived::cheating(&view), 1.0), 1.0);
         assert!(offered(&view), "a swing that reaches the fighter still permits a dodge");
     }
 }

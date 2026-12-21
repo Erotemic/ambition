@@ -21,8 +21,8 @@ pub enum BurstManeuver {
     /// The press produces nothing: no ability, or every route is on cooldown.
     #[default]
     None,
-    /// A grounded evade roll (invulnerable, committed, then a cooldown).
-    GroundDodge,
+    /// A roll, with an optional dodge in place on a neutral or down input.
+    GroundDodge { can_spot_dodge: bool },
     /// An airborne evade in any stick direction — once per airtime.
     AirDodge,
     /// The traversal burst: a fast committed move in the aimed direction.
@@ -32,7 +32,7 @@ pub enum BurstManeuver {
 impl BurstManeuver {
     /// Whichever of the two dodges this is, if it is one.
     pub fn is_dodge(self) -> bool {
-        matches!(self, Self::GroundDodge | Self::AirDodge)
+        matches!(self, Self::GroundDodge { .. } | Self::AirDodge)
     }
 }
 
@@ -77,7 +77,9 @@ fn available_dodge(
         return None;
     }
     if ground.on_ground {
-        return (dodge.cooldown <= 0.0).then_some(BurstManeuver::GroundDodge);
+        return (dodge.cooldown <= 0.0).then_some(BurstManeuver::GroundDodge {
+            can_spot_dodge: tuning.abilities.spot_dodge_time > 0.0,
+        });
     }
     // the budget is checked WITHOUT consuming the buffered press, so a body
     // that has already dodged this airtime leaves it standing and the press goes
@@ -436,8 +438,10 @@ fn shield_evade_direction(
     //
     // ⭐ Measured: without this clause the guard test read 760 — the dash speed —
     // where it expected a body that had not moved at all.
-    if available_dodge(abilities, ground, dodge, state, tuning) != Some(BurstManeuver::GroundDodge)
-    {
+    if !matches!(
+        available_dodge(abilities, ground, dodge, state, tuning),
+        Some(BurstManeuver::GroundDodge { .. })
+    ) {
         return None;
     }
     if !input.shield_held || !ground.on_ground {
@@ -513,38 +517,9 @@ pub(super) fn apply_dodge(
         return;
     };
     let local_stick = input.local_axis();
-    if evade == BurstManeuver::GroundDodge {
-        // SPOT DODGE — down on the stick evades IN PLACE. The grounded
-        // evade had exactly one shape, so the option a fighter takes when there
-        // is nowhere to roll TO — cornered, on a platform, waiting out a
-        // committed swing — did not exist. a body that authors no window keeps
-        // the roll it always had: the press is not taken away from anybody.
-        // ⭐ A NEUTRAL DODGE EVADES IN PLACE. Jon, 2026-08-23: *"when I 'press
-        // C' on the keyboard to 'dodge' as the button says, I move horizontally
-        // like a dash. Agents have told me the dash was removed many times, but
-        // it really never has been, at least semantically."* A neutral burst
-        // press used to fall to the ROLL below, which picks `facing` when the
-        // stick says nothing and travels `dodge_roll_speed` — a button labelled
-        // DODGE that moves you.
-        //
-        // ⛔⛔ THIS WAS REVERTED ONCE ON A FALSE ATTRIBUTION, and the reason is
-        // worth more than the clause. `the_cpu_charges_a_smash_and_techs_a_landing_in_some_match`
-        // went red the day it first landed, reverting it alone went green, and
-        // that was read as causation. It cannot be: the fighter brain's `Dodge`
-        // verb AIMS its stick, and the branch below only fires on
-        // `local_stick.y > SPOT_DODGE_STICK`, which an aimed horizontal roll
-        // never satisfies. A CPU dodge cannot reach this clause at all.
-        //
-        // ⇒ re-established by MEASUREMENT, not by argument:
-        // `a_fighter_brain_charges_a_smash_through_the_real_chain` walks brain →
-        // gesture → move → `MoveCharge` → frozen fraction with one motionless
-        // opponent and no sampling in it, and charges identically with this
-        // clause in. The emergent test that vetoed it passes too. The original
-        // failure was a match-trajectory effect, which is what an emergent test
-        // measures and what it cannot attribute.
-        if (local_stick.y > crate::movement::tuning::SPOT_DODGE_STICK
+    if let BurstManeuver::GroundDodge { can_spot_dodge } = evade {
+        if can_spot_dodge && (local_stick.y > crate::movement::tuning::SPOT_DODGE_STICK
             || local_stick.length_squared() < 0.01)
-            && tuning.abilities.spot_dodge_time > 0.0
         {
             // the DESCENT is kept and everything else zeroed: a body standing
             // on a floor has none, and one that spot-dodged off a ledge edge
@@ -1042,7 +1017,7 @@ mod burst_maneuver_tests {
             (
                 "dodge only — the D146 smash fighter",
                 kit(true, false),
-                BurstManeuver::GroundDodge,
+                BurstManeuver::GroundDodge { can_spot_dodge: false },
             ),
             (
                 "dash only — Ambition's traversal kit",
@@ -1126,7 +1101,7 @@ mod burst_maneuver_tests {
                     &mut events,
                 );
                 if dodged {
-                    BurstManeuver::GroundDodge
+                    BurstManeuver::GroundDodge { can_spot_dodge: run_state.spot_dodging }
                 } else if run_state.dash_timer > 0.0 {
                     BurstManeuver::Dash
                 } else {
@@ -1169,7 +1144,7 @@ mod burst_maneuver_tests {
             &mut events,
         );
         let dodged = if state.dodge_roll_timer > 0.0 {
-            Some(BurstManeuver::GroundDodge)
+            Some(BurstManeuver::GroundDodge { can_spot_dodge: state.spot_dodging })
         } else if state.air_dodge_timer > 0.0 {
             Some(BurstManeuver::AirDodge)
         } else {
@@ -1215,6 +1190,7 @@ mod burst_maneuver_tests {
         // the test read as covering it. A fixture that cannot reach a case is
         // not covering it.
         let mut tuning = AxisSweptParams::default();
+        tuning.abilities.spot_dodge_time = 0.2;
         tuning.abilities.air_dodge_time = 0.3;
         let grounded = BodyGroundState {
             head_contact: false,
@@ -1305,7 +1281,7 @@ mod burst_maneuver_tests {
              and this test proves nothing: {seen:?}"
         );
         assert!(
-            seen.contains(&BurstManeuver::GroundDodge) && seen.contains(&BurstManeuver::AirDodge),
+            seen.contains(&BurstManeuver::GroundDodge { can_spot_dodge: true }) && seen.contains(&BurstManeuver::AirDodge),
             "and BOTH evades must be reached, or one of the two is unexercised \
              while the test reads as covering it: {seen:?}"
         );

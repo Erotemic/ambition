@@ -126,10 +126,7 @@ fn the_hobford_public_road_and_mill_are_walkable_both_ways() {
     }
 }
 
-/// ⭐ THE GOBLIN CAMP IS OPTIONAL. From the freight track, Scout climbs the
-/// loading gantry, crosses the yard over the goblins, and goes on up the
-/// drove road to the fell: the foreman does not see it and no goblin comes.
-/// Control: the yard fight above walks the platform and starts it.
+/// Scout can cross above the camp and return without starting the fight.
 #[test]
 #[ignore = "dev check: change the freight siding, its gantry or its fight"]
 fn the_gantry_passes_over_the_goblin_camp() {
@@ -148,9 +145,8 @@ fn the_gantry_passes_over_the_goblin_camp() {
             .count()
     };
     assert_eq!(goblins(&mut sim), 0, "control: no goblin before the fight starts");
-    // Up the gantry's west steps, short of the foreman's words (x 300), then
-    // along its deck to the east end (x 256-1648, top y 296).
-    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(240.0, 344.0 - 24.0)).unwrap_or_else(|why| panic!("up the gantry steps: {why}"));
+    // Climb the steps before the foreman can see Scout.
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(240.0, 336.0 - 24.0)).unwrap_or_else(|why| panic!("up the gantry steps: {why}"));
     assert_eq!(goblins(&mut sim), 0, "no goblin comes for a body on the gantry steps");
     // A walk the route graph plans takes the floor; a player keeps to the
     // deck: a hop up onto it, then the stick held east along it.
@@ -169,10 +165,45 @@ fn the_gantry_passes_over_the_goblin_camp() {
     }
     assert!(sim.observation().player_pos.0 >= 1600.0, "Scout reached the gantry's east end: {:?}", sim.observation().player_pos);
     assert!(lowest < 296.0, "Scout kept to the deck (lowest centre y {lowest})");
+    assert!(!flagged(sim.world(), "foreman_siding_seen"), "the foreman saw Scout above the camp");
+    // The shortest route can drop into the yard. Stay on the deck until
+    // Scout is west of the foreman on the return trip too.
+    for _ in 0..900 {
+        if sim.observation().player_pos.0 < 260.0 { break; }
+        sim.step(ambition_app::AgentAction { move_x: -1.0, ..base() });
+        assert_eq!(goblins(&mut sim), 0, "the return trip started a fight");
+    }
+    assert!(sim.observation().player_pos.0 < 260.0, "Scout returned to the west steps");
     let steps = walk_through(&mut Pad::new(&mut sim), "intro_barrow_cairnfield").unwrap_or_else(|why| panic!("back to the burial hills: {why}"));
     eprintln!("WALKED over the camp and back to the burial hills in {steps} steps");
     assert!(!flagged(sim.world(), "foreman_siding_seen"), "the foreman did not see Scout");
     assert!(!won(sim.world(), "intro_freight_yard_fight"), "the fight was not fought");
+}
+
+/// Enter the yard at ground level and play both waves before leaving.
+#[test]
+#[ignore = "dev check: the optional camp fight"]
+fn scout_can_clear_the_freight_yard_and_leave() {
+    use ambition_platformer2d::{characters::actor::CharacterForm, engine_core::Vec2};
+    use crate::common::walk::{fight, FRAMES_FOR_A_ROOM};
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_freight_yard")).unwrap();
+    sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
+    for frame in 0..900 {
+        if sim.observation().player_pos.0 >= 470.0 { break; }
+        sim.step(ambition_app::AgentAction { move_x: 1.0, confirm: frame % 12 == 0, ..base() });
+    }
+    assert!(flagged(sim.world(), "foreman_siding_seen"), "the foreman sees Scout in the yard");
+    fight(
+        &mut Pad::new(&mut sim),
+        |world, body| world.get::<CharacterForm>(body).is_some_and(|form|
+            matches!(form.id(), "npc_lab_raider" | "npc_goblin_bruiser" | "npc_goblin_scavenger")),
+        |world| won(world, "intro_freight_yard_fight"),
+        Vec2::new(800.0, 480.0),
+        FRAMES_FOR_A_ROOM * 2,
+    ).unwrap();
+    walk_through(&mut Pad::new(&mut sim), "intro_barrow_cairnfield").unwrap();
+    assert!(won(sim.world(), "intro_freight_yard_fight"));
 }
 
 /// ⭐ THE WOODS' CANOPY IS WALKED WITH THE LEVEL'S KIT. From the west edge,

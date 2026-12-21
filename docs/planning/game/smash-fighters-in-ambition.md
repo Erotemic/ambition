@@ -40,10 +40,18 @@ Scout hid the jaws during the pull. `34d210a1a8` draws them above
 both body layers. See the [Medium room trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#tether-in-the-void).
 The enemy caught Scout through a shield. A jump or dodge at the
 start of the cast escaped it. The [distance trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#tether-timing-and-the-first-shot)
-show a risk after a shot hits. At 240 to 280 px the enemy tried
-to grab after the shot pushed Scout out of reach. Compare the
-last sighting with the predicted gap at the active frame. Keep
-the delay that gives the opponent time to act.
+showed grabs after a shot pushed Scout out of reach. In
+`8996687b6d` the fighter checks the path of a visible shot
+before a grab. In `850b44cba3` both fighters see the grab phase.
+The attacker can finish the reach. The defender can choose a
+dodge instead of a shield. The fighter and combat tests cover
+the choice and the phase.
+
+In the [dash grab trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#a-shot-before-a-dash-grab)
+the enemy caught a guarding Scout from both sides. At 260 px
+one sighting showed neither the shot nor the reaction. The
+first grab missed. Keep the observation delay. Check the
+interval between sightings before changing the prediction.
 
 A lethal pummel or throw left Scout at zero health without a
 respawn. `39f8c7aebf` sends HP damage to the victim's damage

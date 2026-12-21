@@ -225,12 +225,16 @@ impl ContentSchemaHandler for MovesetSchema {
         out: &mut AggregateOutcome,
     ) -> Aggregation {
         let mut table: MoveSectionData = BTreeMap::new();
+        let mut authored = BTreeMap::new();
         let mut borrowers: Vec<(&str, &EntityDef)> = Vec::new();
         for fragment in fragments {
             let Some(Fragment { doc }) = fragment.get::<Fragment>() else {
                 continue;
             };
             for entity in &doc.entities {
+                if let Some(moveset) = &entity.contracts.moveset {
+                    authored.insert(entity.id.as_str(), moveset);
+                }
                 let derived =
                     entity.contracts.borrows.is_some() || !entity.contracts.takes.is_empty();
                 match (derived, entity.contracts.moveset.as_ref()) {
@@ -242,13 +246,12 @@ impl ContentSchemaHandler for MovesetSchema {
                 }
             }
         }
-        // Borrowers and takers resolve after every authored table is merged.
-        // The source must author its own table: a chain would make one
-        // fighter's numbers depend on the order files are read.
+        // A take can use a move that a borrower authors directly.
+        // Never read an inherited move. Resolution must not depend on file order.
         let mut resolved = Vec::with_capacity(borrowers.len());
         for (path, entity) in borrowers {
             let id = entity.id.as_str();
-            match resolve_derived(&table, entity) {
+            match resolve_derived(&table, &authored, entity) {
                 Ok(contract) => resolved.push((id.to_string(), contract)),
                 Err(problem) => out.report(
                     AggregateOutcome::refusal(DiagnosticCode::MalformedProviderBinding, problem)
@@ -275,7 +278,11 @@ impl ContentSchemaHandler for MovesetSchema {
 /// A derived table, whole: the borrowed archetype's table under the borrower's
 /// name (or nothing), the entity's own table laid over it, then each taken move
 /// appended, and the result validated like any table.
-fn resolve_derived(table: &MoveSectionData, entity: &EntityDef) -> Result<MovesetContract, String> {
+fn resolve_derived(
+    table: &MoveSectionData,
+    authored: &BTreeMap<&str, &MovesetContract>,
+    entity: &EntityDef,
+) -> Result<MovesetContract, String> {
     let id = entity.id.as_str();
     let own = entity.contracts.moveset.as_ref();
     let mut contract = match &entity.contracts.borrows {
@@ -283,7 +290,7 @@ fn resolve_derived(table: &MoveSectionData, entity: &EntityDef) -> Result<Movese
         None => own.cloned().unwrap_or_default(),
     };
     for take in &entity.contracts.takes {
-        let source = table.get(&take.from).ok_or_else(|| {
+        let source = authored.get(take.from.as_str()).ok_or_else(|| {
             format!(
                 "`{id}` takes moves from `{}`, which authors no table of its own in this pack",
                 take.from
@@ -291,7 +298,7 @@ fn resolve_derived(table: &MoveSectionData, entity: &EntityDef) -> Result<Movese
         })?;
         for move_id in &take.moves {
             let mv = source.move_by_id(move_id).ok_or_else(|| {
-                format!("`{id}` takes `{move_id}` from `{}`, which has no such move", take.from)
+                format!("`{id}` takes `{move_id}` from `{}`, which does not author that move", take.from)
             })?;
             if contract.move_by_id(move_id).is_some() {
                 return Err(format!(

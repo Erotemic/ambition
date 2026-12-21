@@ -783,7 +783,7 @@ fn a_take_that_cannot_resolve_is_refused_and_names_its_file() {
         format!("{failure:?}").contains("already has a move with that"),
         "the collision was refused only as a duplicate id, which does not name the take"
     );
-    // A take from a taker is a chain, refused like a borrow of a borrower.
+    // The brawler takes the kick. Only the duelist can supply it.
     let second = A_TAKER
         .replace(r#"id: "brawler""#, r#"id: "scrapper""#)
         .replace(r#"from: "duelist""#, r#"from: "brawler""#)

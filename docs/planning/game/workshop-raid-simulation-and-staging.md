@@ -60,19 +60,37 @@ Extend an existing workshop integration test or add one focused reproduction. Af
 
 ### Arrival
 
-Keep the normal dialogue and spatial triggers. The door is currently a `LockWall` gated by `intro_barn_door_broken`; Dennis says he will lift the bar and the script sets that flag. Replace that action with a physical breach. Reuse the existing bomb and breakable infrastructure (`BreakablePlatform` has customers elsewhere in the intro generator). Inspect its damage admission before changing the door type. A generic targeted break command can be a last resort if the current breakable damage contract cannot express this scene, but the visible detonation must cause the break and update collision. Do not simply play an unrelated effect over an already-open door. Persist the broken state across reload and do not repeat the explosion on a completed scene.
+The first three raiders form up outside the door. The first raider
+throws a charge from his pouch. Wait for the door to break before the
+group enters. Check that all three raiders and Garrett are in view
+before the last line. Keep Scout and Garrett safe during the breach.
 
-The entrance bomb must have a source: a raider's carried item or authored finite supply. No bomb materializes in the middle of the door. The explosion opens the path; actors enter through it under normal movement. Keep Scout and Dennis safe from the breach by staging, distance or cover. Keep the second bomb (for Dennis) distinct from the spent door bomb.
+The encounter director replaces each fallen sword raider from the yard.
+On the third loss, the hammer pair joins the three sword raiders.
+The same change starts the heavier music. Do not wait for a clear room
+or add a pause between the groups. When either brute falls, stop
+replacements and send the surviving escort out.
 
-The current formation starts at approximately x=1260 and adds +160 for each subsequent raider. The barn camera zone ends at x=1344. Choose three reachable positions inside the barn and frame them with Dennis before the confrontation. Adjust the generator in the map-assets submodule and regenerate `assets/worlds/intro.ldtk` through its normal authoring workflow. Do not edit only a generated world and leave the generator stale. Check the current source before changing either.
+### Wound Garrett
 
-### Wound Dennis
+Use the positions at the end of combat. If Scout is in reach, the
+brute swings the hammer to clear space. Face Garrett and the brute
+toward each other. The item step checks the throw against room solids
+at release. It can select a lower arc under an obstruction. The check
+assumes a stationary target and no intervening bodies or portals.
 
-The current brute scene orders both actors to `intro_bench_station`, then relies on Dennis still walking during a dialogue line. In `project_cutscene_hold`, a pending visit is both the movement exemption and the damage-invulnerability exemption. Arrival restores protection. Reading a line for longer can therefore change whether the bomb damages him.
+Keep Garrett in combat until the hit. An actor with civilian protection
+can react to the blast without taking damage. Give the scene permission
+to apply damage with a floor of one health point. On the wound, end
+combat and show the injured pose while the brute takes the case.
+Keep that pose through the last lines.
 
-Separate permission to move from permission to receive a directed blow. A scene should be able to hold a staged actor in position, suppress ordinary autonomous decisions, and explicitly allow the intended physical damage. Keep ordinary cutscene protection for other actors. The scene owns only its own temporary claims; release them on completion, skip, abort and reload. Do not clear unrelated invulnerability. Check combat standing as well as damage immunity.
+Record this part with game sound and the normal camera on Linux.
+The recording starts in the workshop and sets the rest decision.
 
-Give the brute and Dennis distinct reachable throw and impact marks. Wait for both to arrive and settle. Direct the thrower to face Dennis. Verify line of flight and the real blast radius using the item body and actual collision geometry. `body/direction.rs::throw` currently uses `GROUND_ITEM_GRAVITY`, while `ambition_abilities/src/ranged/bomb.rs::BOMB_BODY` uses a gravity scale of 1.5. Correct the launch solver at the shared item-physics seam. Do not add a second bomb trajectory constant in the story script. The existing `actor.throw` also empties the hand and calls `throw_minted_item`; for a physical bomb use the existing `ambition_held_items::release::release_carried_item` transaction to retain its identity and custody.
+```sh
+scripts/dev/act_zero_walk.sh .agent/actzero/night-raid raid
+```
 
 Wait for an observed damage outcome from the actual throw or detonation, attributed to the bound Dennis and the specific attack/item. A timeout, a missing bomb, or unrelated melee damage is not a successful wound. If a correctly staged bomb misses, the game-owned scene may direct the brute to use a visible reserve projectile (javelin/arrow). Use ordinary hit resolution or an explicit bounded directed projectile trajectory. It must have a source and visibly reach Dennis. Do not silently apply the fatal wound behind an animation. Exact content and art for this fallback are deferred; use it only when available and needed.
 

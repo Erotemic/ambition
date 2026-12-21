@@ -5,11 +5,12 @@ cd "$(dirname "$0")/../.."
 case "${2:-delivery}" in
     delivery) route=the_opening_is_played_from_the_cart_to_the_inn ;;
     rescue) route=the_opening_is_played_the_barrows_first ;;
+    raid) route=scout_defends_the_workshop_at_night ;;
     bear) route=the_party_drives_off_the_bear ;;
     *) route= ;;
 esac
 if (( $# < 1 || $# > 2 )) || [[ -z $route ]]; then
-    echo "Usage: scripts/dev/act_zero_walk.sh NEW_DIRECTORY [delivery|rescue|bear]" >&2
+    echo "Usage: scripts/dev/act_zero_walk.sh NEW_DIRECTORY [delivery|rescue|raid|bear]" >&2
     exit 2
 fi
 command -v ffmpeg >/dev/null
@@ -34,7 +35,7 @@ fi
 # The second app verifies the save. Keep its frames after the game audio ends.
 cd "$out"
 printf "file 'opening.mkv'\n" > shots.txt
-if [[ $route != the_party_drives_off_the_bear ]]; then
+if [[ $route == the_opening_is_played_* ]]; then
     printf "file 'reload.mkv'\n" >> shots.txt
 fi
 # The native mixer can drain extra buffers after the last game update.

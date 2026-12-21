@@ -79,6 +79,10 @@ fn review_audio(_app: &mut App) {
 use crate::common::opening_review;
 
 fn new_game() -> App {
+    workshop(true)
+}
+
+fn workshop(show_startup: bool) -> App {
     use ambition_app::app::{build_visible_app_with, StartRoomMustResolve, StartRoomOverride, VisibleRenderMode};
 
     let mut app = if let Some(dir) = opening_review::directory() {
@@ -94,7 +98,9 @@ fn new_game() -> App {
     };
     if opening_review::directory().is_some() || std::env::var_os("AMBITION_OPENING_READ").is_some() {
         app.init_resource::<opening_review::Reader>();
-        opening_review::watch_startup(&mut app);
+        if show_startup {
+            opening_review::watch_startup(&mut app);
+        }
     }
     // Use one content generation from the workshop to the station.
     app.world_mut().remove_resource::<ambition_content::content_watch::ContentSourceWatch>();
@@ -587,6 +593,18 @@ fn the_opening_is_played_the_barrows_first() {
     the_cage_and_back_to_the_gate(&mut app, &phases, true);
     the_departure(&mut app, &phases);
     reopen_inn(app);
+}
+
+/// Start at the decision to rest. Keep the normal raid inputs and camera.
+#[test]
+#[ignore = "record the workshop fight and the farewell"]
+fn scout_defends_the_workshop_at_night() {
+    let mut app = workshop(false);
+    crate::common::walk::the_designed_kit(&mut Keys::new(&mut app));
+    app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag(crate::common::walk::REST_REQUESTED, true);
+    through_the_raid(&mut Keys::new(&mut app)).expect("Scout fights off the raid");
+    assert!(take_beats(&mut app, |app| flag(app, "intro_creator_fragment_seen"), 60 * 120));
+    assert!(flag(&app, "intro_dennis_wounded") && flag(&app, "intro_case_in_transit"));
 }
 
 /// Start with the two travelers at the office. Play the fight with normal inputs.

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import array
+import errno
 import json
 import math
 import os
@@ -24,6 +25,7 @@ def read_pcm(path: Path, seconds: float, ticks: Path | None) -> None:
     start = time.monotonic()
     count = 0
     limit = int(seconds * RATE) * FRAME_BYTES
+    finished = ticks.with_suffix(".finished") if ticks else None
     with path.open("wb") as output:
         while count < limit:
             block = os.read(0, min(4096, limit - count))
@@ -39,9 +41,22 @@ def read_pcm(path: Path, seconds: float, ticks: Path | None) -> None:
             else:
                 # The renderer adds one byte per 60 Hz update. Keep the
                 # native mixer on that clock even during slow GPU readback.
-                while ticks.exists() and ticks.stat().st_size * (RATE // 60) * FRAME_BYTES < count:
-                    if ticks.with_suffix(".finished").exists():
-                        break
+                # A shared mount can run out of file handles during asset
+                # loading. Keep the mixer pipe open while the mount recovers.
+                retries = 0
+                while True:
+                    try:
+                        if not ticks.exists() or ticks.stat().st_size * (RATE // 60) * FRAME_BYTES >= count:
+                            break
+                        if finished.exists():
+                            break
+                        retries = 0
+                    except OSError as error:
+                        if error.errno not in (errno.EMFILE, errno.ENFILE) or retries >= 100:
+                            raise
+                        retries += 1
+                        time.sleep(0.05)
+                        continue
                     time.sleep(0.002)
     path.with_suffix(path.suffix + ".done").write_text(str(count))
 

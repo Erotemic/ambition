@@ -972,6 +972,14 @@ fn body_state_request(
     pose: CharacterAnim,
     free: bool,
 ) -> Option<ClipRequest> {
+    if free && combat.is_asleep() && !combat.shows_hit_recoil() {
+        let rows: &[&str] = if ground.on_ground {
+            &["sleep", "prone_face_up", "dizzy", "crouch"]
+        } else {
+            &["sleep", "dizzy", "fall"]
+        };
+        return ClipRequest::from_chain(rows);
+    }
     // Hitstun can outlast the color flash.
     let recoil = (combat.shows_hit_recoil() || combat.hit_flash > 0.0).then(|| {
         ambition_character_sprites::Recoil::of(

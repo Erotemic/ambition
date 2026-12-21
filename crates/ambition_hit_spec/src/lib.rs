@@ -88,7 +88,7 @@ pub struct HitStatus {
     pub duration_s: f32,
 }
 
-/// The four on-hit statuses.
+/// The on-hit statuses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HitStatusKind {
     /// Holds the body's motion and delays its stun and launch; a mash buys
@@ -102,6 +102,8 @@ pub enum HitStatusKind {
     /// A standing body sags and then collapses, in place of its launch. A body
     /// in the air keeps its ordinary reaction.
     Crumple,
+    /// A later hit wakes the victim.
+    Sleep,
 }
 
 impl HitStatusKind {
@@ -109,7 +111,7 @@ impl HitStatusKind {
     /// longer one is a stock lost with no counterplay but the mash.
     pub const fn max_s(self) -> f32 {
         match self {
-            Self::Paralyze => 2.0,
+            Self::Paralyze | Self::Sleep => 2.0,
             Self::Bury | Self::Freeze => 2.5,
             Self::Crumple => 1.5,
         }

@@ -89,6 +89,7 @@ pub fn reaction_interrupts(
 /// longer hold the body already has stands.
 fn hold_for(combat: &mut BodyCombat, status: ambition_hit_spec::HitStatus) {
     match status.kind {
+        ambition_hit_spec::HitStatusKind::Sleep => combat.sleep_timer = combat.sleep_timer.max(status.duration_s),
         ambition_hit_spec::HitStatusKind::Paralyze => combat.paralysis_timer = combat.paralysis_timer.max(status.duration_s),
         ambition_hit_spec::HitStatusKind::Freeze => combat.freeze_timer = combat.freeze_timer.max(status.duration_s),
         ambition_hit_spec::HitStatusKind::Bury | ambition_hit_spec::HitStatusKind::Crumple => {}
@@ -318,7 +319,7 @@ pub fn apply_body_hit_reaction(
         use ambition_hit_spec::HitStatusKind;
         let lasts = status.duration_s;
         match status.kind {
-            HitStatusKind::Paralyze | HitStatusKind::Freeze => {}
+            HitStatusKind::Paralyze | HitStatusKind::Freeze | HitStatusKind::Sleep => {}
             HitStatusKind::Bury | HitStatusKind::Crumple if stance.grounded => {
                 // In place of the launch: no staged launch (an earlier hit's
                 // included), no velocity, no stun, no recoil lock.
@@ -1481,6 +1482,10 @@ mod hit_status_tests {
         assert!(launched && c.paralysis_timer == 0.6 && c.hitstun_timer > 0.0, "paralysis: {c:?}");
         let (_, launched, c) = hit(BodyCombat::default(), status(HitStatusKind::Freeze, 1.2), false, Some(&knockback()), ordinary);
         assert!(launched && c.freeze_timer == 1.2, "freeze keeps its launch: {c:?}");
+        let (_, _, asleep) = hit(BodyCombat::default(), status(HitStatusKind::Sleep, 1.0), true, Some(&knockback()), ordinary);
+        assert_eq!(asleep.sleep_timer, 1.0);
+        let (_, _, awake) = hit(asleep, None, true, Some(&knockback()), ordinary);
+        assert_eq!(awake.sleep_timer, 0.0);
         for kind in [HitStatusKind::Bury, HitStatusKind::Crumple] {
             let (vel, launched, c) = hit(BodyCombat::default(), status(kind, 1.0), true, Some(&knockback()), ordinary);
             assert!(!launched && vel == ae::Vec2::ZERO && c.hitstun_timer == 0.0, "{kind:?} standing: {c:?}");

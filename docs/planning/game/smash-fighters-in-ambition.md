@@ -28,8 +28,11 @@ who must also work as residents, allies and opponents.
 **Capture and motion.** See the [grab campaign](../demos/smash-combat-quality.md#grab-animation-and-variants).
 The generic explosion is gone. Alice and Bob have separate running
 reaches. The shared hold state controls grip, pummel and escape poses.
-Projectile Polygon has a tether. Pugnacious Polygon has a grounded
-command grab.
+Projectile Polygon casts a claw from the gauntlet. The jaws close
+on a catch and fold on a miss. The spool sound starts with the cast.
+Only a catch plays the grip sound. `d06b784036` and `ecaf11899f`
+keep the claw in front of the body and the ledge line behind it.
+Pugnacious Polygon has a grounded command grab.
 
 ## Which controller got which moves at the start?
 
@@ -331,12 +334,17 @@ seed gave Alice 17 damage from the left in 180 ticks after the
 correction. She had dealt none in the earlier sample. Keep these
 numbers as examples. The player and contact history can drift.
 
-**The next pressure case is Bob after a dodge.** The player attacked
-on tick 20 and every 50 ticks after that. Bob opened with a lift from
-both sides on tick 48. He crossed the target on one approach. He
-dealt no damage from either side in the first 180 ticks. Review the
-[positions and response](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#pressure-and-recovery)
-against a short attack and a second dodge before changing the lift.
+**Bob after a dodge.** Bob could roll past a stationary opponent
+before the lift opened. In `e1789e71bb`, a grounded fighter checks
+reach now and at the start of the strike against a grounded foe.
+The fighter tests cover a crossing, equal speeds and the limit of
+reach. Keep the route home available in the air.
+
+In the [repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#grounded-replies-and-steering),
+Bob missed the first reply but stayed on the ground. He dealt damage
+from both sides within 240 ticks. With steering, both fighters landed
+from below the platform. Check the first reply against a short attack
+and a second dodge. Repeat the recovery under a ceiling and after a hit.
 
 Use the following matrix for play review. Keep the same equipment,
 health, terrain and starting positions for each comparison.
@@ -358,6 +366,15 @@ unopposed swing that missed. Use traces for the first divergence and watch
 the exchange at game speed before assigning a cause.
 
 ### 2. Check decisions in groups
+
+In the [pair trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#two-residents),
+both residents fought the named challenger from either formation.
+A personal grudge did not extend to a second raptor. When both raptors
+became hostile after fighting started, Bob switched first and Alice
+followed after the first raptor left. Bob briefly selected the absent
+raptor in his delayed view. Check the active brain when hostility
+precedes the challenge. The probe saw no fighter target in that case.
+Keep the default peace between factions.
 
 - **Protect an ally.** Check whether the threat remains visible long
   enough for the observer to act. Record changes of target between

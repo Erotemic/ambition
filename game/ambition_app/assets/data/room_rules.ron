@@ -44,9 +44,7 @@
         // The engine's own post-hit window stands: these moves author no
         // separated multi-hit window for a shorter one to make reachable.
         hit_repeat_window_scale: 1.0,
-        // A round ends on health, and its grabs are the engine's flat hold
-        // (`FLAT_GRAB_HOLD_SECONDS`, and a twentieth of it per mash press),
-        // not a percent mechanic.
+        // The versus stage keeps a fixed four-second hold at all health levels.
         grab_hold_base_seconds: 4.0,
         grab_hold_per_damage: 0.0,
         grab_hold_max_seconds: 4.0,

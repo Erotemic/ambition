@@ -344,6 +344,18 @@ on the floor. The same guard input from tick zero let the tether
 catch her on tick 8. In a separate run with guard from tick 4,
 the up throw released her on tick 60.
 
+**Grab recovery.** A struggling defender could leave the tether
+before the first pummel. In `dc5e6fb9b2` Alice, Bob and both
+polygons can start a pummel or throw during grab recovery.
+This includes the running grabs and the collar. The control
+test checks a miss, a pull in progress and a secure grip.
+Keep the full recovery on a miss. In the
+[struggle trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#struggle-during-grab-recovery),
+Projectile Polygon pulled for nine ticks and completed a pummel
+and throw against six presses per second. At ten presses per
+second Alice escaped after the pummel. The collar beat both rates.
+Check whether players can read and avoid the lunge.
+
 **Back throw.** A back press turned a stationary captor. The
 captive crossed the body before the forward throw started.
 `0a24290aa9` clears the turn request during a stationary hold.
@@ -452,6 +464,16 @@ the mode. The targeting test checks peace and acquisition. In the
 [repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#hostility-before-a-challenge),
 both residents fought in either formation. Keep the default peace
 between factions.
+
+**Moving partner.** Alice could throw toward a partner who ran
+behind her. `93cec69172` uses the observed velocity and the age of
+the sighting to estimate the partner position. When the bodies
+overlap, a fighter can throw up. Keep the ring out choice for a
+high damage captive in a stock fight. The throw test checks both
+facings and two gravity directions. In the
+[crossing trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#a-partner-crosses-the-grip),
+both residents threw up during a crossing. A raptor could still
+interrupt Bob before the pummel.
 
 **Reaction time.** A slower reaction could show Alice an idle
 attacker after she saw the attack start. She changed targets twice

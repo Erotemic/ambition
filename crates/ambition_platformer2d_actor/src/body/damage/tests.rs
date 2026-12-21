@@ -3008,11 +3008,17 @@ fn a_struck_body_barks_as_the_character_it_is_wearing() {
                 display_name: "New", manifest: "n_spritesheet.ron",
                 tier: MainHall, body_kind: Standard, composition: None,
                 default_brain: "idle", default_action_set: "peaceful", tags: [],
-                barks: ( on_hit: ["the new form's line"] ),
+                barks: (
+                    on_hit: ["a peaceful warning"],
+                    occasions: {
+                        "combat.hit": ["the new form's line"],
+                        "combat.block": ["guard held"],
+                    },
+                ),
             ),
         },
     )"#;
-    fn bark_after_one_hit(worn: &str) -> Vec<String> {
+    fn bark_after_one_hit(worn: &str, guard: bool) -> Vec<String> {
         let mut app = App::new();
         app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
         app.insert_resource(GameplayBanner::default());
@@ -3031,34 +3037,19 @@ fn a_struck_body_barks_as_the_character_it_is_wearing() {
         app.init_resource::<CapturedBubbleTexts>();
         app.add_systems(Update, (apply_feature_hit_events, capture_bubble_texts).chain(),
         );
-        let e = spawn_hostile_actor(&mut app);
+        let e = spawn_shielding_actor(&mut app, guard);
         app.world_mut()
             .entity_mut(e)
             .insert(ambition_characters::actor::CharacterForm::new(worn));
-        app.world_mut().write_message(HitEvent { status: None,
-            origin: None,
-            properties: Default::default(),
-            contact: None,
-            pieces: Vec::new(),
-            strike_sfx: None,
-            volume: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(24.0, 40.0)).into(),
-            damage: 1,
-            source: HitSource::Melee,
-            attacker: None,
-            room: None,
-            target: HitTarget::Body(e),
-            mode: HitMode::Knockback,
-            knockback: None,
-            ignored_targets: Vec::new(),
-            attacker_move_instance: None,
-        });
+        app.world_mut().write_message(slash_at(e, ae::Vec2::new(14.0, 0.0), 1));
         app.update();
         app.world().resource::<CapturedBubbleTexts>().0.clone()
     }
+    assert_eq!(bark_after_one_hit("new_form", true), vec!["guard held"]);
     // Control: the form it was spawned as speaks its own line.
-    assert_eq!(bark_after_one_hit("old_form"), vec!["the old form's line".to_string()]);
+    assert_eq!(bark_after_one_hit("old_form", false), vec!["the old form's line".to_string()]);
     assert_eq!(
-        bark_after_one_hit("new_form"),
+        bark_after_one_hit("new_form", false),
         vec!["the new form's line".to_string()],
         "a body that re-wore itself as `new_form` spoke the line of the form it \
          was spawned as"

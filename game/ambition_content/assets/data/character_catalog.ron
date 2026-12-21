@@ -5762,6 +5762,10 @@
             max_health: Some(10),
             tags: ["intro", "cartographer"],
         barks: (
+            occasions: {
+                "combat.hit": ["Too close!", "Good read!", "Got me!"],
+                "combat.block": ["Saw that!", "Too slow!"],
+            },
             on_hit: ["Ow! What are you doing?", "Mind the instruments!", "Stop that!"],
             provoked: ["All right. Put it down."],
             idle: ["I need another reading from the hill.", "Leave room on that sheet for Bob's measurements."],
@@ -5790,6 +5794,10 @@
             max_health: Some(10),
             tags: ["intro", "cartographer"],
         barks: (
+            occasions: {
+                "combat.hit": ["Oof!", "Nice hit!", "Still here!"],
+                "combat.block": ["Solid!", "Held!"],
+            },
             on_hit: ["Ow!", "I was just trying to help.", "Would you stop?"],
             provoked: ["All right, enough!"],
             idle: ["I need to wind this tape back up.", "Someone has to hold the other end of the measuring tape."],

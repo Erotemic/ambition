@@ -273,13 +273,8 @@ pub(crate) fn apply_actor_hit(
         });
         true
     } else {
-        // Combat banter — decided BEFORE the resolver mutates state: the bark
-        // dedups on the recent-strike window (first non-overlapping hit) and
-        // its line index reads pre-damage HP. A blocked hit barks too (the body
-        // was struck), matching the resolver's "registered hit" notion.
-        // ⭐ TWO CONDITIONS, AND THEY ANSWER DIFFERENT QUESTIONS. The window is
-        // DEDUP — is this the first non-overlapping hit — and the draw is RATE.
-        // Folding them together would make a rare bark also a broken dedup.
+        // Read the repeat window before the hit resets it. A block can
+        // also speak. The room sets the chance for each eligible hit.
         let reaction = event.knockback.as_ref().map_or(Default::default(), |hit| hit.reaction);
         let gust = reaction == ae::hit_response::HitReaction::Windbox;
         let should_bark = !gust && !combat.recently_struck() && bark_allowed;
@@ -288,7 +283,8 @@ pub(crate) fn apply_actor_hit(
         // death — and each was previously attributed to whoever owned the session.
         let attacker_source = writers.source_of(event.attacker);
         let victim_source = writers.source_of(Some(actor_entity));
-        let strikes = (em.health.max() - em.health.current()).max(0) as u32;
+        // Damage can increase after the health pool is empty.
+        let rotation = em.health.damage_taken().max(0) as u32;
         let gravity_dir = -em
             .surface
             .surface_normal
@@ -426,23 +422,15 @@ pub(crate) fn apply_actor_hit(
             return true;
         }
         if should_bark && !killed {
-            // WHO IS SPEAKING is the body's worn character, which a runtime
-            // re-wear (a transformation, a power-up form) changes. Display
-            // names remain presentation and are never reverse-resolved.
-            let speaker = writers
-                .worn
-                .get(actor_entity)
-                .ok()
-                .map(ambition_characters::actor::CharacterForm::id)
-                .map(str::to_owned);
-            let line = speaker
-                .as_deref()
-                .and_then(|cid| {
-                    cast?.get(cid)?.voice.line(
-                        ambition_characters::actor::character_catalog::BarkSituation::OnHit,
-                        strikes,
-                    )
-                });
+            use ambition_characters::actor::character_catalog::BarkSituation;
+            // Peaceful warnings belong to the stimulus that can provoke
+            // a resident. The current form supplies the combat response.
+            let occasion = if resolution.damage_applied() > 0 { "combat.hit" } else { "combat.block" };
+            let line = writers.worn.get(actor_entity).ok().and_then(|form| {
+                let voice = &cast?.get(form.id())?.voice;
+                voice.occasion_line(occasion, rotation)
+                    .or_else(|| voice.line(BarkSituation::OnHit, rotation))
+            });
             if let Some(line) = line {
                 writers.vfx.write_in(room, VfxMessage::SpeechBubble {
                     pos: crate::body::movement::bark_anchor(em.kin),

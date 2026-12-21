@@ -790,6 +790,11 @@ pub(crate) mod test_fragments;
 pub struct CharacterVoice(Vec<(CharacterBarks, Vec<String>)>);
 
 impl CharacterVoice {
+    /// Read an occasion from the worn form or an inherited voice.
+    pub fn occasion_line(&self, occasion: &str, rotation: u32) -> Option<&str> {
+        self.0.iter().find_map(|(barks, _)| barks.occasion(occasion, rotation))
+    }
+
     /// What this character says in `situation`, as
     /// [`CharacterCatalog::bark_line`] answers it.
     pub fn line(&self, situation: BarkSituation, rotation: u32) -> Option<&str> {

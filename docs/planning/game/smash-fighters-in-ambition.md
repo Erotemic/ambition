@@ -39,9 +39,11 @@ damage values but lacked Grab. `20c43bd11d` enables the tether.
 Scout hid the jaws during the pull. `34d210a1a8` draws them above
 both body layers. See the [Medium room trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#tether-in-the-void).
 The enemy caught Scout through a shield. A jump or dodge at the
-start of the cast escaped it. At 280 px the enemy opened with a
-shot, then missed two dash grabs. Check the predicted gap at the
-active frame before increasing the range.
+start of the cast escaped it. The [distance trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#tether-timing-and-the-first-shot)
+show a risk after a shot hits. At 240 to 280 px the enemy tried
+to grab after the shot pushed Scout out of reach. Compare the
+last sighting with the predicted gap at the active frame. Keep
+the delay that gives the opponent time to act.
 
 A lethal pummel or throw left Scout at zero health without a
 respawn. `39f8c7aebf` sends HP damage to the victim's damage

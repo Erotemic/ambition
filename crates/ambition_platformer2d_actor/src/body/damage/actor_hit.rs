@@ -333,61 +333,65 @@ pub(crate) fn apply_actor_hit(
             Some(floor) if !left_the_world => event.damage.min((em.health.current() - floor).max(0)),
             _ => event.damage,
         };
-        let resolution = ambition_damage::resolve_body_hit(
-            reaction,
-            combat,
-            Some(&mut *em.health),
-            // No actor archetype wears equipment armor today; the resolver
-            // supports it generically, but nothing threads a `WornEquipment` here.
-            None,
-            wallet_shield,
-            ambition_damage::GuardUnderFire::offered_to(
-                event.knockback.as_ref(),
-                &mut *em.shield,
-                shield_tuning,
-                &mut em.kin.vel,
-                victim_size,
-            ),
-            victim_facing,
-            victim_pos,
-            event.volume.center(),
-            gravity_dir,
-            damage,
-            1.0,
-            caps.never_dies,
-            ambition_damage::BodyHitFeel {
-                hit_flash: 0.16,
-                // SCALED BY THE MATCH'S RULE, so a game whose moves author
-                // their own multi-hit cadence can say it has no blanket window
-                // — see `CombatRules::hit_repeat_window_scale`. An
-                // undeclared world multiplies by `1.0`.
-                //
-                // ⭐ AND NOT ARMED BY A MOVE'S OWN STRIKE. The window is a
-                // repeat guard for hits with no ledger of their own (a body's
-                // contact, a hazard). A move's volume keeps one per pulse
-                // (`HitboxHits`, handed along contiguous windows), so a
-                // second hit from it is a separate pulse its author wrote: a
-                // drill, a flurry, a confirm into a string. A window armed
-                // here would swallow every pulse closer than 0.2 s, and the
-                // Lunge's flurry landed one hit in four. A window armed by
-                // anything else still holds a move's strike off.
-                // A body that takes blows standing has no repeat window: two
-                // blows in one window both land.
-                damage_invuln_time: if event.attacker_move_instance.is_some()
-                    || blows == ambition_combat::components::BlowResponse::Stands
-                {
-                    0.0
-                } else {
-                    ambition_body_seed::clusters::ACTOR_DAMAGE_IFRAME_S * feel.hit_repeat_window_scale
+        let resolution = if event.mode == ambition_combat::HitMode::Capture {
+            ambition_damage::resolve_capture_damage(Some(&mut *em.health), damage, caps.never_dies)
+        } else {
+            ambition_damage::resolve_body_hit(
+                reaction,
+                combat,
+                Some(&mut *em.health),
+                // No actor archetype wears equipment armor today; the resolver
+                // supports it generically, but nothing threads a `WornEquipment` here.
+                None,
+                wallet_shield,
+                ambition_damage::GuardUnderFire::offered_to(
+                    event.knockback.as_ref(),
+                    &mut *em.shield,
+                    shield_tuning,
+                    &mut em.kin.vel,
+                    victim_size,
+                ),
+                victim_facing,
+                victim_pos,
+                event.volume.center(),
+                gravity_dir,
+                damage,
+                1.0,
+                caps.never_dies,
+                ambition_damage::BodyHitFeel {
+                    hit_flash: 0.16,
+                    // SCALED BY THE MATCH'S RULE, so a game whose moves author
+                    // their own multi-hit cadence can say it has no blanket window
+                    // — see `CombatRules::hit_repeat_window_scale`. An
+                    // undeclared world multiplies by `1.0`.
+                    //
+                    // ⭐ AND NOT ARMED BY A MOVE'S OWN STRIKE. The window is a
+                    // repeat guard for hits with no ledger of their own (a body's
+                    // contact, a hazard). A move's volume keeps one per pulse
+                    // (`HitboxHits`, handed along contiguous windows), so a
+                    // second hit from it is a separate pulse its author wrote: a
+                    // drill, a flurry, a confirm into a string. A window armed
+                    // here would swallow every pulse closer than 0.2 s, and the
+                    // Lunge's flurry landed one hit in four. A window armed by
+                    // anything else still holds a move's strike off.
+                    // A body that takes blows standing has no repeat window: two
+                    // blows in one window both land.
+                    damage_invuln_time: if event.attacker_move_instance.is_some()
+                        || blows == ambition_combat::components::BlowResponse::Stands
+                    {
+                        0.0
+                    } else {
+                        ambition_body_seed::clusters::ACTOR_DAMAGE_IFRAME_S * feel.hit_repeat_window_scale
+                    },
+                    block_hit_flash: 0.16,
+                    block_invuln_floor: ambition_body_seed::clusters::ACTOR_DAMAGE_IFRAME_S
+                        * feel.hit_repeat_window_scale,
+                    armor_hitstop_time: 0.070,
                 },
-                block_hit_flash: 0.16,
-                block_invuln_floor: ambition_body_seed::clusters::ACTOR_DAMAGE_IFRAME_S
-                    * feel.hit_repeat_window_scale,
-                armor_hitstop_time: 0.070,
-            },
-            evading,
-            left_the_world,
-        );
+                evading,
+                left_the_world,
+            )
+        };
         let reception = writers.receptions.record(actor_entity, event, resolution);
         if resolution == ambition_damage::BodyHitResolution::Ignored {
             return false;
@@ -416,6 +420,10 @@ pub(crate) fn apply_actor_hit(
             if let (Some(object), Some(room), Some(defeats)) = (object, room, writers.defeats.as_mut()) {
                 defeats.write(ambition_platformer2d_shared_tangle::lifecycle::DefeatCommitted {object, by, room});
             }
+        }
+        if event.mode == ambition_combat::HitMode::Capture && !killed {
+            writers.receptions.finalize(reception, ambition_damage::reception::HitReaction::None);
+            return true;
         }
         if should_bark && !killed {
             // WHO IS SPEAKING is the body's worn character, which a runtime
@@ -508,7 +516,9 @@ pub(crate) fn apply_actor_hit(
         // ⇒ every ACCEPTED damaging hit runs the reaction, and the reaction
         // decides what a missing launch means.
         let knockback = event.knockback.clone();
-        if blows == ambition_combat::components::BlowResponse::Stands {
+        if blows == ambition_combat::components::BlowResponse::Stands
+            || event.mode == ambition_combat::HitMode::Capture
+        {
             // It takes the blow standing: the move that hurt it connected, with
             // the amount applied, and its reaction is none (zero hitlag).
             writers.receptions.finalize(reception, ambition_damage::reception::HitReaction::None);
@@ -589,7 +599,7 @@ pub(crate) fn apply_actor_hit(
         // A13: the authored strike sound is the ATTACKER's cue; the hurt fallback is
         // the VICTIM's. Both were resolved at the top of this branch, before the
         // emitters borrow the writers.
-        if !gust {
+        if !gust && event.mode != ambition_combat::HitMode::Capture {
             ambition_combat::util::emit_hit_feedback(
                 &mut writers.sfx,
                 &mut writers.vfx.for_room(room),

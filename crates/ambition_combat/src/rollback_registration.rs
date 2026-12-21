@@ -820,6 +820,7 @@ fn pending_player_hits_checksum(pending: &crate::events::PendingPlayerHitEvents)
             match event.mode {
                 HitMode::Knockback => 0,
                 HitMode::SafeRespawn => 1,
+                HitMode::Capture => 2,
             },
         );
         match &event.knockback {

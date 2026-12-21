@@ -41,6 +41,8 @@ pub enum HitMode {
     /// Lava / spike-pit style recovery: put the player back on the
     /// last safe platform.
     SafeRespawn,
+    /// The hold settled defense. The capture system controls the reaction.
+    Capture,
 }
 
 // Combat remains the event vocabulary's front door; producers keep naming them from here.
@@ -716,8 +718,7 @@ pub struct HitEvent {
     /// Hint for how the consumer resolves the victim. See
     /// [`HitTarget`].
     pub target: HitTarget,
-    /// Reaction mode for player victims (`Knockback` / `SafeRespawn`).
-    /// Ignored for non-player targets.
+    /// The reaction that the receiver must apply.
     pub mode: HitMode,
     /// Knockback carried by this hit. `None` means the hit does not push its victim.
     pub knockback: Option<HitKnockback>,

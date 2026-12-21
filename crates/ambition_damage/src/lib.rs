@@ -248,6 +248,22 @@ impl<'a> WalletArmor<'a> {
     }
 }
 
+/// The captor already won the defense check. Apply the authored amount
+/// once, without a second launch, hit pause, or protection timer.
+pub fn resolve_capture_damage(
+    health: Option<&mut BodyHealth>,
+    damage: i32,
+    never_dies: bool,
+) -> BodyHitResolution {
+    let Some(health) = health.filter(|h| h.alive() && !h.health.invulnerable.any()) else {
+        return BodyHitResolution::Ignored;
+    };
+    if never_dies {
+        return BodyHitResolution::Protected;
+    }
+    BodyHitResolution::Damaged { damage, died: health.damage(damage) }
+}
+
 /// MECHANICS contract:
 /// - i-frames are consumed HERE, at consume time, for every body — no emitter
 ///   decides them (an emitter may still read `body_vulnerable` to early-out or
@@ -553,42 +569,46 @@ pub(crate) fn handle_player_damage_events(
     let facing_now = clusters.kinematics.facing;
     let pos_now = clusters.kinematics.pos;
     let size_now = clusters.kinematics.size();
-    let resolution = resolve_body_hit(
-        damage.knockback.as_ref().map_or(Default::default(), |hit| hit.reaction),
-        combat,
-        player_health.as_deref_mut(),
-        armor,
-        wallet_shield,
-        GuardUnderFire::offered_to(
-            damage.knockback.as_ref(),
-            clusters.shield,
-            tuning.shield,
-            &mut clusters.kinematics.vel,
-            size_now,
-        ),
-        facing_now,
-        pos_now,
-        impact_pos,
-        gravity_dir,
-        damage.damage,
-        difficulty_multiplier,
-        undying,
-        BodyHitFeel {
-            hit_flash: 0.20,
-            // SCALED BY THE MATCH'S RULE. This road's own window is Mario-style
-            // mercy invincibility, which is right for the game that authored it
-            // and wrong for a fighter — a platform fighter declares `0.0` and
-            // leaves repeat protection to the strike's own per-target dedup.
-            damage_invuln_time: feel.knockback_invulnerability_time * feel.hit_repeat_window_scale,
-            block_hit_flash: 0.0,
-            block_invuln_floor: 0.12,
-            armor_hitstop_time: 0.070,
-        },
-        // The player's knockback i-frames are 0.75s — the longest window in the
-        // game, armed by the very launch that throws them off the stage.
-        facts.evading(),
-        matches!(damage.source, ambition_combat::HitSource::LeftTheWorld),
-    );
+    let resolution = if damage.mode == ambition_combat::HitMode::Capture {
+        resolve_capture_damage(player_health.as_deref_mut(), damage.damage, undying)
+    } else {
+        resolve_body_hit(
+            damage.knockback.as_ref().map_or(Default::default(), |hit| hit.reaction),
+            combat,
+            player_health.as_deref_mut(),
+            armor,
+            wallet_shield,
+            GuardUnderFire::offered_to(
+                damage.knockback.as_ref(),
+                clusters.shield,
+                tuning.shield,
+                &mut clusters.kinematics.vel,
+                size_now,
+            ),
+            facing_now,
+            pos_now,
+            impact_pos,
+            gravity_dir,
+            damage.damage,
+            difficulty_multiplier,
+            undying,
+            BodyHitFeel {
+                hit_flash: 0.20,
+                // SCALED BY THE MATCH'S RULE. This road's own window is Mario-style
+                // mercy invincibility, which is right for the game that authored it
+                // and wrong for a fighter — a platform fighter declares `0.0` and
+                // leaves repeat protection to the strike's own per-target dedup.
+                damage_invuln_time: feel.knockback_invulnerability_time * feel.hit_repeat_window_scale,
+                block_hit_flash: 0.0,
+                block_invuln_floor: 0.12,
+                armor_hitstop_time: 0.070,
+            },
+            // The player's knockback i-frames are 0.75s — the longest window in the
+            // game, armed by the very launch that throws them off the stage.
+            facts.evading(),
+            matches!(damage.source, ambition_combat::HitSource::LeftTheWorld),
+        )
+    };
     let reception = death_writers.receptions.record(player_entity, &damage, resolution);
     for ignored in damage_events.iter().skip(1) {
         death_writers.receptions.record(player_entity, ignored, BodyHitResolution::Ignored);
@@ -671,6 +691,7 @@ pub(crate) fn handle_player_damage_events(
             // reaction. This preserves hazard reset and knockback feel without
             // making positive currency a no-recoil invincibility exploit.
             match damage.mode {
+                ambition_combat::HitMode::Capture => false,
                 ambition_combat::HitMode::SafeRespawn => {
                     reaction_taken = reception::HitReaction::Reset;
                     safe_respawn_player(
@@ -752,6 +773,7 @@ pub(crate) fn handle_player_damage_events(
             false
         }
         BodyHitResolution::Damaged { died: false, .. } => match damage.mode {
+            ambition_combat::HitMode::Capture => false,
             ambition_combat::HitMode::SafeRespawn => {
                 reaction_taken = reception::HitReaction::Reset;
                 // CM8: a safe-respawn is a "reset" reaction, not a hurt, so it

@@ -2557,6 +2557,7 @@ mod tests {
         for (claims, expect) in [(true, true), (false, false)] {
             let mut app = App::new();
             app.add_message::<crate::capture::CapturePummelRequested>();
+            app.add_message::<crate::HitEvent>();
             app.add_systems(Update, apply_capture_pummels);
             let captor = grounded_body(&mut app, "captor", ae::Vec2::ZERO);
             let victim = grounded_body(&mut app, "victim", ae::Vec2::new(16.0, 0.0));
@@ -2565,7 +2566,7 @@ mod tests {
                     current: 100,
                     max: 100,
                     invulnerable: Default::default(),
-                }),
+                }).with_policy(ambition_characters::actor::body::DeathPolicy::Unbounded),
                 CapturedBy {
                     captor,
                     hold_offset_local: ae::Vec2::new(16.0, 0.0),
@@ -2608,6 +2609,7 @@ mod tests {
     fn a_pummel_damages_the_captive_and_leaves_the_hold_standing() {
         let mut app = App::new();
         app.add_message::<crate::capture::CapturePummelRequested>();
+        app.add_message::<crate::HitEvent>();
         app.add_systems(
             Update,
             (apply_capture_pummels, release_interrupted_captures).chain(),
@@ -2624,7 +2626,7 @@ mod tests {
                 current: 100,
                 max: 100,
                 invulnerable: Default::default(),
-            }),
+            }).with_policy(ambition_characters::actor::body::DeathPolicy::Unbounded),
             surface_state(1.0),
             CapturedBy {
                 captor,
@@ -2681,6 +2683,7 @@ mod tests {
     fn throw_app() -> (App, Entity, Entity) {
         let mut app = App::new();
         app.add_message::<crate::capture::CaptureThrowRequested>();
+        app.add_message::<crate::HitEvent>();
         app.add_systems(Update, apply_capture_throws);
         let captor = grounded_body(&mut app, "captor", ae::Vec2::ZERO);
         let victim = grounded_body(&mut app, "victim", ae::Vec2::new(16.0, 0.0));
@@ -2691,7 +2694,7 @@ mod tests {
                 current: 100,
                 max: 100,
                 invulnerable: Default::default(),
-            }),
+            }).with_policy(ambition_characters::actor::body::DeathPolicy::Unbounded),
             surface_state(1.0),
             ambition_characters::control::ControlHolds::only(
                 ambition_characters::control::ControlHold::Relationship,
@@ -2951,7 +2954,7 @@ mod tests {
                     current: 100,
                     max: 100,
                     invulnerable: Default::default(),
-                }),
+                }).with_policy(ambition_characters::actor::body::DeathPolicy::Unbounded),
             ));
             entity.get_mut::<ae::BodyKinematics>().unwrap().vel = ae::Vec2::ZERO;
             app.world_mut()
@@ -3620,18 +3623,16 @@ pub fn release_separated_captures(world: &mut World, members: &std::collections:
 pub fn release_interrupted_captures(
     mut commands: Commands,
     captives: Query<(Entity, &CapturedBy)>,
-    // Existence, and nothing but existence: a despawned entity matches no
-    // query, which is precisely the fact wanted and the only one taken.
-    bodies: Query<Entity>,
+    bodies: Query<Option<&ambition_characters::actor::BodyHealth>>,
     combat: Query<&ambition_characters::actor::BodyCombat>,
     mut grounds: Query<&mut ambition_platformer2d_core::BodyGroundState>,
     mut holds: Query<&mut ambition_characters::control::ControlHolds>,
 ) {
     let reacted = |body: Entity| combat.get(body).is_ok_and(|c| c.is_knocked());
     for (victim, held) in &captives {
-        // A captor that no longer exists cannot hold anything.
-        let captor_gone = bodies.get(held.captor).is_err();
-        if !(captor_gone || reacted(victim) || reacted(held.captor)) {
+        // A lethal pummel has no knockback. Death still ends the hold.
+        let gone = |body| !bodies.get(body).is_ok_and(|health| health.is_none_or(|h| h.alive()));
+        if !(gone(held.captor) || gone(victim) || reacted(victim) || reacted(held.captor)) {
             continue;
         }
         let mut ground = grounds.get_mut(victim).ok();
@@ -3645,15 +3646,53 @@ pub fn release_interrupted_captures(
     }
 }
 
-/// Apply pummel damage directly to the body already held by the captor.
-///
-/// Capture already resolved targeting and defense, so pummels do not reacquire a
-/// target, consult shields/i-frames, or arm knockback, hitstun, or recoil. Health
-/// damage still uses the canonical `BodyHealth::damage` path.
+/// Return the meter for this launch. A percent match has no HP loss.
+/// In an HP fight, the receiver owns damage limits and death. Use a copy
+/// to include this throw in the launch before the receiver runs.
+fn capture_damage(
+    hits: &mut MessageWriter<crate::HitEvent>,
+    captor: Entity,
+    victim: Entity,
+    kin: &ae::BodyKinematics,
+    health: &mut ambition_characters::actor::BodyHealth,
+    damage: i32,
+    instance: Option<u32>,
+) -> i32 {
+    if !health.policy().kills_at_max() {
+        health.damage(damage);
+        return health.damage_taken();
+    }
+    hits.write(crate::HitEvent {
+        origin: None,
+        properties: Default::default(),
+        contact: None,
+        volume: kin.aabb().into(),
+        pieces: vec![],
+        damage,
+        source: crate::HitSource::Melee,
+        attacker: Some(captor),
+        room: None,
+        target: crate::HitTarget::Body(victim),
+        mode: crate::HitMode::Capture,
+        knockback: None,
+        status: None,
+        ignored_targets: vec![],
+        strike_sfx: None,
+        attacker_move_instance: instance,
+    });
+    let mut projected = *health;
+    projected.damage(damage);
+    projected.damage_taken()
+}
+
+/// A pummel keeps the hold until release, interruption, or death.
 pub fn apply_capture_pummels(
+    mut hits: MessageWriter<crate::HitEvent>,
     mut requests: ReplayMessageReader<crate::capture::CapturePummelRequested>,
     mut captives: Query<(
         &CapturedBy,
+        Entity,
+        &ae::BodyKinematics,
         &mut ambition_characters::smash_hold_state::SmashHoldState,
         &mut ambition_characters::actor::BodyHealth,
         Option<&mut ambition_characters::actor::BodyAnimFacts>,
@@ -3667,7 +3706,7 @@ pub fn apply_capture_pummels(
     for request in requests.read() {
         // The captor names itself; the victim comes from the relationship. A
         // pummel cannot miss, because acquisition already decided who it hits.
-        let Some((_, mut state, mut health, anim)) = captives
+        let Some((_, victim, kin, mut state, mut health, anim)) = captives
             .iter_mut()
             .find(|(held, ..)| held.captor == request.captor)
         else {
@@ -3676,7 +3715,9 @@ pub fn apply_capture_pummels(
         if let Some(mut facts) = anim {
             facts.capture_reaction = Some((ambition_characters::actor::body::CaptureReaction::Pummel, 0.0));
         }
-        health.damage(request.damage);
+        capture_damage(
+            &mut hits, request.captor, victim, kin, &mut health, request.damage, request.move_instance,
+        );
         // Saturating: a hold long enough to overflow a u8 has other problems,
         // and wrapping to zero would tell a CPU policy the hold just started.
         //
@@ -3698,6 +3739,7 @@ pub fn apply_capture_pummels(
 /// hitstun is armed. The launch uses the ordinary `HitKnockback` reaction path so
 /// throws inherit weight, DI, gravity, carried momentum, hitstun, and hitstop.
 pub fn apply_capture_throws(
+    mut hits: MessageWriter<crate::HitEvent>,
     mut commands: Commands,
     mut requests: ReplayMessageReader<crate::capture::CaptureThrowRequested>,
     // ⭐ THE CAPTOR'S OWN METER, FOR RAGE. A throw is the one launch in the
@@ -3805,7 +3847,9 @@ pub fn apply_capture_throws(
 
         // 1. Damage first: the meter this throw adds counts toward its own
         //    launch, which is what makes a throw at high percent a kill move.
-        health.damage(damage);
+        let victim_damage = capture_damage(
+            &mut hits, request.captor, victim, &kin, &mut health, damage, request.move_instance,
+        );
 
         // 2. The hold ends. Through the ONE release, so gravity and the control
         //    projection come back with it.
@@ -3848,7 +3892,7 @@ pub fn apply_capture_throws(
             // does for a volume that authors `Some(0.0)`.
             Some(request.knockback_growth),
             ambition_entity_catalog::launch::LaunchConditions {
-                victim_damage: health.damage_taken(),
+                victim_damage,
                 victim_weight: weight,
                 // A stale throw keeps its base and loses part of its percent
                 // term, as a stale landing does on the hitbox road.

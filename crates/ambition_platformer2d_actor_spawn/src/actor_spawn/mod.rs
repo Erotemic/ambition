@@ -1374,11 +1374,9 @@ pub(super) fn spawn_solo_enemy_into(
     // passive wildlife (or another noncombatant). With one, it is an NPC that
     // turns when struck past its patience. "Has a policy" includes the
     // provider's default (`with_default_provoked_profile`), so it is true of
-    // every character such a provider ships. A body that retaliates tracks
-    // its faction's foes (`ActorAggression::target_policy`), so it takes the
-    // NPC faction, which has none. Only the generic Enemy faction changes: a
-    // body its host gave a faction (a boss's limbs, built peaceful so nothing
-    // targets them) keeps it and its build. Hostile placements do not change.
+    // every character such a provider ships. Give a peaceful recruit the
+    // NPC faction so it does not remain an enemy of the player. Keep an
+    // explicit faction from the host. Hostile placements do not change.
     use ambition_characters::actor::ActorFaction;
     if authored.payload.disposition.is_some_and(|d| !d.is_hostile()) {
         if !has_provoked_policy {

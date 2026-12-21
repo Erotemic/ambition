@@ -387,29 +387,14 @@ impl ActorAggression {
         }
     }
 
-    /// Who this actor wants to look at / chase this frame, derived from
-    /// its aggression mode rather than its [`ActorFaction`]. This is the
-    /// seam [`select_actor_targets`](crate::targeting::select_actor_targets)
-    /// reads: faction no longer decides targeting.
-    ///
-    /// Intentionally minimal today — every non-passive actor tracks the
-    /// nearest player, which reproduces the previous
-    /// `faction.needs_target()` behavior for all hostile / retaliating
-    /// actors. The richer relationship policies sketched in
-    /// `dev/reviews/ecs-cleanup-plan.md` #3 (HostileToFaction, ally-of-
-    /// player, lock onto the specific `target` entity) slot in here as
-    /// new [`AggressionTarget`] variants without touching the brains or
-    /// combat systems.
+    /// Target selection can set the disposition to hostile. A resident
+    /// must keep its peaceful disposition until provocation installs its
+    /// combat policy. A rally keeps the retaliation mode and sets a grudge.
     pub fn target_policy(self) -> AggressionTarget {
         match self.mode {
             AggressionMode::Passive => AggressionTarget::None,
-            // One relational policy: track the nearest foe — any faction this actor
-            // opposes (`FactionRelations`) OR its grudge entity. A peaceful
-            // `RetaliatesWhenHit` actor (faction Npc, no grudge) has no foe, so this
-            // is inert until it's provoked into `Hostile` with a grudge.
-            AggressionMode::RetaliatesWhenHit { .. } | AggressionMode::Hostile => {
-                AggressionTarget::Foe
-            }
+            AggressionMode::RetaliatesWhenHit { .. } if self.grudge.is_none() => AggressionTarget::None,
+            AggressionMode::RetaliatesWhenHit { .. } | AggressionMode::Hostile => AggressionTarget::Foe,
         }
     }
 }

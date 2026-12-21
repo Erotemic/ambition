@@ -221,12 +221,10 @@ fn passive_aggression_targets_self_not_player() {
 
 #[test]
 fn a_peaceful_npc_ignores_the_player_until_it_holds_a_grudge() {
-    // Relational targeting: a faction-Npc `RetaliatesWhenHit` NPC is NOT hostile
-    // to Player (FactionRelations baseline), so before it's provoked it has no
-    // foe and takes no target — it patrols/idles, it does not stalk the player.
-    // Provoking it sets a GRUDGE against the attacker, and THEN it hunts that
-    // exact entity (no faction-identity mutation).
     let mut app = App::new();
+    let mut relations = FactionRelations::default();
+    relations.set_hostile(ActorFaction::Npc, ActorFaction::Player, true);
+    app.insert_resource(relations);
     let player = spawn_player(&mut app, true, ae::Vec2::new(200.0, 100.0));
     let npc = app
         .world_mut()
@@ -234,6 +232,7 @@ fn a_peaceful_npc_ignores_the_player_until_it_holds_a_grudge() {
             FeatureSimEntity,
             CenteredAabb::from_center_size(ae::Vec2::new(100.0, 100.0), ae::Vec2::new(20.0, 20.0)),
             ActorTarget::default(),
+            ActorDisposition::Peaceful,
             ActorAggression::retaliates_when_hit(3),
             ActorFaction::Npc,
         ))
@@ -251,7 +250,10 @@ fn a_peaceful_npc_ignores_the_player_until_it_holds_a_grudge() {
         "holds its own position"
     );
 
-    // Provoke it: a grudge against the player makes it hunt that entity.
+    assert!(app.world().get::<ActorDisposition>(npc).unwrap().is_peaceful());
+
+    // A rally can start a fight without a change of aggression mode.
+    app.insert_resource(FactionRelations::default());
     app.world_mut()
         .get_mut::<ActorAggression>(npc)
         .unwrap()

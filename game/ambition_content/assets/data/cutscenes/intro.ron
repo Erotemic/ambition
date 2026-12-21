@@ -280,10 +280,10 @@
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "I suppose that makes me a cryptographer."),
             Branch(condition: "world.flag_set bob_knows_dennis", then: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                    text: "I need to find Alice. We agreed to meet at the Drover's Rest if we got separated."),
+                    text: "I'll talk to Alice about Garrett when we get back to the Drover's Rest."),
             ], otherwise: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                    text: "Alice will be wondering where I've got to. I'll be at the inn."),
+                    text: "I'm going back to Hobford. I'll be at the inn."),
             ]),
             Command(line: "actor.travel_to @bob hobford_plough bob_lodging runs_where_sent bob_back_at_the_plough"),
             SetFlag(id: "bob_freed", on: true),

@@ -343,7 +343,7 @@ title: salt_walk_cumference
 <<elseif condition("expedition.at_site", "salt_mine_check")>>
     Sir Cumference: Cricket, may I measure the stripe before you chip it off?
 <<elseif condition("expedition.returning", "salt_mine_check")>>
-    Sir Cumference: The Plough by way of the woods. I do like a circular walk.
+    Sir Cumference: The Drover's Rest by way of the woods. I do like a circular walk.
 <<endif>>
 -> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
     <<command "expedition.join" "salt_mine_check" "@initiator">>

@@ -458,6 +458,7 @@ title: bob_survey_meeting
 title: bob_survey_meeting__map
 ---
 <<present_speaker "npc_bob">>
+<<command "world.set_flag" "survey_joined" true>>
 Bob: Alice found the ford! Let me connect to your map. There, I've added our survey of the valley.
 <<command "world.set_flag" "map_survey.intro_hobford" true>>
 <<command "world.set_flag" "map_survey.hobford_east_farm" true>>
@@ -500,6 +501,10 @@ title: bob_crypt
 <<present_speaker "npc_bob">>
 <<if verdict("world.flag_set", "survey_joined") == "not_satisfied" and verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
     Bob: Is someone there? I'm Bob, the surveyor. In here, behind the bars!
+<<elseif verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied" and verdict("world.flag_set", "bob_measured_the_vault") == "satisfied">>
+    Bob: Scout! I finished the vault. I've had time to measure this cell six times since.
+<<elseif verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied" and verdict("world.flag_set", "bob_map_delivered") == "satisfied">>
+    Bob: Scout! I've still got Alice's map. The King let me keep it.
 <<endif>>
 <<if verdict("inventory.holds", "barrowcryptkey") == "satisfied">>
     <<if verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
@@ -575,7 +580,7 @@ Bob: Garrett? What happened?
 <<if verdict("world.flag_set", "bob_freed") == "satisfied" or verdict("world.flag_set", "bob_avoided_capture") == "satisfied">>
     Bob: I need to see Alice.
 <<elseif verdict("world.flag_set", "bob_freed") == "not_satisfied">>
-    Bob: Alice doesn't know. She has to hear it from one of us.
+    Bob: What about Alice? She has to hear it from one of us.
     Bob: We need to get back to HQ, the both of us. And here I am, stuck behind these bars.
     <<if verdict("inventory.holds", "barrowcryptkey") == "satisfied">>
         Bob: You've got the key. Please, let me out.
@@ -1671,7 +1676,7 @@ title: mine_guard_name
 <<if condition("expedition.finishing", "mine_escort")>>
     Give him a moment to finish up here.
 <<elseif condition("expedition.returning", "mine_escort")>>
-    He should be on his way back to the Plough.
+    He should be on his way back to the Drover's Rest.
 <<else>>
     West through the woods, as far as the mine entrance. You'll have to go on alone from there.
 <<endif>>
@@ -1682,7 +1687,7 @@ title: mine_guard_walk
 <<if condition("expedition.finishing", "mine_escort")>>
     One moment. I've got something to finish before we go.
 <<elseif condition("expedition.returning", "mine_escort")>>
-    I'm heading back to the Plough. Want to walk back together?
+    I'm heading back to the Drover's Rest. Want to walk back together?
 <<elseif condition("expedition.at_site", "mine_escort")>>
     There's the mouth of the mine. I'll keep watch here a little while. Mind your footing in there.
 <<else>>
@@ -1710,7 +1715,7 @@ title: salt_party_invitation
     Duckworth: Down through the brine, out under the oak, then back here for supper. You've got the last stool!
     Duckworth: We'll wait if you fall behind. Just say if you want us to go on without you.
 <<else>>
-    I'd like to. We're short of hands just now. Ask at the Plough before we set out.
+    I'd like to. We're short of hands just now. Ask at the Drover's Rest before we set out.
 <<endif>>
 ===
 
@@ -1727,7 +1732,7 @@ title: salt_walk_gordon
 <<elseif condition("expedition.at_site", "salt_mine_check")>>
     Gordon: Lay it on the cloth, Cricket. I'll tie the corners up. No sense getting brine all over the bandages.
 <<elseif condition("expedition.returning", "salt_mine_check")>>
-    Gordon: I'll check everyone's feet back at the Plough. Even yours, if you like.
+    Gordon: I'll check everyone's feet back at the Drover's Rest. Even yours, if you like.
 <<endif>>
 -> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
     <<command "expedition.join" "salt_mine_check" "@initiator">>
@@ -1751,14 +1756,14 @@ title: salt_walk_duckworth
 <<elseif condition("expedition.at_site", "salt_mine_check")>>
     Duckworth: I'll watch the steps. Cricket needs both hands free.
 <<elseif condition("expedition.returning", "salt_mine_check")>>
-    Duckworth: Back to the Plough. Take the hatch under the oak if you're still down in the mine.
+    Duckworth: Back to the Drover's Rest. Take the hatch under the oak if you're still down in the mine.
 <<endif>>
 -> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
     <<command "expedition.join" "salt_mine_check" "@initiator">>
     Glad to have you! Stay close enough to see Cricket's light.
 -> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
     <<command "expedition.leave" "salt_mine_check" "@initiator">>
-    Right. See you back at the Plough.
+    Right. See you back at the Drover's Rest.
 -> ‹go›
 ===
 
@@ -1799,14 +1804,14 @@ title: salt_walk_jean_claude
 <<elseif condition("expedition.at_site", "salt_mine_check")>>
     Jean-Claude: I've got the rope round the rock. One tug for more slack, two and I'll haul it up.
 <<elseif condition("expedition.returning", "salt_mine_check")>>
-    Jean-Claude: Last one back to the Plough gets the wobbly stool!
+    Jean-Claude: Last one back to the Drover's Rest gets the wobbly stool!
 <<endif>>
 -> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
     <<command "expedition.join" "salt_mine_check" "@initiator">>
     Come on then! I'll slow down. A little.
 -> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
     <<command "expedition.leave" "salt_mine_check" "@initiator">>
-    Race you back to the Plough some other time!
+    Race you back to the Drover's Rest some other time!
 -> ‹go›
 ===
 

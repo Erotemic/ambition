@@ -65,13 +65,18 @@ fn bob_resumes_his_return_to_the_inn_after_loading() {
     let player = primary_body(&mut app);
     let meeting_bob = ambition_platformer2d::actors::body::journey::canonical_occurrence(app.world_mut(), "npc_bob")
         .expect("Bob has one occurrence before the raid");
-    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
+    // Scout delivered the map and left before Bob could reach the tomb.
+    set_flags(&mut app, &[
+        "survey_joined", "bob_map_delivered", "bob_measured_the_vault",
+        "alice_left_workshop", "intro_raid_ready", "intro_creator_dead",
+    ]);
     cross(&mut app, player, PlayerSlot(0), GAOL);
     let bob = crate::alices_reading_reaches_bob::npc(&mut app, "npc_bob");
     let identity = app.world().get::<SimId>(bob).expect("Bob has a placement identity").clone();
     assert_eq!(identity, meeting_bob);
     give(&mut app, CRYPT_KEY);
-    crate::alices_reading_reaches_bob::converse_walked(&mut app, "npc_bob", &["‹unlock the cell›"]);
+    let lines = crate::alices_reading_reaches_bob::converse_walked(&mut app, "npc_bob", &["‹unlock the cell›"]);
+    assert!(lines.iter().any(|line| line.contains("vault")), "Bob remembers the survey: {lines:?}");
     for frame in 0..600 {
         if flag(&app, "bob_freed") && app.world().resource::<Journeys>().records.contains_key(&identity) {
             break;
@@ -111,6 +116,7 @@ fn bob_resumes_his_return_to_the_inn_after_loading() {
     let world = sim.world_mut();
     let saved = world.resource::<AmbitionGameSave>().data();
     assert!(saved.flag("bob_back_at_the_plough") && saved.flag("intro_reunited"));
+    assert!(!saved.flag("alice_knows_dennis") && !saved.flag("bob_knows_dennis"));
     assert!(!saved.flag("intro_departure_begun"));
     let mut cast = world.query::<(bevy::prelude::Entity, &SimId, &CharacterForm)>();
     let survivors: Vec<_> = cast.iter(world).filter(|(_, _, form)| form.id() == "npc_bob")

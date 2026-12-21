@@ -624,6 +624,14 @@ the delay increases. Keep the body current and the world delayed.
 
 ### 3. Make the exchange readable and good to play
 
+**Sound and speech.** The two sides of Alice's down smash played
+the ripple sound twice. In `ec30b7b7fa` the two effects share the
+sound. The move tests check the next pulse and a second fighter.
+Alice and Bob used peaceful warnings in a fight. In `8aefb31bc2`
+the worn form can give a different reply for a hit and a block.
+The body damage test checks both replies and the default line.
+See the [CPU replay](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#sound-and-speech).
+
 **Dash reversals.** The initial dash exceeded the speed limit for
 body contact. `726f03f619` includes this speed and sets full
 resistance in Smash. The movement test checks a dash and a slow

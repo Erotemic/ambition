@@ -221,12 +221,11 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
     use bevy::prelude::*;
 
     #[derive(Resource, Default)]
-    struct Seen(Option<ambition_vfx::FxRequest>);
+    struct Seen(Vec<ambition_vfx::FxRequest>);
 
     fn capture(mut requests: MessageReader<ambition_vfx::FxRequest>, mut seen: ResMut<Seen>) {
-        for request in requests.read() {
-            seen.0 = Some(request.clone());
-        }
+        seen.0.clear();
+        seen.0.extend(requests.read().cloned());
     }
 
     let mut app = App::new();
@@ -245,32 +244,34 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
         })
         .id();
     app.add_systems(Update, (dispatch_move_events, capture).chain());
-    app.world_mut()
-        .resource_mut::<Messages<MoveEventMessage>>()
-        .write(MoveEventMessage { action_interval: None, ranged: None,
-            // A fixture plays one authored use. Instance 0 is the first.
-            move_instance: 0,
-            world_offset: ae::Vec2::ZERO,
-            owner,
-            move_id: "smash".into(),
-            presentation_source: ambition_sfx::PresentationSourceId::unscoped(),
-            kind: MoveEventKind::Vfx {
-                // This test is about the NAME reaching the wire.
-                effect: "starburst".to_string(),
-                by_form: [("base".into(), "red_burst".into())].into(),
-                at: (0.0, 0.0),
-                scale: 1.0,
-                sfx: None,
-                follows: false,
-            },
-            world_pose: ambition_vfx::FxPose::UPRIGHT,
-        });
+    let first = MoveEventMessage {
+        action_interval: None,
+        ranged: None,
+        // A fixture plays one authored use. Instance 0 is the first.
+        move_instance: 0,
+        world_offset: ae::Vec2::ZERO,
+        owner,
+        move_id: "smash".into(),
+        presentation_source: ambition_sfx::PresentationSourceId::unscoped(),
+        kind: MoveEventKind::Vfx {
+            // This test is about the NAME reaching the wire.
+            effect: "starburst".to_string(),
+            by_form: [("base".into(), "red_burst".into())].into(),
+            at: (0.0, 0.0),
+            scale: 1.0,
+            sfx: None,
+            follows: false,
+        },
+        world_pose: ambition_vfx::FxPose::UPRIGHT,
+    };
+    app.world_mut().write_message(first.clone());
     app.update();
     let asked = app
         .world()
         .resource::<Seen>()
         .0
-        .clone()
+        .first()
+        .cloned()
         .expect("the Vfx event asked for no effect at all");
     assert_eq!(
         asked.fx,
@@ -278,10 +279,24 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
         "the Vfx event put the authored NAME on the wire — no enum in between",
     );
     assert!(
-        asked.sfx.is_none(),
+        asked.sfx == ambition_vfx::FxSound::Paired,
         "the request named an OVERRIDE cue, so the move would still be dictating \
          its own sound instead of taking the one its art already addresses"
     );
+
+    // The two sides of a strike share one sound. A later pulse
+    // of the same strike has its own sound.
+    let mut other_side = first.clone();
+    other_side.world_offset.x = 40.0;
+    app.world_mut().write_message(first);
+    app.world_mut().write_message(other_side);
+    app.update();
+    let pair = &app.world().resource::<Seen>().0;
+    assert_eq!(pair.len(), 2);
+    assert_eq!(pair[0].sfx, ambition_vfx::FxSound::Paired);
+    let second = &pair[1];
+    assert_eq!(second.pos.x, asked.pos.x + 40.0);
+    assert_eq!(second.sfx, ambition_vfx::FxSound::Silent);
 
     //  and the OTHER arm, because it is the one the corpus needs: ten shipped
     // effect rows pack their sound only as `<cue>.loop`, so a sustained burst
@@ -312,16 +327,16 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
         });
     app.update();
     assert_eq!(
-        app.world().resource::<Seen>().0.as_ref().unwrap().fx,
+        app.world().resource::<Seen>().0[0].fx,
         ambition_vfx::FxId::new("red_burst"),
     );
     assert_eq!(
         app.world()
             .resource::<Seen>()
             .0
-            .as_ref()
-            .and_then(|r| r.sfx),
-        Some(ambition_sfx::SfxId::new("vfx.explosion.starburst.loop")),
+            .first()
+            .map(|r| r.sfx),
+        Some(ambition_vfx::FxSound::Cue(ambition_sfx::SfxId::new("vfx.explosion.starburst.loop"))),
         "an authored override never reached the request, so a sustained burst \
          could only be expressed as a hand-written pair again",
     );
@@ -349,7 +364,7 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
     });
     app.update();
     assert_eq!(
-        app.world().resource::<Seen>().0.as_ref().unwrap().fx,
+        app.world().resource::<Seen>().0[0].fx,
         ambition_vfx::FxId::new("starburst"),
     );
 }
@@ -368,7 +383,10 @@ fn a_moves_cosmetic_effect_is_asked_for_in_its_owners_live_room() {
     struct Seen(Vec<(f32, Option<LiveRoomInstance>)>);
 
     fn capture(mut requests: MessageReader<ambition_vfx::FxRequest>, mut seen: ResMut<Seen>) {
-        seen.0.extend(requests.read().map(|request| (request.pos.x, request.room)));
+        for request in requests.read() {
+            assert_eq!(request.sfx, ambition_vfx::FxSound::Paired);
+            seen.0.push((request.pos.x, request.room));
+        }
     }
 
     let mut app = App::new();

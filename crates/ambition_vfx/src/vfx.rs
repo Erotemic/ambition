@@ -704,15 +704,7 @@ pub struct AttackMark {
 #[derive(Resource, Default)]
 pub struct AttackMarks(pub Vec<AttackMark>);
 
-/// A reusable effect CUE request: a sim system writes this to ask for an
-/// effect's visual and its paired sound, without depending on the renderer.
-/// The presentation `process_fx_requests` fans it out to [`VfxMessage`] + the
-/// SFX channel.
-///
-/// `sfx` is an OVERRIDE, and `None` is the interesting case. The shipped bank carries one
-/// `vfx.<family>.<row>` cue for every authored row, so the effect's own sound is a property of the
-/// NAME and presentation resolves it — there is nothing for a caller to remember. Set `sfx` only to
-/// say something other than what the art already says. Effect orientation in the emitter's frame.
+/// Effect orientation in the frame of the emitter.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FxPose {
     /// Mirror horizontally: the move's committed facing pointed left.
@@ -740,13 +732,23 @@ impl FxPose {
     }
 }
 
+/// The sound that accompanies a visual effect.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FxSound {
+    /// Use the cue from the effect row.
+    Paired,
+    /// Use the specified cue.
+    Cue(ambition_sfx::SfxId),
+    Silent,
+}
+
+/// Request an effect and its sound from the presentation system.
 #[derive(Message, Clone, Debug)]
 pub struct FxRequest {
     pub pos: ae::Vec2,
     pub fx: FxId,
     pub scale: f32,
-    /// Play THIS cue instead of the effect's own paired one.
-    pub sfx: Option<ambition_sfx::SfxId>,
+    pub sfx: FxSound,
     /// Presentation source that owns the effect and its paired audio.
     /// [`PresentationSourceId::unscoped`] delegates to the active context's
     /// primary source.
@@ -772,7 +774,7 @@ impl FxRequest {
             pos,
             fx,
             scale: 1.0,
-            sfx: None,
+            sfx: FxSound::Paired,
             source: ambition_sfx::PresentationSourceId::unscoped(),
             pose: FxPose::UPRIGHT,
             room,
@@ -812,7 +814,7 @@ impl FxRequest {
     /// its own row's cue is the case that makes it real, and the only one the
     /// shipped fighter tables use.
     pub fn with_sfx(mut self, sfx: ambition_sfx::SfxId) -> Self {
-        self.sfx = Some(sfx);
+        self.sfx = FxSound::Cue(sfx);
         self
     }
 }

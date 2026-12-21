@@ -192,7 +192,12 @@ pub fn process_fx_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sh
         // The override if there is one, otherwise the cue that the effect's
         // name addresses. `unscoped` is the default: the active context's
         // primary source decides.
-        if let Some(id) = request.sfx.or_else(|| effect_cue(&sprite_content, request.fx)) {
+        let cue = match request.sfx {
+            ambition_vfx::FxSound::Paired => effect_cue(&sprite_content, request.fx),
+            ambition_vfx::FxSound::Cue(id) => Some(id),
+            ambition_vfx::FxSound::Silent => None,
+        };
+        if let Some(id) = cue {
             let play = SfxMessage::Play {
                 id,
                 emitter: (request.pos).into(),

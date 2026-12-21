@@ -37,10 +37,12 @@ pub fn dispatch_move_events(
     // Presentation's `process_fx_requests` fans one request into the effect + the cue its own
     // name addresses, so a move's author states the picture and gets the sound.
     mut fx_requests: MessageWriter<ambition_vfx::FxRequest>,
+    mut paired: bevy::prelude::Local<Vec<(Entity, u32, ambition_vfx::FxId)>>,
     mut actions: MessageWriter<ActorActionMessage>,
     // The effect of a move is drawn in the live room of the body that moves.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
+    paired.clear();
     for ev in events.read() {
         match &ev.kind {
             MoveEventKind::Sfx { cue } => {
@@ -101,6 +103,15 @@ pub fn dispatch_move_events(
                         .with_pose(ev.world_pose);
                 if let Some(cue) = sfx {
                     request = request.with_sfx(SfxId::new(cue));
+                } else {
+                    // One move can draw the same effect at several points
+                    // in one step. Play its paired cue once for that use.
+                    let key = (ev.owner, ev.move_instance, request.fx);
+                    if paired.contains(&key) {
+                        request.sfx = ambition_vfx::FxSound::Silent;
+                    } else {
+                        paired.push(key);
+                    }
                 }
                 if *follows {
                     request = request.following(ev.owner);

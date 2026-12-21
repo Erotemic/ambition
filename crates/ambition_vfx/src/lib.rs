@@ -16,7 +16,7 @@ pub mod ignition_leases;
 pub use fx::FxId;
 pub use lightning::{GhostMotion, LightningEnd, LightningKey, LightningLook};
 pub use vfx::{
-    FaultGlyph, FireworksRequest, FxPose, FxRequest, HitBurst, HurtFeedback, ImpactBlow, ImpactMaterial, ParticleKind, VfxForRoom, VfxInRoom, VfxMessage,
+    FaultGlyph, FireworksRequest, FxPose, FxRequest, FxSound, HitBurst, HurtFeedback, ImpactBlow, ImpactMaterial, ParticleKind, VfxForRoom, VfxInRoom, VfxMessage,
     VfxWriter, sfx_space,
 };
 

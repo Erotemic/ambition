@@ -26,4 +26,8 @@ mkdir -p -- "$local_dir"
 rsync -a -s --info=progress2 --partial-dir=.rsync-partial -- "$vm:$vm_repo/$binary" "$local_dir/" ||
     fail "Cannot copy $binary from $vm. Make sure the debug executable exists on the VM."
 
+if ! "$local_dir/ambition_game_bin" content "$repo_root/game/ambition_content/assets" --no-asset-check --fingerprint >/dev/null; then
+    fail "The executable from $vm cannot validate this checkout's content. For a version mismatch, update the VM checkout to match and run 'cargo build -p ambition_app --bin ambition_game_bin' there."
+fi
+
 exec "$repo_root/run_game.sh" --dev --reuse

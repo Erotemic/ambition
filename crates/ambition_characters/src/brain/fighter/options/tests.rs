@@ -4047,10 +4047,10 @@ fn a_lunge_is_led_from_where_it_carries_the_body() {
 #[test]
 fn a_late_sighting_of_a_finished_strike_does_not_trigger_a_dodge() {
     use crate::perception::DelayedPerception;
-    let response = |phase, remaining, reach| {
+    let response = |phase, remaining, reach, facing| {
         let mut view = view_with(300.0, 340.0);
         view.actors[0].phase = phase;
-        view.actors[0].facing = -1.0;
+        view.actors[0].facing = facing;
         view.actors[0].attack_reach = Some(reach);
         view.actors[0].phase_remaining = remaining;
         let mut perception = DelayedPerception::new(1);
@@ -4063,11 +4063,12 @@ fn a_late_sighting_of_a_finished_strike_does_not_trigger_a_dodge() {
     };
     // A finished swing leaves an approach open. A live swing can
     // require a spot dodge in reach or a roll away outside reach.
-    assert_eq!(response(BodyPhase::AttackRecovery, 0.3, 50.0), (false, 1.0));
-    assert_eq!(response(BodyPhase::AttackActive, 0.1, 50.0), (false, 1.0));
-    assert_eq!(response(BodyPhase::AttackActive, 0.3, 50.0), (true, 0.0));
-    assert_eq!(response(BodyPhase::AttackStartup, 0.1, 50.0), (true, 0.0));
-    assert_eq!(response(BodyPhase::AttackActive, 0.3, 1.0), (false, -1.0));
+    assert_eq!(response(BodyPhase::AttackRecovery, 0.3, 50.0, -1.0), (false, 1.0));
+    assert_eq!(response(BodyPhase::AttackActive, 0.1, 50.0, -1.0), (false, 1.0));
+    assert_eq!(response(BodyPhase::AttackActive, 0.3, 50.0, -1.0), (true, 0.0));
+    assert_eq!(response(BodyPhase::AttackStartup, 0.1, 50.0, -1.0), (true, 0.0));
+    assert_eq!(response(BodyPhase::AttackActive, 0.3, 1.0, -1.0), (false, -1.0));
+    assert_eq!(response(BodyPhase::AttackStartup, 0.1, 50.0, 1.0), (false, 1.0));
 }
 
 #[test]
@@ -4120,7 +4121,9 @@ fn a_lunge_keeps_its_motion_unless_the_fighter_must_evade() {
         generate_options(Perceived::cheating(v), Situation::Neutral, &[], &UtilityWeights::v1())
             .movement.iter().any(|m| m.verb == MovementVerb::Dodge)
     };
-    for phase in [BodyPhase::AttackStartup, BodyPhase::AttackActive] {
+    view.self_view.vel.x = 400.0;
+    view.self_view.stop_distance = 130.0;
+    for phase in [BodyPhase::AttackStartup, BodyPhase::AttackActive, BodyPhase::AttackRecovery] {
         view.self_view.phase = phase;
         view.actors[0].facing = 1.0;
         assert!(!offered(&view), "a roll could reverse a lunge against a foe facing away");

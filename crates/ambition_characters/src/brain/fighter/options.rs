@@ -211,15 +211,19 @@ fn swing_pending(view: &Perceived<'_>, foe: &PerceivedActor) -> bool {
             && (view.staleness_s() == 0.0 || view.staleness_s() < foe.phase_remaining))
 }
 
-fn hostile_swing(view: &Perceived<'_>) -> bool {
-    view.hostiles().any(|foe| swing_pending(view, foe))
+// A fighter outside reach can still roll into a strike. A swing
+// away from the fighter leaves the approach open.
+fn swing_toward_self(view: &Perceived<'_>) -> bool {
+    view.hostiles().any(|foe| {
+        swing_pending(view, foe) && own_side_in_foe_frame(view, foe).0 * foe.facing >= 0.0
+    })
 }
 
 /// Use the same direction for the floor check and the stick.
 pub fn dodge_direction(view: &Perceived<'_>, toward: f32) -> f32 {
     if view.self_view.on_ground && incoming_attack(view) {
         0.0
-    } else if hostile_swing(view) {
+    } else if swing_toward_self(view) {
         -toward
     } else {
         toward
@@ -2610,6 +2614,9 @@ fn movement_options(
         // An approach roll can reverse a committed lunge before contact.
         // Keep the dodge available for a threat that reaches this fighter.
         _ if keep_strike => None,
+        // Let a lunge coast past the target. A second burst during
+        // recovery can put the fighter in the next swing.
+        _ if me.phase == BodyPhase::AttackRecovery && approach_overshoots && !incoming => None,
         ae::BurstManeuver::GroundDodge | ae::BurstManeuver::AirDodge => Some(MovementVerb::Dodge),
         ae::BurstManeuver::Dash => Some(MovementVerb::Dash),
         ae::BurstManeuver::None => None,
@@ -2641,7 +2648,7 @@ fn movement_options(
         Situation::Disadvantage => {
             // Guard a swing. When the corner is quiet, take space in
             // front of the body before the opponent closes that route.
-            let threatened = hostile_swing(view);
+            let threatened = swing_toward_self(view);
             // A swing that REACHES is the sharper read: shield, or the spot
             // dodge beside it in the mix.
             if incoming {

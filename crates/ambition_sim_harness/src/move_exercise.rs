@@ -535,7 +535,18 @@ impl TargetInput {
 
     fn press(request: &str) -> Option<Self> {
         let (name, at) = request.split_once('@')?;
-        let verb = verb_named(name)?;
+        // A back throw needs a backward press during a hold. There is
+        // no separate backward tilt in the list of opening moves.
+        const BACK: Verb = Verb {
+            verb: "attack_back",
+            label: "Back throw input",
+            axis_x: -1.0,
+            axis_y: 0.0,
+            button: Button::Attack,
+            airborne: false,
+            run_up: false,
+        };
+        let verb = if name == BACK.verb { &BACK } else { verb_named(name)? };
         (!verb.airborne && !verb.run_up).then_some(Self::Press { verb, at: at.parse().ok()? })
     }
 

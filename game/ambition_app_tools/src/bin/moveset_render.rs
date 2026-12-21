@@ -102,6 +102,7 @@ OPTIONS:
     --repress LIST   Repeat the verb at each listed tick or give a grounded
                      input as VERB@TICK. For a pummel and an up throw, use
                      --verb grab --repress attack@24,attack_up@42
+                     Use attack_back@42 for a back throw.
     --out DIR        directory for the PNGs and manifest.json  [default: /tmp/moveset_render]
                      QUALITY: the default is `medium`. Set
                      `AMBITION_QUALITY_PROFILE` to use another profile.
@@ -1048,7 +1049,9 @@ fn render_pair(
         if let Some(messages) = app.world().get_resource::<Messages<OwnedSfxMessage>>() {
             for event in cursor.read(messages) {
                 if let SfxMessage::Play { id, .. } = &event.request {
+                    let banks = app.world().get_resource::<ambition_platformer2d::audio::SfxBankResource>();
                     let cue = ambition_platformer2d::sfx::ids::name_of(*id)
+                        .or_else(|| banks?.name_anywhere(*id))
                         .map(str::to_owned).unwrap_or_else(|| id.to_string());
                     sounds.push(serde_json::json!({"action_tick": tick, "cue": cue}));
                 }

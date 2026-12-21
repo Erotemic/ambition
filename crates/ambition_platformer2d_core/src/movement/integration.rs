@@ -18,9 +18,14 @@ impl super::tuning::AxisLocomotion {
         approach(speed, 0.0, self.ground_coast_deceleration() * dt)
     }
 
+    // Ground steering owns the initial dash and the run.
+    fn ground_speed_limit(&self) -> f32 {
+        self.max_run_speed.max(self.initial_dash_speed)
+    }
+
     /// Brake when a grounded guard prevents steering. Preserve launch speed.
     pub fn ground_guard_velocity(&self, speed: f32, dt: f32) -> f32 {
-        let owned = self.max_run_speed.max(self.initial_dash_speed);
+        let owned = self.ground_speed_limit();
         if speed.abs() <= owned {
             approach(speed, 0.0, self.ground_friction * dt)
         } else {
@@ -332,6 +337,12 @@ pub(super) fn integrate_velocity_clusters(
         }
     }
     let follows_terrain = !climbing && state.wire.is_none();
+    // A roll can cross a body even when it slows below run speed.
+    use super::knockdown::GetupKind;
+    let rolling = (state.dodge_roll_timer > 0.0 && !state.spot_dodging)
+        || state.floor_recovery.is_some_and(|recovery| {
+            matches!(recovery.kind, GetupKind::GetupRoll | GetupKind::TechRoll)
+        });
     let mut sweep =
         |clusters: &mut crate::body_clusters::BodyClustersMut<'_>,
          axis: crate::collision_semantics::Axis,
@@ -359,17 +370,12 @@ pub(super) fn integrate_velocity_clusters(
             // `approach()` overwrites `vel` toward the input target every tick,
             // which is why the acceleration version of this had eight green tests
             // and moved nothing in a real match (`bbbc5e46c`).
-            let delta_along = if axis == side_axis && clusters.ground.on_ground {
+            let delta_along = if axis == side_axis && clusters.ground.on_ground && !rolling {
                 super::body_contact::constrain_motion(
                     clusters.kinematics.aabb(),
                     delta_along,
                     matches!(axis, crate::collision_semantics::Axis::X),
-                    // ONE WALK'S WORTH, and no more. A body standing in
-                    // the way pushes back with the force of standing there; a
-                    // launched body ploughs through it. Without this the
-                    // constraint ate knockback and two `smash_it` guards about
-                    // matches ENDING went red.
-                    tuning.locomotion.max_run_speed * dt,
+                    tuning.locomotion.ground_speed_limit() * dt,
                     dt,
                     contact,
                 )

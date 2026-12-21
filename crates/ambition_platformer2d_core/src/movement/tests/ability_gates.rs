@@ -1965,3 +1965,44 @@ fn no_tech_is_scoped_to_the_launch_and_clears_a_buffered_tech() {
         if no_tech { assert_eq!(scratch.axis().tech_press_timer, 0.0); }
     }
 }
+
+#[test]
+fn a_ground_dash_stops_at_a_body_but_a_slow_roll_can_cross_it() {
+    let world = test_world();
+    let mut tuning = super::TEST_TUNING;
+    tuning.initial_dash_time = 0.2;
+    tuning.initial_dash_speed = tuning.max_run_speed * 1.2;
+    tuning.dodge_roll_speed = tuning.max_run_speed * 0.8;
+    for roll in [false, true] {
+        let mut body = scratch_with(AbilitySet::sandbox_all(), world.spawn);
+        for _ in 0..40 {
+            super::update_player_with_tuning_scratch(
+                &world, &mut body, InputState::default(), 1.0 / 60.0, tuning,
+            );
+        }
+        assert!(body.ground.on_ground);
+        let start = body.kinematics.pos;
+        let mut other = body.kinematics;
+        other.pos.x += other.size().x;
+        let blockers = [BodyContactBlocker::new(other.aabb(), crate::Vec2::ZERO)];
+        let input = InputState {
+            axes: crate::reference_frame::LocalAxes::new(1.0, 0.0),
+            shield_held: roll,
+            ..Default::default()
+        };
+        let (model, mut clusters) = body.parts();
+        step_motion(model, &mut clusters, MotionStepContext {
+            admission: None, world: &world, input, frame: tuning.frame(),
+            facing_intent: 0.0, dt: 1.0 / 60.0,
+            contact: BodyContactField::moving(&blockers, 1.0, crate::Vec2::ZERO),
+            pose_owned_externally: false, recovery_commitment_outstanding: false,
+        });
+        if roll {
+            assert!(body.axis().dodge_roll_timer > 0.0);
+            assert!(body.kinematics.pos.x > start.x);
+        } else {
+            assert!(body.axis().initial_dash_timer > 0.0);
+            assert_eq!(body.kinematics.pos.x, start.x);
+        }
+    }
+}

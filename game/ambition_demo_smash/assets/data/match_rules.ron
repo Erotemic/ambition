@@ -339,7 +339,7 @@
     )),
     // Fighters are solid to each other (jostle). The engine owns the
     // constraint; the match only says its cast has it.
-    fighter_contact: Some((resistance: 0.85)),
+    fighter_contact: Some((resistance: 1.0)),
     // The camera (Melee's model, `cm/camera.c`, tuned toward Ultimate). Each
     // fighter asks for its body plus 40 px around it; fewer fighters pad
     // more (Melee's 1.5 / 1.32 / 1.16 / 1.0 per count, here relative to the

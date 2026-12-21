@@ -457,8 +457,21 @@ reach. Keep the route home available in the air.
 In the [repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#grounded-replies-and-steering),
 Bob missed the first reply but stayed on the ground. He dealt damage
 from both sides within 240 ticks. With steering, both fighters landed
-from below the platform. Check the first reply against a short attack
-and a second dodge.
+from below the platform.
+
+Bob could jump during a ground strike or roll in response to a
+strike that had ended. In `cf1d0f7b90` the fighter checks the age
+of an active strike and keeps its feet down unless it must evade
+or recover. The reach estimate includes recoil once per melee
+press. The fighter tests check each rule. Keep grabs and specials
+free of melee recoil.
+
+In the [clear floor trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#bob-under-pressure-on-clear-floor),
+a short attack punished the missed slam. Two dodge presses let
+the player escape and evade again. From the other side Bob's
+charge hit on tick 49. A roll on 43 avoided it. Check the slam
+against the visible strike and the player's hurt shape before
+changing its range.
 
 Use the following matrix for play review. Keep the same equipment,
 health, terrain and starting positions for each comparison.
@@ -545,6 +558,11 @@ the delay increases. Keep the body current and the world delayed.
   fighter arrives but misses.
 
 ### 3. Make the exchange readable and good to play
+
+**Camera after an elimination.** The view could jump when a
+fighter left play. In `e39990745a` the camera starts the move
+from the last center on screen. The Smash elimination test
+compares that step with ordinary camera movement.
 
 The [host input comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#keyboard-and-pad-timing)
 used both characters and both games. A two-tick jump led to the

@@ -460,6 +460,12 @@ for this check. The workshop raid, void brawler catch, witness
 response and safe room checks also passed. The hosted input tests used simulated
 keyboard and pad input. A player must still judge the timing.
 
+**Workshop scene skip.** In the [brute scene](../../../game/ambition_app/tests/the_raid_brute_takes_the_case.rs)
+the normal run passed. With a skip and rollback, the brute took
+the case and the scene ended without `intro_dennis_wounded`.
+Trace the throw, the hit and the damage source on that path.
+Keep the requirement that the bound bomb caused the wound.
+
 ## Play review
 
 ### 1. Repeat the room comparison
@@ -610,8 +616,10 @@ the delay increases. Keep the body current and the world delayed.
 
 **Camera after an elimination.** The view could jump when a
 fighter left play. In `e39990745a` the camera starts the move
-from the last center on screen. The Smash elimination test
-compares that step with ordinary camera movement.
+from the last center on screen. This applied the combat
+preset twice. `3e5398a4c2` removes the previous offset before
+the pan. The Smash tests check the step at elimination, the
+zoom rate and the visibility of each live fighter.
 
 The [host input comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#keyboard-and-pad-timing)
 used both characters and both games. A two-tick jump led to the

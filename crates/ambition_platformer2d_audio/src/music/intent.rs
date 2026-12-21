@@ -373,6 +373,11 @@ pub fn compute_music_intent(
                 .as_ref()
                 .map_or(0, |sources| sources.priority_of(room))
         });
+    if heard.is_some_and(|room| facts.live_music.as_deref()
+        .is_some_and(|music| music.silence.contains(&room.ordinal()))) {
+        intent.publish(MusicGoal::Silence { context: Some(context), reason: MusicSilenceReason::ScenePause });
+        return;
+    }
     let encounters: HashMap<_, _> = facts
         .encounters
         .iter()
@@ -602,7 +607,7 @@ pub fn compute_music_intent(
             .zip(phase)
             .and_then(|(catalog, phase)| catalog.room_phase_track(&spec.id, phase));
         let live_choice = room.filter(|room| Some(*room) == heard)
-            .and_then(|room| facts.live_music.as_deref()?.0.get(&room.ordinal()))
+            .and_then(|room| facts.live_music.as_deref()?.cues.get(&room.ordinal()))
             .filter(|(id, state)| catalog.and_then(|c| c.cue(id))
                 .is_some_and(|cue| cue.state(state).is_some()))
             .map(|(id, state)| (MusicChoice::Cue {

@@ -189,7 +189,7 @@ title: frontier_station_agent
 title: frontier_station_agent__topics
 ---
 -> Is there a bigger gate terminal nearby?
-    Augusta: This is the auxiliary, SIDING. The main pads are at Dry Dock, down the line. Dial LEADENSADDLE if you're taking the ring instead of the road.
+    Augusta: This is «Halfway Siding», the auxiliary. The main pads are at Dry Dock, down the line. Dial «Dry Dock, Pad Three» if you're taking the ring instead of the road.
     <<command "world.set_flag" "gate.known.LEADENSADDLE" true>>
     Augusta: We get the overflow and the detours.
     <<jump frontier_station_agent__topics>>
@@ -256,10 +256,10 @@ title: frontier_inn_alice
 <<if verdict("world.flag_set", "frontier_inn_alice_met") == "satisfied">>
     Alice: A little better, thanks. We're not quite ready to go yet.
 <<elseif verdict("world.flag_set", "frontier_inn_alice_met") == "not_satisfied">>
+    Alice: There you are, Scout. We'll need about an hour before we can face another gate.
     <<command "world.set_flag" "frontier_inn_alice_met" true>>
     // The arrival is kept: a death after it comes back here.
     <<checkpoint>>
-    Alice: There you are, Scout. We'll need about an hour before we can face another gate.
     Alice: Feel free to have a look around. We'll be here.
 <<else>>
     <<stop>>
@@ -277,8 +277,8 @@ title: frontier_inn_bob
     Bob: I think I'll give it another few minutes.
     -> ‹go›
 <<elseif verdict("world.flag_set", "frontier_inn_bob_met") == "not_satisfied">>
-    <<command "world.set_flag" "frontier_inn_bob_met" true>>
     Bob: I tried looking at the map. That was a mistake.
+    <<command "world.set_flag" "frontier_inn_bob_met" true>>
     Bob: I'll have another look at it in a bit.
     -> ‹go›
 <<else>>

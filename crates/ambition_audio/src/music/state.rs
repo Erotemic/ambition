@@ -46,7 +46,10 @@ impl MusicChoice {
 
 /// Cues supplied by activities in live rooms. The room ordinal is the key.
 #[derive(Resource, Default)]
-pub struct LiveRoomMusic(pub std::collections::BTreeMap<u32, (String, String)>);
+pub struct LiveRoomMusic {
+    pub cues: std::collections::BTreeMap<u32, (String, String)>,
+    pub silence: std::collections::BTreeSet<u32>,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MusicContinuity {
@@ -103,6 +106,7 @@ pub enum MusicSilenceReason {
     ProviderHasNoMusic,
     FrontendHasNoMusic,
     NoEligibleChoice,
+    ScenePause,
 }
 
 #[derive(Debug, Clone, PartialEq)]

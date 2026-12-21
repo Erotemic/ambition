@@ -169,6 +169,8 @@ fn publish_performance_music(
         &ambition_platformer2d::characters::actor::CharacterForm,
         &ambition_platformer2d::actors::body::direction::Fighting)>,
     mut music: bevy::prelude::ResMut<ambition_audio::music::LiveRoomMusic>,
+    scenes: Option<bevy::prelude::Res<ambition_cutscene::ActiveCutscene>>,
+    save: Option<bevy::prelude::Res<ambition_persistence::save::AmbitionGameSave>>,
     rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
     playing: bevy::prelude::Query<(bevy::prelude::Entity, Option<&ambition_platformer2d::actors::body::seating::FurnitureUse>,
         Option<&ambition_platformer2d::actors::body::performance::PlayingItem>), bevy::prelude::Or<(
@@ -205,7 +207,19 @@ fn publish_performance_music(
         bosses.sort();
         audible.extend(bosses);
     }
-    if music.0 != audible {
-        music.0 = audible;
+    // The ordinary score stops on the drop. The fight orders start the theme.
+    let mut silence = BTreeSet::new();
+    if save.is_some_and(|save| save.data().flag("intro_bear_drop")) {
+        for scene in scenes.iter().flat_map(|scenes| scenes.iter()) {
+            if scene.script_id() == "intro_bear_on_the_dial" {
+                silence.extend(scene.room);
+            }
+        }
+    }
+    if music.silence != silence {
+        music.silence = silence;
+    }
+    if music.cues != audible {
+        music.cues = audible;
     }
 }

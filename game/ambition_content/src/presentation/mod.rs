@@ -19,6 +19,7 @@ pub mod deep_dream;
 mod fia_aura;
 mod void_quads;
 pub mod fsm_sauce;
+mod gate_sickness;
 pub mod gate_terminal;
 pub mod hotel_express;
 pub mod hotel_lift;
@@ -65,6 +66,7 @@ impl Plugin for AmbitionPresentationPlugin {
         deep_dream::install(app);
         fia_aura::install(app);
         gate_terminal::install(app);
+        gate_sickness::install(app);
         hotel_express::install(app);
         hotel_lift::install(app);
         fsm_sauce::install(app);

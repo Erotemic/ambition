@@ -391,13 +391,6 @@ pub fn death_envelope(world: &ae::World, down: ae::Vec2) -> ae::Aabb {
     ae::Aabb { min, max }
 }
 
-/// The reach of the move a body plays, from the move's own hitboxes
-/// (`MoveFrameData::reach`, Q35), or `None` when it plays no move. What a
-/// watcher reads as `PerceivedActor::attack_reach`.
-pub(crate) fn attack_reach_of(playback: Option<&ambition_combat::moveset::MovePlayback>) -> Option<f32> {
-    playback.map(|playback| playback.spec.strike_reach())
-}
-
 /// The longest reach among a body's grounded normals and smashes — every
 /// verb but the aerials, the specials and the grab.
 pub(crate) fn threat_reach_of(moveset: Option<&ambition_combat::moveset::ActorMoveset>) -> Option<f32> {
@@ -487,6 +480,7 @@ pub fn collect_perception_peers(
     bodies: Query<PeerRead>,
     rooms: LiveRooms,
     readers: PerceptionReaders,
+    strikes: ambition_combat::moveset::MoveStrikeResolver,
 ) {
     let required = readers.rooms(&rooms, PerceptionRequirement::needs_target_belief);
     if required.is_empty() {
@@ -494,7 +488,7 @@ pub fn collect_perception_peers(
         peers.by_entity.clear();
         peers.by_room.clear();
     } else {
-        collect_peer_rows(&mut peers, &bodies, &rooms, |room| required.contains(&room));
+        collect_peer_rows(&mut peers, &bodies, &rooms, &strikes, |room| required.contains(&room));
     }
 }
 
@@ -502,6 +496,7 @@ fn collect_peer_rows(
     peers: &mut PerceptionPeers,
     bodies: &Query<PeerRead>,
     rooms: &LiveRooms,
+    strikes: &ambition_combat::moveset::MoveStrikeResolver,
     required: impl Fn(Option<LiveRoomInstance>) -> bool,
 ) {
     use bevy::prelude::DetectChanges;
@@ -596,7 +591,9 @@ fn collect_peer_rows(
             shield_raised: shield.is_some_and(|s| s.active),
             phase,
             phase_remaining,
-            attack_reach: attack_reach_of(melee.playback),
+            attack_reach: melee.playback.and_then(|playback| {
+                strikes.for_owner(entity, kin.canonical_size).map(|body| body.reach(&playback.spec))
+            }),
             threat_reach,
             tumbling: facts.is_some_and(|f| f.tumbling),
             // HANGING, not climbing: a body already pulling itself up has left

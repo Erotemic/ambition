@@ -1,8 +1,21 @@
 use super::*;
 use ambition_characters::perception::PerceptionMemory;
 
-fn collect_test_peers(mut peers: ResMut<PerceptionPeers>, bodies: Query<PeerRead>, rooms: LiveRooms) {
-    collect_peer_rows(&mut peers, &bodies, &rooms, |_| true);
+fn peer_app() -> bevy::prelude::App {
+    let mut app = bevy::prelude::App::new();
+    app.init_resource::<PerceptionPeers>()
+        .insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::empty())
+        .init_resource::<ambition_combat::authored_volumes::AuthoredAttackVolumeResolver>();
+    app
+}
+
+fn collect_test_peers(
+    mut peers: ResMut<PerceptionPeers>,
+    bodies: Query<PeerRead>,
+    rooms: LiveRooms,
+    strikes: ambition_combat::moveset::MoveStrikeResolver,
+) {
+    collect_peer_rows(&mut peers, &bodies, &rooms, &strikes, |_| true);
 }
 
 fn collect_test_projectiles(
@@ -18,10 +31,10 @@ fn collect_test_projectiles(
 fn a_passive_room_collects_peers_only_while_a_module_requests_them() {
     use ambition_characters::actor::{BodyHealth, Health};
     use ambition_characters::brain::StateMachineCfg;
-    use bevy::prelude::{App, Update};
+    use bevy::prelude::Update;
 
-    let mut app = App::new();
-    app.init_resource::<PerceptionPeers>().add_systems(Update, collect_perception_peers);
+    let mut app = peer_app();
+    app.add_systems(Update, collect_perception_peers);
     let actor = app.world_mut().spawn((
         FeatureSimEntity,
         Brain::StateMachine(StateMachineCfg::StandStill),
@@ -63,15 +76,43 @@ fn reach_moveset(reach: f32) -> ambition_combat::moveset::ActorMoveset {
 
 fn reach_app(count: usize) -> (bevy::prelude::App, Vec<bevy::prelude::Entity>) {
     use ambition_characters::actor::{BodyHealth, Health};
-    use bevy::prelude::*;
-    let mut app = App::new();
-    app.init_resource::<PerceptionPeers>().add_systems(Update, collect_test_peers);
+    use bevy::prelude::Update;
+    let mut app = peer_app();
+    app.add_systems(Update, collect_test_peers);
     let actors = (0..count).map(|i| app.world_mut().spawn((
         ambition_combat::components::FeatureId::new(format!("actor_{i}")),
         ae::BodyKinematics::default(), BodyHealth::new(Health::new(5)), ActorFaction::Npc,
         reach_moveset(30.0 + i as f32),
     )).id()).collect();
     (app, actors)
+}
+
+#[test]
+fn a_watcher_reads_the_strike_that_the_body_can_make() {
+    use ambition_combat::authored_volumes::AuthoredAttackVolumeResolver;
+    use ambition_combat::moveset::MovePlayback;
+
+    let (mut app, actors) = reach_app(1);
+    let actor = actors[0];
+    let reach = |app: &mut bevy::prelude::App| {
+        app.update();
+        app.world().resource::<PerceptionPeers>().peer(actor).unwrap().attack_reach
+    };
+    assert_eq!(reach(&mut app), None);
+    let mut spec = reach_moveset(30.0).0.moves.remove(0);
+    for volume in spec.windows.iter_mut().flat_map(|window| &mut window.volumes) {
+        volume.geometry = ambition_entity_catalog::VolumeGeometry::Sprite;
+    }
+    app.world_mut().entity_mut(actor).insert(MovePlayback::new(spec, -1.0));
+    assert_eq!(reach(&mut app), Some(30.0));
+    app.insert_resource(AuthoredAttackVolumeResolver::new(|_, _, _, _, _, _| {
+        ae::SampledVolume::Shape(ae::CombatVolume::aabb(ae::Aabb::new(
+            ae::Vec2::new(50.0, 0.0), ae::Vec2::splat(6.0),
+        )))
+    }));
+    assert_eq!(reach(&mut app), Some(56.0));
+    app.insert_resource(AuthoredAttackVolumeResolver::new(|_, _, _, _, _, _| ae::SampledVolume::Empty));
+    assert_eq!(reach(&mut app), Some(0.0));
 }
 
 #[test]
@@ -692,8 +733,7 @@ fn a_viewer_perceives_only_the_bodies_of_its_own_live_room() {
             .collect();
     }
 
-    let mut app = App::new();
-    app.init_resource::<PerceptionPeers>();
+    let mut app = peer_app();
     app.init_resource::<Seen>();
     app.add_systems(Update, (collect_test_peers, probe).chain());
     let first = LiveRoomInstance::ACTIVATION;
@@ -731,8 +771,7 @@ fn collect_test_peers_snapshots_every_body() {
     use ambition_characters::actor::{BodyHealth, Health};
     use bevy::prelude::*;
 
-    let mut app = App::new();
-    app.init_resource::<PerceptionPeers>();
+    let mut app = peer_app();
     app.add_systems(Update, collect_test_peers);
     let kin = |x: f32| ambition_platformer2d_core::BodyKinematics { material: Default::default(),
         pos: ae::Vec2::new(x, 20.0),
@@ -840,8 +879,7 @@ fn a_perceivable_body_with_no_canonical_identity_is_refused() {
     use ambition_characters::actor::{BodyHealth, Health};
     use bevy::prelude::*;
 
-    let mut app = App::new();
-    app.init_resource::<PerceptionPeers>();
+    let mut app = peer_app();
     app.add_systems(Update, collect_test_peers);
     app.world_mut().spawn((
         ambition_platformer2d_core::BodyKinematics { material: Default::default(),

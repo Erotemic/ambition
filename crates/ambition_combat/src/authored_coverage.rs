@@ -61,6 +61,11 @@ impl<'a> BodyStrikeGeometry<'a> {
         sprite_strike(spec, window, volume, &|clip, phase| self.sample(clip, phase))
     }
 
+    pub(crate) fn reach(&self, spec: &MoveSpec) -> f32 {
+        authored_coverage_of(spec, &|clip, phase| self.sample(clip, phase))
+            .map_or(0.0, |bounds| bounds.max.0.max(0.0))
+    }
+
     pub fn apply_coverage(&self, frames: &mut MoveFrameData, spec: &MoveSpec) {
         let uses_sprite = spec.windows.iter().any(|window| {
             window.tag == WindowTag::Active && window.volumes.iter()

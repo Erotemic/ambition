@@ -61,6 +61,11 @@ pub struct MoveStrikeBody<'a> {
 }
 
 impl MoveStrikeBody<'_> {
+    /// Forward reach across the active windows at this body's scale.
+    pub fn reach(&self, spec: &MoveSpec) -> f32 {
+        self.geometry.reach(spec)
+    }
+
     /// Estimate seconds to contact with a target in the owner's motion frame.
     /// Target position and velocity are relative to the owner.
     pub fn contact_time(

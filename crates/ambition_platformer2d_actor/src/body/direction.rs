@@ -107,6 +107,7 @@ pub struct Leaving {
     /// it alone; the session's door passage carries it out
     /// (`ambition_platformer2d_session::rooms::exit`).
     pub for_good: bool,
+    pub passage: DeparturePassage,
     /// The crossing was refused; the body stays where it is, whole (XR3).
     pub refused: Option<LeaveRefusal>,
     /// The caller's action ticket, settled at the crossing, or when the walk
@@ -253,9 +254,23 @@ pub enum LeaveRefusal {
     NoRoomToArrive,
 }
 
+/// The rule that a room's doors and gates play their passage. A game declares
+/// it for its own rooms' scope, so another game's rooms in the same host keep
+/// the instant crossing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ZonePassageRules;
+
+/// The session plays the entrance. Only the crossing road can move the body.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DeparturePassage {
+    Approach,
+    Entering,
+    Through,
+}
+
 impl Leaving {
     pub fn through(zone: impl Into<String>) -> Self {
-        Self { zone: zone.into(), for_good: false, refused: None, reply: None }
+        Self { zone: zone.into(), for_good: false, passage: DeparturePassage::Approach, refused: None, reply: None }
     }
 
     /// This departure, answering `reply` at its crossing.
@@ -281,7 +296,7 @@ impl Leaving {
             Some(LeaveRefusal::CannotLeaveWhole) => 1,
             Some(LeaveRefusal::NoRoomToArrive) => 2,
         };
-        ae::navigation::mix(named ^ refused)
+        ae::navigation::mix(named ^ refused ^ ((self.passage as u64) << 56))
     }
 }
 
@@ -2322,6 +2337,7 @@ fn gone(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
 /// it went out of the world the scene shows.
 #[allow(clippy::type_complexity)]
 pub fn leave_through_zones(
+    passages: ambition_platformer2d_world::governing_rules::RulesOf<ZonePassageRules>,
     mut commands: Commands,
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     mut road: super::crossing::CrossingRoad<bevy::prelude::Without<Leaving>>,
@@ -2377,6 +2393,7 @@ pub fn leave_through_zones(
         let reach = ae::Vec2::splat(ae::navigation::ARRIVE_TOLERANCE);
         let near = ae::Aabb { min: zone.aabb.min - reach, max: zone.aabb.max + reach };
         if visit.outcome != VisitOutcome::Arrived && !cluster.kinematics.aabb().strict_intersects(near) {
+            leaving.passage = DeparturePassage::Approach;
             super::crossing::forget_departure(&mut commands, body, decided);
             continue;
         }
@@ -2385,7 +2402,15 @@ pub fn leave_through_zones(
         if !routing.admission.lets_through(&leaving.zone) || journeys.get(body).is_ok_and(|journey|
             journey.via.as_ref() == Some(&leaving.zone) && !routing.link_matches(&leaving.zone, &journey.room))
         {
+            leaving.passage = DeparturePassage::Approach;
             super::crossing::forget_departure(&mut commands, body, decided);
+            continue;
+        }
+        if zone.activation == ambition_platformer2d_world::rooms::LoadingZoneActivation::Door
+            && passages.of(body).is_some()
+            && leaving.passage != DeparturePassage::Through
+        {
+            leaving.passage = DeparturePassage::Entering;
             continue;
         }
         // The selected ring route first, as the player's crossing reads it;

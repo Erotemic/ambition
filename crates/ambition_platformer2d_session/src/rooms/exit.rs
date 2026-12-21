@@ -1,36 +1,29 @@
-//! A body sent out of the world for good (`actor.exit_through`).
-//!
-//! The actor's direction walks it to its zone ([`Leaving::for_good`]). Here
-//! it goes: through a door it plays the door's passage, as any body going
-//! through a door does (the door opens, it walks into the dark), and at an
-//! edge it goes when it touches it. Then it is gone. Its ticket answers
-//! `departed`, its placement keeps the record a death that stays keeps (so
-//! the room does not build it again), and the body is despawned, with no
-//! death row and no corpse.
+//! Directed travelers use the same door motion as controlled bodies.
+//! A permanent departure also consumes the placement without a death or corpse.
 
 use bevy::prelude::*;
 
-use ambition_platformer2d_actor::body::direction::Leaving;
+use ambition_platformer2d_actor::body::direction::{DeparturePassage, Departed, Leaving};
 use ambition_platformer2d_actor::body::visit::{Visit, VisitOutcome};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, LoadingZoneActivation};
 
 use super::passage::{PassageKind, PassageStage, ZonePassage};
 
-/// A passage that carries a body out of the world: going in, with no
-/// crossing to record. Every other going-in half records a crossing.
+/// The journey or permanent departure owns the transfer.
 fn exits(passage: &ZonePassage) -> bool {
     passage.stage == PassageStage::Entering && passage.crossing.is_none()
 }
 
-/// Carry each body leaving for good out of the world through its zone.
+/// Start the door motion and release the transfer when the body is inside.
 /// (sim, before the passages run)
 #[allow(clippy::type_complexity)]
-pub fn exit_for_good(
+pub fn advance_directed_exits(
+    mut sfx: ambition_sfx::SfxWriter,
     mut commands: Commands,
     specs: Option<LiveRoomSpecs>,
     tick: Option<Res<ambition_time::SimTick>>,
-    admission: ambition_platformer2d_world::rooms::CrossingAdmission,
+    routing: ambition_platformer2d_world::rooms::JourneyRouting,
     mut bodies: ParamSet<(
         Query<(
             Entity,
@@ -42,18 +35,28 @@ pub fn exit_for_good(
         )>,
         // An exit's passage whose departure was taken back (a cancellation,
         // a new direction): the body comes out of the dark where it went in.
-        Query<(Entity, &ZonePassage, Option<&Leaving>)>,
+        Query<(Entity, &mut ZonePassage, Option<&Leaving>, Option<&Departed>, &ae::BodyKinematics)>,
     )>,
 ) {
     use ae::AabbExt as _;
-    for (body, passage, leave) in &bodies.p1() {
-        if exits(passage) && !leave.is_some_and(|leave| leave.for_good) {
+    let Some(specs) = specs else { return };
+    for (body, mut passage, leave, departed, kin) in &mut bodies.p1() {
+        if !exits(&passage) {
+            continue;
+        }
+        if departed.is_some_and(|trip| Some(trip.from) == passage.room && trip.zone == passage.zone
+            && specs.live().of(body) != passage.room)
+        {
+            passage.recorded = true;
+            passage.arrived(kin.facing, Some(kin.pos));
+        } else if !leave.is_some_and(|leave| leave.zone == passage.zone && leave.refused.is_none()
+            && (leave.for_good || leave.passage != DeparturePassage::Approach))
+        {
             super::passage::end_passage(&mut commands, body, None);
         }
     }
-    let Some(specs) = specs else { return };
     for (body, mut leave, mut visit, kin, passage, kept) in &mut bodies.p0() {
-        if !leave.for_good || leave.refused.is_some() {
+        if (!leave.for_good && leave.passage == DeparturePassage::Approach) || leave.refused.is_some() {
             continue;
         }
         let Some(room) = specs.live().of(body) else { continue };
@@ -65,7 +68,7 @@ pub fn exit_for_good(
         let reach = ae::Vec2::splat(ae::navigation::ARRIVE_TOLERANCE);
         let near = ae::Aabb { min: zone.aabb.min - reach, max: zone.aabb.max + reach };
         let reached = visit.outcome == VisitOutcome::Arrived || kin.aabb().strict_intersects(near);
-        if passage.is_none() && (!reached || !admission.lets_through(&leave.zone)) {
+        if passage.is_none() && (!reached || !routing.admission.lets_through(&leave.zone)) {
             continue;
         }
         // It stands at its zone (`actor.arrived`) while it goes through. A
@@ -76,30 +79,27 @@ pub fn exit_for_good(
         if zone.activation == LoadingZoneActivation::Door {
             match passage {
                 None => {
-                    let center = zone.aabb.center();
-                    commands.entity(body).insert((
-                        ZonePassage {
-                            kind: PassageKind::Door,
-                            stage: PassageStage::Entering,
-                            elapsed: 0.0,
-                            from: kin.pos,
-                            zone: zone.id.clone(),
-                            foot: center + ae::Vec2::new(0.0, zone.aabb.half_size().y),
-                            heart: center,
-                            half_h: kin.size().y * 0.5,
-                            facing: if kin.facing < 0.0 { -1.0 } else { 1.0 },
-                            crossing: None,
-                            recorded: false,
-                            recorded_at: 0.0,
-                            arrival: None,
-                            room: None,
-                        },
+                    let portal = routing.admission.is_portal(&zone.id);
+                    let arrival = routing.crossing(specs.rooms(), definition, &zone.id).and_then(|trip| {
+                        trip.target.spec().loading_zones.iter().find(|far| far.id == trip.target_zone)
+                            .map(|far| super::passage::PassageArrival::through(far, routing.admission.is_portal(&far.id)))
+                    });
+                    let kind = if portal { PassageKind::Gate } else { PassageKind::Door };
+                    commands.entity(body).insert(ZonePassage::enter(
+                        kind, &zone.id, zone.aabb, kin.pos, kin.size().y * 0.5,
+                        kin.facing, None, arrival,
                     ));
+                    sfx.write(kind.opening_sound(kin.pos));
                     continue;
                 }
                 Some(passage) if exits(passage) && passage.elapsed < ZonePassage::entering_s(passage.kind) => continue,
+                Some(current) if !exits(current) => continue,
                 Some(_) => {}
             }
+        }
+        if !leave.for_good {
+            leave.passage = DeparturePassage::Through;
+            continue;
         }
         leave.answer(&mut commands, ambition_extension_sdk::action::ActionStage::Applied, "departed");
         if let Some((identity, config)) = kept.filter(|(identity, _)| !identity.id.starts_with("encounter:")) {

@@ -33,17 +33,25 @@ use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomIns
 
 use crate::lifecycle_commit::{LifecycleIntent, PendingLifecycleCommit, RoomTransitionIntent};
 
-/// The rule that a room's doors and gates play their passage. A game declares
-/// it for its own rooms' scope, so another game's rooms in the same host keep
-/// the instant crossing.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ZonePassageRules;
+pub use ambition_platformer2d_actor::body::direction::ZonePassageRules;
 
 /// What a body passes through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PassageKind {
     Door,
     Gate,
+}
+
+impl PassageKind {
+    pub(super) fn opening_sound(self, at: ae::Vec2) -> ambition_sfx::SfxMessage {
+        ambition_sfx::SfxMessage::Play {
+            id: match self {
+                Self::Door => ambition_sfx::ids::WORLD_DOOR_OPEN,
+                Self::Gate => ambition_sfx::ids::WORLD_PORTAL_ENTER,
+            },
+            emitter: at.into(),
+        }
+    }
 }
 
 /// Which half of the passage is playing.
@@ -274,8 +282,8 @@ impl ZonePassage {
         at: ae::Vec2,
         half_h: f32,
         facing: f32,
-        crossing: RoomTransitionIntent,
-        arrival: PassageArrival,
+        crossing: Option<RoomTransitionIntent>,
+        arrival: Option<PassageArrival>,
     ) -> Self {
         use ae::AabbExt as _;
         Self {
@@ -288,10 +296,10 @@ impl ZonePassage {
             heart: aabb.center(),
             half_h,
             facing: if facing < 0.0 { -1.0 } else { 1.0 },
-            crossing: Some(crossing),
+            crossing,
             recorded: false,
             recorded_at: 0.0,
-            arrival: Some(arrival),
+            arrival,
             room: None,
         }
     }

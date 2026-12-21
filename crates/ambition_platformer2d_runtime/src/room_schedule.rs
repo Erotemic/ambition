@@ -89,8 +89,9 @@ impl Plugin for RoomTransitionSchedulePlugin {
                 ambition_platformer2d_session::rooms::detect_room_transition_system
                     .in_set(GameplayGated)
                     .in_set(RoomTransitionSet::Detect),
-                // A body leaving for good starts its door passage, or goes.
-                ambition_platformer2d_session::rooms::exit::exit_for_good
+                // Observe a live transfer before the passage checks its room.
+                ambition_platformer2d_session::rooms::exit::advance_directed_exits
+                    .after(ambition_platformer2d_actor::body::direction::leave_through_zones)
                     .run_if(any_with_component::<ambition_platformer2d_actor::body::direction::Leaving>
                         .or_else(any_with_component::<ambition_platformer2d_session::rooms::passage::ZonePassage>))
                     .in_set(GameplayGated)

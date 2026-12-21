@@ -612,16 +612,10 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
                 kin.pos,
                 kin.size().y * 0.5,
                 kin.facing,
-                crossing,
-                arrival,
+                Some(crossing),
+                Some(arrival),
             ));
-            sfx.write(ambition_sfx::SfxMessage::Play {
-                id: match kind {
-                    super::passage::PassageKind::Door => ambition_sfx::ids::WORLD_DOOR_OPEN,
-                    super::passage::PassageKind::Gate => ambition_sfx::ids::WORLD_PORTAL_ENTER,
-                },
-                emitter: (kin.pos).into(),
-            });
+            sfx.write(kind.opening_sound(kin.pos));
             if group.is_empty() {
                 if let Some(gestures) = slot_gestures.get_mut(seat) { gestures.clear(); }
             } else {

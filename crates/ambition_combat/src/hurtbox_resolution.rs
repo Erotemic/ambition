@@ -125,6 +125,18 @@ impl BodyPoseClock {
         (self.pose == POSE_IDLE).then_some((row, self.gait_elapsed_s))
     }
 
+    /// Continue the current stride on a copy of the clock for presentation.
+    pub fn continue_stride(
+        &mut self,
+        travel: f32,
+        posed: Option<&ambition_sprite_sheet::character::SpritePosedBody>,
+        size: Option<&crate::components::ActorRenderSize>,
+        dt: f32,
+    ) {
+        let scale = crate::body_landmarks::drawn_world_per_pixel(posed, size, self.gait_cycles.frame_height);
+        self.advance_gait(self.gait, travel, scale, dt);
+    }
+
     fn advance_gait(&mut self, gait: Gait, travel: f32, pixels_to_world: Option<f32>, dt: f32) {
         self.gait_elapsed_s = if let Some((_, cycle)) = self.gait_cycles.cycle(gait) {
             let phase = self.gait_cycles.cycle(self.gait)

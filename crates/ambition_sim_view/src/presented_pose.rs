@@ -88,6 +88,7 @@ pub fn sample_fixed_overstep_phase(fixed: Res<Time<Fixed>>, mut phase: ResMut<Pr
 /// [`BodyKinematics`]: ambition_platformer2d_core::BodyKinematics
 #[derive(Component, Clone, Copy, Debug)]
 pub struct PresentedPose {
+    exit: Vec2,
     previous: Vec2,
     current: Vec2,
     /// How many sim ticks the gap `previous → current` spans.
@@ -243,6 +244,7 @@ impl PresentedPose {
 
     fn new(pos: Vec2, tick: u64) -> Self {
         Self {
+            exit: Vec2::ZERO,
             previous: pos,
             current: pos,
             spanned: 1,
@@ -434,7 +436,7 @@ pub fn resize_shift(before: Vec2, now: Vec2, down: Vec2) -> Vec2 {
 /// no phase, so a consumer is always correct — just not smoothed.
 #[inline]
 pub fn draw_pos(pose: &BodyPoseView, presented: Option<&PresentedPose>) -> Vec2 {
-    presented.map_or(pose.pos, |presented| presented.presented()) + pose.pose_offset
+    presented.map_or(pose.pos, |presented| presented.presented() + presented.exit) + pose.pose_offset
 }
 
 /// Could a body carrying `vel` have travelled `from → to` in `ticks` ticks under
@@ -708,6 +710,75 @@ pub enum PresentedPoseStage {
     Resample,
 }
 
+
+/// Motion on the source side while the crossing holds the real body.
+#[cfg(feature = "simulation")]
+struct ExitStride {
+    body: Entity,
+    frame: i32,
+    zone: String,
+    speed: Vec2,
+    distance: f32,
+    gait: Option<ambition_combat::hurtbox_resolution::BodyPoseClock>,
+}
+
+#[cfg(feature = "simulation")]
+fn finish_edge_exit(
+    time: Option<Res<Time>>,
+    pending: Option<Res<ambition_platformer2d_session::lifecycle_commit::PendingLifecycleCommit>>,
+    rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
+    mut stride: Local<Option<ExitStride>>,
+    mut views: Query<(
+        &mut PresentedPose,
+        &mut BodyPoseView,
+        Option<&ambition_combat::hurtbox_resolution::BodyPoseClock>,
+        Option<&ambition_sprite_sheet::character::SpritePosedBody>,
+        Option<&ambition_combat::components::ActorRenderSize>,
+    )>,
+) {
+    use ambition_platformer2d_core::AabbExt as _;
+    let active = pending.as_ref().and_then(|pending| {
+        let op = pending.peek().filter(|op| op.kind.edge_exit())?;
+        let body = bodies.entity_of(&op.kind.transfers().next()?.subject)?;
+        Some((body, op.frame, op.kind.source_zone()?))
+    });
+    if let Some(last) = stride.as_ref().filter(|last| active != Some((last.body, last.frame, last.zone.as_str())))
+    {
+        if let Ok((mut presented, ..)) = views.get_mut(last.body) {
+            presented.exit = Vec2::ZERO;
+        }
+        *stride = None;
+    }
+    let Some((body, frame, id)) = active else { return };
+    let Ok((mut presented, mut pose, clock, sprite, size)) = views.get_mut(body) else { return };
+    if stride.is_none() {
+        let Some(spec) = rooms.as_ref().and_then(|rooms| rooms.spec_of(body)) else { return };
+        let Some(zone) = spec.loading_zones.iter().find(|zone| zone.id == id) else { return };
+        let center = zone.aabb.center();
+        let mut speed = pose.vel;
+        if zone.is_side_exit() {
+            if zone.aabb.left() > 48.0 && zone.aabb.right() < spec.world.size.x - 48.0 { return; }
+            speed.x = speed.x.abs().max(105.0) * (center.x - spec.world.size.x * 0.5).signum();
+        } else {
+            if zone.aabb.top() > 48.0 && zone.aabb.bottom() < spec.world.size.y - 48.0 { return; }
+            speed.y = speed.y.abs().max(105.0) * (center.y - spec.world.size.y * 0.5).signum();
+        }
+        *stride = Some(ExitStride { body, frame, zone: id.to_owned(), speed, distance: 0.0, gait: clock.cloned() });
+    }
+    let Some(exit) = stride.as_mut() else { return };
+    let dt = time.map_or(0.0, |time| time.delta_secs()).min(0.05);
+    let travel = (exit.speed.length() * dt).min((256.0 + pose.size.length() - exit.distance).max(0.0));
+    exit.distance += travel;
+    let direction = exit.speed.normalize_or_zero();
+    presented.exit = direction * exit.distance;
+    if let Some(gait) = exit.gait.as_mut().filter(|gait| gait.distance_gait().is_some())
+    {
+        gait.continue_stride((direction.x * travel).abs() / pose.material.scale(), sprite, size, dt);
+        pose.clip = crate::ClipRequest::distance_gait(Some(gait), pose.anim, true);
+    }
+}
+
 /// Installs the frame-clock sampling layer.
 pub struct PresentedPosePlugin;
 
@@ -715,6 +786,10 @@ impl bevy::prelude::Plugin for PresentedPosePlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
 
+        #[cfg(feature = "simulation")]
+        app.add_systems(Update, finish_edge_exit
+            .after(advance_presented_body_poses)
+            .in_set(PresentedPoseStage::Resample));
         app.init_resource::<PresentationPhase>();
         app.init_resource::<PresentedFeaturePoses>();
         app.init_resource::<DeclaredPoseWarps>();
@@ -1257,6 +1332,10 @@ mod tests {
 
         let mut app = App::new();
         app.init_resource::<SimTick>();
+        #[cfg(feature = "simulation")]
+        app.add_systems(Update, finish_edge_exit
+            .after(advance_presented_body_poses)
+            .in_set(PresentedPoseStage::Resample));
         app.init_resource::<PresentationPhase>();
         app.add_systems(Update, advance_presented_body_poses);
 

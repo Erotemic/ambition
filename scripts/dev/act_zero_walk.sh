@@ -5,10 +5,11 @@ cd "$(dirname "$0")/../.."
 case "${2:-delivery}" in
     delivery) route=the_opening_is_played_from_the_cart_to_the_inn ;;
     rescue) route=the_opening_is_played_the_barrows_first ;;
+    bear) route=the_party_drives_off_the_bear ;;
     *) route= ;;
 esac
 if (( $# < 1 || $# > 2 )) || [[ -z $route ]]; then
-    echo "Usage: scripts/dev/act_zero_walk.sh NEW_DIRECTORY [delivery|rescue]" >&2
+    echo "Usage: scripts/dev/act_zero_walk.sh NEW_DIRECTORY [delivery|rescue|bear]" >&2
     exit 2
 fi
 command -v ffmpeg >/dev/null
@@ -32,6 +33,11 @@ fi
     "${driver[@]}" --ignored "$route" --nocapture
 # The second app verifies the save. Keep its frames after the game audio ends.
 cd "$out"
-printf "file 'opening.mkv'\nfile 'reload.mkv'\n" > shots.txt
+printf "file 'opening.mkv'\n" > shots.txt
+if [[ $route != the_party_drives_off_the_bear ]]; then
+    printf "file 'reload.mkv'\n" >> shots.txt
+fi
+# The native mixer can drain extra buffers after the last game update.
+samples=$(( $(stat -c %s opening.ticks) * 48000 / 60 ))
 ffmpeg -nostdin -loglevel error -f concat -i shots.txt -f f32le -ar 48000 -ac 2 -i game.raw \
-    -map 0:v -map 1:a -c:v copy -c:a aac -af apad -shortest -movflags +faststart walk.mp4
+    -map 0:v -map 1:a -c:v copy -c:a aac -af "atrim=end_sample=$samples,apad" -shortest -movflags +faststart walk.mp4

@@ -598,11 +598,18 @@ fn the_party_drives_off_the_bear() {
     use crate::the_barrow_king_keeps_a_cartographer::set_flags;
     use ambition_platformer2d::characters::control::PlayerSlot;
 
-    let mut app = ambition_app::app::build_visible_app_with(ambition_app::app::VisibleRenderMode::NoWindow, true, |app| {
-        review_audio(app);
-        crate::common::in_the_sandbox_hub(app);
-    });
-    app.finish();
+    let app = if let Some(dir) = opening_review::directory() {
+        let mut app = opening_review::app(dir, Some(crate::common::SANDBOX_HUB), review_audio);
+        app.init_resource::<opening_review::Reader>();
+        app
+    } else {
+        let mut app = ambition_app::app::build_visible_app_with(ambition_app::app::VisibleRenderMode::NoWindow, true, |app| {
+            review_audio(app);
+            crate::common::in_the_sandbox_hub(app);
+        });
+        app.finish();
+        app
+    };
     let mut app = the_player_enters(app, false);
     let body = primary_body(&mut app);
     run_line(&mut app, "actor.stage_offscreen npc_alice intro_gate_clearing alice_gate_wait");

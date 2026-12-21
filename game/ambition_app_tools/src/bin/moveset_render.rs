@@ -99,8 +99,9 @@ OPTIONS:
     --home           use the home moveset's button bindings with the stage's moves
     --source-moveset use the full home moveset, including its timings and bindings,
                      for seat zero on the same stage
-    --repress TICKS  press the verb again on these exercise ticks (a comma
-                     list), to photograph a string: `--repress 16,32`
+    --repress LIST   Repeat the verb at each listed tick or give a grounded
+                     input as VERB@TICK. For a pummel and an up throw, use
+                     --verb grab --repress attack@24,attack_up@42
     --out DIR        directory for the PNGs and manifest.json  [default: /tmp/moveset_render]
                      QUALITY: the default is `medium`. Set
                      `AMBITION_QUALITY_PROFILE` to use another profile.
@@ -367,9 +368,21 @@ fn main() {
     let source_moveset = args.iter().any(|a| a == "--source-moveset");
     let hold = arg("--hold");
     let face_left = args.iter().any(|a| a == "--face-left");
-    let repress: Vec<usize> = arg("--repress")
-        .map(|list| list.split(',').filter_map(|tick| tick.trim().parse().ok()).collect())
-        .unwrap_or_default();
+    let mut repress = Vec::new();
+    if let Some(list) = arg("--repress") {
+        for item in list.split(',').map(str::trim) {
+            if let Ok(tick) = item.parse::<usize>() {
+                repress.push((tick, None));
+            } else if let Ok(Some(move_exercise::TargetInput::Press { verb, at })) =
+                move_exercise::TargetInput::from_options(None, Some(item))
+            {
+                repress.push((at, Some(verb)));
+            } else {
+                eprintln!("moveset_render: expected a tick or a grounded VERB@TICK, got '{item}'");
+                std::process::exit(2);
+            }
+        }
+    }
     let batching = arg("--characters").is_some() || arg("--verbs").is_some() || verbs.len() > 1;
     let out_dir =
         std::path::PathBuf::from(arg("--out").unwrap_or_else(|| "/tmp/moveset_render".to_string()));
@@ -735,8 +748,8 @@ struct PairRequest<'a> {
     /// Seat zero faces left at the press (`--face-left`): the mirror row of a
     /// sheet that has one.
     face_left: bool,
-    /// The exercise ticks on which the verb is pressed again (`--repress`).
-    repress: &'a [usize],
+    /// A tick with no verb repeats the initial input.
+    repress: &'a [(usize, Option<&'static move_exercise::Verb>)],
 }
 
 fn drawn_sheet_cell(
@@ -1018,13 +1031,29 @@ fn render_pair(
     let mut shots: Vec<serde_json::Value> = Vec::new();
     let mut pumps_total = 0usize;
     let mut action_tick = 0usize;
-    // A press again (`--repress`) restarts the verb's schedule at its tick.
-    let since_press = |tick: usize| req.repress.iter().filter(|at| **at <= tick).max().map_or(tick, |at| tick - at);
-    let advance = |app: &mut App, tick| {
+    use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxMessage};
+    let mut sounds = Vec::new();
+    let mut cursor = app.world().get_resource::<Messages<OwnedSfxMessage>>()
+        .map(Messages::get_cursor_current).unwrap_or_default();
+    let mut advance = |app: &mut App, tick| {
         if let Some(input) = req.target_input {
             input.drive(app, scenario.target(), tick);
         }
-        move_exercise::step(app, move_exercise::action_frame(verb, since_press(tick), facing));
+        let (at, input) = req.repress.iter().copied()
+            .filter(|(at, _)| *at <= tick)
+            .max_by_key(|(at, _)| *at)
+            .unwrap_or((0, None));
+        move_exercise::step(app, move_exercise::action_frame(input.unwrap_or(verb), tick - at, facing));
+        // Read every action tick. A short cue can fall between two pictures.
+        if let Some(messages) = app.world().get_resource::<Messages<OwnedSfxMessage>>() {
+            for event in cursor.read(messages) {
+                if let SfxMessage::Play { id, .. } = &event.request {
+                    let cue = ambition_platformer2d::sfx::ids::name_of(*id)
+                        .map(str::to_owned).unwrap_or_else(|| id.to_string());
+                    sounds.push(serde_json::json!({"action_tick": tick, "cue": cue}));
+                }
+            }
+        }
     };
 
     for shot in 0..frames {
@@ -1204,6 +1233,7 @@ fn render_pair(
         "frames": shots.len(),
         "stride": stride,
         "shots": shots,
+        "sound_requests": sounds,
         "renderer": "moveset_render",
         // Which mode drew it: pixels are not byte-comparable across modes.
         // Two single-shot runs are identical; the same pair in a batch

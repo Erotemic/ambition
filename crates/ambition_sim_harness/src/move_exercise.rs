@@ -288,6 +288,15 @@ pub const VERBS: &[Verb] = &[
         run_up: false,
     },
     Verb {
+        verb: "grab_dash",
+        label: "Dash grab",
+        axis_x: 1.0,
+        axis_y: 0.0,
+        button: Button::Grab,
+        airborne: false,
+        run_up: true,
+    },
+    Verb {
         verb: "taunt",
         label: "Taunt",
         axis_x: 0.0,

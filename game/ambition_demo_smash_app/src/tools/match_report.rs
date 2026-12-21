@@ -1679,13 +1679,7 @@ fn sample(
     }
 }
 
-/// The composition this measurement is of, printed on every run.
-///
-/// This binary composes the smash demo shell, whose catalog is a fraction
-/// of the full app's. A change can look fine here and regress only in the
-/// full app, for characters this shell cannot seat. The list comes from
-/// `SmashRoster`, which is resolved at `Startup` from the catalog, so it
-/// cannot go stale.
+/// Both hosts use this report. Read the roster that the host loaded.
 fn composition_scope(carried: &[String]) -> String {
     let names = if carried.is_empty() {
         "NOTHING — the catalog resolved empty".to_string()
@@ -1697,9 +1691,7 @@ fn composition_scope(carried: &[String]) -> String {
             .join(", ")
     };
     format!(
-        "⚠ composition: the SMASH DEMO SHELL, which carries {} id(s) — {names}. The shipped \
-         app's grid may be larger, and a number taken here is a claim about THIS composition \
-         only - `app_it` is where the full roster lives.",
+        "The loaded roster has {} fighters. {names}",
         carried.len(),
     )
 }
@@ -2103,12 +2095,9 @@ fn report_spread(label: &str, seconds: usize, all: &[Vec<Tally>], carried: &[Str
     }
     report_thrown(all.iter().flat_map(|run| run.iter()));
     println!(
-        "\nmin–median–max across runs. Counts are summed over both seats; charge and \
-         launch are the best either seat reached. `flight speed` is pooled over every \
-         tick of involuntary flight in every run — the distribution a presentation gate \
-         on flight speed actually sees.\n\n⚠ THE MATCHUP IS PART OF THE SAMPLE SIZE. \
-         Every run here is one character against itself. Weight and fall speed move \
-         every distribution above, so a constant fitted to this is fitted to this \
-         matchup — write it down beside the sample size."
+        "\nThe columns give the minimum, median and maximum across runs. \
+         Counts include all seats. Charge and launch show the highest value. \
+         Flight speed includes every tick of involuntary flight in every run. \
+         Keep the fighter names with the sample size. Weight and fall speed affect the results."
     );
 }

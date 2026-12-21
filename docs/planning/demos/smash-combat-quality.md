@@ -40,20 +40,18 @@ each seat against the other three. Check these actions in the crowd.
 | Fighter | What to check |
 | --- | --- |
 | Director | Follow the pen through the windup and the forward stroke. Use Train of Thought and Second Draft in sequence. In Ambition, check the same rest pose, side sweep, raised arm and floor slam on `bossofthegame` with the microphone and keyboard. |
-| Officer | Push two rivals away, then draw the pistol. Use down special on the ground and in the air. In riot gear, use neutral special to absorb a shot and side special to catch a shielded opponent. Use down special again to get the sidearm back. |
+| Officer | Push two rivals away, then draw the pistol. Use down special on the ground and in the air. Watch the hands pull the shirt apart. Repeat the shove and the draw. Check the slower run and the stronger punches. Use down special again to get the speed back. |
 | Medic | Check the quick dash strike and the pull from Tourniquet. Start Field Dressing near two rivals. Check the pulse and the damage decrease on completion. Interrupt it before the pulse. |
 | Performer | Catch both edges. The hands must meet the lip during the swing. Check the light blade during the lunge, the wire lift, and the exit from Trapdoor. |
 
 `be24a9c0d3` counts additional foes in the live parts of a swing. It
 excludes allies, protected bodies and single catches. A form can set
-`cpu_at_damage` on `smash.change_form`. The Officer can put on gear
+`cpu_at_damage` on `smash.change_form`. The Officer can tear off his shirt
 at 45% damage or more when all opponents are far enough away.
 `090ae0c8e3` gives this action priority over a shot in neutral or
 disadvantage. The test `a_form_change_needs_space_from_every_opponent`
 includes a long attack and a second opponent. A human can change either way at
-any damage. In a two-seat check at 50%, the Officer fired once, put
-on the gear and ran toward the Medic. Check how often the CPU finds
-time in a full match.
+any damage. Check how often the CPU finds time in a full match.
 
 All four CPUs used ground and air attacks in the flat stage check.
 When fighters cross, their names can overlap. Check the labels and
@@ -65,7 +63,33 @@ specs give the contact frames. Run `python -m ambition_sprite2d_renderer.devtool
 in the renderer before publication. Set weight, speed, attack times
 and percent damage in the fighter's `data/fighters` row. Keep the
 Officer's two kits in `data/movesets/officer.ron`. Only the base form
-gets a selection card.
+gets a selection card. The buff form takes Disperse and The Draw
+from `officer` (`05810f3c41`). Change the timing and damage of the
+punches in the two fighter files. A form can take a move that its
+source authors directly, even if the source borrows other moves
+(`592c9c8cef`). A chain of inherited moves is invalid.
+
+Check short runs with a reversal every nine ticks. The first few
+frames must show the foot moving back under the hips. The fighter
+can stop before a timed loop reaches its second frame. Use the same
+distance for the planted foot and the published `gait_cycle_px`.
+The four rigs share the distances in `_ensemble_gait.py` (renderer
+`7678fb9d`).
+
+#### Sprite resolution follow-up
+
+Compare the rendered height of the body with the available pixels
+at each camera scale. Exclude transparent padding and attack trails.
+The catalog gives the standing height in world units. The motion
+binding gives the frame size and pixels per rig unit. A quality
+variant can reduce the pixels again. For example, the Officer has a
+standing height of 69.7 units and a 128 by 192 source frame. His body
+uses only part of that frame. Measure the body and its separate parts
+before changing the size of the frame.
+
+Use the measurements to select the raster scale for each quality
+level. Keep the world height, feet, sockets, collision shapes and
+distance per step fixed. Check a close view and a four-seat view.
 
 ### Views: 3/4 by default, profile for speed (2026-12-14)
 

@@ -281,6 +281,36 @@ Two views of a single charge requested the same latch twice at tick
 zero. `b6c4b602b4` uses the live source of the animation and parry
 views for sound. Two different fighters can still latch together.
 
+### Checks after the changes
+
+In the Medium captures, each forward smash requested one latch on
+tick zero. Alice caught a guarding Alice at 33 px. The catch cue
+played on tick 5. The pummel did 3 damage on tick 39. The forward
+throw released the target on tick 60 with 10 total damage. Neither
+the catch nor the throw requested an explosion.
+
+`d7d912e79b` separates the faces during a hold. Alice and Bob now
+hold a captive 24 px ahead. Projectile Polygon pulls to 36 px.
+The standing and running grabs keep their reach. Check the feet
+before a shield trial. At an offset of (82, 0), Alice started
+above the floor and the tether missed. At (82, 1.55), she started
+on the floor. The same guard input from tick zero let the tether
+catch her on tick 8. In a separate run with guard from tick 4,
+the up throw released her on tick 60.
+
+At 44 px, Bob's rivets requested a ring, two taps and a gong. Alice
+took 17 damage. With guard up she took none. The four impact cues
+were absent. These checks cover sound requests. Check the final
+volume with music and other fighters in the room.
+
+The [bear encounter](../../../game/ambition_app/tests/the_cartographers_go_home_by_halfway_siding.rs)
+passed. Alice and Bob both targeted the bear. The test took the
+bear to half health. It checked retreat and use of the gate. It
+cannot tell us how quickly the pair can drive the bear away.
+The workshop raid, void brawler catch, witness response and safe
+room checks also passed. The hosted input tests used simulated
+keyboard and pad input. A player must still judge the timing.
+
 ## Play review
 
 ### 1. Repeat the room comparison

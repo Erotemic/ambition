@@ -715,6 +715,12 @@ impl ActorAnimIndex {
         self.placements.get_in(id, room).map(|slot| &self.rows[slot.index].frame)
     }
 
+    /// The live body that supplied this animation in this room.
+    pub fn source_in(&self, id: &str, room: Option<LiveRoomInstance>) -> Option<Entity> {
+        let body = self.rows[self.placements.get_in(id, room)?.index].body;
+        (body != Entity::PLACEHOLDER).then_some(body)
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = (&str, &ActorAnimFrame)> {
         self.rows.iter().map(|row| (row.id.as_str(), &row.frame))
     }

@@ -20,16 +20,17 @@ use bevy::prelude::*;
 use ambition_sfx::{ids, SfxMessage, SfxWriter};
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
 
-/// Which body a remembered beat belongs to.
-///
-/// Two variants because the two presentation roads key their read models
-/// differently. One map keyed by this avoids two maps kept in step.
+/// A live body can publish the same beat in both views.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 enum BodyCueKey {
-    /// A feature ID in one live room.
     Feature(Option<LiveRoomInstance>, String),
-    /// A player-bodied entity, whose read-model rides the entity itself.
     Body(Entity),
+}
+
+impl BodyCueKey {
+    fn from_source(source: Option<Entity>, room: Option<LiveRoomInstance>, id: &str) -> Self {
+        source.map(Self::Body).unwrap_or_else(|| Self::Feature(room, id.to_owned()))
+    }
 }
 
 /// What this pass remembers about one charge in flight.
@@ -61,9 +62,9 @@ pub fn emit_smash_charge_cues(
     mut sfx: SfxWriter,
 ) {
     let actors = anim_frames.iter().filter_map(|(id, frame)| {
-        frame
-            .move_charge
-            .map(|charge| (BodyCueKey::Feature(frame.room, id.to_owned()), frame.pos, charge))
+        let charge = frame.move_charge?;
+        let source = anim_frames.source_in(id, frame.room);
+        Some((BodyCueKey::from_source(source, frame.room, id), frame.pos, charge))
     });
     let bodies = poses.iter().filter_map(|(entity, pose)| {
         pose.move_charge
@@ -120,7 +121,10 @@ pub fn emit_parry_cues(
     mut sfx: SfxWriter,
 ) {
     let actors = features.iter().filter_map(|(id, view)| {
-        (view.parry_flash_secs > 0.0).then(|| (BodyCueKey::Feature(view.room, id.to_owned()), view.pos))
+        (view.parry_flash_secs > 0.0).then(|| {
+            let source = features.source_in(id, view.room);
+            (BodyCueKey::from_source(source, view.room, id), view.pos)
+        })
     });
     let bodies = poses.iter().filter_map(|(entity, pose)| {
         (pose.parry_flash_secs > 0.0).then(|| (BodyCueKey::Body(entity), pose.pos))
@@ -128,7 +132,7 @@ pub fn emit_parry_cues(
 
     let mut sounding: std::collections::HashSet<BodyCueKey> = std::collections::HashSet::new();
     for (key, pos) in actors.chain(bodies) {
-        if !state.live.contains(&key) {
+        if !state.live.contains(&key) && !sounding.contains(&key) {
             sfx.write(SfxMessage::Play {
                 id: ids::PLAYER_PARRY,
                 emitter: (pos).into(),

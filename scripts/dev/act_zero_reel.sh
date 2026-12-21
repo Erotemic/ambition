@@ -31,16 +31,14 @@ shot() {
     local name=$1 room=$2 focus=$3 frames=$4 stride=$5
     shift 5
     local log=$work/$name.log i frame
-    local clock=(--tick-per-frame)
     # The raid needs time for dialogue and the door charge before the cut.
     local warmup=18
     if [[ $name == burst ]]; then
-        warmup=320
-        clock=()
+        warmup=380
     fi
     echo "Recording $name ($room)"
     "${display[@]}" "$CAPTURE_SCENE" "$room" "$focus" "$work/$name.png" 880x495 \
-        --warmup "$warmup" "${clock[@]}" --frames "$frames" --stride "$stride" "$@" >"$log" 2>&1 ||
+        --warmup "$warmup" --tick-per-frame --frames "$frames" --stride "$stride" "$@" >"$log" 2>&1 ||
         { tail -20 "$log" >&2; return 1; }
     grep -Fq 'visual quality `medium`' "$log" || { echo "Check quality in $log" >&2; return 1; }
     # Each frame lasts for one stride of the 60 Hz simulation.
@@ -65,10 +63,10 @@ shot talk hobford_lower_meadow 2780,410 6 14 --player-at 2660,482@1 \
     --player-holds right@2 --player-holds none@18
 
 confirm=()
-for ((tick=32; tick<=600; tick+=24)); do
+for ((tick=16; tick<=660; tick+=16)); do
     confirm+=(--player-holds "confirm@$tick" --player-holds "none@$((tick+1))")
 done
-shot burst intro_wake_room 1370,240 24 10 --save-flag intro_raid_ready \
+shot burst intro_wake_room 1370,240 24 10 --save-flag intro_wake_seen --save-flag intro_started --save-flag intro_nightfall_seen --save-flag intro_raid_ready \
     --save-flag intro_door_barred --save-flag alice_left_workshop "${confirm[@]}"
 shot town intro_hobford player 7 12 --player-holds right@1
 shot gorge intro_fell player 7 12 --player-holds right@1

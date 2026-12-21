@@ -3506,6 +3506,8 @@ pub fn trigger_moveset_moves(
     // The rules of each body's own live room.
     room_rules: crate::rules::CombatTuningOf,
     mut bodies: ParamSet<(
+        // A control hold also suppresses presses queued before the hold.
+        // The buffer keeps its own clock until the body can act again.
         Query<(
             Entity,
             &ActorMoveset,
@@ -3516,7 +3518,7 @@ pub fn trigger_moveset_moves(
             bevy::prelude::Has<MovePlayback>,
             Option<&ambition_characters::actor::BodyHealth>,
             bevy::prelude::Has<crate::death_rules::OutOfPlay>,
-        )>,
+        ), bevy::prelude::Without<ambition_characters::control::ControlHolds>>,
         Query<(
             &ActorMoveset,
             &ActorControl,

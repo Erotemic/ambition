@@ -5110,6 +5110,30 @@ fn playing(app: &App, body: Entity) -> Option<String> {
         .map(|pb| pb.spec.id.clone())
 }
 
+#[test]
+fn a_press_before_a_catch_waits_for_control_to_return() {
+    use ambition_characters::control::{ControlHold, ControlHolds};
+    let (mut app, body) = buffer_app(swat_moveset(), 0.5);
+    app.world_mut().entity_mut(body).insert(ambition_characters::actor::BodyCombat::default());
+    app.world_mut().entity_mut(body).insert(ae::BodyShieldState {
+        drop_lag_timer: 0.1,
+        ..Default::default()
+    });
+    set_frame(&mut app, body, |f| f.melee_pressed = true);
+    app.update();
+    assert_eq!(playing(&app, body), None);
+
+    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    app.world_mut().entity_mut(body).insert(ControlHolds::only(ControlHold::Relationship));
+    app.world_mut().get_mut::<ae::BodyShieldState>(body).unwrap().drop_lag_timer = 0.0;
+    app.update();
+    assert_eq!(playing(&app, body), None);
+
+    app.world_mut().entity_mut(body).remove::<ControlHolds>();
+    app.update();
+    assert_eq!(playing(&app, body).as_deref(), Some("swat"));
+}
+
 /// The whole point: an attack pressed while the body cannot act starts on the
 /// first tick it can, and starts EXACTLY ONE move.
 #[test]

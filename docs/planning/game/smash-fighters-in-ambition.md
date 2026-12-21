@@ -469,9 +469,14 @@ free of melee recoil.
 In the [clear floor trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#bob-under-pressure-on-clear-floor),
 a short attack punished the missed slam. Two dodge presses let
 the player escape and evade again. From the other side Bob's
-charge hit on tick 49. A roll on 43 avoided it. Check the slam
-against the visible strike and the player's hurt shape before
-changing its range.
+charge hit on tick 49. A roll on 43 avoided it.
+
+**Wrench contact.** Two effects at Bob's feet sounded on a miss.
+In `1ddfe76f69` the stroke falls with the wrench. A brass spark
+marks the floor contact. The [Medium trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#wrench-contact-on-the-floor)
+checks the strike, miss, air dodge and block. Start guard after
+landing to test a block. In the room, check the player's hurt
+shape during the blade rise before changing the range.
 
 Use the following matrix for play review. Keep the same equipment,
 health, terrain and starting positions for each comparison.

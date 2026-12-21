@@ -274,8 +274,8 @@ pub struct PerceivedActor {
     pub ally: bool,
     /// This body joined the fight against this specific opponent.
     pub provoker: bool,
-    /// Health above the defeat threshold. A percent meter has no such limit.
-    pub damage_to_defeat: Option<i32>,
+    /// Positive damage for a health finish. A percent meter has no such limit.
+    pub damage_to_defeat: Option<std::num::NonZeroI32>,
     pub alive: bool,
     pub on_ground: bool,
     /// Whether this body currently has its reactive guard raised (S3c) — a brain

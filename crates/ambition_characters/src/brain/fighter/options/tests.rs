@@ -3478,6 +3478,24 @@ fn a_swing_that_reaches_is_shielded_and_one_that_cannot_is_not() {
 }
 
 #[test]
+fn a_shot_must_cross_the_body_before_the_defense_ends() {
+    let mut view = view_with(300.0, 550.0);
+    view.self_view.half_extent = ae::Vec2::new(8.0, 20.0);
+    view.projectiles.push(crate::perception::PerceivedProjectile {
+        pos: view.self_view.pos + ae::Vec2::new(45.0, 0.0),
+        vel: ae::Vec2::new(-500.0, 0.0),
+        damage: 1,
+        hostile_to_self: true,
+    });
+    assert!(incoming_attack(&Perceived::cheating(&view)));
+    view.projectiles[0].pos.y -= 40.0;
+    assert!(!incoming_attack(&Perceived::cheating(&view)));
+    view.projectiles[0].pos.y += 40.0;
+    view.projectiles[0].vel.x = -20.0;
+    assert!(!incoming_attack(&Perceived::cheating(&view)));
+}
+
+#[test]
 fn incoming_reach_uses_the_attackers_side_axis_and_the_receivers_width_on_that_axis() {
     let mut view = view_with(300.0, 300.0);
     view.self_view.half_extent = ae::Vec2::new(8.0, 20.0);
@@ -4000,7 +4018,7 @@ fn a_fighter_turns_to_a_nearby_attack_on_an_ally_until_the_threat_ends() {
 fn a_fast_finishing_hit_beats_a_slow_launch_in_a_health_fight() {
     let mut view = view_with(300.0, 325.0);
     view.actors[0].damage_taken = 95;
-    view.actors[0].damage_to_defeat = Some(5);
+    view.actors[0].damage_to_defeat = std::num::NonZeroI32::new(5);
     let mut quick = candidate_with_launch("jab", 0.05, 40.0, 20.0);
     quick.frames.max_damage = 5;
     let mut slow = candidate_with_launch("launcher", 0.25, 40.0, 500.0);

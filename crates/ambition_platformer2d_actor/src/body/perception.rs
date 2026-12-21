@@ -180,7 +180,7 @@ pub struct PerceptionBody {
 /// kinematics + faction + body-state) before the per-body loop.
 #[derive(Clone)]
 pub struct PerceptionPeer {
-    pub damage_to_defeat: Option<i32>,
+    pub damage_to_defeat: Option<std::num::NonZeroI32>,
     /// This peer's match team, when it is seated in one. Paired with
     /// [`PerceptionBody::team`]; both are needed or the relation is undecidable.
     pub team: Option<ambition_combat::targeting::MatchTeam>,
@@ -232,6 +232,7 @@ pub struct PerceptionPeer {
 /// ownerless/environmental shot, which the builder treats as indiscriminate.
 /// Team precedence matches projectile damage whenever both sides are seated.
 pub struct PerceptionProjectile {
+    pub grudge: Option<ambition_combat::components::Grudge>,
     pub pos: ae::Vec2,
     pub vel: ae::Vec2,
     pub damage: i32,
@@ -571,8 +572,11 @@ fn collect_peer_rows(
         id.push_str(stable_id);
         let floor = scene_floor.map(|floor| floor.0).or_else(|| caps.and_then(|c| c.beaten_at));
         let peer = PerceptionPeer {
-            damage_to_defeat: (health.policy().kills_at_max() && !caps.is_some_and(|c| c.never_dies))
-                .then(|| (health.current() - floor.unwrap_or(0)).max(0)),
+            damage_to_defeat: if health.policy().kills_at_max() && !caps.is_some_and(|c| c.never_dies) {
+                std::num::NonZeroI32::new((health.current() - floor.unwrap_or(0)).max(0))
+            } else {
+                None
+            },
             knockback_weight: tuning.map_or(1.0, |t| t.weight),
             entity,
             id,
@@ -657,19 +661,21 @@ pub fn collect_perception_projectiles(
     mut out: ResMut<PerceptionProjectiles>,
     live: Query<ProjectileRead, With<ambition_projectiles::LiveProjectile>>,
     rooms: LiveRooms,
+    aggression: Query<&ambition_combat::components::ActorAggression>,
     readers: PerceptionReaders,
 ) {
     let required = readers.rooms(&rooms, |need| need == PerceptionRequirement::TacticalWorld);
     if required.is_empty() {
         out.0.clear();
     } else {
-        collect_projectile_rows(&mut out, &live, &rooms, |room| required.contains(&room));
+        collect_projectile_rows(&mut out, &live, &aggression, &rooms, |room| required.contains(&room));
     }
 }
 
 fn collect_projectile_rows(
     out: &mut PerceptionProjectiles,
     live: &Query<ProjectileRead, With<ambition_projectiles::LiveProjectile>>,
+    aggression: &Query<&ambition_combat::components::ActorAggression>,
     rooms: &LiveRooms,
     required: impl Fn(Option<LiveRoomInstance>) -> bool,
 ) {
@@ -680,6 +686,7 @@ fn collect_projectile_rows(
             continue;
         }
         out.0.push(PerceptionProjectile {
+            grudge: owner.and_then(|owner| aggression.get(owner.0).ok()?.grudge),
             pos: kin.pos,
             vel: kin.vel,
             damage: game.damage,
@@ -1160,19 +1167,19 @@ pub fn build_world_view<'p>(
             pos: pr.pos,
             vel: pr.vel,
             damage: pr.damage,
-            // A sided projectile threatens me iff its frozen firing side is
-            // hostile to mine. An ownerless/environmental projectile is
-            // indiscriminate, matching the damage stepper.
-            hostile_to_self: match pr.faction {
-                None => true,
-                Some(faction) => match ambition_combat::targeting::team_allows_damage(
-                    pr.team.as_ref(),
-                    body.team.as_ref(),
-                ) {
-                    Some(allowed) => allowed,
-                    None => relations.is_hostile(faction, body.faction),
-                },
-            },
+            // A neutral shot can hurt a bystander. This does not make
+            // the shooter a target. Ignore friendly fire in the forecast.
+            hostile_to_self: pr.faction.is_none_or(|faction| {
+                use ambition_combat::targeting::{damage_lands_between, Combatant, DamagePolicy};
+                damage_lands_between(
+                    Some(relations),
+                    Combatant { faction, driver: None, team: pr.team.as_ref() },
+                    Combatant { faction: body.faction, driver: None, team: body.team.as_ref() },
+                    DamagePolicy::default(),
+                    pr.grudge,
+                    body.viewer.unwrap_or(Entity::PLACEHOLDER),
+                )
+            }),
         })
         .collect();
 

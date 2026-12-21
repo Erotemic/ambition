@@ -9,8 +9,9 @@ fn collect_test_projectiles(
     mut shots: ResMut<PerceptionProjectiles>,
     live: Query<ProjectileRead, With<ambition_projectiles::LiveProjectile>>,
     rooms: LiveRooms,
+    aggression: Query<&ambition_combat::components::ActorAggression>,
 ) {
-    collect_projectile_rows(&mut shots, &live, &rooms, |_| true);
+    collect_projectile_rows(&mut shots, &live, &aggression, &rooms, |_| true);
 }
 
 #[test]
@@ -500,6 +501,7 @@ fn projectile_threat_resolved_relationally() {
     let shots = vec![
         // Enemy shot near the player → threatens the player.
         PerceptionProjectile {
+            grudge: None,
             pos: ae::Vec2::new(160.0, 180.0),
             vel: ae::Vec2::new(-200.0, 0.0),
             damage: 1,
@@ -509,6 +511,7 @@ fn projectile_threat_resolved_relationally() {
         },
         // Player's own shot → does not threaten the player.
         PerceptionProjectile {
+            grudge: None,
             pos: ae::Vec2::new(160.0, 180.0),
             vel: ae::Vec2::new(200.0, 0.0),
             damage: 1,
@@ -518,6 +521,7 @@ fn projectile_threat_resolved_relationally() {
         },
         // Environmental/ownerless shot → indiscriminate, matching damage routing.
         PerceptionProjectile {
+            grudge: None,
             pos: ae::Vec2::new(140.0, 180.0),
             vel: ae::Vec2::new(-50.0, 0.0),
             damage: 1,
@@ -526,11 +530,19 @@ fn projectile_threat_resolved_relationally() {
             room: None,
         },
     ];
+    let resident = body(player.pos, ActorFaction::Npc);
+    let bystander = build_world_view(
+        &resident, &[], &shots, &[], &world, &[], &relations,
+        Perception::Sighted { viewport_half: DEFAULT_VIEWPORT_HALF }, 0.0,
+    );
+    assert!(bystander.projectiles[1].hostile_to_self, "the player shot can hit a neutral resident");
+
     // Same authored faction but a different match team: team authority
     // outranks faction exactly as projectile damage does.
     let mut team_player = body(ae::Vec2::new(100.0, 180.0), ActorFaction::Player);
     team_player.team = Some(ambition_combat::targeting::MatchTeam::new("blue"));
     let team_shot = PerceptionProjectile {
+        grudge: None,
         pos: ae::Vec2::new(150.0, 180.0),
         vel: ae::Vec2::ZERO,
         damage: 1,

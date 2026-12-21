@@ -199,7 +199,21 @@ impl crate::perception::WorldView {
 
 pub fn incoming_attack(view: &Perceived<'_>) -> bool {
     let me = &view.self_view;
-    view.fighter_target().is_some_and(|foe| threatens(foe, me.pos, me.half_extent, me.acceleration_frame()))
+    let frame = me.acceleration_frame();
+    if view.fighter_target().is_some_and(|foe| threatens(foe, me.pos, me.half_extent, frame)) {
+        return true;
+    }
+    // Advance the last sighting to the present. Only spend a short
+    // defense if the shot will cross the body during the next response.
+    const RESPONSE_S: f32 = 0.15;
+    view.incoming_threats().any(|shot| {
+        let offset = frame.to_local(shot.pos + shot.vel * view.staleness_s() - me.pos);
+        let travel = frame.to_local(shot.vel - me.vel) * RESPONSE_S;
+        let bounds = ae::Aabb::new(ae::Vec2::ZERO, me.half_extent);
+        ae::geometry::aabb_line_interval(offset, travel, bounds)
+            .is_some_and(|span| span.enter.max(0.0) < span.exit.min(1.0))
+            && view.line_of_fire(shot.pos)
+    })
 }
 
 /// A scored movement option.
@@ -764,7 +778,7 @@ pub fn generate_options(
     // against a fresh kit maximum that no longer exists.
     let worn_damage = |c: &AttackCandidate| c.frames.strongest_hit() as f32 * c.wear.damage;
     // A larger hit cannot remove more health than the opponent has left.
-    let remaining = foe.damage_to_defeat.map_or(f32::INFINITY, |hp| hp as f32);
+    let remaining = foe.damage_to_defeat.map_or(f32::INFINITY, |hp| hp.get() as f32);
     let kit_max_damage = kit.iter().map(worn_damage).fold(0.0_f32, f32::max).min(remaining);
     // ⭐⭐ **THE LAUNCH LAW THIS BODY IS ACTUALLY FIGHTING UNDER, ASSEMBLED
     // ONCE.** It used to be `base + growth × victim_damage` and nothing else,
@@ -1056,7 +1070,7 @@ pub fn generate_options(
                         Some(h) if !h.strikes_on_arrival() => c.frames.max_damage as f32 * c.wear.damage,
                         _ => worn_damage(c),
                     };
-                    if remaining > 0.0 && hit >= remaining { 1.0 } else { 0.0 }
+                    if hit >= remaining { 1.0 } else { 0.0 }
                 } else if kit_max_launch > 0.0 {
                     kill_readiness(foe.damage_frac()) * c.frames.strongest_launch(worn_conditions(c)) / kit_max_launch
                 } else {

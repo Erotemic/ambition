@@ -350,9 +350,7 @@ pub struct Features {
     /// rewarded — its weight is negative in [`UtilityWeights::v1`].
     pub stage_risk: f32,
     /// `0..=1`. The move's power (its `strongest_hit` over the kit's strongest),
-    /// gated by the positive part of `frame_advantage` — payoff only counts
-    /// when the move plausibly lands. Zero across the board in neutral, so the
-    /// original four features decide there (FB6a).
+    /// scaled by the opening and the number of foes in the swing.
     pub expected_payoff: f32,
     /// `0..=1`. What HOLDING this opponent is worth right now — zero for
     /// every move that is not a capture. See [`capture_value`].
@@ -1170,6 +1168,8 @@ pub fn generate_options(
                 } + timed_motion;
                 my_world.travel_share(travel.x, travel.y, travel.length())
             };
+            let opening = frame_advantage(connects_at, their_commitment, connects_at).max(0.0);
+            let extra = additional_contacts(&view, foe, c) as f32;
             let features = Features {
                 reach_fit,
                 frame_advantage: fa,
@@ -1309,8 +1309,7 @@ pub fn generate_options(
                 // block down: a swing connects when its hitbox opens, a shot
                 // when it arrives. Identical to `startup_s` for an ordinary
                 // strike by construction, so only launchers move.
-                expected_payoff: payoff_power
-                    * frame_advantage(connects_at, their_commitment, connects_at).max(0.0),
+                expected_payoff: payoff_power * (opening + extra) / (1.0 + extra),
                 // A command grab beats guard through its capture window.
                 capture_value: if c.frames.captures { capture_value(foe) } else { 0.0 },
                 counter_value: stance
@@ -2037,6 +2036,27 @@ impl ActionTravel {
     fn relative_to(&self, view: &Perceived<'_>, foe: &PerceivedActor, time: f32) -> ae::Vec2 {
         ae::Vec2::from(predicted_actor_offset(view, foe, time)) + self.prior_velocity * time - self.displacement(time)
     }
+}
+
+/// A sweep can hit several foes. Count each body once, even if it
+/// crosses more than one region. A grab can hold only one body.
+fn additional_contacts(view: &Perceived<'_>, target: &PerceivedActor, attack: &AttackCandidate) -> usize {
+    let frames = &attack.frames;
+    if frames.captures || frames.hazard.is_some() || frames.has_timed_motion
+        || frames.contact_regions.is_empty() || view.actors.len() < 2
+    {
+        return 0;
+    }
+    let me = &view.self_view;
+    let motion = ActionTravel::starting(me, frames, attack.binding.verb);
+    let touches = |actor: &PerceivedActor| {
+        let (offset, extent) = contact_target(me, actor, frames);
+        actor.protection_remaining <= view.staleness_s() + frames.startup_s
+            && contact_opportunity(frames, extent, 0.0, f32::INFINITY,
+                |t| motion.relative_to(view, actor, t) + offset)
+    };
+    let others = view.hostiles().filter(|other| !std::ptr::eq(*other, target) && touches(other)).count();
+    if others > 0 && touches(target) { others } else { 0 }
 }
 
 /// Check each live region on the forecast clock. A hold shifts the move's

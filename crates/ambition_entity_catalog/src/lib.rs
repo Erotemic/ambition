@@ -3403,6 +3403,13 @@ impl MoveSpec {
             })
             .map(|w| (w.start_s, w.end_s));
         MoveFrameData {
+            form_at_damage: self.events.iter().find_map(|event| match &event.kind {
+                MoveEventKind::Effect(effect) if effect.key == smash_form::CHANGE_FORM => {
+                    let limit = effect.params.hydrate::<smash_form::ChangeFormParams>().ok()?.cpu_at_damage;
+                    (limit > 0).then_some(limit)
+                }
+                _ => None,
+            }),
             counter_stance,
             charge_hold_at_s: self.charge_policy().map(|policy| policy.hold_at_s),
             total_s: self.duration_s,
@@ -3582,6 +3589,8 @@ impl LaunchEnvelope {
 /// All times are the owner's proper-time seconds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MoveFrameData {
+    /// Minimum damage for a voluntary change of form during a break in combat.
+    pub form_at_damage: Option<u32>,
     /// Total move length.
     pub total_s: f32,
     /// Where on this move's timeline a smash-gesture use freezes, or `None`

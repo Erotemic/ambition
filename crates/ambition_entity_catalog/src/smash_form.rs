@@ -16,6 +16,10 @@ pub struct ChangeFormParams {
     /// character. The engine refuses any other row
     /// (`ambition.body.change_form`).
     pub into: String,
+    /// A CPU can use this form when its damage reaches this value.
+    /// Omit the value for manual changes, such as the return to a light form.
+    #[serde(default)]
+    pub cpu_at_damage: u32,
     /// If true, toggle an art-only skin of the current form.
     #[serde(default)]
     pub toggle_skin: bool,

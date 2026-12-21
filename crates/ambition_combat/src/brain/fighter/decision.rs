@@ -509,6 +509,26 @@ fn capture_context_frame(
     Some(frame)
 }
 
+/// Wait until every visible foe is outside striking distance for the
+/// duration of the change. Allow for the distance each side can close.
+fn can_change_form(
+    view: &ambition_characters::perception::Perceived<'_>,
+    candidate: &AttackCandidate,
+    speed: f32,
+) -> bool {
+    let me = &view.self_view;
+    candidate.frames.form_at_damage.is_some_and(|limit| me.damage_taken.max(0) as u32 >= limit)
+        && candidate.legality == ambition_characters::brain::attack_kit::ActionLegality::Now
+        && me.on_ground
+        && view.incoming_threats().next().is_none()
+        && view.hostiles().all(|foe| {
+            let range = foe.threat_reach.unwrap_or_default().max(foe.attack_reach.unwrap_or_default());
+            let closing = speed.max(foe.vel.length()) + me.vel.length();
+            let gap = me.pos.distance(foe.pos) - me.half_extent.length() - foe.half_extent.length();
+            gap > range + closing * (candidate.frames.total_s + view.staleness_s())
+        })
+}
+
 /// The decision tick: perceive, classify, generate, refine, translate.
 fn decide(
     cfg: &FighterCfg,
@@ -934,6 +954,15 @@ fn decide(
             .as_ref()
             .and_then(|refined| refined.binding.zip(refined.move_id.clone()))
             .filter(|(binding, move_id)| !refuses(state, *binding, move_id) && !throws_itself_away(*binding, move_id))
+            .or_else(|| {
+                if situation != Situation::Neutral || !options.attacks.is_empty() {
+                    return None;
+                }
+                snapshot.attack_kit.iter()
+                    .find(|candidate| can_change_form(&view, candidate, tuning.ground_speed)
+                        && !refuses(state, candidate.binding, &candidate.move_id))
+                    .map(|candidate| (candidate.binding, candidate.move_id.clone()))
+            })
             .or_else(|| {
                 // The ranking's best, or its runner-up by the same draw the
                 // movement uses: a grab beside a jab, a dash attack beside a

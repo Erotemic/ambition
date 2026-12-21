@@ -67,6 +67,7 @@ fn armed_snapshot() -> BrainSnapshot {
             move_id: "jab".to_string(),
             frames: ambition_entity_catalog::MoveFrameData {
                 total_s: 0.35,
+                form_at_damage: None,
                 charge_hold_at_s: None,
                 startup_s: 0.05,
                 active_spans: vec![(0.05, 0.15)],
@@ -2703,4 +2704,35 @@ fn borrowed_and_owned_fighter_world_views_remain_equivalent() {
             );
         }
     }
+}
+
+#[test]
+fn a_form_change_needs_space_from_every_opponent() {
+    let mut kit = armed_snapshot();
+    let change = &mut kit.attack_kit[0];
+    change.binding.verb = AttackVerb::Special;
+    change.binding.direction = AttackDir::Down;
+    change.frames.form_at_damage = Some(40);
+    change.frames.coverage = None;
+    change.frames.contact_regions = Default::default();
+    change.frames.reach = 0.0;
+    let presses = |view: &WorldView| {
+        let (cfg, mut state) = rig(immediate_profile());
+        let mut out = ActorControlFrame::neutral();
+        (0..30).any(|_| {
+            tick_fighter(&cfg, &mut state, &kit, Some(view), &mut out);
+            out.special_pressed
+        })
+    };
+    let mut view = scene(300.0, 700.0);
+    assert!(!presses(&view));
+    view.self_view.damage_taken = 50;
+    assert!(presses(&view));
+    view.actors.push(PerceivedActor {
+        id: "flank".into(),
+        pos: ae::Vec2::new(260.0, 300.0),
+        attack_reach: Some(80.0),
+        ..view.actors[0].clone()
+    });
+    assert!(!presses(&view));
 }

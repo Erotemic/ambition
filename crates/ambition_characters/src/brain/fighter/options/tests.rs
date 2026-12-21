@@ -8,6 +8,7 @@ use ambition_platformer2d_core as ae;
 pub(crate) fn frames(startup_s: f32, reach: f32, recovery_s: f32) -> MoveFrameData {
     MoveFrameData {
         total_s: startup_s + 0.1 + recovery_s,
+        form_at_damage: None,
         charge_hold_at_s: None,
         startup_s,
         active_spans: vec![(startup_s, startup_s + 0.1)],
@@ -4255,4 +4256,35 @@ fn a_strike_can_outlast_the_observed_flash() {
     );
     assert_eq!(options.attacks.len(), 1);
     assert_eq!(options.attacks[0].move_id, "late");
+}
+
+#[test]
+fn a_sweep_earns_credit_only_for_other_foes_in_its_live_arc() {
+    let mut view = view_with(300.0, 330.0);
+    view.self_view.facing = 1.0;
+    let mut sweep = candidate("sweep", 0.1, 60.0);
+    sweep.frames.contact_regions = [ambition_entity_catalog::MoveContactRegion {
+        start_s: 0.1,
+        end_s: 0.2,
+        bounds: sweep.frames.coverage.unwrap(),
+    }].into();
+    let score = |world: &WorldView| {
+        let seen = Perceived::cheating(world);
+        additional_contacts(&seen, seen.fighter_target().unwrap(), &sweep)
+    };
+    for (id, x) in [("second", 350.0), ("third", 390.0)] {
+        view.actors.push(PerceivedActor {
+            id: id.into(),
+            pos: ae::Vec2::new(x, 300.0),
+            ..view.actors[0].clone()
+        });
+    }
+    assert_eq!(score(&view), 1);
+    view.actors[1].hostile_to_self = false;
+    view.actors[1].ally = true;
+    assert_eq!(score(&view), 0);
+    view.actors[2].vel.x = -350.0;
+    assert_eq!(score(&view), 1);
+    view.actors[2].protection_remaining = 0.5;
+    assert_eq!(score(&view), 0);
 }

@@ -67,6 +67,7 @@ fn rig_kit() -> Vec<AttackCandidate> {
                        damage: i32,
                        coverage: Option<ambition_entity_catalog::MoveCoverage>| ambition_entity_catalog::MoveFrameData {
         total_s: startup_s + 0.1 + 0.2,
+        form_at_damage: None,
         charge_hold_at_s: None,
         startup_s,
         active_spans: vec![(startup_s, startup_s + 0.1)],

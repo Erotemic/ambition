@@ -109,6 +109,8 @@ pub struct PerceptionBody {
     pub stop_distance: f32,
     /// See [`SelfView::ground_coast_decel`].
     pub ground_coast_decel: f32,
+    /// See [`SelfView::slash_recoil`].
+    pub slash_recoil: f32,
     pub alive: bool,
     pub can_fire: bool,
     pub can_blink: bool,
@@ -1065,6 +1067,7 @@ pub fn build_world_view<'p>(
         running: body.running,
         stop_distance: body.stop_distance,
         ground_coast_decel: body.ground_coast_decel,
+        slash_recoil: body.slash_recoil,
         alive: body.alive,
         faction: body.faction,
         can_fire: body.can_fire,
@@ -1399,6 +1402,10 @@ pub(crate) fn perception_body_for(
         launch_law,
         stop_distance: ground_stop_distance(motion_model, body.kin.vel, gravity_down),
         ground_coast_decel: motion_model.ground_coast_deceleration(),
+        slash_recoil: match motion_model {
+            ae::MotionModel::AxisSwept(axis) => axis.params.abilities.slash_recoil,
+            _ => 0.0,
+        },
         // The identity `build_world_view` uses to skip this body's own row.
         // Taken from the body's OWN peer row rather than passed separately: it
         // is the same entity `peers_seen_by` compared against, and a body with

@@ -4005,6 +4005,67 @@ fn a_lunge_is_led_from_where_it_carries_the_body() {
 }
 
 #[test]
+fn a_late_sighting_of_a_finished_strike_does_not_trigger_a_dodge() {
+    use crate::perception::DelayedPerception;
+    let danger = |phase, remaining| {
+        let mut view = view_with(300.0, 340.0);
+        view.actors[0].phase = phase;
+        view.actors[0].facing = -1.0;
+        view.actors[0].attack_reach = Some(50.0);
+        view.actors[0].phase_remaining = remaining;
+        let mut perception = DelayedPerception::new(1);
+        let mut live = view.clone();
+        live.sim_time += 0.2;
+        perception.observe(view);
+        perception.observe(live);
+        incoming_attack(&perception.perceive().unwrap())
+    };
+    assert!(!danger(BodyPhase::AttackActive, 0.1));
+    assert!(danger(BodyPhase::AttackActive, 0.3));
+    assert!(danger(BodyPhase::AttackStartup, 0.1));
+}
+
+#[test]
+fn only_a_new_melee_press_can_push_the_strike_out_of_reach() {
+    let mut view = view_with(300.0, 358.0);
+    view.self_view.facing = 1.0;
+    view.self_view.slash_recoil = 100.0;
+    view.self_view.ground_coast_decel = 500.0;
+    let mut poke = candidate("poke", 0.1, 60.0);
+    poke.frames.roots_steering = true;
+    poke.frames.contact_regions = vec![ambition_entity_catalog::MoveContactRegion {
+        start_s: 0.1,
+        end_s: 0.2,
+        bounds: poke.frames.coverage.unwrap(),
+    }].into();
+    let perceived = Perceived::cheating(&view);
+    for verb in [AttackVerb::Basic, AttackVerb::Smash, AttackVerb::Special, AttackVerb::Grab] {
+        poke.binding.verb = verb;
+        let admitted = generate_options(
+            perceived, Situation::Neutral, std::slice::from_ref(&poke), &UtilityWeights::default(),
+        ).best_attack().is_some();
+        assert_eq!(admitted, matches!(verb, AttackVerb::Special | AttackVerb::Grab), "{verb:?}");
+    }
+    assert_eq!(strike_meets_foe(&perceived, &poke.frames, 0.1, StrikeWindup::Committed), Some(true));
+}
+
+#[test]
+fn the_fighter_finishes_a_ground_strike_before_it_looks_for_an_aerial() {
+    let mut view = view_with(300.0, 360.0);
+    let jumps = |v: &WorldView| {
+        movement_options(&Perceived::cheating(v), Situation::Neutral, false, 70.0, false)
+            .into_iter().filter(|m| matches!(m.verb, MovementVerb::Jump | MovementVerb::ShortHop))
+            .count()
+    };
+    for phase in [BodyPhase::AttackStartup, BodyPhase::AttackActive] {
+        view.self_view.phase = phase;
+        assert_eq!(jumps(&view), 0);
+    }
+    view.self_view.phase = BodyPhase::AttackRecovery;
+    assert!(jumps(&view) > 0);
+}
+
+#[test]
 fn a_lunge_keeps_its_motion_unless_the_fighter_must_evade() {
     let mut view = view_with(300.0, 360.0);
     view.self_view.burst = ae::BurstManeuver::GroundDodge;

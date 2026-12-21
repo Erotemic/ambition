@@ -185,6 +185,7 @@ fn body(pos: ae::Vec2, faction: ActorFaction) -> PerceptionBody {
         running: false,
         stop_distance: 0.0,
         ground_coast_decel: 0.0,
+        slash_recoil: 0.0,
         alive: true,
         can_fire: true,
         can_blink: false,

@@ -1150,7 +1150,7 @@ fn decide(
                         held_s + frames.threat_live_at_s.unwrap_or(frames.startup_s) - hold_at;
                     let meets = ambition_characters::brain::fighter::options::strike_meets_foe(
                         &view, frames, strikes_in,
-                        ambition_characters::brain::fighter::options::StrikeWindup::Pending,
+                        ambition_characters::brain::fighter::options::StrikeWindup::Pending(pending.binding.verb),
                     );
                     if meets == Some(false) {
                         pending.hold_ticks = 0;
@@ -1556,7 +1556,7 @@ fn release_a_charge_the_foe_is_leaving(
     let strikes_in = (frames.threat_live_at_s.unwrap_or(frames.startup_s) - hold_at).max(0.0);
     let next_decision = cfg.interval() as f32 / cfg.tick_hz.max(1.0);
     use ambition_characters::brain::fighter::options::{strike_meets_foe, StrikeWindup};
-    let windup = if own.instance.is_some() { StrikeWindup::Committed } else { StrikeWindup::Pending };
+    let windup = if own.instance.is_some() { StrikeWindup::Committed } else { StrikeWindup::Pending(own.binding.verb) };
     let meets_now = strike_meets_foe(&view, frames, strikes_in, windup) == Some(true);
     let meets_later = strike_meets_foe(&view, frames, strikes_in + next_decision, windup) == Some(true);
     if meets_now && !meets_later {

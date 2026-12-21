@@ -473,6 +473,8 @@ pub struct SelfView {
     pub stop_distance: f32,
     /// Ground braking rate with no steering input, in px/s².
     pub ground_coast_decel: f32,
+    /// Speed lost along the facing direction on an attack press, in px/s.
+    pub slash_recoil: f32,
     pub alive: bool,
     pub faction: ActorFaction,
     /// Ranged attack available this tick (cooldown elapsed + capability present).

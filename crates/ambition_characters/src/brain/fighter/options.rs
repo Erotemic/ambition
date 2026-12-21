@@ -8,7 +8,7 @@
 //! Decision cadence and calibration live outside this module. The weights here are starting
 //! values; ladder evaluation owns tuning.
 
-use crate::brain::attack_kit::{ActionLegality, AttackBinding, AttackCandidate};
+use crate::brain::attack_kit::{ActionLegality, AttackBinding, AttackCandidate, AttackVerb};
 use ambition_entity_catalog::{MoveCoverage, MoveFrameData};
 use ambition_platformer2d_core::{self as ae, AabbExt};
 
@@ -207,7 +207,13 @@ impl crate::perception::WorldView {
 pub fn incoming_attack(view: &Perceived<'_>) -> bool {
     let me = &view.self_view;
     let frame = me.acceleration_frame();
-    if view.fighter_target().is_some_and(|foe| threatens(foe, me.pos, me.half_extent, frame)) {
+    if view.fighter_target().is_some_and(|foe| {
+        // An old active window can end before the fighter reacts.
+        // The end of startup can still lead to a live strike.
+        let expired = foe.phase == BodyPhase::AttackActive
+            && view.staleness_s() > 0.0 && view.staleness_s() >= foe.phase_remaining;
+        !expired && threatens(foe, me.pos, me.half_extent, frame)
+    }) {
         return true;
     }
     // Advance the last sighting to the present. Only spend a short
@@ -663,7 +669,7 @@ pub fn generate_options(
         .filter(|c| {
             matches!(
                 c.binding.verb,
-                crate::brain::attack_kit::AttackVerb::Basic | crate::brain::attack_kit::AttackVerb::Smash
+                AttackVerb::Basic | AttackVerb::Smash
             )
         })
         .map(|c| c.frames.reach)
@@ -903,8 +909,8 @@ pub fn generate_options(
         }
         times
     };
-    let lead_for = |frames: &MoveFrameData, t: f32| {
-        let motion = ActionTravel::starting(me, frames);
+    let lead_for = |attack: &AttackOption, t: f32| {
+        let motion = ActionTravel::starting(me, &attack.frames, attack.binding.verb);
         motion.relative_to(&view, foe, t).into()
     };
     // Lead a moving target through projectile travel as well as startup.
@@ -947,7 +953,7 @@ pub fn generate_options(
         .filter(|c| {
             !me.on_ground
                 || !me.running
-                || c.binding.verb != crate::brain::attack_kit::AttackVerb::Smash
+                || c.binding.verb != AttackVerb::Smash
                 || running_smash_has_opening(&view, foe, &c.frames, their_commitment)
         })
         .map(|c| {
@@ -1048,7 +1054,7 @@ pub fn generate_options(
                 let frames = &c.frames;
                 let timed_motion = ae::Vec2::from(motion_of(frames)) * frames.total_s;
                 let travel = if frames.roots_steering && me.on_ground {
-                    ActionTravel::starting(me, frames).displacement(frames.total_s)
+                    ActionTravel::starting(me, frames, c.binding.verb).displacement(frames.total_s)
                 } else {
                     ae::Vec2::from(frames.start_impulse) * frames.total_s
                 } + timed_motion;
@@ -1262,7 +1268,7 @@ pub fn generate_options(
         };
         let mut spanned = false;
         for t in meeting_times(&attack.frames) {
-            let aim = lead_for(&attack.frames, t);
+            let aim = lead_for(attack, t);
             let Some((near, far)) = coverage_span(coverage, aim, foe_extent) else {
                 continue;
             };
@@ -1328,7 +1334,7 @@ pub fn generate_options(
                 // the rise starts.
                 return touches(lead_of(0.0))
                     && (!me.on_ground || !foe.on_ground
-                        || touches(lead_for(&attack.frames, attack.frames.startup_s)));
+                        || touches(lead_for(attack, attack.frames.startup_s)));
             }
             let frames = &attack.frames;
             // A planted swing cannot use the prediction margin to reach
@@ -1340,7 +1346,7 @@ pub fn generate_options(
                 && !frames.has_timed_motion
                 && !frames.contact_regions.is_empty()
             {
-                let motion = ActionTravel::starting(me, frames);
+                let motion = ActionTravel::starting(me, frames, attack.binding.verb);
                 let relative = |t| motion.relative_to(&view, foe, t);
                 if !contact_opportunity(frames, foe_extent, 0.0, f32::INFINITY, relative) {
                     return false;
@@ -1366,7 +1372,7 @@ pub fn generate_options(
                 // A quick strike can use a less certain opening.
                 let slack = 6.0 + 12.0 * (1.0 - frames.startup_s / 0.24).clamp(0.0, 1.0);
                 let extent = (foe_extent.0 + slack, foe_extent.1 + slack * 0.5);
-                let motion = ActionTravel::starting(me, frames);
+                let motion = ActionTravel::starting(me, frames, attack.binding.verb);
                 return contact_opportunity(frames, extent, 0.0, f32::INFINITY,
                     |t| motion.relative_to(&view, foe, t));
             }
@@ -1374,7 +1380,7 @@ pub fn generate_options(
             // move is live: when its threat opens, or during its active
             // window (the arc meeting the anti-air).
             let fits_when_live = meeting_times(&attack.frames).into_iter().any(|t| {
-                let aim = lead_for(&attack.frames, t);
+                let aim = lead_for(attack, t);
                 let Some((near, far)) = coverage_span(coverage, aim, foe_extent) else {
                     return false;
                 };
@@ -1410,7 +1416,7 @@ pub fn generate_options(
                 .collect();
             let short_at_active = !active_samples.is_empty()
                 && active_samples.iter().all(|t| {
-                    let aim = lead_for(&attack.frames, *t);
+                    let aim = lead_for(attack, *t);
                     coverage_span(coverage, aim, foe_extent).is_none_or(|(near, _)| {
                         (aim.0 * aim.0 + aim.1 * aim.1).sqrt() < near
                     })
@@ -1420,7 +1426,7 @@ pub fn generate_options(
         // Only shoves: offered exactly where the shove lands.
         (None, Some(push)) => {
             let t = threat_at(&attack.frames);
-            coverage_fit(Some(push), lead_for(&attack.frames, t), foe_extent) > 0.0
+            coverage_fit(Some(push), lead_for(attack, t), foe_extent) > 0.0
         }
         // ⛔⛤ **TOUCHES NOTHING — AND THAT WAS FOUR DIFFERENT MOVES WEARING
         // ONE ANSWER.** This arm admitted every move that lands no volume and
@@ -1802,7 +1808,7 @@ pub fn strike_meets_foe(
     let me = &view.self_view;
     let extent = foe_extent_in(foe, me.acceleration_frame());
     let motion = match windup {
-        StrikeWindup::Pending => ActionTravel::starting(me, frames),
+        StrikeWindup::Pending(verb) => ActionTravel::starting(me, frames, verb),
         StrikeWindup::Committed => ActionTravel::continuing(me, frames),
     };
     let relative = |t| motion.relative_to(view, foe, t);
@@ -1821,7 +1827,7 @@ pub fn strike_meets_foe(
 #[derive(Clone, Copy)]
 pub enum StrikeWindup {
     /// The attack has yet to apply its start impulse.
-    Pending,
+    Pending(AttackVerb),
     /// The current velocity includes any start impulse.
     Committed,
 }
@@ -1877,8 +1883,13 @@ fn local_velocity(me: &crate::perception::SelfView, velocity: ae::Vec2) -> ae::V
 }
 
 impl ActionTravel {
-    fn starting(me: &crate::perception::SelfView, frames: &MoveFrameData) -> Self {
-        Self::with_impulse(me, frames, frames.start_impulse.into())
+    fn starting(me: &crate::perception::SelfView, frames: &MoveFrameData, verb: AttackVerb) -> Self {
+        let mut impulse = ae::Vec2::from(frames.start_impulse);
+        // The movement kernel applies recoil once when the attack button goes down.
+        if matches!(verb, AttackVerb::Basic | AttackVerb::Smash) {
+            impulse.x -= me.slash_recoil;
+        }
+        Self::with_impulse(me, frames, impulse)
     }
 
     fn continuing(me: &crate::perception::SelfView, frames: &MoveFrameData) -> Self {
@@ -1965,7 +1976,7 @@ fn running_smash_has_opening(
         local(actor.pos + actor.vel * view.staleness_s() - me.pos)
     };
     let extent = foe_extent_in(foe, basis);
-    let motion = ActionTravel::starting(me, frames);
+    let motion = ActionTravel::starting(me, frames, AttackVerb::Smash);
     let crosses = |actor: &PerceivedActor, bounds, start: f32, end: f32| {
         let offset = approach(actor);
         let velocity = local(actor.vel);
@@ -2365,6 +2376,7 @@ fn movement_options(
     // walking into it. `incoming_attack` is the one rule; the decision's
     // `apply_movement` reads it again to make that dodge a SPOT dodge.
     let incoming = me.on_ground && incoming_attack(view);
+    let keep_strike = !incoming && matches!(me.phase, BodyPhase::AttackStartup | BodyPhase::AttackActive);
     // SPACING: where this body stands relative to its own reach. Beyond it,
     // close; at it, the dash-dance — away when moving in and in when moving
     // away, which is the genre's neutral at a stand-off and comes out of the
@@ -2448,6 +2460,12 @@ fn movement_options(
     let has_foe = toward_foe != 0.0;
     let mut out = Vec::new();
     let mut push = |verb: MovementVerb, score: f32| {
+        // A jump can lift a ground strike above its target before contact.
+        if keep_strike && me.on_ground && situation != Situation::Recovery
+            && matches!(verb, MovementVerb::Jump | MovementVerb::ShortHop)
+        {
+            return;
+        }
         if !has_foe
             && matches!(
                 verb,
@@ -2502,7 +2520,7 @@ fn movement_options(
     let evade = match me.burst {
         // An approach roll can reverse a committed lunge before contact.
         // Keep the dodge available for a threat that reaches this fighter.
-        _ if !incoming && matches!(me.phase, BodyPhase::AttackStartup | BodyPhase::AttackActive) => None,
+        _ if keep_strike => None,
         ae::BurstManeuver::GroundDodge | ae::BurstManeuver::AirDodge => Some(MovementVerb::Dodge),
         ae::BurstManeuver::Dash => Some(MovementVerb::Dash),
         ae::BurstManeuver::None => None,

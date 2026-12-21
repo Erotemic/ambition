@@ -82,6 +82,11 @@ four fighters and both Officer forms a full turn. Check the hand
 plant, chin tuck, shoulder contact and return to guard. The pen must
 stay clear of the floor. Keep the movement clock and travel unchanged.
 
+An input away from guard turned the fighter before the roll began.
+`9458f97f10` keeps the initial facing through recovery. The movement
+test `a_roll_travels_the_same_distance_however_the_button_is_released`
+checks the back roll with the stick held, released and reversed.
+
 Down special could leave the Performer standing at crouch height.
 `dd9ea34131` restores her base size with her feet on the floor when
 she enters Trapdoor. The actor test

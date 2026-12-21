@@ -171,11 +171,7 @@ mod he_uses_the_gust {
     /// actor tick (the same `move_for_attack` over the same three verbs and five
     /// directions), so every scored move is reachable by a button.
     fn kit() -> Vec<AttackCandidate> {
-        kit_for("officer")
-    }
-
-    fn kit_for(character: &str) -> Vec<AttackCandidate> {
-        let set = crate::authored_movesets::shipped(character);
+        let set = crate::authored_movesets::shipped("officer");
         let mut kit: Vec<AttackCandidate> = Vec::new();
         for (verb, verb_name) in [
             (AttackVerb::Basic, ambition_entity_catalog::ATTACK_VERB),
@@ -321,26 +317,27 @@ mod he_uses_the_gust {
     /// (2026-11-28) and the sphinx's wing gust (2026-12-12) joined after the
     /// reading: the band has not been measured with them.
     #[test]
-    fn exactly_two_moves_in_the_roster_author_a_push_region() {
+    fn moves_with_a_push_region() {
         let mut pushers: Vec<String> = Vec::new();
-        for (table, set) in crate::authored_movesets::tables() {
+        for (_, set) in crate::authored_movesets::tables() {
             for m in &set.moves {
                 if m.frame_data().push_coverage.is_some() {
-                    pushers.push(format!("{table}/{}", m.id));
+                    pushers.push(m.id.clone());
                 }
             }
         }
         pushers.sort();
+        pushers.dedup();
         assert_eq!(
             pushers,
             vec![
-                "barrow_vacuum/suction_and_snap".to_string(),
-                "goblin/dirt_kick".to_string(),
-                "officer/officer_disperse".to_string(),
-                "sphinx/sphinx_wing_gust".to_string(),
+                "dirt_kick".to_string(),
+                "officer_disperse".to_string(),
+                "sphinx_wing_gust".to_string(),
+                "suction_and_snap".to_string(),
             ],
-            "the roster's push-carrying moves changed; `displacement_value`'s \
-             1.25..2.6 band was measured against the last two of these"
+            "the roster's push-carrying moves changed. `displacement_value`'s \
+             1.25..2.6 band was measured with the Officer and the goblin"
         );
     }
 
@@ -472,64 +469,5 @@ mod he_uses_the_gust {
             "the inboard control stopped winning, so the arm above is about \
              the weight and not about the direction"
         );
-    }
-
-    /// A foe at `gap` px who faces the Officer and winds up a swing of
-    /// `reach` px that goes live in `live_in` s (`AttackStartup`).
-    fn winding_up(gap: f32, live_in: f32, reach: f32) -> WorldView {
-        let mut v = view(400.0, 400.0 + gap);
-        let foe = &mut v.actors[0];
-        foe.facing = -1.0;
-        foe.half_extent = ae::Vec2::new(12.0, 24.0);
-        foe.gravity_down = Some(ae::DEFAULT_GRAVITY_DIR);
-        foe.phase = ambition_characters::perception::BodyPhase::AttackStartup;
-        foe.phase_remaining = live_in;
-        foe.attack_reach = Some(reach);
-        v.self_view.half_extent = ae::Vec2::new(12.0, 24.0);
-        v
-    }
-
-    fn best_against(kit: &[AttackCandidate], v: &WorldView, weights: &UtilityWeights) -> Option<String> {
-        generate_options(Perceived::cheating(v), Situation::Neutral, kit, weights)
-            .attacks
-            .first()
-            .map(|a| a.move_id.clone())
-    }
-
-    const RIOT_SHIELD: &str = "officer_buff_riot_shield";
-
-    fn offers(kit: &[AttackCandidate], v: &WorldView, id: &str) -> bool {
-        generate_options(Perceived::cheating(v), Situation::Neutral, kit, &UtilityWeights::v1())
-            .attacks
-            .iter()
-            .any(|a| a.move_id == id)
-    }
-
-    /// In riot gear the Officer can absorb a strike during the stance.
-    #[test]
-    fn a_counter_is_chosen_against_a_swing_that_meets_its_stance() {
-        let kit = kit_for("officer_buff");
-        let weights = UtilityWeights::v1();
-        // Out of every strike's reach, inside the foe's: the stance answers.
-        assert_eq!(
-            best_against(&kit, &winding_up(100.0, 0.2, 110.0), &weights).as_deref(),
-            Some(RIOT_SHIELD),
-            "a swing that reaches him and that he can not reach goes live in his stance"
-        );
-        // In reach of his uppercut, which lands before the swing goes live.
-        let close = best_against(&kit, &winding_up(36.0, 0.2, 50.0), &weights);
-        assert_ne!(close.as_deref(), Some(RIOT_SHIELD), "a strike that lands first is the better answer");
-        assert!(offers(&kit, &winding_up(36.0, 0.2, 50.0), RIOT_SHIELD), "premise: the stance is offered there too");
-
-        // CONTROLS: the stance is not offered against a swing it cannot meet.
-        let mut neutral = winding_up(100.0, 0.2, 110.0);
-        neutral.actors[0].phase = ambition_characters::perception::BodyPhase::Neutral;
-        assert!(!offers(&kit, &neutral, RIOT_SHIELD), "no swing: nothing to answer");
-        assert!(!offers(&kit, &winding_up(100.0, 0.4, 110.0), RIOT_SHIELD), "the swing goes live after the stance closes");
-        assert!(!offers(&kit, &winding_up(100.0, 0.05, 110.0), RIOT_SHIELD), "the swing goes live before the stance opens");
-        assert!(!offers(&kit, &winding_up(100.0, 0.2, 60.0), RIOT_SHIELD), "the swing does not reach him");
-        let mut away = winding_up(100.0, 0.2, 110.0);
-        away.actors[0].facing = 1.0;
-        assert!(!offers(&kit, &away, RIOT_SHIELD), "the swing faces away from him");
     }
 }

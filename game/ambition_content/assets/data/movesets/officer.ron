@@ -1,5 +1,5 @@
 // Down special changes the kit on the ground or in the air.
-// Riot gear trades the sidearm and push for a command grab and a counter.
+// Both forms use the same shove and sidearm.
 // `DRAW_AT_S` = 0.116:
 // These four numbers come from the art. `shoot.clip.json` runs 12 frames at
 // 58ms: it raises `sidearm_vis` on frame 2, marks `hitbox.active` and draws
@@ -28,8 +28,8 @@
                 moveset: Some((
                     verbs: {
                         "special": "officer_disperse",
-                        "special_down": "officer_gear_up",
-                        "special_air_down": "officer_gear_up",
+                        "special_down": "officer_bulk_up",
+                        "special_air_down": "officer_bulk_up",
                         "special_forward": "officer_the_draw",
                     },
                     moves: [
@@ -163,9 +163,8 @@
                         // No forward impulse: he plants his feet to draw, so the shot does not go
                         // further out of a run.
                         //
-                        // (`let spec = ambition_entity_catalog::authoring::vfx(spec, FIRE_AT_S, "muz`)
-                        // The shot's sound is not authored here. A `Ranged` event takes the report
-                        // and the projectile from the weapon that fired.
+                        // The shoot clip puts the flash at the barrel.
+                        // The weapon supplies the report and the projectile.
                         (
                             id: "officer_the_draw",
                             display_name: Some("The Draw"),
@@ -205,15 +204,6 @@
                                         cue: "player.attack.charge",
                                     ),
                                 ),
-                                (
-                                    at_s: 0.348,
-                                    kind: Vfx(
-                                        effect: "muzzle_flash",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
                             ],
                             gates: (
                                 grounded: None,
@@ -236,15 +226,13 @@
                             flow: None,
                         ),
                         (
-                            id: "officer_gear_up",
-                            display_name: Some("Gear Up"),
+                            id: "officer_bulk_up",
+                            display_name: Some("Bulk Up"),
                             clip: (clip: "brace", fallbacks: ["taunt"]),
                             duration_s: 0.42,
                             windows: [(start_s: 0.0, end_s: 0.42, tag: Startup, motion_scale: 0.4)],
                             events: [
-                                (at_s: 0.0, kind: Sfx(cue: "swing.heavy")),
-                                (at_s: 0.24, kind: Sfx(cue: "player.robot.slash.impact.metal.chink")),
-                                (at_s: 0.24, kind: Vfx(effect: "four_point_glint")),
+                                (at_s: 0.0, kind: Sfx(cue: "oiler.power_up")),
                                 (at_s: 0.4, kind: Effect((key: "smash.change_form", params: ({"into": "officer_buff", "cpu_at_damage": 45})))),
                             ],
                         ),
@@ -265,95 +253,15 @@
                         "pugnacious_polygon",
                     ],
                 )),
+                takes: [(from: "officer", moves: ["officer_disperse", "officer_the_draw"])],
                 moveset: Some((
                     verbs: {
-                        "special": "officer_buff_riot_shield",
+                        "special": "officer_disperse",
+                        "special_forward": "officer_the_draw",
                         "special_down": "officer_buff_stand_down",
                         "special_air_down": "officer_buff_stand_down",
                     },
                     moves: [
-                        (
-                            id: "officer_buff_riot_shield",
-                            display_name: Some("Riot Shield"),
-                            clip: (
-                                clip: "special",
-                                fallbacks: [
-                                    "attack",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.7,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.12,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.12,
-                                    end_s: 0.32,
-                                    tag: Active,
-                                    volumes: [],
-                                    motion_scale: 0.0,
-                                    sustain_effect: Some((
-                                        key: "smash.counter",
-                                        params: ({
-                                            "absorbs_projectiles": true,
-                                            "answers_the_attacker": false,
-                                            "response": "smash.capture_attempt",
-                                            "response_params": [
-                                                {
-                                                    "half_extents": [
-                                                        22.0,
-                                                        22.0,
-                                                    ],
-                                                    "hold_offset": [
-                                                        18.0,
-                                                        -2.0,
-                                                    ],
-                                                    "offset": [
-                                                        26.0,
-                                                        0.0,
-                                                    ],
-                                                },
-                                            ],
-                                            "window_s": 0.05,
-                                        }),
-                                    )),
-                                ),
-                                (
-                                    start_s: 0.32,
-                                    end_s: 0.7,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [],
-                            gates: (
-                                grounded: None,
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
                         (
                             id: "officer_buff_stand_down",
                             display_name: Some("Stand Down"),
@@ -362,7 +270,6 @@
                             windows: [(start_s: 0.0, end_s: 0.42, tag: Startup, motion_scale: 0.4)],
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "swing.heavy")),
-                                (at_s: 0.24, kind: Sfx(cue: "player.robot.slash.impact.metal.chink")),
                                 (at_s: 0.24, kind: Vfx(effect: "four_point_glint")),
                                 (at_s: 0.4, kind: Effect((key: "smash.change_form", params: ({"into": "officer"})))),
                             ],

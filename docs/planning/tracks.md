@@ -502,7 +502,9 @@ for the work beyond that first crossing.
   precedes broad NPC attack production (2026-12-07). Improve actual fights
   in a small cast, the GNU-ton boss duel, and a new Fia fighter that reuses
   Alice's chargen work. Prioritize usable attack coverage and engagement
-  spacing within the first fighter packet. Transfer the results to Ambition. Shared fixes stay
+  spacing within the first fighter packet. Use the
+  [Alice and Bob review](game/smash-fighters-in-ambition.md) to check
+  playable fighters, allies and enemies in Ambition. Shared fixes stay
   in their engine lanes. Other demo work remains later.
   [Inventory §17](demos/smash-parity-inventory.md#17-current-implementation-order)
   owns order; the quality campaign owns current fighter acceptance.

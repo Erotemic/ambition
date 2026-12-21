@@ -359,6 +359,12 @@ The depth test checks the lowest draw priority. The
 [Medium comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#claw-visibility-in-a-group)
 shows the crossing and the catch after the team change.
 
+The claw could close beside the captive. In `7b9ae2ace1` the
+center of the jaws follows the captive during the pull. The
+[claw comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#claw-position-during-the-pull)
+checks both teams at two camera distances. Keep the cast and
+the wall limit independent of the closed jaw position.
+
 **Approach against guard.** Alice could stop out of grab range
 for four sweeps in succession. Each sweep cost the defender some
 shield strength. In `e12fccad0d` the fighter can also continue
@@ -475,8 +481,20 @@ charge hit on tick 49. A roll on 43 avoided it.
 In `1ddfe76f69` the stroke falls with the wrench. A brass spark
 marks the floor contact. The [Medium trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#wrench-contact-on-the-floor)
 checks the strike, miss, air dodge and block. Start guard after
-landing to test a block. In the room, check the player's hurt
-shape during the blade rise before changing the range.
+landing to test a block.
+
+**Aim during blade rise.** The wrench reached the movement box
+but missed the hurt box for the full strike. In `74e4d1be75` a
+fighter aims strikes at the hurt bounds from the same delayed
+sighting. Keep the body box for grabs and movement. The fighter
+test checks a change of pose in both directions. In the
+[room repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#aim-during-blade-rise)
+Bob charged instead. A dodge beat either resident's lunge.
+Both used grabs against a held shield. Alice opened with Key
+Exchange in all five blade trials. In the
+[retreat trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#retreat-before-the-grab)
+she pursued an early retreat. A later retreat could evade her
+grab. Keep the delay when the player changes direction.
 
 Use the following matrix for play review. Keep the same equipment,
 health, terrain and starting positions for each comparison.

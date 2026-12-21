@@ -946,23 +946,19 @@ fn decide(
                 choice == Choice::Shield && (closing || attack_mix < 0.5 * frequency)
             })
             && options.can_close_on_guard(&view, &snapshot.attack_kit, tuning.ground_speed) => None,
-        // An ordinary situation: no recovery search ran, and the ranking is
-        // exactly right.
-        // A binding that just whiffed is declined while its refusal runs; the
-        // next attack in the ranking answers instead, or none does.
-        None => refined
-            .as_ref()
-            .and_then(|refined| refined.binding.zip(refined.move_id.clone()))
-            .filter(|(binding, move_id)| !refuses(state, *binding, move_id) && !throws_itself_away(*binding, move_id))
-            .or_else(|| {
-                if situation != Situation::Neutral || !options.attacks.is_empty() {
-                    return None;
-                }
-                snapshot.attack_kit.iter()
-                    .find(|candidate| can_change_form(&view, candidate, tuning.ground_speed)
-                        && !refuses(state, candidate.binding, &candidate.move_id))
-                    .map(|candidate| (candidate.binding, candidate.move_id.clone()))
+        // A ranged shot can stay available for the entire break.
+        // Let the fighter change form before it spends that time on a shot.
+        None => snapshot.attack_kit.iter()
+            .find(|candidate| {
+                candidate.frames.form_at_damage.is_some()
+                    && matches!(situation, Situation::Neutral | Situation::Disadvantage)
+                    && can_change_form(&view, candidate, tuning.ground_speed)
+                    && !refuses(state, candidate.binding, &candidate.move_id)
             })
+            .map(|candidate| (candidate.binding, candidate.move_id.clone()))
+            .or_else(|| refined.as_ref()
+                .and_then(|refined| refined.binding.zip(refined.move_id.clone()))
+                .filter(|(binding, move_id)| !refuses(state, *binding, move_id) && !throws_itself_away(*binding, move_id)))
             .or_else(|| {
                 // The ranking's best, or its runner-up by the same draw the
                 // movement uses: a grab beside a jab, a dash attack beside a

@@ -2709,7 +2709,14 @@ fn borrowed_and_owned_fighter_world_views_remain_equivalent() {
 #[test]
 fn a_form_change_needs_space_from_every_opponent() {
     let mut kit = armed_snapshot();
+    // A long attack can reach the opponent throughout the opening.
+    let mut poke = kit.attack_kit[0].clone();
+    poke.frames.reach = 500.0;
+    poke.frames.coverage.as_mut().unwrap().max.0 = 500.0;
+    poke.frames.contact_regions = Default::default();
+    kit.attack_kit.push(poke);
     let change = &mut kit.attack_kit[0];
+    change.move_id = "armor".into();
     change.binding.verb = AttackVerb::Special;
     change.binding.direction = AttackDir::Down;
     change.frames.form_at_damage = Some(40);

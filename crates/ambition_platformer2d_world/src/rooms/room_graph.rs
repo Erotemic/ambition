@@ -636,6 +636,19 @@ pub struct LiveRoomSpecs<'w, 's> {
 }
 
 impl<'w, 's> LiveRoomSpecs<'w, 's> {
+    /// A traveler can approach an edge to leave. A route inside the room
+    /// cannot jump through that edge or walk off it to a lower floor.
+    pub fn edge_barriers(
+        &self,
+        room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+    ) -> Vec<ambition_platformer2d_core::Aabb> {
+        self.definition_in(room).into_iter()
+            .flat_map(|definition| &definition.spec().loading_zones)
+            .filter(|zone| zone.activation == super::LoadingZoneActivation::EdgeExit)
+            .map(|zone| zone.aabb)
+            .collect()
+    }
+
     /// Whether the session's room set was replaced since this system last ran.
     pub fn set_is_changed(&self) -> bool {
         use bevy_ecs::change_detection::DetectChanges;

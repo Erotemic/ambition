@@ -392,10 +392,10 @@ pub fn geometry_stamp(world: &World, exits: &[Aabb]) -> u64 {
 }
 
 /// The stamps of live rooms' navigation ground ([`RoomCollision::navigation_ground`]:
-/// the authored geometry and the platforms at rest, [`geometry_stamp`] with no
-/// exits), kept across ticks by [`GeometryRevision`] and the still platforms:
-/// a room's stamp is folded once for each write to its geometry or each
-/// platform that stops or starts, not once each tick. The fold reads the
+/// the authored geometry and the platforms at rest) and the exit bounds.
+/// Keep the stamp across ticks while all three inputs agree.
+/// Fold the world again when the geometry, exits or still platforms
+/// change. The fold reads the
 /// whole world: 5 us for the median shipped room and 21 us for the largest
 /// (`hall_of_characters`), in a debug build (measured 2026-10-18). A room
 /// with no platform at rest has the stamp of its authored geometry, and no
@@ -411,6 +411,7 @@ pub struct GeometryStamps {
 
 #[derive(Clone)]
 struct StampedGround {
+    exits: Vec<Aabb>,
     revision: GeometryRevision,
     /// The still platforms, folded; 0 for none.
     platforms: u64,
@@ -423,7 +424,7 @@ struct StampedGround {
 impl GeometryStamps {
     /// The stamp of `room`'s navigation ground, and that ground when it is
     /// not the authored world ([`RoomCollision::base`]).
-    pub fn of(&mut self, room: RoomCollision<'_>) -> (u64, Option<Arc<World>>) {
+    pub fn of(&mut self, room: RoomCollision<'_>, exits: &[Aabb]) -> (u64, Option<Arc<World>>) {
         let revision = room.geometry_revision();
         let (blocks, lines) = room.still_platform_parts();
         let platforms = if blocks.is_empty() && lines.is_empty() {
@@ -435,7 +436,7 @@ impl GeometryStamps {
             let _ = lines.serialize(&mut fold);
             ae::navigation::mix(fold.0) | 1
         };
-        let same = |ground: &&StampedGround| ground.revision == revision && ground.platforms == platforms;
+        let same = |ground: &&StampedGround| ground.revision == revision && ground.platforms == platforms && ground.exits == exits;
         if let Some(ground) = self.used.iter().find(same) {
             return (ground.stamp, ground.composed.clone());
         }
@@ -447,8 +448,8 @@ impl GeometryStamps {
                     std::borrow::Cow::Borrowed(_) => None,
                     std::borrow::Cow::Owned(world) => Some(Arc::new(world)),
                 };
-                let stamp = geometry_stamp(composed.as_deref().unwrap_or(room.base()), &[]);
-                StampedGround { revision, platforms, stamp, composed }
+                let stamp = geometry_stamp(composed.as_deref().unwrap_or(room.base()), exits);
+                StampedGround { revision, platforms, stamp, composed, exits: exits.to_vec() }
             }
         };
         let out = (ground.stamp, ground.composed.clone());
@@ -735,10 +736,10 @@ mod tests {
 
     fn stamp_the_room(collision: crate::collision::CollisionWorld, mut out: bevy_ecs::system::ResMut<Stamped>) {
         let out = &mut *out;
-        let (stamp, composed) = out.0.of(collision.room(None).expect("one live room"));
+        let (stamp, composed) = out.0.of(collision.room(None).expect("one live room"), &[]);
         assert!(composed.is_none(), "a room with no still platform is its authored world");
         // A second reader in one run reads the kept stamp.
-        assert_eq!(out.0.of(collision.room(None).expect("one live room")).0, stamp);
+        assert_eq!(out.0.of(collision.room(None).expect("one live room"), &[]).0, stamp);
         out.0.retire_unused();
         out.1.push(stamp);
     }

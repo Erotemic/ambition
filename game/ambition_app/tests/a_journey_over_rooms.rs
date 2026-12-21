@@ -252,6 +252,8 @@ fn scout_follows_alice_out_of_the_workshop() {
     let walked = path.last().map_or(0.0, |at| (*at - first).length());
     assert!(walked > 200.0, "she walks on through the lane: {walked} px");
     assert!(largest_step(&path) < 40.0, "no jump: {}", largest_step(&path));
+    assert!(matches!(whereabouts(&scenario.sim, &id), Some(OccurrenceWhereabouts::Placed { room, .. }) if room == "intro_woods"),
+        "Alice must descend to the woods while Scout watches: {}", alice_state(&mut scenario.sim));
 
     // Scout goes ahead to the Plough and waits: she comes in and walks to
     // her lodging.

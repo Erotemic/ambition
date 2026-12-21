@@ -44,6 +44,7 @@ pub(crate) fn draw_navigation_overlay(
     developer: Option<Res<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>>,
     mut drawings: RetainedDrawings<NavigationDrawing>,
     collision: CollisionWorld,
+    specs: ambition_platformer2d::world::rooms::LiveRoomSpecs,
     roots: Query<&LiveRoomInstance, With<RoomInstanceRoot>>,
     room_of_body: LiveRooms,
     navigation: Option<Res<RoomNavigation>>,
@@ -63,7 +64,7 @@ pub(crate) fn draw_navigation_overlay(
             continue;
         };
         let world = walls.base();
-        let stamp = geometry_stamp(&walls.navigation_ground(), &[]);
+        let stamp = geometry_stamp(&walls.navigation_ground(), &specs.edge_barriers(room));
         let mut graphs = navigation.graphs_in_use_stamped(stamp).peekable();
         let mut room_advice = advice.iter().flat_map(|advice| advice.iter())
             .filter(|(body, _)| room_of_body.of(*body) == Some(room)).peekable();

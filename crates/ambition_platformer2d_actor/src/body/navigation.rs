@@ -138,12 +138,11 @@ impl RoomNavigation {
 
     /// The graph for a body of this tuning, in this room and this motion
     /// frame: kept, or built whole now. `None`: the body has no graph there.
-    /// A body no slot drives crosses no room by a zone: its graph has no exits.
-    fn graph_of(&mut self, world: &ae::World, key: NavGraphKey) -> Option<&NavGraph> {
+    fn graph_of(&mut self, world: &ae::World, exits: &[ae::Aabb], key: NavGraphKey) -> Option<&NavGraph> {
         if !self.in_use.contains(&key) {
             self.in_use.push(key);
         }
-        self.graphs.get_or_build_measured(key, world, &[],
+        self.graphs.get_or_build_measured(key, world, exits,
             bevy::tasks::ComputeTaskPool::try_get().map(|pool| &**pool))
     }
 }
@@ -255,6 +254,7 @@ pub fn advise_navigation(
     cache.in_use.clear();
     cache.graphs.begin_demand();
     cache.by_body.clear();
+    let mut room_edges = std::collections::HashMap::new();
     for (entity, brain, model, abilities, kinematics, ground, base_size, frame, target, errand, visit, config, origin, (dormant, driven, held, commanded)) in &bodies {
         let dt = time.sim_dt() * freeze.scale_of(entity);
         if dt <= 0.0 {
@@ -340,7 +340,10 @@ pub fn advise_navigation(
             continue;
         };
         // The authored room and the platforms at rest in it.
-        let (stamp, composed) = cache.stamps.of(room);
+        let exits = live_room.zip(specs.as_ref()).map_or(&[][..], |(room, specs)| {
+            room_edges.entry(room).or_insert_with(|| specs.edge_barriers(room)).as_slice()
+        });
+        let (stamp, composed) = cache.stamps.of(room, exits);
         let world: &ae::World = composed.as_deref().unwrap_or(room.base());
         let task = if task_needs_place {
             pending_errand.map_or_else(
@@ -448,7 +451,7 @@ pub fn advise_navigation(
         {
             cache.by_body.insert(entity, key);
             let mut refine = None;
-            if let Some(graph) = cache.graph_of(world, key) {
+            if let Some(graph) = cache.graph_of(world, exits, key) {
                 if let Some(goal) = route_goal.filter(|_| next.is_none()) {
                     if method == NavigationMethod::Hybrid {
                         refine = Some(goal);
@@ -472,7 +475,7 @@ pub fn advise_navigation(
             }
             if let Some(goal) = refine {
                 let (answer, work) = cache.graphs.refined_next(
-                    key, world, &[], feet, goal, preferred_margin, REFINEMENTS_PER_LEG,
+                    key, world, exits, feet, goal, preferred_margin, REFINEMENTS_PER_LEG,
                 );
                 next = Some(answer);
                 cache.refinement.add(work);
@@ -533,7 +536,7 @@ mod tests {
         let stamp = ambition_platformer2d_world::navigation::geometry_stamp(world, &[]);
         let key = NavGraphKey::from_stamp(stamp, body.model.spec(), abilities, body.kinematics.canonical_size,
             body.kinematics.material, body.base_size, frame);
-        read(cache.graph_of(world, key))
+        read(cache.graph_of(world, &[], key))
     }
 
     /// Two bodies whose frames have one net acceleration and are not one
@@ -603,6 +606,7 @@ pub fn install_geometry_observer(app: &mut bevy::app::App) {
 fn observe_navigation(
     query: bevy::prelude::In<ambition_geometry_observation::ObservationQuery>,
     collision: ambition_platformer2d_world::collision::CollisionWorld,
+    specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     roots: Query<&ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     bodies: Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     names: Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
@@ -626,7 +630,8 @@ fn observe_navigation(
         state: ObservedState::Active,
     };
     let mut out = Vec::new();
-    let stamp = ambition_platformer2d_world::navigation::geometry_stamp(&walls.navigation_ground(), &[]);
+    let exits = room.zip(specs).map(|(room, specs)| specs.edge_barriers(room.0)).unwrap_or_default();
+    let stamp = ambition_platformer2d_world::navigation::geometry_stamp(&walls.navigation_ground(), &exits);
     let graphs: Vec<_> = navigation.iter().flat_map(|navigation| {
         navigation.graphs.iter().filter(|(key, _)| key.room_stamp() == stamp && navigation.in_use.contains(key)
             && query.subject.is_none_or(|body| navigation.by_body.get(&body) == Some(key)))

@@ -909,6 +909,13 @@ alone. The running grab facing left caught her on tick 10 from
 a starting offset of 60 px. Use these offsets with a grounded
 target. Alice needs a vertical offset of 1.55 px on this stage.
 
+A backward press could turn a stationary captor and move the
+captive across the body. `0a24290aa9` keeps the grip in place.
+The captor control test checks the turn and attack channels.
+`d907d3554f` raises the back throw so the captive lands behind
+the captor. Repeat the [four throws](../game/smash-fighters-in-ambition.md#checks-after-the-changes)
+with the guard up. Check the clip and the landing on both sides.
+
 ### 6.1. A second chargen fighter must be cheap
 
 Alice is a first reference for humanlike chargen rigs. Locate the actual

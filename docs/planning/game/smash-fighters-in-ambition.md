@@ -222,6 +222,11 @@ on 68. Bob rose but came back down outside the edge. This is a visible
 difference between an aimed portal and a vertical lift. A straight
 lift needs an inward drift from that distance.
 
+In the [roof and interruption trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#recovery-with-an-obstacle-or-a-hit),
+Alice crossed above a low roof. Bob hit the underside and caught the
+ledge. A jab on tick 2 stopped either recovery before it could carry
+the fighter home.
+
 ### Room decisions
 
 `ae7b8f5299` uses the same delayed target for the situation, aim,
@@ -243,6 +248,14 @@ The fighter tests compare a fast finishing strike with a slower launch.
 A command grab now gets capture value from the move window. It keeps
 its special input. The ordinary grab still needs its own legal slot.
 The tests put both options against guard.
+
+**Projectile defense.** Scout could hit residents who read the shot
+as harmless. `fe904a743f` checks damage eligibility and projects
+the delayed sighting across the fighter's path. The perception and
+fighter tests cover a neutral shooter, an overhead miss and a late
+arrival. In the [press trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#one-ranged-press),
+each resident dodged a shot. Alice dropped an optional shield too
+early. Keep the resident grants unchanged.
 
 ### Bob's five special clips
 
@@ -301,17 +314,38 @@ on the floor. The same guard input from tick zero let the tether
 catch her on tick 8. In a separate run with guard from tick 4,
 the up throw released her on tick 60.
 
+**Back throw.** A back press turned a stationary captor. The
+captive crossed the body before the forward throw started.
+`0a24290aa9` clears the turn request during a stationary hold.
+The captor control test checks that the throw input remains.
+Keep walking and turning available during a carry.
+
+The first back throw put Bob at the feet of Projectile Polygon.
+`d907d3554f` raises the arc. See the
+[throw comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#tether-throws).
+Use `--repress attack_back@39` in the grab exercise. The
+[inspector](../moveset-inspector.md) accepts this follow-up and
+reports the name of the cast sound in `9fe5bd07a4`.
+
 At 44 px, Bob's rivets requested a ring, two taps and a gong. Alice
 took 17 damage. With guard up she took none. The four impact cues
-were absent. These checks cover sound requests. Check the final
-volume with music and other fighters in the room.
+were absent. These checks cover sound requests.
+
+Repeated hits hid the bear's face and foreleg. `01db00d605` keeps
+dark outlines visible in the impact and damage flashes. I compared
+the Medium gate fight before and after the change. I listened to
+the game mix with all three attackers and music. The metal hits
+were distinct. The result does not establish a volume preference.
 
 The [bear encounter](../../../game/ambition_app/tests/the_cartographers_go_home_by_halfway_siding.rs)
 passed. Alice and Bob both targeted the bear. The test took the
 bear to half health. It checked retreat and use of the gate. It
 cannot tell us how quickly the pair can drive the bear away.
-The workshop raid, void brawler catch, witness response and safe
-room checks also passed. The hosted input tests used simulated
+In a separate [fight with normal inputs](../../../game/ambition_app/tests/dev_checks/the_opening_is_played_to_the_inn.rs),
+Scout and both residents hit the bear before its retreat. Run
+`cargo test -p ambition_app --test app_it -- --ignored the_party_drives_off_the_bear`
+for this check. The workshop raid, void brawler catch, witness
+response and safe room checks also passed. The hosted input tests used simulated
 keyboard and pad input. A player must still judge the timing.
 
 ## Play review
@@ -344,7 +378,7 @@ In the [repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-
 Bob missed the first reply but stayed on the ground. He dealt damage
 from both sides within 240 ticks. With steering, both fighters landed
 from below the platform. Check the first reply against a short attack
-and a second dodge. Repeat the recovery under a ceiling and after a hit.
+and a second dodge.
 
 Use the following matrix for play review. Keep the same equipment,
 health, terrain and starting positions for each comparison.
@@ -372,16 +406,33 @@ both residents fought the named challenger from either formation.
 A personal grudge did not extend to a second raptor. When both raptors
 became hostile after fighting started, Bob switched first and Alice
 followed after the first raptor left. Bob briefly selected the absent
-raptor in his delayed view. Check the active brain when hostility
-precedes the challenge. The probe saw no fighter target in that case.
-Keep the default peace between factions.
+raptor in his delayed view.
 
-- **Protect an ally.** Check whether the threat remains visible long
-  enough for the observer to act. Record changes of target between
-  two attackers. The current score has no cost for switching.
-- **Share space.** Compare a pair on the same side with a pair on
-  opposite sides. Watch for repeated retreat into a wall while a
-  partner swings. Keep joint attacks possible.
+**Hostility before a challenge.** Target selection could mark a resident
+hostile before the challenge installed the fighter brain. In
+`e9d7941fbd`, targeting waits for a grudge in retaliation mode.
+A rally supplies the grudge. A challenge or enough hits changes
+the mode. The targeting test checks peace and acquisition. In the
+[repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#hostility-before-a-challenge),
+both residents fought in either formation. Keep the default peace
+between factions.
+
+**Reaction time.** A slower reaction could show Alice an idle
+attacker after she saw the attack start. She changed targets twice
+in two ticks. `d099726e79` drops older views as the fighter advances.
+The delay test checks that the fighter keeps the last sighting while
+the delay increases. Keep the body current and the world delayed.
+
+- **Protect an ally.** In the [spacing trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#spacing-and-rescue),
+  both observers selected the attacker after the first hit. At
+  60 px neither hit the attacker. At 125 px both did. The companion
+  still lost 4 health in each of those runs. Check the direction
+  of travel at the first active tick. Count prevented attacks
+  separately from damage. The score has no cost for switching.
+- **Share space.** In the [two-threat trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#two-threats),
+  the pair chose the same enemy from one side. From opposite
+  sides they split up. Bob changed focus 21 ticks after his target
+  left. Keep joint attacks possible.
 - **Value the result.** Compare a quick health finish with a rescue
   by displacement near a real hazard. A damage threshold alone cannot
   predict a fall or an armored response.
@@ -390,6 +441,14 @@ Keep the default peace between factions.
   fighter arrives but misses.
 
 ### 3. Make the exchange readable and good to play
+
+The [host input comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#keyboard-and-pad-timing)
+used both characters and both games. A two-tick jump led to the
+intended aerial on all eight runs. A second press during the jab
+started a new jab after playback ended. On a reversal, both Smash
+fighters faced right but still moved left at release. The same
+seven-tick press in Ambition moved both back the other way.
+Check the stop and turn on a physical stick before tuning either.
 
 Use the [moveset inspector](../moveset-inspector.md) for fixed offsets,
 then repeat against a moving defender. In Smash and Ambition, play both

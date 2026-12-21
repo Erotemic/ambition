@@ -344,6 +344,14 @@ on the floor. The same guard input from tick zero let the tether
 catch her on tick 8. In a separate run with guard from tick 4,
 the up throw released her on tick 60.
 
+**Tether in a group.** The claw could aim at an ally before
+it caught an opponent. In `1689dadad2` the cast and the grab
+use the same eligibility and distance checks. The renderer uses
+the published aim. In the [team trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#tether-through-a-group),
+the cast passed Bob and caught Alice when Bob was an ally.
+After a team change it caught Bob. Keep the target free to
+evade during startup.
+
 **Approach against guard.** Alice could stop out of grab range
 for four sweeps in succession. Each sweep cost the defender some
 shield strength. In `e12fccad0d` the fighter can also continue

@@ -893,10 +893,13 @@ no blast. A miss must have no impact cue.
 `d06b784036` gives both ground grabs a cable and a claw. The ledge line keeps
 the plain wire. The aerial lash still deals a hit.
 
-Watch the hand through the first step. During startup the claw
-approaches the first visible body in its path. Combat still tests
-the full clear reach when the grab opens. A bystander can affect
-the picture during startup. Only an admitted hold can pull a body.
+The claw could stop at a bystander before the grab reached its
+target. In `1689dadad2` the cast uses the same target selection
+as the grab. The capture test puts an ally in front and then
+moves the opponent off the floor. The render test checks the
+length of the line with a bystander in its path. Keep the cast
+as a preview. Only the active grab can start a hold.
+
 On a catch the jaws close, the cable changes color and the hand
 stays at the same end of the line. On a miss the jaws fold before
 the arm returns to rest.

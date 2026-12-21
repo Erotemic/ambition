@@ -23,6 +23,50 @@ not reopen S0 or copy the engine work queues.
 
 ## Playtest follow-up
 
+### Four-way fight with the Easter egg cast
+
+`b889ae4127` gives each fighter a movement profile and attack times.
+The sprite renderer uses the same Director poses for the fighter and
+the Ambition boss (`5c95c60b`). The boss keeps the microphone and keyboard.
+A bottom crop moved the Performer below the ledge. The renderer now
+calculates the foot anchor again when the frame size changes, even if
+the origin stays fixed (`551f5e53`). Keep the crop test and check the
+grip in the game.
+
+Use the flat stage with the Director, Officer, Medic and Performer.
+Give each seat its own team. First use four level 8 CPUs. Then take
+each seat against the other three. Check these actions in the crowd.
+
+| Fighter | What to check |
+| --- | --- |
+| Director | Follow the pen through the windup and the forward stroke. Use Train of Thought and Second Draft in sequence. In Ambition, check the same rest pose, side sweep, raised arm and floor slam on `bossofthegame` with the microphone and keyboard. |
+| Officer | Push two rivals away, then draw the pistol. Use down special on the ground and in the air. In riot gear, use neutral special to absorb a shot and side special to catch a shielded opponent. Use down special again to get the sidearm back. |
+| Medic | Check the quick dash strike and the pull from Tourniquet. Start Field Dressing near two rivals. Check the pulse and the damage decrease on completion. Interrupt it before the pulse. |
+| Performer | Catch both edges. The hands must meet the lip during the swing. Check the light blade during the lunge, the wire lift, and the exit from Trapdoor. |
+
+`be24a9c0d3` counts additional foes in the live parts of a swing. It
+excludes allies, protected bodies and single catches. A form can set
+`cpu_at_damage` on `smash.change_form`. The Officer can put on gear
+at 45% damage or more when all opponents are far enough away.
+`090ae0c8e3` gives this action priority over a shot in neutral or
+disadvantage. The test `a_form_change_needs_space_from_every_opponent`
+includes a long attack and a second opponent. A human can change either way at
+any damage. In a two-seat check at 50%, the Officer fired once, put
+on the gear and ran toward the Medic. Check how often the CPU finds
+time in a full match.
+
+All four CPUs used ground and air attacks in the flat stage check.
+When fighters cross, their names can overlap. Check the labels and
+speech at normal camera scale before you approve the presentation.
+
+Edit the guards, foot placement and key poses in the sprite renderer
+in `ambition_sprite2d_renderer/devtools/ensemble_keys.py`. The strike
+specs give the contact frames. Run `python -m ambition_sprite2d_renderer.devtools.ensemble_keys`
+in the renderer before publication. Set weight, speed, attack times
+and percent damage in the fighter's `data/fighters` row. Keep the
+Officer's two kits in `data/movesets/officer.ron`. Only the base form
+gets a selection card.
+
 ### Views: 3/4 by default, profile for speed (2026-12-14)
 
 Jon: fighters drawn in 3/4 read better. Standing, walking and the ordinary

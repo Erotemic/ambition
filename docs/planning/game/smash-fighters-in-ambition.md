@@ -25,6 +25,11 @@ and evaluation. [Character combat quality](character-combat-quality.md)
 owns the wider cast. This review connects those plans for two fighters
 who must also work as residents, allies and opponents.
 
+For the Director and the other Easter egg fighters, see the
+[four-way fight checks](../demos/smash-combat-quality.md#four-way-fight-with-the-easter-egg-cast).
+Check the shared Director poses in the Ambition boss encounter after
+you change the fighter.
+
 **Capture and motion.** See the [grab campaign](../demos/smash-combat-quality.md#grab-animation-and-variants).
 The generic explosion is gone. Alice and Bob have separate running
 reaches. The shared hold state controls grip, pummel and escape poses.

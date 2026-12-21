@@ -612,9 +612,12 @@ the delay increases. Keep the body current and the world delayed.
   hit the companion a third time before death. Bob prevented one hit
   relative to the passive control. Alice prevented none. On a clear
   floor her strike moved the attacker into range of both residents.
-  Compare the direction of a launch with the next swing and the
-  position of the ally. Include the time until the hazard can hurt
-  the attacker. Keep a passive control for each position.
+  Bob rolled away from a strike in recovery. In `0cdce52597`
+  the guard, floor check and dodge use the same strike window.
+  The delayed sighting test checks the direction. In the
+  [repeat from both sides](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#direction-after-the-first-hit),
+  Bob hit the attacker again. The fourth hit on Alice came later.
+  Check whether an earlier interruption can prevent that hit.
 - **Close the gap.** Compare pursuit and support access before changing
   attack weights. Check braking, impulses and active shapes when a
   fighter arrives but misses.

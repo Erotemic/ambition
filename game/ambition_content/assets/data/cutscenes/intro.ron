@@ -513,26 +513,25 @@
             Branch(condition: "not actor.group_count npc_lab_raider 0 @dennis", then: [
                 Command(line: "actor.group_exit npc_lab_raider workshop_to_lane runs_where_sent"),
             ]),
-            CameraTrack(roles: ["brute", "scout"], seconds: 0.3),
-            // Clear the throwing lane even if the other brute fell out in the yard.
-            Attempt(line: "actor.walk_to @brute intro_brute_throw runs_where_sent", seconds_at_most: 12.0, if_late: Cancel),
-            Command(line: "actor.face @brute @scout"),
-            Command(line: "actor.pose @brute smash_down hold"),
+            Branch(condition: "world.flag_set intro_dennis_wounded", then: [
+                Command(line: "actor.pose @dennis injured loop"),
+            ], otherwise: [
+                Command(line: "actor.pose @dennis idle loop"),
+            ]),
+            Command(line: "actor.pose @brute idle loop"),
+            CameraTrack(roles: ["brute", "dennis"], seconds: 0.3),
             Dialogue(speaker_character_id: "npc_raid_brute",
-                text: "Enough! Back to the lane. I’ll get the case."),
-            Command(line: "actor.shove @brute 260"),
-            Wait(seconds: 0.45),
+                text: "Back to the lane! I'll get the case."),
+            Branch(condition: "actor.within @brute @scout 112", then: [
+                Command(line: "actor.face @brute @scout"),
+                Command(line: "actor.pose @brute smash_down hold"),
+                Wait(seconds: 0.22),
+                Command(line: "world.sound swing.heavy"),
+                Command(line: "actor.shove @brute 112"),
+                Wait(seconds: 0.38),
+            ]),
             BeforeFact(flag: "intro_dennis_wounded", beats: [
-                CameraTrack(roles: ["brute", "dennis"], seconds: 0.45),
-                // Out of the smash pose, so he walks as himself.
-                Command(line: "actor.release @brute"),
-                Command(line: "actor.walk_to @dennis intro_dennis_impact runs_where_sent"),
-                Command(line: "actor.walk_to @brute intro_brute_throw runs_where_sent"),
-                // Each walk must answer, in normal and skipped play: at its
-                // mark, or with no route there or its tries spent. Either
-                // way the two face each other from where they stand.
-                WaitUntil(condition: "actor.walk_ended @dennis"),
-                WaitUntil(condition: "actor.walk_ended @brute"),
+                Command(line: "actor.pose @brute idle loop"),
                 Command(line: "actor.face @brute @dennis"),
                 Command(line: "actor.face @dennis @brute"),
                 // He reaches into his pouch and brings out a charge. The draw
@@ -541,7 +540,10 @@
                 Attempt(line: "actor.draw @brute bomb", seconds_at_most: 1.0, if_late: Cancel, then: [
                     Dialogue(speaker_character_id: "npc_creator",
                         text: "Scout, look out!"),
+                    // A civilian can register a hit without taking a wound.
+                    // Keep Garrett in the fight until the charge strikes.
                     Command(line: "actor.fight @dennis @brute"),
+                    Command(line: "actor.pose @dennis idle loop"),
                     AllowDamage(role: "dennis", minimum_health: Some(1)),
                     // The throw answers at its release beat; the bomb is armed
                     // by the throw and goes off where it lands.
@@ -550,13 +552,15 @@
                         // charge is another object.
                         WaitFor(condition: "actor.wounded_by @dennis @brute_bomb", seconds_at_most: 6.0),
                         Branch(condition: "actor.wounded_by @dennis @brute_bomb", then: [
-                            SetFlag(id: "intro_dennis_wounded", on: true),
                             Command(line: "actor.stand_down @dennis"),
+                            Command(line: "actor.pose @dennis injured loop"),
+                            SetFlag(id: "intro_dennis_wounded", on: true),
                         ]),
                         Wait(seconds: 0.3),
                     ]),
                 ]),
             ]),
+            Command(line: "actor.release @brute"),
             // A charge still in his hand (a throw that could not happen) goes
             // back in his pouch, so his hand is free for the case.
             Branch(condition: "actor.holds @brute bomb", then: [

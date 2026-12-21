@@ -94,7 +94,7 @@ fn strike_pair(world: &mut World) -> bool {
     if pair.len() != 2 {
         return false;
     }
-    assert_eq!(bodies_of(world, "npc_lab_raider").0, 2);
+    assert_eq!(bodies_of(world, "npc_lab_raider"), (3, 3));
     for (body, volume) in pair {
         world.write_message(HitEvent {
             origin: None, properties: Default::default(), contact: None, volume: volume.into(),
@@ -107,7 +107,7 @@ fn strike_pair(world: &mut World) -> bool {
 }
 
 fn put_dennis_behind_the_brute(world: &mut World) {
-    // Garrett can fight the brute before the scene. Start his walk in contact
+    // Garrett can fight the brute before the scene. Start the scene in contact
     // range, with the brute still able to target him.
     let mut dennis = None;
     let mut brute = None;
@@ -139,13 +139,7 @@ impl crate::common::walk::Walker for Watching<'_, '_> {
         }
         let scene = brute_scene(self.pad.world());
         use ambition_platformer2d::cutscene::{ActiveCutscene, CutsceneBeat};
-        if self.dennis_starts_behind_brute && self.staging_health.is_none() && scene.is_some()
-            && self.pad.world().resource::<ActiveCutscene>().iter().any(|scene| {
-                scene.script_id() == "intro_brute_takes_the_case"
-                    && matches!(scene.runtime.current_beat(), Some(CutsceneBeat::Command { line })
-                        if line.starts_with("actor.walk_to @dennis "))
-            })
-        {
+        if self.dennis_starts_behind_brute && self.staging_health.is_none() && scene.is_some() {
             let world = self.pad.world_mut();
             assert_eq!(bodies_of(world, "npc_raid_brute"), (1, 1));
             let survivor = world.query::<(&CharacterForm, &BodyHealth)>().iter(world)
@@ -192,6 +186,13 @@ impl crate::common::walk::Walker for Watching<'_, '_> {
             if let [(ItemCustody::Held { holder }, _)] = all.as_slice() {
                 let form = self.pad.world().get::<CharacterForm>(*holder).map(|form| form.id());
                 assert_eq!(form, Some("npc_raid_brute"), "case holder {holder:?}, identity {:?}", self.pad.world().get::<SimId>(*holder));
+                if !self.carried && flag(self.pad.world(), "intro_dennis_wounded") {
+                    use ambition_platformer2d::actors::body::direction::Posed;
+                    let world = self.pad.world_mut();
+                    assert!(world.query::<(&CharacterForm, &Posed)>().iter(world)
+                        .any(|(form, pose)| form.id() == "npc_creator" && pose.row == "injured"),
+                        "Garrett shows the wound before the brute takes the case");
+                }
                 self.carried = true;
             }
         }
@@ -254,7 +255,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
     if dennis_starts_behind_brute {
         assert!(watching.struck_pair);
         assert_eq!(watching.staging_health, thrown_at, "Garrett keeps his health until the bomb leaves the hand");
-        assert!(watching.staging_health.is_some(), "Garrett started his walk on the far side of the brute");
+        assert!(watching.staging_health.is_some(), "Garrett started on the far side of the brute");
     }
     assert_eq!(skipped, skip, "the premise: the scene was skipped exactly when the walker held cancel");
     assert!(flag(sim.world(), "intro_brute_scene_seen"), "the brute's scene played; brutes live and fallen: {:?}", bodies_of(sim.world_mut(), "npc_raid_brute"));
@@ -265,7 +266,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
     let (live, fallen) = bodies_of(sim.world_mut(), "npc_lab_raider");
     assert_eq!(live, 0, "no escort stays in the workshop");
     if dennis_starts_behind_brute {
-        assert_eq!(fallen, 3, "both members of the escort escaped");
+        assert_eq!(fallen, 3, "the escort escaped");
     }
     assert_eq!(bodies_of(sim.world_mut(), "npc_raid_brute"), (0, 1), "one brute fell and the other left with the case");
     let thrown_at = thrown_at.expect("the brute threw a bomb");

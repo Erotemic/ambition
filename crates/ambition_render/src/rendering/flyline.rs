@@ -111,7 +111,7 @@ pub fn sync_flyline_visuals(
             .filter(|handle| **handle != Handle::default()),
         &mut wires,
         "Flyline Visual",
-        |body| body.wire_anchor.map(|anchor| (anchor, body.pos, wire_z(&roots, body.visual))),
+        |body| body.wire_anchor.map(|anchor| (anchor, body.pos, body_z(&roots, body.visual) - WIRE_UNDER_BODY)),
         |room, transform, art, (anchor, at, z)| place_wire(room, transform, art, *anchor, *at, *z),
     );
 }
@@ -119,14 +119,10 @@ pub fn sync_flyline_visuals(
 /// How far under its body a rope is drawn, so it does not cut across it.
 pub(crate) const WIRE_UNDER_BODY: f32 = 0.05;
 
-/// The depth a body's rope is drawn at: just under the body's drawn root,
-/// whatever layer or seat the body is drawn in. A player is at the player
-/// plane and an actor at the actor layer, and a rope at the player plane cut
-/// across every actor of its layer, its own body included. A body whose root
-/// is not drawn keeps the player plane.
-pub(crate) fn wire_z<F: bevy::ecs::query::QueryFilter>(roots: &Query<&Transform, F>, visual: Entity) -> f32 {
+/// Put each attachment above or below its owner's plane. Use the
+/// player plane if the body has no visible root.
+pub(crate) fn body_z<F: bevy::ecs::query::QueryFilter>(roots: &Query<&Transform, F>, visual: Entity) -> f32 {
     roots.get(visual).map_or(ambition_platformer2d_core::config::WORLD_Z_PLAYER, |root| root.translation.z)
-        - WIRE_UNDER_BODY
 }
 
 /// Stretch and rotate the rope so it runs from `anchor` to `at`, at depth `z`

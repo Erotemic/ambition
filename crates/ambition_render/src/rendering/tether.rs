@@ -86,7 +86,7 @@ pub fn sync_tether_visuals(
         &mut lines,
         "Tether line",
         |body| {
-            let z = super::flyline::wire_z(&roots, body.visual);
+            let z = super::flyline::body_z(&roots, body.visual);
             if let Some(line) = body.grab_reach {
                 let tip = match line.phase {
                     GrabLinePhase::Cast(fraction) => {
@@ -98,12 +98,12 @@ pub fn sync_tether_visuals(
                 Some((
                     tip,
                     line.grip,
-                    z + 2.0 * super::flyline::WIRE_UNDER_BODY,
+                    z + super::flyline::WIRE_UNDER_BODY,
                     Some(line.phase),
                     claw?,
                 ))
             } else {
-                Some((body.line_anchor?, body.pos, z, None, wire?))
+                Some((body.line_anchor?, body.pos, z - super::flyline::WIRE_UNDER_BODY, None, wire?))
             }
         },
         |room, transform, art, (reach, at, z, phase, image)| {

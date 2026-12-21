@@ -34,7 +34,7 @@ pub use delivery::{deliver_held_object, DeliveryRefusal};
 mod hand;
 pub use hand::{draw_into_hand, hand_over, held_object, prepare_stow, DrawRefusal, HandLetGo, HandTransferRefusal, LetGoFailure, PreparedStow};
 mod motion;
-pub use motion::ground_item_physics;
+pub use motion::{clear_throw_velocity, ground_item_physics};
 pub use release::{HeldMaterialBasis, ItemReleaseWorld, PreparedItemRelease, put_down, release_carried_item};
 
 use bevy::prelude::*;

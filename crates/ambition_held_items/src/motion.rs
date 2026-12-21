@@ -253,6 +253,51 @@ pub fn ground_item_physics(
     }
 }
 
+/// Find a direct throw to a stationary point under downward gravity.
+/// Try the preferred lob first. A lower arc can pass under a platform.
+/// The forecast uses the item step against current solids. Other bodies,
+/// moving obstacles and portal travel can still change the outcome.
+pub fn clear_throw_velocity(
+    world: &ae::World,
+    from: Vec2,
+    size: Vec2,
+    gravity_scale: f32,
+    target: Vec2,
+    duration: f32,
+    dt: f32,
+) -> Option<Vec2> {
+    if !(dt > 0.0 && dt.is_finite() && duration > 0.0 && duration.is_finite()) {
+        return None;
+    }
+    let response = ItemBody { gravity_scale, bounce: 0.0, slide: 0.0, rest_speed: 0.0 };
+    for ratio in [1.0, 0.8, 0.6, 0.4] {
+        let steps = (duration * ratio / dt).round().max(1.0);
+        if steps > 256.0 {
+            continue;
+        }
+        let time = steps * dt;
+        // Each item step applies gravity before moving.
+        let velocity = (target - from) / time - Vec2::Y * (GROUND_ITEM_GRAVITY * gravity_scale * (time + dt) * 0.5);
+        let mut body = BodyKinematics { pos: from, vel: velocity, canonical_size: size, ..Default::default() };
+        for _ in 0..steps as u32 {
+            let moving = falling(body, response, Vec2::Y, dt).ok()?;
+            let flight = prepare_flight(world, moving, Vec2::Y, dt, response, None,
+                #[cfg(feature = "portal")] &[],
+                #[cfg(feature = "portal")] None,
+                #[cfg(feature = "portal")] None,
+            ).ok()?;
+            body = flight.body;
+            if flight.struck > 0.0 || flight.settles {
+                break;
+            }
+        }
+        if body.pos.distance_squared(target) < 1.0 {
+            return Some(velocity);
+        }
+    }
+    None
+}
+
 /// A free item's fall for one tick. Canonical item gravity falls in the
 /// item's own units, as a body's does; the rest threshold in
 /// [`prepare_flight`] is already scaled and bounce/slide are ratios.
@@ -378,6 +423,19 @@ fn prepare_flight(world: &ae::World, mut body: BodyKinematics, down: Vec2, dt: f
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_low_throw_clears_a_beam_but_cannot_cross_a_wall() {
+        let room = |height| ae::World::new("passage", Vec2::splat(500.0), Vec2::ZERO, vec![
+            ae::Block::solid("beam", Vec2::new(140.0, 0.0), Vec2::new(20.0, height)),
+        ]);
+        let aim = |height| clear_throw_velocity(&room(height), Vec2::new(50.0, 220.0),
+            Vec2::splat(12.0), 1.5, Vec2::new(250.0, 220.0), 0.6, 1.0 / 60.0);
+        let lob = aim(60.0).unwrap();
+        let low = aim(160.0).unwrap();
+        assert!(low.x > lob.x && low.y > lob.y);
+        assert!(aim(280.0).is_none());
+    }
 
     fn response() -> ItemBody {
         ItemBody { gravity_scale: 0.0, bounce: 1.0, slide: 1.0, rest_speed: 0.0 }

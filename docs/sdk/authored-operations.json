@@ -897,6 +897,47 @@
       "summary": "send each body of a character in the asking room on a journey to a named place in a room, which can be another room: it walks and crosses rooms with its own movement, goes on while its room is not live, and its arrival writes the fact (`-` for none)"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.travel_via",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the authored id of the destination room"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "an authored sign, placement, prop, or zone in the destination room"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        },
+        {
+          "kind": "Name",
+          "name": "fact",
+          "summary": "the world flag the arrival sets, or `-` for none"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "a loading zone of the body's room (an edge or a door)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "walk to a ring and wait for a link to the destination room before crossing"
+    },
+    {
       "answers": "later",
       "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.walk_to",
@@ -1721,6 +1762,29 @@
       "summary": "a live body of the character did not get where a scene sent it: no route gets there, or its tries ran out"
     },
     {
+      "id": "actor.within",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "anchor",
+          "summary": "a bound role in the live room to check"
+        },
+        {
+          "kind": "Individual",
+          "name": "other",
+          "summary": "a bound role in the live room to check"
+        },
+        {
+          "kind": "Number",
+          "name": "radius",
+          "summary": "maximum center distance in room pixels"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "two live roles in one room are within the given distance of each other"
+    },
+    {
       "id": "actor.wounded_by",
       "kind": "condition",
       "params": [
@@ -1996,6 +2060,19 @@
       "summary": "the party ended the outing after a member was hurt"
     },
     {
+      "id": "expedition.loss",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party returned without a member who died on the trip"
+    },
+    {
       "id": "expedition.outbound",
       "kind": "condition",
       "params": [
@@ -2255,10 +2332,10 @@
     "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
-    "crates/ambition_held_items/src/lib.rs": "e9d9b896dd4a157c",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "acfb74b61b1f25fc",
-    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "eba9a5db02917e59",
-    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "27584cdd6a27b99e",
+    "crates/ambition_held_items/src/lib.rs": "4912f76dab70f0d8",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "18ca48697aac332a",
+    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3ed0799fbf74eb64",
+    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",

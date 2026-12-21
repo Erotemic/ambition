@@ -891,6 +891,18 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_condition(
         ConditionDescriptor {
+            id: ConditionId::new("actor", "within"),
+            summary: "two live roles in one room are within the given distance of each other",
+            params: &[
+                ROOM_ANCHOR,
+                ParamSpec { name: "other", ..ROOM_ANCHOR },
+                ParamSpec { name: "radius", kind: ParamKind::Number, summary: "maximum center distance in room pixels" },
+            ],
+        },
+        within,
+    );
+    app.publish_condition(
+        ConditionDescriptor {
             id: ConditionId::new("actor", "group_count"),
             summary: "exactly this many bodies of the character are live in the role's room",
             params: &[CHARACTER_KIND, COUNT, ROOM_ANCHOR],
@@ -2518,6 +2530,25 @@ fn count_is(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::Unanswerable("`actor.count_is` takes a character and a count".into());
     };
     check_live_count(world, character, count, None)
+}
+
+fn within(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let [AuthoredArg::Occupant(a, room), AuthoredArg::Occupant(b, other), AuthoredArg::Number(radius)] = args else {
+        return ConditionOutcome::Unanswerable("actor.within needs two bound roles and a radius".into());
+    };
+    let outside = || ConditionOutcome::NotSatisfied(WhyNot::new("actor.within", a.as_str(), "outside reach"));
+    if room != other {
+        return outside();
+    }
+    let position = |id: &SimId| {
+        let (body, alive) = bound_body(world, id, Some(*room))?;
+        Ok(alive.then(|| world.get::<ae::BodyKinematics>(body).map(|k| k.pos)).flatten())
+    };
+    match (position(a), position(b)) {
+        (Err(why), _) | (_, Err(why)) => why,
+        (Ok(Some(x)), Ok(Some(y))) if f64::from(x.distance(y)) <= *radius => ConditionOutcome::Satisfied,
+        _ => outside(),
+    }
 }
 
 fn group_count(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {

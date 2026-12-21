@@ -277,6 +277,18 @@ send each body of a character in the asking room on a journey to a named place i
 - `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
 - `<fact>` (Name): the world flag the arrival sets, or `-` for none
 
+### `actor.travel_via <character> <room> <place> <brain> <fact> <zone>`
+
+walk to a ring and wait for a link to the destination room before crossing
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<room>` (Name): the authored id of the destination room
+- `<place>` (Name): an authored sign, placement, prop, or zone in the destination room
+- `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
+- `<fact>` (Name): the world flag the arrival sets, or `-` for none
+- `<zone>` (Name): a loading zone of the body's room (an edge or a door)
+
 ### `actor.walk_to <character> <place> <brain>`
 
 send each body of a character in the asking room to a named place, to stay there; asked for a result (one body), it answers when the walk ends
@@ -585,6 +597,14 @@ a live body of the character did not get where a scene sent it: no route gets th
 
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 
+### `actor.within <anchor> <other> <radius>`
+
+two live roles in one room are within the given distance of each other
+
+- `<anchor>` (Individual): a bound role in the live room to check
+- `<other>` (Individual): a bound role in the live room to check
+- `<radius>` (Number): maximum center distance in room pixels
+
 ### `actor.wounded_by <character> <attacker>`
 
 a hit of the attacker (a body, or an object it threw) took health from a live body of the character
@@ -705,6 +725,12 @@ the party is gathering before entry
 ### `expedition.injury <expedition>`
 
 the party ended the outing after a member was hurt
+
+- `<expedition>` (Name): the authored expedition
+
+### `expedition.loss <expedition>`
+
+the party returned without a member who died on the trip
 
 - `<expedition>` (Name): the authored expedition
 

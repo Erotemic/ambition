@@ -714,11 +714,11 @@ fn let_go_toward(world: &mut World, body: Entity, aim: &Aim) -> Result<(), &'sta
     use ambition_combat::hand::RepertoireQuery;
     use ambition_held_items::{HandLetGo, ItemBody, Release};
 
-    let target = match aim {
-        Aim::Point(at) => *at,
+    let (target, height) = match aim {
+        Aim::Point(at) => (*at, 0.0),
         Aim::Body(id) => {
             let mut bodies = world.try_query::<(&SimId, &ae::BodyKinematics)>().ok_or("no bodies")?;
-            bodies.iter(world).find(|(sim, _)| *sim == id).map(|(_, kin)| kin.pos).ok_or("the target is gone")?
+            bodies.iter(world).find(|(sim, _)| *sim == id).map(|(_, kin)| (kin.pos, kin.size().y)).ok_or("the target is gone")?
         }
     };
     let room = world.get::<InRoomInstance>(body).copied();
@@ -727,8 +727,10 @@ fn let_go_toward(world: &mut World, body: Entity, aim: &Aim) -> Result<(), &'sta
         HandLetGo,
         Query<(&mut ae::BodyKinematics, RepertoireQuery), bevy::prelude::Without<GroundItem>>,
         Query<&ItemBody>,
+        ambition_platformer2d_world::collision::CollisionWorld,
+        Option<bevy::prelude::Res<ambition_time::WorldTime>>,
     )> = SystemState::new(world);
-    let Ok((mut commands, mut hands, mut bodies, item_physics)) = state.get_mut(world) else {
+    let Ok((mut commands, mut hands, mut bodies, item_physics, collision, time)) = state.get_mut(world) else {
         return Err("the item release system is absent");
     };
     let (mut kin, mut repertoire) = bodies.get_mut(body).map_err(|_| "the body has no hand")?;
@@ -748,7 +750,27 @@ fn let_go_toward(world: &mut World, body: Entity, aim: &Aim) -> Result<(), &'sta
     let gap = target - from;
     let flight = (gap.x.abs() / THROW_PACE).clamp(THROW_FLIGHT_S.0, THROW_FLIGHT_S.1);
     let gravity = ambition_held_items::GROUND_ITEM_GRAVITY * gravity_scale;
-    let vel = ae::Vec2::new(gap.x / flight, (gap.y - 0.5 * gravity * flight * flight) / flight);
+    // A point can be the surface that the item must strike. For a body,
+    // try the normal lob first. A flat throw from head height
+    // can pass over a nearby actor and under a lintel.
+    let clear = if matches!(aim, Aim::Body(_)) {
+        collision.room(room.as_ref()).and_then(|room| room.solids()).and_then(|walls| {
+            let dt = time.as_ref()?.sim_dt();
+            let high = ae::Vec2::new(from.x, kin.pos.y - size.y * 0.5);
+            [(from, target), (high, target + ae::Vec2::Y * height * 0.2)]
+                .into_iter()
+                .find_map(|(release, at)| {
+                    ambition_held_items::clear_throw_velocity(
+                        &walls, release, item_size, gravity_scale, at, flight, dt,
+                    ).map(|velocity| (release, velocity))
+                })
+        })
+    } else {
+        None
+    };
+    let (from, vel) = clear.unwrap_or_else(|| {
+        (from, ae::Vec2::new(gap.x / flight, (gap.y - 0.5 * gravity * flight * flight) / flight))
+    });
     let holder = *kin;
     let result = hands
         .let_go(&mut commands, body, &mut repertoire, &holder, room.as_ref(), from, vel, Release::Throw)

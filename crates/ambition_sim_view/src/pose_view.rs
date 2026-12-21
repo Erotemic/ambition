@@ -1172,8 +1172,7 @@ pub(crate) fn rebuild_body_pose_views(
             anim,
             //  a MOVE names its row; failing that, a fighter STATE does — the
             // same two-step the actor road takes, so the two never disagree.
-            clip: crate::ClipRequest::with_pin(playback.filter(|playback| !playback.settled())
-                .map(|playback| crate::ClipRequest::for_move(playback).over_legs(legs))
+            clip: crate::ClipRequest::with_pin(crate::ClipRequest::combat_action(playback, anim_facts, legs, anim, free)
                 .or_else(|| crate::ClipRequest::movement_blink(anim, anim_facts))
                 .or_else(|| {
                     // A row slaved to a fraction of the body's own: the turn,

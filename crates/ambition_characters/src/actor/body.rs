@@ -791,10 +791,21 @@ pub const AIR_JUMP_PICTURE_SECS: f32 = 1.0;
 
 pub const BLINK_ARRIVAL_POSE_SECS: f32 = 0.34;
 
+/// A short reaction to a change in the hold. This does not lock controls.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CaptureReaction {
+    Pummel,
+    Escape,
+    Release,
+}
+
+pub const CAPTURE_REACTION_SECS: f32 = 0.20;
+
 /// Authoritative body-generic animation facts.
 /// These fields are presentation-only and independent of gameplay reaction timers.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
 pub struct BodyAnimFacts {
+    pub capture_reaction: Option<(CaptureReaction, f32)>,
     /// Time remaining for the arrival pose of a movement blink.
     pub blink_arrival_left: f32,
     /// Time remaining for the slash animation row.
@@ -885,6 +896,10 @@ pub fn advance_body_anim_overlays(dashing: bool, anim: &mut BodyAnimFacts, frame
 
     // Op-armed poses just decay here (armed by attack / projectile / movement ops).
     anim.slash_anim_timer = (anim.slash_anim_timer - frame_dt).max(0.0);
+    if let Some((beat, elapsed)) = anim.capture_reaction {
+        let next = elapsed + frame_dt;
+        anim.capture_reaction = (next < CAPTURE_REACTION_SECS).then_some((beat, next));
+    }
     anim.blink_arrival_left = (anim.blink_arrival_left - frame_dt).max(0.0);
     anim.shoot_anim_timer = (anim.shoot_anim_timer - frame_dt).max(0.0);
     anim.wall_jump_anim_timer = (anim.wall_jump_anim_timer - frame_dt).max(0.0);
@@ -941,8 +956,10 @@ impl BodyAnimFacts {
             rolling: _,
             held: _,
             holding: _,
+            capture_reaction,
         } = self;
-        *anim_prev_dashing != dashing
+        capture_reaction.is_some()
+            || *anim_prev_dashing != dashing
             || [
                 blink_arrival_left,
                 slash_anim_timer,

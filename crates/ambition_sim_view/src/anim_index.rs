@@ -506,6 +506,37 @@ impl ClipRequest {
         Self { candidates: vec![candidate] }.timed(ClipTime::Phase(playback.phase()))
     }
 
+    /// A catch replaces the reach and its missed recovery. A throw or a pummel
+    /// still owns its own motion. New actions take priority over a release.
+    pub(crate) fn combat_action(
+        playback: Option<&MovePlayback>,
+        facts: Option<&ambition_characters::actor::BodyAnimFacts>,
+        legs: Option<CharacterAnim>,
+        anim: CharacterAnim,
+        free: bool,
+    ) -> Option<Self> {
+        use ambition_characters::actor::body::{CaptureReaction, CAPTURE_REACTION_SECS};
+        if let Some(playing) = playback.filter(|p| !p.settled()) {
+            if facts.is_some_and(|f| f.holding) && playing.spec.windows.iter().any(|window| {
+                window.sustain_effect.as_ref().is_some_and(|effect|
+                    effect.key == ambition_entity_catalog::smash_capture::CAPTURE_ATTEMPT)
+            }) {
+                return Self::from_chain(&["grab_hold", "grab", "idle"]);
+            }
+            return Some(Self::for_move(playing).over_legs(legs));
+        }
+        let facts = facts?;
+        let (beat, elapsed) = facts.capture_reaction?;
+        let released = free && !facts.held && !facts.holding && anim == CharacterAnim::Idle;
+        let chain: &'static [&'static str] = match beat {
+            CaptureReaction::Pummel if facts.held => &["grabbed_pummel", "grabbed", "hit"],
+            CaptureReaction::Escape if released => &["grab_escape", "idle"],
+            CaptureReaction::Release if released => &["grab_release", "idle"],
+            _ => return None,
+        };
+        Some(Self::from_chain(chain)?.timed(ClipTime::Phase(elapsed / CAPTURE_REACTION_SECS)))
+    }
+
     pub(crate) fn movement_blink(
         anim: CharacterAnim,
         facts: Option<&ambition_characters::actor::BodyAnimFacts>,
@@ -1072,8 +1103,7 @@ pub(crate) fn rebuild_actor_anim_index(
         let distance_gait = ClipRequest::distance_gait(a.clocks.1, anim, free);
 
         // A charge takes priority over the move and keeps its clip as a fallback.
-        let action = a.playback.filter(|playback| !playback.settled())
-            .map(|playback| ClipRequest::for_move(playback).over_legs(row.move_legs))
+        let action = ClipRequest::combat_action(a.playback, a.anim, row.move_legs, anim, free)
             .or_else(|| ClipRequest::movement_blink(anim, a.anim))
             .or_else(|| frame.turn.clip(anim, free))
             .or_else(|| frame.stop.clip(anim, free && distance_gait.is_none()))

@@ -78,8 +78,6 @@
 // Alice's capture kit: quick and low-commitment, the shortest startup on
 // the roster and a middling pummel. Her throw is flat-ish, for stage control,
 // not kills.
-// The grab draws `attack`, not `grab`: these sheets publish no `grab` row,
-// and each table's clip guard refuses unpublished rows.
 //
 // (`capture: SmashCaptureRepertoire {`)
 // Every smash fighter has a grab. The values are per character on purpose.
@@ -255,7 +253,7 @@
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
                                             geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
+                                            hit_sfx: Some("hit.slash"),
                                         ),
                                     ],
                                     motion_scale: 1.0,
@@ -618,7 +616,7 @@
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
                                             geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
+                                            hit_sfx: Some("hit.slash"),
                                         ),
                                     ],
                                     motion_scale: 1.0,
@@ -712,7 +710,7 @@
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
                                             geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
+                                            hit_sfx: Some("hit.slash"),
                                         ),
                                     ],
                                     motion_scale: 1.0,
@@ -810,7 +808,7 @@
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
                                             geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
+                                            hit_sfx: Some("hit.slash"),
                                         ),
                                     ],
                                     motion_scale: 1.0,
@@ -898,7 +896,7 @@
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
                                             geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
+                                            hit_sfx: Some("hit.slash"),
                                         ),
                                     ],
                                     motion_scale: 1.0,
@@ -986,7 +984,7 @@
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
                                             geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
+                                            hit_sfx: Some("hit.slash"),
                                         ),
                                     ],
                                     motion_scale: 1.0,
@@ -1502,7 +1500,7 @@
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
                                             geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
+                                            hit_sfx: Some("hit.slash"),
                                         ),
                                     ],
                                     motion_scale: 1.0,
@@ -1964,8 +1962,9 @@
                             id: "alice_grab_dash",
                             display_name: None,
                             clip: (
-                                clip: "grab",
+                                clip: "grab_dash",
                                 fallbacks: [
+                                    "grab",
                                     "attack",
                                     "idle",
                                 ],

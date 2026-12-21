@@ -721,13 +721,20 @@ pub fn tick_capture_holds(
         Option<&mut ambition_platformer2d_core::BodyGroundState>,
         Option<&mut ambition_characters::control::ControlHolds>,
     )>,
+    mut animation: Query<&mut ambition_characters::actor::BodyAnimFacts>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {
     let dt = time.sim_dt();
-    for (victim, _, mut state, ground, holds) in &mut captives {
+    for (victim, held, mut state, ground, holds) in &mut captives {
         state.held_for += dt * freeze.scale_of(victim);
         if !state.escaped() {
             continue;
+        }
+        use ambition_characters::actor::body::CaptureReaction;
+        for (body, beat) in [(victim, CaptureReaction::Escape), (held.captor, CaptureReaction::Release)] {
+            if let Ok(mut facts) = animation.get_mut(body) {
+                facts.capture_reaction = Some((beat, 0.0));
+            }
         }
         release_capture(
             &mut commands,
@@ -3427,6 +3434,7 @@ pub fn apply_capture_pummels(
         &CapturedBy,
         &mut ambition_characters::smash_hold_state::SmashHoldState,
         &mut ambition_characters::actor::BodyHealth,
+        Option<&mut ambition_characters::actor::BodyAnimFacts>,
     )>,
     // The captor's own move use, so a pummel that lands is a use that
     // CONNECTED — the same flag a strike, a catch and a throw set. Without it
@@ -3437,13 +3445,15 @@ pub fn apply_capture_pummels(
     for request in requests.read() {
         // The captor names itself; the victim comes from the relationship. A
         // pummel cannot miss, because acquisition already decided who it hits.
-        let Some((held, mut state, mut health)) = captives
+        let Some((_, mut state, mut health, anim)) = captives
             .iter_mut()
-            .find(|(held, _, _)| held.captor == request.captor)
+            .find(|(held, ..)| held.captor == request.captor)
         else {
             continue;
         };
-        let _ = held;
+        if let Some(mut facts) = anim {
+            facts.capture_reaction = Some((ambition_characters::actor::body::CaptureReaction::Pummel, 0.0));
+        }
         health.damage(request.damage);
         // Saturating: a hold long enough to overflow a u8 has other problems,
         // and wrapping to zero would tell a CPU policy the hold just started.

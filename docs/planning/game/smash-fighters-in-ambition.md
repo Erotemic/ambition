@@ -50,8 +50,13 @@ the choice and the phase.
 In the [dash grab trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#a-shot-before-a-dash-grab)
 the enemy caught a guarding Scout from both sides. At 260 px
 one sighting showed neither the shot nor the reaction. The
-first grab missed. Keep the observation delay. Check the
-interval between sightings before changing the prediction.
+first grab missed. In `8658ef9ff9` the body supplies the
+selected grab between decisions. The fighter checks the
+latest delayed sighting before the press. The decision test
+checks that a launch can cancel the input without using a press.
+In the [repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#a-launch-between-the-decision-and-the-press)
+the fighter fired again at 260 px and still caught Scout at
+240 px. Keep the observation delay and the recovery on a miss.
 
 A lethal pummel or throw left Scout at zero health without a
 respawn. `39f8c7aebf` sends HP damage to the victim's damage
@@ -460,11 +465,13 @@ for this check. The workshop raid, void brawler catch, witness
 response and safe room checks also passed. The hosted input tests used simulated
 keyboard and pad input. A player must still judge the timing.
 
-**Workshop scene skip.** In the [brute scene](../../../game/ambition_app/tests/the_raid_brute_takes_the_case.rs)
-the normal run passed. With a skip and rollback, the brute took
-the case and the scene ended without `intro_dennis_wounded`.
-Trace the throw, the hit and the damage source on that path.
-Keep the requirement that the bound bomb caused the wound.
+**Workshop scene skip.** The wake scene could send Alice to
+the workshop after Scout requested rest. She entered during
+the raid and [intercepted the bomb](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#alice-in-the-throwing-lane).
+In `513b873dd2` the wake scene checks for a rest request
+before it starts her trip. The [brute scene test](../../../game/ambition_app/tests/the_raid_brute_takes_the_case.rs)
+checks a skip with rollback. Only a wound from the bound bomb
+can set the story flag.
 
 ## Play review
 

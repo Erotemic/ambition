@@ -1,14 +1,23 @@
 # Smash fighters in Ambition
 
-Source review and playtest proposal, 2026-12-20. The source revision was
-`5726883765`. This review makes no gameplay changes.
+Source review at `5726883765` and implementation record, 2026-12-20.
+The first two tables describe the baseline. The later sections give the results.
 
-**First, give Alice and Bob a fair trial as fighters in an Ambition room.**
-Both have a full move table. Neither normally uses the fighter decision
-system when called to help. Changing how the Smash CPU scores a move
-cannot fix that. Replay the same encounter with only the policy changed.
-Then vary body abilities. Keep the peaceful start and the return to work.
-Fix the first part of the exchange that fails.
+**Alice and Bob now use their full kits in Ambition.** At the start
+of this review, both residents switched to a melee policy on rally
+or provocation. A change to the fighter score could never reach them.
+`6152a4a2dd` selects level 5 for the two survey profiles. It keeps
+their different notice times and pursuit speeds. It adds dodge and grab
+to the provider defaults for the residents. It leaves an explicit
+ability list, the human home defaults and the Smash seat rules intact.
+The residents still start in peace.
+
+See the [room trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md).
+Both fighters took a grab against a raised shield. Alice could evade
+a repeated attack and reply. With her own shield she sometimes held
+guard for a third of the sample without dealing damage. Keep shield
+out of the resident defaults for now. The sample does not establish
+a win rate.
 
 The [combat campaign](../demos/smash-combat-quality.md) owns fighter
 acceptance. The [brain plan](../engine/fighter-brain.md) owns difficulty
@@ -16,14 +25,13 @@ and evaluation. [Character combat quality](character-combat-quality.md)
 owns the wider cast. This review connects those plans for two fighters
 who must also work as residents, allies and opponents.
 
-**First art task.** [Remove the grab explosion and animate both bodies](../demos/smash-combat-quality.md#grab-animation-and-variants).
-The campaign also covers tether and command grabs.
+**Capture and motion.** See the [grab campaign](../demos/smash-combat-quality.md#grab-animation-and-variants).
+The generic explosion is gone. Alice and Bob have separate running
+reaches. The shared hold state controls grip, pummel and escape poses.
+Projectile Polygon has a tether. Pugnacious Polygon has a grounded
+command grab.
 
-**Bob's specials.** Review Bob's neutral and side specials together.
-They have different mechanics and share the same first available animation.
-The neutral special accounted for 52 damage in one CPU mirror fight.
-
-## Which controller gets which moves?
+## Which controller got which moves at the start?
 
 | Situation | Decision and body | What to expect |
 |---|---|---|
@@ -43,8 +51,8 @@ change the result. In particular, a ranged-only repertoire selects a
 skirmisher on provocation. Verify the live binding before diagnosing a
 particular scene.
 
-Alice notices in 0.20 s, has a 32 px attack range, a 1.25 s cooldown and
-a 0.55 s retreat. Bob uses 0.34 s, 36 px, 1.05 s and 0.25 s respectively.
+The old survey policy gave Alice a notice time of 0.20 s, a 32 px attack range, a 1.25 s cooldown and
+a 0.55 s retreat. Bob had 0.34 s, 36 px, 1.05 s and 0.25 s respectively.
 These are policy settings. The `bare_hands` swipe is an action description.
 Neither gives the actual contact time or reach of a played strike. See
 [`tick_melee_brute`](../../../crates/ambition_characters/src/brain/state_machine/mod.rs).
@@ -57,17 +65,11 @@ The Attack and Special slots both require `abilities.attack` and a matching
 move verb. The two directional flags do not decide these slots. Changing
 those flags alone will not make a resident choose a special.
 
-**Check grab first.** Both move tables have a grab. Neither default resident
-has the grab grant. `capture_candidate` checks the move, capture parameters,
-playback, [admission](../../../crates/ambition_combat/src/moveset/admission.rs)
-and guard. It can report `Now` without checking the Grab slot. For a body
-with empty hands, `resolve_control_slots` clears a grab press without that
-slot. This is a source discrepancy. Its frequency in play is unknown.
-Try a grounded shielded foe within reach with and without the grant.
-Log the offer, choice, accepted frame and start. If they disagree in the
-same state, reuse the action scheme when building offers. Preserve the
-held-item exception and the distinction between a grab button and a
-capture move bound to an attack.
+**Grab eligibility.** The fighter used to offer a grab that the control
+scheme could reject. `78a09af281` checks the Grab slot for an empty hand
+in the shared offer builder. The scored move tests cover a body with
+and without the grant. A special that captures still uses its own slot.
+Keep the held item exception.
 
 ## Trace one exchange
 
@@ -201,48 +203,113 @@ The raid checks that Garrett deals at least five damage to raiders and
 survives the sample while a raider can still hit Scout. It establishes
 a contribution. It cannot show whether Garrett protected the best target.
 
-These samples leave the mixed matchup, the two residents' actual ally
-and enemy fights, and human feel open. The older local
-`smash_cpu_report` could not load the current content schema. Rebuild
-that hosted tool for paired runs with `match-report 30 npc_alice
---opponent npc_bob --level 5 --runs 3`, then swap the characters.
-The standalone demo tool lacks the full roster.
+### Paired matches and recovery
 
-### Bob's five special clips need review
+I rebuilt the hosted report. Six 30 s level 5 matches with the seats
+reversed produced 211 starts, 94 misses and 826 damage across both
+seats. No sample contained a hold. See the [run totals](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#unforced-matches).
+In the room test a CPU could read a guard, start a grab, pummel and
+throw. Do not raise grab weight from the mixed match count alone.
+Check whether the defender stayed within reach long enough to catch.
 
-I compared the 26 primary clip requests per fighter with the `animation`
-rows in the local `game/ambition_content_library/generated/runtime/full/sprites/`
-manifests. All of Alice's requests matched. Five of Bob's did not.
-The [move clip order](../../../crates/ambition_sim_view/src/anim_index.rs)
-gives these first available rows on `bob_spritesheet.ron`. This is a
-manifest check. Confirm the displayed frame and live contact in a capture.
+I sent one up special without lateral input from 90 px outside the
+platform and 80 px below its top. Alice crossed on tick 31 and stood
+on the platform on 42. A second body entered the same pair and crossed
+on 68. Bob rose but came back down outside the edge. This is a visible
+difference between an aimed portal and a vertical lift. A straight
+lift needs an inward drift from that distance.
 
-| Requested clip | First available fallback |
-|---|---|
-| `rivet_gun`, `piston_charge` | `attack_side` |
-| `steam_lift` | `attack_up` |
-| `bulkhead_drop` | `attack_down` |
-| `bulkhead_dive` | `air_down` |
+### Room decisions
 
-[Bob's rig](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/bob.py)
-at `b9abe400` already names `packet_toss`, `torque_rush`, `antenna_launch`
-and `receive` for specials. The sheet has all four. A thrown packet with
-a projectile release would misrepresent four close strikes. First try a
-dedicated rivet sequence with three short contacts and a distinct finish.
-Test the existing rush against the side impulse. Review the mast and
-counter poses against the intended actions before reuse. Choose a new
-move only if its play purpose warrants the change. A row rename alone
-cannot resolve a disagreement about what the move does.
+`ae7b8f5299` uses the same delayed target for the situation, aim,
+movement, commitment and predicted contact. An immediate swing at
+the fighter takes priority. An attack that can reach an ally can
+justify up to one attack reach of extra travel. A personal grudge
+can break a close choice. A partner ahead with a swing that already
+covers the foe can make a second fighter give space. The second
+fighter can still attack if a move reaches. The fighter tests cover
+a threat that ends and an approach from the other side.
 
-## What to improve first
+Health fights cap the reward for damage at the amount left above
+the scene floor or defeat threshold. A direct hit that can finish
+gets credit. A delayed hazard must still land. A percent fight keeps
+the stage launch calculation. This is a forecast. Armor, damage
+modifiers and a scripted change of state can change the outcome.
+The fighter tests compare a fast finishing strike with a slower launch.
 
-### 1. Establish what changes when a resident fights
+A command grab now gets capture value from the move window. It keeps
+its special input. The ordinary grab still needs its own legal slot.
+The tests put both options against guard.
 
-Run the current encounter first. Use a temporary replay or fixture for
-the alternatives. Keep each character's body, equipment, health, team,
-room, opponent and initial positions fixed. Record the seed, effective
-policy, grants, resolved action slots and actual move table. Repeat with
-seats and approach sides reversed.
+### Bob's five special clips
+
+The old loose manifests indicated fallback on all five specials.
+That comparison did not establish which clip a live build displayed.
+`88f33ee7c7` binds the rush to `torque_rush` and the lift to
+`antenna_launch`. The rig now has a four-beat `rivet_gun`, a grounded
+`bulkhead_drop` and a separate `bulkhead_dive`. The wrench has metal
+contact cues. Alice has cut cues. All 26 primary moves and four capture
+reactions per fighter resolved by name in each published quality tier.
+The [Medium captures](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#medium-captures)
+show three light wrench impacts and the final gong at ticks 11, 15,
+18 and 22. CPU Alice took all four at the tested spacing.
+`ea0bd03c05` kept the first ring and gave the two inner hits a
+short tap. This reduces overlap in the [cue comparison](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#separate-cue-comparison). Both forward
+smashes missed against moving defenders at 61 px. The faster forward
+attacks hit. Keep the different commitments.
+
+### From observation to playback
+
+`bdf30ee50d` adds running grabs and follow-up inputs to the inspector.
+The manifest records play requests on each action tick, including the
+ticks between pictures. Read the body with role `target`. The array
+order depends on identity. Use this example to inspect both bodies.
+
+```sh
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character npc_bob --target npc_alice --target-offset 30,0 \
+  --verb grab --repress attack@26,attack_up@48 --frames 26 --stride 3 \
+  --overlay off --out /tmp/bob-hold
+```
+
+Use `--overlay art,hurtboxes,strikes` for the contact check. A press
+can wait for recovery or expire. In the running Alice sample, an
+early pummel press did not start a pummel. The later throw worked.
+Without a follow-up, Alice released Bob by sample 96 with zero damage.
+
+Two views of a single charge requested the same latch twice at tick
+zero. `b6c4b602b4` uses the live source of the animation and parry
+views for sound. Two different fighters can still latch together.
+
+## Play review
+
+### 1. Repeat the room comparison
+
+The [second trial](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#second-room-trial)
+showed two failures at 100 px. Alice backed into a wall on the right.
+On the left she reversed direction before a swing could reach.
+`b2cf019717` lets a cornered walker take an open approach and checks
+a still opponent against the timed regions of a move. A move with
+only a rough envelope keeps its prediction margin. The fighter tests
+check both walls, the braking distance, the aerial opening and the
+ground approach.
+
+In the [repeat](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#approach-and-challenge-after-the-correction),
+both residents landed hits from both directions at 100 px. The
+challenge stimulus installed the fighter policy for each. The same
+seed gave Alice 17 damage from the left in 180 ticks after the
+correction. She had dealt none in the earlier sample. Keep these
+numbers as examples. The player and contact history can drift.
+
+**The next pressure case is Bob after a dodge.** The player attacked
+on tick 20 and every 50 ticks after that. Bob opened with a lift from
+both sides on tick 48. He crossed the target on one approach. He
+dealt no damage from either side in the first 180 ticks. Review the
+[positions and response](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#pressure-and-recovery)
+against a short attack and a second dodge before changing the lift.
+
+Use the following matrix for play review. Keep the same equipment,
+health, terrain and starting positions for each comparison.
 
 | Trial | Change one thing | What would justify a change? |
 |---|---|---|
@@ -260,33 +327,20 @@ A recovery, a feint and an interrupted startup are different from an
 unopposed swing that missed. Use traces for the first divergence and watch
 the exchange at game speed before assigning a cause.
 
-### 2. Make a good decision for this fight
+### 2. Check decisions in groups
 
-- **Protect an ally.** Compare the nearest hostile with a visible threat
-  to a companion. If an ally abandons a useful interception, carry the
-  reason for engagement into target selection. Use observed commitment,
-  time to reach, threat to the ally and the cost of switching. Keep the
-  same target for aim, approach and contact prediction. Let a new danger
-  or an invalid target end that choice. Apply the same rule to enemies
-  with allies. Preserve perception delay.
-- **Share space.** Check a simultaneous approach from one side and from
-  opposite sides. If bodies crowd the same opening, let the second
-  fighter cover a landing or approach from another angle. Use the
-  partner's visible position and current attack. Avoid a universal
-  one-attacker limit. A coordinated punish should still be possible.
-- **Value the right outcome.** The fighter uses damage fraction and
-  relative launch for a finishing attack. In a health fight compare a
-  fast safe hit that ends the threat with a slow launch that cannot.
-  Also try a rescue where displacement is valuable. If the rankings
-  fail, derive the consequence from the actual defeat and damage rules.
-  Keep launch valuable near a real hazard. Do not tune every CPU level
-  to compensate for one encounter.
-- **Close the gap.** If the actor never gets a legal opportunity, check
-  pursuit and support access before changing attack weights. If it arrives
-  but swings through the foe, compare predicted braking, timed impulses,
-  target drift and active shapes. Fix shared motion or prediction when
-  the two disagree. Change a move only when its actual coverage fails
-  the intended use.
+- **Protect an ally.** Check whether the threat remains visible long
+  enough for the observer to act. Record changes of target between
+  two attackers. The current score has no cost for switching.
+- **Share space.** Compare a pair on the same side with a pair on
+  opposite sides. Watch for repeated retreat into a wall while a
+  partner swings. Keep joint attacks possible.
+- **Value the result.** Compare a quick health finish with a rescue
+  by displacement near a real hazard. A damage threshold alone cannot
+  predict a fall or an armored response.
+- **Close the gap.** Compare pursuit and support access before changing
+  attack weights. Check braking, impulses and active shapes when a
+  fighter arrives but misses.
 
 ### 3. Make the exchange readable and good to play
 
@@ -303,8 +357,8 @@ Review Medium captures at normal game scale with sound, then step through
 the same frames with strike and hurt geometry visible. Record the clip
 actually resolved, including fallback. The catalog names separate
 [attack sheets](../../../crates/ambition_render/src/rendering/slash_visuals.rs)
-for Alice and Bob. Many volumes still request `player.hit`. A shared cue
-name alone gives no evidence of poor sound.
+for Alice and Bob. Compare the sound of a miss with a guard and an impact. Listen for
+a second cue on the same contact.
 
 | Observed problem | Smallest useful experiment |
 |---|---|

@@ -853,63 +853,40 @@ safe play can continue.
 
 ### Grab animation and variants
 
-**FQ1 priority, maintainer request 2026-12-20. Remove the explosion from
-grabs.** An ordinary reach, catch, pummel or release must never produce
-a generic explosion or its sound. Fix the cue first. Do not wait for all
-of the animation work.
+**FQ1 and FQ4 implementation, 2026-12-20.**
 
-[CaptureCues::GENERIC](../../../crates/ambition_entity_catalog/src/smash_capture.rs)
-uses `smoke_burst` for reach. The helper adds it at the body origin on
-the first active frame of standing and dash grabs. The event runs even
-on a miss. [Alice](../../../game/ambition_content/assets/data/movesets/alice.ron)
-and [Bob](../../../game/ambition_content/assets/data/movesets/bob.ron)
-already have these events in their move data. The
-[explosion sheet](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/props/generic_explosions.py)
-supplies flame, smoke and embers. With `sfx: None`, the
-[effect consumer](../../../crates/ambition_render/src/fx.rs) uses the
-sheet cue. The generic pummel and throw also request `classic_burst`
-and `shockwave`.
+- `1628978a64` removed generic explosions from the capture recipe and
+  the authored moves. An active reach used to play `smoke_burst` and
+  its sound on a miss. Sound the grip only after pose admission. Keep
+  contact and release cues separate.
+- `88f33ee7c7` gave Alice and Bob separate running and standing reaches.
+  An admitted catch selects the hold. Pummels and escapes can now show
+  the captive's reaction. Check hand contact, the planted foot and the
+  weapon through a pivot. Review all four throws against several heights.
+- `462164ec7b` gave Projectile Polygon's two grounded grabs a line and
+  a timed pull. Check the grip, tip, miss, wall and interruption. The
+  aerial lash remains a strike. The ledge pull remains a recovery.
+  Pugnacious Polygon already had a dedicated collar clip, travelling
+  command grab and shared throws. Its start now requires ground contact.
+  Compare guard, retreat and jump against the standard grab and the
+  collar. Both can beat guard. The Goblin must land a hit to seize.
 
-1. **Remove the source of the effect.** Let a capture beat have no VFX.
-   Remove generic bursts from the shared recipe and existing authored
-   capture events across packs. Check borrowed moves and overrides.
-   Keep intentional effects on unrelated moves. A miss can have a reach
-   sound. Use a short grip sound only when the hold starts. Time the
-   pummel and throw sounds to contact and release. Check the result
-   with audio enabled.
-2. **Animate both bodies.** Start with Alice and Bob. Check the existing
-   rows in motion. Give each fighter a distinct anticipation, open hand,
-   reach, grip and missed recovery. Show the running plant and pivot.
-   Align the hand with the capture region at the active frame. Keep the
-   victim at the grip during hold and pummel. Show resistance, escape,
-   interruption and the four throw directions through release and
-   follow-through. Check opposite facings and different heights. Keep
-   Bob's wrench and Alice's pole clear of the gripping hand. Reuse rig
-   parts and motion where the anatomy permits. A named row alone cannot
-   demonstrate a convincing catch.
-3. **FQ4 tether grabber.** Use [Projectile Polygon](../../../game/ambition_content/assets/data/movesets/projectile_polygon.ron).
-   Her grounded grab already has a long narrow capture region. Show the
-   line leave its socket, extend, catch, pull the victim into the hold
-   or retract empty. Align visible reach and timing with acquisition.
-   Check near, tip, beyond tip, obstructed and interrupted attempts.
-   Show the opening to punish a miss. Keep the aerial lash a hit and
-   the ledge pull a recovery under the [capture rules](smash-parity-inventory.md#6-grabs-and-capture).
-4. **FQ4 command grabber.** Use the [stand-in lunge](../../../game/ambition_demo_smash/assets/data/movesets/smash_duelist_a.ron)
-   as the mechanical reference. Deliver a distinct grounded command
-   grab on a selectable fighter in the full game. Give the special a
-   visible commitment, travel, catch, follow-through and punishable
-   miss. Compare it with a normal grab against guard, retreat and jump.
-   An overlap grab can beat guard. The Goblin's hit-grab requires a
-   landed strike. Keep both on the shared capture system.
-5. **FQ5 transfer and acceptance.** Play each variation and face it.
-   Capture a miss, catch, escape and throw at Medium with sound and
-   inspect the same actions with geometry visible. Check that a whiff
-   has no impact cue and a catch has no blast. In an unforced CPU fight,
-   trace a guard opening from legal offer to press, hold and release.
-   Check that the CPU respects reach, approach time, recovery risk and
-   the body's Grab slot. A command grab uses its own bound slot. Repeat
-   with an ally and an enemy in Ambition. Use the [Alice and Bob review](../game/smash-fighters-in-ambition.md)
-   for the control and targeting checks.
+- `e03c2aa451` placed the wire at the wrist. The tether now pulls
+  the opponent to a two-handed grip. Keep the two centers apart.
+  `bdf30ee50d` lets the inspector press a second verb and trace sound
+  requests between pictures.
+
+**FQ5 transfer.** In the [Medium trials](../../../dev/ambition_dev_measurements/summaries/survey-fighter-trials-2026-12-20.md#medium-captures)
+all six standing and running misses were silent. Both polygon variants
+caught a grounded guard. In a 20 s CPU match the brawler started three
+collars and two ordinary grabs. The match had two holds, two pummels
+and two throws. The hosted void brawler caught Scout. Keep the
+[room review](../game/smash-fighters-in-ambition.md) with these samples.
+
+**Play review.** Face each variation. Check release on interruption
+and a live escape. Repeat all four throws against different heights.
+Listen to the game mix with a second fighter present. A grab must have
+no blast. A miss must have no impact cue.
 
 ### 6.1. A second chargen fighter must be cheap
 

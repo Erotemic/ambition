@@ -8,6 +8,10 @@ to distinguish approved details from provisional content.
 
 ## Current playtest priorities
 
+Start with the [next production pass](act-zero.md#next-production-pass).
+Use the checks below for regression coverage. The old mail tram has
+been removed. Follow Duckworth through the current workshop exit.
+
 1. [Leave the Plough and cottage](../engine/room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes)
    while residents move through town. Check the first press.
 2. [Follow Duckworth from the workshop](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
@@ -19,7 +23,7 @@ to distinguish approved details from provisional content.
    without helping. Walk left past the lamps without pressing Interact.
 5. Try the [early King victory](act-zero.md#4-let-the-first-day-change-bobs-fate)
    and the [joint bear fight](act-zero.md#7-fight-the-bear-together-and-break-the-dial-on-screen)
-   as those changes land. Prior walkthroughs do not cover these targets.
+   at ordinary speed. Check the music and reactions at the bear impact.
 6. Watch [Scout wake up](act-zero.md#act0-power--scouts-picture-and-sound).
    Jump on and off the cart. Return after leaving. Check that the cart
    stays together and the power-on effect does not repeat. Listen for

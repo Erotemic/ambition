@@ -6,6 +6,27 @@ The game, web editor and agents use the same operations. LDtk owns layout.
 Keep generated scenery cards out of the LDtk editor. Do not add a second
 room format, a Rust world writer or a model benchmark.
 
+## Save and unsaved changes
+
+**Immediate editor task.** Make **Save** visible in Shift+F11. Show
+**Unsaved changes** beside the room name while the current edit differs
+from the last confirmed source state. Use text as well as color. Include
+pending field edits and scenery changes. Show which source owns each
+change when a selection spans LDtk and Scene Composer.
+
+Trace the existing preview, Apply, immediate writes and undo first.
+Use one save operation for the button and keyboard shortcut. Include
+the active field. Keep live previews responsive. Do not write a change
+twice if an existing operation already saved it. Show **Saving** until
+the writer confirms the affected files. An older reply must not clear
+newer edits. On failure keep the edits, identify the file and allow retry.
+
+Check edit, undo to saved, redo, save, reopen and an external source
+change. Before closing or switching rooms with pending edits, offer
+Save, Discard or Cancel. Cancel keeps the preview. Discard must not
+revert an external edit. Check a failed write on a fixture copy.
+Deliver this for the current tools without waiting for new tile tools.
+
 ## First delivery — tweak one place in play
 
 Keep the same camera, selection and undo stack as the author switches

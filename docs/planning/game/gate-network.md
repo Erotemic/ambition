@@ -2,8 +2,8 @@
 
 **State:** built core. The interdimensional gate system and authored destinations are built and
 tested. The [Act Zero encounter](act-zero.md#7-fight-the-bear-together-and-break-the-dial-on-screen)
-still needs visible damage at impact, active allies and a working freight
-selector on the broken terminal. Keep dialing and crossing separate.
+has impact damage, allies and a freight route. Review the timing and the
+[dial presentation](#dial-and-address-presentation). Keep dialing and crossing separate.
 Rules for the engine: `ambition_platformer2d_world::rooms::gate_network`.
 Ambition's catalog: `game/ambition_content/assets/data/gate_network.ron`.
 
@@ -147,6 +147,36 @@ up to the opening's foot) is the main one; the round ring (`gate_ring`) is
 the Jungle's. A ring lights the glyph sheet of its own shape
 (`ring_glyphs_kind`); a generator picks the shape with `gates.ring(...,
 shape=)`.
+
+## Dial and address presentation
+
+**Open for Act Zero.** Use the shape of the local ring for the dial.
+Lay out a triangle for a triangular gate and a circle for a round gate.
+Use the ring art's plaque order, orientation and glyphs. Share placement
+data between drawing, pointer hit areas, touch and controller focus.
+Keep the engage control distinct from the address keys. Check all fifteen
+positions, repeated letters with marks, selection, correction and the
+corresponding lights on both physical rings.
+
+Use the catalog's ordered chevron IDs for every displayed address.
+Keep word codes such as `LEGAL` and `SIDING` in authoring and diagnostics.
+A character can say “the Concourse” or “Halfway Siding” and show the
+actual symbol sequence. A player must be able to copy the shapes in order
+without reading a hidden word. Preserve marks and repeats. Provide an
+accessible description of the symbols and their positions.
+
+Start with Alice and Bob in `intro.yarn`. Show the intended destination
+before the fall and the surviving freight address after it. Use one
+address display in speech, overheard lines, history, player choices,
+the directory and the dial. Check other gate speakers, including Augusta,
+Ottilie and the Kernel Guide. Keep secret entries out of public lists.
+Do not add a second spelling table.
+
+Start without the code. Read the address in conversation, close it,
+retrieve it in history and dial from the symbols alone. Repeat at the
+round gate with a valid route. Check a wrong repeated glyph, cancel,
+retry, reload, narrow text areas and the damaged terminal. Keep existing
+authorization and dialing rules.
 
 ## The address table
 
@@ -353,19 +383,6 @@ engine's, and its panel is the game's. GATE-SPLIT is done.
 ## Future expansion
 
 - Several public gates in one hub (the rules hold already: one facility).
-- The dial UI in the gate's own glyphs. The art is ready: each of the ring's
-  fifteen chevrons is its own glyph (`ambition_sprite2d_renderer.glyphs.legally_distinct`:
-  a repeated Λ, Ι or Τ wears a small ring), drawn by the ring sheet, the
-  console's dial and the traffic board. The ring stands in a stepped base that
-  hides its bottom slice, so the plaques run clockwise from the lower left
-  over the top (Δ at 12 o'clock), each glyph's foot toward the centre; it
-  plays `charge` (a pulse round the plaques) while a link opens.
-  `interdimensional_gate_glyphs` has a `lit` row, frame k chevron k ablaze
-  on its plaque: lay it over the ring to light a glyph as it is dialed. The
-  panel still draws the Greek letters as text, and the glyphs are not in the
-  font yet. A terminal's switch draws nothing: the console is its art. The
-  console's dial has the ring's layout (`arch_angle`), with a big solid Δ,
-  the press that engages a dial, in the slice the base takes on the ring.
 - More knowledge sources: signs and documents that set `gate.known.*` (the
   addresses on the away terminals are posted already), and the news board.
 - A guard at the checkpoint (no fitting NPC character yet; the sign and the

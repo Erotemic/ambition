@@ -58,6 +58,86 @@ for checks that follow one save through the opening.
   are starting designs. Preserve approved story outcomes. Revise these
   designs when the game shows a clearer way to deliver them.
 
+## Next production pass
+
+These are open tasks from the latest playthrough. Use this order to
+test the shared changes in the scenes that need them. The short runs
+prove that two paths reach the inn. The reel uses separate shots.
+Neither shows how long a player waits during an ordinary trip.
+
+1. Record one continuous run with game sound, ordinary movement, normal
+   offscreen travel and time to read. Keep the controls and camera that
+   a player uses. Start at the vanity card and finish after a reload at
+   the Lie-Down Inn. Mark the time of each stall, missed cue, late asset,
+   lost input and unclear turn. Replay the same approaches after changes.
+2. Fix passage and meeting behavior below. Use it for Alice's search,
+   Bob's independent survey and the mine party. Review the raid and King
+   with the starting kit before tuning the joint bear fight.
+3. Do the local art, control and wildlife tasks as each area comes up.
+   Start the [editor save work](../engine/in-game-room-editing.md#save-and-unsaved-changes)
+   before the next large dressing pass. Room changes can proceed independently.
+4. Teach the gate symbols before the failure. Review the fall, fight,
+   damage, dial and sick travelers as one scene through the inn.
+5. Finish the [route review](#route-review) at ordinary speed. Include
+   partial help, withheld news, early victory alone and with Bob, a
+   postponed crossing and saves during travel. Check the [craft criteria](#craft-review)
+   with audio, controller, touch, small screens and lower graphics tiers.
+   Keep the control and machinery review in each district.
+
+### Passage and meetings
+
+**Lead.** Keep the safe simulation hold at an open edge. Let the existing
+actor view finish the exit. At contact, use the last visible pose, speed
+and outward direction to carry the actor past the visible boundary.
+Advance the gait with the distance drawn. Keep the whole rig, held items
+and effects together. Stop drawing after the last part clears the view.
+Keep the camera on the safe side. Do not move collision, create a second
+actor, issue another crossing or advance the world to fill a loading delay.
+
+Use the pending crossing identity to keep this motion through a readiness
+retry. On success, hand off once to the arrival pose. On cancellation,
+bring the view back to the safe body before returning control. Check a
+run, a jump, a slow load, a retry and a refusal from both sides. Include
+a second observer in the source room. Check for a held pose, moonwalk,
+duplicate body, visible snap or fall.
+
+**Lead.** A visible NPC must approach a door, turn, pass through the
+opening and step out at the other end. Reuse the same passage stages and
+door motion as a controlled body. Keep ordinary open edges distinct.
+Follow a traveler, lead them, and watch each side with two rooms live.
+Check a blocked threshold and a save between crossings. Offscreen travel
+must preserve progress and identity when an observer arrives.
+
+**Workshop.** Keep Alice's call to Garrett. In `intro.yarn`, the call
+currently depends on `intro_training_active` and flows directly into
+the introduction. Decide whether to call from Garrett's actual position.
+If he is teaching, let him tell Scout they can resume later. Cancel the
+active exercise and its prompts. Keep practice available. Let Garrett
+walk while Alice waits. Start the shared exchange when he reaches her
+and they face each other. Reuse the meeting condition for other speakers.
+Do not hold movement in a blocking line that requires movement to finish.
+Try a distant idle Garrett, an active jump or attack lesson, Garrett
+already beside Alice, a blocked approach and Scout walking away and back.
+
+### Local work in travel order
+
+| Task | Change and review |
+|---|---|
+| Vanity card | Compare Scout in `preview_vanity_card`, the actual startup sequence and gameplay at the same poses. Trace part pivots, parent transforms, animation time and draw order. Fix the source of the mismatch. Check moving joints and attachments through the entire animation at two sizes. |
+| Scout's controls | Remove the Smash Special action from Scout in Ambition. Check input dispatch, bound keys, gamepad, touch buttons, prompts and remapping. A hidden button must not leave a working attack. Keep ordinary Ambition moves and the Smash demo's Special. |
+| Crow | Give `crow` a simple routine with the shared animal behaviors. Let it perch, watch, move to another safe perch and react to a nearby disturbance. Check idle behavior, obstruction and return after Scout leaves. |
+| Western Falls | Review `hobford_western_falls` in motion from both directions. Move, resize or remove intrusive foreground cards in Scene Composer. Keep the cascade, Scout, bank edges and next landing clear throughout the camera move. Check the saved room after reload. |
+| Salt mine | Make the interior substantially darker. Let daylight fall away at the adit. Use pools of light at lamps and work sites. Check the first rat's attack, ledges, return loop and hatch at normal brightness and lower graphics tiers. Keep the way out readable. |
+| Meadow conversation | Replace the kitchen and moved-house exchange in `meadow_survey` in `data/overheard.ron`. Let Widdershins point out a real local change that Bob can use. Give Bob a response that shows how he works. Keep the mayor's separate cartography joke. Join on each line and check the transition into `intro.yarn` and the history. |
+| Canyon | Deepen the actual river beneath the bridge substantially. In `make_specs.py`, `fell()` gives the water only 72 pixels. Lower the bed, extend the water and rock faces, and give the deep channel a visible contrast with the shallows. Keep exits, divers' store, clam rock, pearl and dry salvage shelf usable. Drop in, swim, climb out on each side and return along the upper road. |
+| River otter | Give the otters at the gorge and clam banks a response Scout can discover. For example, let one follow a curious approach, dive for a shell, surface and offer a brief interaction. Let it disengage and resume its routine. Check the interaction from land and water without blocking a route. |
+| Expedition | Show preparations, useful jobs at the seam and the result back at the Plough. Use the [party review](hobford-polish.md#periodic-adventures) for joining late, leaving, injury, loss and return. |
+
+Qwen4 can take one local task at a time. Start with the meadow dialogue,
+Falls composition or mine lighting. Supply the current room or scene,
+edit owner and comparison to make. The lead owns changes to the shared
+rig, available actions, water traversal, AI, travel and save behavior.
+
 ## Order of work
 
 Use the [valley section](hobford-polish.md#valley-geography-review)
@@ -522,7 +602,15 @@ text. Check the quiet workshop first so the loss has a visible cost.
 Track who knows about Garrett separately from Bob's safety and each
 person's location. Alice can hear the news, pause and set out to find an
 overdue Bob. Let Scout follow, meet her at the entrance, or continue
-alone. If Bob is already safe, let her learn that and change course.
+alone. Replace the broken-stair excuse in `alice_plough__bob_missing`.
+Give Alice an actual search route past the instrument box to the gaol.
+Let her inspect the lock, try to help and stay with Bob while Scout
+seeks the key. Let Scout talk to Alice outside the cell and to Bob through the bars.
+If the way is blocked, let Alice work toward the obstruction and resume
+when it clears. Check Scout arriving first, bringing the key on arrival,
+leaving both there, and loading a save during the search. Let Alice
+learn of an early victory or release and change course. If they meet
+at the cell, acknowledge that meeting before the walk home.
 Give nearby friends an appropriate response. Keep the camp optional.
 
 For a captive Bob, show a credible cell before the King. Permit speech
@@ -531,8 +619,9 @@ turn, the lock withdraw and the door clear Bob's path. Keep the approved
 cryptographer line, delivered seriously and without commentary. Bob walks
 home himself. Let Scout stay in the dungeon.
 
-When both are back, let them greet one another, share any known news,
-and react as Garrett's friends. They leave early to seek help at HQ.
+When both are back, let them greet each other only if they have not met
+yet. Let them share the news and react as Garrett's friends. They leave
+early to seek help at HQ.
 Neither knows a fact just because Scout knows it. When neither has heard,
 allow a later report. Keep the offer open after exploration or a reload.
 
@@ -555,6 +644,22 @@ Each fighter now joins a side for the duration of the fight
 (`ca51e6ab4c`, `728a84a008`). Run `the_party_drives_off_the_bear`
 with `--ignored`. Check all three attackers, the survivors, the exit
 and the end of the temporary team.
+
+**Open direction for the next pass.** The combat check verifies hits.
+Review the joke and the fight separately. Record the live encounter
+with music from both approaches. Let the ordinary departure continue
+until the shadow interrupts it. Try a short drop in the music, the crash
+on contact, a beat for the ruined machine and the companions’ reaction,
+then the boss theme as the bear recovers and turns. Tie the cues to
+those events. A slow reader, skipped line or late arrival must not start
+the music early or play the crash twice. Keep control loss brief.
+
+Show the housing collapse under the bear and reveal the damage as it
+moves off. Check the silhouette with effects off. Play the fight once
+defensively and once aggressively. The player must see an attack coming,
+make a useful dodge or rescue and find a chance to punish the bear.
+Check that the team can break out of a pileup and that the bear can
+threaten a different fighter. Tune attack choices and recovery before HP.
 
 1. **Stage the departure.** Let the player see the intact dial and learn
    that the intended address leads home. Use the gate office and handle to
@@ -624,7 +729,8 @@ duplicate party, or locked controls.
 
 ### 8. Cross and give the player a place to stop
 
-Use [gate network](gate-network.md) rules. Explain the lost direct route
+Use the [dial and address presentation](gate-network.md#dial-and-address-presentation)
+for both the intended trip and the fallback. Explain the lost direct route
 at the console. Make SIDING discoverable without a code from outside
 the game. Test a wrong address, cancel, leave the precinct, return,
 dial correctly, then step through the ring. Dismissing the interface
@@ -638,6 +744,14 @@ The inn wall hid the charger. Draw the wall behind the charger
 and direct Scout past the last cot (`652681b66d`, `5863e32a37`,
 `ab764e3334`). The arrival check now restores both travelers, heals
 Scout and checks the new save point (`cccd5ca09d`).
+
+**Gate sickness.** Give affected travelers a readable world pose and
+gait. Try a hand against the wall, an unsteady first step and a pause
+before walking. Give Alice and Bob sick portrait expressions for the
+arrival and recovery lines. Preserve their individual expressions and
+mouth motion. Use the same recovery state in the world and dialogue.
+Check both travelers apart, seated and after reload. Clear the signs
+when each recovers. Keep unaffected Scout responsive.
 
 At `frontier_siding_station`, establish a remote Western rail halt through
 the view, materials, sound and signage. Keep all three identities and
@@ -667,7 +781,7 @@ combinations across the runs. Reuse saves at real decision points.
 | Follow Mutton home with both rooms active, then repeat after unloading the meadow | One shepherd crosses a door that fits him. No copy remains outside or answers from the wrong room |
 | Follow the water from the mountain and inspect the gorge from both banks | One eastward river, safe local paths, a visible later route and no compulsory canyon crossing |
 | Accept practice and errand, return, recharge, tell Alice first | Survey merges, raid happens once, Alice searches, Bob gets free and hears the news from Alice if needed |
-| Skip practice, refuse delivery, leave Bob alone, rescue first | Leave the map with Alice, learn the dock, find the gaol without Alice, report to Bob, see him return and tell Alice |
+| Skip practice, refuse delivery, leave Bob alone, rescue first | Keep Alice’s map without the delivery task, learn the dock, find the gaol without Alice, report to Bob, see him return and tell Alice |
 | Help Bob halfway, leave, withhold news after rescue | Captured at night, signs of earlier progress, no premature departure, later report to either works |
 | Beat King alone before night, then repeat beside Bob on a fresh run | No capture, key dependency, false search or crypt joke on either run. Repeat combat cannot change that outcome |
 | Ignore the camp, then visit or clear it on another run | No case or mandatory revenge. Return to a coherent town |

@@ -4153,3 +4153,37 @@ fn a_partner_covering_the_gap_leaves_the_other_side_open() {
     view.actors[1].facing = -1.0;
     assert_eq!(choice(&view), MovementVerb::Approach);
 }
+
+#[test]
+fn a_strike_uses_the_visible_hurt_box_and_a_grab_uses_the_body() {
+    for facing in [-1.0, 1.0] {
+        let mut view = view_with(300.0, 300.0 + facing * 65.0);
+        view.self_view.facing = facing;
+        view.actors[0].half_extent = ae::Vec2::new(15.0, 24.0);
+        let mut poke = candidate("poke", 0.1, 55.0);
+        poke.frames.contact_regions = vec![ambition_entity_catalog::MoveContactRegion {
+            start_s: 0.1,
+            end_s: 0.2,
+            bounds: poke.frames.coverage.unwrap(),
+        }].into();
+        // Both poses occupy the same floor space. Only one leans into reach.
+        for (lean, touches) in [(2.0, false), (-2.0, true)] {
+            view.actors[0].hurt_bounds = Some(ae::Aabb::new(
+                ae::Vec2::new(lean * facing, 0.0),
+                ae::Vec2::new(10.0, 14.0),
+            ));
+            let seen = Perceived::cheating(&view);
+            for grab in [false, true] {
+                poke.frames.captures = grab;
+                let options = generate_options(
+                    seen, Situation::Neutral, std::slice::from_ref(&poke), &UtilityWeights::default(),
+                );
+                assert_eq!(options.best_attack().is_some(), grab || touches);
+                assert_eq!(
+                    strike_meets_foe(&seen, &poke.frames, 0.1, StrikeWindup::Committed),
+                    Some(grab || touches),
+                );
+            }
+        }
+    }
+}

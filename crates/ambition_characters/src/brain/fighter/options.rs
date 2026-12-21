@@ -765,9 +765,7 @@ pub fn generate_options(
         to_foe.dot(basis.side) * if me.facing < 0.0 { -1.0 } else { 1.0 },
         to_foe.dot(basis.down),
     );
-    // A hitbox catches a HURTBOX. Asking whether the foe's CENTRE is inside a
-    // volume would refuse every move that clips a tall body's shoulder.
-    let foe_extent = foe_extent_in(foe, basis);
+
     // ⭐ ONE FORMULA, TWO SUBJECTS. Edge proximity costs ME (`stage_risk`) and
     // pays when it is THEM (`displacement_value`), and reading it the same way
     // for both is what keeps "near the edge" one fact.
@@ -911,7 +909,8 @@ pub fn generate_options(
     };
     let lead_for = |attack: &AttackOption, t: f32| {
         let motion = ActionTravel::starting(me, &attack.frames, attack.binding.verb);
-        motion.relative_to(&view, foe, t).into()
+        let (offset, _) = contact_target(me, foe, &attack.frames);
+        (motion.relative_to(&view, foe, t) + offset).into()
     };
     // Lead a moving target through projectile travel as well as startup.
     // Use each hazard's travel law (including stationary and turning
@@ -1012,6 +1011,8 @@ pub fn generate_options(
                 }
                 _ => power,
             };
+            let (offset, foe_extent) = contact_target(me, foe, &c.frames);
+            let foe_local = (foe_local.0 + offset.x, foe_local.1 + offset.y);
             let reach_fit = coverage_fit(c.frames.coverage.as_ref(), foe_local, foe_extent);
             // A launcher has no volume coverage, so `reach_fit` is 0 for it.
             // Its coverage is its travel: it touches them when the gap it is
@@ -1266,6 +1267,7 @@ pub fn generate_options(
         let Some(coverage) = &attack.frames.coverage else {
             continue;
         };
+        let (_, foe_extent) = contact_target(me, foe, &attack.frames);
         let mut spanned = false;
         for t in meeting_times(&attack.frames) {
             let aim = lead_for(attack, t);
@@ -1301,6 +1303,7 @@ pub fn generate_options(
         // Hits somewhere: the hit is the question, and the shove it may also
         // carry is not a reason to swing at nobody.
         (Some(coverage), _) => {
+            let (offset, foe_extent) = contact_target(me, foe, &attack.frames);
             // ⚠ ALREADY INFLATED BY THEIR HURTBOX, so this is *"the move's
             // region touches them"* and not *"the move's region reaches their
             // centre"*.
@@ -1332,7 +1335,7 @@ pub fn generate_options(
                 };
                 // A roll can carry the fighter past a grounded foe before
                 // the rise starts.
-                return touches(lead_of(0.0))
+                return touches((ae::Vec2::from(lead_of(0.0)) + offset).into())
                     && (!me.on_ground || !foe.on_ground
                         || touches(lead_for(attack, attack.frames.startup_s)));
             }
@@ -1347,14 +1350,14 @@ pub fn generate_options(
                 && !frames.contact_regions.is_empty()
             {
                 let motion = ActionTravel::starting(me, frames, attack.binding.verb);
-                let relative = |t| motion.relative_to(&view, foe, t);
+                let relative = |t| motion.relative_to(&view, foe, t) + offset;
                 if !contact_opportunity(frames, foe_extent, 0.0, f32::INFINITY, relative) {
                     return false;
                 }
                 // A grab needs overlap if a free opponent slowed during the
                 // time since the observation. A poke can wager on its lead.
                 let free_time = (view.staleness_s() - seen_commitment(&view, foe)).max(0.0);
-                let drift = 0.5 * free_time * local_velocity(me, foe.vel).x;
+                let drift = 0.5 * free_time * facing_local(me, foe.vel).x;
                 return !frames.captures || drift == 0.0 || contact_opportunity(
                     frames, foe_extent, 0.0, f32::INFINITY,
                     |t| relative(t) - ae::Vec2::new(drift, 0.0),
@@ -1374,7 +1377,7 @@ pub fn generate_options(
                 let extent = (foe_extent.0 + slack, foe_extent.1 + slack * 0.5);
                 let motion = ActionTravel::starting(me, frames, attack.binding.verb);
                 return contact_opportunity(frames, extent, 0.0, f32::INFINITY,
-                    |t| motion.relative_to(&view, foe, t));
+                    |t| motion.relative_to(&view, foe, t) + offset);
             }
             // Admitted when the led foe is inside the region at ANY time the
             // move is live: when its threat opens, or during its active
@@ -1426,6 +1429,7 @@ pub fn generate_options(
         // Only shoves: offered exactly where the shove lands.
         (None, Some(push)) => {
             let t = threat_at(&attack.frames);
+            let (_, foe_extent) = contact_target(me, foe, &attack.frames);
             coverage_fit(Some(push), lead_for(attack, t), foe_extent) > 0.0
         }
         // ⛔⛤ **TOUCHES NOTHING — AND THAT WAS FOUR DIFFERENT MOVES WEARING
@@ -1795,6 +1799,22 @@ fn foe_extent_in(foe: &PerceivedActor, frame: ae::AccelerationFrame) -> (f32, f3
     source.project_half_extents(half, frame).into()
 }
 
+/// Direct grabs test the body box. Strikes test the published hurt regions.
+/// With no visible region, use the body to estimate a future opening.
+fn contact_target(
+    me: &crate::perception::SelfView,
+    foe: &PerceivedActor,
+    frames: &MoveFrameData,
+) -> (ae::Vec2, (f32, f32)) {
+    let basis = me.acceleration_frame();
+    if let Some(bounds) = foe.hurt_bounds.filter(|_| !frames.captures) {
+        let half = bounds.half_size();
+        let extent = (basis.side.abs().dot(half), basis.down.abs().dot(half));
+        return (facing_local(me, bounds.center()), extent);
+    }
+    (ae::Vec2::ZERO, foe_extent_in(foe, basis))
+}
+
 /// Estimate contact when the strike opens `strikes_in_s` from now. Use its
 /// active windows when the motion is known. Return `None` with no foe or strike.
 pub fn strike_meets_foe(
@@ -1806,12 +1826,12 @@ pub fn strike_meets_foe(
     let foe = view.fighter_target()?;
     let coverage = frames.coverage.as_ref()?;
     let me = &view.self_view;
-    let extent = foe_extent_in(foe, me.acceleration_frame());
+    let (offset, extent) = contact_target(me, foe, frames);
     let motion = match windup {
         StrikeWindup::Pending(verb) => ActionTravel::starting(me, frames, verb),
         StrikeWindup::Committed => ActionTravel::continuing(me, frames),
     };
-    let relative = |t| motion.relative_to(view, foe, t);
+    let relative = |t| motion.relative_to(view, foe, t) + offset;
     if !frames.has_timed_motion && !frames.contact_regions.is_empty() {
         return Some(contact_opportunity(
             frames, extent, strikes_in_s - frames.startup_s, f32::INFINITY, relative,
@@ -1873,9 +1893,9 @@ struct ActionTravel {
     coast_decel: f32,
 }
 
-fn local_velocity(me: &crate::perception::SelfView, velocity: ae::Vec2) -> ae::Vec2 {
+fn facing_local(me: &crate::perception::SelfView, vector: ae::Vec2) -> ae::Vec2 {
     let basis = me.acceleration_frame();
-    let mut local = basis.to_local(velocity);
+    let mut local = basis.to_local(vector);
     if me.facing < 0.0 {
         local.x = -local.x;
     }
@@ -1897,7 +1917,7 @@ impl ActionTravel {
     }
 
     fn with_impulse(me: &crate::perception::SelfView, frames: &MoveFrameData, impulse: ae::Vec2) -> Self {
-        let prior_velocity = local_velocity(me, me.vel);
+        let prior_velocity = facing_local(me, me.vel);
         Self {
             prior_velocity,
             velocity: prior_velocity + impulse,
@@ -1975,7 +1995,7 @@ fn running_smash_has_opening(
     let approach = |actor: &PerceivedActor| {
         local(actor.pos + actor.vel * view.staleness_s() - me.pos)
     };
-    let extent = foe_extent_in(foe, basis);
+    let (offset, extent) = contact_target(me, foe, frames);
     let motion = ActionTravel::starting(me, frames, AttackVerb::Smash);
     let crosses = |actor: &PerceivedActor, bounds, start: f32, end: f32| {
         let offset = approach(actor);
@@ -1983,7 +2003,7 @@ fn running_smash_has_opening(
         forecast_crosses(|t| offset + velocity * t - motion.displacement(t), bounds, start, end)
     };
     let has_contact = contact_opportunity(frames, extent, 0.0, commitment,
-        |time| motion.relative_to(view, foe, time));
+        |time| motion.relative_to(view, foe, time) + offset);
     has_contact && !view.hostiles().any(|other| {
         if std::ptr::eq(foe, other) {
             return false;

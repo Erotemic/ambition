@@ -194,6 +194,7 @@ pub struct PerceptionPeer {
     pub vel: ae::Vec2,
     pub facing: f32,
     pub half_extent: ae::Vec2,
+    pub hurt_bounds: Option<ae::Aabb>,
     /// See [`ambition_characters::perception::PerceivedActor::gravity_down`].
     pub gravity_down: Option<ae::Vec2>,
     pub faction: ActorFaction,
@@ -455,7 +456,8 @@ type PeerRead = (
     &'static ambition_platformer2d_core::BodyKinematics,
     (&'static ambition_characters::actor::BodyHealth,
      Option<&'static ambition_combat::CombatCapabilities>,
-     Option<&'static ambition_combat::components::SceneDamageFloor>),
+     Option<&'static ambition_combat::components::SceneDamageFloor>,
+     Option<&'static ambition_combat::components::DamageableVolumes>),
     &'static ActorFaction,
     Option<&'static ae::BodyGroundState>,
     Option<&'static ae::BodyShieldState>,
@@ -503,12 +505,13 @@ fn collect_peer_rows(
 ) {
     use bevy::prelude::DetectChanges;
     let mut count = 0;
+    let mut regions = Vec::new();
     for (
         entity,
         id,
         sim_id,
         kin,
-        (health, caps, scene_floor),
+        (health, caps, scene_floor, damageable),
         faction,
         ground,
         shield,
@@ -568,7 +571,17 @@ fn collect_peer_rows(
         id.clear();
         id.push_str(stable_id);
         let floor = scene_floor.map(|floor| floor.0).or_else(|| caps.and_then(|c| c.beaten_at));
+        // Use the same material map as damage. Only the observed bounds
+        // travel with a delayed sighting. A future pose can change them.
+        let hurt_bounds = damageable.and_then(|volumes| {
+            volumes.write_world_volumes(Some(kin), &mut regions).ok()?;
+            regions.iter().map(ae::CombatVolume::bounds).reduce(|a, b| ae::Aabb {
+                min: a.min.min(b.min),
+                max: a.max.max(b.max),
+            }).map(|bounds| bounds.translated(-kin.pos))
+        });
         let peer = PerceptionPeer {
+            hurt_bounds,
             damage_to_defeat: if health.policy().kills_at_max() && !caps.is_some_and(|c| c.never_dies) {
                 std::num::NonZeroI32::new((health.current() - floor.unwrap_or(0)).max(0))
             } else {
@@ -1127,6 +1140,7 @@ pub fn build_world_view<'p>(
             vel: p.vel,
             facing: p.facing,
             half_extent: p.half_extent,
+            hurt_bounds: p.hurt_bounds,
             gravity_down: p.gravity_down,
             faction: p.faction,
             // A foe by faction (`FactionRelations`) OR by a personal grudge against

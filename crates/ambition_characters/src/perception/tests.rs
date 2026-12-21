@@ -824,6 +824,10 @@ fn two_floors_at_one_height_are_told_apart_by_the_body_and_not_by_the_list() {
 /// band is measured from. 8 bytes; it is `None` for a body with no attack, so
 /// a zero would be a sentinel. At 14.4 peers a view is ~1.6 KB.
 ///
+/// The optional hurt bounds add 24 bytes with alignment. At 14.4 peers
+/// the view uses about 2 KB. Keep the bounds with the sighting so a
+/// delayed fighter cannot read a new pose. A grab still needs the body box.
+///
 /// `RememberedActor` is 40 since OBS2 (2026-11-23): `alive`, the evidence
 /// source and its `SimTick` cut (8 bytes, aligned). Without them a seen death
 /// refreshed a living belief and a frozen sight was reported as fresh.
@@ -836,7 +840,7 @@ fn two_floors_at_one_height_are_told_apart_by_the_body_and_not_by_the_list() {
 fn the_perception_structs_do_not_silently_widen() {
     assert_eq!(
         std::mem::size_of::<PerceivedActor>(),
-        112,
+        136,
         "PerceivedActor changed width; it is constructed ~1,900 times per tick"
     );
     assert_eq!(std::mem::size_of::<PerceivedProjectile>(), 24);

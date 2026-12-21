@@ -260,6 +260,9 @@ pub struct PerceivedActor {
     /// ([`Self::gravity_down`]) when the reader asks about this body's own
     /// motion or swing; the rollout projects it on the viewer's.
     pub half_extent: ae::Vec2,
+    /// Bounds of visible hurt regions in world axes, relative to the body.
+    /// Keep this offset with the sighting when the fighter predicts motion.
+    pub hurt_bounds: Option<ae::Aabb>,
     /// The DOWN of this body's own frame (its resolved gravity), or `None`
     /// when it has none. Visible: a body stands on the floor its gravity
     /// gives it. Its `facing` and its swing's reach are along the side axis

@@ -208,6 +208,7 @@ fn body(pos: ae::Vec2, faction: ActorFaction) -> PerceptionBody {
 
 fn peer(id: &str, pos: ae::Vec2, faction: ActorFaction) -> PerceptionPeer {
     PerceptionPeer {
+        hurt_bounds: None,
         damage_to_defeat: None,
         knockback_weight: 1.0,
         team: None,

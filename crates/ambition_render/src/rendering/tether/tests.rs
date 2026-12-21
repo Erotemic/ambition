@@ -143,14 +143,14 @@ fn a_match_fighter_reaching_gets_a_line() {
 }
 
 #[test]
-fn the_cast_approaches_a_near_body_before_opening_to_full_reach_on_a_miss() {
+fn the_cast_uses_the_published_reach_even_with_a_bystander_in_front() {
     let mut app = tether_app();
     for id in ["fighter", "near"] {
         app.world_mut().spawn(crate::rendering::FeatureVisual { id: id.into() });
     }
     let mut near = actor_view(None);
     near.pos.x += 60.0;
-    for (phase, length) in [(GrabLinePhase::Cast(0.5), 30.0), (GrabLinePhase::Open, 150.0)] {
+    for (phase, length) in [(GrabLinePhase::Cast(0.5), 75.0), (GrabLinePhase::Open, 150.0)] {
         let mut fighter = actor_view(Some(REACH));
         fighter.grab_reach.as_mut().unwrap().phase = phase;
         app.insert_resource(ambition_sim_view::FeatureViewIndex::from_rows([

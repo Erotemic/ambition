@@ -78,6 +78,171 @@ fn clear_tip(
         .map_or(tip, |(point, _)| point)
 }
 
+impl CaptureAttemptRequested {
+    pub(crate) fn from_params(
+        captor: Entity,
+        move_instance: Option<u32>,
+        params: ambition_entity_catalog::smash_capture::CaptureAttemptParams,
+    ) -> Self {
+        Self {
+            captor,
+            move_instance,
+            tether: params.tether,
+            offset: params.offset.into(),
+            half_extents: params.half_extents.into(),
+            hold_offset: params.hold_offset.into(),
+            target: None,
+            replaces_reaction: false,
+        }
+    }
+}
+
+/// The cast and the active grab use the same view of eligible bodies.
+/// Only the active grab can reserve a body.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct CaptureTargets<'w, 's> {
+    collision: ambition_platformer2d_world::collision::CollisionWorld<'w, 's>,
+    captors: Query<'w, 's, CaptorView, Without<ambition_characters::control::ControlHolds>>,
+    victims: Query<'w, 's, StrikeVictim, Without<ambition_characters::control::ControlHolds>>,
+    captives: Query<'w, 's, (Entity, &'static CapturedBy)>,
+    participants: Query<'w, 's, CaptureParticipant>,
+    identities: Query<'w, 's, &'static SimId>,
+    tuning: crate::rules::CombatTuningOf<'w, 's>,
+}
+
+impl CaptureTargets<'_, '_> {
+    fn select(
+        &self,
+        attempt: &CaptureAttemptRequested,
+        occupancy: &super::CaptureOccupancy,
+        struck_by_captor_alone: impl Fn(Entity, Entity) -> bool,
+    ) -> Option<Entity> {
+        let captor = self.captors.get(attempt.captor).ok()?;
+        // The captor's live room: its rules, and the only room it can reach
+        // into (OW1). Two live rooms share one local frame, so a body at the
+        // same place in another room is not in reach.
+        let captor_room = self.tuning.room_of(attempt.captor);
+        let friendly_fire = self.tuning.in_room(captor_room).unwrap_or_default().damage_policy();
+        if crate::util::body_is_untouchable(Some(captor.body.health), captor.body.out_of_play, captor.body.plane) {
+            return None;
+        }
+        if !captor.body.ground.on_ground || captor.body.combat.is_knocked() {
+            return None;
+        }
+        // A captor already in a capture, at either end, is not a captor twice.
+        if !occupancy.is_free(attempt.captor) {
+            return None;
+        }
+
+        let body_frame = captor
+            .frame
+            .map(|f| f.basis())
+            .unwrap_or(ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR));
+        let placed = crate::moveset::place_body_local_volume(
+            &ambition_entity_catalog::VolumeShape::Rect {
+                offset: (attempt.offset.x, attempt.offset.y),
+                half_extents: (attempt.half_extents.x, attempt.half_extents.y),
+            },
+            captor.body.kin.facing,
+            &body_frame,
+        );
+        let reach_centre = captor.body.kin.pos + placed.world_offset;
+        let reach = ae::CenteredAabb::new(reach_centre, placed.half_extent).aabb();
+
+        let room = captor_room.map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
+        // Gather, then rank.  never "take the first overlap": see the doc.
+        let mut candidates: Vec<(f32, &SimId, Entity)> = Vec::new();
+        for victim in &self.victims {
+            if victim.entity == attempt.captor || self.tuning.room_of(victim.entity) != captor_room {
+                continue;
+            }
+            if attempt.target.is_some_and(|target| target != victim.entity) {
+                continue;
+            }
+            if victim.is_corpse() || victim.is_intangible() {
+                continue;
+            }
+            // ⭐ AN EVADE BEATS A GRAB, AS IT BEATS A STRIKE: a dodge's
+            // i-frames, a getup's invulnerability and a ledge's intangibility
+            // are the one term the damage rule takes (`evading`). A shield is
+            // not part of it (grab beats shield, below). A body lying in a
+            // knockdown is not caught either: it is below the reach of a
+            // standing grab. Its getup's open tail is caught, and the hold
+            // ends the recovery (ACT3).
+            if victim.posture.is_some_and(|facts| facts.evading() || facts.knocked_down) {
+                continue;
+            }
+            //  the same role the captor had to satisfy. A body with no health,
+            // no combat state or no surface can be reached by a grab volume and
+            // still cannot be pummelled, thrown or released — so it is not a
+            // victim, it is a bystander.
+            let Ok(victim_body) = self.participants.get(victim.entity) else {
+                continue;
+            };
+            if !victim_body.ground.on_ground {
+                continue;
+            }
+            if victim_body.combat.is_knocked() && (!attempt.replaces_reaction || !struck_by_captor_alone(victim.entity, attempt.captor)) {
+                continue;
+            }
+            // A body holding somebody is not caught either: its captive would
+            // be left with a captor no pose or throw owner can act for.
+            if !occupancy.is_free(victim.entity) {
+                continue;
+            }
+            if !crate::targeting::damage_lands_between(
+                self.tuning.relations(),
+                crate::targeting::Combatant {
+                    faction: *captor.faction,
+                    driver: captor.driver,
+                    team: captor.team,
+                },
+                crate::targeting::Combatant {
+                    faction: *victim.faction,
+                    driver: victim.driver,
+                    team: victim.team,
+                },
+                friendly_fire,
+                captor.aggression.and_then(|actor| actor.grudge),
+                victim.entity,
+            ) {
+                continue;
+            }
+            // The published silhouette when there is one, the coarse box when
+            // there is not — the same fallback every body-overlap road uses.
+            let body = victim.aabb.aabb();
+            if attempt.target.is_none() && !reach.intersects(&body) {
+                continue;
+            }
+            // A line cannot pull a captive through a solid wall.
+            if attempt.tether {
+                let origin = captor.body.kin.pos;
+                let tip = body.center();
+                if clear_tip(&self.collision, room.as_ref(), attempt.captor, origin, tip) != tip {
+                    continue;
+                }
+            }
+            //  a body with no `SimId` cannot participate in the deterministic
+            // tie-break, so it cannot be captured. That is a fixture shape, not
+            // a live one: every constructed body has an identity.
+            let Ok(id) = self.identities.get(victim.entity) else {
+                continue;
+            };
+            candidates.push((
+                body.center().distance_squared(reach_centre),
+                id,
+                victim.entity,
+            ));
+        }
+        candidates.sort_by(|a, b| {
+            a.0.partial_cmp(&b.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.1.cmp(b.1))
+        });
+        candidates.first().map(|row| row.2)
+    }
+}
+
 /// Acquire a captive for each live grab attempt that reaches an eligible body.
 ///
 /// Captor and victim must both be grounded, alive, uncaptured
@@ -86,26 +251,11 @@ fn clear_tip(
 /// candidates are ordered by distance to the grab volume, then stable [`SimId`],
 /// so arbitration is deterministic rather than query-order dependent.
 pub fn acquire_captures(
-    collision: ambition_platformer2d_world::collision::CollisionWorld,
+    targets: CaptureTargets,
     mut commands: Commands,
     mut attempts: ReplayMessageReader<CaptureAttemptRequested>,
     mut parried: MessageWriter<GrabsParried>,
-    captors: Query<CaptorView, Without<ambition_characters::control::ControlHolds>>,
-    victims: Query<StrikeVictim, Without<ambition_characters::control::ControlHolds>>,
-    captives: Query<(Entity, &CapturedBy)>,
-    //  the ONE eligibility question, asked of the victim too. Not a
-    // convenience join: a body the rest of the lifecycle could not operate on is
-    // refused here rather than captured and then stranded.
-    participants: Query<CaptureParticipant>,
-    identities: Query<&SimId>,
-    // The captive's in-flight move, so capture can END it. See the note at
-    // the insertion below for why this is not optional.
     mut playbacks: Query<&mut crate::moveset::MovePlayback>,
-    // The rules of each captor's own live room.
-    tuning: crate::rules::CombatTuningOf,
-    // A hit beats a grab: a body a hit is moving neither grabs nor is
-    // grabbed (`CapturesAcquired`).
-    combat: Query<&ambition_characters::actor::BodyCombat>,
     // This tick's accepted hits. A hit-grab's grant replaces its victim's
     // reaction, so a knocked victim is waived only when the captor's own hit
     // on it was accepted this tick and nobody else's was. A contact the
@@ -113,7 +263,6 @@ pub fn acquire_captures(
     // victim's earlier reaction, which is not the grab's to clear.
     mut accepted_hits: ReplayMessageReader<crate::hitbox::ResolvedBodyHit>,
 ) {
-    let knocked = |body: Entity| combat.get(body).is_ok_and(|c| c.is_knocked());
     let mut struck_by: Vec<(Entity, Option<Entity>)> =
         accepted_hits.read().map(|hit| (hit.victim, hit.attacker)).collect();
     struck_by.sort_unstable();
@@ -148,137 +297,12 @@ pub fn acquire_captures(
     // this pass found it, so the answer does not depend on message order.
     // The structural law, shared with every other ingress: committed holds
     // at both ends, then each edge this pass admits.
-    let mut occupancy = super::CaptureOccupancy::committed(&captives);
+    let mut occupancy = super::CaptureOccupancy::committed(&targets.captives);
     let mut resolved: Vec<(CaptureAttemptRequested, Entity)> = Vec::new();
     for attempt in attempts.read() {
-        let Ok(captor) = captors.get(attempt.captor) else {
-            continue;
-        };
-        // The captor's live room: its rules, and the only room it can reach
-        // into (OW1). Two live rooms share one local frame, so a body at the
-        // same place in another room is not in reach.
-        let captor_room = tuning.room_of(attempt.captor);
-        let friendly_fire = tuning.in_room(captor_room).unwrap_or_default().damage_policy();
-        if crate::util::body_is_untouchable(Some(captor.body.health), captor.body.out_of_play, captor.body.plane) {
-            continue;
+        if let Some(victim) = targets.select(attempt, &occupancy, struck_by_captor_alone) {
+            resolved.push((*attempt, victim));
         }
-        if !captor.body.ground.on_ground || knocked(attempt.captor) {
-            continue;
-        }
-        // A captor already in a capture, at either end, is not a captor twice.
-        if !occupancy.is_free(attempt.captor) {
-            continue;
-        }
-
-        let body_frame = captor
-            .frame
-            .map(|f| f.basis())
-            .unwrap_or(ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR));
-        let placed = crate::moveset::place_body_local_volume(
-            &ambition_entity_catalog::VolumeShape::Rect {
-                offset: (attempt.offset.x, attempt.offset.y),
-                half_extents: (attempt.half_extents.x, attempt.half_extents.y),
-            },
-            captor.body.kin.facing,
-            &body_frame,
-        );
-        let reach_centre = captor.body.kin.pos + placed.world_offset;
-        let reach = ae::CenteredAabb::new(reach_centre, placed.half_extent).aabb();
-
-        let room = captor_room.map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
-        // Gather, then rank.  never "take the first overlap": see the doc.
-        let mut candidates: Vec<(f32, &SimId, Entity)> = Vec::new();
-        for victim in &victims {
-            if victim.entity == attempt.captor || tuning.room_of(victim.entity) != captor_room {
-                continue;
-            }
-            if attempt.target.is_some_and(|target| target != victim.entity) {
-                continue;
-            }
-            if victim.is_corpse() || victim.is_intangible() {
-                continue;
-            }
-            // ⭐ AN EVADE BEATS A GRAB, AS IT BEATS A STRIKE: a dodge's
-            // i-frames, a getup's invulnerability and a ledge's intangibility
-            // are the one term the damage rule takes (`evading`). A shield is
-            // not part of it (grab beats shield, below). A body lying in a
-            // knockdown is not caught either: it is below the reach of a
-            // standing grab. Its getup's open tail is caught, and the hold
-            // ends the recovery (ACT3).
-            if victim.posture.is_some_and(|facts| facts.evading() || facts.knocked_down) {
-                continue;
-            }
-            //  the same role the captor had to satisfy. A body with no health,
-            // no combat state or no surface can be reached by a grab volume and
-            // still cannot be pummelled, thrown or released — so it is not a
-            // victim, it is a bystander.
-            let Ok(victim_body) = participants.get(victim.entity) else {
-                continue;
-            };
-            if !victim_body.ground.on_ground {
-                continue;
-            }
-            if knocked(victim.entity) && (!attempt.replaces_reaction || !struck_by_captor_alone(victim.entity, attempt.captor)) {
-                continue;
-            }
-            // A body holding somebody is not caught either: its captive would
-            // be left with a captor no pose or throw owner can act for.
-            if !occupancy.is_free(victim.entity) {
-                continue;
-            }
-            if !crate::targeting::damage_lands_between(
-                tuning.relations(),
-                crate::targeting::Combatant {
-                    faction: *captor.faction,
-                    driver: captor.driver,
-                    team: captor.team,
-                },
-                crate::targeting::Combatant {
-                    faction: *victim.faction,
-                    driver: victim.driver,
-                    team: victim.team,
-                },
-                friendly_fire,
-                captor.aggression.and_then(|actor| actor.grudge),
-                victim.entity,
-            ) {
-                continue;
-            }
-            // The published silhouette when there is one, the coarse box when
-            // there is not — the same fallback every body-overlap road uses.
-            let body = victim.aabb.aabb();
-            if attempt.target.is_none() && !reach.intersects(&body) {
-                continue;
-            }
-            // A line cannot pull a captive through a solid wall.
-            if attempt.tether {
-                let origin = captor.body.kin.pos;
-                let tip = body.center();
-                if clear_tip(&collision, room.as_ref(), attempt.captor, origin, tip) != tip {
-                    continue;
-                }
-            }
-            //  a body with no `SimId` cannot participate in the deterministic
-            // tie-break, so it cannot be captured. That is a fixture shape, not
-            // a live one: every constructed body has an identity.
-            let Ok(id) = identities.get(victim.entity) else {
-                continue;
-            };
-            candidates.push((
-                body.center().distance_squared(reach_centre),
-                id,
-                victim.entity,
-            ));
-        }
-        candidates.sort_by(|a, b| {
-            a.0.partial_cmp(&b.0)
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| a.1.cmp(b.1))
-        });
-        let Some((_, _, victim)) = candidates.first().copied() else {
-            continue;
-        };
-        resolved.push((*attempt, victim));
     }
 
     // PHASE TWO: the accepted captures are a matching. An edge is admitted
@@ -287,7 +311,7 @@ pub fn acquire_captures(
     // all instances of one rule. The order is the declared priority, not the
     // mailbox, so the outcome does not depend on message order and is stable
     // across a rollback.
-    super::sort_by_capture_priority(&mut resolved, |(attempt, victim)| (attempt.captor, *victim), &identities);
+    super::sort_by_capture_priority(&mut resolved, |(attempt, victim)| (attempt.captor, *victim), &targets.identities);
 
     // ⭐ A MUTUAL GRAB IS A PARRY, NOT A CONTEST (S0.2). Two bodies that grab
     // each other on one tick are a tie, and the rule for it is the one a clank
@@ -320,7 +344,7 @@ pub fn acquire_captures(
                 );
             }
         }
-        let owners = match (identities.get(a).ok(), identities.get(b).ok()) {
+        let owners = match (targets.identities.get(a).ok(), targets.identities.get(b).ok()) {
             (Some(ia), Some(ib)) if ib < ia => (b, a),
             _ => (a, b),
         };
@@ -335,9 +359,9 @@ pub fn acquire_captures(
         //  the RULESET's half of the hold. Its deadline is decided HERE, once,
         // from the captive's damage at the moment it was caught. That is the
         // genre's rule — a hold does not grow because its captor pummelled.
-        let rules = tuning.of(attempt.captor).unwrap_or_default();
+        let rules = targets.tuning.of(attempt.captor).unwrap_or_default();
         let hold_seconds = rules.grab_hold_seconds(
-            participants
+            targets.participants
                 .get(victim)
                 .map(|body| body.health.damage_taken())
                 .unwrap_or(0),
@@ -360,8 +384,8 @@ pub fn acquire_captures(
             attempt.replaces_reaction,
         );
         if attempt.tether {
-            let captor = captors.get(attempt.captor).expect("admitted captor");
-            let body = participants.get(victim).expect("admitted captive");
+            let captor = targets.captors.get(attempt.captor).expect("admitted captor");
+            let body = targets.participants.get(victim).expect("admitted captive");
             let basis = captor.frame.map(|f| f.basis())
                 .unwrap_or(ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR));
             let mut from = basis.to_local(body.kin.pos - captor.body.kin.pos);
@@ -800,7 +824,7 @@ pub fn tick_capture_holds(
 /// when a hold ended. The sim publishes the fact here, and every picker — the
 /// controlled road and the actor road alike — reads the same one.
 pub fn mirror_capture_into_anim_facts(
-    collision: ambition_platformer2d_world::collision::CollisionWorld,
+    targets: CaptureTargets,
     holds: Query<(
         &CapturedBy,
         Option<&ambition_characters::smash_hold_state::SmashHoldState>,
@@ -817,6 +841,7 @@ pub fn mirror_capture_into_anim_facts(
     )>,
 ) {
     let captors: Vec<_> = holds.iter().collect();
+    let occupancy = std::cell::OnceCell::new();
     for (entity, mut anim, held, kin, playback, frame, room) in &mut bodies {
         let capture = captors.iter().copied().find(|(hold, ..)| hold.captor == entity);
         let tether = kin.and_then(|kin| {
@@ -833,10 +858,19 @@ pub fn mirror_capture_into_anim_facts(
                     });
             }
             let pb = playback?;
-            let line = pb.tether_line()?;
+            let (line, attempt) = pb.tether_line(entity)?;
             let socket = at(line.grip, pb.facing);
             let tip = at(line.tip, pb.facing);
-            let end = clear_tip(&collision, room, entity, kin.pos, tip);
+            let mut end = clear_tip(&targets.collision, room, entity, kin.pos, tip);
+            if matches!(line.phase, GrabLinePhase::Cast(_)) {
+                let occupied = occupancy.get_or_init(|| super::CaptureOccupancy::committed(&targets.captives));
+                if let Some(victim) = targets.select(&attempt, occupied, |_, _| false) {
+                    // Aim at the same point that starts the pull. A body
+                    // at the edge of the box cannot extend the cable.
+                    let offset = targets.participants.get(victim).ok()?.kin.pos - socket;
+                    end = socket + offset.clamp_length_max(socket.distance(end));
+                }
+            }
             // A wall can lie between the body and the extended hand.
             ((end - socket).dot(tip - socket) > 0.0).then_some(GrabLine {
                 grip: socket,
@@ -969,6 +1003,40 @@ mod tests {
         app.update();
         assert!(app.world().get::<CapturedBy>(ally).is_none());
         assert_eq!(app.world().get::<CapturedBy>(rival).unwrap().captor, captor);
+    }
+
+    #[test]
+    fn a_tether_cast_passes_an_ally_and_loses_aim_when_the_challenger_leaves_the_floor() {
+        use ambition_characters::actor::BodyAnimFacts;
+        use ambition_entity_catalog::smash_capture::{CaptureAttemptParams, author_standing_grab};
+        let mut app = App::new();
+        app.add_systems(Update, mirror_capture_into_anim_facts);
+        let owner = grounded_body(&mut app, "owner", ae::Vec2::ZERO);
+        grounded_body(&mut app, "ally", ae::Vec2::new(40.0, 0.0));
+        let target = grounded_body(&mut app, "target", ae::Vec2::new(74.0, -4.0));
+        app.world_mut().entity_mut(target).insert(ambition_characters::actor::ActorFaction::Player);
+        let spec = author_standing_grab(
+            ambition_characters::moveset_prefabs::simple_melee(&ambition_characters::moveset_prefabs::SimpleMeleeParams {
+                windup_s: 0.12,
+                ..Default::default()
+            }),
+            CaptureAttemptParams {
+                tether: true,
+                offset: (60.0, 0.0),
+                half_extents: (48.0, 16.0),
+                hold_offset: (24.0, 0.0),
+            },
+        );
+        let mut playback = crate::moveset::MovePlayback::new(std::sync::Arc::new(spec), 1.0);
+        playback.t = 0.06;
+        app.world_mut().entity_mut(owner).insert((playback, BodyAnimFacts::default()));
+        let tip = |app: &App| app.world().get::<BodyAnimFacts>(owner).unwrap().tether.unwrap().tip;
+        app.update();
+        assert_eq!(tip(&app), ae::Vec2::new(74.0, -4.0));
+        assert!(app.world().get::<CapturedBy>(target).is_none());
+        app.world_mut().get_mut::<ae::BodyGroundState>(target).unwrap().on_ground = false;
+        app.update();
+        assert_eq!(tip(&app), ae::Vec2::new(108.0, 0.0));
     }
 
     #[test]
@@ -3922,16 +3990,9 @@ pub fn translate_authored_capture_effects(
                 // host, so do not assume invalid capture params were
                 // rejected during startup.
                 match params.hydrate::<ambition_entity_catalog::smash_capture::CaptureAttemptParams>() {
-                    Ok(p) => attempts.write(super::CaptureAttemptRequested {
-                        tether: p.tether,
-                        captor: message.actor,
-                        offset: ambition_platformer2d_core::Vec2::new(p.offset.0, p.offset.1),
-                        half_extents: ambition_platformer2d_core::Vec2::new(p.half_extents.0, p.half_extents.1),
-                        hold_offset: ambition_platformer2d_core::Vec2::new(p.hold_offset.0, p.hold_offset.1),
-                        move_instance: message.move_instance,
-                        target: None,
-                        replaces_reaction: false,
-                    }),
+                    Ok(p) => attempts.write(CaptureAttemptRequested::from_params(
+                        message.actor, message.move_instance, p,
+                    )),
                     Err(err) => {
                         warn!("smash capture attempt params did not hydrate: {err}");
                         continue;

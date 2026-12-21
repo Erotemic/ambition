@@ -36,32 +36,6 @@ fn place_claw(art: &mut Sprite, length: f32, phase: GrabLinePhase) {
     art.custom_size = Some(Vec2::new(claw::WIDTH as f32 * 0.5, length.max(1.0)));
 }
 
-/// During startup the claw travels up to the first visible body on its path.
-/// Only combat can confirm a grip. A miss still opens at the full clear reach.
-fn cast_tip(
-    bodies: &super::presented_bodies::PresentedBodies,
-    owner: &super::presented_bodies::PresentedBody,
-    grip: Vec2,
-    tip: Vec2,
-    fraction: f32,
-) -> Vec2 {
-    let span = tip - grip;
-    let Some(direction) = span.try_normalize() else {
-        return grip;
-    };
-    let reach = bodies
-        .iter()
-        .filter(|other| other.visible && other.visual != owner.visual && owner.shares_space(other))
-        .filter_map(|other| {
-            let offset = other.pos - grip;
-            let along = offset.dot(direction);
-            let extent = direction.perp().abs().dot(other.size) * 0.5;
-            (along > 0.0 && offset.perp_dot(direction).abs() <= extent).then_some(along)
-        })
-        .fold(span.length(), f32::min);
-    grip + direction * reach * fraction
-}
-
 pub fn sync_tether_visuals(
     mut commands: Commands,
     bodies: super::presented_bodies::PresentedBodies,
@@ -89,9 +63,7 @@ pub fn sync_tether_visuals(
             let z = super::flyline::body_z(&roots, body.visual);
             if let Some(line) = body.grab_reach {
                 let tip = match line.phase {
-                    GrabLinePhase::Cast(fraction) => {
-                        cast_tip(&bodies, body, line.grip, line.tip, fraction)
-                    }
+                    GrabLinePhase::Cast(fraction) => line.grip.lerp(line.tip, fraction),
                     _ => line.tip,
                 };
                 // The claw closes over the target. A hanging line passes behind it.

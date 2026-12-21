@@ -747,7 +747,10 @@ impl MovePlayback {
 
     /// The grip and the tip in the local frame of a tether grab.
     /// Only the active window can catch. The line travels on either side of it.
-    pub(crate) fn tether_line(&self) -> Option<ambition_characters::actor::body::GrabLine> {
+    pub(crate) fn tether_line(
+        &self,
+        captor: Entity,
+    ) -> Option<(ambition_characters::actor::body::GrabLine, crate::capture::CaptureAttemptRequested)> {
         use ambition_characters::actor::body::{GrabLine, GrabLinePhase};
         if self.settled() || self.landed_hit {
             return None;
@@ -773,11 +776,10 @@ impl MovePlayback {
             // offset locates the captive's center beyond the wrist.
             let socket = ae::Vec2::new(params.offset.0 - params.half_extents.0, params.reach_y());
             let tip = ae::Vec2::new(params.reach_x(), params.reach_y());
-            (fraction > 0.0).then(|| GrabLine {
-                grip: socket,
-                tip: socket.lerp(tip, fraction),
-                phase,
-            })
+            (fraction > 0.0).then(|| (
+                GrabLine { grip: socket, tip: socket.lerp(tip, fraction), phase },
+                crate::capture::CaptureAttemptRequested::from_params(captor, Some(self.instance), params),
+            ))
         })
     }
 

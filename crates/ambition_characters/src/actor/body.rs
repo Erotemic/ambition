@@ -811,7 +811,7 @@ pub struct GrabLine {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum GrabLinePhase {
-    /// Fraction of the distance to the first visible body or the clear tip.
+    /// Fraction of the distance to the selected body or the clear tip.
     Cast(f32),
     Open,
     Retract,

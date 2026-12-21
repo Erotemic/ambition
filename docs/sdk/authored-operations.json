@@ -1,6 +1,62 @@
 {
   "operations": [
     {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.approach",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "arrived",
+          "meaning": "the body stands at the place",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "no_route",
+          "meaning": "no surface or route the body can use leads there",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "execution_failed",
+          "meaning": "the body could not complete the route after its retries",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "walk_replaced",
+          "meaning": "another direction of the body replaced the walk",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        },
+        {
+          "kind": "Number",
+          "name": "distance",
+          "summary": "horizontal separation in room pixels"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "walk toward the nearest target's current position and stop short of it"
+    },
+    {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.depart",
@@ -675,7 +731,7 @@
         {
           "kind": "Name",
           "name": "mode",
-          "summary": "`loop` the row, or `hold` its last frame"
+          "summary": "`loop` the row, `hold` its last frame, or `scene` to loop only during the cutscene hold"
         }
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
@@ -2364,7 +2420,7 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "4912f76dab70f0d8",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "b42b4908fcbf270b",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "44734fb9c1a83221",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "87c945e617c32a6f",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",

@@ -24,9 +24,9 @@
 //!   that way, or toward the nearest live body of the other character in its
 //!   room. Once: its own movement can turn it again (a body a cutscene holds
 //!   does not move).
-//! - `actor.pose <character> <row> <loop|hold>`: the body is drawn with the
+//! - `actor.pose <character> <row> <loop|hold|scene>`: the body is drawn with the
 //!   named row of its sheet from now on, looping it or holding its last frame
-//!   ([`Posed`], pinned by [`pin_poses`]), until `actor.release`. A sheet
+//!   ([`Posed`], pinned by [`pin_poses`]), until `actor.release` or the end of the hold for `scene`. A sheet
 //!   without the row draws the body as if nothing were pinned.
 //! - `actor.shove <character> <radius>`: each body of the character throws
 //!   back every other body within `radius` pixels of it in its room, away from
@@ -436,7 +436,7 @@ const TARGET: ParamSpec = ParamSpec {
 const MODE: ParamSpec = ParamSpec {
     name: "mode",
     kind: ParamKind::Name,
-    summary: "`loop` the row, or `hold` its last frame",
+    summary: "`loop` the row, `hold` its last frame, or `scene` to loop only during the cutscene hold",
 };
 
 /// The name [`pin_poses`] writes its pins under.
@@ -452,13 +452,14 @@ pub struct Posed {
     pub row: String,
     pub since: u64,
     pub looping: bool,
+    pub during_hold: bool,
 }
 
 impl Posed {
     /// One number for the rollback probe.
     pub fn probe(&self) -> u64 {
         let named = ae::snapshot::checksum_bytes(self.row.as_bytes());
-        ae::navigation::mix(named ^ self.since.rotate_left(17) ^ u64::from(self.looping))
+        ae::navigation::mix(named ^ self.since.rotate_left(17) ^ u64::from(self.looping) ^ (u64::from(self.during_hold) << 1))
     }
 }
 
@@ -604,6 +605,17 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER, ZONE, BRAIN],
         },
         |world, args, context| send(world, args, context.room, "group_exit", Some(true), 0.0, None),
+    );
+    app.publish_deferred_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "approach"),
+            summary: "walk toward the nearest target's current position and stop short of it",
+            params: &[CHARACTER, TARGET, ParamSpec {
+                name: "distance", kind: ParamKind::Number, summary: "horizontal separation in room pixels",
+            }, BRAIN],
+        },
+        approach,
+        Deferred { outcomes: outcomes::WALK, cancel: DeferredCancel::Owner(cancel_directed_work) },
     );
     app.publish_deferred_command(
         CommandDescriptor {
@@ -1415,6 +1427,45 @@ pub(crate) fn direct_journey(
     world.write_message(BrainCommand::use_preset(live, brain));
 }
 
+/// Use a snapshot of the destination. A visit does not chase a moving target.
+fn approach(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let (Some(who), Some(target), Some(distance), Some(brain)) =
+        (Who::of(&args[0]), Who::of(&args[1]), args[2].as_number(), args[3].as_name())
+    else {
+        return CommandOutcome::refused("actor.approach needs a walker, target, distance and brain");
+    };
+    let distance = distance as f32;
+    if !distance.is_finite() || distance < 0.0 {
+        return CommandOutcome::refused("actor.approach needs a finite nonnegative distance");
+    }
+    let (body, id, room) = match cast_of(world, who, context.room) {
+        Ok(mut cast) if cast.len() == 1 => cast.pop().unwrap(),
+        Ok(_) => return CommandOutcome::refused("actor.approach needs one walker"),
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    let others = match cast_of(world, target, room) {
+        Ok(targets) => targets,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    let Some(here) = world.get::<ae::BodyKinematics>(body) else {
+        return CommandOutcome::refused("the walker has no position");
+    };
+    let Some(goal) = others.iter()
+        .filter(|(other, _, at)| *other != body && *at == room)
+        .filter_map(|(other, ..)| world.get::<ae::BodyKinematics>(*other))
+        .min_by(|a, b| here.pos.distance_squared(a.pos).total_cmp(&here.pos.distance_squared(b.pos)))
+    else {
+        return CommandOutcome::refused("no other target is in the walker's room");
+    };
+    let dx = here.pos.x - goal.pos.x;
+    let point = goal.pos + ae::Vec2::new(dx.clamp(-distance, distance), (goal.size().y - here.size().y) * 0.5);
+    take_over(world, body, &id);
+    world.entity_mut(body).remove::<Posed>()
+        .insert(Visit::owned(point, VisitOwner::Direction).answering(context.reply.clone()));
+    world.write_message(BrainCommand::use_preset(LiveBodyId::new(id, room), brain.to_owned()));
+    if context.reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
+}
+
 fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     send(world, args, room, "walk_to", None, 0.0, context.reply.clone())
@@ -1669,12 +1720,12 @@ fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
 fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let (Some(character), Some(row), Some(mode)) = (Who::of(&args[0]), args[1].as_name(), args[2].as_name()) else {
-        return CommandOutcome::refused("`actor.pose` takes a character, a row and `loop` or `hold`");
+        return CommandOutcome::refused("`actor.pose` takes a character, a row and `loop`, `hold` or `scene`");
     };
     let looping = match mode {
-        "loop" => true,
+        "loop" | "scene" => true,
         "hold" => false,
-        other => return CommandOutcome::refused(format!("`actor.pose` loops (`loop`) or holds (`hold`) its row, not `{other}`")),
+        other => return CommandOutcome::refused(format!("`actor.pose` needs `loop`, `hold` or `scene`, not `{other}`")),
     };
     let cast = match cast_of(world, character, room) {
         Ok(cast) => cast,
@@ -1683,6 +1734,12 @@ fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
     let since = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.get());
     for (body, _, _) in cast {
         let mut entity = world.entity_mut(body);
+        let pose = Posed { row: row.to_owned(), since, looping, during_hold: mode == "scene" };
+        if pose.during_hold {
+            // The scene owns control. Do not change the actor's controller.
+            entity.insert(pose);
+            continue;
+        }
         remember_autonomous_source(&mut entity);
         // A takeover, as a walk is: the life stops its plan, and its own walk
         // ends so the body stands in the pose (TR3).
@@ -1694,7 +1751,7 @@ fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
         if entity.get::<Visit>().is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. } | VisitOwner::Journey)) {
             entity.remove::<(Visit, Leaving)>();
         }
-        entity.insert(Posed { row: row.to_owned(), since, looping });
+        entity.insert(pose);
     }
     CommandOutcome::Done
 }

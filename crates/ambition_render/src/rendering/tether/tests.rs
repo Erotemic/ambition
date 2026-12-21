@@ -3,6 +3,7 @@
 //! player road never appears in a versus match.
 
 use super::*;
+use ambition_characters::actor::body::GrabLine;
 use ambition_platformer2d_shared_tangle::{lifecycle::PlayerVisual, sim_id::SimId};
 
 const AT: ambition_platformer2d_core::Vec2 = ambition_platformer2d_core::Vec2::new(300.0, 500.0);
@@ -22,7 +23,7 @@ fn tether_app() -> App {
             Vec::new(),
         )),
     );
-    app.add_systems(Startup, crate::rendering::flyline::build_flyline_sprite);
+    app.add_systems(Startup, (crate::rendering::flyline::build_flyline_sprite, build_grab_sprite));
     app.add_systems(Update, sync_tether_visuals);
     app
 }
@@ -37,7 +38,7 @@ fn actor_view(
         visible: true,
         submerged: false,
         wire_anchor: None,
-        grab_reach: grab_reach.map(|tip| (AT, tip)),
+        grab_reach: grab_reach.map(|tip| GrabLine { grip: AT, tip, phase: GrabLinePhase::Open }),
         line_anchor: None,
         limb_host: None,
         depth_plane: Default::default(),
@@ -141,6 +142,28 @@ fn a_match_fighter_reaching_gets_a_line() {
     );
 }
 
+#[test]
+fn the_cast_approaches_a_near_body_before_opening_to_full_reach_on_a_miss() {
+    let mut app = tether_app();
+    for id in ["fighter", "near"] {
+        app.world_mut().spawn(crate::rendering::FeatureVisual { id: id.into() });
+    }
+    let mut near = actor_view(None);
+    near.pos.x += 60.0;
+    for (phase, length) in [(GrabLinePhase::Cast(0.5), 30.0), (GrabLinePhase::Open, 150.0)] {
+        let mut fighter = actor_view(Some(REACH));
+        fighter.grab_reach.as_mut().unwrap().phase = phase;
+        app.insert_resource(ambition_sim_view::FeatureViewIndex::from_rows([
+            ("fighter".to_owned(), fighter),
+            ("near".to_owned(), near),
+        ]));
+        app.update();
+        let line = lines(&mut app)[0];
+        let frame = app.world().get::<super::super::sprite_frame::PreparedSpriteFrame>(line).unwrap();
+        assert_eq!(frame.raster.custom_size.unwrap().y, length);
+    }
+}
+
 /// The line is removed when the grab stops reaching.
 ///
 /// A line that outlives its grab shows a threat that is not there.
@@ -207,7 +230,7 @@ fn body_attachments_follow_room_identity_and_retire_with_their_owners() {
             ambition_sim_view::BodyPoseView {
                 pos: AT,
                 size: ambition_platformer2d_core::Vec2::new(30.0, 48.0),
-                grab_reach: Some((AT, REACH)),
+                grab_reach: Some(GrabLine { grip: AT, tip: REACH, phase: GrabLinePhase::Open }),
                 wire_anchor: Some(AT),
                 submerged: true,
                 ..Default::default()
@@ -220,6 +243,7 @@ fn body_attachments_follow_room_identity_and_retire_with_their_owners() {
         let mut view = actor_view(Some(REACH));
         view.room = Some(room);
         view.pos.x = x;
+        view.grab_reach.as_mut().unwrap().grip.x = x;
         view.wire_anchor = Some(AT);
         view.submerged = true;
         rows.push(("same_placement".to_owned(), view));
@@ -263,10 +287,10 @@ fn body_attachments_follow_room_identity_and_retire_with_their_owners() {
     };
     let mut expected = Transform::default();
     let mut art = Sprite::default();
-    // Under its owner's drawn root, as the system draws it.
+    // The claw must stay visible in front of the captive.
     let wire_z = |app: &App, owner: Entity| {
         app.world().get::<Transform>(owner).map_or(ambition_platformer2d_core::config::WORLD_Z_PLAYER, |t| t.translation.z)
-            - crate::rendering::flyline::WIRE_UNDER_BODY
+            + crate::rendering::flyline::WIRE_UNDER_BODY
     };
     crate::rendering::flyline::place_wire(
         &geometry,

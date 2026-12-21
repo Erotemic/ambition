@@ -32,6 +32,7 @@ snapshot_unit_enum!(crate::actor::ai::CharacterAiMode {
 // rather than widening a row somebody else owns.
 snapshot_pod!(crate::smash_hold_state::SmashHoldState {
     reel_delta: vec2,
+    reel_grip: vec2,
     pummels_landed: u8,
     held_for: f32,
     mash_credit: f32,

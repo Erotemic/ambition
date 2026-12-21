@@ -801,6 +801,24 @@ pub enum CaptureReaction {
 
 pub const CAPTURE_REACTION_SECS: f32 = 0.20;
 
+/// The grip and claw follow the move clock, including hitstop.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GrabLine {
+    pub grip: bevy::prelude::Vec2,
+    pub tip: bevy::prelude::Vec2,
+    pub phase: GrabLinePhase,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum GrabLinePhase {
+    /// Fraction of the distance to the first visible body or the clear tip.
+    Cast(f32),
+    Open,
+    Retract,
+    /// Fraction of the pull that has elapsed.
+    Reel(f32),
+}
+
 /// Authoritative body-generic animation facts.
 /// These fields are presentation-only and independent of gameplay reaction timers.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
@@ -863,7 +881,7 @@ pub struct BodyAnimFacts {
     /// Whether this body currently holds another body.
     pub holding: bool,
     /// World positions of the grip and the end of the line.
-    pub tether: Option<(bevy::prelude::Vec2, bevy::prelude::Vec2)>,
+    pub tether: Option<GrabLine>,
     /// Time remaining on the death pose, which may outlive the liveness transition itself.
     pub death_anim_timer: f32,
 }

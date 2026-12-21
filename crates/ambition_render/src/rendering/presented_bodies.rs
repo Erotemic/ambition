@@ -32,7 +32,7 @@ pub struct PresentedBody<'a> {
     pub pos: Vec2,
     pub size: Vec2,
     pub wire_anchor: Option<Vec2>,
-    pub grab_reach: Option<(Vec2, Vec2)>,
+    pub grab_reach: Option<ambition_characters::actor::body::GrabLine>,
     pub line_anchor: Option<Vec2>,
     pub submerged: bool,
     pub visible: bool,
@@ -40,6 +40,10 @@ pub struct PresentedBody<'a> {
 }
 
 impl PresentedBody<'_> {
+    pub(super) fn shares_space(&self, other: &Self) -> bool {
+        self.session == other.session && self.room == other.room
+    }
+
     pub fn key(&self) -> PresentedBodyKey {
         PresentedBodyKey {
             session: self.session,

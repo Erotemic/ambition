@@ -747,7 +747,8 @@ impl MovePlayback {
 
     /// The grip and the tip in the local frame of a tether grab.
     /// Only the active window can catch. The line travels on either side of it.
-    pub(crate) fn tether_line(&self) -> Option<(ae::Vec2, ae::Vec2)> {
+    pub(crate) fn tether_line(&self) -> Option<ambition_characters::actor::body::GrabLine> {
+        use ambition_characters::actor::body::{GrabLine, GrabLinePhase};
         if self.settled() || self.landed_hit {
             return None;
         }
@@ -761,18 +762,22 @@ impl MovePlayback {
             if !params.tether {
                 return None;
             }
-            let fraction = if self.t < w.start_s {
-                self.t / w.start_s
+            let (fraction, phase) = if self.t < w.start_s {
+                (1.0, GrabLinePhase::Cast(self.t / w.start_s))
             } else if self.t < w.end_s {
-                1.0
+                (1.0, GrabLinePhase::Open)
             } else {
-                1.0 - (self.t - w.end_s) / REEL_SECONDS
+                (1.0 - (self.t - w.end_s) / REEL_SECONDS, GrabLinePhase::Retract)
             };
             // The line starts at the near edge of the reach. The hold
             // offset locates the captive's center beyond the wrist.
             let socket = ae::Vec2::new(params.offset.0 - params.half_extents.0, params.reach_y());
             let tip = ae::Vec2::new(params.reach_x(), params.reach_y());
-            (fraction > 0.0).then(|| (socket, socket.lerp(tip, fraction)))
+            (fraction > 0.0).then(|| GrabLine {
+                grip: socket,
+                tip: socket.lerp(tip, fraction),
+                phase,
+            })
         })
     }
 

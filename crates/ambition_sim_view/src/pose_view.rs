@@ -477,7 +477,7 @@ pub struct BodyPoseView {
     /// read-models, one sentence — the way `submerged` above is.
     pub wire_anchor: Option<ambition_platformer2d_core::Vec2>,
     /// Grip and tip of the tether in world space.
-    pub grab_reach: Option<(ambition_platformer2d_core::Vec2, ambition_platformer2d_core::Vec2)>,
+    pub grab_reach: Option<ambition_characters::actor::body::GrabLine>,
     /// A POINT THIS BODY IS LINED TO, in world space — a ledge tether's latched
     /// anchor today, and `None` for a body lined to nothing.
     ///

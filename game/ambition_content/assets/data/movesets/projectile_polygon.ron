@@ -1907,7 +1907,14 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (
+                                    at_s: 0.0,
+                                    kind: Sfx(
+                                        cue: "fighter.gunner.tether_cast",
+                                    ),
+                                ),
+                            ],
                             gates: (
                                 grounded: Some(true),
                                 recovery: r#None,
@@ -1983,7 +1990,14 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (
+                                    at_s: 0.0,
+                                    kind: Sfx(
+                                        cue: "fighter.gunner.tether_cast",
+                                    ),
+                                ),
+                            ],
                             gates: (
                                 grounded: Some(true),
                                 recovery: r#None,

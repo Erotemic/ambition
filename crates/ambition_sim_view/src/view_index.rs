@@ -66,7 +66,7 @@ pub struct FeatureView {
     /// out of tuning it must not read.
     pub wire_anchor: Option<ae::Vec2>,
     /// Grip and tip of the tether in world space.
-    pub grab_reach: Option<(ae::Vec2, ae::Vec2)>,
+    pub grab_reach: Option<ambition_characters::actor::body::GrabLine>,
     /// A POINT THIS BODY IS LINED TO, in world space — a ledge tether's latched
     /// anchor today. The twin of `BodyPoseView::line_anchor`, here for the same
     /// reason `grab_reach` above it is: a match fighter takes THIS road, and a

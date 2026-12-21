@@ -365,8 +365,12 @@ pub fn acquire_captures(
                 .unwrap_or(ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR));
             let mut from = basis.to_local(body.kin.pos - captor.body.kin.pos);
             from.x *= captor.body.kin.facing;
+            let grip = ae::Vec2::new(attempt.offset.x - attempt.half_extents.x, attempt.offset.y);
             commands.entity(victim).entry::<ambition_characters::smash_hold_state::SmashHoldState>()
-                .and_modify(move |mut hold| hold.reel_delta = from - attempt.hold_offset);
+                .and_modify(move |mut hold| {
+                    hold.reel_delta = from - attempt.hold_offset;
+                    hold.reel_grip = grip;
+                });
         }
         // ⭐ A GRAB THAT CATCHES IS A USE THAT CONNECTED, marked on the same
         // flag the hitbox road and the throw mark theirs. Nothing else sets
@@ -815,20 +819,29 @@ pub fn mirror_capture_into_anim_facts(
     for (entity, mut anim, held, kin, playback, frame, room) in &mut bodies {
         let capture = captors.iter().copied().find(|(hold, ..)| hold.captor == entity);
         let tether = kin.and_then(|kin| {
+            use ambition_characters::actor::body::{GrabLine, GrabLinePhase};
             let basis = frame.map(|f| f.basis()).unwrap_or(ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR));
             let at = |p: ae::Vec2, facing: f32| kin.pos + basis.to_world(ae::Vec2::new(p.x * facing, p.y));
-            if let Some((hold, state, captive)) = capture {
+            if let Some((_, state, captive)) = capture {
                 let state = state?;
                 return (state.reel_delta != ae::Vec2::ZERO && state.held_for < crate::moveset::REEL_SECONDS)
-                    .then_some((at(hold.hold_offset_local, kin.facing), captive?.pos));
+                    .then_some(GrabLine {
+                        grip: at(state.reel_grip, kin.facing),
+                        tip: captive?.pos,
+                        phase: GrabLinePhase::Reel(state.held_for / crate::moveset::REEL_SECONDS),
+                    });
             }
             let pb = playback?;
-            let (socket, tip) = pb.tether_line()?;
-            let socket = at(socket, pb.facing);
-            let tip = at(tip, pb.facing);
+            let line = pb.tether_line()?;
+            let socket = at(line.grip, pb.facing);
+            let tip = at(line.tip, pb.facing);
             let end = clear_tip(&collision, room, entity, kin.pos, tip);
             // A wall can lie between the body and the extended hand.
-            ((end - socket).dot(tip - socket) > 0.0).then_some((socket, end))
+            ((end - socket).dot(tip - socket) > 0.0).then_some(GrabLine {
+                grip: socket,
+                tip: end,
+                phase: line.phase,
+            })
         });
         if anim.tether != tether {
             anim.tether = tether;

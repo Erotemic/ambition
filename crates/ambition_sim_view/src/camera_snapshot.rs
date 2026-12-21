@@ -1994,7 +1994,14 @@ pub fn resolve_camera_observation(
                                 if subject.0.is_some() || seat.is_some() || body.is_some() {
                                     return None;
                                 }
-                                resolved.0.as_ref().map(|view| view.snapshot.center_world)
+                                let snapshot = &resolved.0.as_ref()?.snapshot;
+                                // The follow resolver adds the preset offset after the pan.
+                                // Remove it from the displayed center before we pan again.
+                                let size = snapshot.requested_view;
+                                let (x, y) = user_settings.video.camera_framing.target_offset(
+                                    size.x, size.y, ae::BodyKinematics::default().facing,
+                                );
+                                Some(snapshot.center_world - ae::Vec2::new(x, y))
                             });
                             frame.centre = shown.unwrap_or(frame.centre);
                         }

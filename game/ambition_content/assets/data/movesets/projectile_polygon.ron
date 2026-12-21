@@ -104,9 +104,7 @@
 // 86 + 64 = `THE_TETHERS_REACH`. Her up-B reads the constant, so the two
 // stay equal.
 //
-// (`hold_offset: (26.0, 3.0),`)
-// The same hold as before: where a captive is held depends on her hands,
-// not on how far away she caught them, and the throws are shared.
+// Both grabs pull the captive to the hands before a throw.
 //
 // (`taunt: ambition_entity_catalog::authoring::taunt("projectile_polygon_tau`)
 // The genre shapes are deliberate: this is still a reusable reference fighter.
@@ -1890,7 +1888,7 @@
                                                 10.0,
                                             ],
                                             "hold_offset": [
-                                                26.0,
+                                                36.0,
                                                 3.0,
                                             ],
                                             "offset": [
@@ -1966,7 +1964,7 @@
                                                 10.0,
                                             ],
                                             "hold_offset": [
-                                                26.0,
+                                                36.0,
                                                 3.0,
                                             ],
                                             "offset": [

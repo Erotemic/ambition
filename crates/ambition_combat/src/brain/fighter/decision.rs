@@ -398,35 +398,56 @@ const SETUP_THROW_FRAC: f32 = 0.3;
 /// tech chase needs stage to chase on.
 const TECH_CHASE_ROOM_PX: f32 = 2.0 * ambition_characters::brain::fighter::situation::CORNER_MARGIN_PX;
 
-/// WHICH THROW, from where the hold is and how hurt the captive is — all four
-/// are reachable and each has a situation that is its own.
-///
-/// ⛔ The forward throw was the only one ever thrown: the captor's stick was
-/// forward on every hold (2026-10-29 census). The genre's throws are a
-/// decision per hold — kill, set up, juggle, chase — and this reads the
-/// decision off the same perception every other choice uses. Mirror-safe by
-/// construction: "forward" and "back" are relative to the captor's facing and
-/// the nearer edge is asked on the world axis both seats share (Q49).
-pub fn throw_direction(
+/// Use the hold to identify the captive. Read damage only from the delayed view.
+fn throw_direction(
     view: ambition_characters::perception::Perceived<'_>,
+    captive_id: &str,
 ) -> ambition_characters::actor::attack_gesture::AttackDir {
     use ambition_characters::actor::attack_gesture::AttackDir;
-    let Some(foe) = view.fighter_target() else {
+    let Some(foe) = view.actors.iter().find(|actor| actor.id == captive_id) else {
         return AttackDir::Forward;
     };
     let me = &view.self_view;
-    let facing = if me.facing < 0.0 { -1.0 } else { 1.0 };
-    let room_ahead = view.stage.room_toward(me.pos, facing);
-    let room_behind = view.stage.room_toward(me.pos, -facing);
+    let frame = me.acceleration_frame();
+    let ahead = frame.side * if me.facing < 0.0 { -1.0 } else { 1.0 };
+    let room_ahead = view.stage.exit_distance_along(me.pos, ahead);
+    let room_behind = view.stage.exit_distance_along(me.pos, -ahead);
     let edge_ahead = room_ahead <= room_behind;
     let percent = foe.damage_frac();
-    if percent >= KILL_THROW_FRAC {
-        if edge_ahead {
-            AttackDir::Forward
-        } else {
-            AttackDir::Back
+    // Keep a possible ring out. In a health fight, damage alone does
+    // not tell us that the throw can send the captive out of play.
+    if foe.damage_to_defeat.is_none() && percent >= KILL_THROW_FRAC {
+        return if edge_ahead { AttackDir::Forward } else { AttackDir::Back };
+    }
+
+    // Leave space for a nearby ally to escape the next ground attack.
+    // With allies on both sides, send the captive above them.
+    let reach = foe.threat_reach.unwrap_or(0.0).max(foe.attack_reach.unwrap_or(0.0));
+    let mut front = false;
+    let mut back = false;
+    for ally in &view.actors {
+        if !ally.alive || !ally.ally || ally.hostile_to_self || !ally.on_ground || ally.id == captive_id {
+            continue;
         }
-    } else if percent >= SETUP_THROW_FRAC {
+        let offset = ally.pos - me.pos;
+        let side = offset.dot(ahead);
+        let axes = ally.gravity_down.map_or(frame, ae::AccelerationFrame::new);
+        if side.abs() > reach + me.half_extent.x + axes.half_extent_along(ally.half_extent, ahead)
+            || offset.dot(frame.down).abs() > me.half_extent.y + axes.half_extent_along(ally.half_extent, frame.down)
+        {
+            continue;
+        }
+        front |= side >= 0.0;
+        back |= side <= 0.0;
+    }
+    match (front, back) {
+        (true, true) => return AttackDir::Up,
+        (true, false) => return AttackDir::Back,
+        (false, true) => return AttackDir::Forward,
+        (false, false) => {}
+    }
+
+    if percent >= SETUP_THROW_FRAC {
         if edge_ahead {
             AttackDir::Up
         } else {
@@ -453,15 +474,11 @@ fn capture_context_frame(
         }
         return Some(frame);
     }
-    if !snapshot.holding_captive {
-        return None;
-    }
+    let held = snapshot.captive.as_ref()?;
     let mut frame = ActorControlFrame::neutral();
     frame.melee_pressed = true;
-    // Pummel once, then throw. deliberately the simplest policy that proves
-    // the road: opponent percent, stage edge, kill potential and escape risk are
-    // all real inputs it does not read.
-    frame.attack_axis = if snapshot.pummels_landed >= 1 {
+    // A neutral press asks for the first pummel. Then use the throw stick.
+    frame.attack_axis = if held.pummels_landed >= 1 {
         // MIRRORED: `attack_dir_from_axis` reads `axis.x * facing`, so a bare
         // `+x` is *forward* only for a right-facing body. See `aim_the_stick`.
         use ambition_characters::actor::attack_gesture::{AttackDir, TILT_DEFLECTION};
@@ -472,7 +489,7 @@ fn capture_context_frame(
         };
         // Up reads as `-y`. Forward stays the answer when no view reached
         // this brain yet (the first tick), which is what it always threw.
-        match view.map_or(AttackDir::Forward, throw_direction) {
+        match view.zip(held.id.as_deref()).map_or(AttackDir::Forward, |(view, id)| throw_direction(view, id)) {
             AttackDir::Back => ae::LocalAxes::new(-TILT_DEFLECTION * facing, 0.0),
             AttackDir::Up => ae::LocalAxes::new(0.0, -TILT_DEFLECTION),
             AttackDir::Down => ae::LocalAxes::new(0.0, TILT_DEFLECTION),

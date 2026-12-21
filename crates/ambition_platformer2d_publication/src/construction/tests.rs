@@ -571,8 +571,7 @@ fn a_body_forced_hostile_swings_when_its_kit_can() {
         route: None,
         captured: false,
         captured_for: 0.0,
-        holding_captive: false,
-        pummels_landed: 0,
+        captive: None,
         // A fixture body: unattributed facts are the honest answer here.
         subject: None,
         actor_pos: ae::Vec2::ZERO,

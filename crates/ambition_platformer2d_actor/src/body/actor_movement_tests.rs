@@ -99,8 +99,7 @@ fn tick_peaceful(
         route: None,
         captured: false,
         captured_for: 0.0,
-        holding_captive: false,
-        pummels_landed: 0,
+        captive: None,
         // A fixture body: unattributed facts are the honest answer here.
         subject: None,
         actor_pos: seed.kin.pos,

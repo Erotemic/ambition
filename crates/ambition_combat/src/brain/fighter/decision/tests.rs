@@ -263,13 +263,15 @@ fn a_fighter_in_a_capture_struggles_or_spends_the_hold() {
     for facing in [-1.0_f32, 1.0] {
         let mut view = scene(300.0, 500.0);
         view.self_view.facing = facing;
-        let decided = throw_direction(Perceived::cheating(&view));
+        let decided = throw_direction(Perceived::cheating(&view), "foe");
         assert_ne!(decided, AttackDir::Neutral, "a hold always decides a throw");
         for (pummels, expect) in [(0u8, AttackDir::Neutral), (1, decided)] {
             let (cfg, mut state) = rig(immediate_profile());
             let mut snapshot = BrainSnapshot::idle();
-            snapshot.holding_captive = true;
-            snapshot.pummels_landed = pummels;
+            snapshot.captive = Some(ambition_characters::brain::snapshot::Captive {
+                id: Some("foe".into()),
+                pummels_landed: pummels,
+            });
             snapshot.actor_facing = facing;
             tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
             assert!(out.melee_pressed, "a captor did nothing with its captive");
@@ -2385,7 +2387,7 @@ fn a_hold_is_thrown_by_percent_and_by_where_the_edge_is() {
         view.self_view.facing = facing;
         view.actors[0].damage_taken = damage;
         view.actors[0].health_max = 100;
-        throw_direction(Perceived::cheating(&view))
+        throw_direction(Perceived::cheating(&view), "foe")
     };
     // Kill percent: toward the nearer blast line, whichever way I face.
     assert_eq!(throw(700.0, 1.0, 70), AttackDir::Forward);
@@ -2398,6 +2400,60 @@ fn a_hold_is_thrown_by_percent_and_by_where_the_edge_is() {
     // Low percent: a tech chase needs room on both sides; at an edge, up.
     assert_eq!(throw(400.0, 1.0, 10), AttackDir::Down);
     assert_eq!(throw(700.0, 1.0, 10), AttackDir::Up);
+}
+
+#[test]
+fn a_third_fighter_cannot_supply_the_captives_damage() {
+    use ambition_characters::perception::Perceived;
+    let mut view = scene(100.0, 120.0);
+    view.self_view.facing = 1.0;
+    view.actors[0].health_max = 100;
+    let mut nearer = view.actors[0].clone();
+    nearer.id = "other".into();
+    nearer.pos.x = 95.0;
+    nearer.damage_taken = 90;
+    view.actors.push(nearer);
+    assert_eq!(view.fighter_target().unwrap().id, "other");
+    assert_eq!(throw_direction(Perceived::cheating(&view), "foe"), AttackDir::Up);
+    view.actors[0].damage_taken = 90;
+    assert_eq!(throw_direction(Perceived::cheating(&view), "foe"), AttackDir::Back);
+    view.actors.remove(0);
+    assert_eq!(throw_direction(Perceived::cheating(&view), "foe"), AttackDir::Forward);
+}
+
+#[test]
+fn a_throw_clears_a_grounded_ally_on_either_side() {
+    use ambition_characters::perception::Perceived;
+    let throw = |view: &WorldView| throw_direction(Perceived::cheating(view), "foe");
+    for down in [ae::Vec2::Y, ae::Vec2::X] {
+        for facing in [-1.0, 1.0] {
+            let mut view = scene(400.0, 420.0);
+            view.self_view.facing = facing;
+            view.self_view.gravity_down = down;
+            let ahead = view.self_view.acceleration_frame().side * facing;
+            let center = view.self_view.pos;
+            view.actors[0].pos = center + ahead * 20.0;
+            view.actors[0].threat_reach = Some(70.0);
+            let mut ally = PerceivedActor {
+                id: "partner".into(),
+                pos: center + ahead * 50.0,
+                ally: true,
+                alive: true,
+                on_ground: true,
+                ..Default::default()
+            };
+            view.actors.push(ally.clone());
+            assert_eq!(throw(&view), AttackDir::Back);
+            ally.id = "second partner".into();
+            ally.pos = center - ahead * 50.0;
+            view.actors.push(ally);
+            assert_eq!(throw(&view), AttackDir::Up);
+            view.actors[1].hostile_to_self = true;
+            assert_eq!(throw(&view), AttackDir::Forward);
+            view.actors[2].pos = center - ahead * 300.0;
+            assert_eq!(throw(&view), AttackDir::Down);
+        }
+    }
 }
 
 /// THE MIX draws among the options within the margin of the best, and only

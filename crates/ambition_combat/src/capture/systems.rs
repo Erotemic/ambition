@@ -56,6 +56,7 @@ pub struct CaptureParticipant {
 #[derive(bevy::ecs::query::QueryData)]
 pub struct CaptorView {
     body: CaptureParticipant,
+    aggression: Option<&'static crate::components::ActorAggression>,
     faction: &'static ambition_characters::actor::ActorFaction,
     team: Option<&'static crate::targeting::MatchTeam>,
     driver: Option<&'static ambition_characters::control::DrivingParticipant>,
@@ -238,7 +239,7 @@ pub fn acquire_captures(
                     team: victim.team,
                 },
                 friendly_fire,
-                None,
+                captor.aggression.and_then(|actor| actor.grudge),
                 victim.entity,
             ) {
                 continue;
@@ -575,9 +576,9 @@ pub struct CaptureFacts {
     pub captured: bool,
     /// How long it has been held, in scaled seconds. `0.0` when free.
     pub captured_for: f32,
-    /// This body is holding somebody.
-    pub holding_captive: bool,
-    /// Pummels landed on the hold this body OWNS; `0` unless `holding_captive`.
+    /// The body in this actor's hold.
+    pub captive: Option<Entity>,
+    /// Pummels on this hold. Zero when the actor holds nobody.
     pub pummels_landed: u8,
 }
 
@@ -605,7 +606,7 @@ impl CaptureFacts {
                 .and_then(|(_, _, state)| state)
                 .map(|state| state.held_for)
                 .unwrap_or(0.0),
-            holding_captive: holding.is_some(),
+            captive: holding.map(|(entity, _, _)| entity),
             pummels_landed: holding
                 .and_then(|(_, _, state)| state)
                 .map(|state| state.pummels_landed)
@@ -949,6 +950,25 @@ mod tests {
             target: None,
             replaces_reaction: false,
         }
+    }
+
+    #[test]
+    fn a_personal_grudge_allows_only_the_challenger_to_be_grabbed() {
+        use crate::components::{ActorAggression, AggressionMode, Grudge};
+        let mut app = capture_app();
+        let captor = grounded_body(&mut app, "captor", ae::Vec2::ZERO);
+        let ally = grounded_body(&mut app, "ally", ae::Vec2::new(16.0, 0.0));
+        let rival = grounded_body(&mut app, "rival", ae::Vec2::new(25.0, 0.0));
+        app.world_mut().entity_mut(captor).insert(ActorAggression {
+            mode: AggressionMode::Hostile,
+            target: Some(rival),
+            strikes: 0,
+            grudge: Some(Grudge::Body(rival)),
+        });
+        app.world_mut().write_message(attempt(captor));
+        app.update();
+        assert!(app.world().get::<CapturedBy>(ally).is_none());
+        assert_eq!(app.world().get::<CapturedBy>(rival).unwrap().captor, captor);
     }
 
     #[test]

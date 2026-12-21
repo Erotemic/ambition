@@ -98,7 +98,7 @@ pub fn tick_smash(
         }
         return;
     }
-    if snapshot.holding_captive {
+    if let Some(held) = &snapshot.captive {
         // deliberately the simplest policy that proves the road: pummel once,
         // then throw. It is not grab AI — opponent percent, stage edge, kill
         // potential and escape risk are all real inputs it does not read. What it
@@ -106,7 +106,7 @@ pub fn tick_smash(
         // control surface, which is the thing that would be expensive to retrofit.
         emit_inputs(
             SpecificAction::CaptureAttack {
-                forward: snapshot.pummels_landed >= 1,
+                forward: held.pummels_landed >= 1,
             },
             &obs,
             out,

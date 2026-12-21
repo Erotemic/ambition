@@ -40,21 +40,26 @@ pub enum CeilingDropClearance {
     Blocked,
 }
 
+/// A hold can exist before the observer has a view of the captive.
+#[derive(Clone, Debug, Default)]
+pub struct Captive {
+    /// Use this key to find the captive in the delayed view.
+    pub id: Option<String>,
+    pub pummels_landed: u8,
+}
+
 /// Immutable per-tick brain input. Brains write decisions to
 /// `ActorControlFrame`; body-derived facts stay on this single read channel.
 #[derive(Clone, Debug)]
 pub struct BrainSnapshot {
-    /// The capture relationship, as three plain facts. Resolved by the phase
-    /// that holds the queries and handed down; a brain never reaches for
-    /// `CapturedBy` itself. `pummels_landed` is `0` unless `holding_captive`.
+    /// Another body holds this actor.
     pub captured: bool,
     /// How long this body has been held, in scaled seconds; `0.0` when
     /// free. A brain's only handle on the hold's progress — and the reason a
     /// captive's struggle can have a CADENCE without the brain keeping a timer
     /// of its own, which would be one more thing a rewind has to restore.
     pub captured_for: f32,
-    pub holding_captive: bool,
-    pub pummels_landed: u8,
+    pub captive: Option<Captive>,
     /// Actor's current world position (px).
     pub actor_pos: ae::Vec2,
     /// Actor's current velocity (px/s).
@@ -376,8 +381,7 @@ impl BrainSnapshot {
             route: None,
             captured: false,
             captured_for: 0.0,
-            holding_captive: false,
-            pummels_landed: 0,
+            captive: None,
             actor_pos: ae::Vec2::ZERO,
             actor_vel: ae::Vec2::ZERO,
             actor_facing: 1.0,

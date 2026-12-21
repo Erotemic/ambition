@@ -1032,8 +1032,10 @@ fn airborne_shielding_is_a_policy_the_game_states() {
 
 fn snap_holding(pummels: u8) -> BrainSnapshot {
     let mut s = snap_with_target_at_x(40.0);
-    s.holding_captive = true;
-    s.pummels_landed = pummels;
+    s.captive = Some(ambition_characters::brain::snapshot::Captive {
+        id: None,
+        pummels_landed: pummels,
+    });
     s
 }
 

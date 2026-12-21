@@ -36,7 +36,7 @@ pub(super) fn recovery_input(
 ) -> Option<ActorControlFrame> {
     use SustainedRecovery::{Acquiring, Guiding, Released};
 
-    if !snapshot.alive || snapshot.captured || snapshot.holding_captive {
+    if !snapshot.alive || snapshot.captured || snapshot.captive.is_some() {
         state.sustained_recovery = None;
         return None;
     }

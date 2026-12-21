@@ -176,8 +176,7 @@ pub fn tick_controlled_brains(
             // default nobody chose.
             captured: false,
             captured_for: 0.0,
-            holding_captive: false,
-            pummels_landed: 0,
+            captive: None,
             // The avatar's own body; the fighter brain is not on this path,
             // but the field is the snapshot's and every builder fills it.
             subject: None,

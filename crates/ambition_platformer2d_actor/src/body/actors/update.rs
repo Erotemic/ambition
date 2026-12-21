@@ -739,6 +739,7 @@ pub fn tick_actor_brains(
                         // honest reading of that.
                         &motion_facts.copied().unwrap_or_default(),
                         capture,
+                        &perceived,
                         action_set.and_then(|actions| actions.ranged.as_ref()),
                         // ⭐ HOW WORN THIS BODY'S MOVES ARE, resolved with the
                         // stage's own rules — the same pair the hit resolver
@@ -2618,6 +2619,7 @@ fn build_enemy_brain_snapshot(
     // the wrong slots and the compiler reported it as a type error three
     // parameters away — which is why anything added after it goes AFTER it.
     capture: ambition_combat::capture::systems::CaptureFacts,
+    perceived: &crate::body::perception::PerceivedWorld,
     // The body's own ranged action, for the same reason `capture` is threaded:
     // it is an authority the caller already holds, and a ranged MOVE's numbers
     // live on it. See `attack_kit_of`.
@@ -2731,8 +2733,10 @@ fn build_enemy_brain_snapshot(
         alive: body.health.alive(),
         captured: capture.captured,
         captured_for: capture.captured_for,
-        holding_captive: capture.holding_captive,
-        pummels_landed: capture.pummels_landed,
+        captive: capture.captive.map(|entity| ambition_characters::brain::snapshot::Captive {
+            id: perceived.peer(entity).map(|peer| peer.id.clone()),
+            pummels_landed: capture.pummels_landed,
+        }),
         target_pos,
         // Resolved from the target entity's body-alive state by the caller.
         target_alive,

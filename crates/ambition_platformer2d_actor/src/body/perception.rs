@@ -1406,7 +1406,7 @@ pub(crate) fn perception_body_for(
         viewer: self_peer.map(|peer| peer.entity),
         captured: capture.captured,
         captured_for: capture.captured_for,
-        holding_captive: capture.holding_captive,
+        holding_captive: capture.captive.is_some(),
         pummels_landed: capture.pummels_landed,
         pos: body.kin.pos,
         vel: body.kin.vel,

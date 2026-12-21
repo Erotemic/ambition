@@ -3854,6 +3854,11 @@ fn a_recovery_special_is_an_attack_only_with_the_foe_inside_its_region() {
     };
     let inside = view_with(300.0, 340.0);
     assert!(admitted(&inside, "upb"), "inside the region as it opens: an attack");
+    let mut crossing = inside.clone();
+    crossing.self_view.vel.x = 650.0;
+    assert!(!admitted(&crossing, "upb"), "the roll will pass the target before the lift");
+    crossing.actors[0].vel.x = crossing.self_view.vel.x;
+    assert!(admitted(&crossing, "upb"), "the two bodies keep their spacing");
     let mut approaching = view_with(300.0, 390.0);
     approaching.actors[0].vel = ae::Vec2::new(-400.0, 0.0);
     assert!(admitted(&approaching, "poke"), "the lead admits the poke against the approach");

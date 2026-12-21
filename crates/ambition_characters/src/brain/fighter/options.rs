@@ -1263,27 +1263,21 @@ pub fn generate_options(
             // rows. ⇒ This is the code agreeing with its own specification
             // and nothing more; it did NOT fix the fighter that prompted it,
             // whose hitboxes find no body at all — see the BRAIN row.
-            // ⛔ A RECOVERY SPECIAL IS AN ATTACK ONLY WITH THE FOE INSIDE ITS
-            // REGION AS IT OPENS: no lead, no slack. Measured 2026-10-30
-            // (rung 9, three runs): the uppercut and the rising edge were a
-            // quarter to a third of every whiff, thrown 80-90 px from the foe
-            // — a move whose job is the way home, pressed as a poke by a lead
-            // that forgave both sides.
-            //
-            // "No lead" means no STARTUP lead: the foe is still carried over
-            // its staleness to NOW (`lead_of(0.0)`), because this body is seen
-            // now and the foe late (Q167). Asked of the perceived position, a
-            // foe this body had just launched still read as touching it.
-            // Measured 2026-10-30 (rung 5, seed 1, pointed vs pugnacious):
-            // the uppercut and the rising edge were 10 of 41 whiffs, and every
-            // one thrown past 60 px was at a foe perceived in hitstun, up to
-            // 187 px away when the move began.
+            // Use the current gap for a recovery attack. Advance the
+            // delayed sighting to the present so a launched foe can leave
+            // the region. A future overlap alone cannot permit the attack.
             if attack.frames.recovery_route.offers_a_way_home() {
-                let now = lead_of(0.0);
-                return coverage_span(coverage, now, foe_extent).is_some_and(|(near, far)| {
-                    let gap = (now.0 * now.0 + now.1 * now.1).sqrt();
-                    gap >= near && gap <= far
-                });
+                let touches = |aim: (f32, f32)| {
+                    coverage_span(coverage, aim, foe_extent).is_some_and(|(near, far)| {
+                        let gap = (aim.0 * aim.0 + aim.1 * aim.1).sqrt();
+                        gap >= near && gap <= far
+                    })
+                };
+                // A roll can carry the fighter past a grounded foe before
+                // the rise starts.
+                return touches(lead_of(0.0))
+                    && (!me.on_ground || !foe.on_ground
+                        || touches(lead_for(&attack.frames, attack.frames.startup_s)));
             }
             let frames = &attack.frames;
             // A planted swing cannot use the prediction margin to reach

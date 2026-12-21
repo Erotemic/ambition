@@ -537,13 +537,13 @@ impl SnapshotCursor for crate::brain::Brain {
             // window over views the world already owns and rewinds, and encoding
             // it would put every observed actor's full state into the checksum
             // of every fighter that can see them — quadratic, and a duplicate of
-            // truth the population sweep already covers. Its DEPTH is a config,
-            // not state. The AGE the last reaction chose is state: it decides
-            // which view each read until the next decision sees.
+            // truth the population sweep already covers. The requested
+            // delay and the number of retained views select the sighting.
             Brain::StateMachine(StateMachineCfg::Fighter { state, .. }) => {
                 put_u8(out, 3);
                 put_u32(out, state.ticks_until_decision);
                 put_u32(out, state.perception.age_ticks() as u32);
+                put_u32(out, state.perception.buffered() as u32);
                 put_u32(out, state.apm.presses);
                 put_u32(out, state.apm.elapsed_ticks);
                 match &state.pending_press {

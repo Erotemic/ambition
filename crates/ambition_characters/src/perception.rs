@@ -1778,7 +1778,7 @@ impl DelayedPerception {
         self.delay_ticks / REACTION_SPREAD
     }
 
-    /// How many ticks late the view that `perceive` returns is.
+    /// Requested delay. The view can be younger while the buffer fills.
     pub fn age_ticks(&self) -> usize {
         self.age_ticks
     }
@@ -1792,6 +1792,15 @@ impl DelayedPerception {
         let spread = self.spread_ticks() as f32;
         let age = self.delay_ticks as f32 + (sample.clamp(-1.0, 1.0) * spread).round();
         self.age_ticks = age.max(0.0) as usize;
+        self.discard_past_views();
+    }
+
+    // A slower reaction keeps the last sighting until the new delay
+    // elapses. It cannot put a fighter back before a visible attack.
+    fn discard_past_views(&mut self) {
+        while self.buf.len() > self.age_ticks + 1 {
+            self.buf.pop_front();
+        }
     }
 
     /// Feed this tick's live view. Call exactly once per sim tick, from the
@@ -1816,9 +1825,7 @@ impl DelayedPerception {
             held.self_view = now;
         }
         self.buf.push_back(view);
-        while self.buf.len() > self.delay_ticks + self.spread_ticks() + 1 {
-            self.buf.pop_front();
-        }
+        self.discard_past_views();
     }
 
     /// What the brain is allowed to read: the view from `age_ticks` ticks ago,

@@ -377,8 +377,7 @@ fn a_warm_buffer_shows_the_world_exactly_delay_ticks_late() {
     assert_eq!(d.buffered(), 4);
 }
 
-/// A reaction moves around the profile's delay by at most the spread, and the
-/// buffer holds enough views for the slowest one.
+/// A slower reaction cannot undo the sighting of an attack.
 #[test]
 fn a_reaction_moves_the_view_by_at_most_the_spread() {
     let mut d = DelayedPerception::new(18);
@@ -386,15 +385,20 @@ fn a_reaction_moves_the_view_by_at_most_the_spread() {
     for t in 0..40 {
         d.observe(view_at_time(t as f32));
     }
-    assert_eq!(d.buffered(), 22, "delay plus spread plus the live view");
     let seen = |d: &DelayedPerception| d.perceive().map(|v| v.sim_time);
     assert_eq!(seen(&d), Some(21.0), "before the first reaction, the mean delay");
     d.react(-1.0);
     assert_eq!(seen(&d), Some(24.0), "the quickest reaction");
     d.react(1.0);
-    assert_eq!(seen(&d), Some(18.0), "the slowest reaction");
+    for t in 40..=45 {
+        assert_eq!(seen(&d), Some(24.0));
+        d.observe(view_at_time(t as f32));
+    }
+    assert!(d.warm());
+    d.observe(view_at_time(46.0));
+    assert_eq!(seen(&d), Some(25.0), "the slowest reaction");
     d.react(0.0);
-    assert_eq!(seen(&d), Some(21.0));
+    assert_eq!(seen(&d), Some(28.0));
     d.react(7.0);
     assert_eq!(d.age_ticks(), 21, "a sample out of range is clamped");
 }
@@ -407,6 +411,7 @@ fn a_reaction_moves_the_view_by_at_most_the_spread() {
 #[test]
 fn the_body_is_seen_now_and_the_world_late() {
     let mut d = DelayedPerception::new(6);
+    d.react(1.0);
     for t in 0..20 {
         let mut view = view_at_time(t as f32);
         view.self_view.pos = ae::Vec2::new(t as f32, 0.0);
@@ -418,7 +423,7 @@ fn the_body_is_seen_now_and_the_world_late() {
         });
         d.observe(view);
     }
-    for sample in [-1.0, 0.0, 1.0] {
+    for sample in [1.0, 0.0, -1.0] {
         d.react(sample);
         let seen = d.perceive().expect("warm");
         let age = d.age_ticks() as f32;

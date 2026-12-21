@@ -8,6 +8,8 @@ use bevy::{
 
 pub(super) const WIDTH: u32 = 64;
 pub(super) const HEIGHT: u32 = 384;
+/// Distance from the tooth tips to the center of the closed jaws.
+pub(super) const GRIP_DEPTH: f32 = 7.0;
 const COLUMNS: u32 = 6;
 type Ink = [u8; 4];
 const EDGE: Ink = [9, 24, 43, 255];
@@ -72,7 +74,7 @@ fn pixel(column: u32, across: f32, back: f32) -> Ink {
                 PLATE
             };
         }
-        if caught && p.distance(Vec2::new(0.0, 7.0)) < 5.0 {
+        if caught && p.distance(Vec2::new(0.0, GRIP_DEPTH)) < 5.0 {
             return if column == 3 {
                 [255, 237, 129, 220]
             } else {

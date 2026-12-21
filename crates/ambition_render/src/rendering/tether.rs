@@ -64,7 +64,13 @@ pub fn sync_tether_visuals(
             if let Some(line) = body.grab_reach {
                 let tip = match line.phase {
                     GrabLinePhase::Cast(fraction) => line.grip.lerp(line.tip, fraction),
-                    _ => line.tip,
+                    // During the pull, the published point is the captive's center.
+                    // Put that point between the jaws. Keep the wrist fixed.
+                    GrabLinePhase::Reel(_) => {
+                        let axis = (line.tip - line.grip).normalize_or_zero();
+                        line.tip + axis * claw::GRIP_DEPTH
+                    }
+                    GrabLinePhase::Open | GrabLinePhase::Retract => line.tip,
                 };
                 // The claw closes over the target. A hanging line passes behind it.
                 Some((

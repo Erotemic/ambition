@@ -18,9 +18,9 @@
                     duration_s: 1.64,
                     windows: [
                         (start_s: 0.0, end_s: 0.62, tag: Startup, volumes: [], motion_scale: 0.0),
-                        (start_s: 0.2, end_s: 0.83, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.0, end_s: 0.83, tag: Armor, volumes: [], motion_scale: 0.0),
                         (start_s: 0.62, end_s: 0.83, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Rect(offset: (54.0, 6.0), half_extents: (26.0, 21.0)),
+                            shape: Rect(offset: (46.0, 6.0), half_extents: (34.0, 21.0)),
                             damage: 3, knockback: 275.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, -0.3)), geometry: Sprite, depicted_by_owner: true,
                         )]),

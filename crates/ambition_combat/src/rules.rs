@@ -877,6 +877,9 @@ impl ResolvedCombatTuning {
         if let Some(scale) = feel.and_then(|feel| feel.knockback_scale) {
             self.base_knockback_scale = scale;
         }
+        if let Some(chance) = feel.and_then(|feel| feel.bark_chance) {
+            self.bark_chance = chance;
+        }
         self
     }
 

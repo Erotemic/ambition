@@ -339,9 +339,9 @@
             attack_range: 105.0,
             patrol_effort: 0.3,
             chase_effort: 0.75,
-            attack_cooldown_s: 1.1,
+            attack_cooldown_s: 0.84,
             shares_sightings: false,
-            tactics: (notice_s: 0.4, backs_out_of_melee_gap: true),
+            tactics: (notice_s: 0.24),
         ),
         "minotaur_defender": (
             template: MeleeBrute,
@@ -6268,11 +6268,11 @@
             default_brain: "stand_still",
             default_action_set: "bear_mauler_swipe",
             // Light blows from three attackers must leave time for a swipe.
-            poise: Some(5),
+            poise: Some(8),
             locomotion: Some((run_speed: 120.0, move_style: WalkHeavy)),
             abilities: Some([Walk, Attack]),
             provoked_profile: Some("bear_mauler_brute"),
-            max_health: Some(112),
+            max_health: Some(160),
             mass: Some(8.0),
             tags: ["boss", "bear"],
         barks: (

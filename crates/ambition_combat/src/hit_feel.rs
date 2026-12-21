@@ -32,6 +32,9 @@ pub struct HitFeelRules {
     /// for a game that declares no combat ruleset. Absent: the ruleset's.
     #[serde(default)]
     pub knockback_scale: Option<f32>,
+    /// The probability of a spoken reaction to a hit. If absent, use the combat rules.
+    #[serde(default)]
+    pub bark_chance: Option<f32>,
 }
 
 impl HitFeelRules {
@@ -40,6 +43,11 @@ impl HitFeelRules {
         let mut problems = Vec::new();
         if !(self.attacker_recoil.is_finite() && self.attacker_recoil >= 0.0) {
             problems.push(format!("`hit_feel.attacker_recoil` is {}; it is a speed, finite and not negative", self.attacker_recoil));
+        }
+        if let Some(chance) = self.bark_chance {
+            if !(0.0..=1.0).contains(&chance) {
+                problems.push(format!("`hit_feel.bark_chance` is {chance}. Use a probability from 0 to 1."));
+            }
         }
         if let Some(scale) = self.knockback_scale {
             if !(scale.is_finite() && scale >= 0.0) {

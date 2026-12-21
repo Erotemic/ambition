@@ -869,13 +869,16 @@ pub(crate) fn advance_body_pose_history(
         };
         // The turn: the drawn facing flipped between two poses on the ground.
         let free = playback.is_none_or(|playback| playback.settled()) && anim_override.is_none();
+        // A dash can reverse before the standing turn finishes.
+        // Keep the stride visible on each change of direction.
+        let dash = motion_facts.is_some_and(|facts| facts.initial_dashing);
         let turn = previous
             .map_or_else(TurnClock::default, |before| before.turn)
             .next(
                 previous.map(|before| (before.effective_anim(), before.facing)),
                 anim,
                 drawn_facing,
-                free,
+                free && !dash,
                 dt,
             );
         // The look up rises while it is asked for and falls when it is not, as

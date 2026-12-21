@@ -837,7 +837,7 @@ pub fn body_view_from_body(
         // metric: on the wall of a loop the side component is near zero, and
         // a full-speed lap read as Idle.
         speed: ground_speed.unwrap_or(along_run.abs()),
-        running: facts.running,
+        running: facts.running || facts.initial_dashing,
         teetering: facts.teetering,
         // Speed along the ground, not the run-axis metric: on a slope or a
         // loop the run axis foreshortens it.
@@ -908,7 +908,7 @@ pub fn pick_player_anim(
     v.rolling = anim.rolling;
     v.held = anim.held;
     v.dash_startup = anim.dash_startup_timer > 0.0;
-    v.landing = (anim.land_anim_timer > 0.0).then_some(anim.land_anim_hard);
+    v.landing = (anim.land_anim_timer > 0.0 && !facts.initial_dashing).then_some(anim.land_anim_hard);
     v.idle_below = PLAYER_IDLE_BELOW;
     v.fly_above = 0.0;
     pick_body_anim(&v)
@@ -1043,7 +1043,7 @@ pub fn pick_actor_anim(
     // ladder (fable review §A9).
     v.wall_jump = state.wall_jump;
     v.dash_startup = state.dash_startup;
-    v.landing = state.landing;
+    v.landing = state.landing.filter(|_| !facts.initial_dashing);
     v.shooting = state.shooting;
     v.aiming = state.aiming;
     v.rolling = state.rolling;

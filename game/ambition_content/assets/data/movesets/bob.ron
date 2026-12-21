@@ -1326,6 +1326,14 @@
                             windows: [
                                 (
                                     start_s: 0.0,
+                                    end_s: 0.814,
+                                    tag: UpperBody,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.0,
                                     end_s: 0.374,
                                     tag: Startup,
                                     volumes: [],

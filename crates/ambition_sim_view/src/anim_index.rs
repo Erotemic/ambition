@@ -882,7 +882,10 @@ pub(crate) fn advance_actor_anim_poses(
         let facing = ae::mirror_side(facing, a.unmirrored);
         if !added {
             frame.stop = frame.stop.next(Some(frame.anim), anim, free, a.control, dt);
-            frame.turn = frame.turn.next(Some((frame.anim, frame.facing)), anim, facing, free, dt);
+            frame.turn = frame.turn.next(
+                Some((frame.anim, frame.facing)), anim, facing,
+                free && !a.motion_facts.initial_dashing, dt,
+            );
         }
         frame.anim = anim;
         frame.facing = facing;

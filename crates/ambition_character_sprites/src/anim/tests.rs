@@ -489,6 +489,12 @@ fn an_actor_in_the_run_gait_is_not_drawn_walking() {
         "a body below the gait line was drawn running, so the run row has \
          swallowed the walk"
     );
+
+    // A new dash can start before the landing picture ends.
+    c.facts.initial_dashing = true;
+    let mut state = actor_state();
+    state.landing = Some(false);
+    assert_eq!(pick_actor(&c, None, state), CharacterAnim::Run);
 }
 
 fn pick_actor(

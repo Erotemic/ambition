@@ -95,20 +95,20 @@ checks the transition. End Trapdoor with a press, then let it time
 out on the next use. After each landing, raise the shield. Check that
 the bubble covers her and that her name stays above her head.
 
-#### Sprite resolution follow-up
+#### Sprite resolution
 
-Compare the rendered height of the body with the available pixels
-at each camera scale. Exclude transparent padding and attack trails.
-The catalog gives the standing height in world units. The motion
-binding gives the frame size and pixels per rig unit. A quality
-variant can reduce the pixels again. For example, the Officer has a
-standing height of 69.7 units and a 128 by 192 source frame. His body
-uses only part of that frame. Measure the body and its separate parts
-before changing the size of the frame.
+At the same zoom, the Performer lost more source detail than Emmy.
+`af80441cc0` (renderer `e69988aa`) uses the measured body and the
+standing height to retain more samples from the rig. The four
+fighters, the second Officer form and the stage boss use this path.
+The renderer test `test_close_view_keeps_stripes_and_the_same_pivot`
+checks fine detail and placement. See
+[the resolution guide](../../tools/generated-visual-tools.md#set-the-resolution-from-the-size-on-screen).
 
-Use the measurements to select the raster scale for each quality
-level. Keep the world height, feet, sockets, collision shapes and
-distance per step fixed. Check a close view and a four-seat view.
+Compare the Performer and Emmy at Medium. Check a close view and a
+four-seat view. Keep the size in world units, contacts, sockets,
+attack geometry and distance per step fixed. Exclude frame padding
+and attack trails from the body measurement.
 
 ### Views: 3/4 by default, profile for speed (2026-12-14)
 

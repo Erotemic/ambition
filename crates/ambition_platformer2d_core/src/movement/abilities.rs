@@ -237,10 +237,99 @@ pub(super) fn apply_intent(
 ) {
     let oos = tuning.abilities.shield.out_of_shield;
     let gate = OutOfShieldGate::read(shield.active, oos);
+    // JUMP OUT OF SHIELD, the universal option — and the guard leaves with it.
+    if input.jump_pressed() && abilities.abilities.jump && gate.permits(OutOfShieldAction::Jump) {
+        state.buffer_jump = tuning.locomotion.jump_buffer;
+        spend_out_of_shield(shield, oos);
+    }
+    // THE BURST PRESS IS GATED ON OWNING A BURST, NOT ON OWNING DASH.
+    // This read `abilities.abilities.dash` alone, so a body authored
+    // `dodge: true, dash: false` could never dodge: nothing ever filled the
+    // buffer `apply_dodge` spends, and the dodge ability was inert on every body
+    // that did not ALSO carry the traversal burst it has nothing to do with.
+    // Invisible while the shipped fighter kit happened to author both.
+    // `movement_actions` in the character action scheme already asks the
+    // question this way (`dash || dodge` earns `ControlSlot::Burst`); the kernel
+    // now agrees, and the slot is named for the channel rather than for one
+    // outcome of it.
+    if input.burst_pressed()
+        && (abilities.abilities.dash || abilities.abilities.dodge)
+        && gate.permits(OutOfShieldAction::Burst)
+    {
+        state.buffer_burst = tuning.abilities.dash_buffer;
+        spend_out_of_shield(shield, oos);
+    }
+    // ⭐ DOWN ON A RAISED GUARD IS A SPOT DODGE, with no second button. Jon,
+    // 2026-08-23: *"Shielding and pressing down should trigger a dodge. But also
+    // note that right now dodge isn't really a dodge, it is more like a dash. It
+    // actually moves the player."*
+    //
+    // Both halves of that are one gap. The SPOT DODGE already exists and already
+    // evades in place — `apply_dodge` zeroes everything but the descent when the
+    // stick is down — and the smash ruleset already authors `spot_dodge_time`.
+    // What did not exist is any way to ASK for it from behind a guard: the
+    // evade was reachable only through the burst button, and a burst press with
+    // no direction is the ROLL, which moves. So the dodge Jon could actually get
+    // was the one that travels.
+    //
+    // ⛔ THIS FILLS THE SAME BUFFER THE BURST BUTTON FILLS and decides nothing
+    // else. `apply_dodge` reads the stick itself and picks spot-dodge over roll,
+    // so this cannot disagree with it about which evade a down-held stick means
+    // — there is one authority for that and it is not here.
+    //
+    // ⛔ Gated on the guard being ACTIVE, so walking down a slope is untouched:
+    // this is an out-of-shield option, and it is spent like one.
+    // ⛔ AND NOT WHEN THE SAME PRESS IS A PLATFORM DROP. Guard + down means the
+    // spot dodge on solid ground and the drop on a soft platform — the terrain
+    // arbitrates, and it arbitrates HERE because the evade runs first and would
+    // otherwise spend the press before the drop road ever sees it.
+    if !platform_drop
+        && shield_evade_direction(input, abilities, ground, dodge, state, tuning).is_some()
+        && gate.permits(OutOfShieldAction::Burst)
+    {
+        state.buffer_burst = tuning.abilities.dash_buffer;
+        spend_out_of_shield(shield, oos);
+    }
+    // ⭐⭐ SHIELD IN THE AIR IS THE AIR DODGE, and in this genre it is the only
+    // thing that button means up there. The grounded rule above needs a
+    // DIRECTION because a guard is the other thing the press could have meant;
+    // airborne there is nothing else, so a bare press is the whole gesture.
+    //
+    // ⛔⛔ ONLY WHERE THE BUTTON MEANS NOTHING ELSE. A ruleset that ALLOWS an
+    // airborne guard (`ShieldTuning::air_guard` — Ambition's deployable bubble)
+    // is a game where the press already has a meaning up there, and taking it as
+    // a dodge too fires both: `a_deployable_bubble_still_guards_in_the_air` saw
+    // exactly `[AirDodge, ShieldUp]` from one press before this clause existed.
+    //
+    // ⛔ NO OUT-OF-SHIELD SPEND, because there is no guard to leave: the same
+    // condition that lets this fire is the one that refused the guard.
+    //
+    // ⛔ HELD, NOT AN EDGE, and it does not repeat: `air_dodge_spent` is
+    // once-per-airtime, so a held button buys exactly one dodge per trip through
+    // the air — the same shape the grounded evade gets from its cooldown, and
+    // the reason no shield PRESS edge had to be invented.
+    if input.shield_held
+        && !ground.on_ground
+        && !tuning.abilities.shield.air_guard
+        && available_dodge(abilities, ground, dodge, state, tuning) == Some(BurstManeuver::AirDodge)
+    {
+        state.buffer_burst = tuning.abilities.dash_buffer;
+    }
+
+    // The stick selects travel relative to the facing at the start of the evade.
+    // Keep that facing until the recovery ends.
+    let ground_evade = state.dodge_roll_timer > 0.0
+        || state.dodge_roll_endlag_timer > 0.0
+        || (state.buffer_burst > 0.0
+            && matches!(
+                available_dodge(abilities, ground, dodge, state, tuning),
+                Some(BurstManeuver::GroundDodge { .. })
+            ));
     // A body turns to the way it steers, in the air too, unless its game locks
     // the facing in the air (`holds_facing_in_air`, a platform fighter's
     // rule); in flight and in water it always turns.
     let can_turn = state.ledge_grab.is_none()
+        && !ground_evade
         && (ground.on_ground || flight.fly_enabled || in_water || !tuning.locomotion.holds_facing_in_air);
     let local_stick = input.local_axis();
     let physical_side = kinematics.material.orthogonal().x_axis;
@@ -321,84 +410,6 @@ pub(super) fn apply_intent(
     }
     if can_turn && facing_intent.abs() > 0.1 && state.turnaround_timer <= 0.0 {
         kinematics.facing = facing_intent.signum();
-    }
-    // JUMP OUT OF SHIELD, the universal option — and the guard leaves with it.
-    if input.jump_pressed() && abilities.abilities.jump && gate.permits(OutOfShieldAction::Jump) {
-        state.buffer_jump = tuning.locomotion.jump_buffer;
-        spend_out_of_shield(shield, oos);
-    }
-    // THE BURST PRESS IS GATED ON OWNING A BURST, NOT ON OWNING DASH.
-    // This read `abilities.abilities.dash` alone, so a body authored
-    // `dodge: true, dash: false` could never dodge: nothing ever filled the
-    // buffer `apply_dodge` spends, and the dodge ability was inert on every body
-    // that did not ALSO carry the traversal burst it has nothing to do with.
-    // Invisible while the shipped fighter kit happened to author both.
-    // `movement_actions` in the character action scheme already asks the
-    // question this way (`dash || dodge` earns `ControlSlot::Burst`); the kernel
-    // now agrees, and the slot is named for the channel rather than for one
-    // outcome of it.
-    if input.burst_pressed()
-        && (abilities.abilities.dash || abilities.abilities.dodge)
-        && gate.permits(OutOfShieldAction::Burst)
-    {
-        state.buffer_burst = tuning.abilities.dash_buffer;
-        spend_out_of_shield(shield, oos);
-    }
-    // ⭐ DOWN ON A RAISED GUARD IS A SPOT DODGE, with no second button. Jon,
-    // 2026-08-23: *"Shielding and pressing down should trigger a dodge. But also
-    // note that right now dodge isn't really a dodge, it is more like a dash. It
-    // actually moves the player."*
-    //
-    // Both halves of that are one gap. The SPOT DODGE already exists and already
-    // evades in place — `apply_dodge` zeroes everything but the descent when the
-    // stick is down — and the smash ruleset already authors `spot_dodge_time`.
-    // What did not exist is any way to ASK for it from behind a guard: the
-    // evade was reachable only through the burst button, and a burst press with
-    // no direction is the ROLL, which moves. So the dodge Jon could actually get
-    // was the one that travels.
-    //
-    // ⛔ THIS FILLS THE SAME BUFFER THE BURST BUTTON FILLS and decides nothing
-    // else. `apply_dodge` reads the stick itself and picks spot-dodge over roll,
-    // so this cannot disagree with it about which evade a down-held stick means
-    // — there is one authority for that and it is not here.
-    //
-    // ⛔ Gated on the guard being ACTIVE, so walking down a slope is untouched:
-    // this is an out-of-shield option, and it is spent like one.
-    // ⛔ AND NOT WHEN THE SAME PRESS IS A PLATFORM DROP. Guard + down means the
-    // spot dodge on solid ground and the drop on a soft platform — the terrain
-    // arbitrates, and it arbitrates HERE because the evade runs first and would
-    // otherwise spend the press before the drop road ever sees it.
-    if !platform_drop
-        && shield_evade_direction(input, abilities, ground, dodge, state, tuning).is_some()
-        && gate.permits(OutOfShieldAction::Burst)
-    {
-        state.buffer_burst = tuning.abilities.dash_buffer;
-        spend_out_of_shield(shield, oos);
-    }
-    // ⭐⭐ SHIELD IN THE AIR IS THE AIR DODGE, and in this genre it is the only
-    // thing that button means up there. The grounded rule above needs a
-    // DIRECTION because a guard is the other thing the press could have meant;
-    // airborne there is nothing else, so a bare press is the whole gesture.
-    //
-    // ⛔⛔ ONLY WHERE THE BUTTON MEANS NOTHING ELSE. A ruleset that ALLOWS an
-    // airborne guard (`ShieldTuning::air_guard` — Ambition's deployable bubble)
-    // is a game where the press already has a meaning up there, and taking it as
-    // a dodge too fires both: `a_deployable_bubble_still_guards_in_the_air` saw
-    // exactly `[AirDodge, ShieldUp]` from one press before this clause existed.
-    //
-    // ⛔ NO OUT-OF-SHIELD SPEND, because there is no guard to leave: the same
-    // condition that lets this fire is the one that refused the guard.
-    //
-    // ⛔ HELD, NOT AN EDGE, and it does not repeat: `air_dodge_spent` is
-    // once-per-airtime, so a held button buys exactly one dodge per trip through
-    // the air — the same shape the grounded evade gets from its cooldown, and
-    // the reason no shield PRESS edge had to be invented.
-    if input.shield_held
-        && !ground.on_ground
-        && !tuning.abilities.shield.air_guard
-        && available_dodge(abilities, ground, dodge, state, tuning) == Some(BurstManeuver::AirDodge)
-    {
-        state.buffer_burst = tuning.abilities.dash_buffer;
     }
 }
 

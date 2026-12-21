@@ -1576,6 +1576,8 @@ fn a_roll_travels_the_same_distance_however_the_button_is_released() {
             );
         }
         assert!(body.ground.on_ground, "the fixture never landed");
+        // Roll away from the opponent. The stick must not turn the body first.
+        body.kinematics.facing = -1.0;
         let mut start_roll = hold(1.0);
         start_roll.shield_held = true;
         super::update_player_with_tuning_scratch(&world, &mut body, start_roll, 1.0 / 60.0, tuning);
@@ -1583,9 +1585,11 @@ fn a_roll_travels_the_same_distance_however_the_button_is_released() {
             body.axis().dodge_roll_timer > 0.0,
             "the fixture never rolled, so this arm measures nothing"
         );
+        assert!(body.axis().dodge_roll_back);
         let start = body.kinematics.pos.x;
         let mut ticks = 0;
         while body.axis().dodge_roll_timer > 0.0 && ticks < 40 {
+            assert_eq!(body.kinematics.facing, -1.0);
             super::update_player_with_tuning_scratch(&world, &mut body, after, 1.0 / 60.0, tuning);
             ticks += 1;
         }

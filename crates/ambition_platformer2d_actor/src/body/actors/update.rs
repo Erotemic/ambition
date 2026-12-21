@@ -2133,6 +2133,7 @@ impl WornMoves {
 /// ranged `fire` press (the ranged action is not a moveset press), and no
 /// held-string continuation (a brain never holds a string button).
 pub(super) fn attack_kit_of(
+    abilities: &ae::AbilitySet,
     moveset: Option<&ambition_combat::moveset::ActorMoveset>,
     // The body's REAL posture this tick. The kit is what it can press NOW.
     grounded: bool,
@@ -2308,6 +2309,12 @@ pub(super) fn attack_kit_of(
     }
     // AND THE GRAB, which the three loops above cannot reach: it answers its
     // own button, not a direction on one of theirs.
+    // An item can use the grab button without a grab slot.
+    if held == ambition_combat::moveset::HeldMelee::Unarmed
+        && !ambition_characters::action_scheme::has_grab_slot(abilities, &moveset.0)
+    {
+        return kit;
+    }
     if let Some(mut grab) = capture_candidate(moveset, grounded, running, playback, admission) {
         // ⚠ A GRAB STALES LIKE EVERYTHING ELSE. It deals no damage, so the
         // `damage` half moves nothing in `power`; the `launch_growth` half is
@@ -2694,6 +2701,7 @@ fn build_enemy_brain_snapshot(
         // Constructed only when the fighter decision or active-charge path
         // can consume it; idle ticks retain the same snapshot interface.
         attack_kit: attack_kit_of(
+            &body.abilities.abilities,
             moveset,
             body.ground.on_ground,
             motion_facts.running,

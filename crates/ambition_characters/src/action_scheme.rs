@@ -406,6 +406,11 @@ fn upsert(actions: &mut Vec<ActionSpec>, spec: ActionSpec) {
     actions.push(spec);
 }
 
+/// A grab button needs an exact grab binding. A command grab uses its own slot.
+pub fn has_grab_slot(abilities: &AbilitySet, moveset: &MovesetContract) -> bool {
+    abilities.grab && moveset.verbs.contains_key(ids::GRAB)
+}
+
 /// Resolve combat actions from the authorities that currently execute them.
 ///
 /// Attack and Special come from the moveset alone, ceilinged by
@@ -469,7 +474,7 @@ fn combat_actions(
     // Grab requires both capability permission and an authored exact `grab`
     // verb. Throws are capture-context moves, not directional grab variants.
     push(
-        abilities.grab && has_verb(ids::GRAB),
+        moveset.is_some_and(|moves| has_grab_slot(abilities, moves)),
         ControlSlot::Grab,
         ids::GRAB,
     );

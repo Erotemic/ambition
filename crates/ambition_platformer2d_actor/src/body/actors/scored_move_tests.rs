@@ -19,6 +19,7 @@
 //! whole actor tick to perform it would be testing the scheduler.
 
 use super::update::attack_kit_of;
+use ambition_platformer2d_core::AbilitySet;
 
 use ambition_characters::actor::attack_gesture::{
     AttackGestureState, AttackGestureTuning, ResolvedAttackGesture,
@@ -139,7 +140,7 @@ fn fighter_attack_kit_is_built_only_when_decisions_or_charge_need_it() {
             panic!("the fixture must be a fighter");
         };
         state.ticks_until_decision = ticks_remaining;
-        let kit = attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
+        let kit = attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
         assert_eq!(
             kit.is_empty(),
             !due,
@@ -170,14 +171,14 @@ fn fighter_attack_kit_is_built_only_when_decisions_or_charge_need_it() {
         });
     }
     assert!(
-        !attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed).is_empty(),
+        !attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed).is_empty(),
         "a held charge needs its move's frame data even between decisions"
     );
     if let Brain::StateMachine(StateMachineCfg::Fighter { state, .. }) = &mut brain {
         state.own_attack = None;
     }
     assert!(
-        attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed).is_empty(),
+        attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed).is_empty(),
         "without a tracked attack, an in-progress hold cannot read the kit"
     );
     if let Brain::StateMachine(StateMachineCfg::Fighter { state, .. }) = &mut brain {
@@ -196,7 +197,7 @@ fn fighter_attack_kit_is_built_only_when_decisions_or_charge_need_it() {
         });
     }
     assert!(
-        attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed).is_empty(),
+        attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed).is_empty(),
         "a hold expiring before the charge check cannot consume the kit"
     );
 }
@@ -403,7 +404,7 @@ fn a_running_body_is_offered_the_dash_attack_its_press_would_actually_produce() 
     let moveset = ActorMoveset(jab_uptilt_and_dash());
     let brain = fighter_brain();
 
-    let standing = attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
+    let standing = attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
     let standing_ids: Vec<&str> = standing.iter().map(|c| c.move_id.as_str()).collect();
     assert_eq!(
         standing_ids,
@@ -412,7 +413,7 @@ fn a_running_body_is_offered_the_dash_attack_its_press_would_actually_produce() 
          attack is not a new option everywhere, it is the answer to one stance"
     );
 
-    let dashing = attack_kit_of(Some(&moveset), true, true, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
+    let dashing = attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, true, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
     let dashing_ids: Vec<&str> = dashing.iter().map(|c| c.move_id.as_str()).collect();
     assert!(
         dashing_ids.contains(&"dash_attack"),
@@ -460,7 +461,7 @@ fn a_running_body_is_offered_the_dash_attack_its_press_would_actually_produce() 
 fn every_candidate_in_the_kit_carries_the_press_that_invokes_it() {
     let moveset = ActorMoveset(jab_and_uptilt());
     let brain = fighter_brain();
-    let kit = attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
+    let kit = attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
 
     let ids: Vec<&str> = kit.iter().map(|c| c.move_id.as_str()).collect();
     assert_eq!(
@@ -501,7 +502,7 @@ fn every_candidate_in_the_kit_carries_the_press_that_invokes_it() {
 fn the_fighter_plays_the_move_it_scored_not_the_neutral_one() {
     let moveset = ActorMoveset(jab_and_uptilt());
     let mut brain = fighter_brain();
-    let kit = attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
+    let kit = attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
 
     // A gap only the up-tilt's reach fits: the jab (reach 16) falls far short,
     // so the scoring has one clear answer and the test is not measuring a tie.
@@ -526,7 +527,7 @@ fn the_fighter_plays_the_move_it_scored_not_the_neutral_one() {
 fn a_close_foe_gets_the_jab_the_scoring_actually_picked() {
     let moveset = ActorMoveset(jab_and_uptilt());
     let mut brain = fighter_brain();
-    let kit = attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
+    let kit = attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
 
     let view = scene(16.0);
     let frame = frame_when_the_fighter_attacks(&mut brain, kit, &view);
@@ -551,7 +552,13 @@ fn a_close_foe_gets_the_jab_the_scoring_actually_picked() {
 #[test]
 fn the_kit_prices_a_grab_from_the_capture_its_own_move_authors() {
     let moveset = ActorMoveset(jab_and_grab());
-    let kit = attack_kit_of(Some(&moveset), true, false, false, None, Some(&fighter_brain()), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
+    let resident = attack_kit_of(
+        &AbilitySet::classic_actor(), Some(&moveset), true, false, false, None,
+        Some(&fighter_brain()), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed,
+    );
+    assert!(resident.iter().any(|candidate| candidate.move_id == "jab"));
+    assert!(!resident.iter().any(|candidate| candidate.move_id == "grab"));
+    let kit = attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&fighter_brain()), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
     let grab = kit
         .iter()
         .find(|candidate| candidate.move_id == "grab")
@@ -743,6 +750,7 @@ fn the_brain_can_see_an_any_attack_cancel_the_trigger_would_accept() {
     );
 
     let kit = attack_kit_of(
+        &AbilitySet::sandbox_all(),
         Some(&moveset),
         true,
         false,
@@ -797,6 +805,7 @@ fn outside_the_cancel_window_the_brain_is_told_the_body_is_busy() {
     playback.connected_hit = true;
 
     let kit = attack_kit_of(
+        &AbilitySet::sandbox_all(),
         Some(&moveset),
         true,
         false,
@@ -873,6 +882,7 @@ fn a_ranged_move_is_joined_to_the_weapon_the_body_actually_fires() {
     // her, and what the arm needs is a weapon SHAPED like a shipped one.
     let cannon = RangedActionSpec::bolt(540.0, 4).with_flight(ProjectileFlight::STRAIGHT);
     let joined = fired(&attack_kit_of(
+        &AbilitySet::sandbox_all(),
         Some(&moveset),
         true,
         false,
@@ -910,6 +920,7 @@ fn a_ranged_move_is_joined_to_the_weapon_the_body_actually_fires() {
     let pistol = RangedActionSpec::bolt(200.0, 1)
         .with_flight(ProjectileFlight::STRAIGHT.with_lifetime(0.5));
     let short = fired(&attack_kit_of(
+        &AbilitySet::sandbox_all(),
         Some(&moveset),
         true,
         false,
@@ -936,6 +947,7 @@ fn a_ranged_move_is_joined_to_the_weapon_the_body_actually_fires() {
     let ponytail =
         RangedActionSpec::bolt(430.0, 7).with_flight(ProjectileFlight::boomerang(0.34));
     let thrown = fired(&attack_kit_of(
+        &AbilitySet::sandbox_all(),
         Some(&moveset),
         true,
         false,
@@ -986,7 +998,7 @@ fn a_ranged_move_is_joined_to_the_weapon_the_body_actually_fires() {
 
     // ⛔⛤ AND NO WEAPON MEANS NO HAZARD — not the request left standing, whose
     // `reach()` is the 1000px placeholder.
-    let unarmed = attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
+    let unarmed = attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, None, None, ambition_combat::moveset::HeldMelee::Unarmed);
     assert_eq!(
         hazard_of(&unarmed),
         None,
@@ -1043,7 +1055,7 @@ fn the_shot_a_ranged_move_fires_is_what_that_move_is_worth() {
     });
     let brain = fighter_brain();
     let frames_with = |ranged: Option<&RangedActionSpec>| {
-        attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, ranged, None, None, ambition_combat::moveset::HeldMelee::Unarmed)
+        attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, ranged, None, None, ambition_combat::moveset::HeldMelee::Unarmed)
             .into_iter()
             .find(|c| c.move_id == "cannon")
             .expect("the cannon is the body's one move")
@@ -1108,6 +1120,7 @@ fn the_shot_a_ranged_move_fires_is_what_that_move_is_worth() {
         moves: vec![heavy],
     });
     let both = attack_kit_of(
+        &AbilitySet::sandbox_all(),
         Some(&heavy_set),
         true,
         false,
@@ -1178,7 +1191,7 @@ fn a_move_this_body_keeps_landing_reaches_the_kit_already_worn() {
     }
 
     let wear_of = |worn: Option<super::update::WornMoves>, id: &str| {
-        attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, worn, None, ambition_combat::moveset::HeldMelee::Unarmed)
+        attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, worn, None, ambition_combat::moveset::HeldMelee::Unarmed)
             .into_iter()
             .find(|c| c.move_id == id)
             .unwrap_or_else(|| panic!("the kit offers no `{id}`"))
@@ -1367,7 +1380,7 @@ fn a_locked_bodys_kit_offers_its_moves_as_refused() {
         out_of_shield: None,
     };
     let legalities = |locked| {
-        attack_kit_of(Some(&moveset), true, false, false, None, Some(&brain), None, None, None, Some(admission(locked)), ambition_combat::moveset::HeldMelee::Unarmed)
+        attack_kit_of(&AbilitySet::sandbox_all(), Some(&moveset), true, false, false, None, Some(&brain), None, None, None, Some(admission(locked)), ambition_combat::moveset::HeldMelee::Unarmed)
             .into_iter()
             .map(|candidate| candidate.legality)
             .collect::<Vec<_>>()

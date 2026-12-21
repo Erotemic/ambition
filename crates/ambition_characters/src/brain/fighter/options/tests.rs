@@ -2127,6 +2127,41 @@ fn in_reach_and_against_a_guard_the_grab_wins() {
     );
 }
 
+#[test]
+fn a_grab_waits_for_the_result_of_a_shot_that_crossed_the_target() {
+    let mut view = view_with(300.0, 340.0);
+    view.actors[0].half_extent = ae::Vec2::new(8.0, 16.0);
+    view.projectiles.push(crate::perception::PerceivedProjectile {
+        pos: ae::Vec2::new(310.0, 300.0),
+        vel: ae::Vec2::new(200.0, 0.0),
+        damage: 1,
+        hostile_to_self: false,
+    });
+    let offered = |view: &WorldView, age: f32| {
+        let mut delay = crate::perception::DelayedPerception::new(1);
+        let mut live = view.clone();
+        live.sim_time += age;
+        live.projectiles.clear();
+        delay.observe(view.clone());
+        delay.observe(live);
+        let options = generate_options(
+            delay.perceive().unwrap(),
+            Situation::Neutral,
+            &[grab_candidate(52.0), candidate("poke", 0.1, 52.0)],
+            &UtilityWeights::v1(),
+        );
+        assert!(options.attacks.iter().any(|a| a.move_id == "poke"));
+        options.attacks.iter().any(|a| a.frames.captures)
+    };
+    assert!(offered(&view, 0.05));
+    assert!(!offered(&view, 0.25));
+    view.projectiles[0].pos.y -= 24.0;
+    assert!(offered(&view, 0.25));
+    view.projectiles[0].pos.y += 24.0;
+    view.actors[0].shield_raised = true;
+    assert!(offered(&view, 0.25));
+}
+
 /// The feature is zero for every move that is not a capture, asserted at the
 /// scorer rather than at `capture_value`, because the call site is where it
 /// could quietly start pricing ordinary swings.

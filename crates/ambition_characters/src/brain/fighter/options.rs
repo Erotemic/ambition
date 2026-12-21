@@ -222,10 +222,33 @@ pub fn incoming_attack(view: &Perceived<'_>) -> bool {
     view.incoming_threats().any(|shot| {
         let offset = frame.to_local(shot.pos + shot.vel * view.staleness_s() - me.pos);
         let travel = frame.to_local(shot.vel - me.vel) * RESPONSE_S;
-        let bounds = ae::Aabb::new(ae::Vec2::ZERO, me.half_extent);
-        ae::geometry::aabb_line_interval(offset, travel, bounds)
-            .is_some_and(|span| span.enter.max(0.0) < span.exit.min(1.0))
-            && view.line_of_fire(shot.pos)
+        crosses_body(offset, travel, me.half_extent) && view.line_of_fire(shot.pos)
+    })
+}
+
+fn crosses_body(offset: ae::Vec2, travel: ae::Vec2, half: ae::Vec2) -> bool {
+    let bounds = ae::Aabb::new(ae::Vec2::ZERO, half);
+    ae::geometry::aabb_line_interval(offset, travel, bounds)
+        .is_some_and(|span| span.enter.max(0.0) < span.exit.min(1.0))
+}
+
+/// A shot can displace the target before the fighter sees the result.
+/// Use only the observed paths. A shield can stop the shot and still
+/// leave the target open to a grab.
+fn shot_may_have_hit(view: &Perceived<'_>, foe: &PerceivedActor) -> bool {
+    let age = view.staleness_s();
+    if age <= 0.0 || foe.shield_raised || foe.invulnerable {
+        return false;
+    }
+    let frame = foe.gravity_down.map(ae::AccelerationFrame::new)
+        .unwrap_or_else(|| view.self_view.acceleration_frame());
+    view.projectiles.iter().any(|shot| {
+        if shot.hostile_to_self || shot.damage <= 0 {
+            return false;
+        }
+        let offset = frame.to_local(shot.pos - foe.pos);
+        let travel = frame.to_local(shot.vel - foe.vel) * age;
+        offset.dot(travel) < 0.0 && crosses_body(offset, travel, foe.half_extent)
     })
 }
 
@@ -1298,7 +1321,8 @@ pub fn generate_options(
     // grab whiffs at a foe perceived airborne; the pugnacious mirror, half of
     // its 21 collar whiffs pressed by a body in the air. Any move that
     // attempts a capture (`MoveFrameData::captures`), whatever its button.
-    attacks.retain(|attack| !attack.frames.captures || (me.on_ground && foe.on_ground));
+    let can_capture = me.on_ground && foe.on_ground && !shot_may_have_hit(&view, foe);
+    attacks.retain(|attack| !attack.frames.captures || can_capture);
     attacks.retain(|attack| match (&attack.frames.coverage, &attack.frames.push_coverage) {
         // Hits somewhere: the hit is the question, and the shove it may also
         // carry is not a reason to swing at nobody.

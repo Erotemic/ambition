@@ -72,7 +72,13 @@ pub fn sync_tether_visuals(
                     }
                     GrabLinePhase::Open | GrabLinePhase::Retract => line.tip,
                 };
-                // The claw closes over the target. A hanging line passes behind it.
+                // A captive can occupy a higher layer than the caster.
+                // Draw the closed jaws above both body layers.
+                let z = if matches!(line.phase, GrabLinePhase::Reel(_)) {
+                    z.max(ambition_platformer2d_core::config::WORLD_Z_PLAYER)
+                } else {
+                    z
+                };
                 Some((
                     tip,
                     line.grip,

@@ -20,13 +20,42 @@ fn image(width: u32, height: u32, repeats: bool, texel: impl Fn(f32, f32) -> [f3
         TextureFormat::Rgba8UnormSrgb,
         RenderAssetUsages::RENDER_WORLD,
     );
+    add_smaller_copies(&mut image);
     let address = if repeats { ImageAddressMode::Repeat } else { ImageAddressMode::ClampToEdge };
     image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
         address_mode_u: address,
         address_mode_v: address,
+        // The track is seen at a low angle.
+        anisotropy_clamp: 8,
         ..ImageSamplerDescriptor::linear()
     });
     image
+}
+
+/// Add each half-size copy, so that the far end of the track does not shimmer.
+fn add_smaller_copies(image: &mut Image) {
+    let (mut width, mut height) = (image.width() as usize, image.height() as usize);
+    let Some(data) = image.data.as_mut() else { return };
+    let mut last = data.clone();
+    let mut levels = 1;
+    while width > 1 || height > 1 {
+        let (wide, high) = ((width / 2).max(1), (height / 2).max(1));
+        let mut next = Vec::with_capacity(wide * high * 4);
+        for y in 0..high {
+            for x in 0..wide {
+                let (right, below) = ((x * 2 + 1).min(width - 1), (y * 2 + 1).min(height - 1));
+                for channel in 0..4 {
+                    let at = |x: usize, y: usize| u32::from(last[(y * width + x) * 4 + channel]);
+                    let sum = at(x * 2, y * 2) + at(right, y * 2) + at(x * 2, below) + at(right, below);
+                    next.push((sum / 4) as u8);
+                }
+            }
+        }
+        data.extend_from_slice(&next);
+        (width, height, last) = (wide, high, next);
+        levels += 1;
+    }
+    image.texture_descriptor.mip_level_count = levels;
 }
 
 fn smooth(from: f32, to: f32, x: f32) -> f32 {
@@ -36,12 +65,17 @@ fn smooth(from: f32, to: f32, x: f32) -> f32 {
 
 /// Noise that repeats at both edges: `cells` blobs across and along.
 fn cloud(u: f32, v: f32, cells: u32, seed: u32) -> f32 {
+    streaks(u, v, [cells, cells], seed)
+}
+
+/// The same noise with its own number of cells across and along.
+fn streaks(u: f32, v: f32, cells: [u32; 2], seed: u32) -> f32 {
     let at = |x: u32, y: u32| {
-        let mut h = (x % cells).wrapping_mul(374_761_393) ^ (y % cells).wrapping_mul(668_265_263) ^ seed.wrapping_mul(2_246_822_519);
+        let mut h = (x % cells[0]).wrapping_mul(374_761_393) ^ (y % cells[1]).wrapping_mul(668_265_263) ^ seed.wrapping_mul(2_246_822_519);
         h = (h ^ (h >> 13)).wrapping_mul(1_274_126_177);
         ((h ^ (h >> 16)) & 0xffff) as f32 / 65_535.0
     };
-    let (x, y) = (u * cells as f32, v * cells as f32);
+    let (x, y) = (u * cells[0] as f32, v * cells[1] as f32);
     let (i, j) = (x as u32, y as u32);
     let (s, t) = (smooth(0.0, 1.0, x.fract()), smooth(0.0, 1.0, y.fract()));
     let row = |j| at(i, j) * (1.0 - s) + at(i + 1, j) * s;
@@ -69,19 +103,15 @@ pub(crate) fn board() -> Image {
     })
 }
 
-/// Bright threads that run along the track: the star power's current.
+/// Streaks of light that run along the track: the star power's current. They
+/// are strong at the edges and weak in the middle, where the notes are.
 pub(crate) fn current() -> Image {
     image(256, 512, true, |u, v| {
-        let mut light: f32 = 0.0;
-        for thread in 0..5u32 {
-            let home = (thread as f32 + 0.5) / 5.0;
-            let turns = (1 + thread % 3) as f32;
-            let sway = (v * std::f32::consts::TAU * turns + thread as f32 * 1.9).sin() * 0.055 + (cloud(home, v, 24, 7 + thread) - 0.5) * 0.09;
-            let off = (u - home - sway).abs();
-            let live = 0.35 + 0.65 * cloud(home, v, 8, 20 + thread);
-            light += live * (0.0016 / (off * off + 0.0016)).powf(1.4) + live * 0.22 * (1.0 - off * 9.0).max(0.0);
-        }
-        [light; 3]
+        let edge = ((u - 0.5).abs() * 2.0).powf(1.6);
+        let fine = streaks(u, v, [56, 5], 7);
+        let broad = streaks(u, v, [14, 3], 8);
+        let streak = smooth(0.55, 1.0, fine * 0.65 + broad * 0.45);
+        [streak * (0.30 + 0.70 * edge) + 0.10 * broad * edge; 3]
     })
 }
 

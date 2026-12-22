@@ -36,8 +36,13 @@ const QUIET: Color = Color::srgb(0.72, 0.72, 0.85);
 /// The colour of each multiplier, from 1.
 const MULTIPLIERS: [Color; 4] = [Color::srgb(0.75, 0.75, 0.85), Color::srgb(1.0, 0.82, 0.2), Color::srgb(0.3, 0.95, 0.4), Color::srgb(0.95, 0.35, 1.0)];
 
+/// A panel whose edge takes the star power's colour.
+#[derive(Component)]
+pub(crate) struct Framed;
+
 fn panel(left: Val, right: Val) -> impl Bundle {
     (
+        Framed,
         Node {
             position_type: PositionType::Absolute,
             left,
@@ -102,6 +107,9 @@ pub(crate) fn build(commands: &mut Commands, camera: Entity, song: &Song, title:
                     top.spawn(label(&song.band, 2.6));
                     top.spawn(word(Word::Section, 2.6, EDGE));
                 });
+            // Over the stadium, clear of the notes.
+            root.spawn(Node { position_type: PositionType::Absolute, width: percent(100), top: vh(9), justify_content: JustifyContent::Center, ..default() })
+                .with_child(word(Word::Star, 11.0, STAR));
             root.spawn(Node {
                 position_type: PositionType::Absolute,
                 width: percent(100),
@@ -112,7 +120,6 @@ pub(crate) fn build(commands: &mut Commands, camera: Entity, song: &Song, title:
                 ..default()
             })
             .with_children(|middle| {
-                middle.spawn(word(Word::Star, 11.0, STAR));
                 middle
                     .spawn((
                         MessageBox,
@@ -145,11 +152,14 @@ fn grouped(score: u64) -> String {
     out
 }
 
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn show(
     show: Res<Show>,
     highways: Query<(&Highway, &HighwayClock)>,
-    mut words: Query<(&Word, &mut Text, &mut TextColor)>,
+    mut words: Query<(&Word, &mut Text, &mut TextColor, &mut UiTransform)>,
+    mut edges: Query<&mut BorderColor, With<Framed>>,
+    mut pop: Local<(u32, f32)>,
+    time: Res<Time>,
     mut bars: Query<(&Bar, &mut Node), (Without<LoadingTrough>, Without<MessageBox>)>,
     mut messages: Query<&mut Node, (With<MessageBox>, Without<LoadingTrough>)>,
     mut trough: Query<&mut Node, With<LoadingTrough>>,
@@ -180,7 +190,28 @@ pub(crate) fn show(
             node.display = display;
         }
     }
-    for (word, mut text, mut color) in &mut words {
+    // The multiplier jumps when it goes up.
+    let multiplier = track.map_or(0, |(highway, _)| highway.run.multiplier());
+    pop.1 = if multiplier > pop.0 { 1.0 } else { (pop.1 - time.delta_secs() * 4.0).max(0.0) };
+    pop.0 = multiplier;
+    let edge = BorderColor::all(EDGE.mix(&STAR, show.power));
+    for mut border in &mut edges {
+        border.set_if_neq(edge);
+    }
+    for (word, mut text, mut color, mut place) in &mut words {
+        // The star power's name lands from a larger size.
+        let scale = match word {
+            Word::Multiplier => 1.0 + 0.25 * pop.1 * pop.1,
+            Word::Star => 1.0 + 0.7 * ((show.surge - 0.88) / 0.12).clamp(0.0, 1.0).powi(2),
+            _ => 1.0,
+        };
+        if place.scale != Vec2::splat(scale) {
+            place.scale = Vec2::splat(scale);
+            // The multiplier grows from its left edge, and stays in its panel.
+            if *word == Word::Multiplier {
+                place.translation = Val2::percent(50.0 * (scale - 1.0), 0.0);
+            }
+        }
         let next = match (word, track) {
             (Word::Message, _) => message.clone(),
             (Word::Star, _) => {

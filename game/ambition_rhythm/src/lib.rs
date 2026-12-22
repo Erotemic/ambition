@@ -79,6 +79,8 @@ pub(crate) struct Show {
     shake: f32,
     /// What is left of the star power's start, from 1 to 0.
     surge: f32,
+    /// The star power, which comes and goes in a moment: 0 is off, 1 is on.
+    power: f32,
 }
 
 /// Settings for a recording.
@@ -177,7 +179,7 @@ fn open_on_arrival(
     let (words, chart) = &songs.0[song];
     let camera = stage::build(&mut commands, server.as_deref(), catalog.as_deref(), meshes.as_deref_mut(), materials.as_deref_mut());
     hud::build(&mut commands, camera, words, &chart.title, fonts.as_deref());
-    commands.insert_resource(Show { activation, song, stage: Stage::Loading(Box::new(SongLoad::new(words, chart.duration))), pause: None, shake: 0.0, surge: 0.0 });
+    commands.insert_resource(Show { activation, song, stage: Stage::Loading(Box::new(SongLoad::new(words, chart.duration))), pause: None, shake: 0.0, surge: 0.0, power: 0.0 });
 }
 
 /// Load the song's layers, then start it. With no device to play on, the
@@ -354,6 +356,8 @@ fn hear_the_run(
     let seconds = step.0.unwrap_or_else(|| time.delta_secs());
     show.shake = (show.shake - seconds * 3.5).max(0.0);
     show.surge = (show.surge - seconds * 0.6).max(0.0);
+    let on = highways.iter().any(|(highway, _)| highway.run.star_active());
+    show.power += (f32::from(u8::from(on)) - show.power) * (1.0 - (-4.0 * seconds).exp());
     for (mut highway, clock) in &mut highways {
         if recording.star.is_some_and(|star| clock.0 >= star) {
             recording.star = None;

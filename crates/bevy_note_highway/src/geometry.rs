@@ -35,6 +35,11 @@ impl Shape {
     /// A strip along Z from `near` to `far`, between two edges of its cross
     /// section. It fades out over the far part, from `fade_from`.
     fn strip(&mut self, edges: [Vec2; 2], near: f32, far: f32, fade_from: f32, color: Vec4) {
+        self.shaded_strip(edges, near, far, fade_from, [color, color]);
+    }
+
+    /// A strip with a colour for each edge.
+    fn shaded_strip(&mut self, edges: [Vec2; 2], near: f32, far: f32, fade_from: f32, colors: [Vec4; 2]) {
         const ROWS: u32 = 24;
         let across = edges[1] - edges[0];
         let normal = Vec3::new(-across.y, across.x, 0.0);
@@ -42,15 +47,32 @@ impl Shape {
         for row in 0..=ROWS {
             let z = near + (far - near) * row as f32 / ROWS as f32;
             let alpha = if fade_from <= far { 1.0 } else { ((z - far) / (fade_from - far)).clamp(0.0, 1.0) };
-            let color = color.with_w(color.w * alpha * alpha * (3.0 - 2.0 * alpha));
+            let colors = colors.map(|color| color.with_w(color.w * alpha * alpha * (3.0 - 2.0 * alpha)));
             let v = -z;
             let pair = [
-                self.vertex(edges[0].extend(z), normal, Vec2::new(0.0, v), color),
-                self.vertex(edges[1].extend(z), normal, Vec2::new(1.0, v), color),
+                self.vertex(edges[0].extend(z), normal, Vec2::new(0.0, v), colors[0]),
+                self.vertex(edges[1].extend(z), normal, Vec2::new(1.0, v), colors[1]),
             ];
             if let Some([a, b]) = last.replace(pair) {
                 self.indices.extend([a, b, pair[1], a, pair[1], pair[0]]);
             }
+        }
+    }
+}
+
+impl Shape {
+    /// Light that is `strong` at one edge and out at the other.
+    fn halo(&mut self, lit: Vec2, dark: Vec2, near: f32, far: f32, fade_from: f32, strong: f32) {
+        // Three parts, for a curve and not a straight ramp.
+        let level = |t: f32| Vec3::splat(strong * (1.0 - t) * (1.0 - t)).extend(1.0);
+        for part in 0..3 {
+            let (a, b) = (part as f32 / 3.0, (part + 1) as f32 / 3.0);
+            let (mut edges, mut colors) = ([lit.lerp(dark, a), lit.lerp(dark, b)], [level(a), level(b)]);
+            if edges[0].x > edges[1].x {
+                edges.reverse();
+                colors.reverse();
+            }
+            self.shaded_strip(edges, near, far, fade_from, colors);
         }
     }
 }
@@ -116,10 +138,11 @@ pub(crate) fn rail_lights(width: f32, near: f32, far: f32, fade_from: f32) -> Me
     for side in [-1.0, 1.0] {
         let x = side * (width * 0.5 + 0.055);
         shape.strip([Vec2::new(x - 0.032, 0.208), Vec2::new(x + 0.032, 0.208)], near, far, fade_from, Vec4::ONE);
-        // Its light on the board beside it.
+        // Its light on the board beside it, and in the air outside it.
         let edge = side * width * 0.5;
-        let (left, right) = (edge.min(edge - side * 0.22), edge.max(edge - side * 0.22));
-        shape.strip([Vec2::new(left, 0.014), Vec2::new(right, 0.014)], near, far, fade_from, Vec4::new(0.20, 0.20, 0.20, 1.0));
+        shape.halo(Vec2::new(edge, 0.014), Vec2::new(edge - side * 0.6, 0.014), near, far, fade_from, 0.26);
+        let outside = side * (width * 0.5 + 0.16);
+        shape.halo(Vec2::new(outside, 0.1), Vec2::new(outside + side * 0.9, -0.25), near, far, fade_from, 0.30);
     }
     shape.mesh()
 }
@@ -127,14 +150,15 @@ pub(crate) fn rail_lights(width: f32, near: f32, far: f32, fade_from: f32) -> Me
 /// The light down a lane from its fret target.
 pub(crate) fn lane_light(far: f32) -> Mesh {
     let mut shape = Shape::default();
-    shape.strip([Vec2::new(-0.48, 0.016), Vec2::new(0.48, 0.016)], 0.0, far, 0.0, Vec4::new(0.8, 0.8, 0.8, 1.0));
-    shape.strip([Vec2::new(-0.2, 0.018), Vec2::new(0.2, 0.018)], 0.0, far * 0.6, 0.0, Vec4::new(0.5, 0.5, 0.5, 1.0));
+    for side in [-0.5, 0.5] {
+        shape.halo(Vec2::new(0.0, 0.016), Vec2::new(side, 0.016), 0.0, far, 0.0, 1.5);
+    }
     shape.mesh()
 }
 
-/// A bolt of lightning along Z, upright and 1 wide at most. `form` picks one
-/// of several.
-pub(crate) fn bolt(far: f32, form: u32) -> Mesh {
+/// A bolt of lightning along Z: a white heart in a halo of `color`. `form`
+/// picks one of several.
+pub(crate) fn bolt(far: f32, form: u32, color: Color) -> Mesh {
     let mut shape = Shape::default();
     let mut chance = form.wrapping_mul(2_654_435_761) | 1;
     let mut next = || {
@@ -143,25 +167,34 @@ pub(crate) fn bolt(far: f32, form: u32) -> Mesh {
         chance ^= chance << 5;
         (chance & 0xffff) as f32 / 65_535.0
     };
-    let mut last: Option<(Vec3, f32)> = None;
-    let mut z = 0.0;
-    while z > far {
-        let fade = 1.0 - (z / far).powi(2);
-        let at = Vec3::new((next() - 0.5) * 0.34, 0.05 + next() * 0.62, z);
-        let half = 0.02 + 0.035 * next();
-        if let Some((from, before)) = last.replace((at, half)) {
-            let color = Vec4::new(fade, fade, fade, 1.0);
+    let halo = linear(color) * 0.55;
+    let mut arc = |from: Vec3, to_z: f32, strong: f32| {
+        let mut last = from;
+        while last.z > to_z {
+            let at = Vec3::new((next() - 0.5) * 0.30, 0.05 + next() * 0.42, last.z - 0.22 - 0.42 * next());
+            let level = |z: f32| strong * (1.0 - (z / far).powi(2)).max(0.0);
             for lift in [Vec3::Y, Vec3::X] {
-                let first = shape.positions.len() as u32;
-                for (point, half) in [(from, before), (at, half)] {
-                    shape.vertex(point - lift * half, Vec3::Z, Vec2::ZERO, color);
-                    shape.vertex(point + lift * half, Vec3::Z, Vec2::ONE, color);
+                for (half, color) in [(0.20, halo), (0.028, Vec4::ONE)] {
+                    let first = shape.positions.len() as u32;
+                    for point in [last, at] {
+                        let lit = (color * level(point.z)).with_w(1.0);
+                        for (off, color) in [(-half, Vec4::W), (0.0, lit), (half, Vec4::W)] {
+                            shape.vertex(point + lift * off, Vec3::Z, Vec2::ZERO, color);
+                        }
+                    }
+                    for i in [0, 1] {
+                        let a = first + i;
+                        shape.indices.extend([a, a + 1, a + 4, a, a + 4, a + 3]);
+                    }
                 }
-                shape.indices.extend([first, first + 1, first + 3, first, first + 3, first + 2]);
             }
+            last = at;
         }
-        z -= 0.35 + 0.5 * next();
-    }
+    };
+    arc(Vec3::new(0.0, 0.1, 0.0), far, 1.0);
+    // A second, weaker arc over a part of it.
+    let from = far * (0.08 + 0.09 * form as f32);
+    arc(Vec3::new(0.0, 0.1, from), from + far * 0.3, 0.6);
     shape.mesh()
 }
 
@@ -232,8 +265,10 @@ pub(crate) enum GemShape {
     Star,
 }
 
-pub(crate) fn gem(shape: GemShape, color: Color) -> Mesh {
+/// `band` is the ring round the body: chrome, or a lane's own colour.
+pub(crate) fn gem(shape: GemShape, color: Color, band: Option<Color>) -> Mesh {
     let color = linear(color);
+    let band_color = band.map_or(CHROME, linear);
     let deep = (color * 0.45).with_w(1.0);
     let bright = color.lerp(WHITE, 0.45);
     let stretch = Vec2::new(0.47, 0.36);
@@ -244,9 +279,9 @@ pub(crate) fn gem(shape: GemShape, color: Color) -> Mesh {
                 (1.0, 0.0, DARK),
                 (1.0, 0.07, DARK),
                 (0.95, 0.10, DARK),
-                (0.95, 0.10, CHROME),
-                (0.88, 0.14, CHROME),
-                (0.88, 0.14, deep),
+                (0.95, 0.10, band_color),
+                (0.86, 0.15, band_color),
+                (0.86, 0.15, deep),
                 (0.80, 0.25, color),
                 (0.56, 0.31, bright),
                 (0.56, 0.31, DARK),
@@ -264,7 +299,7 @@ pub(crate) fn gem(shape: GemShape, color: Color) -> Mesh {
         // All light: a wide white top and no dark ring.
         GemShape::HammerOn => turned(
             &[
-                (0.92, 0.0, deep),
+                (0.92, 0.0, band.map_or(deep, linear)),
                 (0.90, 0.10, color),
                 (0.74, 0.20, bright),
                 (0.74, 0.20, WHITE),

@@ -57,6 +57,9 @@ pub(crate) struct Kit {
     pub lanes: Vec<Lane>,
     /// The same shapes in the star colour.
     pub star: Lane,
+    /// The star-coloured gems of each lane. Each keeps a band of its lane's
+    /// colour.
+    pub star_gems: Vec<HashMap<GemShape, Handle<Mesh>>>,
     /// The same shapes in grey, for a missed note.
     pub dead: Lane,
     pub board: Handle<Mesh>,
@@ -104,7 +107,7 @@ impl Kit {
             ..default()
         };
         let mut lane = |color: Color| Lane {
-            gems: [GemShape::Strum, GemShape::HammerOn, GemShape::Star].into_iter().map(|shape| (shape, meshes.add(geometry::gem(shape, color)))).collect(),
+            gems: [GemShape::Strum, GemShape::HammerOn, GemShape::Star].into_iter().map(|shape| (shape, meshes.add(geometry::gem(shape, color, None)))).collect(),
             tail: meshes.add(geometry::tail(0.17, false, color)),
             fading_tail: meshes.add(geometry::tail(0.17, true, color)),
             target: meshes.add(geometry::target_ring(color)),
@@ -115,6 +118,12 @@ impl Kit {
         };
         let (own, star) = ((0..lanes).map(|i| lane(look.lanes[i % look.lanes.len()])).collect(), lane(look.star));
         let dead = lane(Color::srgb(0.30, 0.30, 0.33));
+        let star_gems = (0..lanes)
+            .map(|lane| {
+                let band = Some(look.lanes[lane % look.lanes.len()]);
+                [GemShape::Strum, GemShape::HammerOn, GemShape::Star].into_iter().map(|shape| (shape, meshes.add(geometry::gem(shape, look.star, band)))).collect()
+            })
+            .collect();
         let (near, far) = (NEAR_END, -look.length);
         let fade_from = far * 0.6;
         let width = lanes as f32;
@@ -130,6 +139,7 @@ impl Kit {
         Self {
             lanes: own,
             star,
+            star_gems,
             dead,
             board: meshes.add(geometry::board(width, near, far, fade_from)),
             board_material: materials.add(StandardMaterial {
@@ -181,7 +191,7 @@ impl Kit {
             strike: materials.add(light(Color::BLACK, None, LIGHT_BIAS)),
             current: materials.add(light(Color::BLACK, Some(images.add(textures::current())), CURRENT_BIAS)),
             wave: materials.add(light(Color::BLACK, Some(images.add(textures::wave())), GLOW_BIAS)),
-            bolts: std::array::from_fn(|form| meshes.add(geometry::bolt(far * 0.8, form as u32 + 1))),
+            bolts: std::array::from_fn(|form| meshes.add(geometry::bolt(far * 0.8, form as u32 + 1, look.star))),
             bolt: materials.add(light(Color::BLACK, None, 0.0)),
         }
     }

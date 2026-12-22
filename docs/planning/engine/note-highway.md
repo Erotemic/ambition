@@ -86,6 +86,10 @@ and a lead layer apart from the band, so the lead can stop on a miss:
 | `the_halting_problem` | 152 | 72 |
 | `tritone_decree` | 140 | 72 |
 
+Two songs need a new render before use (publication read 2026-12-22):
+`argand_overdrive` has no separate layers, and the layers of
+`shatter_the_iron_sky` are from an older version of its score.
+
 A tool makes a first chart from the note data of the score. A person or an
 agent then edits the selection. Keep charts as content data.
 

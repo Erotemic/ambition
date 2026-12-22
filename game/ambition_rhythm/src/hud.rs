@@ -6,8 +6,8 @@ use bevy::prelude::*;
 use bevy_note_highway::{Highway, HighwayClock};
 
 use crate::controls::LANE_NAMES;
-use crate::menu::Choices;
-use crate::songs::Song;
+use crate::menu::{Choices, Row};
+use crate::songs::Songs;
 use crate::stage::StageCamera;
 use crate::{Player, RhythmOwned, Show, Stage};
 
@@ -16,6 +16,8 @@ pub(crate) enum Word {
     Multiplier,
     Streak,
     Score,
+    Title,
+    Band,
     Section,
     Message,
     /// The star power's name, as it starts.
@@ -64,7 +66,7 @@ fn panel(left: Val, right: Val) -> impl Bundle {
     )
 }
 
-pub(crate) fn build(commands: &mut Commands, camera: Entity, song: &Song, title: &str, fonts: Option<&UiFonts>) {
+pub(crate) fn build(commands: &mut Commands, camera: Entity, fonts: Option<&UiFonts>) {
     let font = |size: f32| {
         let size = FontSize::Vh(size);
         fonts.map_or_else(|| TextFont { font_size: size, ..default() }, |fonts| fonts.text_font(size, UiFontWeight::Semibold))
@@ -106,8 +108,8 @@ pub(crate) fn build(commands: &mut Commands, camera: Entity, song: &Song, title:
             root.spawn(Node { position_type: PositionType::Absolute, top: vh(3), right: vw(3), align_items: AlignItems::End, flex_direction: FlexDirection::Column, padding: UiRect::axes(vh(1.6), vh(0.8)), border_radius: BorderRadius::all(vh(1.4)), ..default() })
                 .insert(BackgroundColor(PANEL))
                 .with_children(|top| {
-                    top.spawn((Text::new(title), font(4.2), TextColor(Color::WHITE)));
-                    top.spawn(label(&song.band, 2.6));
+                    top.spawn(word(Word::Title, 4.2, Color::WHITE));
+                    top.spawn(word(Word::Band, 2.6, QUIET));
                     top.spawn(word(Word::Section, 2.6, EDGE));
                 });
             for lane in 0..LANE_NAMES[0].len() {
@@ -202,6 +204,7 @@ fn grouped(score: u64) -> String {
 pub(crate) fn show(
     show: Res<Show>,
     choices: Res<Choices>,
+    songs: Res<Songs>,
     highways: Query<(&Highway, &HighwayClock)>,
     mut words: Query<(&Word, &mut Text, &mut TextColor, &mut UiTransform)>,
     mut edges: Query<&mut BorderColor, With<Framed>>,
@@ -222,24 +225,35 @@ pub(crate) fn show(
         visibility.set_if_neq(lit);
     }
     let mut lines = Vec::new();
+    // In the song menu, the panel names the song that the row is on.
+    let rows = show.rows();
+    let shown = match (&show.stage, rows.get(show.row)) {
+        (Stage::Choosing, Some(Row::Song(song))) => *song,
+        _ => show.song,
+    };
+    let (song, chart) = &songs.0[shown];
     match (&show.stage, track) {
+        (Stage::Choosing, _) => lines.push("CHOOSE A SONG".to_string()),
         (Stage::Loading(_), _) => lines.push("Tuning up".to_string()),
         (Stage::Done, Some((highway, _))) => {
             let run = &highway.run;
             let all = (run.hits() + run.misses()).max(1);
-            lines.push(grouped(run.score()));
+            lines.push(if show.record { format!("{}, your best!", grouped(run.score())) } else { grouped(run.score()) });
             lines.push(format!("{}% of the notes, best streak {}", run.hits() * 100 / all, run.best_streak()));
         }
         (Stage::Playing, _) if show.paused => lines.push("PAUSED".to_string()),
         _ => {}
     }
-    let rows = show.rows();
     lines.extend(rows.iter().enumerate().map(|(row, words)| {
-        let words = words.words(&choices);
+        let words = words.words(&choices, &songs);
         if row == show.row { format!("> {words} <") } else { words }
     }));
     // How to play, and how the last hits were timed.
     match (&show.stage, track.and_then(|(highway, _)| highway.run.mean_lateness())) {
+        (Stage::Choosing, _) => {
+            let level = choices.level.name();
+            lines.push(choices.best(&song.cue).map_or_else(|| format!("No score on {level} yet"), |best| format!("Best on {level}: {}", grouped(best))));
+        }
         (Stage::Ready, _) => {
             let (names, star) = (LANE_NAMES[usize::from(show.on_pad)].join("  "), if show.on_pad { "Y" } else { "Space" });
             lines.push(format!("{names}  play the lanes, {star} is star power"));
@@ -290,6 +304,8 @@ pub(crate) fn show(
                 color.set_if_neq(TextColor(Color::WHITE.mix(&STAR, 1.0 - show.surge.powi(4)).with_alpha(left)));
                 if left > 0.0 { "STAR POWER".into() } else { String::new() }
             }
+            (Word::Title, _) => chart.title.clone(),
+            (Word::Band, _) => song.band.clone(),
             (_, None) => String::new(),
             (Word::Multiplier, Some((highway, _))) => {
                 let run = &highway.run;

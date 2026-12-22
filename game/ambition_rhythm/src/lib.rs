@@ -1,7 +1,7 @@
 //! Ambition's rhythm game: a band's song on a [`bevy_note_highway`] track.
 //!
-//! The launcher lists "Rhythm", which opens the [`RHYTHM_ROUTE`] route. The
-//! song loads, and a menu offers to play it or to watch the band
+//! The launcher lists "Rhythm", which opens the [`RHYTHM_ROUTE`] route. A
+//! player chooses a song, it loads, and a menu offers to play it or to watch the band
 //! (`docs/planning/engine/note-highway.md`, NH1 and NH2). A player presses a
 //! lane's button as its note arrives; there is no strum. A pause stops the song
 //! with a record scratch, and the end of the pause lets it go. The pause is the
@@ -10,7 +10,7 @@
 //!
 //! For a recording, `AMBITION_RHYTHM_START` is the second of the song to
 //! start at, with the scripted band, and `AMBITION_RHYTHM_STEP` is the seconds each frame stands for,
-//! without sound. `AMBITION_RHYTHM_STAR` is the second at which the star power
+//! without sound. `AMBITION_RHYTHM_SONG` is the cue of the song. `AMBITION_RHYTHM_STAR` is the second at which the star power
 //! starts, with a full meter.
 
 mod controls;
@@ -62,6 +62,8 @@ const FUMBLE: f64 = 0.9;
 pub(crate) struct RhythmOwned;
 
 pub(crate) enum Stage {
+    /// The menu of the songs.
+    Choosing,
     Loading(Box<SongLoad>),
     /// The menu before the song.
     Ready,
@@ -81,6 +83,8 @@ pub(crate) struct Show {
     /// The route activation that opened it.
     activation: u64,
     song: usize,
+    /// How many songs there are.
+    songs: usize,
     stage: Stage,
     paused: bool,
     /// The chosen row of the open menu, a place in [`Show::rows`].
@@ -92,6 +96,8 @@ pub(crate) struct Show {
     on_pad: bool,
     /// The song's sound. `None` where there is no device.
     tape: Option<Arc<Tape>>,
+    /// The last run is the best of its song and level.
+    record: bool,
     /// What is left of a miss's shake, from 1 to 0.
     shake: f32,
     /// What is left of the star power's start, from 1 to 0.
@@ -129,6 +135,11 @@ impl Plugin for AmbitionRhythmPlugin {
                 .with_description("The band plays its songs on a note highway")
                 .with_launcher_look("boss_stage"),
         );
+        {
+            // The highway reads its own lanes and has no verb of a platformer.
+            use ambition_platformer2d::input::{DeclareGameControls as _, GameControls};
+            app.declare_game_controls(RHYTHM_EXPERIENCE, GameControls::speaking([]));
+        }
         // The deck plays the song, so the route has no music of its own.
         app.declare_route_frontend_audio(
             RHYTHM_ROUTE,
@@ -181,9 +192,15 @@ fn close_with_the_route(mut commands: Commands, router: Option<Res<ShellRouter>>
     }
 }
 
+fn load_of(songs: &Songs, song: usize) -> Stage {
+    let (words, chart) = &songs.0[song];
+    Stage::Loading(Box::new(SongLoad::new(words, chart.duration)))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn open_on_arrival(
     mut commands: Commands,
+    recording: Res<Recording>,
     router: Option<Res<ShellRouter>>,
     show: Option<Res<Show>>,
     songs: Res<Songs>,
@@ -194,11 +211,13 @@ fn open_on_arrival(
     fonts: Option<Res<UiFonts>>,
 ) {
     let (Some(activation), None) = (activation(router.as_deref()), show) else { return };
-    let song = 0;
-    let (words, chart) = &songs.0[song];
+    // A recording opens on its song.
+    let named = std::env::var("AMBITION_RHYTHM_SONG").ok().and_then(|cue| songs.0.iter().position(|(song, _)| song.cue == cue));
+    let song = named.unwrap_or(0);
+    let stage = if named.is_some() || recording.start.is_some() { load_of(&songs, song) } else { Stage::Choosing };
     let camera = stage::build(&mut commands, server.as_deref(), catalog.as_deref(), meshes.as_deref_mut(), materials.as_deref_mut());
-    hud::build(&mut commands, camera, words, &chart.title, fonts.as_deref());
-    commands.insert_resource(Show { activation, song, stage: Stage::Loading(Box::new(SongLoad::new(words, chart.duration))), paused: false, row: 0, begin: None, player: Player::Script, on_pad: false, tape: None, shake: 0.0, surge: 0.0, power: 0.0 });
+    hud::build(&mut commands, camera, fonts.as_deref());
+    commands.insert_resource(Show { activation, song, songs: songs.0.len(), stage, paused: false, row: 0, begin: None, player: Player::Script, on_pad: false, tape: None, record: false, shake: 0.0, surge: 0.0, power: 0.0 });
 }
 
 /// Load the song's layers, then open the menu. With no device to play on, the
@@ -301,6 +320,7 @@ fn drive_the_menu(
     mut commands: Commands,
     show: Option<ResMut<Show>>,
     mut choices: ResMut<Choices>,
+    songs: Res<Songs>,
     shell_menu: Option<Res<ShellPauseMenu>>,
     controls: Controls,
     highways: Query<Entity, (With<Highway>, With<RhythmOwned>)>,
@@ -325,7 +345,8 @@ fn drive_the_menu(
         match show.stage {
             Stage::Playing if show.paused => Some(Row::Resume),
             Stage::Playing => None,
-            _ => Some(Row::Leave),
+            Stage::Choosing => Some(Row::Leave),
+            _ => Some(Row::Songs),
         }
     } else {
         row.filter(|_| press.select)
@@ -343,13 +364,20 @@ fn drive_the_menu(
                 choices.step(chosen, 1);
                 choices.save();
             }
-            Row::Change => {
+            Row::Song(song) => {
+                // One song's sound is about 90 MB: the old one goes first.
+                show.tape = None;
+                show.song = song;
+                show.stage = load_of(&songs, song);
+                show.row = 0;
+            }
+            Row::Change | Row::Songs => {
                 for highway in &highways {
                     commands.entity(highway).try_despawn();
                 }
                 commands.remove_resource::<Deck>();
-                show.stage = Stage::Ready;
-                (show.paused, show.row) = (false, 0);
+                (show.stage, show.row) = if chosen == Row::Songs { (Stage::Choosing, show.song) } else { (Stage::Ready, 0) };
+                show.paused = false;
             }
             Row::Leave => {
                 shell.write(ShellCommand::QuitToHome);
@@ -420,11 +448,14 @@ fn play_the_notes(
 }
 
 /// The player's part stops on a miss and returns on the next hit.
+#[allow(clippy::too_many_arguments)]
 fn hear_the_run(
     time: Res<Time>,
     step: Res<HighwayStep>,
     mut events: MessageReader<HighwayEvent>,
     mut show: ResMut<Show>,
+    songs: Res<Songs>,
+    mut choices: ResMut<Choices>,
     deck: Option<Res<Deck>>,
     mut recording: ResMut<Recording>,
     mut highways: Query<(&mut Highway, &HighwayClock), With<RhythmOwned>>,
@@ -472,7 +503,14 @@ fn hear_the_run(
                     }
                 }
             }
-            RunEvent::Finished => (show.stage, show.row) = (Stage::Done, 0),
+            RunEvent::Finished => {
+                (show.stage, show.row) = (Stage::Done, 0);
+                let score = highways.iter().next().map_or(0, |(highway, _)| highway.run.score());
+                show.record = show.player == Player::Hands && choices.scored(&songs.0[show.song].0.cue, score);
+                if show.record {
+                    choices.save();
+                }
+            }
             RunEvent::HoldEnded { .. } | RunEvent::StarEnded => {}
         }
     }

@@ -750,6 +750,12 @@
           "note": "Give two left-to-right points in the placement box. The default is the bottom edge."
         },
         {
+          "name": "flip_x",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true"
+        },
+        {
           "name": "flip_y",
           "presence": "optional",
           "on_invalid": "open",

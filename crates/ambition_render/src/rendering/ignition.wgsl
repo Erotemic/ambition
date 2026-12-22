@@ -17,6 +17,9 @@
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(10) var flame_sprites: texture_2d<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(11) var flame_sampler: sampler;
+// The width of a tongue against its height, and how far the fire falls away
+// from its middle to its ends.
+@group(#{MATERIAL_BIND_GROUP}) @binding(12) var<uniform> shape: vec4<f32>;
 
 const STEPS: i32 = 18;
 // `flame_tongues.png`: 16 frames across, 3 shapes down.
@@ -155,7 +158,7 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     // becomes a slope, a peak settles to its neighbours, and a flame lowers
     // toward its surface's end. A column with no surface of its own carries
     // none: beside a tail it borrowed a neighbour's and scattered flecks.
-    let width = max(reach * 0.74, 0.10);
+    let width = max(reach * shape.x, 0.10);
     let looks = min(i32(clamp(sampling.x, 1.0, f32(STEPS))), 8);
     let span = wind * reach * sprite_units;
     let beside = right * width * HEIGHT_WINDOW * sprite_units;
@@ -168,6 +171,12 @@ fn shade(in: MeshFragment) -> vec4<f32> {
         footing = footing + select(0.0, 1.0, there <= 1.0);
     }
     height = height / 5.0;
+    if (shape.y > 0.0) {
+        let half_span = 0.5 * (abs(right.x) * aspect + abs(right.y));
+        let root = sq.x - aspect * 0.5 - edge.w * min(height, 1.0) * reach;
+        let out = clamp(abs(root) / half_span, 0.0, 1.0);
+        height = height / max(1.0 - shape.y * out * out, 0.05);
+    }
     if ((near > 1.0 || height > 1.0) && on_body <= 0.0) {
         discard;
     }
@@ -206,7 +215,7 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let ember_at = vec2<f32>(0.44 + sin(age * 5.8) * 0.1, 0.54 + age * 0.43);
     let ember_dist = abs(vec2<f32>(fract(slot), height) - ember_at);
     let ember = (1.0 - smoothstep(0.06, 0.13, ember_dist.x * 0.95 + ember_dist.y * 1.8))
-        * (1.0 - age) * (1.0 - on_body) * standing_free * clamp(sampling.w, 0.0, 1.0);
+        * (1.0 - age) * (1.0 - on_body) * standing_free * clamp(sampling.w, 0.0, 2.0);
     let coverage = flame_coverage + rim + glow + ember;
     let colour = (flame + middle.rgb * rim + core.rgb * (glow + ember)) / max(coverage, 0.001);
     let alpha = clamp(coverage, 0.0, 1.0) * frame.y * smoothstep(0.0, 0.095, reach);

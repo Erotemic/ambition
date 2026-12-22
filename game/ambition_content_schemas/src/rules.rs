@@ -694,6 +694,7 @@ mod tests {
 
     fn rules() -> AmbitionRules {
         AmbitionRules {
+            gate_sickness: Default::default(),
             boss_idle_bark: IdleBark { base_seconds: 7.0, jitter_seconds: 3.0 },
             gnu_ton_duel: GnuTonDuelRules {
                 heavy_damage: 12,

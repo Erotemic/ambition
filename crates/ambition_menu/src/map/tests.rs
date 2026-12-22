@@ -520,6 +520,21 @@ mod view_tests {
     }
 
     #[test]
+    fn without_a_way_to_write_it_a_visit_draws_nothing() {
+        let shown = |map: &MapMenuState| -> Vec<String> {
+            map_view(map, "street", 1.5).unwrap().rooms.iter().map(|r| r.id.clone()).collect()
+        };
+        let mut map = town(&["street", "field", "moor"]);
+        map.rooms[3].charted = true;
+        map.drawing = super::super::MapDrawing::Charted;
+        assert_eq!(shown(&map), ["street", "far"], "the current room and the charted one, not the visited ones");
+        map.drawing = super::super::MapDrawing::HereOnly;
+        assert_eq!(shown(&map), ["street"], "no map: the current room only");
+        map.reveal_all = true;
+        assert!(shown(&map).len() > 1, "the developer map overrides it");
+    }
+
+    #[test]
     fn the_map_shows_visited_rooms_and_the_ways_on_from_them() {
         let view = map_view(&town(&["street"]), "street", 1.5).expect("the street is on the map");
         let shown: Vec<(&str, bool, bool)> = view.rooms.iter().map(|r| (r.id.as_str(), r.visited, r.here)).collect();

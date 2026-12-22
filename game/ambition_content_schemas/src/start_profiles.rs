@@ -36,6 +36,15 @@ pub struct StartProfile {
     /// Whether the map starts as the developer map (every room shown).
     #[serde(default)]
     pub reveal_map: Option<bool>,
+    /// The item the map needs (story mechanics SM16): without it the map
+    /// shows the current room only. Absent: the map needs no item.
+    #[serde(default)]
+    pub map_item: Option<String>,
+    /// The item that writes the map as the player explores: without it a
+    /// visit draws nothing, and the map shows charted rooms only. Absent:
+    /// every visit draws its room.
+    #[serde(default)]
+    pub map_writer: Option<String>,
 }
 
 /// Every start profile, by name, and the one a run uses when the host names
@@ -65,6 +74,11 @@ fn problems(profiles: &StartProfiles) -> Vec<String> {
         }
         if profile.entry_room.as_deref().is_some_and(|room| room.trim().is_empty()) {
             problems.push(format!("profile `{name}` names an empty entry room"));
+        }
+        for (what, item) in [("map item", &profile.map_item), ("map writer", &profile.map_writer)] {
+            if item.as_deref().is_some_and(|id| id.trim().is_empty()) {
+                problems.push(format!("profile `{name}` names an empty {what}"));
+            }
         }
         for (index, (id, count)) in profile.starting_items.iter().flatten().enumerate() {
             if id.trim().is_empty() {

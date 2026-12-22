@@ -34,6 +34,8 @@ pub fn init_sandbox_resources(app: &mut App) {
         bevy::log::error!("{why}");
     }
     apply_start_profile_map(app);
+    // The map items of the start profile decide which rooms the map draws.
+    app.add_systems(Update, hold_map_drawing);
     // Register this provider's authored audio and character fragments into the
     // App-local registries. Boss content is contributed by
     // `AmbitionBossContentPlugin` through the same App-local composition model.
@@ -215,6 +217,44 @@ fn init_host_resources_without_ambition(app: &mut App) {
 // build-time root has no activation to mint one from, and `session_world_entity`
 // panicked with "more than one canonical SessionRoot exists" whenever a
 // composition managed to have both.
+
+/// Which rooms the map draws, from the start profile's map items and the
+/// bag (story mechanics SM16): no map item shows the current room only, and
+/// without the map writer a visit draws nothing. A profile that names
+/// neither leaves the map as it is. The developer map (the map page's F
+/// key) overrides it.
+pub(crate) fn hold_map_drawing(
+    applied: Option<Res<ambition_content::start_profile::AppliedStartProfile>>,
+    owned: Option<Res<ambition_platformer2d::items::OwnedItems>>,
+    items: ambition_platformer2d::items::ItemCatalogRead,
+    map: Option<ResMut<ambition_platformer2d::menu::map::MapMenuState>>,
+) {
+    use ambition_platformer2d::menu::map::MapDrawing;
+    let (Some(applied), Some(mut map)) = (applied, map) else {
+        return;
+    };
+    let profile = &applied.profile;
+    if profile.map_item.is_none() && profile.map_writer.is_none() {
+        return;
+    }
+    let has = |id: &Option<String>| match id {
+        None => true,
+        Some(id) => owned
+            .as_deref()
+            .zip(items.get().item_by_dialog_id(id))
+            .is_some_and(|(owned, item)| owned.has(item)),
+    };
+    let drawing = if !has(&profile.map_item) {
+        MapDrawing::HereOnly
+    } else if !has(&profile.map_writer) {
+        MapDrawing::Charted
+    } else {
+        MapDrawing::Explored
+    };
+    if map.drawing != drawing {
+        map.drawing = drawing;
+    }
+}
 
 /// The map's first view, as the start profile states it: the developer map
 /// (every room shown) or the fog of war. The map page's F key still toggles

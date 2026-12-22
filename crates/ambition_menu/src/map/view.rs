@@ -174,15 +174,27 @@ pub fn map_view(state: &MapMenuState, current: &str, aspect: f32) -> Option<MapV
             door_at = Some(rooms[outside].world_min + at);
         }
     }
+    // What the player can draw (`MapMenuState::drawing`): a visit marks a
+    // room only on a map that is written as it is explored.
+    let drawing = if reveal_all { super::MapDrawing::Explored } else { state.drawing };
+    let explored = drawing == super::MapDrawing::Explored;
     let visited = |i: usize| {
-        reveal_all || i == here || i == anchor || state.visited.contains(&rooms[i].id) || state.visited.contains(&rooms[i].area)
+        reveal_all
+            || i == here
+            || i == anchor
+            || (explored && (state.visited.contains(&rooms[i].id) || state.visited.contains(&rooms[i].area)))
     };
+    let charted = |i: usize| drawing != super::MapDrawing::HereOnly && rooms[i].charted;
     // An edge exit joins both ways, whichever side names it. An open way is
     // one that is not secret.
     let shown: Vec<usize> = region_rooms
         .iter()
         .copied()
-        .filter(|&i| rooms[i].charted || visited(i) || region_rooms.iter().any(|&j| visited(j) && (open_edge(&rooms[j], &rooms[i]) || open_edge(&rooms[i], &rooms[j]))))
+        .filter(|&i| {
+            charted(i)
+                || visited(i)
+                || (explored && region_rooms.iter().any(|&j| visited(j) && (open_edge(&rooms[j], &rooms[i]) || open_edge(&rooms[i], &rooms[j]))))
+        })
         .collect();
     let lo = shown.iter().map(|&i| rooms[i].world_min).reduce(Vec2::min)?;
     let hi = shown.iter().map(|&i| rooms[i].world_min + rooms[i].world_size).reduce(Vec2::max)?;

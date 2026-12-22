@@ -444,6 +444,13 @@
         held_item_id: None,
     ),
     (
+        id: "mappingkit",
+        display_name: "Mapping Kit",
+        description: "A plane table, a compass and a pencil. The rooms you explore go onto your map.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
         id: "barrowcryptkey",
         display_name: "Crypt Key",
         description: "The Barrow King's key ring. One key is newer than the others, and fits the cage in his tomb.",

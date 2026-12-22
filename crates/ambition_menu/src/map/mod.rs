@@ -48,6 +48,22 @@ pub struct MapMenuState {
     /// The developer map: the whole dimension, every room shown as visited,
     /// with no fog of war (`view::map_view`). Backquote on the open map toggles it.
     pub reveal_all: bool,
+    /// Which rooms the fog of war draws (story mechanics SM16). The game
+    /// sets it from what the player carries; the developer map overrides it.
+    pub drawing: MapDrawing,
+}
+
+/// Which rooms the fog of war draws.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MapDrawing {
+    /// Every visited room and the ways out of them, and charted rooms.
+    #[default]
+    Explored,
+    /// Charted rooms (a survey or a bought map) and the current room only: a
+    /// visit draws nothing without a way to write the map.
+    Charted,
+    /// The current room only: the player has no map.
+    HereOnly,
 }
 
 /// Whether a new map starts as the developer map. Jon, 2026-11-03: "while
@@ -67,6 +83,7 @@ impl Default for MapMenuState {
             reported: BTreeSet::new(),
             zoom: 1.0,
             reveal_all: DEVELOPER_MAP_BY_DEFAULT,
+            drawing: MapDrawing::Explored,
         }
     }
 }

@@ -75,6 +75,7 @@ mod tests {
         assert_eq!(story.entry_room.as_deref(), Some("intro_wake_room"));
         assert_eq!(story.starting_items.as_deref(), Some(&[("swordstance".to_string(), 1)][..]));
         assert_eq!(story.reveal_map, Some(false));
+        assert_eq!(story.map_item.as_deref(), Some("fieldsurvey"));
         assert_eq!(
             profiles.select(None),
             Some(&StartProfile::default()),
@@ -90,6 +91,9 @@ mod tests {
         for (name, profile) in &profiles.profiles {
             for (id, _) in profile.starting_items.iter().flatten() {
                 assert!(catalog.item_by_dialog_id(id).is_some(), "profile `{name}` names unknown item `{id}`");
+            }
+            for id in profile.map_item.iter().chain(&profile.map_writer) {
+                assert!(catalog.item_by_dialog_id(id).is_some(), "profile `{name}` names unknown map item `{id}`");
             }
         }
     }

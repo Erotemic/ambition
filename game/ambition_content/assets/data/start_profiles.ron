@@ -24,6 +24,11 @@
             starting_items: Some([("swordstance", 1)]),
             gates_known: Some(Discovered),
             reveal_map: Some(false),
+            // The map is Alice's Field Survey; the Mapping Kit writes rooms
+            // onto it as Scout explores (SM16). The map page's F key shows
+            // the developer map.
+            map_item: Some("fieldsurvey"),
+            map_writer: Some("mappingkit"),
         ),
     },
 )

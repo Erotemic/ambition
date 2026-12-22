@@ -1649,6 +1649,7 @@ fn trace_ride(
     let control = match control {
         controlled_recovery::RecoveryControl::Absent => "absent",
         controlled_recovery::RecoveryControl::Reserved => "reserved",
+        controlled_recovery::RecoveryControl::AimTeleport { .. } => "aim-teleport",
         controlled_recovery::RecoveryControl::Drive { .. } => "drive",
         controlled_recovery::RecoveryControl::Flight(flight) if flight.steering_enabled => "flight",
         controlled_recovery::RecoveryControl::Flight(_) => "flight-masked",

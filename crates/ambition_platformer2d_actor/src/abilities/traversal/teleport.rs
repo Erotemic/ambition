@@ -321,14 +321,10 @@ fn resolve_teleport_destination(
     )
 }
 
-/// Estimate an upcoming aimed teleport with the current aim and room geometry.
-/// The move can still accept a new aim or end before the effect occurs.
-pub fn forecast_directional_teleport<'a>(
+/// Only a future directional transit can still use the fighter's stick.
+pub(crate) fn pending_directional_teleport(
     playback: &ambition_combat::moveset::MovePlayback,
-    body: &ae::BodyKinematics,
-    down: ae::Vec2,
-    world: impl FnOnce() -> Option<std::borrow::Cow<'a, ae::World>>,
-) -> Option<ae::Vec2> {
+) -> Option<TeleportParams> {
     use ambition_entity_catalog::MoveEventKind;
 
     let event = playback.spec.events.iter().find_map(|event| {
@@ -344,6 +340,18 @@ pub fn forecast_directional_teleport<'a>(
     if params.behind_nearest_foe {
         return None;
     }
+    Some(params)
+}
+
+/// Estimate an upcoming aimed teleport with the current aim and room geometry.
+/// The move can still accept a new aim or end before the effect occurs.
+pub fn forecast_directional_teleport<'a>(
+    playback: &ambition_combat::moveset::MovePlayback,
+    body: &ae::BodyKinematics,
+    down: ae::Vec2,
+    world: impl FnOnce() -> Option<std::borrow::Cow<'a, ae::World>>,
+) -> Option<ae::Vec2> {
+    let params = pending_directional_teleport(playback)?;
     Some(resolve_teleport_destination(
         world().as_deref(),
         body.pos,

@@ -10,12 +10,13 @@ use ambition_platformer2d_core::{self as ae, Aabb, AabbExt, Vec2};
 
 use crate::util::SignumOr;
 
-/// Current movement authority for a fighter's sustained recovery.
+/// Current control of a fighter's recovery move.
 #[derive(Clone, Copy, Debug, Default)]
 pub enum RecoveryControl {
     #[default]
     Absent,
     Reserved,
+    AimTeleport { distance: f32 },
     Flight(ControlledFlight),
     Drive { heading: f32, half_width: f32, jump_off: bool },
 }
@@ -54,6 +55,31 @@ pub(super) fn recovery_input(
         .map(|own| own.instance);
     let view = state.perception.perceive();
     let steering_view = view.as_deref().filter(|_| !snapshot.execution_withheld);
+    if let RecoveryControl::AimTeleport { distance } = control {
+        state.sustained_recovery = None;
+        let view = view.filter(|_| !snapshot.execution_withheld)?;
+        if snapshot.actor_on_ground || super::reeling::still_reeling(view) {
+            return None;
+        }
+        let floor = view.recovery_ledge()?.floor;
+        let me = &view.self_view;
+        let axes = me.acceleration_frame();
+        let delta = floor.center() - snapshot.actor_pos;
+        let side = delta.dot(axes.side);
+        let gap = side.abs() - floor.half_size().dot(axes.side.abs());
+        if gap <= 0.0 {
+            return None;
+        }
+        let rise = floor.half_size().dot(axes.down.abs()) - delta.dot(axes.down) + me.half_extent.y;
+        let drift = snapshot.movement_tuning.as_ref().map_or(0.0, |m| {
+            m.axis_swept_params().locomotion.air_speed_cap() / m.max_fall_speed.max(1.0)
+        });
+        let aim = teleport_aim(gap, rise, me.half_extent.x, distance, drift);
+        let mut input = ActorControlFrame::neutral();
+        input.facing = side.signum();
+        input.locomotion = ae::LocalAxes::new(input.facing * aim.x, aim.y);
+        return Some(input);
+    }
     if let RecoveryControl::Drive { heading, half_width, jump_off } = control {
         let mut input = ActorControlFrame::neutral();
         input.facing = heading;
@@ -116,6 +142,20 @@ pub(super) fn recovery_input(
     let mut input = ActorControlFrame::neutral();
     input.facing = snapshot.actor_facing;
     Some(input)
+}
+
+/// Aim from the current body. Knockback can move it during startup.
+fn teleport_aim(gap: f32, rise: f32, half_width: f32, distance: f32, drift: f32) -> Vec2 {
+    // Clear the lip with the leading foot before crossing the wall.
+    let run = (gap - half_width).max(0.0);
+    // Leave clearance for the fall between the last stick sample and transit.
+    let climb = Vec2::new(run, -(rise + half_width).max(0.0));
+    if run > distance && rise <= run * drift {
+        // The transit ends at rest. Each unit of extra height gives up to
+        // air speed / fall speed units of lateral travel on the way down.
+        return Vec2::new(1.0, -drift).normalize();
+    }
+    climb.try_normalize().unwrap_or(Vec2::X)
 }
 
 fn landing_input(
@@ -352,6 +392,49 @@ mod tests {
     use ambition_characters::brain::OwnMoveFact;
     use ambition_characters::perception::PerceivedSolid;
     use ambition_entity_catalog::{ClipBinding, MoveSpec};
+
+    #[test]
+    fn teleport_tracks_the_lip_until_transit() {
+        let mut state = FighterState::new(&FighterCfg::new(FighterBrainProfile {
+            reaction_ms: 0.0,
+            ..FighterBrainProfile::engine_default(5)
+        }), 7);
+        let mut snapshot = BrainSnapshot::idle();
+        snapshot.actor_on_ground = false;
+        snapshot.movement_tuning = Some(ae::MovementTuning::default());
+        let mut view = WorldView {
+            terrain: vec![PerceivedSolid {
+                aabb: Aabb::new(Vec2::new(0.0, 20.0), Vec2::new(100.0, 20.0)),
+                kind: SolidKind::Solid,
+                open_for_self: false,
+            }],
+            ..Default::default()
+        };
+        view.self_view.gravity_down = Vec2::Y;
+        view.self_view.half_extent = Vec2::new(12.0, 25.0);
+        view.self_view.on_ground = false;
+        for side in [-1.0, 1.0] {
+            for distance in [210.0, 250.0] {
+                let mut aim = |x: f32, y: f32| {
+                    snapshot.actor_pos = Vec2::new(side * x, y);
+                    view.self_view.pos = snapshot.actor_pos;
+                    state.perception.observe(view.clone());
+                    recovery_input(&mut state, &snapshot, RecoveryControl::AimTeleport { distance })
+                        .unwrap().locomotion.vec()
+                };
+                // The launch carries the body out of range during startup.
+                let near = aim(210.0, -80.0);
+                let far = aim(400.0, -80.0);
+                assert!(near.x * side < 0.0 && near.y == 0.0);
+                assert!(far.x * side < 0.0 && far.y < 0.0);
+                // From below, the leading foot must clear the near corner.
+                let low = aim(210.0, 90.0);
+                let landing = Vec2::new(side * 210.0, 90.0) + distance * low;
+                assert!(landing.x.abs() < 100.0 && landing.y + 25.0 <= 0.0);
+                assert!(recovery_input(&mut state, &snapshot, RecoveryControl::Absent).is_none());
+            }
+        }
+    }
 
     #[test]
     fn a_ride_keeps_its_landing_side_until_its_route_is_lost() {

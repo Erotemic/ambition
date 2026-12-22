@@ -725,6 +725,11 @@ pub fn tick_actor_brains(
                         ambition_characters::brain::StateMachineCfg::Fighter { state, .. }
                     ) if state.sustained_recovery.is_some()) && reservations.iter().any(|reservation| reservation.rider == this_actor_entity) {
                         RecoveryControl::Reserved
+                    } else if let Some(params) = playback
+                        .filter(|p| matches!(p.spec.gates.recovery_route, Some(ambition_entity_catalog::AuthoredRecoveryRoute::Teleport { .. })))
+                        .and_then(crate::abilities::traversal::teleport::pending_directional_teleport)
+                    {
+                        RecoveryControl::AimTeleport { distance: params.distance }
                     } else {
                         RecoveryControl::Absent
                     };

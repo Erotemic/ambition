@@ -26,6 +26,10 @@ data. The controller sends the same input as a human.
 - For movement, distinguish travel in a fight from a way back to support.
   An upward wire with a free anchor supplies its catch time, swing and
   lift to the kernel probe. A fixed anchor needs a room query.
+  For a directional teleport, set the recovery route to `Teleport`.
+  The brain aims at the visible lip until transit. It uses the current
+  position and the distance of the pending effect. A teleport behind
+  a target does not take stick input.
   For a ride, `resolve_ride_motion` reads the mount from the character
   catalog. A drive can close a horizontal gap. A cruise supplies a
   direction and speed. A free flight can close a gap in any direction.

@@ -284,7 +284,7 @@ pub fn sync_ring_lit_glyphs(
                 shown.push(overlay);
                 if bound != Some(&quality) {
                     let (next_sprite, next_anchor, next_animator) =
-                        super::world::prop_sprite_bundle(prop.draw, prop.flip_y, asset, prop.size);
+                        super::world::prop_sprite_bundle(prop.draw, [prop.flip_x, prop.flip_y], asset, prop.size);
                     binding.rebind(&mut scene, *child, next_sprite, next_anchor);
                     *animator = next_animator;
                     commands.entity(*child).try_insert(quality);
@@ -294,7 +294,7 @@ pub fn sync_ring_lit_glyphs(
             }
             for overlay in lit.iter().filter(|overlay| !shown.contains(overlay)) {
                 let (mut sprite, mut anchor, mut animator) =
-                    super::world::prop_sprite_bundle(prop.draw, prop.flip_y, asset, prop.size);
+                    super::world::prop_sprite_bundle(prop.draw, [prop.flip_x, prop.flip_y], asset, prop.size);
                 select_ring_overlay(overlay, &mut animator);
                 draw_held_frame(&mut sprite, &mut animator, &mut anchor, false);
                 let mut glyph = commands.spawn((
@@ -398,6 +398,7 @@ mod tests {
                     name: name.into(),
                     size: Vec2::splat(288.0),
                     draw: Default::default(),
+                    flip_x: false,
                     flip_y: false,
                 })
                 .id()
@@ -466,6 +467,7 @@ mod tests {
                     name: RING.into(),
                     size: Vec2::splat(192.0),
                     draw: Default::default(),
+                    flip_x: false,
                     flip_y: false,
                 },
                 Transform::default(),
@@ -598,7 +600,7 @@ mod tests {
         let collision = Vec2::splat(96.0);
         let (sprite, anchor, animator) = crate::rendering::world::prop_sprite_bundle(
             Default::default(),
-            false,
+            [false; 2],
             &asset,
             collision,
         );
@@ -626,6 +628,7 @@ mod tests {
                     name: "gate_portal".into(),
                     size: collision,
                     draw: Default::default(),
+                    flip_x: false,
                     flip_y: false,
                 },
                 Transform::default(),

@@ -49,8 +49,6 @@ collider_tunnel scenery
 complaints_room scenery
 court_furniture scenery
 cove_cave scenery
-cove_doorways scenery
-cove_dressing scenery
 crypt_room scenery
 eureka_lab_room scenery
 eureka_observatory_room scenery
@@ -191,7 +189,6 @@ noodle_curry_house_fixtures scenery
 noodle_fizzuvius_caldera_fixtures scenery  # rock crusts under the walks, signs, the bubble lift's guides
 noodle_fizzuvius_slopes_fixtures scenery  # rock-candy outcrops under the walks, signs, a ladder
 noodle_fizzy_flats_fixtures scenery  # the hermitage, springs and crystals; its decks are cells
-noodle_market_racks scenery
 noodle_terraces_fixtures scenery  # paddies, wheat and the lift's guides; the terraces are cells
 noodly_belfry_fixtures scenery  # bells, the hazards' tracks and the lift's stops
 noodly_cistern_plumbing scenery
@@ -232,7 +229,6 @@ quad_lab_front scenery
 quad_lecture_hall scenery
 quad_manhole scenery
 quad_raised_walk scenery
-reef_shore scenery
 reef_wreck scenery
 ridge_east scenery
 ridge_seep_lookout scenery

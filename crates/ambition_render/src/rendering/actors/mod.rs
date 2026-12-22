@@ -1154,7 +1154,7 @@ pub(crate) fn refresh_prop_sprites_on_game_assets_change(
             continue;
         }
         let mut bundle =
-            crate::rendering::world::prop_sprite_bundle(prop.draw, prop.flip_y, asset, prop.size);
+            crate::rendering::world::prop_sprite_bundle(prop.draw, [prop.flip_x, prop.flip_y], asset, prop.size);
         if let Some(tile) = tile {
             tile.fit(&mut bundle, prop.size);
         }

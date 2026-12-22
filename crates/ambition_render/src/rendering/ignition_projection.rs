@@ -250,7 +250,7 @@ mod tests {
         let actor = world.spawn((frame(), PlayerVisual, CharacterForm::new("scout"))).id();
         let prop = world.spawn((frame(), PropVisual {
             id: "crate_a".into(), kind: "crate".into(), name: "Crate A".into(),
-            draw: Default::default(), size: Vec2::splat(8.0), flip_y: false,
+            draw: Default::default(), size: Vec2::splat(8.0), flip_x: false, flip_y: false,
         })).id();
         let mut cold_crate = world.get::<PropVisual>(prop).unwrap().clone();
         cold_crate.id = "crate_b".into();

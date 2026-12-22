@@ -46,6 +46,10 @@
     // The gate network's parcel: the coins a death's fee took, where the body
     // was taken (`room_rules.ron`, `death_fee`). Drawn a little larger than
     // its box, as a pickup is.
+    "noodle_crate": (),
+    "noodle_hank_lasagne": (),
+    "noodle_hank_linguine": (),
+    "noodle_hank_spaghetti": (),
     "rescue_parcel_prop": (scale: 1.4),
     "breakable_wood_crate": (),
     "mine_seam_wall": (),
@@ -125,6 +129,11 @@
     "ceramic_green_stoneware_jar": (),
     // The Noodly Temple's keys, one for each sauce. A key is drawn a little
     // larger than its box, as a pickup is.
+    "star_cloud_160": (),
+    "star_cloud_192": (),
+    "star_cloud_232": (),
+    "star_cloud_272": (),
+    "star_line": (),
     "temple_key_marinara": (scale: 1.4),
     "temple_key_pesto": (scale: 1.4),
     "temple_key_parmesan": (scale: 1.4),
@@ -1026,9 +1035,10 @@
     "math_cafe_counter": (),
     "math_cafe_menu": (),
     "math_cafe_table": (),
+    "math_cafe_chair": (),
     "math_cafe_shelf": (),
     "math_cafe_window": (),
-    "math_cafe_lamps": (),
+    "math_cafe_lamp": (),
     "math_office_map": (),
     "math_office_drafting": (),
     "math_office_cabinet": (),
@@ -1156,8 +1166,6 @@
     "biome_gallery_signs": (),
     "gram_reaper_hall_plaque": (),
     "history_fjord_landings": (),
-    "heights_star_clouds": (),
-    "heights_west_clouds": (),
     // Persistent, gravity-relative weather art. Simulation owns hazard timing.
     "weather_storm_cloud": (),
     "weather_storm_cloud_charged": (),
@@ -1402,8 +1410,19 @@
     // The Pirate Cove (PvN).
     "cove_cave": (backdrop: true),
     "cove_skyship_pennant": (),
-    "cove_doorways": (),
-    "cove_dressing": (),
+    "cove_stair_passage": (),
+    "cove_docks_tunnel": (),
+    "cove_arena_mouth": (),
+    "cove_longboat": (),
+    "cove_treasure": (),
+    "cove_perch": (),
+    // Loose cargo of the pirate coast: a room stacks what it wants.
+    "cargo_barrel": (),
+    "cargo_crate": (),
+    "cargo_crate_skull": (),
+    "cargo_rope_coil": (),
+    "cargo_net_heap": (),
+    "cargo_lantern": (),
     // Zeno's Aqueduct (Math, out of town).
     "math_zeno_aqueduct": (),
     "math_zeno_reservoir": (),
@@ -1461,11 +1480,13 @@
     "math_hotel_wardrobe": (),
     "math_hotel_washstand": (),
     "math_hotel_window": (),
+    "math_hotel_night_court": (backdrop: true, repeat_width: Some(640.0)),
     "math_hotel_writing_desk": (),
     "math_hotel_lift_shaft": (),
     // The lift: its cabin, and its doors (rows `idle` and `open`: the game
     // shows the frame the lift's state asks for).
     "math_hotel_lift_cabin": (),
+    "math_hotel_lift_panel": (),
     "math_hotel_lift_doors": (),
     // A landing's call button: rows `idle` and `lit` (the game lights it
     // while the landing has a call).
@@ -1483,6 +1504,10 @@
     "hylbert_treasury_seal": (),
     "hylbert_wall_sconce": (),
     "hylbert_chandelier": (),
+    "hylbert_case_trunk": (),
+    "hylbert_case_valise": (),
+    "hylbert_case_open": (),
+    "hylbert_floor_crack": (over: Cast),
     "hylbert_luggage_cart": (),
     "hylbert_floor_strip": (),
     // The Searchlight Moor (Evil, out of town).
@@ -1571,7 +1596,7 @@
     "hall_cradle": (),
     "hall_lectern": (),
     "gallery_chandelier_hung": (),
-    "gallery_chandelier_stood": (),
+    "candle_flame": (),
     // The vector well, furnished on each floor its fields make.
     "well_east_study": (),
     "well_west_parlour": (),
@@ -2022,8 +2047,7 @@
     "hill_guild_chandelier": (),
     "hill_guild_helmet_display": (),
     "hill_guild_cloud_jar": (),
-    "hill_guild_ceiling_chair_left": (),
-    "hill_guild_ceiling_chair_right": (),
+    "hill_guild_chair": (),
     "hill_guild_banner_blue": (),
     "hill_guild_banner_red": (),
     // The fell's dressing, placed many times along its road and terraces.
@@ -2031,8 +2055,6 @@
     "hill_fell_rocks_slope": (),
     "hill_fell_gorse": (),
     "hill_fell_gorse_slope": (),
-    "hill_fell_sheep": (),
-    "hill_fell_sheep_grazing": (),
     "hill_fell_fold_wall": (),
     "hill_fell_cairn": (),
     "fantasy_grave_niche": (),
@@ -2417,7 +2439,9 @@
     "moor_inn_wood_box": (),
     "moor_inn_cask": (),
     // The Wreckers' Reef (PvN, out of the Pirate Port).
-    "reef_shore": (),
+    "reef_sandbank": (),
+    "reef_rock": (),
+    "reef_false_light": (),
     "reef_wreck": (),
     // Eureka's quad, filled in.
     "quad_raised_walk": (),
@@ -2738,7 +2762,6 @@
     "frontier_railhead_water_tower": (),
     "frontier_railhead_street_rails": (),
     "noodle_market_curry_entrance": (),
-    "noodle_market_racks": (),
     // Pendulum hazards: independently mounted rigid parts and rest-pose scenery.
     "pendulum_anchor_arm": (),
     "pendulum_anchor_head": (),

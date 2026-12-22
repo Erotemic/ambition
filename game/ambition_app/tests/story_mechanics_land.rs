@@ -636,3 +636,24 @@ fn a_buried_find_is_dug_up_where_the_detector_sings() {
     }
     assert_eq!(broken(&mut sim), Some(true), "a low hit dug up the find");
 }
+
+/// SM9 in a scene: the overheard talk plays its line while no hostile body
+/// sees the player.
+#[test]
+fn an_unobserved_player_overhears_the_talk() {
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 10);
+    sim.world_mut()
+        .resource_mut::<ambition_platformer2d::cutscene::CutsceneTriggerQueue>()
+        .request("story_overheard_demo");
+    let mut heard = false;
+    for _ in 0..60 {
+        sim.step(AgentAction::default());
+        let active = sim.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
+        if active.iter().any(|playing| playing.script_id() == "story_overheard_demo" && playing.line().is_some()) {
+            heard = true;
+            break;
+        }
+    }
+    assert!(heard, "with no hostile body watching, the talk plays its line");
+}

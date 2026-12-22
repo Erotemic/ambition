@@ -55,6 +55,22 @@
             ]),
         ],
     ),
+    // An overheard talk (story mechanics SM9): it plays only while no
+    // hostile body sees the player; seen, the player hears nothing.
+    (
+        id: "story_overheard_demo",
+        beats: [
+            Branch(
+                condition: "watch.unobserved",
+                then: [
+                    Dialogue(speaker_character_id: "npc_bob", text: "...and nobody at the Administration knows the gate was dialed twice."),
+                ],
+                otherwise: [
+                    Sound(cue: "ui.error"),
+                ],
+            ),
+        ],
+    ),
     // The Wireless Receiver's Use (story mechanics SM15): a call goes
     // through only where there is coverage; elsewhere the receiver hisses.
     (

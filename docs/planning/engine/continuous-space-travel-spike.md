@@ -128,13 +128,20 @@ are the loading zones the story asks to avoid.
   you began. That is the side view of a round planet, whose rim is a circle.
   The ring is made of rooms: the last one joins the first by an ordinary edge
   exit, so no room has to wrap round on itself.
+- **Only some dimensions are planets.** Science and Western are (Jon,
+  2026-12-22). Math is not. The others are open: do not build for them, and
+  do not assume either answer.
 - **You land where you come down.** The angle of approach round the planet
   maps to a place along the ring, and leaving maps back the same way. There
   are no landing spots: anywhere with a sky will do.
-- **A band of sky** lies over the whole ring, so that every angle has a way
-  in. Rooms with an open top join it from below. A roof, a mountain or a
-  closed room is something you come down ON or beside, never a dead angle.
-  Underground rooms and interiors are not on the ring.
+- **A band of sky** lies over the whole ring, as a level file of its own, so
+  that every angle has a way in. A place along its bottom edge is the place
+  on the ground under it, so where you fall decides where you arrive. Rooms
+  with an open top join it from below. A roof, a mountain or a closed room is
+  something you come down ON or beside, never a dead angle. Underground rooms
+  and interiors are not on the ring. The story settled this shape for Western
+  before (D13, `worlds/western.md`); it asks that only sky travel break the
+  flat map, never travel on the ground.
 - **The camera** turns freely in space and turns to the planet's down as the
   ship enters its pull. By the time the sky begins, down is the room's down,
   so no room has tilted gravity and nobody walks on a curve. CV3 and CV4 do
@@ -153,27 +160,34 @@ work is in steps that each give the game something and can each be the last:
 
 | Step | Gives | Risk |
 |---|---|---|
-| **S1. A ring world** | A planet you can walk all the way round. Good without any ship | Low: joins between rooms exist. The map screen and "which way is shorter" routes must know the ring |
+| **S1. A ring world** | A planet you can walk all the way round. Good without any ship | **Built for Western:** the Iron Road and the desert road wrap at the Outer and West Salt Plains, 64,944 units round ([world composition](../game/world-composition.md#western-capital)). Science is open at both ends |
 | **S2. The band of sky** | Flight over a whole world, and dropping in anywhere | Medium: long flights over many rooms at speed, with no hitch |
 | **S3. The seam** | Sky to space to another sky | **High: decide here whether to go on** |
 | **S4. Space from a chart** | A large place to fly in | Medium: the generator exists, the format and the content do not |
 | **S5. Warp and voyages** | The Society's expeditions | Content |
 
-A first ring: Science's surface is nearly one already. Mine yard, test range,
-gate court, quad and elevator station run west to east (x -4672 to 6272);
-its two ends are open. A tiny new planet of three or four rooms is the other
-candidate, and is the better place to try S1 to S3.
+**Start with Western.** Its ring exists, its road is outdoors, and its sky is
+already the point of the view: the gas giant. S2 there is one sky file over
+the belt (`frontier_belt_*`, x -22992 to 41952, y 0 to 1536). The towns stand
+over the road, at y -1536 to 0, so for much of the ring the first ground
+under the sky is a town and not the road. Science comes second: mine yard,
+test range, gate court, quad and elevator station run west to east (x -4672
+to 6272), and its ring needs one new stretch to close. S3 then has its two
+real worlds, with no test planet.
 
-Open: how a world wider than its planet looks on the rim (the scale of the
-map from ring to rim), and what stands in the sky over a place whose rooms
+Open: the scale from ring to rim (Western is 64,944 units round, a rim of
+about 10,300 radius at full size, so the planet in space must be drawn
+smaller), whether Western is a moon, a belt or a cloud world (the story keeps
+all three), and what stands in the sky over a place whose rooms
 are tall.
 
 ## S3, the second pass: the seam
 
 Prove sky to space to another sky before anything else.
 
-1. **One small stretch of space** with two tiny ring worlds, or one of them
-   and Science once its ring is closed. Drawn by hand: S4 comes later.
+1. **One small stretch of space** with Western and a second planet in it:
+   Science once its ring is closed, or a stand-in with one flat room until
+   then. Drawn by hand: S4 comes later.
 2. **One plain vessel** the player boards, flies and leaves.
 3. **The seam:** at the top of the open sky the room gives way to the rim of
    its planet, with the same place, speed, heading and screen angle on both

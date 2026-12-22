@@ -113,8 +113,10 @@ These apply to NH3, not to the standalone game.
    *Make No Mistakes*. The script plays it: track, gems, held notes, hits,
    misses that stop the instrument, and the pause scratch. The maintainer
    judges the feel.
-2. **NH2, the game.** Keyboard and gamepad input, latency calibration, a song
-   list, difficulty levels, a score and a results screen.
+2. **NH2, the game.** PLAYABLE, 2026-12-22: keyboard and gamepad input with no
+   strum, four levels made from one chart, a timing setting, a pause and a
+   results screen. Left: a song list and more songs, touch input, and a failed
+   song.
 3. **NH3, the stage.** The highway in the Hall's practice stage. First, find a
    ramp shape that looks correct through the game camera. See the final
    boss page.

@@ -47,12 +47,19 @@ impl Songs {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy_note_highway::core::Level;
 
     #[test]
     fn every_song_has_a_chart_that_can_be_played() {
         let songs = Songs::load().unwrap();
         for (song, chart) in &songs.0 {
             assert!(chart.notes.len() > 100, "{}", song.cue);
+            let counts = Level::ALL.map(|level| {
+                let eased = chart.at_level(level);
+                eased.validate().unwrap();
+                eased.notes.len()
+            });
+            assert!(counts.windows(2).all(|pair| pair[0] < pair[1]), "{}: {counts:?}", song.cue);
             assert!(song.sections.windows(2).all(|pair| pair[0].1 < pair[1].1), "{}", song.cue);
             assert!(song.part.iter().all(|layer| !song.backing.contains(layer)), "{}", song.cue);
         }

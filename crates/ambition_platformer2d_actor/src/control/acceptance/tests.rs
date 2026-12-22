@@ -482,6 +482,7 @@ fn a_held_item_keeps_the_shield_verb_alive_without_the_ability() {
                 melee: None,
                 ranged: None,
                 use_behavior: Default::default(),
+                rebinds: Default::default(),
             }),
             ActorControl(frame),
         ))

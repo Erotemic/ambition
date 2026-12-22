@@ -1,21 +1,23 @@
 //! Ambition's rhythm game: a band's song on a [`bevy_note_highway`] track.
 //!
 //! The launcher lists "Rhythm", which opens the [`RHYTHM_ROUTE`] route. The
-//! song loads, and a scripted performer plays it
-//! (`docs/planning/engine/note-highway.md`, NH1). The M key or the west
-//! button of a pad makes the performer fumble. A pause stops the song with a
-//! record scratch, and the end of the pause lets it go. Back (Escape) opens the
-//! game's own pause: on a route with no session, Escape does not open the
-//! shell's menu. Where the shell's menu does open, it holds the song too.
+//! song loads, and a menu offers to play it or to watch the band
+//! (`docs/planning/engine/note-highway.md`, NH1 and NH2). A player presses a
+//! lane's button as its note arrives; there is no strum. A pause stops the song
+//! with a record scratch, and the end of the pause lets it go. The pause is the
+//! game's own: on a route with no session, Escape does not open the shell's
+//! menu. Where the shell's menu does open, it holds the song too.
 //!
 //! For a recording, `AMBITION_RHYTHM_START` is the second of the song to
-//! start at, and `AMBITION_RHYTHM_STEP` is the seconds each frame stands for,
+//! start at, with the scripted band, and `AMBITION_RHYTHM_STEP` is the seconds each frame stands for,
 //! without sound. `AMBITION_RHYTHM_STAR` is the second at which the star power
 //! starts, with a full meter.
 
+mod controls;
 pub mod deck;
 mod hud;
 mod loading;
+mod menu;
 pub mod songs;
 mod stage;
 
@@ -28,17 +30,19 @@ use ambition_platformer2d::game_shell::{
     ExperienceRegistration, ShellCommand, ShellExperienceRegistry, ShellPauseMenu, ShellRouteCatalog, ShellRouteSpec, ShellRouter,
 };
 use ambition_platformer2d::input::participant::{context_priority, ContextClaim, InputContextId};
-use ambition_platformer2d::input::{InputParticipant, InputSet, MenuControlFrame, ParticipantContexts};
+use ambition_platformer2d::input::{InputParticipant, InputSet, ParticipantContexts};
 use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_UNDER_HUD_CAMERA_ORDER};
 use ambition_platformer2d::render::ui_fonts::UiFonts;
 use ambition_platformer2d::sfx::{ids, SfxEmitter, SfxMessage, SfxWriter};
 use bevy::prelude::*;
 use bevy_kira_audio::{AudioOutput, AudioSource};
 use bevy_note_highway::core::{Performer, RunEvent};
-use bevy_note_highway::{Highway, HighwayClock, HighwayEvent, HighwayPerformer, HighwayStep, HighwaySystems, NoteHighwayPlugin};
+use bevy_note_highway::{Highway, HighwayClock, HighwayEvent, HighwayHands, HighwayPerformer, HighwayStep, HighwaySystems, NoteHighwayPlugin};
 
-use deck::{Deck, LEAD_IN};
+use controls::Controls;
+use deck::{Deck, Tape, LEAD_IN};
 use loading::SongLoad;
+use menu::{Choices, Row};
 use songs::Songs;
 
 /// The launcher route of the game.
@@ -53,17 +57,22 @@ const AUDIO_PROVIDER: &str = "ambition";
 /// Seconds of the song that a fumble spoils.
 const FUMBLE: f64 = 0.9;
 
-/// The rows of the pause: go on, and go home.
-pub(crate) const PAUSE_ROWS: [&str; 2] = ["Play on", "Leave the stage"];
-
 /// Everything of the open show. It goes when the show closes.
 #[derive(Component)]
 pub(crate) struct RhythmOwned;
 
 pub(crate) enum Stage {
     Loading(Box<SongLoad>),
+    /// The menu before the song.
+    Ready,
     Playing,
     Done,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Player {
+    Hands,
+    Script,
 }
 
 /// The show that is open on the route.
@@ -73,8 +82,16 @@ pub(crate) struct Show {
     activation: u64,
     song: usize,
     stage: Stage,
-    /// The chosen row of the open pause, a place in [`PAUSE_ROWS`].
-    pause: Option<usize>,
+    paused: bool,
+    /// The chosen row of the open menu, a place in [`Show::rows`].
+    row: usize,
+    /// The next run to start: with a player, or with the scripted band.
+    begin: Option<Player>,
+    player: Player,
+    /// Whether the player's last press was on a pad.
+    on_pad: bool,
+    /// The song's sound. `None` where there is no device.
+    tape: Option<Arc<Tape>>,
     /// What is left of a miss's shake, from 1 to 0.
     shake: f32,
     /// What is left of the star power's start, from 1 to 0.
@@ -125,12 +142,14 @@ impl Plugin for AmbitionRhythmPlugin {
         app.add_plugins(NoteHighwayPlugin)
             .insert_resource(recording)
             .insert_resource(HighwayStep(recording.step))
+            .insert_resource(Choices::load())
             .insert_resource(Songs::load().expect("the built-in songs are valid"))
             .add_systems(
                 Update,
                 (
                     (close_with_the_route, open_on_arrival, load_the_song).chain(),
-                    (drive_the_pause, hold_the_record, fumble).chain().after(InputSet::Consume),
+                    // The hands are first: the press that closes a menu is not a note.
+                    (play_the_notes, drive_the_menu, start_the_run, hold_the_record).chain().after(InputSet::Consume),
                     turn_the_record,
                 )
                     .chain()
@@ -140,7 +159,7 @@ impl Plugin for AmbitionRhythmPlugin {
             .add_systems(Update, hear_the_run.after(HighwaySystems::Play).run_if(resource_exists::<Show>))
             .add_systems(
                 Update,
-                (stage::follow_the_song, hud::show).after(hear_the_run).run_if(resource_exists::<Show>),
+                (stage::follow_the_song, hud::show, hud::name_the_lanes.after(stage::follow_the_song)).after(hear_the_run).run_if(resource_exists::<Show>),
             );
     }
 }
@@ -179,56 +198,77 @@ fn open_on_arrival(
     let (words, chart) = &songs.0[song];
     let camera = stage::build(&mut commands, server.as_deref(), catalog.as_deref(), meshes.as_deref_mut(), materials.as_deref_mut());
     hud::build(&mut commands, camera, words, &chart.title, fonts.as_deref());
-    commands.insert_resource(Show { activation, song, stage: Stage::Loading(Box::new(SongLoad::new(words, chart.duration))), pause: None, shake: 0.0, surge: 0.0, power: 0.0 });
+    commands.insert_resource(Show { activation, song, stage: Stage::Loading(Box::new(SongLoad::new(words, chart.duration))), paused: false, row: 0, begin: None, player: Player::Script, on_pad: false, tape: None, shake: 0.0, surge: 0.0, power: 0.0 });
 }
 
-/// Load the song's layers, then start it. With no device to play on, the
-/// song starts at once and is silent.
-#[allow(clippy::too_many_arguments)]
+/// Load the song's layers, then open the menu. With no device to play on, the
+/// menu opens at once and the song is silent.
 fn load_the_song(
-    mut commands: Commands,
     show: Option<ResMut<Show>>,
-    songs: Res<Songs>,
     recording: Res<Recording>,
     mode: Option<Res<AudioOutputMode>>,
-    mix: Option<Res<MusicMix>>,
     server: Option<Res<AssetServer>>,
     catalog: Option<Res<Platformer2dAssetCatalog>>,
     sources: Option<ResMut<Assets<AudioSource>>>,
-    device: Option<NonSendMut<AudioOutput>>,
 ) {
     let Some(mut show) = show else { return };
     let show = &mut *show;
     let Stage::Loading(load) = &mut show.stage else { return };
     let sounds = recording.step.is_none() && mode.is_some_and(|mode| mode.emits_to_device());
-    if let (true, Some(server), Some(mut sources)) = (sounds, server, sources) {
-        load.advance(&server, catalog.as_deref(), &mut sources);
-        if !load.is_done() {
-            return;
-        }
+    let (true, Some(server), Some(mut sources)) = (sounds, server, sources) else {
+        show.stage = Stage::Ready;
+        show.begin = recording.start.map(|_| Player::Script);
+        return;
+    };
+    load.advance(&server, catalog.as_deref(), &mut sources);
+    if !load.is_done() {
+        return;
     }
-    let Stage::Loading(load) = std::mem::replace(&mut show.stage, Stage::Playing) else { return };
+    if let Stage::Loading(load) = std::mem::replace(&mut show.stage, Stage::Ready) {
+        show.tape = Some(Arc::new(load.finish().0));
+        show.begin = recording.start.map(|_| Player::Script);
+    }
+}
+
+/// Put a new track on the stage, and start the song.
+#[allow(clippy::too_many_arguments)]
+fn start_the_run(
+    mut commands: Commands,
+    show: Option<ResMut<Show>>,
+    songs: Res<Songs>,
+    choices: Res<Choices>,
+    recording: Res<Recording>,
+    mix: Option<Res<MusicMix>>,
+    old: Query<Entity, (With<Highway>, With<RhythmOwned>)>,
+    device: Option<NonSendMut<AudioOutput>>,
+) {
+    let Some(mut show) = show else { return };
+    let Some(player) = show.begin.take() else { return };
+    for highway in &old {
+        commands.entity(highway).try_despawn();
+    }
     let (song, chart) = &songs.0[show.song];
     let from = recording.start.unwrap_or(0.0) - LEAD_IN;
     let volume = mix.map_or(1.0, |mix| mix.effective_music());
-    let deck = device.filter(|_| sounds).and_then(|mut device| {
-        let (tape, _) = load.finish();
-        Deck::play(Arc::new(tape), from, volume, &mut device)
-    });
-    info!("rhythm: {} starts, {}", song.cue, if deck.is_some() { "on the audio device" } else { "without sound" });
-    if sounds && deck.is_none() {
+    let deck = show.tape.clone().zip(device).and_then(|(tape, mut device)| Deck::play(tape, from, volume, &mut device));
+    info!("rhythm: {} starts, {player:?}, {}", song.cue, if deck.is_some() { "on the audio device" } else { "without sound" });
+    if show.tape.is_some() && deck.is_none() {
         warn!("rhythm: the song could not start on the audio device; it plays without sound");
     }
     commands.insert_resource(deck.unwrap_or_else(|| Deck::silent(from)));
-    let performer = Performer::with_mistakes(song.mistakes.iter().map(|&(from, to)| from..to));
-    commands.spawn((
-        RhythmOwned,
-        Name::new("note highway"),
-        Highway::starting_at(chart.clone(), from),
-        HighwayClock(from),
-        HighwayPerformer(performer),
-        stage::layer(),
-    ));
+    let chart = match player {
+        Player::Hands => Arc::new(chart.at_level(choices.level)),
+        Player::Script => chart.clone(),
+    };
+    let mut highway = commands.spawn((RhythmOwned, Name::new("note highway"), Highway::starting_at(chart, from), HighwayClock(from), stage::layer()));
+    match player {
+        Player::Hands => highway.insert(HighwayHands::default()),
+        Player::Script => highway.insert(HighwayPerformer(Performer::with_mistakes(song.mistakes.iter().map(|&(from, to)| from..to)))),
+    };
+    show.player = player;
+    show.stage = Stage::Playing;
+    show.paused = false;
+    (show.shake, show.surge) = (0.0, 0.0);
 }
 
 /// While the show has the input, it draws over the HUD and the on-screen pad.
@@ -254,56 +294,83 @@ fn claim_input(
     }
 }
 
-/// Back opens and closes the pause; its rows play on or go home. After the
-/// song, select and back go home.
-fn drive_the_pause(
+/// The pause button opens and closes the pause. In a menu, up and down choose a
+/// row, left and right change its value, and select does it.
+#[allow(clippy::too_many_arguments)]
+fn drive_the_menu(
+    mut commands: Commands,
     show: Option<ResMut<Show>>,
+    mut choices: ResMut<Choices>,
     shell_menu: Option<Res<ShellPauseMenu>>,
-    input: Option<Res<MenuControlFrame>>,
+    controls: Controls,
+    highways: Query<Entity, (With<Highway>, With<RhythmOwned>)>,
     mut shell: MessageWriter<ShellCommand>,
     mut sfx: SfxWriter,
 ) {
-    let (Some(mut show), Some(input)) = (show, input) else { return };
+    let Some(mut show) = show else { return };
     if shell_menu.is_some_and(|menu| menu.open) {
         return;
     }
-    let sound = match (&show.stage, show.pause) {
-        (Stage::Loading(_), _) if input.back => {
-            shell.write(ShellCommand::QuitToHome);
-            ids::UI_MENU_BACK
+    if let Some(on_pad) = controls.on_pad().filter(|on_pad| *on_pad != show.on_pad) {
+        show.on_pad = on_pad;
+    }
+    let press = controls.menu();
+    if press == controls::MenuPress::default() {
+        return;
+    }
+    let rows = show.rows();
+    let row = rows.get(show.row).copied();
+    let sideways = i32::from(press.right) - i32::from(press.left);
+    let chosen = if press.back {
+        match show.stage {
+            Stage::Playing if show.paused => Some(Row::Resume),
+            Stage::Playing => None,
+            _ => Some(Row::Leave),
         }
-        (Stage::Done, _) if input.select || input.back => {
-            shell.write(ShellCommand::QuitToHome);
-            ids::UI_MENU_ACCEPT
-        }
-        (Stage::Playing, None) if input.back => {
-            show.pause = Some(0);
-            ids::UI_MENU_ACCEPT
-        }
-        (Stage::Playing, Some(_)) if input.back => {
-            show.pause = None;
-            ids::UI_MENU_BACK
-        }
-        (Stage::Playing, Some(row)) if input.up != input.down => {
-            show.pause = Some((row + 1) % PAUSE_ROWS.len());
-            ids::UI_MENU_MOVE
-        }
-        (Stage::Playing, Some(row)) if input.select => {
-            if row == 0 {
-                show.pause = None;
-            } else {
+    } else {
+        row.filter(|_| press.select)
+    };
+    let sound = if press.pause && rows.is_empty() && matches!(show.stage, Stage::Playing) {
+        (show.paused, show.row) = (true, 0);
+        ids::UI_MENU_ACCEPT
+    } else if let Some(chosen) = chosen {
+        match chosen {
+            Row::Play => show.begin = Some(Player::Hands),
+            Row::Watch => show.begin = Some(Player::Script),
+            Row::Again => show.begin = Some(show.player),
+            Row::Resume => show.paused = false,
+            Row::Level | Row::Timing => {
+                choices.step(chosen, 1);
+                choices.save();
+            }
+            Row::Change => {
+                for highway in &highways {
+                    commands.entity(highway).try_despawn();
+                }
+                commands.remove_resource::<Deck>();
+                show.stage = Stage::Ready;
+                (show.paused, show.row) = (false, 0);
+            }
+            Row::Leave => {
                 shell.write(ShellCommand::QuitToHome);
             }
-            ids::UI_MENU_ACCEPT
         }
-        _ => return,
+        if press.back { ids::UI_MENU_BACK } else { ids::UI_MENU_ACCEPT }
+    } else if press.up != press.down && !rows.is_empty() {
+        show.row = (show.row + if press.down { 1 } else { rows.len() - 1 }) % rows.len();
+        ids::UI_MENU_MOVE
+    } else if sideways != 0 && row.is_some_and(|row| choices.step(row, sideways)) {
+        choices.save();
+        ids::UI_MENU_MOVE
+    } else {
+        return;
     };
     sfx.write(SfxMessage::PlayWithGain { id: sound, emitter: SfxEmitter::Global, gain: 1.0 });
 }
 
 /// An open pause, the game's or the shell's, holds the record.
 fn hold_the_record(show: Option<Res<Show>>, menu: Option<Res<ShellPauseMenu>>, deck: Option<ResMut<Deck>>) {
-    let paused = show.is_some_and(|show| show.pause.is_some()) || menu.is_some_and(|menu| menu.open);
+    let paused = show.is_some_and(|show| show.paused) || menu.is_some_and(|menu| menu.open);
     let going = !paused;
     if let Some(mut deck) = deck.filter(|deck| deck.is_going() != going) {
         deck.set_going(going);
@@ -313,6 +380,7 @@ fn hold_the_record(show: Option<Res<Show>>, menu: Option<Res<ShellPauseMenu>>, d
 fn turn_the_record(
     time: Res<Time<Real>>,
     recording: Res<Recording>,
+    choices: Res<Choices>,
     mix: Option<Res<MusicMix>>,
     deck: Option<ResMut<Deck>>,
     mut clocks: Query<&mut HighwayClock, With<RhythmOwned>>,
@@ -323,23 +391,31 @@ fn turn_the_record(
     }
     let now = deck.advance(recording.step.map_or_else(|| time.delta_secs_f64(), f64::from));
     for mut clock in &mut clocks {
-        clock.0 = now;
+        clock.0 = now - f64::from(choices.timing) / 1000.0;
     }
 }
 
-/// Make the performer miss, as a blow to the final boss will.
-fn fumble(
-    keys: Option<Res<ButtonInput<KeyCode>>>,
-    pads: Query<&Gamepad>,
+/// The player's hands on the track. For the scripted band, the fumble button.
+fn play_the_notes(
+    controls: Controls,
+    show: Option<ResMut<Show>>,
     deck: Option<Res<Deck>>,
-    mut performers: Query<(&HighwayClock, &mut HighwayPerformer), With<RhythmOwned>>,
+    mut highways: Query<(&mut Highway, &HighwayClock, &mut HighwayPerformer, Option<&mut HighwayHands>), With<RhythmOwned>>,
 ) {
-    let pressed = keys.is_some_and(|keys| keys.just_pressed(KeyCode::KeyM)) || pads.iter().any(|pad| pad.just_pressed(GamepadButton::West));
-    if !pressed || !deck.is_some_and(|deck| deck.is_going()) {
-        return;
-    }
-    for (clock, mut performer) in &mut performers {
-        performer.0.fumble(clock.0, FUMBLE);
+    let Some(mut show) = show else { return };
+    let going = matches!(show.stage, Stage::Playing) && deck.is_some_and(|deck| deck.is_going());
+    let (pressed, down) = controls.lanes();
+    for (mut highway, clock, mut performer, hands) in &mut highways {
+        match hands {
+            Some(mut hands) => {
+                *hands = HighwayHands { pressed: if going { pressed } else { 0 }, down };
+                if going && controls.star() && highway.run.start_star() {
+                    show.surge = 1.0;
+                }
+            }
+            None if going && controls.fumble() => performer.0.fumble(clock.0, FUMBLE),
+            None => {}
+        }
     }
 }
 
@@ -379,6 +455,15 @@ fn hear_the_run(
                     deck.set_part(false);
                 }
             }
+            // A stray press spoils the streak, and not the song.
+            RunEvent::Stray { .. } => show.shake = show.shake.max(0.5),
+            RunEvent::Dropped { .. } => {
+                if let Some(deck) = &deck {
+                    deck.set_part(false);
+                }
+            }
+            // A player chooses the moment.
+            RunEvent::StarPhrase if show.player == Player::Hands => {}
             RunEvent::StarPhrase => {
                 // The script uses the star meter as soon as it can.
                 for (mut highway, _) in &mut highways {
@@ -387,8 +472,11 @@ fn hear_the_run(
                     }
                 }
             }
-            RunEvent::Finished => show.stage = Stage::Done,
+            RunEvent::Finished => (show.stage, show.row) = (Stage::Done, 0),
             RunEvent::HoldEnded { .. } | RunEvent::StarEnded => {}
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

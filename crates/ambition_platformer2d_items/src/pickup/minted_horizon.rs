@@ -1234,6 +1234,7 @@ mod tests {
                 melee: None,
                 ranged: None,
                 use_behavior: ambition_characters::brain::HeldUseBehavior::ThrowOnUse,
+                rebinds: Default::default(),
             },
             Vec2::new(11.0, 22.0),
             Vec2::splat(18.0),
@@ -1323,6 +1324,7 @@ mod tests {
         let spec = ambition_characters::brain::HeldItemSpec {
             id: "coconut".into(), melee: None, ranged: None,
             use_behavior: ambition_characters::brain::HeldUseBehavior::ThrowOnUse,
+            rebinds: Default::default(),
         };
         app.world_mut().spawn((
             coconut.clone(),

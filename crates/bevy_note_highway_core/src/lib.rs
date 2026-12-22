@@ -10,7 +10,7 @@ pub mod performer;
 pub mod platter;
 pub mod run;
 
-pub use chart::{Beat, Chart, ChartError, Note, NoteKind, Section, MAX_LANES};
+pub use chart::{Beat, Chart, ChartError, Level, Note, NoteKind, Section, MAX_LANES};
 pub use performer::Performer;
 pub use platter::Platter;
-pub use run::{NoteState, Run, RunEvent};
+pub use run::{NoteState, Run, RunEvent, HIT_WINDOW};

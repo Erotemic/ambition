@@ -1,10 +1,12 @@
 // A portal as a thin line of light along its opening. See `glow.rs`.
 //
 // The quad's x is along the opening and its +y is toward the room (the side a
-// body goes in from). The line has a bright core in a band of its rim
-// colour, a glow that is wider on the room side, a node at each end of the
-// opening, a pulse that runs from the ends to the middle, and faint streaks
-// drawn into it from the room side.
+// body goes in from). The two sides are not alike, so a portal in the open
+// says which side opens. The room side has the bright core, a wide glow in the
+// rim colour, a pulse that runs from the ends to the middle, and streaks drawn
+// into the line. The back is a flat edge in a dull shade of the same colour,
+// with no light of its own: a body comes up through it or stands on it. A node
+// marks each end of the opening.
 //
 // `phase.x` opens it from its middle (a portal that was added), and `phase.y`
 // breaks it up and closes it (a portal that was removed). All lengths are px.
@@ -48,6 +50,13 @@ fn ease_out_back(x: f32) -> f32 {
     return 1.0 + (c + 1.0) * y * y * y + c * y * y;
 }
 
+// The rim colour with the light gone out of it: the same hue, a little grey,
+// and dark.
+fn dull(rim: vec3<f32>) -> vec3<f32> {
+    let grey = dot(rim, vec3<f32>(0.2126, 0.7152, 0.0722));
+    return mix(vec3<f32>(grey), rim, 0.75) * 0.22;
+}
+
 fn shade(in: MeshFragment) -> vec4<f32> {
     let t = globals.time;
     let seed = shape.w;
@@ -65,7 +74,7 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let in_span = 1.0 - step(half, abs(p.x));
     let room_side = smoothstep(-1.0, 1.0, p.y);
     let tint = mix(back.rgb, front.rgb, room_side);
-    let rim = mix(back_rim.rgb, front_rim.rgb, room_side);
+    let rim = mix(dull(back_rim.rgb), front_rim.rgb, room_side);
 
     // A dissolving line breaks up: the low places of a noise go first.
     let grain = noise(vec2<f32>(p.x * 0.33 + seed * 31.0, seed * 7.0));
@@ -76,15 +85,15 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let fade = holds * out;
     let haze = mix(1.0, holds, 0.35) * out;
 
-    // The core, and a glow that is wider on the room side. A fresh line and a
+    // The core and the glow, both the room side's. A fresh line and a
     // dissolving one glow wider.
     let flicker = 0.92 + 0.08 * sin(t * 9.0 + seed * 6.28 + p.x * 0.21);
     let edge = clamp(0.5 * fwidth(d), 0.25, 1.2);
-    let core = (1.0 - smoothstep(1.0 - edge, 1.0 + edge, d)) * flicker;
+    let core = (1.0 - smoothstep(1.0 - edge, 1.0 + edge, d)) * flicker * smoothstep(-0.6, 0.4, p.y);
     // The glow ends before the quad does: no edge of the quad is drawn.
     let support = clamp(1.0 - d / (0.5 * shape.z - 4.0), 0.0, 1.0);
-    let reach = mix(2.6, 6.0, room_side) * (1.0 + 2.4 * fresh + 1.6 * gone);
-    let glow = exp(-d / reach) * 0.59 * support * support;
+    let reach = mix(1.6, 10.0, room_side) * (1.0 + 1.6 * fresh + 1.0 * gone);
+    let glow = exp(-d / reach) * mix(0.25, 0.8, room_side) * support * support;
     // A band of the rim colour round the core: a light core and a light
     // glow are lost on a light wall, and the band is not.
     let band = (1.0 - smoothstep(3.2 - edge, 3.2 + edge, d)) * 0.9;
@@ -99,12 +108,12 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let along = abs(p.x) / max(half, 1.0);
     let lap = fract(along * 1.4 + t * 0.5 + seed);
     let pulse = smoothstep(0.0, 0.07, lap) * (1.0 - smoothstep(0.07, 0.34, lap));
-    let pulses = pulse * exp(-abs(p.y) / 2.6) * in_span * 0.5;
+    let pulses = pulse * exp(-abs(p.y) / 3.4) * in_span * 0.6 * room_side;
 
-    // The entrance: faint streaks drawn into the line from the room side.
+    // The entrance: streaks drawn into the line from the room side.
     let streak = noise(vec2<f32>(p.x * 0.55 + seed * 17.0, (p.y + t * 22.0) * 0.07));
     let streaks = smoothstep(0.55, 0.95, streak) * in_span * step(0.0, p.y)
-        * smoothstep(0.0, 2.0, p.y) * exp(-p.y / 7.0) * 0.26 * appear * support;
+        * smoothstep(0.0, 2.0, p.y) * exp(-p.y / 13.0) * 0.55 * appear * support;
 
     // Placed: a flare across the line at its middle, which goes as it opens.
     let flare = exp(-abs(p.x) / 2.4) * exp(-abs(p.y) / 13.0) * fresh * fresh * 1.6;

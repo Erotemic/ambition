@@ -527,6 +527,7 @@ mod tests {
                     melee: None,
                     ranged: None,
                     use_behavior: Default::default(),
+                    rebinds: Default::default(),
                 },
                 ae::Vec2::new(100.0, 100.0),
                 ae::Vec2::new(8.0, 8.0),

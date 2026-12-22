@@ -362,6 +362,7 @@ mod tests {
             melee: None,
             ranged: None,
             use_behavior: Default::default(),
+            rebinds: Default::default(),
         };
         assert!(
             ambition_characters::brain::held_item_by_id(&carried.id).is_none(),

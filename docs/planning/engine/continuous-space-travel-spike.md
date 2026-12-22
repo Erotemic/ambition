@@ -191,7 +191,7 @@ Not needed for the first slice. What exists (checked 2026-12-22):
 | Art | Published for both ships: `ship_of_the_imagination` (Carl's and Anne's) and `scout_ship_of_the_imagination`, each with `idle`, `flight`, `summon`, `dismiss`, `hatch_open` and `hatch_close` rows and a stated body box. Concept sheets, with the interiors and later forms of Scout's ship, are in `assets/concept_art/misc/vehicles-props/` |
 | In the game | Nothing. No catalog row, item or placement names either ship |
 | Summon and board | The pattern exists: the Pirate Admiral's up special calls a flying shark that takes him on and that the player steers (`smash.summon_ride`, ADR 0020 mounts). It lasts a limited time and is a recovery, so its rules do not fit as they are |
-| Learn it | An item can grant a move or an ability to its wearer, as the Portal Edge does. Carl teaches it midway through the Society's arc |
+| Learn it | An item can grant a move or an ability to its wearer, as the sword stances do. Carl teaches it midway through the Society's arc |
 | Interior | Drawn as a concept; its art and room are not made. It is a separate room behind the hatch, not part of the flying ship |
 
 To build, after S3 is worth keeping: a catalog row for Scout's ship as a

@@ -25,6 +25,10 @@
     // The picture is its blue end (`portal_gun_orange.png` is the other).
     "portal_gun": (path: "sprites/full/props/portal_gun_blue.png", size: (52.0, 24.0), aims: true),
     "portal_gun_orange": (path: "sprites/full/props/portal_gun_orange.png", size: (52.0, 24.0)),
+    // The portal sword (renderer target `portal_sword`): steel that comes out
+    // of a blue portal and goes on into an orange one. The hand holds the
+    // middle of its handle.
+    "portal_sword": (path: "sprites/full/props/portal_sword.png", size: (50.0, 13.0), grip: Some(0.15)),
     // The coconut (renderer target `coconut`): a thing to throw, and what the
     // African swallow carries.
     "coconut": (path: "sprites/full/props/coconut.png", size: (18.0, 15.0)),

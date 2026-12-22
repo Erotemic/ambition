@@ -173,6 +173,7 @@ fn sim_mutated_state_that_changes_survives_rewind_identically() {
                     ),
                 ),
                 use_behavior: Default::default(),
+                rebinds: Default::default(),
             },
         ));
     }

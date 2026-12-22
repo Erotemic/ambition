@@ -89,7 +89,11 @@ pub fn effective_repertoire(
     };
     let melee_selected = weapon_in_hand || granted(|grant| matches!(grant, EquipmentGrant::Melee(_)));
     let ranged_selected = holding || granted(|grant| matches!(grant, EquipmentGrant::Ranged(_)));
-    let kit = stance_kit(&identity.moveset, worn);
+    let mut kit = stance_kit(&identity.moveset, worn);
+    // The hand is over the stance: what is held is what swings.
+    if let Hand::Holding(spec) = hand {
+        rebind(&mut kit, &identity.moveset, &spec.rebinds);
+    }
     let moveset = if !melee_selected && !ranged_selected {
         kit
     } else {
@@ -119,12 +123,19 @@ pub fn effective_repertoire(
 /// so a stance row on a body without its moves changes nothing.
 fn stance_kit(own: &MovesetContract, worn: Option<&WornEquipment>) -> MovesetContract {
     let mut kit = own.clone();
-    for (verb, id) in worn.into_iter().flat_map(|worn| &worn.rows).flat_map(|row| &row.rebinds) {
+    for row in worn.into_iter().flat_map(|worn| &worn.rows) {
+        rebind(&mut kit, own, &row.rebinds);
+    }
+    kit
+}
+
+/// Bind each verb to its move, where `own` authors that move.
+fn rebind(kit: &mut MovesetContract, own: &MovesetContract, rebinds: &std::collections::BTreeMap<String, String>) {
+    for (verb, id) in rebinds {
         if own.move_by_id(id).is_some() {
             kit.verbs.insert(verb.clone(), id.clone());
         }
     }
-    kit
 }
 
 /// Unbind every verb in `family`, and drop the moves only those verbs used.
@@ -242,5 +253,25 @@ mod tests {
         let elsewhere = effective_repertoire(&charging_brawler(), Some(&worn), Hand::Empty);
         assert_eq!(elsewhere.moveset.verbs, charging_brawler().moveset.verbs, "a stance changed a body without its moves");
         assert!(!worn.rows[0].changes_nothing());
+    }
+
+    /// A held weapon binds its verbs over a worn stance's, and an empty hand
+    /// gives them back.
+    #[test]
+    fn a_held_weapon_rebinds_the_kit_over_the_stance() {
+        let identity = brawler_with_a_lunge();
+        let worn = stance(&[(ATTACK_VERB, "authored_jab")]);
+        let sword = HeldItemSpec {
+            id: "sword".into(),
+            rebinds: [(ATTACK_VERB.to_string(), "lunge".to_string())].into(),
+            ..HeldItemSpec::default()
+        };
+        let armed = effective_repertoire(&identity, Some(&worn), Hand::Holding(&sword));
+        assert_eq!(armed.moveset.verbs.get(ATTACK_VERB).map(String::as_str), Some("lunge"));
+        assert!(armed.moveset.move_for_verb(ATTACK_VERB).is_some());
+        let empty = effective_repertoire(&identity, Some(&worn), Hand::Empty);
+        assert_eq!(empty.moveset.verbs.get(ATTACK_VERB).map(String::as_str), Some("authored_jab"));
+        let elsewhere = effective_repertoire(&charging_brawler(), None, Hand::Holding(&sword));
+        assert_eq!(elsewhere.moveset.verbs.get(ATTACK_VERB).map(String::as_str), Some("authored_jab"), "a body without the move keeps its own");
     }
 }

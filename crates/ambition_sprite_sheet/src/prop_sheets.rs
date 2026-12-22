@@ -275,14 +275,16 @@ pub struct PropContactFrame<'a> {
 
 impl PropContactFrame<'_> {
     /// The point from the placement center, before rotation.
-    pub fn point(&self, name: &str, flip_y: bool) -> Option<bevy::math::Vec2> {
+    pub fn point(&self, name: &str, [flip_x, flip_y]: [bool; 2]) -> Option<bevy::math::Vec2> {
         let at = self.anchors.get(name)?;
         if !(0.0..=1.0).contains(&at.x) || !(0.0..=1.0).contains(&at.y) {
             return None;
         }
+        let x = if flip_x { 1.0 - at.x } else { at.x };
         let y = if flip_y { 1.0 - at.y } else { at.y };
+        let origin_x = if flip_x { -self.origin.x } else { self.origin.x };
         let origin_y = if flip_y { -self.origin.y } else { self.origin.y };
-        Some(bevy::math::Vec2::new(at.x - 0.5 - self.origin.x, y - 0.5 + origin_y) * self.size)
+        Some(bevy::math::Vec2::new(x - 0.5 - origin_x, y - 0.5 + origin_y) * self.size)
     }
 }
 

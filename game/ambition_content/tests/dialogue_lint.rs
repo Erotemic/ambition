@@ -13,6 +13,7 @@ const FIXED_ARITY_COMMANDS: &[(&str, usize)] = &[
     ("give_item", 2),
     ("buy_item", 2),
     ("sell_item", 2),
+    ("sell_valuables", 0),
     ("set_flag", 1),
     ("clear_flag", 1),
     ("spawn_chest", 1),

@@ -140,6 +140,10 @@ pub struct ItemMeta {
     /// `0` (the default): a rest does not touch it.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub restock_at_rest: u32,
+    /// What a merchant that buys valuables pays for one (a gem, gold): a
+    /// sale value in the one currency. `0` (the default): it is no valuable.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub value: u32,
 }
 
 /// The [`ItemMeta::stack`] of a row that does not author one.

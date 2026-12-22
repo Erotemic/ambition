@@ -85,6 +85,22 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.delight",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "who",
+          "summary": "the character, or bound body, whose delight it is"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/delight.rs",
+      "summary": "a small confetti burst over one character: its own moment of delight"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.depart",
       "kind": "command",
       "outcomes": [],
@@ -2679,6 +2695,7 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "4912f76dab70f0d8",
+    "crates/ambition_platformer2d_actor/src/body/delight.rs": "e7754aed6b9e83ba",
     "crates/ambition_platformer2d_actor/src/body/direction.rs": "c6ec894c422287ae",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "36239e4665e4d886",

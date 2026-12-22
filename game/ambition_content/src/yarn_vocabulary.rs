@@ -381,6 +381,29 @@ pub fn cmd_sell_item(
     });
 }
 
+/// `<<sell_valuables>>` — a merchant that buys valuables (a pawn shop, a
+/// jeweller) buys every valuable the bag holds, each at its catalog `value`
+/// (story mechanics SM20). One currency; no exchange rate.
+pub fn cmd_sell_valuables(
+    mut narrative: NarrativeInputWriter<ambition_items::shop::ShopTransactionRequested>,
+    owned: Option<Res<ambition_items::OwnedItems>>,
+    items: ambition_items::ItemCatalogRead,
+    conversation: ambition_conversation::RunnerConversation,
+) {
+    let Some(owned) = owned else { return };
+    let participant = talking_seat(&conversation);
+    for (item, meta) in items.get().rows().filter(|(_, meta)| meta.value > 0) {
+        for _ in 0..owned.count(item) {
+            narrative.write(ambition_items::shop::ShopTransactionRequested {
+                participant,
+                item,
+                price: i32::try_from(meta.value).unwrap_or(i32::MAX),
+                side: ambition_items::shop::ShopSide::Sell,
+            });
+        }
+    }
+}
+
 /// Pure core of [`cmd_give_item`]: resolve a loosely-spelled kind and a Yarn
 /// `f32` count into the grant the simulation should apply, or `None` when the
 /// kind is unknown or the count is non-positive.
@@ -748,6 +771,7 @@ pub fn register_commands(commands: &mut Commands, runner: &mut DialogueRunner) {
     let give_item_id = commands.register_system(cmd_give_item);
     let buy_item_id = commands.register_system(cmd_buy_item);
     let sell_item_id = commands.register_system(cmd_sell_item);
+    let sell_valuables_id = commands.register_system(cmd_sell_valuables);
     let spawn_chest_id = commands.register_system(cmd_spawn_chest);
     let play_sfx_id = commands.register_system(cmd_play_sfx);
     let music_id = commands.register_system(cmd_music);
@@ -763,6 +787,7 @@ pub fn register_commands(commands: &mut Commands, runner: &mut DialogueRunner) {
     cmds.add_command("give_item", give_item_id);
     cmds.add_command("buy_item", buy_item_id);
     cmds.add_command("sell_item", sell_item_id);
+    cmds.add_command("sell_valuables", sell_valuables_id);
     cmds.add_command("spawn_chest", spawn_chest_id);
     cmds.add_command("play_sfx", play_sfx_id);
     cmds.add_command("music", music_id);

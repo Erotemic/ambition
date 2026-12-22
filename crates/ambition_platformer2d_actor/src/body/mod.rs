@@ -64,6 +64,7 @@ pub mod social;
 pub mod knowledge;
 pub mod erasure;
 pub mod watch;
+pub mod delight;
 pub mod visit;
 pub mod direction;
 #[cfg(test)]
@@ -475,6 +476,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         crate::body::knowledge::publish(app);
         crate::body::erasure::publish(app);
         crate::body::watch::publish(app);
+        crate::body::delight::publish(app);
         crate::body::expedition::publish_operations(app);
         ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
             crate::body::social::SocialMemorySection, _, _,

@@ -40,4 +40,19 @@
             DisplayPower(on: true, seconds: 1.2),
         ],
     ),
+    // SM15, a remote message: an absent character speaks to the player
+    // over the wireless link, only where the link has coverage. A story
+    // scene names its own speaker, lines and coverage flag.
+    (
+        id: "story_remote_message_demo",
+        beats: [
+            Branch(condition: "world.flag_set coverage.here", then: [
+                Sound(cue: "player.attack.charge"),
+                Dialogue(
+                    speaker_character_id: "npc_alice",
+                    text: "Scout? The signal is weak, but I can hear you.",
+                ),
+            ]),
+        ],
+    ),
 ]

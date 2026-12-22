@@ -364,6 +364,40 @@
         starting: 3,
     ),
     (
+        id: "fieldcharge",
+        display_name: "Field Charge",
+        description: "A charge the wireless receiver stores. A rest at a station fills it again.",
+        category: Consumable,
+        held_item_id: None,
+        stack: 3,
+        icon: Some("sprites/full/props/inventory_health_cell.png"),
+        use_effect: Some(RestoreHealth(4)),
+        // Story mechanics SM15: a fixed number of refills away from a
+        // station, which a station rest restores. A teacher or a shop gives
+        // the first ones; no start profile does.
+        restock_at_rest: 3,
+    ),
+    // ---- Valuables (story mechanics SM20): no use of their own; a merchant
+    // that buys valuables (`<<sell_valuables>>`) pays their `value`. ----
+    (
+        id: "gem",
+        display_name: "Gem",
+        description: "A cut stone. A jeweller or a pawn shop buys it.",
+        category: KeyItem,
+        held_item_id: None,
+        stack: 99,
+        value: 25,
+    ),
+    (
+        id: "goldnugget",
+        display_name: "Gold Nugget",
+        description: "Gold from a mine or a stream. A pawn shop buys it.",
+        category: KeyItem,
+        held_item_id: None,
+        stack: 99,
+        value: 10,
+    ),
+    (
         id: "manacell",
         display_name: "Mana Cell",
         description: "Restores mana.",

@@ -81,8 +81,16 @@ pub fn sync_map_from_save(
         .iter()
         .filter_map(|flag| flag.id.strip_prefix("map_survey.").map(str::to_owned))
         .collect();
-    if map.survey != survey {
+    let reported: std::collections::BTreeSet<String> = save
+        .data()
+        .flags()
+        .iter()
+        .filter(|flag| flag.on)
+        .filter_map(|flag| flag.id.strip_prefix(REPORT_PREFIX).map(str::to_owned))
+        .collect();
+    if map.survey != survey || map.reported != reported {
         map.survey = survey;
+        map.reported = reported;
         apply_survey(&mut map);
     }
     if map.visited != visited {
@@ -90,13 +98,26 @@ pub fn sync_map_from_save(
     }
 }
 
-/// A survey names rooms and optional destinations in those rooms.
+/// The prefix of a reported place's flag: `map_report.<room>.<landmark>`
+/// (story mechanics SM16). A report marks the place; it charts no room.
+pub const REPORT_PREFIX: &str = "map_report.";
+
+/// A survey names rooms and optional destinations in those rooms; a report
+/// names a destination only.
 /// Resolve positions from the level each time the survey or geometry changes.
 fn apply_survey(map: &mut MapMenuState) {
     use super::view::{MapPin, MapPinKind};
     for room in &mut map.rooms {
         room.charted = map.survey.contains(&room.id);
-        room.pins.retain(|pin| pin.kind != MapPinKind::Survey);
+        room.pins.retain(|pin| !matches!(pin.kind, MapPinKind::Survey | MapPinKind::Reported));
+        for mark in &map.reported {
+            let Some((id, key)) = mark.split_once('.') else { continue };
+            if id == room.id {
+                if let Some(&at) = room.landmarks.get(key) {
+                    room.pins.push(MapPin { at, kind: MapPinKind::Reported });
+                }
+            }
+        }
         for mark in &map.survey {
             let Some((id, key)) = mark.split_once('.') else { continue };
             if id != room.id {

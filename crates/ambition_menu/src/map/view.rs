@@ -39,6 +39,9 @@ pub enum MapPinKind {
     Shrine,
     /// A destination marked by a survey.
     Survey,
+    /// A place someone reported (a rumor, a lead): marked on the map, but
+    /// its room is not charted by it (story mechanics SM16).
+    Reported,
 }
 
 /// A thing marked on the map: in a room's own coordinates on a
@@ -231,7 +234,7 @@ pub fn map_view(state: &MapMenuState, current: &str, aspect: f32) -> Option<MapV
         .iter()
         .flat_map(|&i| {
             rooms[i].pins.iter()
-                .filter(move |pin| visited(i) || pin.kind == MapPinKind::Survey)
+                .filter(move |pin| visited(i) || matches!(pin.kind, MapPinKind::Survey | MapPinKind::Reported))
                 .map(move |pin| (rooms[i].world_min + pin.at, pin.kind))
         })
         .filter(|&(at, _)| in_window(at, at))

@@ -392,7 +392,7 @@ fn landmarks(view: &MapBrowserView) -> Vec<Landmark> {
             symbol: match pin.kind {
                 MapPinKind::Resident => Symbol::Resident,
                 MapPinKind::Shrine => Symbol::Shrine,
-                MapPinKind::Survey => Symbol::Survey,
+                MapPinKind::Survey | MapPinKind::Reported => Symbol::Survey,
             },
             centre: chart_point(pin.at),
         }))

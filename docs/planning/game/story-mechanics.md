@@ -89,7 +89,11 @@ unit test beside its code.
 | SM11 | `world.set_region REGION STATE` (one state at a time, as flags `region.<r>.<s>`), `world.region_is` | `present_when: region.western.occupied` | an invasion encounter across rooms |
 | SM12 | worn body params `damage_dealt` and `damage_taken`, on the player's and the actors' hit roads; the Aura item | `modifiers` on a worn row | the persistent aura look (R1) |
 | SM13 | the player's damage road honors a scene's `AllowDamage` floor; `story_scripted_loss_demo` | `AllowDamage(role: "scout", minimum_health: Some(1))` | a foe that no hit harms is authored per encounter |
+| SM15 | the Field Charge item (three refills a station rest restores); remote messages as a scene's `Dialogue` beats gated on a coverage flag (`story_remote_message_demo`) | `restock_at_rest: 3` | a phone-like menu entry |
+| SM16 | reported places: `map_report.<room>.<landmark>` flags pin a place without charting its room | `world.set_flag map_report.<room>.<mark> true` | the map item and the map-writing tool |
 | SM18 | the design spike: [continuous space travel](../engine/continuous-space-travel-spike.md) | — | the spike itself |
+| SM19 | `actor.delight WHO`: the `confetti_burst` effect over one character | `actor.delight npc_oiler` | metal detecting, playable instruments, a rhythm encounter |
+| SM20 | item `value`, two valuables (Gem, Gold Nugget), `<<sell_valuables>>` for a pawn shop or jeweller | `value: 25` in `items.ron` | a pawn shop's dialogue |
 
 ## Gap summary
 

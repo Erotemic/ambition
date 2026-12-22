@@ -29,6 +29,13 @@ fight the target's faction until ordered to stand down or provoked by another si
 - `<target>` (Individual): a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body
 - `<threshold>` (Number): number of hits from outside the opposing faction before retaliation (1 to 255)
 
+### `actor.delight <who>`
+
+a small confetti burst over one character: its own moment of delight
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Name): the character, or bound body, whose delight it is
+
 ### `actor.depart <character>`
 
 retire a body that reached its last mark

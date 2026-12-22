@@ -42,6 +42,8 @@ pub struct MapMenuState {
     pub visited: BTreeSet<String>,
     pub rooms: Vec<MapRoomNode>,
     pub survey: BTreeSet<String>,
+    /// Places someone reported (`map_report.<room>.<landmark>` flags).
+    pub reported: BTreeSet<String>,
     pub zoom: f32,
     /// The developer map: the whole dimension, every room shown as visited,
     /// with no fog of war (`view::map_view`). Backquote on the open map toggles it.
@@ -62,6 +64,7 @@ impl Default for MapMenuState {
             visited: BTreeSet::new(),
             rooms: Vec::new(),
             survey: BTreeSet::new(),
+            reported: BTreeSet::new(),
             zoom: 1.0,
             reveal_all: DEVELOPER_MAP_BY_DEFAULT,
         }

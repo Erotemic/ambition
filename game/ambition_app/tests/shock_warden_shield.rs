@@ -1,4 +1,4 @@
-//! The Shock Warden's riot shield, played headlessly against the real player
+//! The Shock Trooper's riot shield, played headlessly against the real player
 //! (`ambition_combat::guard`; Jon, 2026-10-19). A strike into the shield from
 //! the front is turned aside: it does him no harm, the player is thrown back
 //! and locked out, and he answers with a shove of the shield. A strike down
@@ -18,7 +18,7 @@ use bevy::prelude::*;
 
 const WARDEN: &str = "shield_test_warden";
 
-/// The sandbox, with a hostile Shock Warden to the player's right, settled
+/// The sandbox, with a hostile Shock Trooper to the player's right, settled
 /// and facing the player.
 fn a_warden_beside_you() -> Platformer2dSimHarness {
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("the sandbox builds");
@@ -28,7 +28,7 @@ fn a_warden_beside_you() -> Platformer2dSimHarness {
     let (p, ..) = player(&mut sim);
     sim.spawn_enemy_character_at(
         WARDEN,
-        "Shock Warden",
+        "Shock Trooper",
         (p.pos.x + 160.0, p.pos.y - 10.0),
         (16.0, 32.0),
         CharacterBrain::Passive,

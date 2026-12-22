@@ -1972,7 +1972,7 @@
             move_style: WalkHeavy,
             melee: Some(Slam(windup_s: 0.72, active_s: 0.14, recover_s: 0.95, damage: 2, reach_px: 46.0)),
         ),
-        // The Shock Warden's baton: a raised swing it shows you, two hearts if
+        // The Shock Trooper's baton: a raised swing it shows you, two hearts if
         // it lands, and a long recovery behind the shield (its `recovery` row).
         "shock_warden_baton": (
             move_style: WalkHeavy,
@@ -16038,11 +16038,11 @@
                 idle: ["*nails scrape on stone*", "*linen drags across the floor*"],
             ),
         ),
-        // The Shock Warden: a short, wide trooper behind an electrified riot
-        // shield, with an electric baton. Slow and hard to put down; after
-        // each swing it stands open.
+        // The Shock Trooper: a short, wide trooper behind an electrified
+        // riot shield, with an electric baton. Slow and hard to put down;
+        // after each swing it stands open.
         "npc_shock_warden": (
-            display_name: "Shock Warden",
+            display_name: "Shock Trooper",
             manifest: "sprites/full/shock_warden_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

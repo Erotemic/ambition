@@ -416,7 +416,7 @@ mod tests {
         assert_ne!(digest(&here, "dog"), digest(&here, "cat"), "the same table under another target");
     }
 
-    /// The Shock Warden's flipbook publishes his riot shield as a box, frame
+    /// The Shock Trooper's flipbook publishes his riot shield as a box, frame
     /// by frame: about the size of the shield part (61 x 167 sheet pixels), in
     /// front of his feet, as his art faces +x. His guard is placed from it
     /// (`ambition_combat::guard`).

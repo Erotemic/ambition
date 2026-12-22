@@ -2038,11 +2038,11 @@ Crawling Conscript: *it drags itself one arm's length nearer*
 
 title: hall_npc_shock_warden
 ---
-Shock Warden: Halt. Stand behind the line.
+Shock Trooper: Halt. Stand behind the line.
 -> What line?
-    Shock Warden: The line is wherever I stand.
+    Shock Trooper: The line is wherever I stand.
 -> Does the shield hurt?
-    Shock Warden: Only the side that faces you.
+    Shock Trooper: Only the side that faces you.
 ===
 
 title: hall_npc_searchlight_crawler

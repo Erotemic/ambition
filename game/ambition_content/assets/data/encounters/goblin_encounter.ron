@@ -164,7 +164,7 @@
             ],
         ),
         (
-            label: "wave 3 — the muster: a Shock Warden in front, a clubman and a swordsman, the Iron Trooper behind",
+            label: "wave 3 — the muster: a Shock Trooper in front, a clubman and a swordsman, the Iron Trooper behind",
             mobs: [
                 (kind: "combatant", character: Some("npc_shock_warden"), spawn: (880.0, 752.0), size: (40.0, 64.0), delay: 0.0),
                 (kind: "combatant", character: Some("npc_fascist_clubman"), spawn: (700.0, 796.0), size: (32.0, 72.0), delay: 0.6),

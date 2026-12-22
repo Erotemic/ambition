@@ -45,7 +45,7 @@
         "powers": (
             title: "Powers",
             description: "Powers that work together. Wear all of them.",
-            icon: Some("sprites/full/props/inventory_stance_lunge.png"),
+            icon: Some("sprites/full/props/inventory_powers.png"),
             items: ["doublejump", "aura", "portaledge"],
         ),
         "weapons": (

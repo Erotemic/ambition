@@ -215,29 +215,52 @@ pub struct DoorLockWants {
     pub by_zone: std::collections::BTreeMap<String, bool>,
 }
 
+/// Each lock's zone with its question prepared (`None` for one that cannot be
+/// asked, which keeps the door shut). Derived from the registry and the
+/// catalog, and made again when either changes, so it is not rollback state.
+#[derive(Default)]
+pub struct DoorLockQuestions {
+    made_from: Option<(bevy_ecs::change_detection::Tick, bevy_ecs::change_detection::Tick)>,
+    by_zone: Vec<(String, Option<ambition_platformer2d_shared_tangle::authored_logic::PreparedCondition>)>,
+}
+
 /// Ask each lock's condition (the `gated_by` grammar of a lock wall) and
 /// publish the answers in [`DoorLockWants`]. Exclusive because a condition is
 /// answered from `&World`. A question that cannot be prepared or answered
 /// keeps the lock shut, as it keeps a lock wall standing.
-pub fn ask_door_lock_conditions(world: &mut bevy_ecs::world::World) {
+pub fn ask_door_lock_conditions(
+    world: &mut bevy_ecs::world::World,
+    mut questions: bevy_ecs::system::Local<DoorLockQuestions>,
+) {
     use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, ConditionCatalog};
-    let Some(locks) = world.get_resource::<DoorLockRegistry>() else { return };
-    let lines: Vec<(String, String)> = locks.iter().map(|(zone, lock)| (zone.clone(), lock.opens_when(zone))).collect();
-    let Some(catalog) = world.get_resource::<ConditionCatalog>().cloned() else { return };
-    let mut by_zone = std::collections::BTreeMap::new();
-    for (zone, line) in lines {
-        let open = match crate::gated_lock_walls::prepare_authored_gate(&catalog, &line) {
-            Ok(question) => {
-                let outcome = catalog.ask(world, &question, &AuthoredAsk::new("door_lock", zone.clone()));
-                crate::gated_lock_walls::opens(&outcome)
-            }
-            Err(error) => {
-                bevy_log::error_once!("the lock on door `{zone}` cannot ask `{line}`: {error:?}");
-                false
-            }
-        };
-        by_zone.insert(zone, open);
+    use bevy_ecs::change_detection::DetectChanges as _;
+    let Some(locks) = world.get_resource_ref::<DoorLockRegistry>() else { return };
+    let Some(catalog) = world.get_resource_ref::<ConditionCatalog>() else { return };
+    let made_from = Some((locks.last_changed(), catalog.last_changed()));
+    if questions.made_from != made_from {
+        questions.made_from = made_from;
+        questions.by_zone = locks
+            .iter()
+            .map(|(zone, lock)| {
+                let line = lock.opens_when(zone);
+                let question = crate::gated_lock_walls::prepare_authored_gate(&catalog, &line)
+                    .map_err(|error| bevy_log::error!("the lock on door `{zone}` cannot ask `{line}`: {error:?}"))
+                    .ok();
+                (zone.clone(), question)
+            })
+            .collect();
     }
+    let by_zone: std::collections::BTreeMap<String, bool> = questions
+        .by_zone
+        .iter()
+        .map(|(zone, question)| {
+            let open = question.as_ref().is_some_and(|question| {
+                let outcome = catalog.ask(world, question, &AuthoredAsk::new("door_lock", zone.clone()));
+                crate::gated_lock_walls::opens(&outcome)
+            });
+            (zone.clone(), open)
+        })
+        .collect();
     let mut wants = world.get_resource_or_insert_with(DoorLockWants::default);
     if wants.by_zone != by_zone {
         wants.by_zone = by_zone;

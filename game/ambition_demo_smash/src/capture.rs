@@ -33,6 +33,12 @@ use ambition_platformer2d::engine_core as ae;
         trigger_moveset_moves, ActorMoveset, MoveEventMessage, MovePlayback,
     };
 
+    fn fighter_meter() -> ambition_platformer2d::characters::actor::BodyHealth {
+        use ambition_platformer2d::characters::actor::{body::DeathPolicy, BodyHealth, Health};
+        BodyHealth::new(Health { current: 100, max: 100, invulnerable: Default::default() })
+            .with_policy(DeathPolicy::Unbounded)
+    }
+
     /// The whole chain, in the order the plan's acceptance section states.
     /// Every system is the production one; only the app is a fixture.
     fn chain_app() -> App {
@@ -119,13 +125,7 @@ use ambition_platformer2d::engine_core as ae;
                     // needs the full body role, and without combat state the
                     // interruption rule reads the captor as despawned.
                     ambition_platformer2d::characters::actor::BodyCombat::default(),
-                    ambition_platformer2d::characters::actor::BodyHealth::new(
-                        ambition_platformer2d::characters::actor::Health {
-                            current: 100,
-                            max: 100,
-                            invulnerable: Default::default(),
-                        },
-                    ),
+                    fighter_meter(),
                     ambition_platformer2d::engine_core::BodyFlightState::default(),
                     // The movement columns every integrated body carries from
                     // spawn. The throw hands the captive's air dodge to the
@@ -322,13 +322,7 @@ use ambition_platformer2d::engine_core as ae;
                     ..Default::default()
                 },
                 ambition_platformer2d::characters::actor::BodyCombat::default(),
-                ambition_platformer2d::characters::actor::BodyHealth::new(
-                    ambition_platformer2d::characters::actor::Health {
-                        current: 100,
-                        max: 100,
-                        invulnerable: Default::default(),
-                    },
-                ),
+                fighter_meter(),
                 ambition_platformer2d::engine_core::BodyFlightState::default(),
                 ambition_platformer2d::engine_core::BodyGroundState {
                     head_contact: false,

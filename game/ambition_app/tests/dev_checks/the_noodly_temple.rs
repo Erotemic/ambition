@@ -409,6 +409,9 @@ fn a_player_walks_in_takes_the_four_keys_and_beats_the_monster() {
     {
         let mut pad = Pad::new(&mut sim);
         walk_through(&mut pad, "noodly_nave").unwrap_or_else(|e| panic!("from the reliquary to the nave: {e}"));
+        // Rest at the nave's shrine first, so a death in the fight wakes
+        // next door, as a player's would.
+        rest_at_the_shrine(&mut pad);
     }
     assert!(!stands(&mut sim, "noodly_nave_sanctum_door_0"), "the four keys open the door of the sanctum: {:?}", standing(&mut sim));
     assert!(!beaten(sim.world()), "the control: the monster is not beaten before the sanctum");

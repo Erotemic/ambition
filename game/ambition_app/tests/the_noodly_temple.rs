@@ -113,7 +113,8 @@ pub(crate) fn the_cracked_wall_is_broken(world: &mut bevy::prelude::World) -> bo
 
 /// Break the belfry's cracked wall with the player's own inputs. Its foot is
 /// level with the head of a body on the ledge east of it, so the body stands
-/// there, turns to face it, jumps, and swings west at the top of the jump.
+/// there, a little back from it, turns to face it, jumps straight up, and
+/// swings west at the top of the jump.
 /// It turns on the ground, until it faces the wall (a turnaround takes
 /// frames): Ambition locks a body's facing in the air, so a body that walked
 /// onto the ledge facing east swung east (12 swings, no hit).
@@ -127,8 +128,10 @@ pub(crate) fn break_the_cracked_wall(pad: &mut crate::common::walk::Pad<'_>) {
             .single(world)
             .expect("one player")
     }
-    // On the ledge (y 1264), beside the wall's east face (x 432).
-    walk_to(pad, ae::Vec2::new(452.0, 1264.0)).unwrap_or_else(|e| panic!("to the cracked wall: {e}"));
+    // On the ledge (y 1264), a little east of the wall's east face (x 432):
+    // a body flush with the block under the wall grabs it when it presses
+    // toward it in the air, and a wall grab faces away from the wall.
+    walk_to(pad, ae::Vec2::new(466.0, 1264.0)).unwrap_or_else(|e| panic!("to the cracked wall: {e}"));
     // Where the body was each time it swung, for a wall that does not break.
     let mut trace = Vec::new();
     while !the_cracked_wall_is_broken(pad.world_mut()) {
@@ -148,8 +151,9 @@ pub(crate) fn break_the_cracked_wall(pad: &mut crate::common::walk::Pad<'_>) {
                 pad.step(Press::default());
             }
         }
-        // A turn takes frames (a turnaround): hold toward the wall, whose
-        // block stops the body, until it faces it.
+        // A turn takes frames (a turnaround): tap toward the wall until the
+        // body faces it, then jump straight up and swing (the stick at rest:
+        // a forward air toward the wall it faces).
         for _ in 0..30 {
             let world = pad.world_mut();
             let body = player(world);
@@ -157,12 +161,13 @@ pub(crate) fn break_the_cracked_wall(pad: &mut crate::common::walk::Pad<'_>) {
                 break;
             }
             pad.step(Press { axis: -1.0, ..Press::default() });
+            pad.step(Press::default());
         }
-        pad.step(Press { jump_pressed: true, jump_held: true, axis: -1.0, ..Press::default() });
+        pad.step(Press { jump_pressed: true, jump_held: true, ..Press::default() });
         for _ in 0..10 {
-            pad.step(Press { jump_held: true, axis: -1.0, ..Press::default() });
+            pad.step(Press { jump_held: true, ..Press::default() });
         }
-        pad.step(Press { jump_held: true, axis: -1.0, attack: true, ..Press::default() });
+        pad.step(Press { jump_held: true, attack: true, ..Press::default() });
         let world = pad.world_mut();
         let body = player(world);
         let kin = *world.get::<ae::BodyKinematics>(body).expect("the player has a body");
@@ -171,6 +176,29 @@ pub(crate) fn break_the_cracked_wall(pad: &mut crate::common::walk::Pad<'_>) {
         for _ in 0..40 {
             pad.step(Press::default());
         }
+    }
+}
+
+/// Rest at the live room's shrine with the player's own inputs: walk to it
+/// and press Interact, which heals the body and makes the shrine its
+/// checkpoint. A player rests at the nave's before the monster ("The shrine
+/// keeps your place"); without it a death in the sanctum wakes in the hub.
+pub(crate) fn rest_at_the_shrine(pad: &mut crate::common::walk::Pad<'_>) {
+    use crate::common::walk::{Press, Walker as _, walk_to};
+    let at = {
+        let world = pad.world_mut();
+        world
+            .query::<&ambition_platformer2d::world::rest_points::HealShrine>()
+            .iter(world)
+            .next()
+            .map(|shrine| shrine.pos)
+            .expect("the room has a shrine")
+    };
+    walk_to(pad, at).unwrap_or_else(|e| panic!("to the shrine: {e}"));
+    pad.step(Press::default());
+    pad.step(Press { interact: true, ..Press::default() });
+    for _ in 0..30 {
+        pad.step(Press::default());
     }
 }
 

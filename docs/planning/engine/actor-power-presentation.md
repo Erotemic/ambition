@@ -64,11 +64,14 @@ ellipse about the head at rest, not to its outline, and the game draws one
 layer over a row at a time, so the ward and the lightning had to be baked
 into one combined row.
 
-First customers, by what each proves: that flame, on a real boundary and
-beside the ward as a second layer; Wolfenstein the man, whose lightning
-crawls on a box round him today; and Eternal Cosmic Mary-O (the wings stay
-clear). Then a new look. Characters whose aura is already approved change
-only when the shared road draws them as well.
+**The first customer is Inugami Wolfenstein** (Jon, 2026-12-22): he is used
+in the game now, so the work shows at once. The task is C3 of
+[the Inugami's next work](../game/bosses.md#the-inugami--the-wolf-unsewn-jon-2026-10-20):
+that flame on the drawn outline, with the bolts and the ward's spirits as
+layers of their own. No other character starts before he works. After him, by
+what each proves: Wolfenstein the man, whose lightning crawls on a box round
+him today, and Eternal Cosmic Mary-O (the wings stay clear). Characters whose
+aura is already approved change only when the shared road draws them as well.
 
 An aura is made for its character. The shared part is the boundary and the
 switching, never one look tinted for everyone.

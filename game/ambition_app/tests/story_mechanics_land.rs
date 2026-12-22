@@ -726,3 +726,109 @@ fn a_removal_volume_consumes_what_enters_it() {
     sim.step_n(AgentAction::default(), 20);
     assert!(sim.observation().player_pos.0 > 900.0, "the player is not removed");
 }
+
+/// SM19: the Ocarina plays notes, and the rhythm encounter judges the
+/// response by the note the player plays on each beat.
+#[test]
+fn the_ocarina_answers_the_rhythm_encounter() {
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    fn flag(sim: &Platformer2dSimHarness, id: &str) -> bool {
+        sim.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data().flag(id)
+    }
+    fn playing(sim: &Platformer2dSimHarness, id: &str) -> bool {
+        use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
+        let catalog = sim.world().resource::<ConditionCatalog>();
+        matches!(
+            catalog.evaluate(sim.world(), &ConditionId::new("actor", "playing_move"), &[AuthoredArg::Name(id.into())], &AuthoredAsk::new("test", "playing_move")),
+            ConditionOutcome::Satisfied
+        )
+    }
+    fn start(sim: &mut Platformer2dSimHarness) -> u32 {
+        sim.world_mut().resource_mut::<ambition_platformer2d::cutscene::CutsceneTriggerQueue>().request("story_rhythm_demo");
+        for waited in 0..30 {
+            sim.step(AgentAction::default());
+            if sim.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>().iter().any(|playing| playing.script_id() == "story_rhythm_demo") {
+                return waited;
+            }
+        }
+        panic!("the rhythm encounter did not start");
+    }
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 10);
+    {
+        let world = sim.world_mut();
+        let catalog = world.resource::<ambition_platformer2d::items::ItemCatalog>().clone();
+        let ocarina = catalog.item("ocarina").expect("the shipped catalog has the Ocarina");
+        world.resource_mut::<ambition_platformer2d::items::OwnedItems>().grant(&catalog, ocarina, 1);
+        world.write_message(ambition_platformer2d::items::ItemEquipRequested { participant: PlayerSlot::PRIMARY, item: ocarina });
+    }
+    sim.step_n(AgentAction::default(), 5);
+    // A plain attack plays the first note.
+    sim.step(AgentAction { attack: true, ..AgentAction::default() });
+    let mut heard = false;
+    for _ in 0..6 {
+        sim.step(AgentAction::default());
+        heard |= playing(&sim, "ocarina_note_1");
+    }
+    assert!(heard, "Attack plays the Ocarina's first note");
+    sim.step_n(AgentAction::default(), 30);
+    // A direction picks the note: Forward the third, Up the second.
+    for (note, action) in [
+        (3u8, AgentAction { attack: true, move_x: 1.0, ..AgentAction::default() }),
+        (2, AgentAction { attack: true, move_y: -1.0, ..AgentAction::default() }),
+    ] {
+        sim.step(action);
+        let mut heard = false;
+        for _ in 0..6 {
+            heard |= playing(&sim, &format!("ocarina_note_{note}"));
+            sim.step(AgentAction::default());
+        }
+        assert!(heard, "the direction plays note {note}");
+        sim.step_n(AgentAction::default(), 30);
+    }
+    // No response: the encounter records a miss.
+    start(&mut sim);
+    sim.step_n(AgentAction::default(), 60 * 5);
+    assert!(flag(&sim, "rhythm_demo.missed") && !flag(&sim, "rhythm_demo.passed"), "silence misses the phrase");
+    // The response 1, 3, 2, each note pressed just before its beat.
+    start(&mut sim);
+    let press = |n: u8| match n {
+        1 => AgentAction { attack: true, ..AgentAction::default() },
+        3 => AgentAction { attack: true, move_x: 1.0, ..AgentAction::default() },
+        _ => AgentAction { attack: true, move_y: -1.0, ..AgentAction::default() },
+    };
+    // Each beat is judged by the Branch after a half-second wait: press the
+    // note that Branch asks for late in the wait. A taken Branch splices its
+    // beats into the playing script, so the next judge is found by reading
+    // the script, not by counting.
+    let mut pressed_at = None;
+    for _ in 0..60 * 8 {
+        let next = sim
+            .world()
+            .resource::<ambition_platformer2d::cutscene::ActiveCutscene>()
+            .iter()
+            .find(|playing| playing.script_id() == "story_rhythm_demo")
+            .map(|playing| {
+                let runtime = &playing.runtime;
+                let judged = match runtime.script.beats.get(runtime.beat_index + 1) {
+                    Some(ambition_platformer2d::cutscene::CutsceneBeat::Branch { condition, .. }) => condition
+                        .strip_prefix("actor.playing_move ocarina_note_")
+                        .and_then(|n| n.parse::<u8>().ok()),
+                    _ => None,
+                };
+                (runtime.beat_index, runtime.elapsed, judged)
+            });
+        let Some((at, elapsed, judged)) = next else { break };
+        match judged {
+            Some(note) if elapsed >= 0.36 && pressed_at != Some(at) => {
+                pressed_at = Some(at);
+                sim.step(press(note));
+            }
+            _ => {
+                sim.step(AgentAction::default());
+            }
+        }
+    }
+    sim.step_n(AgentAction::default(), 90);
+    assert!(flag(&sim, "rhythm_demo.passed"), "the right notes on the beats pass: missed {}", flag(&sim, "rhythm_demo.missed"));
+}

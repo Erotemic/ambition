@@ -72,6 +72,13 @@
         (id: Some("ui.menu.move_icon"), waveform: Triangle, frequency: 520.0, frequency_end: 680.0, duration: 0.055, volume: 0.16, attack: 0.002, release: 0.025, noise: 0.0),
         (id: Some("ui.menu.accept"), waveform: Sine, frequency: 620.0, frequency_end: 920.0, duration: 0.090, volume: 0.18, attack: 0.002, release: 0.040, noise: 0.0),
         (id: Some("ui.menu.back"), waveform: Triangle, frequency: 520.0, frequency_end: 260.0, duration: 0.085, volume: 0.16, attack: 0.002, release: 0.040, noise: 0.02),
+        // The Ocarina's five notes (story mechanics SM19): a pentatonic
+        // scale, C5 D5 E5 G5 A5, soft sine tones a player plays.
+        (id: Some("instrument.ocarina.1"), waveform: Sine, frequency: 523.25, frequency_end: 523.25, duration: 0.320, volume: 0.16, attack: 0.012, release: 0.180, noise: 0.0),
+        (id: Some("instrument.ocarina.2"), waveform: Sine, frequency: 587.33, frequency_end: 587.33, duration: 0.320, volume: 0.16, attack: 0.012, release: 0.180, noise: 0.0),
+        (id: Some("instrument.ocarina.3"), waveform: Sine, frequency: 659.25, frequency_end: 659.25, duration: 0.320, volume: 0.16, attack: 0.012, release: 0.180, noise: 0.0),
+        (id: Some("instrument.ocarina.4"), waveform: Sine, frequency: 783.99, frequency_end: 783.99, duration: 0.320, volume: 0.16, attack: 0.012, release: 0.180, noise: 0.0),
+        (id: Some("instrument.ocarina.5"), waveform: Sine, frequency: 880.0, frequency_end: 880.0, duration: 0.320, volume: 0.16, attack: 0.012, release: 0.180, noise: 0.0),
     ],
     // A body put back (a respawn, the start of a session, a manual reset)
     // makes no sound in Ambition: the shared bank's drop is refused here.

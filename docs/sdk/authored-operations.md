@@ -738,6 +738,12 @@ a participant controls a body in the specified room
 
 - `<room>` (Name): a room's id (`intro_wake_room`): only bodies in that live room count
 
+### `actor.playing_move <move>`
+
+true while a body a participant drives plays the move (a rhythm encounter's beat)
+
+- `<move>` (Name): the move id, such as `ocarina_note_3`
+
 ### `actor.walk_ended <character>`
 
 every live body of the character has an answer for the walk a scene sent it on: it arrived, no route gets there, or its tries ran out; and one lives

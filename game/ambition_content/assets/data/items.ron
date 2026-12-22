@@ -492,6 +492,33 @@
         scene: Some("story_receiver_call"),
     ),
     (
+        // Story mechanics SM19: a playable instrument. Worn in the stance
+        // slot (the hands hold it, not the sword), it binds the attack
+        // directions to its five notes.
+        id: "ocarina",
+        display_name: "Ocarina",
+        description: "Five notes: Attack, and Attack with Up, Forward or Down, and in the air.",
+        category: Ability,
+        held_item_id: None,
+        wears: Some((
+            id: "ocarina",
+            exclusive_slot: Some("stance"),
+            rebinds: {
+                "attack": "ocarina_note_1",
+                "attack_up": "ocarina_note_2",
+                "attack_forward": "ocarina_note_3",
+                "attack_down": "ocarina_note_4",
+                "attack_air": "ocarina_note_5",
+                "attack_air_forward": "ocarina_note_5",
+                // A full tilt of the stick is a smash: the same notes.
+                "smash_up": "ocarina_note_2",
+                "smash_forward": "ocarina_note_3",
+                "smash_down": "ocarina_note_4",
+            },
+        )),
+        icon: Some("sprites/full/props/inventory_stance_lunge.png"),
+    ),
+    (
         id: "mappingkit",
         display_name: "Mapping Kit",
         description: "A plane table, a compass and a pencil. The rooms you explore go onto your map.",

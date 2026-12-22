@@ -71,6 +71,49 @@
             ),
         ],
     ),
+    // A rhythm encounter (story mechanics SM19): the call plays a phrase on
+    // the Ocarina's notes; the response asks, on each beat, whether the
+    // player is playing the same note. A miss sets `rhythm_demo.missed`;
+    // a clean response sets `rhythm_demo.passed`.
+    (
+        id: "story_rhythm_demo",
+        // The player plays on: the response is played, not watched.
+        holds: Cast,
+        beats: [
+            SetFlag(id: "rhythm_demo.missed", on: false),
+            SetFlag(id: "rhythm_demo.passed", on: false),
+            Sound(cue: "instrument.ocarina.1"),
+            Wait(seconds: 0.5),
+            Sound(cue: "instrument.ocarina.3"),
+            Wait(seconds: 0.5),
+            Sound(cue: "instrument.ocarina.2"),
+            Wait(seconds: 0.5),
+            Wait(seconds: 0.4),
+            Wait(seconds: 0.5),
+            Branch(
+                condition: "actor.playing_move ocarina_note_1",
+                then: [],
+                otherwise: [SetFlag(id: "rhythm_demo.missed", on: true)],
+            ),
+            Wait(seconds: 0.5),
+            Branch(
+                condition: "actor.playing_move ocarina_note_3",
+                then: [],
+                otherwise: [SetFlag(id: "rhythm_demo.missed", on: true)],
+            ),
+            Wait(seconds: 0.5),
+            Branch(
+                condition: "actor.playing_move ocarina_note_2",
+                then: [],
+                otherwise: [SetFlag(id: "rhythm_demo.missed", on: true)],
+            ),
+            Branch(
+                condition: "world.flag_set rhythm_demo.missed",
+                then: [Sound(cue: "ui.error")],
+                otherwise: [SetFlag(id: "rhythm_demo.passed", on: true)],
+            ),
+        ],
+    ),
     // The Wireless Receiver's Use (story mechanics SM15): a call goes
     // through only where there is coverage; elsewhere the receiver hisses.
     (

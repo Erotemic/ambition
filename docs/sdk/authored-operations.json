@@ -2144,6 +2144,19 @@
       "summary": "a participant controls a body in the specified room"
     },
     {
+      "id": "actor.playing_move",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "move",
+          "summary": "the move id, such as `ocarina_note_3`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/instrument.rs",
+      "summary": "true while a body a participant drives plays the move (a rhythm encounter's beat)"
+    },
+    {
       "id": "actor.walk_ended",
       "kind": "condition",
       "params": [
@@ -2818,7 +2831,7 @@
   "sources": {
     "crates/ambition_abilities/src/body_conditions.rs": "9496772043f7caeb",
     "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
-    "crates/ambition_breakables/src/lib.rs": "def39b49de86a961",
+    "crates/ambition_breakables/src/lib.rs": "98de8d4be831a0c0",
     "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
@@ -2829,6 +2842,7 @@
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "4bb3479fd41ca5ef",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "f4e90e833cdcac4f",
+    "crates/ambition_platformer2d_actor/src/body/instrument.rs": "64ef3151c800b7ba",
     "crates/ambition_platformer2d_actor/src/body/knowledge.rs": "61f5dc02f37503de",
     "crates/ambition_platformer2d_actor/src/body/riding.rs": "e858875633bac4f5",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "4c553f9293ecc524",

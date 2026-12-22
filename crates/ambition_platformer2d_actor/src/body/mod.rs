@@ -64,6 +64,7 @@ pub mod social;
 pub mod knowledge;
 pub mod erasure;
 pub mod watch;
+pub mod instrument;
 pub mod delight;
 pub mod riding;
 pub mod visit;
@@ -477,6 +478,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         crate::body::knowledge::publish(app);
         crate::body::erasure::publish(app);
         crate::body::watch::publish(app);
+        crate::body::instrument::publish(app);
         crate::body::delight::publish(app);
         crate::body::riding::publish(app);
         crate::body::expedition::publish_operations(app);

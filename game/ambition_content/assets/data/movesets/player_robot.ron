@@ -7908,6 +7908,68 @@
                                 ))),
                             ],
                         ),
+                        // Story mechanics SM19: the Ocarina's notes. Worn, the Ocarina
+                        // binds the attack directions to them; each plays one note.
+                        (
+                            id: "ocarina_note_1",
+                            display_name: Some("Ocarina C5"),
+                            clip: (clip: "idle", fallbacks: ["idle"]),
+                            duration_s: 0.28,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.28, tag: Recovery, motion_scale: 0.3),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "instrument.ocarina.1")),
+                            ],
+                        ),
+                        (
+                            id: "ocarina_note_2",
+                            display_name: Some("Ocarina D5"),
+                            clip: (clip: "idle", fallbacks: ["idle"]),
+                            duration_s: 0.28,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.28, tag: Recovery, motion_scale: 0.3),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "instrument.ocarina.2")),
+                            ],
+                        ),
+                        (
+                            id: "ocarina_note_3",
+                            display_name: Some("Ocarina E5"),
+                            clip: (clip: "idle", fallbacks: ["idle"]),
+                            duration_s: 0.28,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.28, tag: Recovery, motion_scale: 0.3),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "instrument.ocarina.3")),
+                            ],
+                        ),
+                        (
+                            id: "ocarina_note_4",
+                            display_name: Some("Ocarina G5"),
+                            clip: (clip: "idle", fallbacks: ["idle"]),
+                            duration_s: 0.28,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.28, tag: Recovery, motion_scale: 0.3),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "instrument.ocarina.4")),
+                            ],
+                        ),
+                        (
+                            id: "ocarina_note_5",
+                            display_name: Some("Ocarina A5"),
+                            clip: (clip: "idle", fallbacks: ["idle"]),
+                            duration_s: 0.28,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.28, tag: Recovery, motion_scale: 0.3),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "instrument.ocarina.5")),
+                            ],
+                        ),
                     ],
                 )),
             ),

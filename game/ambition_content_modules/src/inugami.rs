@@ -171,30 +171,28 @@ const FLARE_S: f32 = 0.9;
 const CRASH_SPEED: f32 = 1300.0;
 const RECOIL: f32 = 320.0;
 const RECOIL_SPEED: f32 = 520.0;
-/// THE RUN (Jon, 2026-11-19): warded, it is a spirit that nothing holds. It
-/// flies straight at you through the stone at your measured pace, corrected
-/// toward keeping `RUN_GAP` between its face and you (`chase`), and it swells
-/// until it fills the passage, `CHASE_HEIGHT` tall, so there is no getting
-/// round it: you run. Her talismans shrink it back to a size you can fight
-/// (`CHASE_SHRINK_RATE`). It got stuck when it followed your route round
-/// what was in its way, however that route was steered.
-const RUN_GAP: f32 = 220.0;
+/// THE RUN (Jon, 2026-12-22): it hunts along the room's route at its own
+/// pace (`chase`), so the distance to it is your doing. It swells until it
+/// fills the passage, `CHASE_HEIGHT` tall, so there is no getting round it:
+/// you run. Her talismans shrink it back to a size you can fight
+/// (`CHASE_SHRINK_RATE`).
 const CHASE_HEIGHT: f32 = 560.0;
 /// How fast it swells into the passage, and how fast her talismans shrink it
 /// (scale per second).
 const CHASE_GROW_RATE: f32 = 0.9;
 const CHASE_SHRINK_RATE: f32 = 1.4;
-const RUN_FAR: f32 = 520.0;
+/// Its jaws in the run, from its face forward and as low as you stand: they
+/// close on a runner it reaches for `RUN_SNAP_S`, and throw them on their way.
+const RUN_JAWS: f32 = 70.0;
+const RUN_SNAP_S: f32 = 0.3;
+/// Lightning strikes the passage ahead of you this often.
 const RUN_BEAT_S: f32 = 2.4;
-/// Its lunge in the run: it gathers this long, then darts this long past you.
-const RUN_GATHER_S: f32 = 0.45;
-const RUN_DART_S: f32 = 0.35;
 /// It howls over the final hall for this long when it comes into it.
 const ARRIVE_S: f32 = 1.1;
-/// Its lightning on the run: a mark this far ahead of you the way you run,
+/// Its lightning on the run: a mark this far ahead of you along the route,
 /// sparking for `RUN_BOLT_TELL_S`, then a strike out of the air from
 /// `RUN_BOLT_HIGH` over your feet down to the floor.
-const RUN_BOLT_AHEAD: f32 = 300.0;
+const RUN_BOLT_AHEAD: f32 = 340.0;
 const RUN_BOLT_TELL_S: f32 = 0.7;
 const RUN_BOLT_HIGH: f32 = 460.0;
 const BITE_REACH: f32 = 560.0;
@@ -387,7 +385,7 @@ impl Move {
 
 record! {
     /// The conductor's memory, on the head.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "inugami.conductor", 8);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "inugami.conductor", 9);
     /// The room, measured once.
     1 hall_known: bool,
     2 hall_floor: f32,
@@ -458,13 +456,10 @@ record! {
     44 shock_floor: f32,
     /// The generation of its held damage boxes (a new shock, a new whip).
     45 box_generation: u32,
-    /// Its lunge in the run: seconds into it (gather, dart, skid).
-    46 lunge: Option<f32>,
-    /// The beats of its run: lunges and bolts, in turn.
-    47 run_beats: u32,
-    /// The way you run (-1 or 1), from your scent: it hunts on that side of
-    /// you.
-    48 run_dir: f32,
+    /// Its last bite in the run: seconds since it.
+    46 bitten: Option<f32>,
+    /// It has set off after you: you had your head start.
+    48 set_off: bool,
     /// Its ward of blue fire is lit: no blow hurts it.
     49 warded: bool,
     /// Morinu's spell holds it: seconds since she came.
@@ -488,10 +483,9 @@ record! {
     /// turns (`turned`).
     58 drawn_side: f32,
     59 turning: Option<f32>,
-    /// The target's last feet, measured pace and route direction.
-    60 run_last_feet: Option<[f32; 2]>,
-    61 run_pace: f32,
-    62 run_forward: [f32; 2],
+    /// How far along the room's route its middle is, and you are.
+    60 run_head: f32,
+    61 run_you: f32,
     /// Its finish: brought to the last of its strength in the final hall, it
     /// bursts into its invincible fire again and Morinu seals it. Seconds
     /// into it.
@@ -1268,6 +1262,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // over before it reaches the wall (measured 2026-11-19 by
     // `examples/inugami_e2e.rs`: the run began in the arena's middle, the wall
     // never struck).
+    let route = chase::Route::new(&inu.route, at, Vec2::new((final_lo + final_hi) * 0.5, at.y));
     let crash_pending = c.rear_crash && c.rearing.is_some() && !c.crashed;
     if inu.between_phases || crash_pending {
         if c.rearing.is_none() {
@@ -1319,27 +1314,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // The wall is down (the second phase): it hunts you through the
             // gap, the way it crashed.
             c.run = Some(0.0);
-            c.run_dir = crash_dir;
-            c.run_forward = [crash_dir, 0.0];
-            c.run_last_feet = None;
-            c.run_pace = 0.0;
+            c.run_head = route.nearest(at, None);
+            c.run_you = c.run_head;
+            c.bitten = None;
+            c.set_off = false;
         }
     }
 
-    // Its gap is kept from its face, so a head swollen to fill the passage
-    // keeps the same distance as the one that rose.
-    let pursuit = c.run.map(|_| {
-        chase::Pursuit {
-            last_feet: &mut c.run_last_feet,
-            pace: &mut c.run_pace,
-            forward: &mut c.run_forward,
-        }.advance(at, target, Vec2::new(target.x, feet), RUN_GAP + half.x, dt, spirit)
-    });
-    if let Some(step) = &pursuit {
-        if step.forward.x.abs() > 0.2 {
-            c.run_dir = step.forward.x.signum();
-        }
-    }
     // ── The run: it hunts you to the final hall ──
     // It comes into the hall on its own wings, after you: if you are there
     // first, it is still hunting you there (Jon, 2026-10-22: "if you get to the
@@ -1352,62 +1333,54 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if head_home {
             // In the hall: it howls over it, and the fight goes on there.
             c.run = None;
-            c.lunge = None;
+            c.bitten = None;
             c.run_bolt = None;
             c.arrived = true;
             c.appear = Some(0.0);
             play(inv, howl_cue(c.scale), at)?;
             burst(inv, at, 30, 320.0, WARD_FIRE, "spark")?;
         } else {
-            // On your heels, a beat every `RUN_BEAT_S`: a lunge at your back,
-            // or lightning on the way ahead of you, in turn.
-            let on_heels = pursuit.as_ref().is_some_and(|step| step.distance < RUN_FAR + half.x);
-            let beat = (t / RUN_BEAT_S).floor() != ((t - dt) / RUN_BEAT_S).floor();
-            if c.lunge.is_none() && c.run_bolt.is_none() && on_heels && beat {
-                if c.run_beats % 2 == 0 {
-                    c.lunge = Some(0.0);
-                    c.from_x = at.x;
-                    c.from_y = at.y;
-                } else {
-                    c.run_bolt = Some(0.0);
-                    c.run_bolt_x = target.x + c.run_dir * (c.run_pace * 0.25).min(RUN_BOLT_AHEAD);
-                    c.run_bolt_floor = feet;
-                    play(inv, SFX_ZAP, Vec2::new(c.run_bolt_x, feet))?;
-                }
-                c.run_beats = c.run_beats.wrapping_add(1);
+            c.run_you = route.nearest(target, Some(c.run_you));
+            c.bitten = c.bitten.map(|b| b + dt).filter(|b| *b < chase::BITE_REST_S);
+            c.set_off |= c.run_you - c.run_head - half.x > chase::HEAD_START;
+            if c.set_off {
+                c.run_head = chase::advance(&route, c.run_head, c.run_you, half.x, c.bitten, dt);
             }
-            if let Some(l) = c.lunge {
-                let l = l + dt;
-                let was = l - dt;
-                if l >= RUN_GATHER_S && was < RUN_GATHER_S {
-                    // It darts past where you are now, from where its gather
-                    // brought it: it gathered on your heels.
-                    c.from_x = at.x;
-                    c.from_y = at.y;
-                    let from = at;
-                    let aim = (target - from).normalize_or(Vec2::X * c.run_dir);
-                    let to = spirit(from + aim * ((target - from).length() + 120.0).min(BITE_REACH + half.x));
-                    c.to_x = to.x;
-                    c.to_y = to.y;
-                    inv.submit::<RidingHitboxPort>(RidingHitbox {
-                        offset: [0.0, 0.0],
-                        half_extent: half.into(),
-                        circle_radius: None,
-                        damage: BITE_DAMAGE,
-                        knockback: RidingKnockback::LaunchSpeed { base: 420.0, growth: None },
-                        launch_dir: Some(ambition_combat_port::LaunchDirection::World(
-                            chase::escape_launch(Vec2::from(c.run_forward)).into(),
-                        )),
-                        lifetime_s: RUN_DART_S,
-                        name: "Inugami ghost fire".into(),
-                        follows_owner: true,
-                    })?;
-                    play(inv, SFX_DART, at)?;
-                    play(inv, SFX_BITE, at)?;
-                }
-                // Its ward stays lit through the skid: in the chase nothing
-                // hurts it, and you run.
-                c.lunge = if l >= RUN_GATHER_S + RUN_DART_S + MISS_S { None } else { Some(l) };
+            let forward = route.at(c.run_head).1;
+            // It reaches you: its jaws close, and throw you on along your way.
+            if c.set_off && c.bitten.is_none() && c.run_you - c.run_head - half.x < chase::BITE_NEAR {
+                c.bitten = Some(0.0);
+                let across = forward.x.abs() > 0.7;
+                let (offset, jaws) = if across {
+                    (Vec2::new(half.x, 0.0), Vec2::new(RUN_JAWS, half.y))
+                } else {
+                    (Vec2::new(0.0, half.y), Vec2::new(half.x, RUN_JAWS))
+                };
+                inv.submit::<RidingHitboxPort>(RidingHitbox {
+                    offset: (offset * if across { forward.x.signum() } else { 1.0 }).into(),
+                    half_extent: jaws.into(),
+                    circle_radius: None,
+                    damage: BITE_DAMAGE,
+                    knockback: RidingKnockback::LaunchSpeed { base: 420.0, growth: None },
+                    launch_dir: Some(ambition_combat_port::LaunchDirection::World(chase::escape_launch(forward).into())),
+                    lifetime_s: RUN_SNAP_S,
+                    name: "Inugami ghost fire".into(),
+                    follows_owner: true,
+                })?;
+                play(inv, SFX_DART, at)?;
+                play(inv, SFX_BITE, at)?;
+                shake(inv, SHAKE_HOWL)?;
+            }
+            // Lightning strikes the way ahead, on the long run under the
+            // castle, and at your feet while you are still in the arena.
+            let beat = (t / RUN_BEAT_S).floor() != ((t - dt) / RUN_BEAT_S).floor();
+            let ahead = route.at(c.run_you + RUN_BOLT_AHEAD);
+            let on_the_run = ahead.1.x * crash_dir < 0.0 && !in_final_hall(ahead.0.x);
+            if c.run_bolt.is_none() && beat && (on_the_run || !c.set_off) {
+                c.run_bolt = Some(0.0);
+                c.run_bolt_x = if c.set_off { ahead.0.x } else { target.x };
+                c.run_bolt_floor = feet;
+                play(inv, SFX_ZAP, Vec2::new(c.run_bolt_x, feet))?;
             }
             if let Some(b) = c.run_bolt {
                 let b = b + dt;
@@ -1420,7 +1393,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         shake(inv, SHAKE_HOWL)?;
                     }
                     bolt_down_with_launch(inv, SLOT_RUN_BOLT, c.bolt_generation, c.run_bolt_x, c.run_bolt_floor, RUN_BOLT_HIGH, RUN_BOLT_TELL_S + BOLT_S - b,
-                        Some(ambition_combat_port::LaunchDirection::World(chase::escape_launch(Vec2::from(c.run_forward)).into())))?;
+                        Some(ambition_combat_port::LaunchDirection::World(chase::escape_launch(forward).into())))?;
                 }
                 c.run_bolt = if b >= RUN_BOLT_TELL_S + BOLT_S { None } else { Some(b) };
             }
@@ -1644,11 +1617,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         let step = goal - at;
         let stride = speed * dt;
         let next = if step.length() > stride { at + step.normalize() * stride } else { goal };
-        // Round what is in its way, as on the scent.
+        // Round what is in its way, as it steers.
         steer(at, next, goal, inu.reach)
     };
     // A position the run's lunge sets over its hunt.
-    let mut return_pos: Option<Vec2> = None;
     let pos = match part {
         Some(Part { mv: Move::Bite, striking: true, t, dur }) => from + (to - from) * ease_out(t / dur),
         Some(Part { mv: Move::Dive, striking: false, t, dur }) => from + (to - from) * ease(t / (dur * DIVE_RISE_U)),
@@ -1698,51 +1670,25 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
         None if c.appear.is_some() || c.binding.is_some() => at,
         None if c.run.is_some() => {
-            let hunt = pursuit.as_ref().expect("a running head has a pursuit step");
-            side = if hunt.position.x < at.x { -1.0 } else { 1.0 };
-            // Its lunge at your back: it gathers back, darts past you, skids.
-            if let Some(l) = c.lunge {
-                let from = Vec2::new(c.from_x, c.from_y);
-                let to = Vec2::new(c.to_x, c.to_y);
-                let dart = (l - RUN_GATHER_S) / RUN_DART_S;
-                // Its gather and its skid keep after you: a lunge held where it
-                // began lost a runner at full tilt for the whole of it (measured
-                // 2026-11-19, `examples/inugami_e2e.rs`: 1.6 s still while the
-                // robot flew off at 725 px/s). Gathering, it closes at half its
-                // pace; skidding, it hunts again from where the dart left it.
-                return_pos = if l < RUN_GATHER_S {
-                    Some(at + (hunt.position - at) * 0.5)
-                } else if dart < 1.0 {
-                    side = if to.x < from.x { -1.0 } else { 1.0 };
-                    Some(from + (to - from) * ease_out(dart))
-                } else {
-                    None
-                };
+            // It turns with the route, and keeps its side down the shaft.
+            let (place, way) = route.at(c.run_head);
+            if way.x.abs() > 0.2 {
+                side = way.x.signum();
             }
-            if c.lunge.is_some() && c.ticks % 2 == 0 {
-                burst(inv, at, 5, 180.0, WARD_FIRE, "spark")?;
-            }
-            match return_pos.take() {
-                Some(lunge) => spirit(lunge),
-                None => hunt.position,
-            }
+            place
         }
         None => {
             side = face(at.x);
             hover(side)
         }
     };
-    // It keeps over the floor under its middle, except on the scent where the
-    // runner went down under that floor (a shaft beside a ledge, a passage
-    // under a slab): a spirit follows the scent through the stone. Held over
-    // the floor under it, it hung on the slab over the runner and never came
-    // down (Jon, 2026-11-09: "Inugami still gets very stuck"). A lunge keeps
-    // over the floor: it is a dart at your back, not a dive.
-    let pos = if pursuit.is_some() { spirit(pos) } else { clamp(pos).min(Vec2::new(f32::MAX, ground)) };
-    // A new floor height or a lunge must use the same flight limit as pursuit,
+    // It keeps over the floor under its middle, except on its route, which
+    // goes down past that floor.
+    let pos = if c.run.is_some() { spirit(pos) } else { clamp(pos).min(Vec2::new(f32::MAX, ground)) };
+    // A new floor height must use the same flight limit as the route,
     // and so must its arrival: it comes into the hall swollen to fill the
     // passage, and the hall's box takes it in at a flight, not in one tick.
-    let pos = if pursuit.is_some() || c.appear.is_some() { at.move_towards(pos, chase::MAX_SPEED * dt) } else { pos };
+    let pos = if c.run.is_some() || c.appear.is_some() { at.move_towards(pos, chase::MAX_SPEED * dt) } else { pos };
 
     // ── The strike's own onsets ──
     if let Some(part @ Part { striking: true, .. }) = part {
@@ -1965,14 +1911,12 @@ fn drawn_row(c: &Conductor, part: Option<Part>) -> (&'static str, f32, bool) {
         // It howls over the hall it came into.
         return ("howl", t, false);
     }
-    if let Some(l) = c.lunge {
-        // Its lunge at your back: gather, dart, skid.
-        return if l < RUN_GATHER_S {
-            span("bite_tell", 0.0, 8.0, 0.07, l / RUN_GATHER_S)
-        } else if l < RUN_GATHER_S + RUN_DART_S {
-            span("bite", 0.0, 8.0, 0.05, (l - RUN_GATHER_S) / RUN_DART_S)
+    if let Some(b) = c.bitten.filter(|_| c.run.is_some()) {
+        // Its jaws close at your back, and it shakes its head.
+        return if b < RUN_SNAP_S {
+            span("bite", 0.0, 8.0, 0.05, b / RUN_SNAP_S)
         } else {
-            span("bite_miss", 0.0, 12.0, 0.07, (l - RUN_GATHER_S - RUN_DART_S) / MISS_S)
+            span("bite_miss", 0.0, 12.0, 0.07, (b - RUN_SNAP_S) / (chase::BITE_REST_S - RUN_SNAP_S))
         };
     }
     if let Some(t) = c.run {

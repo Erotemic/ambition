@@ -15,6 +15,8 @@ pub(crate) enum Word {
     Score,
     Section,
     Message,
+    /// The star power's name, as it starts.
+    Star,
 }
 
 #[derive(Component, Clone, Copy, PartialEq, Eq)]
@@ -110,6 +112,7 @@ pub(crate) fn build(commands: &mut Commands, camera: Entity, song: &Song, title:
                 ..default()
             })
             .with_children(|middle| {
+                middle.spawn(word(Word::Star, 11.0, STAR));
                 middle
                     .spawn((
                         MessageBox,
@@ -180,6 +183,12 @@ pub(crate) fn show(
     for (word, mut text, mut color) in &mut words {
         let next = match (word, track) {
             (Word::Message, _) => message.clone(),
+            (Word::Star, _) => {
+                // White as it comes, and gone before the notes need the view.
+                let left = ((show.surge - 0.25) / 0.35).clamp(0.0, 1.0);
+                color.set_if_neq(TextColor(Color::WHITE.mix(&STAR, 1.0 - show.surge.powi(4)).with_alpha(left)));
+                if left > 0.0 { "STAR POWER".into() } else { String::new() }
+            }
             (_, None) => String::new(),
             (Word::Multiplier, Some((highway, _))) => {
                 let run = &highway.run;

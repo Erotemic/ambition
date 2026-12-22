@@ -1,8 +1,7 @@
 # The Wolfenstein fight and the shared aura: handoff
 
-**State:** OPEN. Written 2026-12-22 for the agent that owns the ignition
-(fire) work, who takes over both parts. Nothing here is started in code.
-The agent that wrote this page is not working on it.
+**State:** OPEN. Step 1 (F1, F2, F5) is in code since 2026-12-22 and waits
+for Jon to play it. F3 is next.
 
 **What Jon wants:** a polished, high quality metroidvania boss fight from
 the slab to the last blow, and auras that are expressive and made for their
@@ -41,8 +40,7 @@ as good.
 
 ## Order of work
 
-1. **F1 + F2 + F5:** the chase on a route, its camera, and the test that
-   plays it. Jon can then play a chase that works.
+1. **F1 + F2 + F5:** done; Jon plays it.
 2. **F3:** the chase's beats.
 3. **F4:** the man's phase.
 4. **A1 to A3:** the aura, when the ignition work it extends has landed.
@@ -69,43 +67,30 @@ along the passage, and end in the final hall (x 0 to 1600).
 
 ### Causes
 
-Read from the code. The [baseline](#baseline) run confirms the first two.
+Read from the code. The chase's own causes went with step 1.
 
 | Report | Cause |
 |---|---|
-| Rubber band | `chase::Pursuit::advance` sets the head's speed to the player's pace plus a correction toward `RUN_GAP` (220 px). Run well or badly and the distance is the same, so nothing the player does matters. After a bite it can also come to rest ON a player who stands still |
-| No danger, then an unfair one | It stops at its gap and body contact does nothing, so a player who stands still is not caught. The one bite, every second beat of 2.4 s, hits with the whole head box, about 465 x 560 px in a passage that it fills |
-| Camera | Nothing frames the head: no module asks for `FrameAlongside` here. Each zone has a fixed offset of 220 px toward the head. At the 800 x 450 view and zoom 1.6 the runner sees about 420 px ahead and 860 px behind, under a second of warning |
-| Stuck, then no collision | It was a free body steered at the player through a built level, and any such steering fails at a sill or a shaft. `BossIntangible` made it a ghost in the run, which took its weight |
 | Too fast (the man) | The bound crosses up to 560 px to the wall in 0.40 s, starting near 2800 px/s. The lunge peaks near 1240 px/s, and 1480 enraged. Both are eased curves with no gravity, so they read as slides |
-| No check | The fight's app tests were removed in `77fecbe6fd` (2026-12-04). `inugami_e2e` is run by hand, and it checks sequence and stalls, not feel, distance or camera |
 
-### F1. The chase runs on a route, at its own pace
+### F1 and F2: built
 
-- The head follows a path authored in the room (points through the gate, the
-  shaft and the passage), never the player.
-- Each stretch has its own speed, a little under a clean run. A mistake
-  costs distance and a good line wins it back. The distance is the danger,
-  and the player can see it.
-- If it falls out of view behind, it comes up to the edge of the picture and
-  no nearer.
-- On a path it can not stick, so it needs no ghost. What stands on its route
-  breaks as it goes through.
-- The jaws hurt and throw the player forward. The rest of the head does not
-  hurt. A player who stops is caught.
-- Keep: it never teleports into the final hall, and it arrives there by
-  flight (Jon, 2026-10-22).
-
-### F2. A camera made for the run
-
-- The runner stands a third from the trailing edge. The way ahead has the
-  other two thirds, and the head's muzzle holds at the edge behind.
-- It turns with the route (right, down, left) in one blend at each corner. It
-  does not change with where the player steps.
-- Look first at what a zone can already state (`CameraComposition`:
-  `target_x`, `target_y`, `tracking`, `selection`, `blend_width`) and at
-  `FrameAlongside`, before any new camera code.
-- The camera never drives the head's motion.
+- The route is the room's `KinematicPath` with the id `wolfenstein_inugami`
+  (`BossConduct::route`). Edit its points in LDtk, in both rooms. The rooms
+  are LDtk-owned: `make_specs.py` skips them.
+- The paces, the head start and the bite's rest are the constants of
+  `inugami/chase.rs`, against a run of 270 px/s on foot. The head comes up to
+  370 px behind and no nearer, and past that only by its own pace.
+- Only the jaws and the lightning hurt. A bite throws the player on along the
+  way, and the head rests after it.
+- The head is still a ghost in the run (`BossIntangible`): at 560 px tall it
+  does not fit under each step of the vault. It does not break what it goes
+  through yet; that is part of F3.
+- The camera zones show about 850 px ahead and 430 behind.
+  `frame_the_pursuit` also held the head in the view on the run, which took
+  the way ahead away. It stops at the run now.
+- The Hall's copy has no `selection` field on its `CameraZone`s, so its zones
+  do not blend at their edges as the castle's do.
 
 ### F3. The chase's beats
 
@@ -141,14 +126,12 @@ How a retry can start there was not checked.
   long punish window. See [enemy patterns](enemy-patterns.md) for the cycle
   each move should read in.
 
-### F5. A test that plays it
+### F5. The test that plays it: built
 
-One app test runs the route with a clean runner, who arrives; a runner who
-makes two mistakes, who arrives hurt; and one who stops, who is caught. It
-asserts on each tick that the head is on its path and that the camera shows
-the way ahead. The removed tests are a start:
-`git show 77fecbe6fd^:game/ambition_app/tests/dev_checks/inugami_fight.rs`
-has the chase route and a camera check without a whip.
+`the_inugami_chase` in `app_it` runs the castle's route on foot three times:
+a clean runner (41.8 s, no bite), one who stands still for 3 s two times
+(48.1 s, hurt twice), and one who stops (caught each 1.7 s). Each tick it asserts
+that the head is on its route and that the view shows more ahead than behind.
 
 **Part 1 is done when** the test passes, each beat is filmed at the player's
 camera, and Jon has played it.
@@ -233,29 +216,3 @@ whose wings must stay clear.
   changing it.
 - `wolf_*` moves are also used by `movesets/evil_spectral_wolf.ron`.
 - Ask Jon to play the chase after step 1. Feel is his call.
-
-## Baseline
-
-`inugami_e2e -- --every 30`, 2026-12-22, debug build. It passed: all 19
-steps in 79.8 s. The robot FLIES this route at a steady 760 px/s with endless
-health, so this measures the head, not how a player on foot does.
-
-| Step | Time |
-|---|---|
-| Wolfenstein wakes, falls | 11.8 s, 27.3 s |
-| The head fights in its first form | 38.8 s to 39.7 s (the assist hurries it) |
-| Ward kindles, crash, hunt begins | 39.7 s, 41.4 s, 42.1 s |
-| It comes into the final hall | 69.8 s: 27.7 s of chase |
-| Morinu comes, ward breaks, last blow | 70.9 s, 72.2 s, 76.2 s |
-
-What the samples show, every half second:
-
-- **The rubber band is exact.** From 56 s to 68.5 s the head's face is 220 px
-  behind the robot in 22 of 26 samples, at the robot's own speed. The other
-  four are 224, 235, 302 and 349 px.
-- **It sits on a player who stands still.** The robot waited in the arena
-  from 42.5 s to 52.5 s. After its first bite the 469 x 560 head stopped with
-  its middle 65 px from the robot's, over it, and stayed until the next bite
-  moved it: about 7 s in all. `advance` closes a gap and never opens one, so
-  a bite that lands past the gap leaves it there.
-- It never stalled in the chase.

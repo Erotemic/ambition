@@ -13,7 +13,7 @@ pub struct Song {
     pub cue: String,
     pub band: String,
     pub sections: Vec<(String, f64)>,
-    pub part: String,
+    pub part: Vec<String>,
     pub backing: Vec<String>,
     pub gain: f32,
     #[serde(default)]
@@ -54,7 +54,7 @@ mod tests {
         for (song, chart) in &songs.0 {
             assert!(chart.notes.len() > 100, "{}", song.cue);
             assert!(song.sections.windows(2).all(|pair| pair[0].1 < pair[1].1), "{}", song.cue);
-            assert!(!song.backing.contains(&song.part), "{}", song.cue);
+            assert!(song.part.iter().all(|layer| !song.backing.contains(layer)), "{}", song.cue);
         }
     }
 }

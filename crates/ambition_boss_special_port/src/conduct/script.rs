@@ -70,6 +70,8 @@ ambition_extension_sdk::port_record! {
         reach: Option<[f32; 4]>,
         /// Named points of the drawn body, where the last drawn frame puts them.
         points: Vec<DrawnPoint>,
+        /// Points of the room's path that has this boss's behaviour id.
+        route: Vec<[f32; 2]>,
     }
 }
 

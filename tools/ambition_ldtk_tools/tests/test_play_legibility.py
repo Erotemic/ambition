@@ -111,3 +111,24 @@ def test_a_hanging_mass_cut_flat_at_its_top_is_crowned_up_past_every_view():
     assert band_top <= -scenery.COVER_VIEW[1]
     assert cut < band_bottom <= cut + 0.05 * 200 + 1e-6
     assert copy["fields"]["depth"] < ceiling["fields"]["depth"] and copy.get("_hung")
+
+
+def test_the_view_draws_a_card_where_the_head_on_eye_puts_it_and_counts_the_holes():
+    from PIL import Image
+
+    from ambition_ldtk_tools import scenery_view
+
+    room = level(width=40, height=22)  # 640 x 352, a floor in its last row
+    solid_frame = Image.new("RGBA", (8, 8), (0, 200, 0, 255))
+    read = lambda kind, frame: solid_frame
+    # A backdrop over the left half of the room, at the play plane: no parallax.
+    half = card("half", 0, 0, 320, 352, 0.0)
+    picture = scenery_view.render([half], None, (320, 176), 352, read)
+    assert picture.getpixel((round(100 * scenery_view.PIXELS), 50))[:3] == (0, 200, 0)
+    assert picture.getpixel((round(500 * scenery_view.PIXELS), 50))[:3] == scenery_view.MAGENTA[:3]
+    share = scenery_view.hole_share(picture, room, (320, 176), 352)
+    assert 0.4 < share < 0.6
+    # Far behind, the same card shrinks toward the view's centre.
+    deep = card("half", 0, 0, 320, 352, -2000.0)
+    picture = scenery_view.render([deep], None, (320, 176), 352, read)
+    assert picture.getpixel((round(100 * scenery_view.PIXELS), 50))[:3] == scenery_view.MAGENTA[:3]

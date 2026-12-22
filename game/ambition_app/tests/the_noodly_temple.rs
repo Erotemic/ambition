@@ -114,8 +114,9 @@ pub(crate) fn the_cracked_wall_is_broken(world: &mut bevy::prelude::World) -> bo
 /// Break the belfry's cracked wall with the player's own inputs. Its foot is
 /// level with the head of a body on the ledge east of it, so the body stands
 /// there, turns to face it, jumps, and swings west at the top of the jump.
-/// It turns on the ground: Ambition locks a body's facing in the air, so a
-/// body that walked onto the ledge facing east swung east (12 swings, no hit).
+/// It turns on the ground, until it faces the wall (a turnaround takes
+/// frames): Ambition locks a body's facing in the air, so a body that walked
+/// onto the ledge facing east swung east (12 swings, no hit).
 /// A flight is landed first: its held jump climbs past the wall.
 pub(crate) fn break_the_cracked_wall(pad: &mut crate::common::walk::Pad<'_>) {
     use crate::common::walk::{Press, Walker as _, walk_to};
@@ -147,7 +148,16 @@ pub(crate) fn break_the_cracked_wall(pad: &mut crate::common::walk::Pad<'_>) {
                 pad.step(Press::default());
             }
         }
-        pad.step(Press { axis: -1.0, ..Press::default() });
+        // A turn takes frames (a turnaround): hold toward the wall, whose
+        // block stops the body, until it faces it.
+        for _ in 0..30 {
+            let world = pad.world_mut();
+            let body = player(world);
+            if world.get::<ae::BodyKinematics>(body).is_some_and(|kin| kin.facing < 0.0) {
+                break;
+            }
+            pad.step(Press { axis: -1.0, ..Press::default() });
+        }
         pad.step(Press { jump_pressed: true, jump_held: true, axis: -1.0, ..Press::default() });
         for _ in 0..10 {
             pad.step(Press { jump_held: true, axis: -1.0, ..Press::default() });

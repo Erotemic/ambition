@@ -144,7 +144,14 @@ scripts/regen/scenery.sh audit               # cards whose foot shows in the air
 scripts/regen/scenery.sh ledges              # near ground drawn as a ledge where the room has no walk (a census)
 scripts/checks/prop_support.sh                # props whose foot rests on nothing (exit 1)
 scripts/checks/play_cover.sh                  # features under a prop drawn over the cast (exit 1)
+scripts/regen/scenery.sh view --room ROOM --at X,Y   # the saved cards from a play camera, no build; gaps magenta
 ```
+
+`view` draws the room's card file as the 2D view does (the head-on eye of
+a view `--view-height` tall, 22 degrees), with collision and features over
+it, and says how much of the room's open view no card covers. Judge a
+scenery change with it before a capture; a capture needs a binary as new
+as the content.
 
 **The art must not lie about the play.** The renderer draws every feature
 (hazards, hazard cells, breakables, pickups, chests, switches, spawns) over

@@ -350,6 +350,7 @@ mod tests {
                     note: String::new(),
                     kind: Default::default(),
                     reach: None,
+                    authority: Default::default(),
                 })
                 .collect(),
             ..Default::default()

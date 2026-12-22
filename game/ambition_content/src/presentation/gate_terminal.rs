@@ -362,11 +362,12 @@ fn drive_gate_terminal(
     bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
     mut preview: ResMut<GateDialPreview>,
     frames: Res<ambition_input::SeatMenuFrames>,
-    (seats, environment, directory, words): (
+    (seats, environment, directory, words, powers): (
         Res<ambition_input::participant::SeatInputContexts>,
         Option<Res<PresentationEnvironment>>,
         Option<Res<crate::gate_network::GateDirectoryResource>>,
         Option<Res<crate::gate_network::GateWordsResource>>,
+        Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
     ),
     widgets: TerminalWidgets,
     participants: TerminalParticipants,
@@ -431,7 +432,7 @@ fn drive_gate_terminal(
         }
         if !participants.menu_open(participant.id)
             && seats.for_seat(participant.id.slot()).owner() == Some(GATE_TERMINAL_CONTEXT) {
-            let knows = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
+            let knows = |flag: &str| every_address(powers.as_deref()) || save.as_ref().is_some_and(|save| save.data().flag(flag));
             let none = GateRingPositions::default();
             let no_directory = Default::default();
             let directory = directory.as_deref().map(|directory| &directory.0).unwrap_or(&no_directory);
@@ -601,6 +602,12 @@ fn drive_gate_terminal(
 
 }
 
+/// Whether god mode lists every address: the terminal reads each address as
+/// known, and no knowledge flag is written.
+fn every_address(powers: Option<&ambition_platformer2d_core::DeveloperPowers>) -> bool {
+    powers.is_some_and(|powers| powers.know_every_address)
+}
+
 /// Draw the terminal panel from the model, rebuilt only when it changed.
 #[allow(clippy::too_many_arguments)]
 fn draw_gate_terminal(
@@ -612,10 +619,11 @@ fn draw_gate_terminal(
     mut users: Query<(Entity, &ambition_input::participant::InputParticipant, &TerminalUi, &mut ShownTerminal)>,
     participants: TerminalParticipants,
     surface: ambition_render::ui_surface::ParticipantSurface,
-    (environment, directory, words): (
+    (environment, directory, words, powers): (
         Option<Res<PresentationEnvironment>>,
         Option<Res<crate::gate_network::GateDirectoryResource>>,
         Option<Res<crate::gate_network::GateWordsResource>>,
+        Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
     ),
     roots: Query<(Entity, &GateTerminalRoot, &ComputedNode)>,
     ui_fonts: Option<Res<UiFonts>>,
@@ -629,7 +637,7 @@ fn draw_gate_terminal(
         let model = match (catalog.as_deref(), state.as_deref(), ui.ring.as_deref()) {
             (Some(catalog), Some(state), Some(ring)) if !participants.menu_open(participant.id)
                 && ui.subject.as_ref().and_then(|subject| state.terminals.get(subject)).map(String::as_str) == Some(ring) => {
-                let knows = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
+                let knows = |flag: &str| every_address(powers.as_deref()) || save.as_ref().is_some_and(|save| save.data().flag(flag));
                 let none = GateRingPositions::default();
                 let no_directory = Default::default();
                 let directory = directory.as_deref().map(|directory| &directory.0).unwrap_or(&no_directory);

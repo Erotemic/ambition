@@ -96,7 +96,7 @@ pub fn advance_dormant_journeys(world: &mut World) {
             ambition_platformer2d_world::rooms::LiveRoomSpecs,
             ambition_platformer2d_world::rooms::JourneyRouting,
             Option<Res<ambition_time::SimStepPeriod>>,
-            Query<&SimId, With<ae::BodyKinematics>>,
+            Query<(Entity, &SimId), With<ae::BodyKinematics>>,
         )> = bevy::ecs::system::SystemState::new(world);
         let Ok((journeys, occurrences, specs, routing, period, live_bodies)) = state.get(world) else {
             return;
@@ -113,13 +113,26 @@ pub fn advance_dormant_journeys(world: &mut World) {
             .map(|preparation| preparation.admission().kind.target_room());
         let pace = world.get_resource::<DormantJourneyPace>().map_or(1, |pace| pace.0.max(1));
         let seconds_per_tick = period.map_or(1.0 / 60.0, |period| period.0) * pace as f32;
-        let live: std::collections::BTreeSet<&SimId> = live_bodies.iter().collect();
+        let live: std::collections::BTreeSet<&SimId> = live_bodies.iter().map(|(_, id)| id).collect();
+        // Where each live body is: a follow's leader (`body/follow.rs`).
+        let leader_room = |leader: &str| {
+            live_bodies
+                .iter()
+                .find(|(_, id)| id.as_str() == leader)
+                .and_then(|(body, _)| specs.live().of(body))
+                .and_then(|room| specs.definition_in(room))
+                .map(|room| room.id().to_owned())
+        };
         let mut steps = Vec::new();
         for (id, record) in &journeys.records {
             if live.contains(id) {
                 continue;
             }
-            let step = if let Some(change) = rebind(specs.rooms(), record) {
+            let follow = ambition_platformer2d_actor::body::follow::followed(&record.place)
+                .and_then(leader_room)
+                .filter(|room| *room != record.room)
+                .map(Step::Rebind);
+            let step = if let Some(change) = follow.or_else(|| rebind(specs.rooms(), record)) {
                 Some(change)
             } else { match whereabouts_of(&occurrences, specs.rooms(), id) {
                 Whereabouts::At { room, .. } if pinned == Some(room.as_str()) => None,
@@ -362,6 +375,19 @@ fn apply(world: &mut World, sim_id: &SimId, step: Step) {
         },
         Step::Arrive { room, at, fact } => {
             place(world, sim_id, &room, at);
+            // A follow never arrives: it waits in the leader's room for the
+            // leader, or for the next rebind when the leader moves on.
+            let follows = world
+                .resource::<Journeys>()
+                .records
+                .get(&id)
+                .is_some_and(|record| ambition_platformer2d_actor::body::follow::followed(&record.place).is_some());
+            if follows {
+                if let Some(record) = world.resource_mut::<Journeys>().records.get_mut(&id) {
+                    record.dormant = None;
+                }
+                return;
+            }
             world.resource_mut::<Journeys>().records.remove(&id);
             if let (Some(fact), Some(mut save)) = (fact, world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>()) {
                 save.data_mut().set_flag(&fact, true);

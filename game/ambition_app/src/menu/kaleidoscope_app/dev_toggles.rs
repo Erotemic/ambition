@@ -88,6 +88,8 @@ pub(crate) fn dev_snapshot(ctx: DevToggleRead<'_>) -> DevSnapshot {
     values.push(DevSnapshot::toggle(D::GodBlink, ctx.abilities.is_some_and(|a| a.unrestricted_blink)));
     values.push(DevSnapshot::toggle(D::GodAbilities, ctx.abilities.is_some_and(|a| a.unlock_all_abilities)));
     values.push(DevSnapshot::toggle(D::GodDoors, god.open_locked_doors));
+    values.push(DevSnapshot::toggle(D::GodAddresses, god.every_address));
+    values.push(DevSnapshot::toggle(D::GodLight, god.light));
     values.push(DevSnapshot::toggle(D::GodHealth, god.undying));
     values.push(DevSnapshot::toggle(D::GodMana, god.full_mana));
     values.push(DevSnapshot::toggle(D::GodDamage, god.overwhelming_damage));
@@ -192,6 +194,8 @@ pub(crate) fn apply_dev_toggle(ctx: DevToggleWrite<'_>, id: DevToggleId, dir: i3
         }
         D::GodMode => dev.god_mode.enabled = !dev.god_mode.enabled,
         D::GodDoors => dev.god_mode.open_locked_doors = !dev.god_mode.open_locked_doors,
+        D::GodAddresses => dev.god_mode.every_address = !dev.god_mode.every_address,
+        D::GodLight => dev.god_mode.light = !dev.god_mode.light,
         D::GodHealth => dev.god_mode.undying = !dev.god_mode.undying,
         D::GodMana => dev.god_mode.full_mana = !dev.god_mode.full_mana,
         D::GodDamage => dev.god_mode.overwhelming_damage = !dev.god_mode.overwhelming_damage,

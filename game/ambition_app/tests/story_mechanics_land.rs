@@ -1,0 +1,204 @@
+//! The story mechanics plan's engine parts, driven through the shipped
+//! simulation (docs/planning/game/story-mechanics.md): a story knockout moves
+//! the players and passes time (SM2), a bag without an item withholds the verb
+//! that item unlocks (SM3), and a wait advances the day clock (SM6).
+
+use ambition_sim_harness::{AgentAction, Platformer2dSimHarness};
+
+fn hub() -> Platformer2dSimHarness {
+    Platformer2dSimHarness::build(crate::common::sandbox_options(), |app, options| {
+        ambition_app::rl_sim::ambition_sim_composition(app, options)
+    })
+    .expect("the sandbox hub builds")
+}
+
+fn run_line(sim: &mut Platformer2dSimHarness, line: &str) {
+    use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
+    let prepared = sim
+        .world()
+        .resource::<CommandCatalog>()
+        .prepare_line(line)
+        .unwrap_or_else(|problem| panic!("`{line}` does not prepare: {problem}"));
+    sim.world_mut().write_message(RunAuthoredCommand::prepared(&prepared, AuthoredAsk::new("test", line)));
+    sim.step(AgentAction::default());
+}
+
+fn clock(sim: &Platformer2dSimHarness) -> (u32, f32) {
+    let clock = sim.world().resource::<ambition_platformer2d::time::DayClock>();
+    (clock.day, clock.seconds)
+}
+
+/// SM6: a wait moves the day clock forward by the hours it names, and a
+/// day-phase condition reads the clock.
+#[test]
+fn a_wait_moves_the_day_clock_forward() {
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 10);
+    let cycle = *sim.world().resource::<ambition_platformer2d::time::DayCycle>();
+    let (day, seconds) = clock(&sim);
+    run_line(&mut sim, "world.wait 25");
+    let (later_day, later_seconds) = clock(&sim);
+    let passed = (later_day - day) as f32 * cycle.day_length_s + (later_seconds - seconds);
+    let hours = passed / cycle.day_length_s * 24.0;
+    assert!((hours - 25.0).abs() < 0.2, "a 25 hour wait passed {hours} hours");
+    assert!(later_day > day, "25 hours is the next day");
+}
+
+/// SM2: the knockout demo leaves the players in the workshop, later than
+/// they were.
+#[test]
+fn a_story_knockout_wakes_the_players_in_another_room() {
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 10);
+    assert_ne!(sim.observation().active_room, "intro_wake_room");
+    let (day, seconds) = clock(&sim);
+    sim.world_mut()
+        .resource_mut::<ambition_platformer2d::cutscene::CutsceneTriggerQueue>()
+        .request("story_knockout_demo");
+    let mut arrived = false;
+    for _ in 0..1200 {
+        let seen = sim.step(AgentAction::default());
+        if seen.active_room == "intro_wake_room" {
+            arrived = true;
+            break;
+        }
+    }
+    assert!(arrived, "the knockout never moved the player to the workshop");
+    let (later_day, later_seconds) = clock(&sim);
+    assert!((later_day, later_seconds) > (day, seconds + 1.0), "time passed while the player was out");
+}
+
+/// SM3: a controlled body has a verb that an item unlocks only while the bag
+/// holds that item, unless god mode's All Abilities lifts the limit.
+#[test]
+fn a_bag_without_the_dash_item_withholds_the_dash() {
+    use ambition_platformer2d::engine_core::{AbilityContribution, AbilityContributions, BodyAbilities};
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 10);
+    // Play as a player plays: no All Abilities grant.
+    if let Some(mut mask) = sim
+        .world_mut()
+        .get_resource_mut::<ambition_platformer2d::dev_tools::dev_tools::ActiveEditableAbilityMask>()
+    {
+        mask.unlock_all_abilities = false;
+    }
+    {
+        let world = sim.world_mut();
+        let catalog = world.resource::<ambition_platformer2d::items::ItemCatalog>().clone();
+        let mut bag = world.resource_mut::<ambition_platformer2d::items::OwnedItems>();
+        for id in ["dash", "dashtwo", "dashthree"] {
+            let item = catalog.item(id).expect("the shipped catalog has the dash items");
+            let count = bag.count(item);
+            bag.take(item, count);
+        }
+    }
+    sim.step_n(AgentAction::default(), 3);
+    let world = sim.world_mut();
+    let mut bodies = world.query_filtered::<(&AbilityContributions, &BodyAbilities), bevy::prelude::With<ambition_platformer2d::characters::control::DrivingParticipant>>();
+    let (contributions, abilities) = bodies.single(world).expect("one controlled body");
+    let term = contributions.get(ambition_platformer2d::item_runtime::unlocks::ITEM_UNLOCKS);
+    assert!(
+        matches!(term, Some(AbilityContribution::AccessCeiling(set)) if !set.dash),
+        "the bag withholds the dash: {term:?}"
+    );
+    assert!(!abilities.abilities.dash, "no dash without a dash item");
+}
+
+/// SM4: Alice follows the player from the lane into Hobford, through the
+/// room's edge, and walks to near the player there.
+#[test]
+fn a_companion_follows_the_player_into_the_next_room() {
+    use ambition_platformer2d::characters::actor::CharacterForm;
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use ambition_platformer2d::engine_core as ae;
+    use crate::common::scenario::Scenario;
+    const LANE: &str = "intro_hobford_lane";
+    const VILLAGE: &str = "intro_hobford";
+    let mut scenario = Scenario::in_room(LANE);
+    scenario.sim.step_n(crate::common::base(), 30);
+    scenario
+        .sim
+        .world_mut()
+        .insert_resource(ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace(8));
+    scenario
+        .run("actor.follow npc_alice player keeps_to_its_tasks")
+        .expect("Alice follows the player");
+    let body = crate::neighbor_prefetch_prepares_rooms::alice(scenario.sim.app_mut());
+    crate::neighbor_prefetch_prepares_rooms::cross(scenario.sim.app_mut(), body, PlayerSlot(0), VILLAGE);
+    let mut near = None;
+    for tick in 0..60 * 90 {
+        if tick % 600 == 0 {
+            let records = &scenario.sim.world().resource::<ambition_platformer2d::actors::body::journey::Journeys>().records;
+            let follows: Vec<String> = records
+                .iter()
+                .filter(|(_, record)| record.place.starts_with("follow:"))
+                .map(|(id, record)| format!("{id}: {} {:?}", record.room, record.dormant.as_ref().map(|leg| (&leg.room, leg.walked, leg.ticks))))
+                .collect();
+            eprintln!("[follow] tick {tick}: {follows:?}");
+        }
+        let seen = scenario.sim.step(crate::common::base());
+        let player = ae::Vec2::new(seen.player_pos.0, seen.player_pos.1);
+        let world = scenario.sim.world_mut();
+        let alice = world
+            .query::<(&CharacterForm, &ae::BodyKinematics)>()
+            .iter(world)
+            .find(|(form, _)| form.id() == "npc_alice")
+            .map(|(_, kin)| kin.pos);
+        if seen.active_room == VILLAGE {
+            if let Some(alice) = alice.filter(|alice| alice.distance(player) <= 160.0) {
+                near = Some(alice);
+                break;
+            }
+        }
+    }
+    assert!(near.is_some(), "Alice never came to the player in `{VILLAGE}`");
+}
+
+/// SM7: an erased resident leaves the world, stays gone when its room is
+/// built again, and comes back after a restore.
+#[test]
+fn an_erased_resident_stays_gone_until_restored() {
+    use ambition_platformer2d::characters::actor::CharacterForm;
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use crate::common::scenario::Scenario;
+    const LANE: &str = "intro_hobford_lane";
+    const VILLAGE: &str = "intro_hobford";
+    fn alices(scenario: &mut Scenario) -> usize {
+        let world = scenario.sim.world_mut();
+        world.query::<&CharacterForm>().iter(world).filter(|form| form.id() == "npc_alice").count()
+    }
+    fn go(scenario: &mut Scenario, room: &str) {
+        let body = crate::neighbor_prefetch_prepares_rooms::alice(scenario.sim.app_mut());
+        crate::neighbor_prefetch_prepares_rooms::cross(scenario.sim.app_mut(), body, PlayerSlot(0), room);
+        for _ in 0..240 {
+            if scenario.sim.step(crate::common::base()).active_room == room {
+                break;
+            }
+        }
+        scenario.sim.step_n(crate::common::base(), 30);
+    }
+    let mut scenario = Scenario::in_room(LANE);
+    scenario.sim.step_n(crate::common::base(), 30);
+    assert_eq!(alices(&mut scenario), 1, "premise: Alice is on the lane");
+    scenario.run("actor.erase npc_alice").expect("Alice is erased");
+    scenario.sim.step_n(crate::common::base(), 2);
+    assert_eq!(alices(&mut scenario), 0, "an erased body leaves at once");
+    let erased: Vec<String> = scenario
+        .sim
+        .world()
+        .resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data()
+        .flags()
+        .iter()
+        .filter(|flag| flag.on && flag.id.starts_with("erased_"))
+        .map(|flag| flag.id.clone())
+        .collect();
+    assert_eq!(erased.len(), 1, "one erasure is recorded: {erased:?}");
+    go(&mut scenario, VILLAGE);
+    go(&mut scenario, LANE);
+    assert_eq!(alices(&mut scenario), 0, "the lane is built without her");
+    scenario.run("world.restore_erased").expect("the erasures are restored");
+    go(&mut scenario, VILLAGE);
+    go(&mut scenario, LANE);
+    assert_eq!(alices(&mut scenario), 1, "the lane is built with her again");
+}

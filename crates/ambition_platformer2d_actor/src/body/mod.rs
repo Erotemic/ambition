@@ -54,12 +54,15 @@ mod dismounted_rider;
 pub mod dormancy;
 pub mod errand;
 pub mod journey;
+pub mod follow;
 pub mod condition;
 pub mod crossing;
 pub mod life;
 pub mod expedition;
 pub mod gathering;
 pub mod social;
+pub mod knowledge;
+pub mod erasure;
 pub mod visit;
 pub mod direction;
 #[cfg(test)]
@@ -349,6 +352,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         // and conditions, and the leaving body going through its zone once
         // its visit is settled, as an errand's crossing does.
         crate::body::direction::publish_actor_vocabulary(app);
+        crate::body::follow::publish(app);
         // An answered fight settles when one side is beaten or gone.
         app.add_systems(
             sim,
@@ -460,6 +464,15 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
         );
         crate::body::social::publish_conditions(app);
+        // Residents who stand together pass on the news they learned.
+        app.add_systems(
+            sim,
+            crate::body::knowledge::share_news
+                .after(crate::body::social::observe_harm)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
+        );
+        crate::body::knowledge::publish(app);
+        crate::body::erasure::publish(app);
         crate::body::expedition::publish_operations(app);
         ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
             crate::body::social::SocialMemorySection, _, _,

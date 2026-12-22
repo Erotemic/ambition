@@ -1,0 +1,29 @@
+// Ambition's start profiles (schema `start_profiles`, owned by
+// `ambition_content_schemas`): how each kind of new run begins. The host
+// selects one with `--start-profile NAME`; with no name it uses `default`.
+//
+// A field that a profile leaves out keeps the game's own default:
+// `worlds.ron`'s entry room, the `starting` counts in `items.ron`,
+// `gate_directory.ron`'s `start_known` and the developer map.
+//
+// Every restriction that a profile adds has a god-mode override on the
+// developer God Mode page (docs/planning/game/story-mechanics.md, SM0):
+// All Abilities, Locked Doors (doors and gated walls), Gate Addresses and
+// Light. The map page's F key shows the developer map.
+(
+    // The sandbox hub with everything unlocked stays the development start
+    // (maintainer decision D3).
+    default: "development",
+    profiles: {
+        "development": (),
+        // A new story game: Scout wakes in Garrett's workshop with the sword
+        // and the single jump only (story: progression.md, starting kit). No
+        // dash, projectile, blink, held tool, lantern or known address.
+        "story": (
+            entry_room: Some("intro_wake_room"),
+            starting_items: Some([("swordstance", 1)]),
+            gates_known: Some(Discovered),
+            reveal_map: Some(false),
+        ),
+    },
+)

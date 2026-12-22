@@ -19,6 +19,6 @@
         Some("puppysluggun"), Some("bomb"), None,
         // Consumables and the lantern.
         Some("healthcell"), Some("manacell"), None,
-        Some("lantern"), None, None,
+        Some("lantern"), Some("doublejump"), None,
     ],
 )

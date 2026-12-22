@@ -10,6 +10,8 @@ description = "Heal/save shrines: the rest interaction that heals each driven bo
 crate-type = ["rlib"]
 
 [dependencies]
+# The bag a rest restocks (`ItemMeta::restock_at_rest`).
+ambition_items = { path = "../ambition_items" }
 # Component, Query, Res and MessageWriter only. This crate draws nothing.
 bevy = { version = "0.19.1", default-features = false }
 # `BodyKinematics`, `SweepSample`, `ActorResources` and the AABB test.

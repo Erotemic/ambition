@@ -11,6 +11,7 @@ pub mod narrative;
 pub mod persist;
 pub mod pickup;
 pub mod starting_bag;
+pub mod unlocks;
 /// `wallet.can_afford` — the purse's own published question.
 pub mod wallet_conditions;
 

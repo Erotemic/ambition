@@ -90,6 +90,10 @@ pub struct AuthoredGateRing {
     pub kind: RingKind,
     #[serde(default)]
     pub reach: Option<u32>,
+    /// The ring's controller: a credential to dial out, and a flag that
+    /// refuses calls in (`GateAuthority`).
+    #[serde(default)]
+    pub authority: ambition_platformer2d_world::rooms::GateAuthority,
 }
 
 /// The words of Ambition's network: the inscription a ring shows, and each
@@ -189,6 +193,7 @@ impl AuthoredGateNetwork {
                     note: ring.note.clone(),
                     kind: ring.kind,
                     reach: ring.reach,
+                    authority: ring.authority.clone(),
                 }
             })
             .collect();
@@ -287,6 +292,7 @@ mod tests {
                     note: String::new(),
                     kind: RingKind::Gate,
                     reach: None,
+                    authority: Default::default(),
                 })
                 .collect(),
         }

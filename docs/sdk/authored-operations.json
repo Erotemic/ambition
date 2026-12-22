@@ -133,6 +133,22 @@
       "summary": "each named body reaches into its own goods and draws one of an item into its empty hand, as a physical object; wait on `actor.holds`"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.erase",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "who",
+          "summary": "the character, or bound body, to erase"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/erasure.rs",
+      "summary": "remove a body from the world; a placement stays erased until restored"
+    },
+    {
       "answers": "later",
       "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.exit_through",
@@ -434,6 +450,32 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "fight a foe and keep at least one health until the fight ends"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.follow",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "follower",
+          "summary": "the character, or bound body, that follows"
+        },
+        {
+          "kind": "Name",
+          "name": "leader",
+          "summary": "the character or bound body to follow, or `player` for the primary player's body"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the follower walks with"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/follow.rs",
+      "summary": "follow another body (or the player) through rooms, edges and doors until told to stop"
     },
     {
       "answers": "at once",
@@ -808,6 +850,22 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.restore",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "placement",
+          "summary": "the authored placement id to restore"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/erasure.rs",
+      "summary": "restore an erased placement; it is built again with its room"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.shove",
       "kind": "command",
       "outcomes": [],
@@ -867,6 +925,22 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "clear the fight and restore the peaceful character's own policy"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.stop_following",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "follower",
+          "summary": "the character, or bound body, that follows"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/follow.rs",
+      "summary": "end a body's follow; it stays where it is"
     },
     {
       "answers": "at once",
@@ -1365,6 +1439,53 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "resident.learn",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the resident who learns"
+        },
+        {
+          "kind": "Name",
+          "name": "fact",
+          "summary": "the fact; a name that starts with `news.` passes on when residents meet"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/knowledge.rs",
+      "summary": "the resident learns a fact (it saves; `news.` facts pass on when residents meet)"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "resident.tell",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "teller",
+          "summary": "the resident who tells"
+        },
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the resident who learns"
+        },
+        {
+          "kind": "Name",
+          "name": "fact",
+          "summary": "the fact; a name that starts with `news.` passes on when residents meet"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/knowledge.rs",
+      "summary": "a resident who knows a fact tells it to another"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "set_piece.blink",
       "kind": "command",
       "outcomes": [],
@@ -1519,6 +1640,16 @@
       "summary": "advance the day clock to the next start of the named day phase"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.restore_erased",
+      "kind": "command",
+      "outcomes": [],
+      "params": [],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/erasure.rs",
+      "summary": "restore every erased placement"
+    },
+    {
       "answers": "later",
       "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
       "id": "world.set_flag",
@@ -1561,6 +1692,43 @@
       ],
       "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "play the named sound cue in the asking room"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.travel_players",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the room the players go to"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "the zone of that room the players arrive through, or `spawn` for its spawn point"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "send every controlled body to the named room, through the named zone"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.wait",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Number",
+          "name": "hours",
+          "summary": "how many hours to pass, more than 0 and at most 72"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "advance the day clock by the stated number of hours"
     },
     {
       "id": "actor.arrived",
@@ -2393,6 +2561,19 @@
       "summary": "true once the named world count is at least the given number (an absent count is 0)"
     },
     {
+      "id": "world.day_phase",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "phase",
+          "summary": "the day phase: morning, day, evening or night"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while the day clock is in the named day phase"
+    },
+    {
       "id": "world.flag_set",
       "kind": "condition",
       "params": [
@@ -2448,11 +2629,14 @@
     "crates/ambition_held_items/src/lib.rs": "4912f76dab70f0d8",
     "crates/ambition_platformer2d_actor/src/body/direction.rs": "c6ec894c422287ae",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
+    "crates/ambition_platformer2d_actor/src/body/erasure.rs": "36239e4665e4d886",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
-    "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",
+    "crates/ambition_platformer2d_actor/src/body/follow.rs": "f4e90e833cdcac4f",
+    "crates/ambition_platformer2d_actor/src/body/knowledge.rs": "61f5dc02f37503de",
+    "crates/ambition_platformer2d_actor/src/body/social.rs": "4c553f9293ecc524",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "795c92cc38143f03",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "26cfdbae828afd09",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",

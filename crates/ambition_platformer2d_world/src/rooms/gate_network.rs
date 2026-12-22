@@ -188,6 +188,29 @@ pub struct GateRing {
     /// How far a portal reaches on the flat map, in world units; `None` is
     /// [`DEFAULT_PORTAL_REACH`]. A gate states none: a gate has no reach.
     pub reach: Option<u32>,
+    /// Who may dial out of this ring, and whether it takes calls: the ring's
+    /// controller. The default lets anyone dial and takes every call.
+    pub authority: GateAuthority,
+}
+
+/// A ring's controller (story mechanics SM8): a dial out needs a credential,
+/// and a controller can refuse every call in. Both read authored save flags,
+/// so two runs of one save give one answer. Permission to walk through a
+/// checkpoint is another fact; this is permission to dial.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GateAuthority {
+    /// A dial out of this ring needs this save flag set (a credential that
+    /// was given, a controller that grants it). `None`: anyone dials.
+    #[serde(default)]
+    pub dial_needs: Option<String>,
+    /// While this save flag is set, the ring refuses every call in (a
+    /// controller that closed the gate). Dials out are not affected.
+    #[serde(default)]
+    pub refuse_calls_while: Option<String>,
+    /// What the terminal says when the controller refuses.
+    #[serde(default)]
+    pub reason: String,
 }
 
 /// The ring is busy from the first flag until the second flag.
@@ -237,6 +260,10 @@ pub enum DialRefusal {
     Offline(String),
     /// A ring is in use, for the reason.
     Busy(String),
+    /// The dialing ring's controller needs a credential the dialer lacks.
+    Unauthorized(String),
+    /// The far ring's controller refuses calls in.
+    CallRefused(String),
     /// A gate dialed a portal or a portal a gate: a gate dials gates, and a
     /// portal reaches portals.
     WrongKind,
@@ -257,6 +284,8 @@ impl DialRefusal {
             Self::SameFacility => "same_facility",
             Self::Offline(_) => "offline",
             Self::Busy(_) => "busy",
+            Self::Unauthorized(_) => "unauthorized",
+            Self::CallRefused(_) => "call_refused",
             Self::WrongKind => "wrong_kind",
             Self::OtherWorld => "other_world",
             Self::OutOfReach { .. } => "out_of_reach",
@@ -278,6 +307,9 @@ pub struct GateFacts<'a> {
     pub distance: &'a dyn Fn(&str, &str) -> Option<f32>,
     /// Whether the game's spelling admits an address ([`GateAddressRule`]).
     pub fits: &'a dyn Fn(&[GateSymbol]) -> bool,
+    /// A developer override (god mode) waives every controller: a dial needs
+    /// no credential and no ring refuses a call.
+    pub authority_waived: bool,
 }
 
 impl GateNetworkCatalog {
@@ -419,6 +451,11 @@ pub fn resolve_dial<'a>(
         return Err(DialRefusal::Offline("this terminal has no ring".to_string()));
     };
     ring_status(from, facts)?;
+    if let Some(credential) = from.authority.dial_needs.as_deref().filter(|_| !facts.authority_waived) {
+        if !(facts.flag)(credential) {
+            return Err(DialRefusal::Unauthorized(from.authority.reason.clone()));
+        }
+    }
     let Some(far) = catalog.ring_at(address) else {
         return Err(DialRefusal::Unknown);
     };
@@ -447,6 +484,11 @@ pub fn resolve_dial<'a>(
     }
     if state.engaged_elsewhere(&far.zone, source) {
         return Err(DialRefusal::Busy("the far ring is in another link".to_string()));
+    }
+    if let Some(closed) = far.authority.refuse_calls_while.as_deref().filter(|_| !facts.authority_waived) {
+        if (facts.flag)(closed) {
+            return Err(DialRefusal::CallRefused(far.authority.reason.clone()));
+        }
     }
     Ok(far)
 }
@@ -780,7 +822,10 @@ pub fn gate_network_state_checksum(state: &GateNetworkState) -> u64 {
                 put_str(&mut bytes, refusal.kind());
                 match refusal {
                     DialRefusal::NoSuchSymbol(symbol) => put_u64(&mut bytes, u64::from(*symbol)),
-                    DialRefusal::Offline(reason) | DialRefusal::Busy(reason) => put_str(&mut bytes, reason),
+                    DialRefusal::Offline(reason)
+                    | DialRefusal::Busy(reason)
+                    | DialRefusal::Unauthorized(reason)
+                    | DialRefusal::CallRefused(reason) => put_str(&mut bytes, reason),
                     DialRefusal::OutOfReach { distance, reach } => {
                         put_u64(&mut bytes, u64::from(*distance));
                         put_u64(&mut bytes, u64::from(*reach));
@@ -838,6 +883,7 @@ mod tests {
             note: String::new(),
             kind: RingKind::Gate,
             reach: None,
+            authority: GateAuthority::default(),
         }
     }
 
@@ -894,7 +940,7 @@ mod tests {
         let refresh = |state: &mut GateNetworkState, flags: &[&str]| {
             state.refresh_status(&catalog, &GateFacts {
                 switch_on: &|_| false, flag: &|id| flags.contains(&id),
-                zone_exists: &|_, _| true, distance: &|_, _| Some(0.0), fits: &|_| true,
+                zone_exists: &|_, _| true, distance: &|_, _| Some(0.0), fits: &|_| true, authority_waived: false,
             });
         };
         state.open_link(&catalog, "station", "trail").unwrap();
@@ -970,6 +1016,7 @@ mod tests {
         let facts = GateFacts {
             switch_on: &|_| false, flag: &|_| false,
             zone_exists: &|room, zone| rooms.has_zone(room, zone), distance: &|_, _| None, fits: &|_| true,
+            authority_waived: false,
         };
         assert!(rooms.route(0, 3).is_none());
         let path = catalog.route(&rooms, &state, 0, 3, &facts).expect("door, gate, door");
@@ -984,6 +1031,28 @@ mod tests {
         assert!(catalog.route(&rooms, &state, 0, 3, &powered).is_some());
     }
 
+    /// A ring's controller: a dial out needs its credential, and a closed
+    /// ring refuses calls in; a waived authority (god mode) passes both.
+    #[test]
+    fn a_controller_needs_a_credential_and_can_refuse_calls() {
+        let mut catalog = catalog();
+        let (math, hub) = (at(&catalog, "math"), at(&catalog, "hub"));
+        catalog.rings[0].authority = GateAuthority {
+            dial_needs: Some("credential".into()),
+            refuse_calls_while: Some("sovereign".into()),
+            reason: "the controller refuses".into(),
+        };
+        let state = GateNetworkState::default();
+        let refused = Err(DialRefusal::Unauthorized("the controller refuses".into()));
+        assert_eq!(dial(&catalog, &state, "hub", &math, &[]), refused);
+        assert_eq!(dial(&catalog, &state, "hub", &math, &["credential"]), Ok("math"));
+        assert_eq!(dial(&catalog, &state, "math", &hub, &[]), Ok("hub"), "an open ring takes a call");
+        assert_eq!(
+            dial(&catalog, &state, "math", &hub, &["sovereign"]),
+            Err(DialRefusal::CallRefused("the controller refuses".into()))
+        );
+    }
+
     fn dial<'a>(
         catalog: &'a GateNetworkCatalog,
         state: &GateNetworkState,
@@ -995,7 +1064,7 @@ mod tests {
         let flag = |id: &str| on.contains(&id);
         let zone_exists = |_: &str, _: &str| true;
         let distance = |_: &str, _: &str| Some(0.0);
-        let facts = GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &|address: &[GateSymbol]| address.len() <= 16 };
+        let facts = GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &|address: &[GateSymbol]| address.len() <= 16, authority_waived: false };
         resolve_dial(catalog, state, from, address, &facts).map(|ring| ring.zone.as_str())
     }
 
@@ -1030,7 +1099,7 @@ mod tests {
                 let (a, b) = (placed(a)?, if b == "deep_arch" { Some(far_at) } else { placed(b) }?);
                 Some(((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt())
             };
-            let facts = GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &|address: &[GateSymbol]| address.len() <= 16 };
+            let facts = GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &|address: &[GateSymbol]| address.len() <= 16, authority_waived: false };
             resolve_dial(&catalog, &state, from, &at(&catalog, to), &facts).map(|ring| ring.zone.clone())
         };
         // 5000 away, and it reaches 5000: in reach.

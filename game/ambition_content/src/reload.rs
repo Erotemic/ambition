@@ -1445,7 +1445,15 @@ pub(crate) fn publish_gate_directory(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    world.insert_resource(crate::gate_network::GateDirectoryResource(crate::gate_network::lowered_directory(pack)));
+    let mut directory = crate::gate_network::lowered_directory(pack);
+    // The run's start profile can state which addresses a traveller knows.
+    if let Some(known) = world
+        .get_resource::<crate::start_profile::AppliedStartProfile>()
+        .and_then(|applied| applied.profile.gates_known)
+    {
+        directory.start_known = known;
+    }
+    world.insert_resource(crate::gate_network::GateDirectoryResource(directory));
 }
 
 /// The techniques restate Ambition's rows of the catalog, which other

@@ -41,6 +41,17 @@ pub fn enemy_dead_flag(id: &str) -> String {
     format!("enemy_{id}_dead")
 }
 
+/// The prefix of every erasure flag ([`erased_flag`]).
+pub const ERASED_PREFIX: &str = "erased_";
+
+/// The save flag that records that a placement was erased: removed from the
+/// world, which is neither a defeat nor a death. Room construction does not
+/// build an erased placement; an authored restore clears the flag and the
+/// placement is built again (`body/erasure.rs`).
+pub fn erased_flag(id: &str) -> String {
+    format!("{ERASED_PREFIX}{id}")
+}
+
 /// The save flag that a death under an until-rest respawn policy writes. A
 /// rest clears it ([`AmbitionGameSaveData::clear_dead_until_rest_flags`]).
 pub fn enemy_dead_until_rest_flag(id: &str) -> String {

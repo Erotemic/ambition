@@ -571,6 +571,7 @@ impl RoomFeatureConstructionPlan {
         // prefetched plan is not reused after a flag it read has changed.
         let flag_set = |flag: &str| construction.world_flags.is_some_and(|flags| flags(flag));
         let mut presence = BTreeMap::new();
+        let mut erasures = Vec::new();
         let admitted_records: Vec<_> = room
             .placements
             .iter()
@@ -583,11 +584,21 @@ impl RoomFeatureConstructionPlan {
                     condition.holds(&flag_set)
                 }
             })
+            // An erased placement is not in the room (story mechanics SM7):
+            // the same as a `present_when` that does not hold, read from its
+            // own flag, so a restore makes the plan stale and it comes back.
+            .filter(|record| {
+                let erased = ambition_platformer2d_construction::erased_flag(record.id.as_str());
+                let is_erased = flag_set(&erased);
+                erasures.push((erased, is_erased));
+                !is_erased
+            })
             .filter(|record| {
                 !placement_counts_against_the_actor_cap(record) || admission.admit_actor()
             })
             .cloned()
             .collect();
+        presence.extend(erasures);
         let placements = registry
             .plan_room(&room.id, &paths, &admitted_records)
             .map_err(RoomFeatureConstructionError::Placement)?;

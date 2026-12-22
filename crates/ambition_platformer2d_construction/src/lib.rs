@@ -375,6 +375,10 @@ impl ActorConstructionServices {
     }
 }
 
+/// The save's spelling of a placement's erasure flag, for a plan that reads
+/// world flags by name (`ambition_persistence::save_data::erased_flag`).
+pub use ambition_persistence::save_data::erased_flag;
+
 /// What the durable save says about the authored bodies a commit builds.
 ///
 /// ⛔ A COMMIT FACT, NOT A PLAN FACT (see `ConstructionDomain::CommitFacts`). A
@@ -481,7 +485,10 @@ impl PersistedFates {
         let recorded = self.save.as_ref().is_some_and(|save| {
             save.flag(&flags::enemy_dead_flag(id)) || save.flag(&flags::enemy_dead_until_rest_flag(id))
         });
-        if keeps_a_record && recorded {
+        // An erased placement is not built under any policy until a restore
+        // clears its flag: erasure is not a death, and no respawn undoes it.
+        let erased = self.save.as_ref().is_some_and(|save| save.flag(&flags::erased_flag(id)));
+        if erased || (keeps_a_record && recorded) {
             ambition_platformer2d_actor_spawn::RecordedFate::Dead
         } else {
             ambition_platformer2d_actor_spawn::RecordedFate::AsAuthored
@@ -506,12 +513,13 @@ impl PersistedFates {
         }
     }
 
-    /// A boss placement: dead iff the save records it Cleared.
+    /// A boss placement: dead iff the save records it Cleared, and not built
+    /// while it is erased.
     pub fn boss_fate(&self, placement_id: &str) -> ambition_platformer2d_actor_spawn::RecordedFate {
-        if self
-            .save
-            .as_ref()
-            .is_some_and(|save| save.boss_is_cleared(placement_id))
+        if self.save.as_ref().is_some_and(|save| {
+            save.boss_is_cleared(placement_id)
+                || save.flag(&ambition_persistence::save_data::erased_flag(placement_id))
+        })
         {
             ambition_platformer2d_actor_spawn::RecordedFate::Dead
         } else {

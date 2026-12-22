@@ -57,6 +57,8 @@ pub fn refusal_words(refusal: &DialRefusal) -> String {
         DialRefusal::SameFacility => "That ring is in this facility. Walk there.".to_string(),
         DialRefusal::Offline(reason) => format!("OFFLINE: {reason}"),
         DialRefusal::Busy(reason) => format!("BUSY: {reason}"),
+        DialRefusal::Unauthorized(reason) => format!("NOT AUTHORIZED: {reason}"),
+        DialRefusal::CallRefused(reason) => format!("REFUSED: {reason}"),
         DialRefusal::WrongKind => "A gate dials gates, and a portal reaches portals.".to_string(),
         DialRefusal::OtherWorld => "A portal can not reach another world. That takes a gate.".to_string(),
         DialRefusal::OutOfReach { distance, reach } => {

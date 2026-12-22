@@ -451,6 +451,11 @@ pub fn put_returning_lives(
 /// else the first authored thing of the room with that name, in a fixed order
 /// of kinds (signs, placements, props, doors).
 pub fn place_named(room: &RoomSpec, name: &str, here: ae::Vec2) -> Option<ae::Vec2> {
+    // A follow's place is a body, not a place of the room: any point of the
+    // room is on the way (`body/follow.rs`).
+    if super::follow::followed(name).is_some() {
+        return Some(here);
+    }
     if let Some(anchor) = name.strip_prefix('@') {
         return room.debug_labels.iter().find(|label| label.name == anchor).map(|label| label.payload.position);
     }

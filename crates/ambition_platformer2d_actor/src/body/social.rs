@@ -264,7 +264,13 @@ fn answer(world: &World, args: &[AuthoredArg], name: &str) -> ConditionOutcome {
         return ConditionOutcome::unanswerable("this session has no resident memory");
     };
     let answer = match name {
-        "knows" => book.knows(resident, subject),
+        // Authored knowledge, or a fact learned in play (`body/knowledge.rs`).
+        "knows" => {
+            book.knows(resident, subject)
+                || world
+                    .get_resource::<ambition_persistence::save::AmbitionGameSave>()
+                    .is_some_and(|save| super::knowledge::learned(save.data(), resident, subject))
+        }
         "witnessed_harm" => witnesses.witnessed(resident, subject, false),
         "witnessed_death" => witnesses.witnessed(resident, subject, true),
         _ => witnesses.distrusts(resident, subject),

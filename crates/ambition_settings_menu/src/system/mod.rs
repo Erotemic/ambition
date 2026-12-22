@@ -31,6 +31,8 @@ pub enum DevToggleId {
     GodBlink,
     GodAbilities,
     GodDoors,
+    GodAddresses,
+    GodLight,
     GodHealth,
     GodMana,
     GodDamage,
@@ -90,7 +92,7 @@ impl DevToggleId {
     /// (DebugOverlay/SlowMotion) and the trailing LdtkAutoApply are sourced from
     /// `DeveloperRuntimeState` / `WorldSourceHotReload` (not `DeveloperTools`). Physical
     /// keyboard chords are owned by the central developer-hotkey registry.
-    pub const ALL: [Self; 35] = [
+    pub const ALL: [Self; 37] = [
         // Pinned FIRST so it lands under the cursor the instant you drill into
         // Developer — the menu-frontend toggle is the one developers flip most.
         Self::MenuBackend,
@@ -100,6 +102,8 @@ impl DevToggleId {
         Self::GodBlink,
         Self::GodAbilities,
         Self::GodDoors,
+        Self::GodAddresses,
+        Self::GodLight,
         Self::GodHealth,
         Self::GodMana,
         Self::GodDamage,
@@ -131,11 +135,13 @@ impl DevToggleId {
     ];
 
     /// The God Mode page's rows, in display order: the master switch first.
-    pub const GOD_MODE: [Self; 8] = [
+    pub const GOD_MODE: [Self; 10] = [
         Self::GodMode,
         Self::GodBlink,
         Self::GodAbilities,
         Self::GodDoors,
+        Self::GodAddresses,
+        Self::GodLight,
         Self::GodHealth,
         Self::GodMana,
         Self::GodDamage,
@@ -155,6 +161,8 @@ impl DevToggleId {
             Self::GodBlink => "Blink",
             Self::GodAbilities => "All Abilities",
             Self::GodDoors => "Locked Doors",
+            Self::GodAddresses => "Gate Addresses",
+            Self::GodLight => "Light",
             Self::GodHealth => "Health",
             Self::GodMana => "Mana",
             Self::GodDamage => "Damage",
@@ -194,7 +202,9 @@ impl DevToggleId {
             Self::GodMode => "Master switch. Off: play as a player does, whatever the powers below say.",
             Self::GodBlink => "Aim anywhere, including inside walls. Turn off to restore your blink abilities.",
             Self::GodAbilities => "Keep all abilities available across rooms while playtesting.",
-            Self::GodDoors => "Use every locked door as if it were open. The locks stay as they were.",
+            Self::GodDoors => "Use every locked door and gated wall as if it were open. The locks stay as they were.",
+            Self::GodAddresses => "Every gate terminal lists every address. Nothing is learned.",
+            Self::GodLight => "See dark rooms as if you carried the lantern.",
             Self::GodHealth => "Hits take no health and do not knock you back.",
             Self::GodMana => "Your mana stays full.",
             Self::GodDamage => "Your hits deal overwhelming damage.",

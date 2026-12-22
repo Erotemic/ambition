@@ -48,8 +48,13 @@ pub struct GodMode {
     pub overwhelming_damage: bool,
     /// A controlled body's shot takes a boss to its next phase.
     pub phase_skipping_shots: bool,
-    /// Every locked door is used as if open; its lock stays as it was.
+    /// Every locked door and gated lock wall is used as if open; its lock
+    /// stays as it was.
     pub open_locked_doors: bool,
+    /// Every gate terminal lists every address; no knowledge is written.
+    pub every_address: bool,
+    /// A controlled body has the lantern's light without a lantern.
+    pub light: bool,
 }
 
 impl Default for GodMode {
@@ -63,6 +68,8 @@ impl Default for GodMode {
             overwhelming_damage: false,
             phase_skipping_shots: false,
             open_locked_doors: false,
+            every_address: false,
+            light: false,
         }
     }
 }
@@ -79,6 +86,8 @@ impl GodMode {
             overwhelming_damage: self.overwhelming_damage,
             phase_skipping_shots: self.phase_skipping_shots,
             open_locked_doors: self.open_locked_doors,
+            know_every_address: self.every_address,
+            carry_light: self.light,
         }
     }
 }

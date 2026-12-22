@@ -325,6 +325,8 @@ pub fn drive_journeys(
         bevy::prelude::Has<super::direction::Posed>,
         Option<&ambition_characters::control::brain_binding::BrainBinding>,
     )>,
+    // The leaders of follows: where each body stands.
+    leaders: Query<(Entity, &SimId, &ae::BodyKinematics)>,
 ) {
     let Some(specs) = specs else { return };
     let rooms = specs.rooms();
@@ -368,6 +370,42 @@ pub fn drive_journeys(
                 journey.wait = 0;
                 journey.setbacks = 0;
                 commands.entity(body).remove::<(Visit, Leaving)>();
+                continue;
+            }
+        }
+        // A follow: the destination is the leader's room, and in that room
+        // a walk to near the leader, taken again when the leader moves on.
+        if let Some(leader) = super::follow::followed(&journey.place) {
+            let Some((leader_body, leader_at)) = leaders
+                .iter()
+                .find(|(_, carried, _)| carried.as_str() == leader)
+                .map(|(entity, _, kinematics)| (entity, kinematics.pos))
+            else {
+                // The leader is not live: the follower waits where it is.
+                if visit.is_some() || leaving.is_some() {
+                    commands.entity(body).remove::<(Visit, Leaving)>();
+                }
+                continue;
+            };
+            let leader_room = specs.live().of(leader_body).and_then(|room| specs.definition_in(room)).map(|room| room.id().to_owned());
+            if let Some(leader_room) = leader_room.filter(|room| *room != journey.room) {
+                journey.room = leader_room;
+                journey.wait = 0;
+                journey.setbacks = 0;
+                commands.entity(body).remove::<(Visit, Leaving)>();
+                continue;
+            }
+            let here_id = specs.live().of(body).and_then(|room| specs.definition_in(room)).map(|room| room.id().to_owned());
+            if here_id.as_deref() == Some(journey.room.as_str()) {
+                let near = kinematics.pos.distance(leader_at) <= super::follow::FOLLOW_KEEP;
+                let stale = visit.is_none_or(|visit| visit.place.distance(leader_at) > super::follow::FOLLOW_RETARGET);
+                if near {
+                    if visit.is_some() || leaving.is_some() {
+                        commands.entity(body).remove::<(Visit, Leaving)>();
+                    }
+                } else if stale || leaving.is_some() {
+                    commands.entity(body).remove::<Leaving>().insert(Visit::owned(leader_at, VisitOwner::Journey));
+                }
                 continue;
             }
         }

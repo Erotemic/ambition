@@ -55,13 +55,16 @@ fn carry_the_lantern(
     players: Query<(Entity, &BodyPoseView), With<DrivingParticipant>>,
     bearers: Query<(Entity, &CharacterForm, &BodyPoseView), Without<DrivingParticipant>>,
     rooms: LiveRooms,
+    powers: Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
     mut commands: Commands,
 ) {
     // The catalog's lantern, by its id: a catalog without one has no lantern.
     let lantern = items.get().item(LANTERN);
     let enabled = lantern.is_some_and(|lantern| owned.is_some_and(|owned| owned.has(lantern)))
         && settings.as_deref().is_none_or(|settings| settings.presentation_item_enabled(LANTERN));
-    let enabled = enabled || near_a_light_bearer(&players, &bearers, &rooms);
+    let enabled = enabled
+        || near_a_light_bearer(&players, &bearers, &rooms)
+        || powers.is_some_and(|powers| powers.carry_light);
     let wanted = enabled.then_some(PlayerLight { radius: LANTERN_RADIUS, color: Some(LANTERN_COLOR) });
     if light.as_deref().copied() != wanted {
         if let Some(wanted) = wanted {

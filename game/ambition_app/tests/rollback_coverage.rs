@@ -1797,6 +1797,12 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
          publication boundary",
     ),
     (
+        "ambition_content::start_profile::AppliedStartProfile",
+        "the start profile the host applied (`start_profiles.ron`), written once \
+         before the plugins build and never written again; the gate directory's \
+         reload reads it",
+    ),
+    (
         "ambition_platformer2d_world::rooms::gate_network::GateAddressRule",
         "the game's address spelling, a function the game inserts at composition; \
          never written again",

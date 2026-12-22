@@ -193,6 +193,17 @@ fn declare(facet: &FacetSource<'_>, rows: &[ItemMeta], out: &mut FacetOutcome) {
                     .fix("only a consumable is used up: make it a Consumable, or remove `use_effect`"),
             );
         }
+        if row.restock_at_rest > row.stack {
+            out.report(
+                facet
+                    .diagnostic(
+                        DiagnosticCode::MalformedProviderBinding,
+                        format!("item `{item_id}` restocks to {} and its stack holds {}", row.restock_at_rest, row.stack),
+                    )
+                    .about(id.clone())
+                    .at_field("restock_at_rest"),
+            );
+        }
         if row.starting > row.stack {
             out.report(
                 facet
@@ -203,6 +214,22 @@ fn declare(facet: &FacetSource<'_>, rows: &[ItemMeta], out: &mut FacetOutcome) {
                     .about(id.clone())
                     .at_field("starting"),
             );
+        }
+
+        for (index, verb) in row.unlocks.iter().enumerate() {
+            let mut probe = ambition_platformer2d_core::AbilitySet::NONE;
+            if probe.verb_mut(verb).is_none() {
+                out.report(
+                    facet
+                        .diagnostic(
+                            DiagnosticCode::MalformedProviderBinding,
+                            format!("item `{item_id}` unlocks `{verb}`, which is no ability verb"),
+                        )
+                        .about(id.clone())
+                        .at_field(format!("unlocks[{index}]"))
+                        .fix("name an `AbilitySet` field, such as `dash` or `double_jump`"),
+                );
+            }
         }
 
         // `None` means "not equippable"; `Some("")` means somebody started

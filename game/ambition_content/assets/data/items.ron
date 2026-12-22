@@ -161,6 +161,9 @@
         stack: 3,
         icon: Some("sprites/full/props/inventory_precision_blink.png"),
         starting: 3,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["blink"],
     ),
     (
         id: "contextualblink",
@@ -200,6 +203,9 @@
         stack: 3,
         icon: Some("sprites/full/props/inventory_contextual_blink.png"),
         starting: 3,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["blink"],
     ),
     (
         id: "dash",
@@ -211,6 +217,9 @@
         wears: Some((id: "dash", exclusive_slot: Some("burst"))),
         icon: Some("sprites/full/props/inventory_dash.png"),
         starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["dash"],
     ),
     (
         id: "dashtwo",
@@ -223,6 +232,9 @@
         wears: Some((id: "dash_2", exclusive_slot: Some("burst"), lends: ["surge_dash"])),
         icon: Some("sprites/full/props/inventory_dash_2.png"),
         starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["dash"],
     ),
     (
         id: "dashthree",
@@ -234,6 +246,23 @@
         wears: Some((id: "dash_3", exclusive_slot: Some("burst"), lends: ["phase_dash"])),
         icon: Some("sprites/full/props/inventory_dash_3.png"),
         starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["dash"],
+    ),
+    (
+        id: "doublejump",
+        display_name: "Air Jump",
+        description: "A second jump in the air.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own air jump. Owning it opens the verb; there is no
+        // slot to fill.
+        wears: Some((id: "air_jump")),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["double_jump"],
     ),
     (
         id: "markrecall",

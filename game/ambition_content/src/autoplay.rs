@@ -163,6 +163,7 @@ impl GateTravel<'_, '_> {
         self.catalog.route(rooms, &self.state, from, to, &GateFacts {
             switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance,
             fits: &crate::gate_inscription::address_fits,
+            authority_waived: false,
         })
     }
 

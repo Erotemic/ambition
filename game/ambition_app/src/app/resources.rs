@@ -7,7 +7,7 @@ use ambition_platformer2d::dev_tools::dev_tools::{
 };
 use ambition_platformer2d::ldtk_map as ldtk_world;
 
-use super::cli::cli_start_room_arg;
+use super::cli::{cli_start_profile_arg, cli_start_room_arg};
 
 pub fn init_sandbox_resources(app: &mut App) {
     let sandbox_data = ambition_content::gameplay_defaults::load();
@@ -24,6 +24,16 @@ pub fn init_sandbox_resources(app: &mut App) {
             app.insert_resource(StartRoomOverride(start_room));
         }
     }
+    // The start profile: a typed `--start-profile` must name one the pack
+    // states. A typed `--start-room` (above) keeps its room.
+    let requested_profile = cli_start_profile_arg();
+    if let Err(why) = ambition_content::start_profile::apply(app, requested_profile.as_deref()) {
+        if requested_profile.is_some() {
+            panic!("{why}");
+        }
+        bevy::log::error!("{why}");
+    }
+    apply_start_profile_map(app);
     // Register this provider's authored audio and character fragments into the
     // App-local registries. Boss content is contributed by
     // `AmbitionBossContentPlugin` through the same App-local composition model.
@@ -205,3 +215,23 @@ fn init_host_resources_without_ambition(app: &mut App) {
 // build-time root has no activation to mint one from, and `session_world_entity`
 // panicked with "more than one canonical SessionRoot exists" whenever a
 // composition managed to have both.
+
+/// The map's first view, as the start profile states it: the developer map
+/// (every room shown) or the fog of war. The map page's F key still toggles
+/// it in a developer build.
+fn apply_start_profile_map(app: &mut App) {
+    use ambition_platformer2d::menu::map::MapMenuState;
+    let Some(reveal) = app
+        .world()
+        .get_resource::<ambition_content::start_profile::AppliedStartProfile>()
+        .and_then(|applied| applied.reveal_map())
+    else {
+        return;
+    };
+    match app.world_mut().get_resource_mut::<MapMenuState>() {
+        Some(mut map) => map.reveal_all = reveal,
+        None => {
+            app.insert_resource(MapMenuState { reveal_all: reveal, ..Default::default() });
+        }
+    }
+}

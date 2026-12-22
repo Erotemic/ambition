@@ -34,6 +34,11 @@ pub struct AmbitionRules {
     pub dialog_look: DialogLook,
     #[serde(default)]
     pub fia_aura: FiaAuraRules,
+    /// Gate sickness: how many seconds of play a biological traveller is
+    /// slowed after it comes out of a gate, by character id. A character with
+    /// no row (a robot) is not affected. Story mechanics SM8.
+    #[serde(default)]
+    pub gate_sickness: std::collections::BTreeMap<String, f32>,
 }
 
 /// The strength of Fia's live Void quads for each form.

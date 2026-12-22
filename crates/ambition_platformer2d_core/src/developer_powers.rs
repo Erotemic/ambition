@@ -27,9 +27,17 @@ pub struct DeveloperPowers {
     /// A projectile from a driven body takes a boss at least to its next
     /// phase boundary (to death after its last phase).
     pub phase_skipping_shots: bool,
-    /// Every locked door is used as if open. Its lock stays as it was, so a
+    /// Every locked door is used as if open, and every condition-gated lock
+    /// wall stands open. The lock and the condition stay as they were, so a
     /// save made in god mode keeps the world's locks.
     pub open_locked_doors: bool,
+    /// Every gate terminal lists every address, as if each were known. It
+    /// sets no knowledge flag, so a save made in god mode keeps what the
+    /// player learned.
+    pub know_every_address: bool,
+    /// A driven body has the lantern's light in a dark room without a
+    /// lantern. The bag does not change.
+    pub carry_light: bool,
 }
 
 /// The damage of a hit from a driven body while

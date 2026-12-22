@@ -16,6 +16,7 @@ pub mod gate_network;
 pub mod inventory_grid;
 pub mod npc_lives;
 pub mod rules;
+pub mod start_profiles;
 pub mod text;
 pub mod vanity_gifts;
 pub mod yarn_dialogue;
@@ -38,6 +39,7 @@ pub fn ambition_schemas() -> Vec<SchemaRegistration> {
         gate_network::gate_network_schema(),
         inventory_grid::inventory_grid_schema(),
         npc_lives::npc_lives_schema(),
+        start_profiles::start_profiles_schema(),
         vanity_gifts::vanity_gifts_schema(),
         yarn_dialogue::yarn_dialogue_schema(),
     ]

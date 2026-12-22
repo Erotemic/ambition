@@ -2021,6 +2021,7 @@ version = "0.1.0"
 dependencies = [
  "ambition_abilities",
  "ambition_characters",
+ "ambition_items",
  "ambition_persistence",
  "ambition_platformer2d_core",
  "ambition_platformer2d_interaction",

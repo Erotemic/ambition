@@ -230,6 +230,11 @@
             relationships: {"dwarf_smith": Colleague, "npc_hobford_agnes": Family},
         ),
         "npc_hobford_agnes": (relationships: {"npc_hobford_kit": Family}),
+        // The cartographers are close friends: news one of them learns
+        // (`news.` facts, `resident.learn`) passes to the other when they
+        // meet (story mechanics SM5).
+        "npc_alice": (relationships: {"npc_bob": Friend}),
+        "npc_bob": (relationships: {"npc_alice": Friend}),
     },
     friend_groups: {
         "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],

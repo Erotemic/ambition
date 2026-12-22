@@ -68,6 +68,23 @@ that becomes a fight, trials, council votes, rumors and leads. Author
 them with flags, scene `starts_when` conditions and Yarn. Do not add an
 engine concept for them.
 
+## Implementation status
+
+Landed engine parts, with the command or data an author uses. Each one has
+a focused test in `game/ambition_app/tests/story_mechanics_land.rs` unless
+the row says otherwise.
+
+| ID | What landed | Author with | Still open |
+|---|---|---|---|
+| SM0 | `start_profiles.ron` and `--start-profile story`; god-mode rows Gate Addresses and Light; Locked Doors also opens gated lock walls | `--start-profile story` | the map's F key is the map override (not on the God Mode page) |
+| SM2 | `world.travel_players ROOM ZONE`; the `story_knockout_demo` scene composes power-off, travel, `world.wait` and power-on | `data/cutscenes/story.ron` | an authored train knockout (needs SM1) |
+| SM3 | item `unlocks` (a liftable access limit on the controlled body); dash, blink and the new Air Jump item gate their verbs | `unlocks: [...]` in `items.ron` | possession needs its own verb (a rollback schema change) |
+| SM4 | `actor.follow FOLLOWER LEADER BRAIN` and `actor.stop_following`: a journey to a moving body, live and dormant | `actor.follow npc_alice player keeps_to_its_tasks` | a companion's suggested destination |
+| SM5 | learned facts as save flags `knows.<resident>.<fact>`; `resident.learn`, `resident.tell`; `news.` facts pass between friends who meet | `resident.learn npc_alice news.garrett_died` | move Act Zero's flags after its route review |
+| SM6 | `world.wait HOURS`, `world.day_phase PHASE`, item `restock_at_rest` | a station scene calls `world.wait` | the rest-or-wait menu |
+| SM7 | `actor.erase`, `actor.restore PLACEMENT`, `world.restore_erased`; erased placements are not built | `actor.erase npc_x` | erasing terrain and props; a removal volume for thrown samples |
+| SM8 | ring `authority` (`dial_needs`, `refuse_calls_while`); gate sickness rows in `ambition_rules.ron` | `gate_network.ron` ring rows | content: the Western gates' controllers |
+
 ## Gap summary
 
 Status: **M** missing, **P** partial. **Needs** lists the items that
@@ -123,11 +140,10 @@ These block the next story slice after Act Zero.
   | Restriction | Override | Item |
   |---|---|---|
   | Ability or possession not learned yet | unlock all abilities (exists) | SM3 |
-  | Item not in the bag (lantern, bomb bag) | grant every item | SM0 |
-  | Prepared `LockWall` condition false | pass every lock wall | SM0 |
-  | Map not revealed, no map item | reveal the whole map | SM0, SM16 |
-  | Gate address unknown, no dial authority | know every address; dial any address | SM0, SM8 |
-  | Gate sickness | no sickness | SM8 |
+  | Lantern not in the bag | Light (exists) | SM0 |
+  | Prepared `LockWall` condition false | Locked Doors opens gated walls too (exists) | SM0 |
+  | Map not revealed, no map item | the map page's F key (exists) | SM0, SM16 |
+  | Gate address unknown, no dial authority | Gate Addresses: know and dial every address (exists) | SM0, SM8 |
   | Station locked before the lesson | station always works | Act Zero, SM6 |
   | Form not earned | put on any form | SM12 |
   | Field refills used up | refills stay full | SM15 |

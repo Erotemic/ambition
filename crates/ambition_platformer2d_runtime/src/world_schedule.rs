@@ -28,6 +28,14 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
         // raises a banner in this phase orders `GameplayBannerSet` after its
         // own set, so the banner shows on the tick it is raised.
         app.add_systems(sim, ambition_combat::banner::gameplay_banner_systems());
+        // The verbs a controlled body has only while the bag holds the item
+        // that unlocks them (`ItemMeta::unlocks`), folded before integration
+        // as a room's withheld verbs are.
+        app.add_systems(
+            sim,
+            ambition_platformer2d_items::unlocks::withhold_unowned_item_verbs
+                .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),
+        );
         app.configure_sets(
             sim,
             ambition_combat::banner::GameplayBannerSet.in_set(

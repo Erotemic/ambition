@@ -23,6 +23,7 @@
 | [`gate_inscription`](src/gate_inscription.rs) | Ambition's gate inscription: how an address is spelled on a ring. |
 | [`gate_network`](src/gate_network.rs) | Ambition's gate network (the pack's `data/gate_network.ron`): the addresses a terminal dials and each ring of the network. |
 | [`gate_portals`](src/gate_portals.rs) | Ambition's gate portals (the pack's `data/gate_portals.ron`): the intro's gate and the Math gate pair, by the loading zone each one holds. |
+| [`gate_sickness`](src/gate_sickness.rs) | Gate sickness (story mechanics SM8, `docs/planning/game/story-mechanics.md`): a biological traveller comes out of a gate slowed, and recovers after the seconds its row in `ambition_rules.ron` (`gate_sickness`) states. |
 | [`gate_terminal`](src/gate_terminal.rs) | The gate terminal's model: what a terminal shows and what a press on it asks of the simulation. |
 | [`health_plates`](src/health_plates.rs) | Health plates (story: "Temper's health upgrade", opening-handoff.md): Temper fits a plate to Scout's frame, and each one in the bag raises a player body's health pool by [`PLATE_HEALTH`] over its catalog pool. |
 | [`hotel`](src/hotel/mod.rs) | Hylbert's Hotel: an effectively infinite hotel of numbered rooms, resolved by address through the engine's room sources (`docs/planning/game/hylberts-hotel.md`). |
@@ -48,12 +49,13 @@
 | [`quests`](src/quests/mod.rs) | Named Ambition quest content registration. |
 | [`reload`](src/reload.rs) | Reload every move table from disk into a running host. |
 | [`room_look_state`](src/room_look_state.rs) | The state of a two-state room: pure, balanced or corrupt. |
+| [`start_profile`](src/start_profile.rs) | The start profile a run begins with (`data/start_profiles.ron`). |
 | [`tuning`](src/tuning.rs) | Ambition's own tuning: the pack's `data/ambition_rules.ron` (schema `ambition_rules`, owned by `ambition_content_schemas`). |
 | [`world_preparation`](src/world_preparation.rs) | Ambition's world, prepared from the asset catalog the host built: its LDtk project, validated against the pack, as the room set a session enters. |
 | [`worlds`](src/worlds.rs) | World declarations for the installed Ambition profile. |
 | [`yarn_vocabulary`](src/yarn_vocabulary.rs) | Yarn command, function, and markup registrations available to authored `.yarn` content. |
 
-_46 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_48 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

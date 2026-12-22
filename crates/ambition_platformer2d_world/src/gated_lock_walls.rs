@@ -358,6 +358,11 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
     // extraction. `unused variable: walls` was the compiler saying so, and I
     // missed it by grepping `cargo check` for `^error` only.
     let catalog = world.resource::<ConditionCatalog>().clone();
+    // God mode's open locks: every wall stands open, and its verdict is still
+    // published as the answer its condition gives.
+    let god_opens = world
+        .get_resource::<ambition_platformer2d_core::DeveloperPowers>()
+        .is_some_and(|powers| powers.open_locked_doors);
     let mut verdicts = std::collections::BTreeMap::new();
     let mut standing_by_room: Vec<(Entity, Vec<GatedLockWall>, Vec<ambition_platformer2d_shared_tangle::feature_overlay::GatePass>)> =
         Vec::new();
@@ -416,7 +421,7 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
                         cached.wall.id.clone(),
                         ConditionOutcome::unanswerable("the wall's question could not be prepared"),
                     );
-                    return true;
+                    return !god_opens;
                 };
                 // ⭐ THE WALL NAMES ITSELF. Its id is what an author sees in the
                 // level, and it is what makes two walls asking one flag in one
@@ -436,7 +441,7 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
                 let stands = !opens(&verdict)
                     || question.answers_for_a_subject(&catalog);
                 verdicts.insert(cached.wall.id.clone(), verdict);
-                stands
+                stands && !god_opens
             })
             .map(|cached| cached.wall.clone())
             .collect();

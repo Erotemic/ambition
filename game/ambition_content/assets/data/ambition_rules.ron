@@ -128,6 +128,14 @@
     // session begins at 8 in the morning. Each phase begins at its hour and
     // lasts until the next one begins. The music of a room by the time of day
     // is in `music_cues.ron` (`room_phase_tracks`).
+    // Gate sickness (story mechanics SM8): seconds of play that a biological
+    // traveller is slowed after it comes out of a gate. The cartographers
+    // recover in about an hour of the day (a minute of play); a robot has no
+    // row. The story's other travellers get rows when they travel.
+    gate_sickness: {
+        "npc_alice": 60.0,
+        "npc_bob": 60.0,
+    },
     day: (
         length_seconds: 1440.0,
         morning_at: 5.0,

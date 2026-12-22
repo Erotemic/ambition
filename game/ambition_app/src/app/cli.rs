@@ -1358,6 +1358,28 @@ pub fn run_web() {
 /// Exits with status 2 on LDtk validation errors — invalid sandbox content
 /// is a hard error per the LDtk authoring rules (see ADR 0009 + LDtk
 /// authoring memory).
+/// The start profile a typed `--start-profile NAME` asks for
+/// (`data/start_profiles.ron`), if one does.
+pub(super) fn cli_start_profile_arg() -> Option<String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    parse_start_profile_arg(&args)
+}
+
+pub(super) fn parse_start_profile_arg(args: &[String]) -> Option<String> {
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--start-profile" => return args.get(i + 1).cloned(),
+            arg if arg.starts_with("--start-profile=") => {
+                return Some(arg.trim_start_matches("--start-profile=").to_string());
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
 pub(super) fn cli_start_room_arg() -> Option<String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     parse_start_room_arg(&args)

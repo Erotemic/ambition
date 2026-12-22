@@ -260,6 +260,146 @@ pub fn advance_clock(world: &mut World, args: &[AuthoredArg], _: &ambition_platf
     CommandOutcome::Done
 }
 
+const HOURS: ParamSpec = ParamSpec {
+    name: "hours",
+    kind: ParamKind::Number,
+    summary: "how many hours to pass, more than 0 and at most 72",
+};
+
+/// `world.wait(hours)`: pass a stated number of hours, as a deliberate rest
+/// or wait does. Fast charging at a station does not call it, so a fast
+/// charge never moves story time.
+pub fn wait_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(DOMAIN, "wait"),
+        summary: "advance the day clock by the stated number of hours",
+        params: &[HOURS],
+    }
+}
+
+/// `world.wait`: the clock goes forward by `hours` (and past midnight into
+/// the next day). It never goes back. A composition with no day cycle
+/// refuses it.
+pub fn wait(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    use ambition_time::{DayClock, DayCycle};
+    let Some(cycle) = world.get_resource::<DayCycle>().copied() else {
+        return CommandOutcome::refused("the world has no day cycle");
+    };
+    let Some(hours) = args[0].as_number().filter(|hours| *hours > 0.0 && *hours <= 72.0) else {
+        return CommandOutcome::refused("`hours` must be more than 0 and at most 72");
+    };
+    let mut clock = *world.resource::<DayClock>();
+    clock = waited(clock, &cycle, hours as f32);
+    world.insert_resource(clock);
+    CommandOutcome::Done
+}
+
+/// `clock` after `hours` pass under `cycle`.
+pub fn waited(clock: ambition_time::DayClock, cycle: &ambition_time::DayCycle, hours: f32) -> ambition_time::DayClock {
+    let length = cycle.day_length_s.max(f32::EPSILON);
+    let total = clock.seconds + hours / 24.0 * length;
+    let days = (total / length).floor();
+    ambition_time::DayClock {
+        day: clock.day.max(1).saturating_add(days as u32),
+        seconds: total - days * length,
+    }
+}
+
+const PHASE_NOW: ParamSpec = ParamSpec {
+    name: "phase",
+    kind: ParamKind::Name,
+    summary: "the day phase: morning, day, evening or night",
+};
+
+/// `world.day_phase(phase)`: is it now this phase of the day? A scene that
+/// waits for evening reads it, so a long rest can start that scene.
+pub fn day_phase_descriptor() -> ConditionDescriptor {
+    ConditionDescriptor {
+        id: ConditionId::new(DOMAIN, "day_phase"),
+        summary: "true while the day clock is in the named day phase",
+        params: &[PHASE_NOW],
+    }
+}
+
+/// `world.day_phase`: see [`day_phase_descriptor`].
+pub fn day_phase(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    use ambition_time::{DayClock, DayCycle, DayPhase};
+    let Some(phase) = args[0].as_name().and_then(DayPhase::from_key) else {
+        return ConditionOutcome::unanswerable("`phase` must be morning, day, evening or night");
+    };
+    let (Some(cycle), Some(clock)) = (world.get_resource::<DayCycle>(), world.get_resource::<DayClock>()) else {
+        return ConditionOutcome::unanswerable("the world has no day cycle");
+    };
+    ConditionOutcome::from_bool(clock.phase(cycle) == phase, || {
+        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+            "world.day_phase",
+            args[0].as_name().unwrap_or_default(),
+            "the day clock is in another phase",
+        )
+    })
+}
+
+const ROOM: ParamSpec = ParamSpec {
+    name: "room",
+    kind: ParamKind::Name,
+    summary: "the room the players go to",
+};
+
+const ZONE: ParamSpec = ParamSpec {
+    name: "zone",
+    kind: ParamKind::Name,
+    summary: "the zone of that room the players arrive through, or `spawn` for its spawn point",
+};
+
+/// `world.travel_players(room, zone)`: send every body that a participant
+/// drives to `room`, as if it came in through `zone`. A story knockout is
+/// this command between a power-off and a wake (`DisplayPower`), with
+/// `world.wait` for the time that passed; the next scene owns the recovery.
+pub fn travel_players_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(DOMAIN, "travel_players"),
+        summary: "send every controlled body to the named room, through the named zone",
+        params: &[ROOM, ZONE],
+    }
+}
+
+/// `world.travel_players`: see [`travel_players_descriptor`]. It writes one
+/// room-travel request for each controlled body; the room lifecycle admits
+/// or refuses each one as it does a door.
+pub fn travel_players(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let (Some(room), Some(zone)) = (args[0].as_name(), args[1].as_name()) else {
+        return CommandOutcome::refused("`room` and `zone` must be names");
+    };
+    let arrive_through = (zone != "spawn").then(|| zone.to_owned());
+    let mut state = bevy::ecs::system::SystemState::<(
+        bevy::prelude::Query<(bevy::prelude::Entity, &ambition_characters::control::DrivingParticipant)>,
+        ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
+    )>::new(world);
+    let bodies: Vec<_> = {
+        let Ok((drivers, live)) = state.get(world) else {
+            return CommandOutcome::refused("the live bodies cannot be read");
+        };
+        drivers.iter().filter_map(|(entity, _)| live.id_of(entity)).collect()
+    };
+    if bodies.is_empty() {
+        return CommandOutcome::refused("no participant drives a body");
+    }
+    let Some(mut messages) =
+        world.get_resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d_session::rooms::RoomTravelRequested>>()
+    else {
+        return CommandOutcome::refused("this composition has no room travel");
+    };
+    for body in bodies {
+        messages.write(ambition_platformer2d_session::rooms::RoomTravelRequested {
+            body,
+            destination: room.to_owned(),
+            arrive_through: arrive_through.clone(),
+            ticket: None,
+        });
+    }
+    CommandOutcome::Done
+}
+
 /// Publishes the world-fact domain's conditions and commands.
 ///
 /// a whole plugin for two registration lines, and that is the point rather
@@ -289,9 +429,35 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         });
         app.publish_command(sound_descriptor(), sound);
         app.publish_command(advance_clock_descriptor(), advance_clock);
+        app.publish_command(wait_descriptor(), wait);
+        app.publish_command(travel_players_descriptor(), travel_players);
+        app.publish_condition(day_phase_descriptor(), day_phase);
     }
 }
 
 /// What the effect bus answers a flag request it applied.
 const FLAGS_WRITTEN: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] =
     &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("flags_written", ambition_extension_sdk::action::ActionStage::Applied, "the flags are written to the save")];
+
+#[cfg(test)]
+mod wait_tests {
+    use super::*;
+
+    #[test]
+    fn a_wait_goes_forward_and_into_the_next_day() {
+        let cycle = ambition_time::DayCycle {
+            day_length_s: 1200.0,
+            morning_at: 6.0,
+            day_at: 9.0,
+            evening_at: 18.0,
+            night_at: 21.0,
+            start_hour: 8.0,
+        };
+        let evening = ambition_time::DayClock::at_hour(&cycle, 20.0);
+        let later = waited(evening, &cycle, 6.0);
+        assert_eq!(later.day, 2, "six hours after 20:00 is the next day");
+        assert!((later.hour(&cycle) - 2.0).abs() < 1e-3, "at 02:00, not {}", later.hour(&cycle));
+        let same = waited(evening, &cycle, 1.0);
+        assert_eq!(same.day, 1);
+    }
+}

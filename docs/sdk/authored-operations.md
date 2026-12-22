@@ -46,6 +46,13 @@ each named body reaches into its own goods and draws one of an item into its emp
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<item>` (Name): an item id of the game's item catalog (`bomb`, `healthcell`, ...)
 
+### `actor.erase <who>`
+
+remove a body from the world; a placement stays erased until restored
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Name): the character, or bound body, to erase
+
 ### `actor.exit_through <character> <zone> <brain>`
 
 send each body of a character in the asking room out of the world through a loading zone, for good: a door plays its passage, and its placement is not built again; asked for a result (one body), it answers when it is gone
@@ -122,6 +129,15 @@ fight a foe and keep at least one health until the fight ends
 - `fight_replaced` (Canceled): another direction of the body replaced the fight
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<target>` (Individual): a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body
+
+### `actor.follow <follower> <leader> <brain>`
+
+follow another body (or the player) through rooms, edges and doors until told to stop
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<follower>` (Name): the character, or bound body, that follows
+- `<leader>` (Name): the character or bound body to follow, or `player` for the primary player's body
+- `<brain>` (Name): the brain preset the follower walks with
 
 ### `actor.form_up <character> <place> <spacing> <brain>`
 
@@ -240,6 +256,13 @@ give each body of a character in the asking room its own brain again, and no err
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 
+### `actor.restore <placement>`
+
+restore an erased placement; it is built again with its room
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<placement>` (Name): the authored placement id to restore
+
 ### `actor.shove <character> <radius>`
 
 throw back every other body near each body of a character in the asking room
@@ -263,6 +286,13 @@ clear the fight and restore the peaceful character's own policy
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
+### `actor.stop_following <follower>`
+
+end a body's follow; it stays where it is
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<follower>` (Name): the character, or bound body, that follows
 
 ### `actor.stow <character>`
 
@@ -431,6 +461,23 @@ sit the player down at a poker table over the game; the flags poker.<table>.won,
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<table>` (Name): the table's id in the poker tables data
 
+### `resident.learn <resident> <fact>`
+
+the resident learns a fact (it saves; `news.` facts pass on when residents meet)
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<resident>` (Name): the resident who learns
+- `<fact>` (Name): the fact; a name that starts with `news.` passes on when residents meet
+
+### `resident.tell <teller> <resident> <fact>`
+
+a resident who knows a fact tells it to another
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<teller>` (Name): the resident who tells
+- `<resident>` (Name): the resident who learns
+- `<fact>` (Name): the fact; a name that starts with `news.` passes on when residents meet
+
 ### `set_piece.blink <name> <period> <seconds>`
 
 turn the room's props of a name on and off, as stage lights flash
@@ -485,6 +532,12 @@ advance the day clock to the next start of the named day phase
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<phase>` (Name): the day phase to go on to: morning, day, evening or night
 
+### `world.restore_erased `
+
+restore every erased placement
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+
 ### `world.set_flag <flag> <on>`
 
 record or unrecord the named world-fact flag in the save
@@ -500,6 +553,21 @@ play the named sound cue in the asking room
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<cue>` (Name): the sound cue id, as the sound bank spells it
+
+### `world.travel_players <room> <zone>`
+
+send every controlled body to the named room, through the named zone
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<room>` (Name): the room the players go to
+- `<zone>` (Name): the zone of that room the players arrive through, or `spawn` for its spawn point
+
+### `world.wait <hours>`
+
+advance the day clock by the stated number of hours
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<hours>` (Number): how many hours to pass, more than 0 and at most 72
 
 ## Conditions
 
@@ -855,6 +923,12 @@ true once the named world count is at least the given number (an absent count is
 
 - `<key>` (Name): the world value's key, as `set_world_value` writes it
 - `<at_least>` (Number): the threshold
+
+### `world.day_phase <phase>`
+
+true while the day clock is in the named day phase
+
+- `<phase>` (Name): the day phase: morning, day, evening or night
 
 ### `world.flag_set <flag>`
 

@@ -43,6 +43,7 @@ pub fn run_gate_network(
     bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
     out_of_play: Query<(), With<ambition_combat::death_rules::OutOfPlay>>,
     passages: Query<&super::passage::ZonePassage, Without<ambition_combat::death_rules::OutOfPlay>>,
+    powers: Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
     pending: Option<Res<crate::lifecycle_commit::PendingLifecycleCommit>>,
     phases: Option<Res<ambition_platformer2d_world::rooms::GatePortalPhases>>,
     rule: Option<Res<ambition_platformer2d_world::rooms::GateAddressRule>>,
@@ -80,8 +81,16 @@ pub fn run_gate_network(
     let flag = |id: &str| data.flag(id);
     let zone_exists = |room: &str, zone: &str| rooms.rooms().has_zone(room, zone);
     let distance = |a: &str, b: &str| positions.as_deref().and_then(|positions| positions.distance(a, b));
-    let facts =
-        GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &fits };
+    // God mode's Gate Addresses also waives every controller.
+    let authority_waived = powers.as_deref().is_some_and(|powers| powers.know_every_address);
+    let facts = GateFacts {
+        switch_on: &switch_on,
+        flag: &flag,
+        zone_exists: &zone_exists,
+        distance: &distance,
+        fits: &fits,
+        authority_waived,
+    };
     if !state.links.is_empty() {
         state.refresh_status(&catalog, &facts);
     }

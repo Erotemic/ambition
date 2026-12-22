@@ -193,6 +193,13 @@ pub fn materialize(
     bosses: &[String],
     relocate: Option<ambition_platformer2d_core::Vec2>,
 ) -> Result<(), String> {
+    // An erased placement arrives nowhere (story mechanics SM7).
+    let erased = |id: &str| {
+        world
+            .get_resource::<ambition_persistence::save::AmbitionGameSave>()
+            .is_some_and(|save| save.data().flag(&ambition_persistence::save_data::erased_flag(id)))
+    };
+    let records: Vec<_> = records.into_iter().filter(|record| !erased(record.id.as_str())).collect();
     let paths = ambition_platformer2d_world::rooms::kinematic_path_lookup(&spec.kinematic_paths);
     let cast = world
         .get_resource::<ambition_characters::session_cast::ActiveSessionCast>()

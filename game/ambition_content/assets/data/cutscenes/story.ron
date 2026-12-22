@@ -1,0 +1,23 @@
+// Reusable story operations, schema `cutscene_library` (see sandbox.ron for
+// the beat list). Story mechanics plan: docs/planning/game/story-mechanics.md.
+[
+    // SM2, a story knockout: the picture loses power, the players wake in
+    // another room after time has passed, and the next scene owns the
+    // recovery. This copy is the development demonstration: it sends the
+    // players to the workshop's spawn point six hours later. A story scene
+    // copies these beats with its own room, zone and hours. Nothing starts
+    // it by itself.
+    (
+        id: "story_knockout_demo",
+        beats: [
+            Sound(cue: "scout.power_off"),
+            DisplayPower(on: false, seconds: 0.9),
+            Wait(seconds: 0.35),
+            Command(line: "world.travel_players intro_wake_room spawn"),
+            Command(line: "world.wait 6"),
+            Wait(seconds: 0.6),
+            Sound(cue: "scout.power_on"),
+            DisplayPower(on: true, seconds: 1.2),
+        ],
+    ),
+]

@@ -47,6 +47,7 @@
         (path: "data/cutscenes/intro.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/boss_stage.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/gnu_ton.ron", schema: "cutscene_library", version: 1),
+        (path: "data/cutscenes/story.ron", schema: "cutscene_library", version: 1),
         // ⭐⭐ EVERY MOVE TABLE THIS PROVIDER AUTHORS IS CONTENT, NOT CODE
         // (fast-iteration I2, step 5). No `authored/*.rs` and no robot lineage
         // code compiles a moveset into the host any more;
@@ -229,6 +230,8 @@
         // Its gate network: the addresses a terminal dials, and each ring.
         (path: "data/gate_network.ron", schema: "gate_network", version: 1),
         (path: "data/gate_directory.ron", schema: "gate_directory", version: 1),
+        // How each kind of new run begins: room, bag, gate knowledge, map.
+        (path: "data/start_profiles.ron", schema: "start_profiles", version: 1),
         // The dialogue: one Yarn file per zone. A file added here is in the
         // next start's Yarn project, with no Rust build; an edit to a file
         // reaches a running game (`content_watch::yarn`).

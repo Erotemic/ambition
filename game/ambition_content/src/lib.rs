@@ -76,6 +76,7 @@ pub use ambition_content_pack::CandidateGeneration;
 /// provider fragment.
 pub mod provider;
 pub mod world_preparation;
+pub mod start_profile;
 #[cfg(test)]
 mod alice_moveset;
 /// How a fighter borrows an archetype's timings under its own name.
@@ -102,6 +103,7 @@ pub(crate) mod gate_portals;
 pub(crate) mod door_locks;
 /// The gate network its rings form: the pack's `data/gate_network.ron`.
 pub mod gate_network;
+pub mod gate_sickness;
 /// The gate terminal's model and input claim.
 pub mod gate_inscription;
 pub mod gate_terminal;

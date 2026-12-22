@@ -128,6 +128,18 @@ pub struct ItemMeta {
     /// ([`OwnedItems::starter`]). `0` (the default): none.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub starting: u32,
+    /// Verbs (`AbilitySet` field names) that a controlled body has only while
+    /// the bag holds this item: a story progression that starts weaker. A
+    /// verb that several items name is open while the bag holds any of them.
+    /// The limit is an authored access limit, so the developer's All
+    /// Abilities grant lifts it. Empty (the default): the item gates nothing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unlocks: Vec<String>,
+    /// How many of it a rest at a station refills the bag to: a field
+    /// recharge with a fixed number of uses. A rest never lowers a count.
+    /// `0` (the default): a rest does not touch it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub restock_at_rest: u32,
 }
 
 /// The [`ItemMeta::stack`] of a row that does not author one.
@@ -233,6 +245,14 @@ impl ItemCatalog {
     /// For an ability, the equipment row a body wears when it equips it.
     pub fn wears(&self, item: Item) -> Option<&ambition_characters::equipment::EquipmentRow> {
         self.meta(item)?.wears.as_ref()
+    }
+
+    /// Every item that unlocks a verb, with the verbs it names
+    /// ([`ItemMeta::unlocks`]).
+    pub fn unlocking(&self) -> impl Iterator<Item = (Item, &[String])> {
+        self.rows()
+            .filter(|(_, meta)| !meta.unlocks.is_empty())
+            .map(|(item, meta)| (item, meta.unlocks.as_slice()))
     }
 
     /// The row a body wears for an ability of which the bag holds `count`:
@@ -613,6 +633,22 @@ impl OwnedItems {
         let before = *slot;
         *slot = before.max(before.saturating_add(n).min(stack));
         *slot - before
+    }
+
+    /// Refill every item that a rest restocks ([`ItemMeta::restock_at_rest`])
+    /// up to its count. Answers how many items it added in all.
+    pub fn restock_at_rest(&mut self, catalog: &ItemCatalog) -> u32 {
+        let due: Vec<(Item, u32)> = catalog
+            .rows()
+            .filter(|(_, meta)| meta.restock_at_rest > 0)
+            .map(|(item, meta)| (item, meta.restock_at_rest))
+            .collect();
+        due.into_iter()
+            .map(|(item, to)| {
+                let missing = to.saturating_sub(self.count(item));
+                self.grant(catalog, item, missing)
+            })
+            .sum()
     }
 
     /// Can the bag take one more of `item`? False for a full stack and for an

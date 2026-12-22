@@ -68,6 +68,8 @@ pub fn heal_save_shrine_system(
     live_rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     mut checkpoints: RestCheckpoints,
     mut sfx: ambition_sfx::SfxWriter,
+    // The bag a rest restocks; optional for a fixture with no items.
+    (mut owned, items): (Option<ResMut<ambition_items::OwnedItems>>, Option<Res<ambition_items::ItemCatalog>>),
 ) {
     let mut subjects = driven.entities();
     if subjects.is_empty() {
@@ -102,7 +104,15 @@ pub fn heal_save_shrine_system(
         }
         checkpoint_written = true;
         let seat = driver.map(|driver| driver.0.0);
-        if checkpoints.establish(subject, kin, seat) == RestCheckpoint::Committed {
+        let committed = checkpoints.establish(subject, kin, seat) == RestCheckpoint::Committed;
+        // A rest refills the field charges; a fast charge never moves story
+        // time, so nothing here touches the clock.
+        if committed {
+            if let (Some(owned), Some(items)) = (owned.as_deref_mut(), items.as_deref()) {
+                owned.restock_at_rest(items);
+            }
+        }
+        if committed {
             sfx.write(ambition_sfx::SfxMessage::Play {
                 id: ambition_sfx::ids::WORLD_HEALTH_COLLECT,
                 emitter: (kin.pos).into(),

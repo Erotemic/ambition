@@ -11,10 +11,19 @@
 //! that cannot reload yet, and a timeline another owner holds, and otherwise
 //! re-prepares the route so the new generation is published at one boundary.
 //!
+//! The host's own watch ([`ContentSourceWatch::in_background`]) reads the
+//! libraries and compiles on a thread: together they take seconds, and an art
+//! publication while Jon played held the frame for four (2026-12-22). A pack
+//! that waits for a route is kept, not compiled again.
+//!
 //! A change seen while no route can re-prepare (a menu, a reload already in
 //! flight) is kept and asked for again at the next look, so an edit made on
 //! the title screen reaches the game that starts after it.
 
+use ambition_platformer2d::asset_manager::{
+    content_library::{ContentLibraries, LibrarySnapshot},
+    library_source::LibraryAssets,
+};
 use bevy::prelude::*;
 
 /// The declared sources and the modification time each was last seen at.
@@ -34,12 +43,29 @@ pub struct ContentSourceWatch {
     /// and the content it uses are one candidate; [`watch_content_sources`]
     /// then stays out.
     pub paired: bool,
+    /// Read and compile on a thread ([`Self::in_background`]).
+    background: bool,
+    /// The compile in progress.
+    compiling: Option<std::thread::JoinHandle<Compiled>>,
+    /// A source changed after `compiling` started: its pack is not the disk's.
+    superseded: bool,
+    /// The compiled pack that waits for a route.
+    ready: Option<std::sync::Arc<ambition_content_pack::PreparedContentPack>>,
+    /// Compiles started in the background. For tests.
+    pub compiles: u32,
+}
+
+/// What a background compile read and made.
+struct Compiled {
+    /// The paths to watch, each with the time it had before the compile.
+    files: Vec<(std::path::PathBuf, Option<std::time::SystemTime>)>,
+    pack: Result<ambition_content_pack::PreparedContentPack, String>,
 }
 
 impl ContentSourceWatch {
     /// Watch the sources under `root` with the host library choices.
     pub fn new(root: std::path::PathBuf, world: &World) -> Self {
-        let files = watched_files(&root, world, Files::Admitted)
+        let files = watched_files(&root, library_files(world, Files::Admitted))
             .into_iter()
             .map(|path| {
                 let seen = modified(&root.join(&path));
@@ -54,7 +80,19 @@ impl ContentSourceWatch {
             waiting: None,
             requested: 0,
             paired: false,
+            background: false,
+            compiling: None,
+            superseded: false,
+            ready: None,
+            compiles: 0,
         }
+    }
+
+    /// Read and compile a change on a thread, so no frame waits for it. The
+    /// reload is asked for on a later frame, when the pack is ready.
+    pub fn in_background(mut self) -> Self {
+        self.background = true;
+        self
     }
 
     /// Look at the files now, at the next poll.
@@ -76,20 +114,26 @@ enum Files {
     OnDisk,
 }
 
-/// Watch selected native sources and accepted publication selectors.
-fn watched_files(root: &std::path::Path, world: &World, files: Files) -> Vec<std::path::PathBuf> {
-    use ambition_platformer2d::asset_manager::{
-        content_library::LibrarySnapshot, library_source::LibraryAssets,
-    };
-    let mut paths = vec![std::path::PathBuf::from("pack.ron")];
-    let Ok(text) = std::fs::read_to_string(root.join("pack.ron")) else { return paths };
-    let Ok(manifest) = ambition_content_pack::ContentPackManifest::from_ron(&text) else { return paths };
+/// The host's library files, or those its readers serve when they cannot be
+/// read.
+fn library_files(world: &World, files: Files) -> LibrarySnapshot {
     let selected = match files {
         Files::Admitted => ambition_platformer2d::content::libraries::admitted(world),
         Files::OnDisk => ambition_platformer2d::content::libraries::snapshot(world),
     };
-    let mut selected = selected.unwrap_or_else(|_| world.get_resource::<LibraryAssets>()
-        .map(LibraryAssets::snapshot).unwrap_or_else(LibrarySnapshot::default));
+    selected.unwrap_or_else(|_| served_files(world))
+}
+
+/// The files this App's asset readers serve.
+fn served_files(world: &World) -> LibrarySnapshot {
+    world.get_resource::<LibraryAssets>().map(LibraryAssets::snapshot).unwrap_or_default()
+}
+
+/// Watch selected native sources and accepted publication selectors.
+fn watched_files(root: &std::path::Path, mut selected: LibrarySnapshot) -> Vec<std::path::PathBuf> {
+    let mut paths = vec![std::path::PathBuf::from("pack.ron")];
+    let Ok(text) = std::fs::read_to_string(root.join("pack.ron")) else { return paths };
+    let Ok(manifest) = ambition_content_pack::ContentPackManifest::from_ron(&text) else { return paths };
     for path in &manifest.libraries {
         let path = root.join(path);
         if let Ok(path) = std::path::absolute(&path) { paths.push(path); }
@@ -141,9 +185,97 @@ pub fn watch_content_sources(world: &mut World) {
             return;
         }
         watch.frames_until_poll = POLL_FRAMES;
+        if watch.background {
+            compile_in_the_background(world);
+            return;
+        }
     }
     if let Some(root) = look_at_content_sources(world) {
         request_from_sources(world, &root);
+    }
+}
+
+/// One look of a watch that compiles on a thread: note each change, take a
+/// finished compile, ask for its reload, and start the next compile.
+fn compile_in_the_background(world: &mut World) {
+    let mut watch = world.resource_mut::<ContentSourceWatch>();
+    let watch = &mut *watch;
+    let mut changed = Vec::new();
+    for (path, seen) in &mut watch.files {
+        let now = modified(&watch.root.join(&*path));
+        if now != *seen {
+            *seen = now;
+            changed.push(path.clone());
+        }
+    }
+    if !changed.is_empty() {
+        info!("content sources changed: {changed:?}");
+        watch.dirty = true;
+        watch.waiting = None;
+        watch.ready = None;
+        watch.superseded = watch.compiling.is_some();
+    }
+    if let Some(compiling) = watch.compiling.take_if(|compiling| compiling.is_finished()) {
+        let superseded = std::mem::take(&mut watch.superseded);
+        match compiling.join() {
+            Ok(Compiled { files, pack }) => {
+                let old = std::mem::take(&mut watch.files);
+                watch.files = files
+                    .into_iter()
+                    .map(|(path, read)| {
+                        let seen = old.iter().find(|(was, _)| *was == path).map_or(read, |(_, seen)| *seen);
+                        (path, seen)
+                    })
+                    .collect();
+                match pack {
+                    _ if superseded => {}
+                    Ok(pack) => watch.ready = Some(std::sync::Arc::new(pack)),
+                    Err(diagnostic) => {
+                        error!("content sources changed and do not compile; the running content stays:\n{diagnostic}");
+                        watch.dirty = false;
+                    }
+                }
+            }
+            Err(_) => {
+                error!("the compile of the changed content sources panicked; the running content stays");
+                watch.dirty = superseded;
+            }
+        }
+    }
+    if let Some(pack) = watch.ready.clone() {
+        if request(world, pack) != SourcesAnswer::Waiting {
+            world.resource_mut::<ContentSourceWatch>().ready = None;
+        }
+        return;
+    }
+    if !watch.dirty || watch.compiling.is_some() {
+        return;
+    }
+    let root = watch.root.clone();
+    let selected = world.get_resource::<ContentLibraries>().cloned().unwrap_or_default();
+    let served = served_files(world);
+    let spawned = std::thread::Builder::new().name("content-compile".into()).spawn(move || {
+        let libraries = selected.snapshot();
+        let files = watched_files(&root, libraries.clone().unwrap_or(served))
+            .into_iter()
+            .map(|path| {
+                let read = modified(&root.join(&path));
+                (path, read)
+            })
+            .collect();
+        let pack = libraries.and_then(|libraries| crate::pack::compile_pack_from_with_libraries(&root, libraries));
+        Compiled { files, pack }
+    });
+    let mut watch = world.resource_mut::<ContentSourceWatch>();
+    match spawned {
+        Ok(compiling) => {
+            watch.compiling = Some(compiling);
+            watch.compiles += 1;
+        }
+        Err(error) => {
+            error!("no thread to compile the changed content sources: {error}");
+            watch.dirty = false;
+        }
     }
 }
 
@@ -189,7 +321,7 @@ pub fn look_at_content_sources(world: &mut World) -> Option<std::path::PathBuf> 
     }
     if !changed.is_empty() {
         drop(watch);
-        let paths = watched_files(&root, world, Files::OnDisk);
+        let paths = watched_files(&root, library_files(world, Files::OnDisk));
         let mut watch = world.resource_mut::<ContentSourceWatch>();
         let old = std::mem::take(&mut watch.files);
         watch.files = paths
@@ -224,7 +356,12 @@ pub fn request_from_sources(world: &mut World, root: &std::path::Path) -> Source
             return SourcesAnswer::Refused;
         }
     };
-    let candidate = ambition_content_pack::CandidateGeneration::prepared_against(std::sync::Arc::new(pack), None);
+    request(world, std::sync::Arc::new(pack))
+}
+
+/// Ask for a reload of a compiled pack, and record the answer.
+fn request(world: &mut World, pack: std::sync::Arc<ambition_content_pack::PreparedContentPack>) -> SourcesAnswer {
+    let candidate = ambition_content_pack::CandidateGeneration::prepared_against(pack, None);
     let answer = crate::reload::request_reload(world, candidate);
     let mut watch = world.resource_mut::<ContentSourceWatch>();
     use crate::reload::ReloadRequest;

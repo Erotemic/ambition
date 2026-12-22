@@ -54,8 +54,12 @@ const ROUTE_TO_BOB: &[&str] = &["intro_wake_room", "intro_hobford_lane"];
 #[test]
 #[ignore = "dev check: change the agent's walk from the hub to Alice and Bob"]
 fn the_player_walks_from_the_hub_to_alice_and_bob() {
+    // The workshop's first scene ends in a conversation, which this harness has
+    // no input to answer.
+    let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
+    save.set_flag("intro_wake_seen", true);
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
-        fixed_60hz_room_options(HUB),
+        fixed_60hz_room_options(HUB).with_save(save),
     )
     .expect("the hub boots");
     sim.step_n(base(), 30);

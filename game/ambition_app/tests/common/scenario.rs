@@ -58,6 +58,15 @@ impl Scenario {
         Self::with_options(fixed_60hz_room_options(room))
     }
 
+    /// [`Scenario::in_room`] in Garrett's workshop, with the first scene
+    /// behind it. That scene ends in his questions, and this harness has no
+    /// input that answers a conversation.
+    pub fn in_the_workshop_after_the_first_scene() -> Self {
+        let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
+        save.set_flag("intro_wake_seen", true);
+        Self::with_options(fixed_60hz_room_options("intro_wake_room").with_save(save))
+    }
+
     /// [`Scenario::in_room`] under GGRS's sync test: every tick is rewound
     /// and simulated again, and a tick whose second run differs fails the
     /// step. Drive it with [`Scenario::play`]: a scene runs inside the

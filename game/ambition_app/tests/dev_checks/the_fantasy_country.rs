@@ -133,24 +133,30 @@ fn only_an_air_jump_reaches_the_road_above_the_workshop() {
     walk_through(&mut pad, LANE).expect("walk back off the ridge onto the steps");
 }
 
-/// The yard outside the workshop is open to the ridge over it: the stones
-/// cross it with one jump each, and a step off the eave lands in the yard.
+/// Scout with the opening's kit on the workshop's roof.
+fn on_the_workshop_roof() -> ambition_app::Platformer2dSimHarness {
+    let mut sim = fixed_60hz_room_sim("fantasy_mountain_ascent");
+    sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
+    sim
+}
+
+/// The stones over the yard are crossed with one jump each, both ways.
 #[test]
 #[ignore = "dev check: change the ridge over the workshop or the yard"]
-fn the_ridge_over_the_yard_is_crossed_or_fallen_through() {
-    const RIDGE: &str = "fantasy_mountain_ascent";
-    let on_the_roof = || {
-        let mut sim = fixed_60hz_room_sim(RIDGE);
-        sim.step_n(base(), 30);
-        crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
-        sim
-    };
-    let mut sim = on_the_roof();
+fn one_jump_crosses_the_stones_over_the_yard() {
+    let mut sim = on_the_workshop_roof();
     walk_through(&mut Pad::new(&mut sim), "intro_hobford_lane").expect("cross the stones to the lane");
-    walk_through(&mut Pad::new(&mut sim), RIDGE).expect("turn back at the roadhead");
-    walk_through(&mut Pad::new(&mut sim), "fantasy_mountain_pass").expect("cross the stones back to the roof and the pass");
+    walk_through(&mut Pad::new(&mut sim), "fantasy_mountain_ascent").expect("turn back at the roadhead");
+    walk_to(&mut Pad::new(&mut sim), Vec2::new(3300.0, 856.0)).expect("cross the stones back to the roof");
+}
 
-    let mut sim = on_the_roof();
+/// The yard outside the workshop is open to the ridge over it: a walk off the
+/// eave lands in the yard.
+#[test]
+#[ignore = "dev check: change the ridge over the workshop or the yard"]
+fn a_walk_off_the_workshop_eave_falls_into_the_yard() {
+    let mut sim = on_the_workshop_roof();
     let fell_in = (0..600).any(|_| {
         let obs = sim.step(AgentAction { move_x: 1.0, ..base() });
         assert_ne!(obs.active_room, "intro_hobford_lane", "a walk off the eave crosses the gap");

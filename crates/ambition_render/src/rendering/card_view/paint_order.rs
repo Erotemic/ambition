@@ -164,7 +164,7 @@ fn sort_by_card_depth(
 #[cfg(all(test, feature = "portal_render"))]
 mod tests {
     use super::*;
-    use ambition_portal2d_presentation::{PortalCarryOrder, PORTAL_EXIT_COPY_TOP, PORTAL_FRAME_Z};
+    use ambition_portal2d_presentation::{PortalCarryOrder, PORTAL_EXIT_COPY_TOP, PORTAL_EXIT_COPY_Z, PORTAL_FRAME_Z};
     use ambition_sim_view::OrderBlock;
     use bevy::prelude::GlobalTransform;
     use bevy::render::MainWorld;
@@ -179,9 +179,9 @@ mod tests {
         let overlay = main.spawn((crate::rendering::BodySurfaceOverlay::for_body(rear), pose(23.0))).id();
 
         let mut exit = |source, z| main.spawn((PortalCarryOrder::Exit(source), pose(z))).id();
-        let front_exit = exit(front, 9.42);
-        let overlay_exit = exit(overlay, 9.44);
-        let rear_exit = exit(rear, 9.48);
+        let front_exit = exit(front, PORTAL_EXIT_COPY_Z + 0.02);
+        let overlay_exit = exit(overlay, PORTAL_EXIT_COPY_Z + 0.04);
+        let rear_exit = exit(rear, PORTAL_EXIT_COPY_Z + 0.08);
         let frame = main.spawn(pose(PORTAL_FRAME_Z)).id();
         let above = main.spawn(pose(PORTAL_EXIT_COPY_TOP)).id();
 

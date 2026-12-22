@@ -139,7 +139,8 @@ pub struct PropVisual {
     /// `GameAssets` change, and a rebuild without it would revert a world-built
     /// prop to character sizing.
     pub draw: ambition_platformer2d_world::rooms::PropDraw,
-    /// The authored vertical mirror, carried for the same reason.
+    /// The authored mirrors, carried for the same reason.
+    pub flip_x: bool,
     pub flip_y: bool,
 }
 
@@ -188,6 +189,16 @@ pub fn block_color(kind: ae::BlockKind) -> Color {
         ae::BlockKind::Rebound { .. } => Color::srgba(1.0, 0.60, 0.20, 0.95),
     }
 }
+
+/// The portal band (a portal's line and label, then the exit slices of the
+/// bodies in it) is over all of a room's art and under the play drawn on it.
+#[cfg(feature = "portal_render")]
+const _: () = {
+    use ambition_portal2d_presentation::{PORTAL_EXIT_COPY_TOP, PORTAL_FRAME_Z};
+    assert!(PORTAL_FRAME_Z > super::door_lock_visuals::DOOR_LOCK_Z, "room art hides a portal's line");
+    assert!(PORTAL_FRAME_Z > feature_z(FeatureVisualKind::Breakable), "a breakable hides a portal's line");
+    assert!(PORTAL_EXIT_COPY_TOP < feature_z(FeatureVisualKind::Hazard), "a portal's line is over the play");
+};
 
 /// Switch on-colour (green: encounter cleared). Used instead of
 /// `feature_color` when `FeatureView::switch_on` is true.
@@ -368,11 +379,6 @@ mod actor_band_tests {
     /// `feature_z` adds an offset to a datum: `WORLD_Z_DUMMY + 4.0` for a
     /// pickup. An offset of 10.0 or more would draw above the whole actor band.
     ///
-    /// This also pins `WORLD_Z_DUMMY < actor`. `ambition_portal2d_presentation`
-    /// pins `portal band <= WORLD_Z_DUMMY` in its own default build, so together
-    /// they give `portal band <= WORLD_Z_DUMMY < actor` without an optional
-    /// feature (`ambition_render` has `default = []`).
-    ///
     /// The match is exhaustive on purpose: a new `FeatureVisualKind` fails to
     /// compile here (E0004) until someone places it in a band.
     #[test]
@@ -438,10 +444,7 @@ mod actor_band_tests {
         let actor = feature_z(FeatureVisualKind::Actor);
         assert!(
             actor > datum,
-            "the actor draw z ({actor}) is not above WORLD_Z_DUMMY ({datum}). The \
-             portal band is pinned at or below that datum in \
-             `ambition_portal2d_presentation`, and the two halves together are \
-             what keep a portal window from being raised over the cast."
+            "the actor draw z ({actor}) is not above WORLD_Z_DUMMY ({datum})"
         );
     }
 }

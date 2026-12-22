@@ -21,7 +21,7 @@ pub fn declare_portal_body_demand(
             &CharacterAnimator,
             Option<&PortalBodyView>,
             Has<PortalTransitView>,
-            Has<LimbTwin>,
+            Option<&LimbTwin>,
         ),
         (With<RiggedPresentedBy>, Without<ChildOf>),
     >,
@@ -32,6 +32,10 @@ pub fn declare_portal_body_demand(
     }
     let by_room = frames.portals_by_room(portals.iter());
     for (entity, transform, animator, body, in_transit, limb_twin) in &bodies {
+        // The parts over the limbs are drawn uncut, in no pair.
+        if limb_twin.is_some_and(LimbTwin::is_over) {
+            continue;
+        }
         let Some(placement) = frames.of(entity) else {
             continue;
         };
@@ -49,10 +53,12 @@ pub fn declare_portal_body_demand(
             {
                 return false;
             }
-            // A limb twin can appear at an opening far from its host.
+            // ⛔ A limb twin is placed on its host, and its limb can be far
+            // from there: only the limb's own body says what it is near. Each
+            // twin is a picture the size of its host, and a giant has one for
+            // each limb, so a twin that is near nothing must ask for none.
             in_transit
-                || limb_twin
-                || near_opening(portal, center, art_reach)
+                || (limb_twin.is_none() && near_opening(portal, center, art_reach))
                 || body.is_some_and(|body| near_opening(portal, body.pos, body.size.length() * 0.5))
         }) {
             demand.declare(entity);

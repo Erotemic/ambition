@@ -562,7 +562,10 @@ pub fn carry_through_pairs(
             Without<crate::PortalFixedScenery>,
             Without<PortalDrawnWith>,
             Without<PortalBodyPiece>,
+            // A portal's own parts: its line, its label, a shot.
             Without<crate::PortalLightLine>,
+            Without<crate::PortalGlow>,
+            Without<crate::PortalVisual>,
             Without<PortalCarryCamera>,
         ),
     >,
@@ -711,9 +714,9 @@ pub fn carry_through_pairs(
             if *shown == Visibility::Hidden || !on_the_world(families.layers.get(drawable).ok()) {
                 continue;
             }
-            // The room's ground and the carry's own copies are never carried.
+            // The room's ground is never carried.
             let spatial = has_spatial.then(|| families.spatial.get(drawable).ok()).flatten();
-            if at.translation.z <= crate::PORTAL_EXIT_COPY_TOP && spatial.is_none() {
+            if at.translation.z <= crate::PORTAL_GROUND_TOP && spatial.is_none() {
                 continue;
             }
             let Some(placement) = frames.of(drawable) else {

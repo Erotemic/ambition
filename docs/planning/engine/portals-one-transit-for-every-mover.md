@@ -282,7 +282,8 @@ Current carry puts roots in an exit z band. The 2D and card draw passes
 order those pieces by the resolved source order. The carry also supplies
 numeric depths for hosts that use the default Bevy sort. At equal source
 z, those depths use the drawable entity. The free-drawable loop uses
-`z <= PORTAL_EXIT_COPY_TOP` to exclude the ground and exit copies. Room
+`z <= PORTAL_GROUND_TOP` to exclude the ground, and components to exclude
+exit copies and a portal's own parts. Room
 props use `PortalFixedScenery`, which keeps them in the
 room's draw pass even when an aperture intersects their art. Migrate the
 remaining eligibility checks to source roles when changing rank

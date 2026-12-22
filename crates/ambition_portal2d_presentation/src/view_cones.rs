@@ -489,10 +489,8 @@ pub struct PortalViewConeConfig {
     /// Maximum number of nested captures along a window path.
     /// Zero shows only the room beyond the first portal.
     pub recursion_depth: u32,
-    /// Render z of the window mesh. Defaults to [`crate::PORTAL_WINDOW_Z`]: above
-    /// the portal rims and labels (9.0–9.2) and the exit body copy, so the captured
-    /// far side draws as one seamless source. Below actors (20), so a near-side
-    /// actor still occludes it. Above world blocks (0).
+    /// Render z of the window mesh. Defaults to [`crate::PORTAL_WINDOW_Z`], over
+    /// the portal lines, the exit slices and the play plane.
     pub z: f32,
     /// Multiply the captured image by this tint at each window.
     pub tint: Color,

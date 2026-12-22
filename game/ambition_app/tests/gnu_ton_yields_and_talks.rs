@@ -106,6 +106,26 @@ fn beaten_he_yields_at_the_end_of_his_finale_and_the_player_can_talk_to_him() {
             "he does not rest on his giant: he stands at {his:?}, it at {its:?}"
         );
     }
+    // Both of them breathe: nothing conducts them, and each rest still plays.
+    {
+        use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+        let shown = |sim: &Platformer2dSimHarness| {
+            [him, giant].map(|body| {
+                let pin = sim.world().get::<PinnedRow>(body).expect("its row");
+                assert!(pin.is_pinned() && pin.looping, "it is not at rest: {pin:?}");
+                pin.elapsed
+            })
+        };
+        let before = shown(&sim);
+        for _ in 0..30 {
+            sim.step(AgentAction::default());
+        }
+        let after = shown(&sim);
+        for (was, is) in before.into_iter().zip(after) {
+            assert!((is - was - 0.5).abs() < 0.02, "a rest is held on one frame: {was} then {is}");
+        }
+    }
+    let world = sim.world();
     // No bar: he is not fought.
     let id = world.get::<FeatureId>(him).expect("his id").as_str().to_string();
     let fought = world.resource::<ambition_platformer2d::sim_view::BossRenderIndex>().get(&id).map(|view| view.fighting);

@@ -2842,6 +2842,27 @@ fn a_paired_opening_composites_only_the_pictures_it_can_carry() {
     app.world_mut().entity_mut(root).remove::<PortalTransitView>();
     for _ in 0..=COMPOSED_HOLD_FRAMES { app.update(); }
     assert!(!composited(&app), "a distant actor returns its cell after transit");
+
+    // A limb's twin stands on its host, which is at the opening. Only its
+    // limb's own place asks for its picture.
+    app.world_mut().get_mut::<Transform>(root).unwrap().translation.x = 0.0;
+    let host = app.world_mut().spawn_empty().id();
+    let limb_at = |app: &mut App, pos| {
+        app.world_mut().entity_mut(root).insert(ambition_portal2d_presentation::PortalBodyView {
+            pos, canonical_size: Vec2::splat(20.0),
+            material: ambition_platformer2d_core::frame::BodyMaterial::IDENTITY,
+            size: Vec2::splat(20.0), facing: 1.0, body: root,
+        });
+        for _ in 0..=COMPOSED_HOLD_FRAMES { app.update(); }
+    };
+    app.world_mut().entity_mut(root).insert(LimbTwin { of: host, slot: "hand_left".into() });
+    limb_at(&mut app, Vec2::new(100.0, 900.0));
+    assert!(!composited(&app), "a limb far from each opening holds no picture");
+    limb_at(&mut app, Vec2::new(540.0, 500.0));
+    assert!(composited(&app), "a limb near an opening has its picture ready");
+    app.world_mut().entity_mut(root).insert(LimbTwin { of: host, slot: String::new() });
+    for _ in 0..=COMPOSED_HOLD_FRAMES { app.update(); }
+    assert!(!composited(&app), "the parts over the limbs go in no pair");
 }
 
 #[test]
@@ -3676,7 +3697,7 @@ fn parts_of_a_room_prop_stay_in_the_props_depth() {
         Transform::from_xyz(0.0, 0.0, WORLD_Z_PLAYER),
     ));
     app.world_mut().entity_mut(prop).insert(PropVisual {
-        id: "prop".into(), kind: "prop".into(), name: "Prop".into(), size: RENDER, draw: PropDraw::Decoration, flip_y: false,
+        id: "prop".into(), kind: "prop".into(), name: "Prop".into(), size: RENDER, draw: PropDraw::Decoration, flip_x: false, flip_y: false,
     });
 
     for (z, above_player) in [(WORLD_Z_DUMMY + 0.55, false), (WORLD_Z_PLAYER + 1.0, true)] {

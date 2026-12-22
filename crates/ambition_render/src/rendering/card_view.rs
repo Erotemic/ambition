@@ -2523,7 +2523,7 @@ mod tests {
             name: "Fence".into(),
             size: Vec2::new(16.0, 24.0),
             draw: Default::default(),
-            flip_y: false,
+            flip_x: false, flip_y: false,
         };
         app.world_mut().spawn((sprite(Vec3::new(0.0, 0.0, 20.0)), PlayerVisual));
         let scenery = app.world_mut().spawn((sprite(Vec3::new(10.0, 0.0, 10.6)), prop(), AnimatedWorldSpriteTint)).id();

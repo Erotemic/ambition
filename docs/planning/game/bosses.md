@@ -23,7 +23,7 @@ build, not necessarily current HEAD; revalidate before reopening a fix.
 | T-rex | `fight_discovery` balance run and human playtest |
 | Hunny Horror | Audition voice/SFX and `hunny_horror_lullaby` (its own cue since 2026-11-29); consider biome, slowed-body feedback, poppable balloon, orphaned sentry gauntlet; run fight discovery/playtest |
 | Wolfenstein | Verify post-rework move/pose/effect coverage and current roster fairness findings; finish missing art/cues/coil involvement and playtest, not a default short-reach rewrite |
-| Inugami Wolfenstein | **next: fix the chase (C1, C2), then its shared aura (C3)**; `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
+| Inugami Wolfenstein | **next: [the fight and the shared aura](wolfenstein-fight-and-aura.md)**; `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
 | Mockingbird | SFX audition, rescue cost decision, fight tuning and GPU look review; optional space-gravity and alternate-art follow-ups |
 | Hall of Bosses | Verify whether main-game boss copies need conversion to `practice` without changing hall-only bosses' story semantics |
 | GNU-ton | Review remaining presentation, line/limb, arena/practice, tests, tuning and GPU issues against [`gnu-ton-fight-debts.md`](gnu-ton-fight-debts.md) and current phase-3 implementation |
@@ -429,8 +429,8 @@ continuity if her combat role changes.
 3. **The chase.** A continuous route goes right, **down** a shaft and **left**
    beneath the castle, returning near the gatehouse. The head pursues
    the player at a distance derived from measured target speed and
-   traveled route length. `FrameAlongside` lets the camera frame both when
-   the gap permits; it must not use the camera to drive motion, snap across
+   traveled route length (to be replaced). The camera does not frame the
+   head today; it must not drive motion, snap across
    segments or teleport into the final arena. While warded, alternating
    ghost-fire lunges and marked lightning drive the player **forward**
    along the escape path, not backward; body contact alone is not damage.
@@ -502,25 +502,10 @@ part-only ward layer and therefore needs its fallback evaluated, not
 assumed identical. The fixed chase uses a live-camera view only for
 captures, never movement authority.
 
-**Next work on this boss (Jon, 2026-12-22): fix the chase, and give it the
-first shared aura.** The chase "just needs to be fixed and work". Its defects
-are not listed yet: no test plays it since `inugami_fight` was removed.
-
-- **C1, find what is wrong.** Play the chase from the transition to
-  Morinu's spell, and film it at the player's camera. List each defect with
-  the tick and place it happens: pursuit, route and crash, camera framing,
-  attacks that drive you forward, a hit or a death on the way, the retry,
-  and the arrival in the final hall. Ask Jon for what he saw.
-- **C2, fix it.** Correct each at its owner. Then one app test runs the
-  route: the head follows from the crash to the hall without a jump or a
-  stop, a player who keeps running arrives, and one who stops is caught.
-- **C3, the aura.** After the ignition work lands, the head is the FIRST
-  customer of [the shared aura](../engine/actor-power-presentation.md#the-shared-aura-a-body-boundary-then-layers):
-  its green flame fitted to the drawn outline, its bolts and the ward's
-  spirits as separate layers, with no combined `ward_ring_green` row. It
-  must look at least as good as today, on film beside the old look.
-
-C1 and C2 do not wait for the ignition work.
+**Next work on this fight (Jon, 2026-12-22):** the chase, the man's leaps and
+the first shared aura. [The Wolfenstein fight and the shared aura](wolfenstein-fight-and-aura.md)
+owns it: causes, design, order and acceptance. Where that page and this
+section differ about the chase, that page is right.
 
 **Remaining acceptance (revalidate against HEAD before selection).**
 

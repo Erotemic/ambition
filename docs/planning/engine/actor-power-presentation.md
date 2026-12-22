@@ -30,51 +30,12 @@ and [presentation order](presentation-order-and-25d-rendering.md).
 
 ## The shared aura: a body boundary, then layers
 
-**State:** direction set by Jon, 2026-12-22. It waits for the current
-ignition (fire) work to land from its other machine; do not start before.
-
-An aura follows the BODY, not all of the picture. A sword, a wing, a prop or
-an effect that the character's art draws does not carry it. Three pieces:
-
-1. **Which parts are the body.** The published part tables name their
-   tracks: of 939 catalog sheets, 821 have named tracks (measured
-   2026-12-22), for example `body`, `crown` and `far_wing` on
-   `mary_o_v2_cosmic`, or `blade` beside `torso` limbs on `player_robot_v3`.
-   No table says what a track IS. Add a role for each track (body, worn,
-   held, wing, effect): a default from the shared name families, and an
-   override in the character's own authoring where the name does not tell.
-   The 112 sheets with no parts keep their whole outline.
-2. **The boundary.** One mask for each drawn frame, of the body-role tracks
-   alone, in the pose on screen. It is a view of the drawn art: it changes no
-   collision, hurtbox or physics. Portals, mirroring and low tiers read the
-   same mask. Ignition already samples a composed frame, or one named track
-   (`IgnitionRegions`), so extend that road; do not make a second one.
-3. **The layers.** A profile names layers that read the boundary: authored
-   sprites behind and before the body, fire, lightning, a content shader, the
-   screen ripple. A form names its profile. A layer that hugs the outline
-   takes the mask; one that rises or orbits takes points on it.
-
-The reference look is the Inugami's chase (Jon, 2026-12-22): the row
-`ward_ring_green` of `wolfenstein_inugami`. A green flame with rising
-tongues stands behind the head, bolts crackle over and behind it, and the
-ward's spirits turn round it, over the red `SpiritAura` ripple. It is
-authored as layers on their own clock, over whatever row the head is in.
-Two limits show what the shared road must add: the flame is fitted to an
-ellipse about the head at rest, not to its outline, and the game draws one
-layer over a row at a time, so the ward and the lightning had to be baked
-into one combined row.
-
-**The first customer is Inugami Wolfenstein** (Jon, 2026-12-22): he is used
-in the game now, so the work shows at once. The task is C3 of
-[the Inugami's next work](../game/bosses.md#the-inugami--the-wolf-unsewn-jon-2026-10-20):
-that flame on the drawn outline, with the bolts and the ward's spirits as
-layers of their own. No other character starts before he works. After him, by
-what each proves: Wolfenstein the man, whose lightning crawls on a box round
-him today, and Eternal Cosmic Mary-O (the wings stay clear). Characters whose
-aura is already approved change only when the shared road draws them as well.
-
-An aura is made for its character. The shared part is the boundary and the
-switching, never one look tinted for everyone.
+Jon set the direction on 2026-12-22: an aura follows the body, not the
+props, wings or weapons its art draws, and is made of layers that read that
+one boundary. [The Wolfenstein fight and the shared aura](../game/wolfenstein-fight-and-aura.md#part-2-the-shared-aura)
+owns the design and its first customer, Inugami Wolfenstein. It extends the
+ignition work. No other character starts before he works; then this page's
+R1 fields use the same boundary and layers, not a second road.
 
 ## A0: authored witness supplied now
 

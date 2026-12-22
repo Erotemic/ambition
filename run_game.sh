@@ -245,6 +245,8 @@ Launch targets (mode aliases):
                           default; --headless steps it with no window at all.
   poker                   Saloon Poker: the game host booted straight to the
                           Hold'em table (AMBITION_BOOT_ROUTE=poker_table).
+  rhythm                  The rhythm game: the game host booted straight to the
+                          note highway (AMBITION_BOOT_ROUTE=rhythm).
   poker-showcase          The poker table's showcase: every pose, a talk and
                           three scripted hands (AMBITION_BOOT_ROUTE=poker_showcase).
   twintrack, twin-track,
@@ -503,6 +505,10 @@ while [[ $# -gt 0 ]]; do
         poker|saloon-poker)
             # The host game, booted to the table's route.
             export AMBITION_BOOT_ROUTE="${AMBITION_BOOT_ROUTE:-poker_table}"
+            alias_boot_route=1
+            ;;
+        rhythm)
+            export AMBITION_BOOT_ROUTE="${AMBITION_BOOT_ROUTE:-rhythm}"
             alias_boot_route=1
             ;;
         poker-showcase)

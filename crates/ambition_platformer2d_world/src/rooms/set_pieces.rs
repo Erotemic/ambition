@@ -8,9 +8,9 @@
 //! The clocks are the room's: a held room holds its set pieces.
 
 #[derive(Clone, Debug, PartialEq)]
-struct Motion<const N: usize> {
+pub(super) struct Motion<const N: usize> {
     from: [f32; N],
-    to: [f32; N],
+    pub(super) to: [f32; N],
     seconds: f32,
     elapsed: f32,
 }
@@ -22,7 +22,7 @@ impl<const N: usize> Default for Motion<N> {
 }
 
 impl<const N: usize> Motion<N> {
-    fn sample(&self) -> [f32; N] {
+    pub(super) fn sample(&self) -> [f32; N] {
         if self.elapsed >= self.seconds {
             return self.to;
         }
@@ -31,21 +31,21 @@ impl<const N: usize> Motion<N> {
         std::array::from_fn(|i| self.from[i] + (self.to[i] - self.from[i]) * eased)
     }
 
-    fn start(&mut self, from: [f32; N], to: [f32; N], seconds: f32) {
+    pub(super) fn start(&mut self, from: [f32; N], to: [f32; N], seconds: f32) {
         *self = Self { from, to, seconds: seconds.max(0.0), elapsed: 0.0 };
     }
 
-    fn moving(&self) -> bool {
+    pub(super) fn moving(&self) -> bool {
         self.elapsed < self.seconds
     }
 
-    fn advance(&mut self, dt: f32) {
+    pub(super) fn advance(&mut self, dt: f32) {
         if self.moving() {
             self.elapsed = (self.elapsed + dt).min(self.seconds);
         }
     }
 
-    fn values(&self) -> impl Iterator<Item = f32> {
+    pub(super) fn values(&self) -> impl Iterator<Item = f32> {
         self.from.into_iter().chain(self.to).chain([self.seconds, self.elapsed])
     }
 }

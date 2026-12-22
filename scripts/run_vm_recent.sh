@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Copy the Ambition debug executable from the first VM and run it.
+# Arguments go to run_game.sh: `scripts/run_vm_recent.sh rhythm`.
 set -euo pipefail
 
 fail() {
@@ -30,4 +31,4 @@ if ! "$local_dir/ambition_game_bin" content "$repo_root/game/ambition_content/as
     fail "The executable from $vm cannot validate this checkout's content. For a version mismatch, update the VM checkout to match and run 'cargo build -p ambition_app --bin ambition_game_bin' there."
 fi
 
-exec "$repo_root/run_game.sh" --dev --reuse
+exec "$repo_root/run_game.sh" --dev --reuse "$@"

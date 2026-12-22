@@ -1,0 +1,49 @@
+//! What a host can change about a track's look.
+
+use bevy::prelude::*;
+
+/// The look of one track. Read when the track is built, except `speed`.
+#[derive(Component, Clone, Debug)]
+pub struct HighwayLook {
+    /// Lane colours, from the left.
+    pub lanes: Vec<Color>,
+    /// Lengths of a lane's width that the notes travel in a second.
+    pub speed: f32,
+    /// How far the track goes past the fret targets.
+    pub length: f32,
+    /// The colour of the notes and the track while the star meter is in use.
+    pub star: Color,
+    pub rail: Color,
+    /// The picture on the track. It repeats along it every
+    /// [`Self::board_repeat`]. `None` uses a plain board.
+    pub board: Option<Handle<Image>>,
+    pub board_repeat: f32,
+    /// A tongue of fire on black, added to the picture behind it. `None` uses
+    /// a plain one.
+    pub flame: Option<Handle<Image>>,
+    /// A light at each fret target that flashes when it is hit.
+    pub hit_lights: bool,
+}
+
+impl Default for HighwayLook {
+    fn default() -> Self {
+        Self {
+            lanes: vec![
+                Color::srgb(0.10, 0.85, 0.25),
+                Color::srgb(0.95, 0.13, 0.15),
+                Color::srgb(1.00, 0.82, 0.08),
+                Color::srgb(0.12, 0.45, 1.00),
+                Color::srgb(1.00, 0.48, 0.05),
+                Color::srgb(0.70, 0.25, 0.95),
+            ],
+            speed: 13.0,
+            length: 26.0,
+            star: Color::srgb(0.35, 0.95, 1.0),
+            rail: Color::srgb(0.62, 0.65, 0.74),
+            board: None,
+            board_repeat: 10.4,
+            flame: None,
+            hit_lights: true,
+        }
+    }
+}

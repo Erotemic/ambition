@@ -1,6 +1,8 @@
 # Note highway: a 3D rhythm track for Bevy
 
-**State:** PLANNED (maintainer direction, 2026-12-22). No code exists.
+**State:** NH1 is playable (2026-12-22) and in review: `crates/bevy_note_highway_core`,
+`crates/bevy_note_highway` and `game/ambition_rhythm`. Run it with `./run_game.sh rhythm`.
+The board and flame pictures are plain ones that the crate makes. Authored art is open.
 **Execution:** [FINAL-BOSS](../queue.md#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant).
 **First customer:** [a standalone game](#the-standalone-game) on the selection screen.
 **Second customer:** the Boss's show in [the final boss](../game/final-boss.md#the-note-highway-planned-2026-12-22).

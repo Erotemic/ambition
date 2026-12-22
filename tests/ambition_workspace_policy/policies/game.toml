@@ -168,6 +168,8 @@ allow = [
     "ambition_demo_twintrack",
     # The saloon poker table, a hub game route (2026-12-17).
     "ambition_poker",
+    # The rhythm game, a hub game route (2026-12-22).
+    "ambition_rhythm",
     "ambition_sim_harness",
     "ambition_causal",
     # The visible app as a hosted world's host or guest, behind the

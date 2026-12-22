@@ -304,7 +304,7 @@ fn grid_and_cube_render_the_same_non_edge_controls_per_page() {
     owned.grant(ambition_platformer2d::items::test_item_catalog(), gun_sword, 1);
     let pages = build_inventory_pages(
         &ambition_platformer2d::items::Inventory::new(&owned, None),
-        ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(),
+        ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::flat_cells(),
         &ambition_platformer2d::items::EquippedItems::of(ambition_platformer2d::items::test_item_catalog(), Some(gun_sword), None, None),
         MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()),
         &UserSettings::default(),
@@ -312,7 +312,7 @@ fn grid_and_cube_render_the_same_non_edge_controls_per_page() {
         &DevSnapshot::default(),
         0,
         None,
-     crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
+     crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::flat_cells()));
 
     // `MenuPageAction` is `Eq` but not `Hash`/`Ord`, so compare action SETS as a
     // sorted, deduped list of their debug strings (order-independent membership).
@@ -405,7 +405,7 @@ mod dispatch_parity {
 
         app.insert_resource(ambition_platformer2d::items::test_item_catalog().clone());
 
-        app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
+        app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::flat_grid()));
         app.init_resource::<OwnedItems>();
         app.init_resource::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>();
         app.init_resource::<ambition_platformer2d::dev_tools::DeveloperRuntimeState>();

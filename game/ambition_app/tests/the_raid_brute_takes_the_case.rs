@@ -213,6 +213,14 @@ impl crate::common::walk::Walker for Watching<'_, '_> {
     }
 }
 
+/// The workshop with the first scene behind it. That scene ends in Garrett's
+/// questions, and this harness has no input that answers a conversation.
+fn the_workshop_after_the_first_scene() -> ambition_app::Platformer2dSimHarnessOptions {
+    let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
+    save.set_flag("intro_wake_seen", true);
+    fixed_60hz_room_options("intro_wake_room").with_save(save)
+}
+
 #[test]
 fn the_raid_brute_takes_the_case_and_bombs_the_creator() {
     the_brute_scene_ends_the_raid(false, false);
@@ -230,7 +238,7 @@ fn simultaneous_lethal_hits_leave_one_brute_to_lead_the_retreat() {
 }
 
 fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
-    let options = fixed_60hz_room_options("intro_wake_room");
+    let options = the_workshop_after_the_first_scene();
     let options = if skip { options.with_sync_test_rollback_settings(0, 12) } else { options };
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(options).expect("the workshop boots");
     sim.step_n(base(), 30);
@@ -355,7 +363,7 @@ fn creator_health(world: &mut World) -> Option<i32> {
 /// where he fell. A `Fall` records the death as a hit's would.
 #[test]
 fn the_creator_lies_where_he_fell_when_scout_comes_back() {
-    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_wake_room"))
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(the_workshop_after_the_first_scene())
         .expect("the workshop boots");
     sim.step_n(base(), 30);
     rest_for_the_night(&mut sim);
@@ -384,7 +392,7 @@ fn garrett_resumes_defense_after_loading_the_raid_and_forgives_stray_hits() {
     use ambition_platformer2d::combat::events::ActorStimulus;
     let save = {
         let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
-            fixed_60hz_room_options("intro_wake_room"),
+            the_workshop_after_the_first_scene(),
         ).expect("the workshop boots");
         sim.step_n(base(), 30);
         rest_for_the_night(&mut sim);

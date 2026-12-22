@@ -162,18 +162,39 @@ pub(crate) fn shipped_grid() -> ambition_content::inventory_layout::InventoryGri
         .expect("the shipped grid parses")
 }
 
+/// An equipment grid with each item of the shipped grid in a cell of its own
+/// and no box, for tests of a cell and of the cursor.
+#[cfg(test)]
+pub(crate) fn flat_grid() -> ambition_content::inventory_layout::InventoryGrid {
+    let mut grid = shipped_grid();
+    let groups = std::mem::take(&mut grid.groups);
+    grid.columns = DEFAULT_COLUMNS;
+    grid.cells = grid.cells.into_iter()
+        .flat_map(|cell| match cell.as_deref().and_then(|id| groups.get(id)) {
+            Some(group) => group.items.iter().cloned().map(Some).collect(),
+            None => vec![cell],
+        })
+        .collect();
+    grid
+}
+
+#[cfg(test)]
+pub(crate) fn flat_cells() -> ItemCells {
+    ItemCells::of(ambition_platformer2d::items::test_item_catalog(), Some(&flat_grid()))
+}
+
+/// The cell of the flat grid that shows the item `id`, for tests. A cell is
+/// not the item's catalog index: the grid orders its own cells.
+#[cfg(test)]
+pub(crate) fn flat_cell(id: &str) -> usize {
+    flat_cells().cell_of(ambition_platformer2d::items::test_item(id)).unwrap_or_else(|| panic!("the flat grid shows no `{id}`"))
+}
+
 /// The shipped game's equipment cells (the shipped grid over the shipped
 /// catalog), for tests.
 #[cfg(test)]
 pub(crate) fn shipped_cells() -> ItemCells {
     ItemCells::of(ambition_platformer2d::items::test_item_catalog(), Some(&shipped_grid()))
-}
-
-/// The cell of the shipped grid that shows the item `id`, for tests. A cell is
-/// not the item's catalog index: the grid orders its own cells.
-#[cfg(test)]
-pub(crate) fn shipped_cell(id: &str) -> usize {
-    shipped_cells().cell_of(ambition_platformer2d::items::test_item(id)).unwrap_or_else(|| panic!("the shipped grid shows no `{id}`"))
 }
 
 /// Columns of a landscape equipment page whose game states no grid.
@@ -216,6 +237,14 @@ impl ItemGroup {
     /// The first item of the group that is equipped.
     pub fn equipped(&self, equipped: &EquippedItems) -> Option<Item> {
         self.items.iter().copied().find(|item| equipped.contains(*item))
+    }
+
+    /// The names of all that is equipped in the group, in its order: one for
+    /// items that replace each other, more for items that work together.
+    fn equipped_names(&self, items: &ItemCatalog, equipped: &EquippedItems) -> Option<String> {
+        let names: Vec<_> =
+            self.items.iter().filter(|item| equipped.contains(**item)).filter_map(|item| items.display_name(*item)).collect();
+        (!names.is_empty()).then(|| names.join(", "))
     }
 
     fn owned(&self, owned: &Inventory<'_>) -> bool {
@@ -719,7 +748,7 @@ pub fn items_spec(
                 };
                 // The box shows what is chosen in it.
                 let chosen = box_.equipped(equipped);
-                if let Some(name) = chosen.and_then(|item| items.display_name(item)) {
+                if let Some(name) = box_.equipped_names(items, equipped) {
                     node = node.detail(name);
                 }
                 if let Some(icon) = chosen.and_then(|item| items.icon(item)).or(box_.icon.as_deref()) {
@@ -861,7 +890,7 @@ fn group_lines(items: &ItemCatalog, equipped: &EquippedItems, group: &ItemGroup,
     let wrap_cols = if !layout.portrait { DETAIL_WRAP_COLS } else { 32 };
     let mut lines = wrap_text(&group.title, wrap_cols);
     lines.extend(wrap_text(&group.description, wrap_cols));
-    lines.extend(group.equipped(equipped).and_then(|item| items.display_name(item)).map(str::to_owned));
+    lines.extend(group.equipped_names(items, equipped).into_iter().flat_map(|names| wrap_text(&names, wrap_cols)));
     let status = wrap_text(&line("menu.items.activate_to_choose"), wrap_cols);
     lines.truncate((ITEMS_DETAIL_BODY_LINES as usize).saturating_sub(status.len()));
     lines.extend(status);

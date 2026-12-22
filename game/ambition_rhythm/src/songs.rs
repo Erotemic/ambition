@@ -1,0 +1,60 @@
+//! The songs: `assets/data/songs.ron`, and a chart for each.
+
+use std::sync::Arc;
+
+use bevy::prelude::*;
+use bevy_note_highway::core::Chart;
+use serde::Deserialize;
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Song {
+    /// The music cue whose rendered layers are the song.
+    pub cue: String,
+    pub band: String,
+    pub sections: Vec<(String, f64)>,
+    pub part: String,
+    pub backing: Vec<String>,
+    pub gain: f32,
+    #[serde(default)]
+    pub mistakes: Vec<(f64, f64)>,
+}
+
+/// Each song and its chart.
+#[derive(Resource, Clone)]
+pub struct Songs(pub Vec<(Song, Arc<Chart>)>);
+
+fn chart_text(cue: &str) -> Option<&'static str> {
+    match cue {
+        "make_no_mistakes" => Some(include_str!("../assets/charts/make_no_mistakes.chart.ron")),
+        _ => None,
+    }
+}
+
+impl Songs {
+    pub fn load() -> Result<Self, String> {
+        let songs: Vec<Song> = ron::from_str(include_str!("../assets/data/songs.ron")).map_err(|error| format!("songs.ron: {error}"))?;
+        let songs = songs.into_iter().map(|song| {
+            let text = chart_text(&song.cue).ok_or_else(|| format!("{} has no chart", song.cue))?;
+            let chart: Chart = ron::from_str(text).map_err(|error| format!("the chart of {}: {error}", song.cue))?;
+            chart.validate().map_err(|error| format!("the chart of {}: {error}", song.cue))?;
+            Ok((song, Arc::new(chart)))
+        });
+        Ok(Self(songs.collect::<Result<_, String>>()?))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_song_has_a_chart_that_can_be_played() {
+        let songs = Songs::load().unwrap();
+        for (song, chart) in &songs.0 {
+            assert!(chart.notes.len() > 100, "{}", song.cue);
+            assert!(song.sections.windows(2).all(|pair| pair[0].1 < pair[1].1), "{}", song.cue);
+            assert!(!song.backing.contains(&song.part), "{}", song.cue);
+        }
+    }
+}

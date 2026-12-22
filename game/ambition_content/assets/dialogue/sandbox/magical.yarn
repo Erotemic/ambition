@@ -232,8 +232,42 @@ Theodore Toad: Mm? Ah. You're the robot from the gate. Shoes off. Well. Feet off
     Theodore Toad: Both of us. One bed, one quilt. We're married. He kicks. I keep the warm side.
 -> What does Mary-O think of you two?
     Theodore Toad: She brings the post on her way to the castle. Mostly letters for Fred. Mostly from other frogs. They write in a lot of exclamation marks.
+-> Could you see to the fire?
+    <<jump magical_theo_fire>>
 -> I'll leave you to your nap.
     Theodore Toad: Kind of you. Close the door on your way out. The stars get in.
+===
+
+title: magical_theo_fire
+---
+<<if condition("fire.is_lit", "pond_cottage_hearth")>>
+    Theodore Toad: The fire? Ask nicely and it does as it's told. More than I can say for Fred.
+    -> Build it up. I'm a cold metal robot.
+        <<command "fire.set" "pond_cottage_hearth" 1.9 2.5>>
+        Theodore Toad: There. Mind the curtains.
+    -> Let it burn low.
+        <<command "fire.set" "pond_cottage_hearth" 0.3 3>>
+        Theodore Toad: That's a napping fire, that is. My favourite.
+    -> Just a proper fire, please.
+        <<command "fire.set" "pond_cottage_hearth" 1 2>>
+        <<command "fire.look" "pond_cottage_hearth" "authored">>
+        Theodore Toad: As it was. A good fire doesn't show off.
+    -> What happens if you throw stardust on it?
+        <<command "fire.look" "pond_cottage_hearth" "stardust">>
+        <<command "fire.flare" "pond_cottage_hearth" 2 3>>
+        Theodore Toad: That happens. Fred does it when we have company.
+    -> Put it out.
+        <<command "fire.put_out" "pond_cottage_hearth" 2.5>>
+        Theodore Toad: Out it goes. The kettle won't thank you.
+<<else>>
+    Theodore Toad: Cold in here, isn't it? I was being polite about it.
+    -> Light it up!
+        <<command "fire.look" "pond_cottage_hearth" "authored">>
+        <<command "fire.light" "pond_cottage_hearth" 2.5>>
+        Theodore Toad: Now you're talking. Tea in ten minutes.
+    -> Leave it.
+        Theodore Toad: Suit yourself. I'll put on a second waistcoat.
+<<endif>>
 ===
 
 title: magical_squelch_embassy

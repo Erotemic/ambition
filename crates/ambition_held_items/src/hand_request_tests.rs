@@ -34,7 +34,7 @@ fn equip(app: &mut App, participant: PlayerSlot, item: Item) {
 }
 
 fn stow(app: &mut App, participant: PlayerSlot) {
-    app.world_mut().write_message(ItemStowRequested { participant });
+    app.world_mut().write_message(ItemStowRequested { participant, what: ambition_items::Stowed::Hand });
     app.update();
 }
 

@@ -2,7 +2,9 @@ title: creator_intro
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
-<<if verdict("encounter.cleared", "intro_workshop_raid") == "satisfied">>
+<<if verdict("world.flag_set", "intro_first_questions_done") == "not_satisfied" and verdict("world.flag_set", "intro_creator_greeted") == "not_satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied" and verdict("encounter.cleared", "intro_workshop_raid") == "not_satisfied">>
+    <<jump creator_intro__first_questions>>
+<<elseif verdict("encounter.cleared", "intro_workshop_raid") == "satisfied">>
     Garrett: Scout. Over here. Give me a minute, I have to sit down.
     -> ‹go›
 <<elseif verdict("encounter.cleared", "intro_workshop_raid") == "unanswerable">>
@@ -68,6 +70,42 @@ title: creator_intro
 <<else>>
     <<stop>>
 <<endif>>
+===
+
+title: creator_intro__first_questions
+---
+// The first thing he asks, after "you're finally awake". What Scout says of
+// themself is one of three flags (`scout_is_boy`, `scout_is_girl`,
+// `scout_is_robot`), and only for a small change of a line: other people say
+// "they". The bow is Scout's either way, on or in the Costume box.
+<<present_speaker "npc_creator">>
+<<portrait_clip "talking">>
+Garrett: Are you a boy or a girl?
+-> Boy.
+    <<command "world.set_flag" "scout_is_boy" true>>
+    <<command "world.set_flag" "scout_is_girl" false>>
+    <<command "world.set_flag" "scout_is_robot" false>>
+    Garrett: A boy. Good to know.
+-> Girl.
+    <<command "world.set_flag" "scout_is_boy" false>>
+    <<command "world.set_flag" "scout_is_girl" true>>
+    <<command "world.set_flag" "scout_is_robot" false>>
+    Garrett: A girl. Good to know.
+-> I'm a robot.
+    <<command "world.set_flag" "scout_is_boy" false>>
+    <<command "world.set_flag" "scout_is_girl" false>>
+    <<command "world.set_flag" "scout_is_robot" true>>
+    Garrett: Well, yes. I suppose I walked into that one.
+Garrett: Do you want a bow?
+-> Yes.
+    <<give_item "scoutbow" 1>>
+    <<command "costume.wear" "scoutbow">>
+    <<command "world.set_flag" "intro_first_questions_done" true>>
+    Garrett: There. That suits you.
+-> No.
+    <<give_item "scoutbow" 1>>
+    <<command "world.set_flag" "intro_first_questions_done" true>>
+    Garrett: All right. I'll put it with your things, in case you change your mind.
 ===
 
 title: creator_intro__ignored

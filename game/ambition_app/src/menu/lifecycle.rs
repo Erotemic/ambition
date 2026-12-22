@@ -239,6 +239,7 @@ pub(crate) fn route_menu_lifecycle(
         }
         pages.active = Some(page);
         system.open_entry = None;
+        system.open_items = None;
         cursor.reset_pointer();
         cursor.mark_keyboard(match page {
             MenuPage::Items => MenuFocus::Item(0),

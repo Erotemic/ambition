@@ -60,6 +60,14 @@ fn equip_one(world: &mut World, scope: Entity, request: &ambition_world_port::in
             .map_err(ambition_held_items::HandRefusal::code)?;
         return Ok((body, "item_equipped"));
     }
+    if catalog.is_costume(item) {
+        if !crate::costumes::owns(world, item) {
+            return Err("not_owned");
+        }
+        let participant = world.get::<DrivingParticipant>(body).ok_or("not_a_party_body")?.0;
+        crate::costumes::wear(world, participant, Some(item));
+        return Ok((body, "item_worn"));
+    }
     if catalog.wears_at(item, 1).is_none() {
         return Err("not_equippable");
     }

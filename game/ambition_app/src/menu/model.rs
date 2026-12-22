@@ -169,6 +169,13 @@ pub(crate) fn shipped_cells() -> ItemCells {
     ItemCells::of(ambition_platformer2d::items::test_item_catalog(), Some(&shipped_grid()))
 }
 
+/// The cell of the shipped grid that shows the item `id`, for tests. A cell is
+/// not the item's catalog index: the grid orders its own cells.
+#[cfg(test)]
+pub(crate) fn shipped_cell(id: &str) -> usize {
+    shipped_cells().cell_of(ambition_platformer2d::items::test_item(id)).unwrap_or_else(|| panic!("the shipped grid shows no `{id}`"))
+}
+
 /// Columns of a landscape equipment page whose game states no grid.
 pub(crate) const DEFAULT_COLUMNS: usize = 6;
 /// Columns of a portrait equipment page.
@@ -180,23 +187,101 @@ pub(crate) const PORTRAIT_COLUMNS: usize = 3;
 /// it leaves out is still an item.
 ///
 /// [`InventoryGrid`]: ambition_content::inventory_layout::InventoryGrid
+///
+/// A cell can be a GROUP: a box that opens into a page of the items the player
+/// chooses between ([`ItemGroup`]). The open group's page has the grid's own
+/// size, with the way back in its first cell.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ItemCells {
     pub columns: usize,
     pub cells: Vec<Option<Item>>,
+    /// The groups, in the grid's cell order: a group's index is its place here.
+    pub groups: Vec<ItemGroup>,
+    /// The open group, whose page `cells` is.
+    pub open: Option<usize>,
+}
+
+/// A box of the equipment page that opens into a page of its own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ItemGroup {
+    /// The cell of the top page that shows the box.
+    pub cell: usize,
+    pub title: String,
+    pub description: String,
+    pub icon: Option<String>,
+    pub items: Vec<Item>,
+}
+
+impl ItemGroup {
+    /// The first item of the group that is equipped.
+    pub fn equipped(&self, equipped: &EquippedItems) -> Option<Item> {
+        self.items.iter().copied().find(|item| equipped.contains(*item))
+    }
+
+    fn owned(&self, owned: &Inventory<'_>) -> bool {
+        self.items.iter().any(|item| owned.has(*item))
+    }
 }
 
 impl ItemCells {
+    /// These cells with the group `open` opened, or the top page for `None`
+    /// and for a group the grid does not have.
+    pub fn opened(mut self, open: Option<usize>) -> Self {
+        let Some((index, group)) = open.and_then(|index| Some((index, self.groups.get(index)?))) else {
+            return self;
+        };
+        let size = self.cells.len();
+        self.cells = std::iter::once(None).chain(group.items.iter().copied().map(Some)).collect();
+        self.cells.resize(size.max(self.cells.len()), None);
+        self.open = Some(index);
+        self
+    }
+
+    /// The group that cell `index` of the top page shows.
+    pub fn group(&self, index: usize) -> Option<(usize, &ItemGroup)> {
+        if self.open.is_some() {
+            return None;
+        }
+        self.groups.iter().enumerate().find(|(_, group)| group.cell == index)
+    }
+
+    /// Is cell `index` the way back out of the open group?
+    pub fn is_back(&self, index: usize) -> bool {
+        self.open.is_some() && index == 0
+    }
+
+    /// The cell the cursor lands on in the open group's page: its equipped
+    /// item, else its first.
+    pub fn landing(&self, equipped: &EquippedItems) -> usize {
+        self.cells.iter().position(|cell| cell.is_some_and(|item| equipped.contains(item))).unwrap_or(1)
+    }
+
     pub fn of(catalog: &ItemCatalog, grid: Option<&ambition_content::inventory_layout::InventoryGrid>) -> Self {
         match grid {
             // A cell whose id the catalog does not name is an empty place.
             Some(grid) => Self {
                 columns: grid.columns,
                 cells: grid.cells.iter().map(|cell| cell.as_deref().and_then(|id| catalog.item(id))).collect(),
+                groups: grid
+                    .cells
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(cell, id)| Some((cell, grid.groups.get(id.as_deref()?)?)))
+                    .map(|(cell, group)| ItemGroup {
+                        cell,
+                        title: group.title.clone(),
+                        description: group.description.clone(),
+                        icon: group.icon.clone(),
+                        items: group.items.iter().filter_map(|id| catalog.item(id)).collect(),
+                    })
+                    .collect(),
+                open: None,
             },
             None => Self {
                 columns: DEFAULT_COLUMNS,
                 cells: catalog.items().filter(|item| is_equipment(catalog, *item)).map(Some).collect(),
+                groups: Vec::new(),
+                open: None,
             },
         }
     }
@@ -527,6 +612,10 @@ pub enum MenuPageAction {
     Use(usize, Item),
     /// An equipment cell with no item in it: only a place for the cursor.
     Cell(usize),
+    /// Open a group of the equipment page: its cell, then its index.
+    OpenItemGroup(usize, usize),
+    /// Go back from an open group to the equipment page.
+    CloseItemGroup,
     ChangePage(MenuPage),
     /// A settings toggle/cycle/slider on a drilled-in System SETTINGS screen. The
     /// host applies it by mutating `UserSettings` through the shared settings IR
@@ -590,7 +679,7 @@ fn cell_label(name: &str) -> String {
 /// The Items page shows equipment, consumables, and items with a visual toggle.
 /// The Quest page shows key items.
 pub fn is_equipment(items: &ItemCatalog, item: Item) -> bool {
-    matches!(items.category(item), Some(ItemCategory::Ability | ItemCategory::Held | ItemCategory::Consumable | ItemCategory::PresentationToggle))
+    matches!(items.category(item), Some(ItemCategory::Ability | ItemCategory::Held | ItemCategory::Consumable | ItemCategory::PresentationToggle | ItemCategory::Costume))
 }
 
 /// The items-face spec built from our live inventory. Kept separate from
@@ -618,6 +707,26 @@ pub fn items_spec(
         .iter()
         .enumerate()
         .map(|(index, cell)| {
+            if cells.is_back(index) {
+                return InventoryItemNode::new(index, line("menu.items.back")).action(MenuPageAction::CloseItemGroup);
+            }
+            if let Some((group, box_)) = cells.group(index) {
+                let title = cell_label(&box_.title);
+                let mut node = if box_.owned(owned) {
+                    InventoryItemNode::new(index, title)
+                } else {
+                    InventoryItemNode::unowned(index, title)
+                };
+                // The box shows what is chosen in it.
+                let chosen = box_.equipped(equipped);
+                if let Some(name) = chosen.and_then(|item| items.display_name(item)) {
+                    node = node.detail(name);
+                }
+                if let Some(icon) = chosen.and_then(|item| items.icon(item)).or(box_.icon.as_deref()) {
+                    node = node.icon(icon);
+                }
+                return node.action(MenuPageAction::OpenItemGroup(index, group));
+            }
             // An empty place of the grid, or an item that is not equipment
             // (a key item, which the QUEST page shows), is a blank cell: not
             // an item to find, only a place the cursor can pass.
@@ -731,10 +840,12 @@ pub fn items_detail_slot_text(
     focus: MenuFocus,
     layout: InventoryLayout,
 ) -> Vec<(u32, String)> {
-    let lines = cells
-        .item(focus.item_index())
-        .map(|item| detail_lines(owned, items, equipped, settings, item, layout))
-        .unwrap_or_default();
+    let index = focus.item_index();
+    let lines = match (cells.group(index), cells.item(index)) {
+        (Some((_, group)), _) => group_lines(items, equipped, group, layout),
+        (None, Some(item)) => detail_lines(owned, items, equipped, settings, item, layout),
+        (None, None) => Vec::new(),
+    };
     (0..ITEMS_DETAIL_BODY_LINES)
         .map(|i| {
             let slot = ITEMS_DETAIL_BODY_SLOT0 + i;
@@ -742,6 +853,19 @@ pub fn items_detail_slot_text(
             (slot, text)
         })
         .collect()
+}
+
+/// The detail panel of a group's box: its title, what it is for and what is
+/// chosen in it.
+fn group_lines(items: &ItemCatalog, equipped: &EquippedItems, group: &ItemGroup, layout: InventoryLayout) -> Vec<String> {
+    let wrap_cols = if !layout.portrait { DETAIL_WRAP_COLS } else { 32 };
+    let mut lines = wrap_text(&group.title, wrap_cols);
+    lines.extend(wrap_text(&group.description, wrap_cols));
+    lines.extend(group.equipped(equipped).and_then(|item| items.display_name(item)).map(str::to_owned));
+    let status = wrap_text(&line("menu.items.activate_to_choose"), wrap_cols);
+    lines.truncate((ITEMS_DETAIL_BODY_LINES as usize).saturating_sub(status.len()));
+    lines.extend(status);
+    lines
 }
 
 /// Format the item name, description, and status for the current layout.
@@ -768,6 +892,8 @@ fn detail_lines(
             .zip(items.id(item))
             .is_none_or(|(settings, id)| settings.presentation_item_enabled(id));
         line(if enabled { "menu.items.activate_to_disable" } else { "menu.items.activate_to_enable" })
+    } else if equipped.contains(item) && items.is_costume(item) {
+        line("menu.items.activate_to_take_off")
     } else if equipped.contains(item) {
         line("menu.items.equipped")
     } else if items.equips(item) {

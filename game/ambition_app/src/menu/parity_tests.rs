@@ -305,7 +305,7 @@ fn grid_and_cube_render_the_same_non_edge_controls_per_page() {
     let pages = build_inventory_pages(
         &ambition_platformer2d::items::Inventory::new(&owned, None),
         ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(),
-        &ambition_platformer2d::items::EquippedItems::of(ambition_platformer2d::items::test_item_catalog(), Some(gun_sword), None),
+        &ambition_platformer2d::items::EquippedItems::of(ambition_platformer2d::items::test_item_catalog(), Some(gun_sword), None, None),
         MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()),
         &UserSettings::default(),
         &RadioSnapshot::default(),

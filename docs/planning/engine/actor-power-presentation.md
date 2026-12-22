@@ -28,6 +28,41 @@ and [presentation order](presentation-order-and-25d-rendering.md).
   volumes or standing height to the outer aura pixels. Do not infer damage,
   stun, invulnerability or time dilation from visual intensity.
 
+## The shared aura: a body boundary, then layers
+
+**State:** direction set by Jon, 2026-12-22. It waits for the current
+ignition (fire) work to land from its other machine; do not start before.
+
+An aura follows the BODY, not all of the picture. A sword, a wing, a prop or
+an effect that the character's art draws does not carry it. Three pieces:
+
+1. **Which parts are the body.** The published part tables name their
+   tracks: of 939 catalog sheets, 821 have named tracks (measured
+   2026-12-22), for example `body`, `crown` and `far_wing` on
+   `mary_o_v2_cosmic`, or `blade` beside `torso` limbs on `player_robot_v3`.
+   No table says what a track IS. Add a role for each track (body, worn,
+   held, wing, effect): a default from the shared name families, and an
+   override in the character's own authoring where the name does not tell.
+   The 112 sheets with no parts keep their whole outline.
+2. **The boundary.** One mask for each drawn frame, of the body-role tracks
+   alone, in the pose on screen. It is a view of the drawn art: it changes no
+   collision, hurtbox or physics. Portals, mirroring and low tiers read the
+   same mask. Ignition already samples a composed frame, or one named track
+   (`IgnitionRegions`), so extend that road; do not make a second one.
+3. **The layers.** A profile names layers that read the boundary: authored
+   sprites behind and before the body, fire, lightning, a content shader, the
+   screen ripple. A form names its profile. A layer that hugs the outline
+   takes the mask; one that rises or orbits takes points on it.
+
+First customers, by what each proves: Wolfenstein's green serum and his
+lightning (an existing look on the shared boundary; today the lightning aura
+crawls on a box round him), and Eternal Cosmic Mary-O (the wings stay
+clear). Then a new look. Characters whose aura is already approved change
+only when the shared road draws them as well.
+
+An aura is made for its character. The shared part is the boundary and the
+switching, never one look tinted for everyone.
+
 ## A0: authored witness supplied now
 
 The sprite renderer targets `mallory_malice` and `mallory_heart_of_gold`

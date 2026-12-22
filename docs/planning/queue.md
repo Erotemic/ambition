@@ -1260,8 +1260,8 @@ stood 88 units from the east wall, so its "ONE WAY: NO RETURN" warning ran
 off the room; it now stands 260 in. Full Stack is not in the green room
 (he is 480 high and the room is 640), so his line there is a voice.
 
-**Next action:** play it in a window and tune; his own anthem when a music registry is
-at hand; the later-work list in the design page.
+**Next action:** NH1 of the [note highway](engine/note-highway.md), a standalone
+rhythm game on the selection screen, before the track goes behind the band (Jon, 2026-12-22); play the fight in a window and tune; the later-work list in the design page.
 
 **Acceptance:** a ring dialed by its address reaches the boss dimension; the
 fight runs with the Boss riding the guitar robot, in phases, with its intro,

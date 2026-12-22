@@ -69,7 +69,8 @@ impl CapabilityComposition for Capability {
             Capability::Inventory => group
                 .disable::<ambition_platformer2d_items::pickup::ItemPickupSimulationPlugin>()
                 .disable::<ambition_world_items::WorldItemSimulationPlugin>()
-                .disable::<ambition_platformer2d_items::conditions::InventoryConditionsPlugin>(),
+                .disable::<ambition_platformer2d_items::conditions::InventoryConditionsPlugin>()
+                .disable::<ambition_platformer2d_items::costumes::CostumesPlugin>(),
             // Not a unit of the engine group (not in `Capability::REMOVABLE`):
             // a game crate installs it, so the group has nothing to leave out.
             Capability::FighterSpecials => group,
@@ -121,6 +122,7 @@ impl CapabilityComposition for Capability {
                 app.is_plugin_added::<ambition_platformer2d_items::pickup::ItemPickupSimulationPlugin>()
                     || app.is_plugin_added::<ambition_world_items::WorldItemSimulationPlugin>()
                     || app.is_plugin_added::<ambition_platformer2d_items::conditions::InventoryConditionsPlugin>()
+                    || app.is_plugin_added::<ambition_platformer2d_items::costumes::CostumesPlugin>()
             }
             // The engine group never installs it (see `omit`).
             Capability::FighterSpecials => false,

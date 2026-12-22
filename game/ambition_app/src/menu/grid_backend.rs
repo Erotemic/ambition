@@ -147,6 +147,7 @@ struct ViewKey {
     system_revision: u64,
     tab: usize,
     open_entry: Option<SystemMenuEntryId>,
+    open_items: Option<usize>,
     focus: MenuFocus,
     version: u64,
     /// Fix 4: the focus zone is part of the key so moving onto / off the tab bar
@@ -376,6 +377,7 @@ pub(crate) fn grid_menu_nav(
             let n = MenuPage::ALL.len() as i32;
             let next = ((active_tab_index(&pages) as i32 + bump).rem_euclid(n)) as usize;
             system_nav.open_entry = None;
+            system_nav.open_items = None;
             tab_state.system_window_start = None;
             seed_cursor_for_tab(next, &mut cursor);
             tab_state.focus_zone = GridFocusZone::Body;
@@ -402,6 +404,7 @@ pub(crate) fn grid_menu_nav(
                 let next = ((active_tab_index(&pages) as i32 + dx).rem_euclid(n)) as usize;
                 quality_confirm.cancel();
                 system_nav.open_entry = None;
+                system_nav.open_items = None;
                 tab_state.system_window_start = None;
                 seed_cursor_for_tab(next, &mut cursor);
                 pages.active = Some(tab_page(next));
@@ -441,7 +444,7 @@ pub(crate) fn grid_menu_nav(
         }
 
         // Fix 4: UP from the TOP body row moves focus onto the tab bar.
-        let cells = fx.body_source.cells();
+        let cells = fx.body_source.cells(system_nav.open_items);
         let grid_layout = crate::menu::model::InventoryLayout::for_region(regions.get(menu_entity).ok()).for_cells(&cells);
         if dy < 0 && cursor_on_top_row(active_page, cursor.focus(), system_nav.open_entry, grid_layout.cols) {
             tab_state.focus_zone = GridFocusZone::Tabs;
@@ -454,6 +457,10 @@ pub(crate) fn grid_menu_nav(
                 if dx != 0 || dy != 0 {
                     let next = move_items_cursor(cursor.focus(), dx, dy, grid_layout);
                     cursor.mark_keyboard(next);
+                }
+                if menu.back && system_nav.open_items.is_some() {
+                    activated.write(MenuActionActivated { menu: menu_entity, action: MenuPageAction::CloseItemGroup });
+                    continue;
                 }
                 if menu.back {
                     play_ui(&mut fx.sfx, grid_sfx::CLOSE);
@@ -648,7 +655,7 @@ pub(crate) fn grid_menu_republish_view(
             Some(body) => body.inventory(&owned),
             None => ambition_platformer2d::items::Inventory::new(&owned, None),
         };
-        let cells = body_source.cells();
+        let cells = body_source.cells(system_nav.open_items);
 
         // The selected tab uses the same System model as navigation and the Cube.
         let active_page = active_page(&pages);
@@ -679,6 +686,7 @@ pub(crate) fn grid_menu_republish_view(
             system_revision: cache.model_builds,
             tab: active_tab_index(&pages),
             open_entry: system_nav.open_entry,
+            open_items: system_nav.open_items,
             focus: cursor.focus(),
             version: pages.version,
             zone: tab_state.focus_zone,
@@ -966,6 +974,7 @@ pub(crate) fn grid_menu_tab_activated(
         let next = activation.index.min(MenuPage::ALL.len() - 1);
         quality_confirm.cancel();
         system_nav.open_entry = None;
+        system_nav.open_items = None;
         tab_state.system_window_start = None;
         seed_cursor_for_tab(next, &mut cursor);
         // Pointer/touch tab activation lands focus in the body. Only explicit

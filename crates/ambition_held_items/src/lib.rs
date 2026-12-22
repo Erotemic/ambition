@@ -1267,7 +1267,7 @@ pub fn apply_hand_requests(world: &mut World, mut reads: Local<Option<HandReads>
     {
         let (mut equips, mut stows, items, drivers, owned) = reads.get_mut(world).expect("the hand's requests are installed");
         let catalog = items.get();
-        for stow in stows.read() {
+        for stow in stows.read().filter(|stow| stow.what == ambition_items::Stowed::Hand) {
             wanted.insert(stow.participant, None);
         }
         for equip in equips.read() {

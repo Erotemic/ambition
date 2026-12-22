@@ -131,10 +131,19 @@ impl DialogueDispatch<'_, '_> {
             initiator: Some(initiator),
             talker: Some(talker),
             joined: Vec::new(),
+            staged: false,
             input_owner,
             speaker_name: speaker_name.to_owned(),
         });
         true
+    }
+
+    /// The conversation just opened by `initiator` was opened by a scene or a
+    /// script: see [`LiveConversation::staged`].
+    pub fn mark_staged(&mut self, initiator: Entity) {
+        for live in self.conversation.conversations_mut().filter(|live| live.initiator == Some(initiator)) {
+            live.staged = true;
+        }
     }
 
     /// Which seat is DRIVING this body, for the caller to attribute the

@@ -290,6 +290,25 @@ Jon's bar for it (2026-12-03): "really really good, gnutons is already
 fantastic, so we would have to outdo ourselves." Edit the composer and
 republish with `scripts/regen/music.sh --cue make_no_mistakes`.
 
+## The note highway (planned, 2026-12-22)
+
+Jon's idea (story repo, `original_brainstorm.md`): *"it would be fun if I was
+playing guitar hero, in the fight, and your job was to make me mess up."*
+[The note highway](../engine/note-highway.md) owns the crate and the order of
+work. This section owns its use in the fight.
+
+- The highway is a lit 3D ramp behind the band, in the 2.5D view only. It must
+  stay clear of Full Stack, who stands at the centre.
+- The Boss's band plays the chart of *Make No Mistakes*.
+- When the player hits the Boss, he misses the next notes. His instrument
+  stops in the mix for that time, and the rock meter goes down.
+- The missed notes are presentation. They do not change his attacks or his
+  resolve.
+- The 2D view has no highway. It keeps the sound of the miss and the
+  reactions of the band.
+- If notes become attacks later, each attack must keep a warning that the 2D
+  view shows: a pose, a sound or a marker on the stage.
+
 ## Art
 
 - **The Boss** (renderer target `bossofthegame_boss`): the Director's SVG

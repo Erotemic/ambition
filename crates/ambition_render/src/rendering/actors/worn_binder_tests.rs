@@ -546,3 +546,28 @@ fn a_worn_player_is_not_finally_bound_until_its_pose_exists() {
         "the basis must be initialized once; a later pass re-derived it"
     );
 }
+
+/// A costume is drawn on the player: the body binds the sheet of the skin it
+/// wears, keeps its own character's while the skin has no sheet, and goes back
+/// when the skin comes off.
+#[test]
+fn a_player_is_drawn_in_the_skin_it_wears() {
+    use ambition_characters::actor::WornSkin;
+    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins);
+    app.insert_resource(two_character_assets(&sprite_content));
+    app.add_systems(Update, bind_worn_character_presentation);
+    let body = spawn_worn(&mut app, "robot");
+    let mut drawn_as = |skin: Option<&str>| {
+        match skin {
+            Some(skin) => app.world_mut().entity_mut(body).insert(WornSkin(skin.into())),
+            None => app.world_mut().entity_mut(body).remove::<WornSkin>(),
+        };
+        app.update();
+        app.world().get::<PlayerSpriteCharacter>(body).unwrap().id.clone()
+    };
+    assert_eq!(drawn_as(Some("not_loaded_yet")), "robot");
+    assert_eq!(drawn_as(Some("goblin")), "goblin");
+    assert_eq!(drawn_as(None), "robot");
+}

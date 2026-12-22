@@ -31,12 +31,47 @@ fn opening_at(frame_hz: f64, complete: bool) -> App {
     panic!("the opening never showed the Creator's first line");
 }
 
-/// Press through the opening scene, one confirm per shown line, until it
-/// ends. The tests that start after it need not know how many lines it has.
+/// Press through the opening scene, one confirm per shown line, and answer
+/// Garrett's first questions (a robot, no bow). The tests that start after it
+/// need not know how many lines it has.
 fn finish_the_opening(app: &mut App) {
+    finish_the_opening_with(app, "I'm a robot.", "No.");
+}
+
+fn finish_the_opening_with(app: &mut App, who: &str, bow: &str) {
+    finish_the_scene(app);
+    answer_the_first_questions(app, who, bow);
+}
+
+/// Answer the conversation that the opening scene ends in, until it closes.
+fn answer_the_first_questions(app: &mut App, who: &str, bow: &str) {
+    let mut asked = Vec::new();
+    let mut quiet = 0;
+    for _ in 0..2400 {
+        let view = app.world().resource::<DialogView>();
+        let labels = view.option_labels.clone();
+        quiet = if view.active { 0 } else { quiet + 1 };
+        // The conversation opens some frames after the scene ends.
+        if quiet > if asked.is_empty() { 240 } else { 30 } {
+            assert_eq!(asked, [vec!["Boy.", "Girl.", "I'm a robot."], vec!["Yes.", "No."]], "the two questions, in order");
+            return;
+        }
+        if view.active && !labels.is_empty() {
+            let answer = if asked.is_empty() { who } else { bow };
+            asked.push(labels);
+            choose(app, answer);
+        } else if view.active && view.confirm_action == ambition_platformer2d::dialog::DialogConfirmAction::Advance {
+            confirm(app);
+        } else {
+            app.update();
+        }
+    }
+    panic!("the first questions did not end: asked {asked:?}");
+}
+
+fn finish_the_scene(app: &mut App) {
     for _ in 0..12 {
         if !app.world().resource::<ActiveCutscene>().is_playing() {
-            wait(app, 30);
             return;
         }
         wait_for_complete_line(app);
@@ -67,6 +102,43 @@ fn the_creators_triggered_line_types_and_f_reveals_before_advancing() {
     confirm(&mut app);
     wait(&mut app, 12);
     assert!(!app.world().resource::<ActiveCutscene>().is_playing());
+}
+
+/// The look the player's body wears, and whether it faces Garrett.
+fn scout(app: &mut App) -> (Option<String>, bool) {
+    use ambition_platformer2d::characters::actor::WornSkin;
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    let garrett = crate::alices_reading_reaches_bob::npc(app, "npc_creator");
+    let at = app.world().get::<BodyKinematics>(garrett).unwrap().pos;
+    let body = crate::neighbor_prefetch_prepares_rooms::alice(app);
+    let kin = app.world().get::<BodyKinematics>(body).unwrap();
+    (app.world().get::<WornSkin>(body).map(|skin| skin.id().to_owned()), kin.facing * (at.x - kin.pos.x) > 0.0)
+}
+
+/// ⭐ Garrett's first questions follow "you're finally awake": who Scout is,
+/// then the bow. Scout faces him for them, the answer is kept, and the bow is
+/// Scout's either way: worn for a yes, in the bag for a no.
+#[test]
+fn garrett_asks_who_scout_is_and_offers_the_bow() {
+    use crate::alices_reading_reaches_bob::flag;
+    const FLAGS: [&str; 3] = ["scout_is_boy", "scout_is_girl", "scout_is_robot"];
+    for (who, kept, bow, look) in [
+        ("Girl.", "scout_is_girl", "Yes.", Some("player_robot_v3_bow")),
+        ("Boy.", "scout_is_boy", "No.", None),
+        ("I'm a robot.", "scout_is_robot", "Yes.", Some("player_robot_v3_bow")),
+    ] {
+        let mut app = opening(60.0);
+        finish_the_scene(&mut app);
+        assert!(scout(&mut app).1, "Scout looks at Garrett for the questions");
+        answer_the_first_questions(&mut app, who, bow);
+        for name in FLAGS {
+            assert_eq!(flag(&app, name), name == kept, "{who}: {name}");
+        }
+        assert!(flag(&app, "intro_first_questions_done"));
+        assert_eq!(scout(&mut app).0.as_deref(), look, "{bow}");
+        let bag = app.world().resource::<ambition_platformer2d::items::OwnedItems>();
+        assert!(bag.has(ambition_platformer2d::items::test_item("scoutbow")), "the bow is Scout's either way");
+    }
 }
 
 fn wait(app: &mut App, frames: usize) {
@@ -121,7 +193,8 @@ fn the_creators_cutscene_uses_one_press_per_shown_line() {
         assert_creator_portrait(&mut app);
         wait(&mut app, frame_hz as usize);
         confirm(&mut app);
-        wait(&mut app, 12);
+        // A fifth of a second at each rate.
+        wait(&mut app, (frame_hz / 5.0) as usize);
         assert!(
             !app.world().resource::<ActiveCutscene>().is_playing(),
             "{frame_hz} Hz: one confirm did not end the opening"

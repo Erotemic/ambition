@@ -1140,6 +1140,7 @@ pub use ambition_inventory_ui as inventory_ui;
 /// Stored items and inventory operations through their native owners.
 pub mod items {
     pub use ambition_items::*;
+    pub use ambition_platformer2d_items::costumes;
     pub mod transaction {
         pub use ambition_items::transaction::*;
         pub use ambition_platformer2d_items::inventory::apply as apply_in_world;

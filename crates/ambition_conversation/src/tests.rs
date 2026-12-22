@@ -596,6 +596,24 @@ fn a_conversation_breaks_on_knockback_or_on_the_bodies_separating() {
     );
 }
 
+/// A scene can open a talk across a room (`actor.talk_to`): nobody walked up,
+/// so the pair keeps talking within earshot, where a talk opened by a press
+/// ends out of talk reach. It ends out of earshot all the same.
+#[test]
+fn a_staged_talk_holds_within_earshot() {
+    for (staged, gap, holds) in [(false, 100.0, false), (true, 100.0, true), (true, 400.0, false)] {
+        let (mut app, initiator, npc) = talking_app();
+        let at = app.world().get::<CenteredAabb>(initiator).unwrap().center;
+        let apart = CenteredAabb::from_center_size(at + ae::Vec2::new(gap, 0.0), ae::Vec2::new(24.0, 24.0));
+        app.world_mut().entity_mut(npc).insert(apart);
+        for live in app.world_mut().resource_mut::<ActiveConversation>().conversations_mut() {
+            live.staged = staged;
+        }
+        app.update();
+        assert_eq!(talking(&app), holds, "staged {staged}, {gap} apart");
+    }
+}
+
 /// A conversation holds the body it is talking to, and lets go afterwards.
 ///
 /// the release is the half that bites: a stranded `ControlHolds` is a

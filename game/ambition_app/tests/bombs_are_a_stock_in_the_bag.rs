@@ -199,7 +199,7 @@ fn carried_bombs(sim: &mut Platformer2dSimHarness) -> usize {
 fn stow(sim: &mut Platformer2dSimHarness) {
     ambition_platformer2d::platformer::host_intents::write_host_intent(
         sim.world_mut(),
-        ambition_platformer2d::items::ItemStowRequested { participant: ambition_platformer2d::characters::control::PlayerSlot(0) },
+        ambition_platformer2d::items::ItemStowRequested { participant: ambition_platformer2d::characters::control::PlayerSlot(0), what: ambition_platformer2d::items::Stowed::Hand },
     );
     sim.step_n(base(), 3);
 }

@@ -1263,6 +1263,32 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "costume.take_off",
+      "kind": "command",
+      "outcomes": [],
+      "params": [],
+      "published_at": "crates/ambition_platformer2d_items/src/costumes.rs",
+      "summary": "each player in the asking room takes its costume off"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "costume.wear",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "costume",
+          "summary": "the item id of a costume (`scoutbow`)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/costumes.rs",
+      "summary": "each player in the asking room wears the costume"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "custody.deliver",
       "kind": "command",
       "outcomes": [],
@@ -2328,6 +2354,19 @@
       "summary": "true once the named breakable is broken: its live body is broken, or it is gone for good"
     },
     {
+      "id": "costume.worn",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "costume",
+          "summary": "the item id of a costume (`scoutbow`)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/costumes.rs",
+      "summary": "true while a player wears the costume"
+    },
+    {
       "id": "custody.held_by_a_player",
       "kind": "condition",
       "params": [
@@ -2835,7 +2874,7 @@
     "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
-    "crates/ambition_held_items/src/lib.rs": "4912f76dab70f0d8",
+    "crates/ambition_held_items/src/lib.rs": "c2c31addd54c75dc",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e7754aed6b9e83ba",
     "crates/ambition_platformer2d_actor/src/body/direction.rs": "c6ec894c422287ae",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
@@ -2848,6 +2887,7 @@
     "crates/ambition_platformer2d_actor/src/body/social.rs": "4c553f9293ecc524",
     "crates/ambition_platformer2d_actor/src/body/watch.rs": "711d96ce1702d502",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
+    "crates/ambition_platformer2d_items/src/costumes.rs": "0da90ae8da1b203d",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "bc7e90adeb257cb8",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",

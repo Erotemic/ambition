@@ -5082,7 +5082,7 @@
             tier: MainHall,
             body_kind: Standard,
             // 168 cm on the character generator's scale (185 cm stands
-            // 71.6); she is the quick one.
+            // 71.6); they are the quick one.
             standing_height: Some(65.0),
             composition: None,
             default_action_set: "striker_swipe",
@@ -6436,6 +6436,32 @@
             form_of: Some("player_robot_v3"),
             generation: Some((lineage: "player_robot_v3", era: "recolor_verdant")),
             tags: ["smash_skin"],
+        ),
+        // Scout's costumes (`player_robot_v3_costumes.py`): the look of each
+        // costume item (`items.ron`, `looks`).
+        "player_robot_v3_bow": (
+            display_name: "Scout (Bow)",
+            manifest: "sprites/full/player_robot_v3_bow_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("player_robot_v3"),
+            generation: Some((lineage: "player_robot_v3", era: "costume_bow")),
+        ),
+        "player_robot_v3_pirate": (
+            display_name: "Scout (Pirate)",
+            manifest: "sprites/full/player_robot_v3_pirate_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("player_robot_v3"),
+            generation: Some((lineage: "player_robot_v3", era: "costume_pirate")),
+        ),
+        "player_robot_v3_ninja": (
+            display_name: "Scout (Ninja)",
+            manifest: "sprites/full/player_robot_v3_ninja_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("player_robot_v3"),
+            generation: Some((lineage: "player_robot_v3", era: "costume_ninja")),
         ),
         // Concealment changes the visual look, not the body or the move set.
         "npc_eve_camouflage": (
@@ -22626,6 +22652,25 @@
                 hall: ["The gravity test passed. The ground test is still pending."],
             ),
             hall_dialogue_id: Some("hall_npc_unfinished_geppetto_tester"),
+        ),
+        "npc_unfinished_wren": (
+            display_name: "Wren (Fixer)",
+            // A small instance of Wren, with a wrench. It reuses the published
+            // Wren sheet until the small-instance look is settled.
+            manifest: "sprites/full/wren_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // About a metre tall.
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "unfinished", "agent", "peaceful"],
+            barks: (
+                idle: ["It works. I tested it.", "Bounded task. Boundless enthusiasm."],
+                hall: ["I have never failed to finish a job. Sometimes I finish the wrong one, beautifully.", "Give me a job with edges and I'll finish it twice."],
+            ),
+            hall_dialogue_id: Some("hall_npc_unfinished_wren"),
         ),
         "npc_unfinished_placeholder": (
             display_name: "Placeholder",

@@ -279,6 +279,7 @@ npc_unfinished_subclause_painter
 npc_unfinished_geppetto_planner
 npc_unfinished_geppetto_builder
 npc_unfinished_geppetto_tester
+npc_unfinished_wren
 npc_unfinished_placeholder
 glitch_bug
 feature_creep

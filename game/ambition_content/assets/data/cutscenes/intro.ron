@@ -771,6 +771,11 @@
                 id: "intro_wake_seen",
                 on: true,
             ),
+            // His two questions are a conversation, so the player can answer.
+            // Scout looks at him for it. A composition with no conversations
+            // goes on without them; Garrett asks again when Scout talks to him.
+            Attempt(line: "actor.face player_robot_v3 npc_creator", seconds_at_most: 0.5),
+            Attempt(line: "actor.talk_to npc_creator creator_intro__first_questions", seconds_at_most: 0.5),
         ],
         seen_flag: Some("intro_wake_seen"),
     ),

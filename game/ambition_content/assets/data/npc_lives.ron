@@ -389,6 +389,16 @@
             ],
             otherwise: Some("$rest"),
         ),
+        // Wren comes through the gate to Hobford two evenings a week and sits in
+        // on the triangle.
+        "wren_evening_off": (
+            windows: [
+                (id: "sat_in", weekdays: [2, 5], hours: (18, 22), at: Some("$stage"),
+                 activity: Play(["inn_stage_triangle"]),
+                 fallback: Some("$listen"), remain: Some("$listen")),
+            ],
+            otherwise: Some("$gate"),
+        ),
         // Quine plays at QED Studios after Will Force's six o'clock news.
         "quine_freddy_day": (
             windows: [
@@ -592,6 +602,11 @@
             domain: "inn_bard_sable",
             places: { "stage": "drovers_music_loft", "rest": "@inn_bard_sable_rest" },
         ),
+        "npc_hobford_wren": (
+            domain: "wren_evening_off",
+            places: { "stage": "drovers_music_loft", "listen": "@inn_wren_listens", "gate": "@wren_gate_wait" },
+            dormant_brain: Some("goes_on_its_way"),
+        ),
         "npc_quine_freddy": (
             domain: "quine_freddy_day",
             places: { "stage": "qed_band_stage", "rest": "@quine_freddy_rest" },
@@ -790,10 +805,15 @@
     },
     // The first row whose instruments are all in use sets the music.
     performance_scores: [
+        (cue: "shoulders_at_rest", state: "inn_quartet_triangle", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar", "inn_stage_bass", "inn_stage_triangle"]),
         (cue: "shoulders_at_rest", state: "inn_quartet", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar", "inn_stage_bass"]),
+        (cue: "shoulders_at_rest", state: "inn_trio_triangle", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar", "inn_stage_triangle"]),
         (cue: "shoulders_at_rest", state: "inn_trio", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar"]),
+        (cue: "shoulders_at_rest", state: "inn_piano_drums_bass_triangle", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_bass", "inn_stage_triangle"]),
         (cue: "shoulders_at_rest", state: "inn_piano_drums_bass", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_bass"]),
+        (cue: "shoulders_at_rest", state: "inn_duet_triangle", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_triangle"]),
         (cue: "shoulders_at_rest", state: "inn_duet", requires: ["inn_stage_piano", "inn_stage_drums"]),
+        (cue: "shoulders_at_rest", state: "inn_piano_triangle", requires: ["inn_stage_piano", "inn_stage_triangle"]),
         (cue: "shoulders_at_rest", state: "inn_piano", requires: ["inn_stage_piano"]),
         (cue: "prints_itself", state: "quine_full", requires: ["quine_stage_microphone", "quine_stage_guitar", "quine_stage_bass", "quine_stage_drums"]),
         (cue: "prints_itself", state: "quine_no_vocals", requires: ["quine_stage_guitar", "quine_stage_bass", "quine_stage_drums"]),

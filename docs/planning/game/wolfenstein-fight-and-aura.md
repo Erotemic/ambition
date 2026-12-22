@@ -1,7 +1,7 @@
 # The Wolfenstein fight and the shared aura: handoff
 
-**State:** OPEN. Step 1 (F1, F2, F5) is in code since 2026-12-22 and waits
-for Jon to play it. F3 is next.
+**State:** OPEN. Steps 1 and 2 (F1, F2, F3, F5) are in code since 2026-12-22
+and wait for Jon to play them. F4 is next.
 
 **What Jon wants:** a polished, high quality metroidvania boss fight from
 the slab to the last blow, and auras that are expressive and made for their
@@ -41,7 +41,7 @@ as good.
 ## Order of work
 
 1. **F1 + F2 + F5:** done; Jon plays it.
-2. **F3:** the chase's beats.
+2. **F3:** the chase's beats: done.
 3. **F4:** the man's phase.
 4. **A1 to A3:** the aura, when the ignition work it extends has landed.
 
@@ -84,33 +84,39 @@ Read from the code. The chase's own causes went with step 1.
 - Only the jaws and the lightning hurt. A bite throws the player on along the
   way, and the head rests after it.
 - The head is still a ghost in the run (`BossIntangible`): at 560 px tall it
-  does not fit under each step of the vault. It does not break what it goes
-  through yet; that is part of F3.
+  does not fit under each step of the vault. A box at its middle breaks the
+  breakables it goes through.
 - The camera zones show about 850 px ahead and 430 behind.
   `frame_the_pursuit` also held the head in the view on the run, which took
   the way ahead away. It stops at the run now.
 - The Hall's copy has no `selection` field on its `CameraZone`s, so its zones
   do not blend at their edges as the castle's do.
 
-### F3. The chase's beats
+### F3. The chase's beats: built
 
 One idea each, taught before it is tested:
 
-1. **The break-out.** The ward kindles, it howls, the gate goes down. It
-   draws back, the camera shows the way, and the player has a clear head
-   start.
-2. **The gallery, right.** Only running and one jump. The player learns its
-   speed.
-3. **The shaft.** A fall between ledges, with the jaws above.
-4. **The passage, left.** Lightning marks land ahead in a steady rhythm; then
-   floor that falls after a step; then both together, once.
-5. **The last stretch.** It gains on the player whatever they do. The hall
-   opens as the jaws close behind.
-6. **Morinu's spell.** Quiet. The ward breaks, it shrinks, and the fight goes
-   on.
+1. **The break-out.** The ward kindles, it howls, the gate goes down, and the
+   player has a clear head start.
+2. **The gallery, right.** Only running and one jump.
+3. **The shaft.** Two staggered ledges of boards. The head breaks them.
+4. **The passage, left.** Lightning marks ahead on a beat of 1.5 s, which
+   strike before a runner gets there; then boards over a trench that fall
+   under a player who stops; then both, one time, with the marks where the
+   runner will be (ease off, or dash through); then the far marks again.
+5. **The last stretch.** No lightning. It gains on the player, and its jaws
+   close as it comes into the hall.
+6. **Morinu's spell.** Quiet, as before.
 
-A death in the run starts the run again at the break-out, not the fight.
-How a retry can start there was not checked.
+Which stretch has lightning is `chase::lightning`, by the distance to the end
+of the route. The boards are `BreakablePlatform`s with the look
+`unstable_ledge_timber`, in both rooms.
+
+A death from the hunt on starts the next try at the break-out. The encounter
+states it (`retry_from_transition`): its first transition commits a checkpoint
+with the man's defeat, and a head built after that wakes in its transition. A
+death in the final hall also goes back to the break-out. A practice room
+commits no checkpoint, so the Hall's copy starts from the slab.
 
 ### F4. The man's phase: weight
 
@@ -129,9 +135,10 @@ How a retry can start there was not checked.
 ### F5. The test that plays it: built
 
 `the_inugami_chase` in `app_it` runs the castle's route on foot three times:
-a clean runner (41.8 s, no bite), one who stands still for 3 s two times
-(48.1 s, hurt twice), and one who stops (caught each 1.7 s). Each tick it asserts
+a clean runner (42.5 s, no bite), one who stands still for 3 s two times
+(48.9 s, hurt three times), and one who stops (caught each 1.7 s). Each tick it asserts
 that the head is on its route and that the view shows more ahead than behind.
+A fourth test dies in the hunt and hunts again from the break-out.
 
 **Part 1 is done when** the test passes, each beat is filmed at the player's
 camera, and Jon has played it.

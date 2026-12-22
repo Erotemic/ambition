@@ -139,3 +139,34 @@ fn goose_sits_in_on_bass_then_goes_home() {
     let life = goose(sim.world_mut()).and_then(|body| sim.world().get::<Life>(body));
     assert!(left, "Goose must leave the bass and go home. Goose: {life:?}");
 }
+
+/// Two evenings a week Wren walks in from the gate and plays the triangle with
+/// the band. On another day they stay at the gate.
+#[test]
+fn wren_sits_in_on_the_triangle_two_evenings_a_week() {
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
+
+    for (day, visits) in [(2, true), (3, false)] {
+        let mut sim = fixed_60hz_room_sim("hobford_plough");
+        let cycle = *sim.world().resource::<DayCycle>();
+        *sim.world_mut().resource_mut::<DayClock>() = DayClock { day, ..DayClock::at_hour(&cycle, 18.0) };
+        sim.world_mut().insert_resource(DormantJourneyPace(64));
+        sim.step(base());
+        let band = MUSICIANS.map(|id| musician(sim.world_mut(), id));
+        let triangle = instrument(sim.world_mut(), "band_triangle");
+        let wren = |world: &mut World| {
+            world.query::<(Entity, &CharacterForm)>().iter(world)
+                .find(|(_, form)| form.id() == "npc_hobford_wren").map(|(body, _)| body)
+        };
+        let together = (0..5400).any(|_| {
+            sim.step(base());
+            let Some(player) = wren(sim.world_mut()) else { return false };
+            let world = sim.world();
+            band.map(|body| row(world, body)) == [Some("band_piano"), Some("band_drums"), Some("band_guitar")]
+                && row(world, player) == Some("band_triangle")
+                && world.get::<ItemCustody>(triangle).unwrap().held_by(player)
+        });
+        let life = wren(sim.world_mut()).and_then(|body| sim.world().get::<Life>(body));
+        assert_eq!(together, visits, "day {day}. Wren: {life:?}");
+    }
+}

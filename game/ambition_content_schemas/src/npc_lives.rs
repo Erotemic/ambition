@@ -359,6 +359,9 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             if !(0..24).contains(&start) || !(0..=24).contains(&end) || start == end {
                 problems.push(format!("`schedules.{name}` has invalid hours ({start}, {end})"));
             }
+            if window.weekdays.iter().any(|day| !(0..7).contains(day)) {
+                problems.push(format!("`schedules.{name}` has a weekday outside 0 to 6 for `{}`", window.id));
+            }
             if window.at.as_ref().is_some_and(|anchor| !(anchor.starts_with('@') || anchor.starts_with('$')) || anchor.len() == 1) {
                 problems.push(format!("`schedules.{name}` needs a named anchor or a place role in `at`"));
             }

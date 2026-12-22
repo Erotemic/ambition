@@ -1,6 +1,6 @@
 # Continuous surface-to-space travel: the design spike
 
-**State:** RUN 2026-12-22, first pass (story mechanics SM18,
+**State:** First pass RUN 2026-12-22; second pass OPEN (story mechanics SM18,
 [`../game/story-mechanics.md`](../game/story-mechanics.md)). No code is
 selected by this page. The findings below answer the experiment's first
 question with the engine as it is; the decision table then points to the
@@ -99,6 +99,25 @@ crossings dressed as a continuous flight) unless the maintainer chooses to
 build CV3 and CV4 first. A later pass repeats the table after CV4, with a
 release build and a sync-test session across the handover.
 
-**Decision (2026-12-22):** authored set pieces, the table's recommended
-row for this outcome. CV3 and CV4 are not started; the choice reopens if
-the maintainer selects them.
+**Decision (2026-12-22, Jon):** the flight is continuous. Authored set
+pieces with scripted crossings, this table's second row, are rejected: they
+are the loading zones the story asks to avoid.
+
+## Second pass: a flat-ground prototype
+
+Only walking round a planet failed, and the voyages do not need it. The
+prototype keeps each planet's ground flat with an ordinary vertical down.
+
+1. **Two planets** and the space between them, as rooms joined by
+   continuous edges.
+2. **One vessel** a body boards on the ground, flies up and steers with no
+   change of control, then lands and leaves on the other planet.
+3. **The view** changes with height: the sky thins to space, the planet
+   below becomes a body with an edge, and the destination grows from a point.
+
+It passes when a player boards, crosses and lands with no cut, no loss of
+control and no hitch at the room edges, a sync-test session with a rewind
+across an edge stays identical, and the cost holds in a release build. Open:
+how the ground becomes a round planet seen from space, and how the pull
+turns when the destination is not below. Round planets to walk on (CV3, CV4)
+can follow and do not block this.

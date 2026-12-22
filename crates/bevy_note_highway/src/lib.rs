@@ -55,6 +55,17 @@ pub struct HighwayClock(pub f64);
 #[derive(Component, Clone, Debug, Default)]
 pub struct HighwayPerformer(pub Performer);
 
+/// A player's hands on the track, in place of the [`HighwayPerformer`]. The
+/// host writes them each frame before [`HighwaySystems::Play`]. Bit `i` is
+/// lane `i`.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
+pub struct HighwayHands {
+    /// The buttons that went down in this frame.
+    pub pressed: u8,
+    /// The buttons that are down.
+    pub down: u8,
+}
+
 /// Seconds that each frame stands for in the track's fires and buttons, in
 /// place of the frame's real time: for a recording.
 #[derive(Resource, Clone, Copy, Debug, Default)]
@@ -93,9 +104,13 @@ impl Plugin for NoteHighwayPlugin {
     }
 }
 
-fn play(mut highways: Query<(Entity, &mut Highway, &HighwayClock, &HighwayPerformer)>, mut events: MessageWriter<HighwayEvent>) {
-    for (entity, mut highway, clock, performer) in &mut highways {
-        events.write_batch(highway.run.advance(clock.0, &performer.0).into_iter().map(|event| HighwayEvent { highway: entity, event }));
+fn play(mut highways: Query<(Entity, &mut Highway, &HighwayClock, &HighwayPerformer, Option<&HighwayHands>)>, mut events: MessageWriter<HighwayEvent>) {
+    for (entity, mut highway, clock, performer, hands) in &mut highways {
+        let happened = match hands {
+            Some(hands) => highway.run.play(clock.0, hands.pressed, hands.down),
+            None => highway.run.advance(clock.0, &performer.0),
+        };
+        events.write_batch(happened.into_iter().map(|event| HighwayEvent { highway: entity, event }));
     }
 }
 

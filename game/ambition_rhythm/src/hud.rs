@@ -5,8 +5,11 @@ use ambition_platformer2d::render::ui_fonts::{UiFontWeight, UiFonts};
 use bevy::prelude::*;
 use bevy_note_highway::{Highway, HighwayClock};
 
+use crate::controls::LANE_NAMES;
+use crate::menu::Choices;
 use crate::songs::Song;
-use crate::{RhythmOwned, Show, Stage, PAUSE_ROWS};
+use crate::stage::StageCamera;
+use crate::{Player, RhythmOwned, Show, Stage};
 
 #[derive(Component, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Word {
@@ -107,13 +110,17 @@ pub(crate) fn build(commands: &mut Commands, camera: Entity, song: &Song, title:
                     top.spawn(label(&song.band, 2.6));
                     top.spawn(word(Word::Section, 2.6, EDGE));
                 });
+            for lane in 0..LANE_NAMES[0].len() {
+                root.spawn((LaneKey(lane), Node { position_type: PositionType::Absolute, width: vh(LANE_KEY), height: vh(LANE_KEY), justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..default() }, Visibility::Hidden))
+                    .with_child((LaneKeyWord(lane), Text::default(), font(3.2), TextColor(Color::WHITE)));
+            }
             // Over the stadium, clear of the notes.
             root.spawn(Node { position_type: PositionType::Absolute, width: percent(100), top: vh(9), justify_content: JustifyContent::Center, ..default() })
                 .with_child(word(Word::Star, 11.0, STAR));
             root.spawn(Node {
                 position_type: PositionType::Absolute,
                 width: percent(100),
-                top: vh(34),
+                top: vh(28),
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::Center,
                 row_gap: vh(2.0),
@@ -127,10 +134,49 @@ pub(crate) fn build(commands: &mut Commands, camera: Entity, song: &Song, title:
                         BackgroundColor(PANEL.with_alpha(0.92)),
                         BorderColor::all(EDGE),
                     ))
-                    .with_child((word(Word::Message, 5.0, Color::WHITE), TextLayout::justify(Justify::Center)));
+                    .with_child((word(Word::Message, 4.0, Color::WHITE), TextLayout::justify(Justify::Center)));
                 middle.spawn((Node { width: vh(44.0), ..track(1.4) }, trough, LoadingTrough)).with_child(fill(Bar::Loading, EDGE));
             });
         });
+}
+
+/// The name of a lane's button, on its fret target.
+#[derive(Component)]
+pub(crate) struct LaneKey(usize);
+
+#[derive(Component)]
+pub(crate) struct LaneKeyWord(usize);
+
+/// The size of a lane's key, in hundredths of the window's height.
+const LANE_KEY: f32 = 6.0;
+
+/// Put each lane's name on its button while a player plays.
+pub(crate) fn name_the_lanes(
+    show: Res<Show>,
+    cameras: Query<(&Camera, &GlobalTransform), With<StageCamera>>,
+    highways: Query<&Highway>,
+    mut keys: Query<(&LaneKey, &mut Node, &mut Visibility)>,
+    mut words: Query<(&LaneKeyWord, &mut Text)>,
+) {
+    let playing = show.player == Player::Hands && matches!(show.stage, Stage::Playing) && !show.paused;
+    let place = cameras.single().ok().zip(highways.single().ok()).filter(|_| playing);
+    for (key, mut node, mut visibility) in &mut keys {
+        let at = place.and_then(|((camera, eye), highway)| {
+            let x = key.0 as f32 - (highway.run.chart().lanes as f32 - 1.0) * 0.5;
+            let half = camera.logical_viewport_size()?.y * LANE_KEY / 200.0;
+            Some(camera.world_to_viewport(eye, Vec3::new(x, 0.2, 0.05)).ok()? - half)
+        });
+        visibility.set_if_neq(if at.is_some() { Visibility::Inherited } else { Visibility::Hidden });
+        if let Some(at) = at.filter(|at| node.left != px(at.x) || node.top != px(at.y)) {
+            (node.left, node.top) = (px(at.x), px(at.y));
+        }
+    }
+    for (word, mut text) in &mut words {
+        let name = LANE_NAMES[usize::from(show.on_pad)][word.0];
+        if text.0 != name {
+            text.0 = name.into();
+        }
+    }
 }
 
 #[derive(Component)]
@@ -155,9 +201,11 @@ fn grouped(score: u64) -> String {
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn show(
     show: Res<Show>,
+    choices: Res<Choices>,
     highways: Query<(&Highway, &HighwayClock)>,
     mut words: Query<(&Word, &mut Text, &mut TextColor, &mut UiTransform)>,
     mut edges: Query<&mut BorderColor, With<Framed>>,
+    mut panels: Query<&mut Visibility, With<Framed>>,
     mut pop: Local<(u32, f32)>,
     time: Res<Time>,
     mut bars: Query<(&Bar, &mut Node), (Without<LoadingTrough>, Without<MessageBox>)>,
@@ -169,21 +217,43 @@ pub(crate) fn show(
         Stage::Loading(load) => Some(load.progress()),
         _ => None,
     };
-    let message = match (&show.stage, track) {
-        (Stage::Loading(_), _) => "Tuning up".to_string(),
+    let lit = if track.is_some() { Visibility::Inherited } else { Visibility::Hidden };
+    for mut visibility in &mut panels {
+        visibility.set_if_neq(lit);
+    }
+    let mut lines = Vec::new();
+    match (&show.stage, track) {
+        (Stage::Loading(_), _) => lines.push("Tuning up".to_string()),
         (Stage::Done, Some((highway, _))) => {
             let run = &highway.run;
             let all = (run.hits() + run.misses()).max(1);
-            format!("{}\n{}% of the notes, best streak {}\nPress select to go home", grouped(run.score()), run.hits() * 100 / all, run.best_streak())
+            lines.push(grouped(run.score()));
+            lines.push(format!("{}% of the notes, best streak {}", run.hits() * 100 / all, run.best_streak()));
         }
-        _ => match show.pause {
-            Some(chosen) => {
-                let rows = PAUSE_ROWS.iter().enumerate().map(|(row, words)| if row == chosen { format!("> {words} <") } else { words.to_string() });
-                std::iter::once("PAUSED".to_string()).chain(rows).collect::<Vec<_>>().join("\n")
-            }
-            None => String::new(),
-        },
-    };
+        (Stage::Playing, _) if show.paused => lines.push("PAUSED".to_string()),
+        _ => {}
+    }
+    let rows = show.rows();
+    lines.extend(rows.iter().enumerate().map(|(row, words)| {
+        let words = words.words(&choices);
+        if row == show.row { format!("> {words} <") } else { words }
+    }));
+    // How to play, and how the last hits were timed.
+    match (&show.stage, track.and_then(|(highway, _)| highway.run.mean_lateness())) {
+        (Stage::Ready, _) => {
+            let (names, star) = (LANE_NAMES[usize::from(show.on_pad)].join("  "), if show.on_pad { "Y" } else { "Space" });
+            lines.push(format!("{names}  play the lanes, {star} is star power"));
+        }
+        (_, Some(late)) if !rows.is_empty() => {
+            let ms = (late * 1000.0).round() as i32;
+            lines.push(match ms {
+                -7..=7 => "Your timing is on the beat".to_string(),
+                _ => format!("You play {} ms {}. Move the timing by {ms:+}", ms.abs(), if ms > 0 { "late" } else { "early" }),
+            });
+        }
+        _ => {}
+    }
+    let message = lines.join("\n");
     for mut node in &mut messages {
         let display = if message.is_empty() { Display::None } else { Display::Flex };
         if node.display != display {

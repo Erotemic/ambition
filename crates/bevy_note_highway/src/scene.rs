@@ -260,7 +260,7 @@ fn laid_out(track: &Highway, now: f64, look: &HighwayLook, kit: &Kit, front: f32
         let star = front > 0.0 && -z <= front * look.length;
         for lane in note.lanes() {
             let art = match state {
-                NoteState::Missed => &kit.dead,
+                NoteState::Missed | NoteState::Dropped => &kit.dead,
                 _ if star => &kit.star,
                 _ => &kit.lanes[lane],
             };

@@ -256,6 +256,7 @@ pub(crate) fn build(
 /// view back once, with no bounce.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn follow_the_song(
+    time: Res<Time>,
     show: Res<Show>,
     highways: Query<(&Highway, &HighwayClock)>,
     skies: Query<&Sky>,
@@ -265,13 +266,15 @@ pub(crate) fn follow_the_song(
     mut pools: Query<&mut Transform, With<Pool>>,
     materials: Option<ResMut<Assets<StandardMaterial>>>,
 ) {
-    let Ok((highway, clock)) = highways.single() else { return };
-    let pulse = (1.0 - highway.run.chart().beat_phase(clock.0)).powi(3);
+    // Before the song, the lights swing with no beat.
+    let (pulse, crowd, now) = highways.single().map_or((0.0, 0.5, time.elapsed_secs_f64()), |(highway, clock)| {
+        ((1.0 - highway.run.chart().beat_phase(clock.0)).powi(3), highway.run.crowd(), clock.0)
+    });
     let (surge, power) = (show.surge, show.power);
-    let light = 0.55 + 0.35 * highway.run.crowd() + 0.35 * pulse + 0.6 * surge;
+    let light = 0.55 + 0.35 * crowd + 0.35 * pulse + 0.6 * surge;
     let star = LinearRgba::rgb(0.05, 0.78, 1.0);
     for (beam, mut place) in &mut beams {
-        let swing = (clock.0 + beam.phase).sin() as f32;
+        let swing = (now + beam.phase).sin() as f32;
         let angle = beam.lean + (0.07 + 0.05 * power) * swing;
         place.rotation = Quat::from_rotation_z(angle);
         if let Ok(mut pool) = pools.get_mut(beam.pool) {

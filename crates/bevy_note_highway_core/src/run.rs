@@ -16,6 +16,11 @@ const STAR_PER_PHRASE: f32 = 0.25;
 const STAR_TO_START: f32 = 0.5;
 /// Seconds a full star meter lasts.
 const STAR_SECONDS: f32 = 25.0;
+/// A press counts for a note this many seconds before or after its time.
+pub const HIT_WINDOW: f64 = 0.09;
+/// A held note can be let go this many seconds before its end.
+const EARLY_RELEASE: f64 = 0.15;
+const CROWD_PER_STRAY: f32 = 0.012;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum NoteState {
@@ -26,6 +31,8 @@ pub enum NoteState {
     /// Hit, and complete.
     Hit,
     Missed,
+    /// Hit, and let go before its end.
+    Dropped,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -35,6 +42,10 @@ pub enum RunEvent {
     HoldEnded { note: usize },
     /// `streak` is the length of the streak that it ended.
     Missed { note: usize, streak: u32 },
+    /// A held note was let go before its end.
+    Dropped { note: usize },
+    /// A press with no note. It ends the streak.
+    Stray { lane: usize },
     StarPhrase,
     StarEnded,
     Finished,
@@ -56,6 +67,12 @@ pub struct Run {
     star: f32,
     star_active: bool,
     finished: bool,
+    /// The lanes that a player holds down. `None` for a script.
+    hand: Option<u8>,
+    /// Chords that a player has pressed only a part of.
+    parts: Vec<(usize, u8)>,
+    /// The sum of the errors of a player's hits, in seconds.
+    lateness: f64,
 }
 
 impl Run {
@@ -83,6 +100,9 @@ impl Run {
             star: 0.0,
             star_active: false,
             finished: false,
+            hand: None,
+            parts: Vec::new(),
+            lateness: 0.0,
         }
     }
 
@@ -159,13 +179,89 @@ impl Run {
             }
             self.close_star_phrase(&chart, index, &mut events);
         }
-        self.spend_star((now - self.time) as f32, &mut events);
+        self.go_on(&chart, now, &mut events);
+        events
+    }
+
+    /// A player goes on to song time `now`. `pressed` is the lanes whose
+    /// buttons went down since the last call, and `down` is all those that are
+    /// down. Bit `i` is lane `i`.
+    ///
+    /// There is no strum: a press plays the nearest note of its lane in the
+    /// [`HIT_WINDOW`]. A chord is hit when each of its lanes is pressed.
+    pub fn play(&mut self, now: f64, pressed: u8, down: u8) -> Vec<RunEvent> {
+        self.hand = Some(down);
+        let mut events = Vec::new();
+        if now <= self.time {
+            return events;
+        }
+        let chart = Arc::clone(&self.chart);
+        self.score_holds(&chart, now, &mut events);
+        for lane in (0..chart.lanes).filter(|lane| pressed & (1 << lane) != 0) {
+            self.press(&chart, lane, now, &mut events);
+        }
+        for index in chart.notes_between(now, now) {
+            let note = &chart.notes[index];
+            if self.states[index] == NoteState::Held && note.lanes & !down != 0 && note.end() - now > EARLY_RELEASE {
+                self.states[index] = NoteState::Dropped;
+                events.push(RunEvent::Dropped { note: index });
+            }
+        }
+        while let Some(note) = chart.notes.get(self.next) {
+            let index = self.next;
+            if self.states[index] == NoteState::Ahead {
+                if now <= note.time + HIT_WINDOW {
+                    break;
+                }
+                self.miss(index, &mut events);
+            }
+            self.next += 1;
+            self.parts.retain(|(part, _)| *part != index);
+            self.close_star_phrase(&chart, index, &mut events);
+        }
+        self.go_on(&chart, now, &mut events);
+        events
+    }
+
+    fn press(&mut self, chart: &Chart, lane: usize, now: f64, events: &mut Vec<RunEvent>) {
+        let bit = 1 << lane;
+        let part_of = |parts: &[(usize, u8)], index| parts.iter().find(|(part, _)| *part == index).map_or(0, |(_, lanes)| *lanes);
+        let near = (self.next..chart.notes.len())
+            .take_while(|index| chart.notes[*index].time <= now + HIT_WINDOW)
+            .filter(|index| {
+                let note = &chart.notes[*index];
+                self.states[*index] == NoteState::Ahead && note.has(lane) && now - note.time <= HIT_WINDOW && part_of(&self.parts, *index) & bit == 0
+            })
+            .min_by(|a, b| (chart.notes[*a].time - now).abs().total_cmp(&(chart.notes[*b].time - now).abs()));
+        let Some(index) = near else {
+            self.streak = 0;
+            self.crowd = (self.crowd - CROWD_PER_STRAY).max(0.0);
+            events.push(RunEvent::Stray { lane });
+            return;
+        };
+        let lanes = part_of(&self.parts, index) | bit;
+        self.parts.retain(|(part, _)| *part != index);
+        if lanes == chart.notes[index].lanes {
+            self.lateness += now - chart.notes[index].time;
+            self.hit(index, now, events);
+        } else {
+            self.parts.push((index, lanes));
+        }
+    }
+
+    /// How late a player's hits are, in seconds. Less than zero is early.
+    pub fn mean_lateness(&self) -> Option<f64> {
+        (self.hand.is_some() && self.hits > 0).then(|| self.lateness / f64::from(self.hits))
+    }
+
+    /// The end of a step to `now`.
+    fn go_on(&mut self, chart: &Chart, now: f64, events: &mut Vec<RunEvent>) {
+        self.spend_star((now - self.time) as f32, events);
         self.time = now;
         if !self.finished && now >= chart.duration {
             self.finished = true;
             events.push(RunEvent::Finished);
         }
-        events
     }
 
     fn hit(&mut self, index: usize, now: f64, events: &mut Vec<RunEvent>) {
@@ -176,9 +272,10 @@ impl Run {
         self.crowd = (self.crowd + CROWD_PER_HIT).min(1.0);
         self.score += POINTS_PER_LANE * f64::from(note.lanes.count_ones()) * f64::from(self.multiplier());
         events.push(RunEvent::Hit { note: index });
-        let held = now.min(note.end()) - note.time;
+        // A player can hit a note before its time.
+        let held = (now.min(note.end()) - note.time).max(0.0);
         self.score += held * POINTS_PER_HELD_SECOND * f64::from(self.multiplier());
-        self.states[index] = if note.end() > now { NoteState::Held } else { NoteState::Hit };
+        self.states[index] = if note.sustain > 0.0 && note.end() > now { NoteState::Held } else { NoteState::Hit };
         if note.sustain > 0.0 && note.end() <= now {
             events.push(RunEvent::HoldEnded { note: index });
         }
@@ -198,7 +295,7 @@ impl Run {
                 continue;
             }
             let end = chart.notes[index].end();
-            self.score += (now.min(end) - self.time) * POINTS_PER_HELD_SECOND * f64::from(self.multiplier());
+            self.score += (now.min(end) - self.time.max(chart.notes[index].time)).max(0.0) * POINTS_PER_HELD_SECOND * f64::from(self.multiplier());
             if end <= now {
                 self.states[index] = NoteState::Hit;
                 events.push(RunEvent::HoldEnded { note: index });
@@ -244,11 +341,14 @@ impl Run {
         }
     }
 
-    /// The lanes a finger is on at `now`: a held note's, and a note's for a
+    /// The lanes a finger is on at `now`. For a script: a held note's, and a note's for a
     /// moment about its time. A missed note has none.
     pub fn fingers(&self, now: f64) -> [bool; MAX_LANES] {
         const EARLY: f64 = 0.05;
         const LATE: f64 = 0.07;
+        if let Some(hand) = self.hand {
+            return std::array::from_fn(|lane| hand & (1 << lane) != 0);
+        }
         let mut down = [false; MAX_LANES];
         for index in self.chart.notes_between(now - LATE, now + EARLY) {
             if self.states[index] != NoteState::Missed {
@@ -323,6 +423,35 @@ mod tests {
         assert!(run.advance(1.05, &performer).is_empty());
         assert_eq!(run.advance(2.0, &performer), [RunEvent::Hit { note: 1 }]);
         assert_eq!(run.hits(), 2);
+    }
+
+    #[test]
+    fn a_player_hits_in_the_window_and_a_stray_press_ends_the_streak() {
+        let chord = Note { lanes: 0b110, ..note(2.0) };
+        let mut run = Run::new(chart(vec![note(1.0), chord, note(3.0)]));
+        assert_eq!(run.play(0.95, 1, 1), [RunEvent::Hit { note: 0 }]);
+        // The two lanes of a chord need not go down together.
+        assert!(run.play(1.97, 0b010, 0b010).is_empty());
+        assert_eq!(run.play(2.03, 0b100, 0b110), [RunEvent::Hit { note: 1 }]);
+        assert!((run.mean_lateness().unwrap() + 0.01).abs() < 1e-9);
+        assert_eq!(run.play(2.5, 0b1000, 0b1000), [RunEvent::Stray { lane: 3 }]);
+        assert_eq!((run.streak(), run.best_streak()), (0, 2));
+        assert!(run.play(3.08, 0, 0).is_empty());
+        assert_eq!(run.play(3.1, 0, 0), [RunEvent::Missed { note: 2, streak: 0 }]);
+    }
+
+    #[test]
+    fn a_player_must_hold_a_held_note() {
+        let held = |time| Note { sustain: 1.0, ..note(time) };
+        let mut run = Run::new(chart(vec![held(1.0), held(3.0)]));
+        run.play(1.0, 1, 1);
+        assert_eq!(run.play(1.5, 0, 0), [RunEvent::Dropped { note: 0 }]);
+        assert_eq!(run.score(), 50 + 30);
+        run.play(2.95, 1, 1);
+        // Let go a little early, it still counts.
+        assert!(run.play(3.9, 0, 0).is_empty());
+        assert_eq!(run.play(4.1, 0, 0), [RunEvent::HoldEnded { note: 1 }]);
+        assert_eq!(run.score(), 80 + 50 + 60);
     }
 
     #[test]

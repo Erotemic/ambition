@@ -1114,6 +1114,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the open show of the rhythm route: its loading, its pause and its effects. Update state of a route that has no simulation.",
     ),
     (
+        "ambition_rhythm::menu::Choices",
+        "the rhythm game's level and timing, which its menus change: a setting that no simulation reads.",
+    ),
+    (
         "ambition_rhythm::Recording",
         "the rhythm game's settings for a recording, from the environment: read in Update, never by a simulation.",
     ),

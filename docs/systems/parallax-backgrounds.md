@@ -162,7 +162,11 @@ the two pictures differ. To repair one, give a room's row
 cards at their places in the world up to its own x `X`, and leaves out its
 own cards on that side. Keep the better-composed room as it is and join the
 other to it; close what the neighbour's composition cuts off past its own
-view (a lake's end) with a card of the neighbour's. Two rooms that are meant
+view (a lake's end) with a card of the neighbour's. In a room with two roads
+at different heights, set `fit.floor` to the upper road and `follow_floor`:
+fitted to the lower one, the upper road sees empty sky. Join the neighbour
+that only the lower road meets with `"keep_behind": DEPTH`, which keeps the
+room's own cards deeper than that for the upper road. Two rooms that are meant
 to look unlike each other (a cave mouth) go in the left room's `seams_ok`
 (`{"right room": "why"}`). The ground is not part of it: rooms with
 different biomes change their terrain skin at the edge

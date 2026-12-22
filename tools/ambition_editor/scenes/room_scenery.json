@@ -841,9 +841,11 @@
   },
   {
    "room": "intro_high_meadow",
+   "joins": [{"room": "intro_woods", "until": 450, "keep_behind": -1000}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
    "fit": {
+    "floor": 672,
     "follow_floor": true
    },
    "backdrop": {
@@ -888,7 +890,7 @@
   },
   {
    "room": "intro_hobford_lane",
-   "joins": [{"room": "intro_wake_room", "until": 700}],
+   "joins": [{"room": "intro_wake_room", "until": 700}, {"room": "intro_woods", "until": 2650, "keep_behind": -1000}],
    "drop_play_plane": true,
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_approach_layered",
@@ -925,6 +927,7 @@
    "world": "fantasy.ldtk",
    "recipe": "fantasy_foothills_layered",
    "fit": {
+    "floor": 512,
     "follow_floor": true
    },
    "backdrop": {

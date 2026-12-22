@@ -1417,15 +1417,20 @@ def _side_offset(level: dict, other: dict) -> tuple[float, float, int] | None:
     return None
 
 
-def join_neighbour(entities: list[dict], carried: list[dict], offset, until: float, room: str, room_size) -> list[tuple[str, str]]:
+def join_neighbour(entities: list[dict], carried: list[dict], offset, until: float, room: str, room_size,
+                   keep_behind: float | None = None) -> list[tuple[str, str]]:
     """Carry a neighbour's cards into the room, each at its place in the
     world, up to the room's x `until`; the room's own cards whose middle is
     on the neighbour's side of `until` are left out. `offset` is
     `_side_offset`. The two rooms then draw one landscape at their shared
-    edge (`seams` measures it)."""
+    edge (`seams` measures it). `keep_behind` keeps the room's own cards
+    deeper than it, and the neighbour's deeper ones out: at an edge that
+    only one road of a two-level room crosses, the other road keeps its
+    view over the neighbour."""
     dx, dy, side = offset
     def near(e, ox=0.0):
-        return (e["px"][0] + ox + e["size"][0] / 2 - until) * side > 0
+        behind = keep_behind is not None and float(e["fields"]["depth"]) < keep_behind
+        return not behind and (e["px"][0] + ox + e["size"][0] / 2 - until) * side > 0
     left_out = [(e["fields"]["id"], f"the scenery of {room} continues here") for e in entities if near(e)]
     entities[:] = [e for e in entities if not near(e)]
     for e in carried:
@@ -1513,7 +1518,8 @@ def compose(row: dict, project: dict, art: dict, *, joins: bool = True) -> tuple
         if offset is None:
             raise SystemExit(f"{row['room']}: joins {join['room']!r}, which is not a dressed room at its side in {row['world']}")
         _, carried, _ = compose(other, project, art, joins=False)
-        left_out += join_neighbour(entities, carried, offset, float(join["until"]), join["room"], size)
+        left_out += join_neighbour(entities, carried, offset, float(join["until"]), join["room"], size,
+                                   join.get("keep_behind"))
     if row.get("ground_floating", True):
         # `ground_in_play: false`: a card is left out rather than given
         # ground that draws a ledge in the play (`false_ground`).

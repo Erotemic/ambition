@@ -45,3 +45,10 @@ def test_the_ground_followed_is_its_surface_not_the_mine_under_it():
            0, 0, 1,
            1, 1, 1]
     assert ground_tops(level("hill", 0, 0, 48, 64, csv=csv), 16) == [16.0, 48.0, 0.0]
+
+
+def test_a_join_can_keep_the_rooms_own_distance():
+    own = [card("near", 40), card("range", 40, depth=-1500.0)]
+    join_neighbour(own, [card("tree", 260), card("sky", 260, depth=-1500.0)], _side_offset(EAST, WEST), 200, "west",
+                   (640, 320), keep_behind=-1000)
+    assert [e["fields"]["id"] for e in own] == ["range", "west/tree"]

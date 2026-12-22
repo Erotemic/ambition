@@ -14,8 +14,8 @@
 | [`contextual`](src/contextual.rs) | Contextual button sampling and physical press history. |
 | [`control`](src/control.rs) | Device adapters that build the engine-owned `ControlFrame` resource. |
 | [`cues`](src/cues.rs) | Resolved UI cues: what the submit controls do now, in the owning surface's words. |
+| [`game_controls`](src/game_controls.rs) | The controls of one game: the verbs it speaks, and the rows it places itself. |
 | [`glyphs`](src/glyphs.rs) | Device-conditional glyph rendering for a seat's bindings. |
-| [`layout`](src/layout.rs) | A game can replace any default button row without an engine edit. |
 | [`local_seats`](src/local_seats.rs) | Which controller each participant seat hears. |
 | [`menu`](src/menu.rs) | Menu-side input vocabulary: the `MenuInputFrame`, `MenuControlFrame`, and `MenuInputState` resources and the `MenuDir` / `analog_to_dir` helpers. |
 | [`motion_input`](src/motion_input.rs) | Motion-input gesture recognition: a rolling directional buffer, a generic ordered-subsequence matcher ([`MotionInputBuffer::detect_sequence`]), and an open, content-owned [`MotionTechniqueCatalog`] of named techniques. |

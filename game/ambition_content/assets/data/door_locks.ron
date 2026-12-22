@@ -18,8 +18,6 @@
 
     "meadow_lift_up": Bars(until: "world.flag_set hobford_ga_survey_pass"),
     "precinct_lift_down": Bars(until: "world.flag_set hobford_ga_survey_pass"),
-    "meadow_to_viaduct": Bars(until: "world.flag_set hobford_ga_survey_pass"),
-    "lane_to_viaduct": Bars(until: "world.flag_set hobford_ga_survey_pass"),
 
     // The Barrows (ACT0-BARROW-ACCESS): the King's Barrow on the moor is
     // the one way in. The two small mounds' doors on the cairnfield are

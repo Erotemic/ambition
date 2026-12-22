@@ -12,8 +12,10 @@ The train, salvage yard, Fia, Western family plot and later bear encounters
 belong to later work. Keep independent early travel possible.
 
 Use the [continuity review](act-zero-continuity.md) for the choice paths,
-companion travel and performance work. The guarded high road links the
-workshop cliff to the meadow above the woods.
+companion travel and performance work. The forest road over Pine Ridge
+links the workshop cliff to the meadow above the woods, and is open from the
+start. The mountain path crosses the workshop's roof; the yard is open to the
+sky under it, so a step off the eave falls past the waterfall into the yard.
 
 ## Regenerate the opening reel
 

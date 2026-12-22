@@ -536,6 +536,14 @@ pub fn compose_versus_experience(app: &mut App) {
     // `VERSUS_ROSTER_RON` used to be), which is the authority a controller
     // question belongs to.
 
+    {
+        // The duel's rules permit these and no more (`match_rules.ron`).
+        use ambition_platformer2d::input::{DeclareGameControls as _, GameControls, InputAction as Verb};
+        app.declare_game_controls(
+            VERSUS_EXPERIENCE,
+            GameControls::speaking([Verb::Jump, Verb::ShortHop, Verb::Attack, Verb::Interact]),
+        );
+    }
     PlatformerExperienceAuthoring::new(
         VERSUS_EXPERIENCE,
         VERSUS_GAMEPLAY_ROUTE,

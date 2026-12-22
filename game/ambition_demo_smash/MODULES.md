@@ -14,7 +14,7 @@
 | [`counter`](src/counter.rs) | The counter, end to end in this game. |
 | [`dilation`](src/dilation.rs) | Time dilation: a fighter on a slower clock for a while. |
 | [`homing`](src/homing.rs) | The homing dash: the fighter is carried at whoever they were pointing at. |
-| [`input_bindings`](src/input_bindings.rs) | Smash's gameplay overrides. |
+| [`input_bindings`](src/input_bindings.rs) | Smash's controls. |
 | [`limit`](src/limit.rs) | The game half of the Limit meter: who gains what, and when. |
 | [`mark`](src/mark.rs) | The delayed mark, end to end in this game. |
 | [`mine`](src/mine.rs) | The remote mine, end to end in this game. |

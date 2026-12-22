@@ -416,7 +416,7 @@ fn spawn_spacetime_3d(
     }
 }
 
-/// The traveler's own `special` press toggles the minimap. See
+/// The traveler's own Modifier press toggles the minimap. See
 /// `spawn_spacetime_3d`.
 fn toggle_spacetime_minimap(
     slots: Res<ambition_platformer2d::characters::control::SlotControls>,
@@ -424,21 +424,21 @@ fn toggle_spacetime_minimap(
         &ambition_platformer2d::characters::control::DrivingParticipant,
         With<TravelerTwin>,
     >,
-    mut special_was_pressed: Local<bool>,
+    mut modifier_was_pressed: Local<bool>,
     mut minimap: ResMut<SpacetimeMinimapState>,
 ) {
     // Presentation/UI input belongs to the participant slot, not to body-semantic
     // ActorControl. Follow whichever slot currently drives the traveler instead
     // of assuming the primary slot or manufacturing an input component on it.
-    let special = traveler
+    let modifier = traveler
         .single()
         .ok()
-        .is_some_and(|driver| slots.get(driver.0).special_pressed);
-    let special_edge = special && !*special_was_pressed;
-    *special_was_pressed = special;
-    // Only the special button: a raw `M` read also toggled it, and the presets
+        .is_some_and(|driver| slots.get(driver.0).modifier_pressed);
+    let modifier_edge = modifier && !*modifier_was_pressed;
+    *modifier_was_pressed = modifier;
+    // Only the Modifier button: a raw `M` read also toggled it, and the presets
     // bind `M` to a short hop.
-    if special_edge {
+    if modifier_edge {
         minimap.visible = !minimap.visible;
     }
 }

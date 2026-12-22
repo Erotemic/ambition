@@ -372,7 +372,8 @@ fn the_mines_forest_door_is_only_a_way_out_with_one_jump() {
     sim.step_n(base(), 30);
     walk_to(&mut Pad::new(&mut sim), road).unwrap_or_else(|why| panic!("from the door down to the road: {why}"));
     walk_through(&mut Pad::new(&mut sim), "intro_high_meadow").unwrap_or_else(|why| panic!("to the meadow: {why}"));
-    // Without the survey pass the forest's road ends let out, not in
-    // (`door_locks.ron`: `meadow_to_viaduct`).
-    assert!(walk_through(&mut Pad::new(&mut sim), "hobford_ga_viaduct").is_err(), "the high road opens without the pass");
+    // The forest's road is open both ways without the survey pass.
+    for room in ["hobford_ga_viaduct", "intro_hobford_lane", "hobford_ga_viaduct"] {
+        walk_through(&mut Pad::new(&mut sim), room).unwrap_or_else(|why| panic!("the forest road to {room}: {why}"));
+    }
 }

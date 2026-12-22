@@ -123,8 +123,8 @@ pub fn sync_primary_recipe_from_settings(
         if participant.id != ambition_input::ParticipantId::PRIMARY {
             continue;
         }
-        // The layout is not a setting; it is
-        // `ambition_input::apply_active_binding_layout_to_recipes`'s to own.
+        // The game's controls are not a setting; they are
+        // `ambition_input::game_controls::apply_game_controls_to_recipes`'s to own.
         // ⭐ THE SCOPE IS NOT A SETTING EITHER. A settings edit changes the
         // PROFILE — which preset, which remaps — and must not quietly hand the
         // primary seat back the keyboard-and-pad shape it had before a match
@@ -133,7 +133,7 @@ pub fn sync_primary_recipe_from_settings(
         let wanted = ambition_input::BindingRecipe::new(id, recipe.defaults.clone())
             .with_sources(recipe.sources)
             .with_touch(recipe.touch)
-            .with_layout(recipe.layout.clone())
+            .with_controls(recipe.controls.clone())
             .with_overrides(settings.controls.binding_overrides.clone());
         // Write only on a real change: `Res<UserSettings>` is marked changed
         // by every settings edit, and most of them are not this field.

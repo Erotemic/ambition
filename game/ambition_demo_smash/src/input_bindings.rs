@@ -1,10 +1,17 @@
-//! Smash's gameplay overrides. Shared menu conventions remain unchanged.
-use ambition_platformer2d::input::{bind, BindingLayout, InputAction as Action, InputProfile, OverrideControl};
+//! Smash's controls. Shared menu conventions remain unchanged.
+use ambition_platformer2d::input::{bind, GameControls, InputAction as Action, InputProfile, OverrideControl};
 use bevy::prelude::{GamepadButton as Pad, KeyCode};
 
-pub fn layout() -> BindingLayout {
+/// The one game with a Special: its fighters have neutral and directional
+/// special moves. The pad has a full layout of its own.
+pub fn controls() -> GameControls {
     let gameplay = InputProfile::Gameplay;
-    BindingLayout::new([
+    GameControls::speaking([
+        Action::Jump, Action::ShortHop, Action::Attack, Action::StrongAttack, Action::Special,
+        Action::Burst, Action::Shield, Action::Grab, Action::Taunt,
+        // A fighter in a hand's item fires it; a guest's kit keeps its own.
+        Action::Projectile, Action::Interact, Action::Modifier, Action::Utility,
+    ]).with_changes([
         bind(gameplay, OverrideControl::Button(Pad::South),         Action::Attack),
         bind(gameplay, OverrideControl::Button(Pad::East),          Action::Jump),
         bind(gameplay, OverrideControl::Button(Pad::West),          Action::Special),

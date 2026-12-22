@@ -1379,8 +1379,8 @@ title: valley_gatekeeper
         Gatekeeper: Scout. Local arrival. That will do.
     <<if verdict("world.flag_set", "hobford_ga_survey_pass") == "satisfied">>
         -> I'm on Bob's survey pass.
-            Gatekeeper: Scout. Bob put you on the list. The west road is open to you.
-            Gatekeeper: Follow it to the lane outside Garrett's workshop.
+            Gatekeeper: Scout. Bob put you on the list. You can cross the precinct.
+            Gatekeeper: The west road goes through the forest to the lane outside Garrett's workshop.
     <<endif>>
     <<if verdict("world.flag_set", "intro_case_in_transit") == "satisfied">>
         -> Did goblins come this way with a handcart?
@@ -1436,15 +1436,17 @@ title: valley_ranger
 <<present_speaker "npc_valley_ranger">>
 Ranger: Quiet. You're standing on the trail.
 -> What are you tracking?
-    Ranger: Goblins. They go through batteries like bread. *she holds one up* Found this on the hill path, along with their tracks.
-    Ranger: My grandmother tracked by bent grass. I'd like to see her try it on goblins.
+    Ranger: A squirrel. See the shells? They go right up that oak and start again under the next one.
+    Ranger: My grandmother tracked by bent grass. I'd like to see her try it on something that never touches the ground.
 -> Have you been up to the barrow?
     Ranger: Found a kettle with legs on the moor. I brought a piece of it to Kit. Kit recognised a patch they'd soldered on the side.
     Ranger: I thought I could follow the tracks back to the King. There were tracks all over one another by the quarry.
 -> What's that on your head?
     Ranger: A head torch. It came through the gate. I've covered the white lens with red cloth. It keeps slipping off. If you see a bit of red cloth on the trail, it's mine.
+-> Did goblins come through here? <<if condition("world.flag_set", "intro_case_in_transit")>>
+    Ranger: In the night, with a handcart. They kept to the road and they didn't stop. The wheel ruts go east, past the burial hills.
 -> The goblins at the siding are beaten. <<if condition("encounter.cleared", "intro_freight_yard_fight")>>
-    Ranger: Thank you. I'll take the long way back and see if any of them are still in the woods.
+    Ranger: Thank you. That's one less thing to listen for at night.
 -> ‹go›
 ===
 
@@ -1882,7 +1884,7 @@ title: viaduct_watch
 <<if verdict("world.flag_set", "hobford_ga_survey_pass") == "satisfied">>
 Watch officer: Bob sent word. Follow the ridge west to the workshop. Keep clear of the freight track.
 <<else>>
-Watch officer: Freight goes east. The ring is to the west. You need clearance to use the ridge road.
+Watch officer: Freight goes east. The ring is to the west. You need clearance to cross the precinct. The forest road is open to anyone.
 <<endif>>
 -> ‹go›
 ===

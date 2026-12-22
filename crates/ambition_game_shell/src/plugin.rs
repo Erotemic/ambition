@@ -39,6 +39,8 @@ impl Plugin for AmbitionGameShellPlugin {
             .init_resource::<ShellRouteCatalog>()
             .init_resource::<ShellHostConfiguration>()
             .init_resource::<ShellRouter>()
+            .init_resource::<ambition_input::GameControls>()
+            .init_resource::<ambition_input::GameControlsCatalog>()
             .init_resource::<PreparedSessionRegistry>()
             .init_resource::<ShellRouteHolds>()
             .init_resource::<ShellActivationGates>()
@@ -103,11 +105,28 @@ impl Plugin for AmbitionGameShellPlugin {
                     // that did not write the router has nothing to release.
                     crate::scope::release_departed_experience_state
                         .run_if(bevy::prelude::resource_exists_and_changed::<ShellRouter>),
+                    // The game on screen says which controls exist.
+                    speak_the_active_games_controls
+                        .run_if(bevy::prelude::resource_exists_and_changed::<ShellRouter>),
                     log_shell_routing_failures.run_if(crate::a_message_waits::<ShellEvent>),
                 )
                     .chain()
                     .in_set(AmbitionGameShellSet::Cleanup),
             );
+    }
+}
+
+/// Put the active experience's declared controls in force
+/// ([`ambition_input::GameControlsCatalog`]). A title, a launcher or a select
+/// screen declares none: only menu actions are read there.
+fn speak_the_active_games_controls(
+    router: Res<ShellRouter>,
+    catalog: Option<Res<ambition_input::GameControlsCatalog>>,
+    mut controls: ResMut<ambition_input::GameControls>,
+) {
+    let experience = router.active.as_ref().map(|active| active.experience_id.as_str());
+    if let Some(catalog) = catalog {
+        ambition_input::game_controls::speak_the_controls_of(experience, &catalog, &mut controls);
     }
 }
 

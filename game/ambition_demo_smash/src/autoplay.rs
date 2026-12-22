@@ -163,12 +163,6 @@ pub fn drive_smash_autoplay(world: &mut World) {
                             roster.local_channel_plan(),
                         ),
                     );
-                    world.insert_resource(
-                        ambition_platformer2d::input::DeclaredBindingLayout::new(
-                            crate::SMASH_EXPERIENCE,
-                            crate::input_bindings::layout(),
-                        ),
-                    );
                     world.insert_resource(roster);
                     world.write_message(ShellCommand::GoTo(ShellRouteId::new(
                         SMASH_GAMEPLAY_ROUTE,

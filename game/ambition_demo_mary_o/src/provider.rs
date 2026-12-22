@@ -158,11 +158,20 @@ fn register_projectile_looks(app: &mut App) {
 
 pub struct MaryOExperiencePlugin;
 
+/// The controls of this game. Run and jump. The run is on Attack, and a star form is on Utility.
+pub fn controls() -> ambition_platformer2d::input::GameControls {
+    use ambition_platformer2d::input::InputAction as Verb;
+    ambition_platformer2d::input::GameControls::speaking([
+        Verb::Jump, Verb::ShortHop, Verb::Attack, Verb::Utility, Verb::Interact,
+    ])
+}
+
 impl Plugin for MaryOExperiencePlugin {
     fn build(&self, app: &mut App) {
         let mary_o_generation = crate::pack::PACK.selected_in(app.world());
         let mary_o_pack: &ambition_platformer2d::content::PreparedContentPack = &mary_o_generation;
         crate::install_mary_o_content(app);
+        ambition_platformer2d::input::DeclareGameControls::declare_game_controls(app, MARY_O_EXPERIENCE, controls());
         // A development build reads her world off disk, so the developer's
         // world reload reads it again into her running session.
         ambition_platformer2d::provider::declare_world_reload_source(

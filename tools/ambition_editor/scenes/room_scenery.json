@@ -831,13 +831,29 @@
   },
   {
    "room": "fantasy_mountain_ascent",
+   "joins": [{"room": "intro_wake_room", "until": 3080, "keep_ids": ["loft-wall", "roof-landform-6"]}],
+   "exclude_ids": ["landform-1@0", "landform-1@2", "landform-3@2", "landform-6@2", "landform-9@2", "range-1@0", "range-3@0"],
+   "extra_recipes": [
+    {
+     "recipe": "workshop_loft_wall",
+     "origin": [3032, 1024],
+     "include_ids": ["loft-wall"]
+    },
+    {
+     "recipe": "fantasy_mountain_layered",
+     "origin": [2253, 793],
+     "id_prefix": "roof-",
+     "only_ids": ["landform-6"]
+    }
+   ],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_mountain_layered",
    "fit": {
     "follow_floor": true
    },
    "backdrop": {
-    "base": "mountain_pass"
+    "base": "hobford",
+    "sky_center_y": -520.0
    }
   },
   {

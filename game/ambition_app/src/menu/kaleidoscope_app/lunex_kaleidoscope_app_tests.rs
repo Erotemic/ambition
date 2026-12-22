@@ -1136,7 +1136,7 @@ fn enter_confirms_and_escape_or_dedicated_pause_interrupts_session_ui() {
         ] {
             let mut map = ambition_input_opinions::recipe(ambition_platformer2d::input::PresetId::ArrowsZxc);
             // A dedicated Start still opens over any in-session interface.
-            map.layout.rows.extend([
+            map.controls.changes.extend([
                 test_binding(InputProfile::Gameplay, KeyCode::F13, Action::Start),
                 test_binding(InputProfile::SessionUi, KeyCode::F13, Action::Start),
                 test_binding(InputProfile::Paused, KeyCode::F13, Action::Start),
@@ -1192,7 +1192,7 @@ fn a_shared_start_select_control_opens_pause_then_selects_in_either_backend() {
         for key in [KeyCode::Enter, KeyCode::NumpadEnter, KeyCode::F14] {
             let mut map = ambition_input_opinions::recipe(ambition_platformer2d::input::PresetId::ArrowsZxc);
             if key == KeyCode::F14 {
-                map.layout.rows.extend([
+                map.controls.changes.extend([
                     test_binding(InputProfile::Gameplay, key, Action::Start),
                     test_binding(InputProfile::SessionUi, key, Action::MenuSelect),
                     test_binding(InputProfile::Paused, key, Action::MenuSelect),
@@ -1270,7 +1270,7 @@ fn back_closes_the_kaleidoscope_and_resumes_play_via_real_input() {
 fn a_gameplay_control_shared_with_back_does_not_open_the_menu() {
     use ambition_platformer2d::input::InputAction as Action;
     let mut map = ambition_input_opinions::recipe(ambition_platformer2d::input::PresetId::ArrowsZxc);
-    map.layout.rows.extend([
+    map.controls.changes.extend([
         test_binding(InputProfile::Paused, KeyCode::F13, Action::MenuBack),
         test_binding(InputProfile::Gameplay, KeyCode::F13, Action::Blink),
     ]);

@@ -35,11 +35,17 @@ its action ID, label, gate, and availability are character/context dependent.
 Content techniques may replace a base action on a slot, but must consume the
 shared resolver's keyed technique edge rather than intercepting a raw verb.
 
+Each game declares its controls where it registers its experience
+(`declare_game_controls`): the verbs it speaks, and any rows it places itself.
+A verb a game does not name has no key, pad button, touch button, prompt or
+remap row there. Only Smash speaks Special. In Ambition a possessed boss's
+signature move is Up and Attack.
+
 The standard gamepad uses LT for Shield, RB for Interact, and RT for Dash
 (the shared Burst slot). Right stick press toggles the run or stance modifier.
 Keyboard and touch modifier controls use hold. View/Select opens inventory.
 Menus do not change the toggle. Disconnects and binding changes clear it.
-Reset uses keyboard or touch controls. Saved control changes and game layouts
+Reset uses keyboard or touch controls. Saved control changes and game controls
 can replace these defaults. Bodies with Dash show Dash for the Burst slot;
 bodies that only have Dodge keep that action name.
 

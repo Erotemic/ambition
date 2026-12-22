@@ -67,6 +67,11 @@ pub struct PocketExperiencePlugin;
 impl Plugin for PocketExperiencePlugin {
     fn build(&self, app: &mut App) {
         install_pocket_content(app);
+        {
+            // A runner.
+            use ambition_platformer2d::input::{DeclareGameControls as _, GameControls, InputAction as Verb};
+            app.declare_game_controls(POCKET_EXPERIENCE, GameControls::speaking([Verb::Jump, Verb::Attack, Verb::Interact]));
+        }
         PlatformerExperienceAuthoring::new(
             POCKET_EXPERIENCE,
             POCKET_GAMEPLAY_ROUTE,

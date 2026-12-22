@@ -55,6 +55,13 @@ impl Plugin for AmbitionPokerPlugin {
                     .unlisted(),
             );
         }
+        {
+            // The table reads its own keys and has no verb of a platformer.
+            use ambition_platformer2d::input::{DeclareGameControls as _, GameControls};
+            for experience in [POKER_EXPERIENCE, showcase::SHOWCASE_EXPERIENCE] {
+                app.declare_game_controls(experience, GameControls::speaking([]));
+            }
+        }
         app.init_resource::<showcase::Showcase>();
         app.add_systems(PreUpdate, controls::fit_to_safe_area);
         app.init_resource::<RouteTable>();

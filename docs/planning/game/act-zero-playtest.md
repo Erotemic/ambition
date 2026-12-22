@@ -79,10 +79,11 @@ survey. Return to Alice after delivery, or decline twice, to learn about
 the charger. To end the day, select the night control at the charger or
 confirm the rest choice with Garrett. Alice must walk out before night.
 
-Bob's survey pass opens the freight lift, both outpost barriers and
-Pine Ridge. Enter by the freight booth. Pass the ring and the gate
+Bob's survey pass opens the freight lift and both outpost barriers. The
+forest road over Pine Ridge is open to anyone from the start. Enter by the freight booth. Pass the ring and the gate
 office on the way west. Check that the pass gives no authority to dial.
-Without the pass, climb from the public road to reach the office. Try the
+Without the pass, climb from the public road or cross the forest to
+reach the office. Try the
 route to the King before the raid with the starting kit.
 
 ### Workshop checks

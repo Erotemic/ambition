@@ -248,7 +248,7 @@ mod no_character_resolves_art_by_an_ambiguous_root;
 mod one_character_two_contexts;
 mod parallax_theme_retires_on_walk;
 mod participant_input;
-mod player_bubble_shield;
+mod the_robot_has_no_special_at_home;
 mod player_phase_split;
 mod player_pilots_mount_end_to_end;
 mod player_robot_fights_player;

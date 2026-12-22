@@ -84,12 +84,10 @@ pub struct BindingRecipe {
     pub sources: BindingSources,
     /// The local virtual touch device belongs to this participant.
     pub touch: bool,
-    /// Which game's pad layout this seat uses: the middle term of
-    /// `device -> profile -> semantic action -> rules`.
-    ///
-    /// It is a fact about the mode, not the person. See
-    /// [`crate::BindingLayout`] for why this is not more [`Self::overrides`].
-    pub layout: crate::BindingLayout,
+    /// The controls of the game this seat plays: the middle term of
+    /// `device -> profile -> semantic action -> rules`. A fact about the game,
+    /// not the person, so it is not more [`Self::overrides`].
+    pub controls: crate::GameControls,
     /// What this seat moved off the base, in declared order.
     ///
     /// A layer on the base, not a replacement: after a preset change, every
@@ -104,7 +102,7 @@ impl BindingRecipe {
             defaults,
             sources: BindingSources::Unified,
             touch: false,
-            layout: crate::BindingLayout::default(),
+            controls: crate::GameControls::default(),
             overrides: Vec::new(),
         }
     }
@@ -132,9 +130,9 @@ impl BindingRecipe {
         self
     }
 
-    /// The same recipe arranged for this game's layout.
-    pub fn with_layout(mut self, layout: crate::BindingLayout) -> Self {
-        self.layout = layout;
+    /// The same recipe for this game's controls.
+    pub fn with_controls(mut self, controls: crate::GameControls) -> Self {
+        self.controls = controls;
         self
     }
 
@@ -146,15 +144,15 @@ impl BindingRecipe {
     /// The map this recipe declares. Pure, so spawn sites and the rebuild
     /// system give the same result.
     ///
-    /// Layer order is precedence: base, then the game's layout, then the
-    /// user's overrides. A user remap wins inside a mode that ships its own
+    /// Layer order is precedence: the catalog's rows for the game's verbs, then
+    /// the game's changes, then the user's overrides. A user remap wins inside a mode that ships its own
     /// pad. Guarded by `a_user_remap_beats_the_modes_layout`.
     pub fn build(&self) -> InputMap<InputAction> { self.resolve().0 }
 
     pub fn resolve(&self) -> (InputMap<InputAction>, BindingTable) {
         match self.defaults.scheme(self.preset) {
-            Some(scheme) => scheme.resolve_devices(self.sources, self.touch, &self.layout.rows, &self.overrides, self.layout.axes.as_deref()),
-            None => crate::BindingScheme::default().resolve_devices(self.sources, self.touch, &self.layout.rows, &self.overrides, self.layout.axes.as_deref()),
+            Some(scheme) => scheme.resolve_devices(self.sources, self.touch, &self.controls, &self.overrides),
+            None => crate::BindingScheme::default().resolve_devices(self.sources, self.touch, &self.controls, &self.overrides),
         }
     }
 }
@@ -230,7 +228,7 @@ pub fn rebuild_maps_from_recipes(
 /// A seat whose map was rewritten on the previous frame.
 ///
 /// `reset_all()` alone creates a false press. Example: leaving Smash retracts
-/// its `BindingLayout`, which rebuilds every seat's map on the frame the shell
+/// its `GameControls`, which rebuilds every seat's map on the frame the shell
 /// routes home. With Enter held:
 ///
 /// ```text
@@ -798,7 +796,7 @@ mod tests {
     /// layout says X.
     #[test]
     fn a_user_remap_beats_the_modes_layout() {
-        let smash = BindingRecipe::gamepad_only().with_layout(crate::fixture_catalog::fixture_layout());
+        let smash = BindingRecipe::gamepad_only().with_controls(crate::fixture_catalog::fixture_layout());
         let layout_only = ActionBindings::from_map(&smash.build());
         assert_eq!(
             layout_only.controls(&InputAction::Special),

@@ -351,7 +351,7 @@ they are):
 |---|---|---|---|
 | `npc_valley_knight` | Knight-Errant | the village, by the notice board | chain mail and a tabard, and a laser sword she bought at the gate goods shop; it hums, it cuts its own scabbard, and she is saving for the barrow |
 | `npc_valley_wizard` | Hedge Wizard | the village, on the inn's porch | a robe and a pointed hat, and a pocket calculator that he reads as a book of sums ("it has never once been wrong, which is how you know it is cursed") |
-| `npc_valley_ranger` | Ranger | the woods' edge, on the goblins' trail | leather and a hood, a longbow and a head torch; she tracks the goblins by the batteries they drop |
+| `npc_valley_ranger` | Ranger | the woods' edge, hunting squirrels | leather and a hood, a longbow and a head torch; after the raid the ranger tells which way the goblins went |
 
 Their talk is in `intro.yarn`. They read the world: the Creator's death,
 the siding fight, cloud sheep.
@@ -406,7 +406,7 @@ does not change; the room grows upward into the upper band.
 | `intro_high_meadow` | two sheep on the shepherd's terrace | the cloud sheep seen near the village too |
 | `intro_hobford` | a hill room: lower street, upper street, the guild hall, the tower; the knight and the wizard (done) | the vertical village; the adventurers |
 | `intro_guild_trophy_room` (new) | THE TROPHY ROOM: the guild's top floor, through the door on its top gallery; the gravity plate fitted upside down (done) | "what screen up and down mean" |
-| `intro_woods` | the ranger at the east end, on the goblins' trail | an adventurer on the road out |
+| `intro_woods` | the ranger at the east end, hunting squirrels | an adventurer on the road out |
 | `intro_moor` (new) | THE MOOR: east of the fell's top, open heather at summit height, a barrow mound with its door | the outskirts: more dangerous than anything before it |
 | `intro_barrow` (new) | THE BARROW: an interior through the mound's door, dark, two chambers and a stair down | the first dungeon |
 

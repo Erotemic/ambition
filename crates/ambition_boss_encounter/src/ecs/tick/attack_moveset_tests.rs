@@ -9,6 +9,11 @@ fn warden_behavior() -> crate::pattern::profile::BossBehaviorProfile {
     crate::pattern::profile::BossBehaviorProfile::clockwork_warden()
 }
 
+/// The trigger starts nothing while the clock is held.
+fn a_running_clock() -> ambition_time::WorldTime {
+    ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0)
+}
+
 /// The same two-profile boss the geometry test builds, as a value.
 ///
 /// Shared with the shipped moveset builder, so a test cannot pass while the
@@ -78,6 +83,7 @@ fn a_boss_geometry_profile_triggers_its_hit_volume_move() {
     // Trigger a geometry strike: the driver's intent (§A1 split) names FloorSlam
     // as the active profile → the trigger starts the FloorSlam move.
     let mut app = App::new();
+    app.insert_resource(a_running_clock());
     app.add_systems(Update, trigger_boss_attack_moves);
     let intent = BossAttackIntent {
         active_profile: Some(BossAttackProfile::Strike("floor_slam".to_string())),
@@ -438,6 +444,7 @@ fn two_boss_moves_separated_by_idle_take_different_occurrences() {
     use ambition_combat::moveset::{MoveOccurrence, MovePlayback};
 
     let mut app = App::new();
+    app.insert_resource(a_running_clock());
     app.add_systems(Update, trigger_boss_attack_moves);
     let moveset = boss_moveset_for_test();
 
@@ -537,6 +544,7 @@ fn the_trigger_plays_the_move_of_the_steps_beat() {
 
     for ((telegraph_s, strike_s), plays) in [((0.6, 0.35), "side_sweep@600+350"), ((0.0, 0.0), "side_sweep")] {
         let mut app = App::new();
+        app.insert_resource(a_running_clock());
         app.add_systems(Update, trigger_boss_attack_moves);
         let boss = app
             .world_mut()
@@ -571,6 +579,7 @@ fn the_trigger_plays_the_move_of_the_steps_beat() {
 #[test]
 fn a_locked_boss_starts_its_intended_move_only_when_the_lock_ends() {
     let mut app = App::new();
+    app.insert_resource(a_running_clock());
     app.add_systems(Update, trigger_boss_attack_moves);
     let boss = app
         .world_mut()

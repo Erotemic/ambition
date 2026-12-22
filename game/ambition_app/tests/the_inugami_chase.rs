@@ -24,6 +24,8 @@ struct Run {
     blows: u32,
     seconds: f32,
     arrived: bool,
+    /// The boards on its way still whole at the end.
+    boards: usize,
 }
 
 fn boss(sim: &mut Platformer2dSimHarness, id: &str) -> Entity {
@@ -91,7 +93,7 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
             .find_map(|room| room.spec().kinematic_paths.iter().find(|p| p.matches_id(INUGAMI_ID)).map(|p| p.path.points.clone()));
         specs.expect("the room authors the hunt's route")
     };
-    let mut out = Run { bites: 0, blows: 0, seconds: 0.0, arrived: false };
+    let mut out = Run { bites: 0, blows: 0, seconds: 0.0, arrived: false, boards: 0 };
     let mut waited = vec![0.0_f32; stops.len()];
     let mut last_bite: Option<f32> = None;
     let mut hold_jump = 0;
@@ -148,6 +150,10 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
             assert!(half + lead > (half - lead) * 1.4, "at {:?} the view shows {:.0} px ahead and {:.0} behind", kin.pos, half + lead, half - lead);
         }
     }
+    let world = sim.world_mut();
+    out.boards = world.query::<(&ambition_platformer2d::combat::components::FeatureId, &ambition_platformer2d::breakables::BreakableFeature)>()
+        .iter(world).filter(|(id, board)| id.as_str().contains("boards") && !board.broken()).count();
+    println!("boards whole {}", out.boards);
     println!("arrived {} in {:.1} s, bites {}, blows {}, nearest {closest:.0}", out.arrived, out.seconds, out.bites, out.blows);
     out
 }
@@ -156,6 +162,7 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
 fn a_clean_runner_arrives_unbitten() {
     let run = run(&[], 75.0);
     assert!(run.arrived && run.bites == 0, "bites {}", run.bites);
+    assert_eq!(run.boards, 0, "the head goes through the boards and leaves none whole");
 }
 
 #[test]

@@ -1,7 +1,7 @@
 # The Wolfenstein fight and the shared aura: handoff
 
-**State:** OPEN. Steps 1 and 2 (F1, F2, F3, F5) are in code since 2026-12-22
-and wait for Jon to play them. F4 is next.
+**State:** OPEN. Part 1 (F1 to F5) is in code since 2026-12-22 and waits for
+Jon to play it. Part 2 is next.
 
 **What Jon wants:** a polished, high quality metroidvania boss fight from
 the slab to the last blow, and auras that are expressive and made for their
@@ -42,7 +42,7 @@ as good.
 
 1. **F1 + F2 + F5:** done; Jon plays it.
 2. **F3:** the chase's beats: done.
-3. **F4:** the man's phase.
+3. **F4:** the man's phase: done.
 4. **A1 to A3:** the aura, when the ignition work it extends has landed.
 
 Speeds and distances on this page are first values, for tuning in play.
@@ -64,14 +64,6 @@ Speeds and distances on this page are first values, for tuning in play.
 The room's route: the arena is in the middle (x 6000 to 7920). He crashes
 the gate at x 7904, you run east, fall the shaft (x 9840 to 10480), run west
 along the passage, and end in the final hall (x 0 to 1600).
-
-### Causes
-
-Read from the code. The chase's own causes went with step 1.
-
-| Report | Cause |
-|---|---|
-| Too fast (the man) | The bound crosses up to 560 px to the wall in 0.40 s, starting near 2800 px/s. The lunge peaks near 1240 px/s, and 1480 enraged. Both are eased curves with no gravity, so they read as slides |
 
 ### F1 and F2: built
 
@@ -118,19 +110,24 @@ with the man's defeat, and a head built after that wakes in its transition. A
 death in the final hall also goes back to the break-out. A practice room
 commits no checkpoint, so the Hall's copy starts from the slab.
 
-### F4. The man's phase: weight
+### F4. The man's phase: weight: built
 
-- A leap has a crouch, an arc under gravity with a readable top, and a
-  landing that holds him.
-- No strike crosses the floor faster than about 900 px/s. The bound shows its
-  wall before he goes.
-- Each move keeps one clear answer (step back, jump, dash through) and a
-  window after it.
-- Write the phase as beats: teach each move alone, pair two, then vary the
-  pairs after the transition. Enrage changes the pairs, not the warning time.
-- Keep what he says works: the slab intro, the poses, the galvanize and its
-  long punish window. See [enemy patterns](enemy-patterns.md) for the cycle
-  each move should read in.
+- Each leap is a `Leap` (`wolfenstein.rs`): level across at 800 px/s and down
+  under one gravity. The crouch before the lunge, and the hold on the wall in
+  the bound, are what is left of the strike, so he lands on the same beat from
+  any distance. The stab's step has the same top speed.
+- He holds the lunge's landing for 0.7 s. The bound throws dust off the place
+  he goes to while he tells it.
+- Phase 1 has one move at a time. From the transition on the moves come in
+  pairs, with a breath inside a pair and a window after it. Enrage has other
+  pairs. The warnings are as long in each phase.
+- The slab intro, the poses and the galvanize with its window did not change.
+- A hit that froze the clock in a tell started the tell again, for every
+  scripted boss (`trigger_boss_attack_moves` read a frozen tick as a windup
+  given up). It does not now.
+
+`the_wolfs_leaps` in `app_it` fights him for 30 s in each phase: his top speed
+is 800 px/s, he leaps, and each tell ends in its strike.
 
 ### F5. The test that plays it: built
 

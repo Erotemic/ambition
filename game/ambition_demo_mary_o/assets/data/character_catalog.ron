@@ -223,6 +223,32 @@
             ],
             form_of: Some("mary_o"),
         ),
+        // Her fire look as a Smash skin of the tall fighter: the fire form
+        // drawn in every row of the tall fighter's sheet
+        // (`mary_o_v2_fire_fighter`). A look only: the kit is the tall
+        // fighter's. `smash_skin` lets Smash offer it.
+        "mary_o_tall_fire": (
+            display_name: "Mary-O (Fire Fighter)",
+            manifest: "sprites/full/mary_o_v2_fire_fighter_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("mary_o_tall"),
+            generation: Some((lineage: "mary_o", era: "fire_fighter")),
+            tags: ["smash_skin"],
+        ),
+        // Eternal Cosmic Mary-O as a Smash skin of the tall fighter: the form
+        // drawn in every row of the tall fighter's sheet, on the rig's body
+        // (`mary_o_v2_cosmic_fighter`). A look only: the kit is the tall
+        // fighter's, and none of the form's powers come with it.
+        "mary_o_tall_cosmic": (
+            display_name: "Mary-O (Cosmic Fighter)",
+            manifest: "sprites/full/mary_o_v2_cosmic_fighter_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("mary_o_tall"),
+            generation: Some((lineage: "mary_o", era: "cosmic_fighter")),
+            tags: ["smash_skin"],
+        ),
         // The tall form in her home game keeps the platformer pose set.
         "mary_o_tall_classic": (
             display_name: "Mary-O (Tall Classic)",

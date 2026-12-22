@@ -85,6 +85,9 @@ struct SceneCaptureConfig {
     /// On `--route smash_gameplay` it seats a match instead (two of this
     /// character), so a smash move is photographed under smash rules.
     character: Option<String>,
+    /// `--skin`: on `--route smash_gameplay`, the second seat wears this look
+    /// of `character` (a Smash skin), as the select screen seats one.
+    skin: Option<String>,
     /// When the focus positional is the literal `player`, center the camera on
     /// the live player entity's position after warmup (no coordinate hunting).
     follow_player: bool,
@@ -2052,6 +2055,7 @@ impl SceneCaptureConfig {
         let mut stride: u32 = 1;
         let mut fit_room = false;
         let mut character: Option<String> = None;
+        let mut skin: Option<String> = None;
         let mut route: Option<String> = None;
         let mut press: Vec<PressStep> = Vec::new();
         let mut press_during: Option<u32> = None;
@@ -2702,6 +2706,13 @@ impl SceneCaptureConfig {
                     character = Some(value.clone());
                     2
                 }
+                "--skin" => {
+                    let Some(value) = args.get(i + 1) else {
+                        return Err("--skin requires a look's catalog id".to_string());
+                    };
+                    skin = Some(value.clone());
+                    2
+                }
                 arg if arg.starts_with("--character=") => {
                     character = Some(arg.trim_start_matches("--character=").to_string());
                     1
@@ -2897,6 +2908,7 @@ impl SceneCaptureConfig {
                 include_ui: true,
                 fit_room,
                 character,
+                skin,
                 follow_player: false,
                 player_beside: None,
                 interact_on_arrival: false,
@@ -3006,6 +3018,7 @@ impl SceneCaptureConfig {
             include_ui,
             fit_room,
             character,
+            skin,
             dev_overlays,
             geometry_overlay,
             geometry_subject,
@@ -3384,10 +3397,15 @@ fn go_to_route(
             eprintln!(
                 "capture_scene: seating '{character}' twice on the smash stage,                  so the route comes up with a match rather than an empty stage"
             );
-            commands.insert_resource(ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [
+            let mut roster = ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [
                 character.as_str(),
                 character.as_str(),
-            ]));
+            ]);
+            if let Some(skin) = config.skin.clone() {
+                eprintln!("capture_scene: the second seat wears the look '{skin}'");
+                roster.participants[1].skin = Some(skin.into());
+            }
+            commands.insert_resource(roster);
         } else {
             eprintln!(
                 "capture_scene: '{route}' with no --character seats no cast; the                  stage will come up empty"

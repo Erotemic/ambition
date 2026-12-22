@@ -19,6 +19,8 @@ OPTIONS:
     --stride K          sim frames between shots of a sequence [default: 1]
     --character ID      spawn the player AS this catalog character
                         (with --route smash_gameplay: seats a match of two)
+    --skin LOOK         with --route smash_gameplay: the second seat wears
+                        LOOK, a Smash skin of the --character
     --route ID          photograph a shell route instead of a room
     --press SEQ         drive input first, e.g. `Down,Enter` or `touch:167x523`
                         (`hold:up` / `release:up` / `wait:30` also work).

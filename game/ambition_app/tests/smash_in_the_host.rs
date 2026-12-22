@@ -1177,6 +1177,13 @@ fn the_crossover_fighters_and_their_forms_fight_with_their_files_tables() {
         skins.look(ambition_demo_sanic::AVECICICIC_CHARACTER_ID, 1),
         Some(ambition_demo_sanic::SANIC_CHARACTER_ID),
     );
+    // Mary-O's tall fighter wears her tall look, then her cosmic and fire
+    // looks: each drawn in every row of the tall sheet (`smash_skin` rows of
+    // her demo's catalog).
+    assert_eq!(
+        skins.0.get("mary_o_tall").map(Vec::as_slice),
+        Some(&["mary_o_tall_cosmic".to_string(), "mary_o_tall_fire".to_string()][..]),
+    );
     let registry =
         app.world()
             .resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>();

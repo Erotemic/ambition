@@ -629,6 +629,13 @@ impl Plugin for WorldPrepSchedulePlugin {
         // decision preparation set.
         app.add_plugins(ambition_combat::brain::fighter::ladder::FighterLadderPlugin);
         ambition_platformer2d_world::platforms::install_moving_platform_simulation(app, sim);
+        // A rail section's state limits its trains before they advance (SM17).
+        app.add_systems(
+            sim,
+            crate::trains::hold_rail_sections
+                .before(ambition_platformer2d_world::platforms::MovingPlatformStep)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),
+        );
         // What F1 and headless inspection read of the walls (GOBS-1).
         ambition_platformer2d_world::geometry_observers::install(app);
         app.add_systems(

@@ -25,6 +25,7 @@ mod behavior_inbox;
 pub mod behavior_events;
 pub mod world_posts;
 pub mod world_values;
+pub mod trains;
 mod mechanism_creation;
 pub mod form_change;
 pub mod authored_switch_commands;

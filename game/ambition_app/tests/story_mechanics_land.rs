@@ -282,3 +282,60 @@ fn a_body_on_the_freight_rides_with_its_car() {
     assert!((rode - carried).abs() < 24.0, "the body rode with its car: body {rode}, car {carried}");
     assert!(seen.on_ground, "the body stands on the car");
 }
+
+/// SM1 cut T3: authored logic stops the freight and starts it again; every
+/// car holds still while it is stopped.
+#[test]
+fn authored_logic_stops_and_starts_the_freight() {
+    use ambition_platformer2d::world::collision::MovingPlatformSet;
+    const TRAIN: &str = "frontier_siding_trestle_freight_car";
+    fn cars(sim: &mut Platformer2dSimHarness) -> Vec<(f32, f32)> {
+        let world = sim.world_mut();
+        let mut rooms = world.query::<&MovingPlatformSet>();
+        rooms
+            .iter(world)
+            .flat_map(|set| set.0.iter().filter(|platform| platform.id.starts_with(TRAIN)).map(|platform| (platform.pos.x, platform.pos.y)))
+            .collect()
+    }
+    fn stopped(sim: &Platformer2dSimHarness) -> bool {
+        use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
+        let catalog = sim.world().resource::<ConditionCatalog>();
+        let id = ConditionId::new("world", "train_stopped");
+        let args = [AuthoredArg::Name(TRAIN.into())];
+        match catalog.evaluate(sim.world(), &id, &args, &AuthoredAsk::new("test", "train_stopped")) {
+            ConditionOutcome::Satisfied => true,
+            ConditionOutcome::NotSatisfied(_) => false,
+            ConditionOutcome::Unanswerable(why) => panic!("unanswerable: {why}"),
+        }
+    }
+    let mut sim = Platformer2dSimHarness::build(
+        crate::common::sandbox_options().with_required_start_room("frontier_siding_trestle"),
+        |app, options| ambition_app::rl_sim::ambition_sim_composition(app, options),
+    )
+    .expect("the trestle builds");
+    sim.step_n(AgentAction::default(), 5);
+    assert_eq!(cars(&mut sim).len(), 4, "the freight has four cars");
+    assert!(!stopped(&sim), "the freight runs at first");
+    run_line(&mut sim, &format!("world.set_train_speed {TRAIN} 0"));
+    let held = cars(&mut sim);
+    sim.step_n(AgentAction::default(), 60);
+    assert_eq!(cars(&mut sim), held, "every car holds still");
+    assert!(stopped(&sim), "the condition reads the stop");
+    run_line(&mut sim, &format!("world.set_train_speed {TRAIN} 0.5"));
+    let start = cars(&mut sim);
+    sim.step_n(AgentAction::default(), 60);
+    let moved: f32 = cars(&mut sim).iter().zip(&start).map(|(a, b)| (a.0 - b.0).abs() + (a.1 - b.1).abs()).sum();
+    assert!(moved > 4.0 * 100.0, "the cars move again at half speed: {moved}");
+    assert!(!stopped(&sim));
+    // SM17: a closed rail section stops the train that runs on it; it runs
+    // again when the section reopens.
+    run_line(&mut sim, "world.set_region rail_frontier_siding closed");
+    sim.step(AgentAction::default());
+    let held = cars(&mut sim);
+    sim.step_n(AgentAction::default(), 60);
+    assert_eq!(cars(&mut sim), held, "a closed section holds its train");
+    assert!(stopped(&sim), "the condition reads the closed section");
+    run_line(&mut sim, "world.set_region rail_frontier_siding running");
+    sim.step_n(AgentAction::default(), 30);
+    assert!(!stopped(&sim), "the train runs when its section reopens");
+}

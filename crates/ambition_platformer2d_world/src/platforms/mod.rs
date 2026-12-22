@@ -461,6 +461,21 @@ pub struct MovingPlatformState {
     /// Its own crush authority (`MovingPlatformSpec::authority`).
     #[serde(default)]
     pub authority: Option<ae::crush::SurfaceAuthority>,
+    /// The fraction of its authored speed it moves at: 1 is as authored, 0
+    /// stops it where it is (story mechanics SM1 T3). Authored logic sets it
+    /// ([`Self::set_throttle`]); a rider is carried at the throttled speed.
+    #[serde(default = "full_throttle")]
+    throttle: f32,
+    /// The fraction its rail section allows (story mechanics SM17): 1 while
+    /// the section runs, less while it is degraded, 0 while it is closed. The
+    /// runtime sets it each tick from the section's state; it multiplies
+    /// [`Self::throttle`].
+    #[serde(default = "full_throttle")]
+    line: f32,
+}
+
+fn full_throttle() -> f32 {
+    1.0
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -587,6 +602,8 @@ impl MovingPlatformState {
             one_way: false,
             plank: None,
             authority: None,
+            throttle: 1.0,
+            line: 1.0,
         }
     }
 
@@ -627,6 +644,8 @@ impl MovingPlatformState {
             one_way: false,
             plank: None,
             authority: None,
+            throttle: 1.0,
+            line: 1.0,
         }
     }
 
@@ -651,6 +670,8 @@ impl MovingPlatformState {
             one_way: false,
             plank: None,
             authority: None,
+            throttle: 1.0,
+            line: 1.0,
         })
     }
 
@@ -689,6 +710,8 @@ impl MovingPlatformState {
             one_way: false,
             plank: None,
             authority: None,
+            throttle: 1.0,
+            line: 1.0,
         }
     }
 
@@ -719,6 +742,8 @@ impl MovingPlatformState {
             one_way: false,
             plank: None,
             authority: None,
+            throttle: 1.0,
+            line: 1.0,
         }
     }
 
@@ -753,6 +778,8 @@ impl MovingPlatformState {
             one_way: false,
             plank: None,
             authority: None,
+            throttle: 1.0,
+            line: 1.0,
         }
     }
 
@@ -770,6 +797,28 @@ impl MovingPlatformState {
 
     /// Tell a lift whether a body stands on it. The advance asks before each
     /// [`Self::update`]; any other motion ignores it.
+    /// Move at `fraction` of the authored speed from now on: 0 stops it, 1
+    /// restores it. A negative or non-finite fraction is taken as 0.
+    pub fn set_throttle(&mut self, fraction: f32) {
+        self.throttle = if fraction.is_finite() { fraction.max(0.0) } else { 0.0 };
+    }
+
+    /// The fraction of its authored speed it moves at ([`Self::set_throttle`]).
+    pub fn throttle(&self) -> f32 {
+        self.throttle
+    }
+
+    /// Set the fraction its rail section allows (see the `line` field).
+    pub fn set_line(&mut self, fraction: f32) {
+        self.line = if fraction.is_finite() { fraction.clamp(0.0, 1.0) } else { 0.0 };
+    }
+
+    /// The fraction of its authored speed it moves at, its rail section's
+    /// limit included.
+    pub fn speed_fraction(&self) -> f32 {
+        self.throttle * self.line
+    }
+
     pub fn set_ridden(&mut self, on: bool) {
         if let MovingPlatformMotion::Lift { ridden, .. } = &mut self.motion {
             *ridden = on;
@@ -887,6 +936,7 @@ impl MovingPlatformState {
     /// Advance the platform and return its displacement this frame. Also records
     /// it as [`Self::last_delta`] for readers that run after the advance.
     pub fn update(&mut self, dt: f32) -> ae::Vec2 {
+        let dt = dt * self.throttle * self.line;
         let old = self.pos;
         // A wrap is a position change that is not movement, and `last_delta`
         // carries the rider. The wrapping arm must report its real travel, or

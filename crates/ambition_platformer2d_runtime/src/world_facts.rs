@@ -294,6 +294,50 @@ pub fn wait(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_s
     CommandOutcome::Done
 }
 
+const PHASE_TO_WAIT_FOR: ParamSpec = ParamSpec {
+    name: "phase",
+    kind: ParamKind::Name,
+    summary: "the phase to wait for: morning, day, evening or night",
+};
+
+/// `world.wait_until(phase)`: pass the hours until the phase next begins, as
+/// "rest until morning" does. In that phase already, it waits for the next
+/// one: a rest always passes time.
+pub fn wait_until_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(DOMAIN, "wait_until"),
+        summary: "advance the day clock to the next start of the named phase",
+        params: &[PHASE_TO_WAIT_FOR],
+    }
+}
+
+/// `world.wait_until`: see [`wait_until_descriptor`].
+pub fn wait_until(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    use ambition_time::{DayClock, DayCycle, DayPhase};
+    let Some(phase) = args[0].as_name().and_then(DayPhase::from_key) else {
+        return CommandOutcome::refused("`phase` must be morning, day, evening or night");
+    };
+    let Some(cycle) = world.get_resource::<DayCycle>().copied() else {
+        return CommandOutcome::refused("the world has no day cycle");
+    };
+    let clock = *world.resource::<DayClock>();
+    world.insert_resource(waited(clock, &cycle, hours_until(clock.hour(&cycle), &cycle, phase)));
+    CommandOutcome::Done
+}
+
+/// The hours from `hour` to the next start of `phase`: more than 0, at most 24.
+pub fn hours_until(hour: f32, cycle: &ambition_time::DayCycle, phase: ambition_time::DayPhase) -> f32 {
+    use ambition_time::DayPhase;
+    let start = match phase {
+        DayPhase::Morning => cycle.morning_at,
+        DayPhase::Day => cycle.day_at,
+        DayPhase::Evening => cycle.evening_at,
+        DayPhase::Night => cycle.night_at,
+    };
+    let hours = (start - hour).rem_euclid(24.0);
+    if hours < 1.0 / 60.0 { 24.0 } else { hours }
+}
+
 /// `clock` after `hours` pass under `cycle`.
 pub fn waited(clock: ambition_time::DayClock, cycle: &ambition_time::DayCycle, hours: f32) -> ambition_time::DayClock {
     let length = cycle.day_length_s.max(f32::EPSILON);
@@ -506,10 +550,13 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         app.publish_command(sound_descriptor(), sound);
         app.publish_command(advance_clock_descriptor(), advance_clock);
         app.publish_command(wait_descriptor(), wait);
+        app.publish_command(wait_until_descriptor(), wait_until);
         app.publish_command(travel_players_descriptor(), travel_players);
         app.publish_command(set_region_descriptor(), set_region);
         app.publish_condition(region_is_descriptor(), region_is);
         app.publish_condition(day_phase_descriptor(), day_phase);
+        app.publish_command(crate::trains::set_train_speed_descriptor(), crate::trains::set_train_speed);
+        app.publish_condition(crate::trains::train_stopped_descriptor(), crate::trains::train_stopped);
     }
 }
 
@@ -520,6 +567,21 @@ const FLAGS_WRITTEN: &[ambition_platformer2d_shared_tangle::action_results::Acti
 #[cfg(test)]
 mod wait_tests {
     use super::*;
+
+    #[test]
+    fn a_wait_until_a_phase_lands_on_its_next_start() {
+        let cycle = ambition_time::DayCycle {
+            day_length_s: 1200.0,
+            morning_at: 6.0,
+            day_at: 9.0,
+            evening_at: 18.0,
+            night_at: 21.0,
+            start_hour: 8.0,
+        };
+        assert_eq!(hours_until(22.0, &cycle, ambition_time::DayPhase::Morning), 8.0);
+        assert_eq!(hours_until(5.0, &cycle, ambition_time::DayPhase::Morning), 1.0);
+        assert_eq!(hours_until(6.0, &cycle, ambition_time::DayPhase::Morning), 24.0, "a rest always passes time");
+    }
 
     #[test]
     fn a_wait_goes_forward_and_into_the_next_day() {

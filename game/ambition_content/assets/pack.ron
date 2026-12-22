@@ -260,6 +260,7 @@
         (path: "dialogue/sandbox/frontier.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/business.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/neural.yarn", schema: "yarn_dialogue", version: 1),
+        (path: "dialogue/sandbox/rest.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/authority.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/unfinished.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/automaton.yarn", schema: "yarn_dialogue", version: 1),

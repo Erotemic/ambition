@@ -77,12 +77,12 @@ unit test beside its code.
 | ID | What landed | Author with | Still open |
 |---|---|---|---|
 | SM0 | `start_profiles.ron` and `--start-profile story`; god-mode rows Gate Addresses and Light; Locked Doors also opens gated lock walls | `--start-profile story` | the map's F key is the map override (not on the God Mode page) |
-| SM1 | cut T1: the Number 9 freight under the Halfway trestle, four path-following car platforms on one closed track; a body on a car rides with it | `KinematicPath` + `MovingPlatform path_id` in the frontier generator | T2 (a train crossing room edges with its riders), T3 (speed command), T4 (timetable) |
+| SM1 | T1: the Number 9 freight under the Halfway trestle, four path-following car platforms on one closed track; a body on a car rides with it. T3: `world.set_train_speed TRAIN FRACTION` and `world.train_stopped TRAIN` (a train is the cars whose id or name starts with its name) | `KinematicPath` + `MovingPlatform path_id` in the frontier generator; `world.set_train_speed frontier_siding_trestle_freight_car 0` | T2 (a train crossing room edges with its riders), T4 (timetable) |
 | SM2 | `world.travel_players ROOM ZONE`; the `story_knockout_demo` scene composes power-off, travel, `world.wait` and power-on | `data/cutscenes/story.ron` | an authored train knockout (needs SM1) |
 | SM3 | item `unlocks` (a liftable access limit on the controlled body); dash, blink and the new Air Jump item gate their verbs | `unlocks: [...]` in `items.ron` | possession needs its own verb (a rollback schema change) |
 | SM4 | `actor.follow FOLLOWER LEADER BRAIN` and `actor.stop_following`: a journey to a moving body, live and dormant | `actor.follow npc_alice player keeps_to_its_tasks` | a companion's suggested destination |
 | SM5 | learned facts as save flags `knows.<resident>.<fact>`; `resident.learn`, `resident.tell`; `news.` facts pass between friends who meet | `resident.learn npc_alice news.garrett_died` | move Act Zero's flags after its route review |
-| SM6 | `world.wait HOURS`, `world.day_phase PHASE`, item `restock_at_rest` | a station scene calls `world.wait` | the rest-or-wait menu |
+| SM6 | `world.wait HOURS`, `world.wait_until PHASE`, `world.day_phase PHASE`, item `restock_at_rest`; the shared `station_rest` Yarn node (rest an hour, until evening, until morning, or a quick charge) | a station's node does `<<jump station_rest>>` | — |
 | SM7 | `actor.erase`, `actor.restore PLACEMENT`, `world.restore_erased`; erased placements are not built | `actor.erase npc_x` | erasing terrain and props; a removal volume for thrown samples |
 | SM8 | ring `authority` (`dial_needs`, `refuse_calls_while`); gate sickness rows in `ambition_rules.ron` | `gate_network.ron` ring rows | content: the Western gates' controllers |
 | SM9 | `watch.sees WATCHER`: a live body of the character sees a player (range, facing, no solid between) | `not watch.sees npc_guard` | an alert level that guards keep |
@@ -91,6 +91,7 @@ unit test beside its code.
 | SM12 | worn body params `damage_dealt` and `damage_taken`, on the player's and the actors' hit roads; the Aura item | `modifiers` on a worn row | the persistent aura look (R1) |
 | SM13 | the player's damage road honors a scene's `AllowDamage` floor; `story_scripted_loss_demo` | `AllowDamage(role: "scout", minimum_health: Some(1))` | a foe that no hit harms is authored per encounter |
 | SM15 | the Field Charge item (three refills a station rest restores); remote messages as a scene's `Dialogue` beats gated on a coverage flag (`story_remote_message_demo`) | `restock_at_rest: 3` | a phone-like menu entry |
+| SM17 | a rail section is a region `rail_<section>`; `closed` stops and `degraded` halves every train whose car ids start with the section name, live and in rooms that load later | `world.set_region rail_frontier_siding closed` | stations that close with their section (`present_when` on their placements) |
 | SM16 | reported places: `map_report.<room>.<landmark>` flags pin a place without charting its room | `world.set_flag map_report.<room>.<mark> true` | the map item and the map-writing tool |
 | SM18 | the design spike: [continuous space travel](../engine/continuous-space-travel-spike.md) | — | the spike itself |
 | SM19 | `actor.delight WHO`: the `confetti_burst` effect over one character | `actor.delight npc_oiler` | metal detecting, playable instruments, a rhythm encounter |

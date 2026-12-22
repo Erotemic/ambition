@@ -1717,6 +1717,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.set_train_speed",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "train",
+          "summary": "the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`"
+        },
+        {
+          "kind": "Number",
+          "name": "fraction",
+          "summary": "the fraction of the authored speed: 0 stops the train, 1 is full speed, at most 2"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "move every car of a train at a fraction of its authored speed; 0 stops it"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "world.sound",
       "kind": "command",
       "outcomes": [],
@@ -1766,6 +1787,22 @@
       ],
       "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "advance the day clock by the stated number of hours"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.wait_until",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "phase",
+          "summary": "the phase to wait for: morning, day, evening or night"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "advance the day clock to the next start of the named phase"
     },
     {
       "id": "actor.arrived",
@@ -2668,6 +2705,19 @@
       "summary": "true while the named world mechanism is latched on in the save"
     },
     {
+      "id": "world.train_stopped",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "train",
+          "summary": "the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while every car of the train is held at speed 0"
+    },
+    {
       "id": "world.value_is",
       "kind": "condition",
       "params": [
@@ -2706,7 +2756,7 @@
     "crates/ambition_platformer2d_actor/src/body/watch.rs": "4d4774c9c859ece8",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "581b8fe74cca54d9",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "bc7e90adeb257cb8",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",

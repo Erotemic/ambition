@@ -562,6 +562,14 @@ put a region in one named state; its other state ends
 - `<region>` (Name): the region (a dimension or a part of one), such as `western`
 - `<state>` (Name): the region's state, such as `peace`, `invasion`, `occupied` or `liberated`
 
+### `world.set_train_speed <train> <fraction>`
+
+move every car of a train at a fraction of its authored speed; 0 stops it
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<train>` (Name): the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`
+- `<fraction>` (Number): the fraction of the authored speed: 0 stops the train, 1 is full speed, at most 2
+
 ### `world.sound <cue>`
 
 play the named sound cue in the asking room
@@ -583,6 +591,13 @@ advance the day clock by the stated number of hours
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<hours>` (Number): how many hours to pass, more than 0 and at most 72
+
+### `world.wait_until <phase>`
+
+advance the day clock to the next start of the named phase
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<phase>` (Name): the phase to wait for: morning, day, evening or night
 
 ## Conditions
 
@@ -969,6 +984,12 @@ true while the region is in the named state
 true while the named world mechanism is latched on in the save
 
 - `<switch>` (Name): the latched switch id, as the save layer and the authored level spell it
+
+### `world.train_stopped <train>`
+
+true while every car of the train is held at speed 0
+
+- `<train>` (Name): the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`
 
 ### `world.value_is <key> <value>`
 

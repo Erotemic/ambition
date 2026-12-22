@@ -5538,7 +5538,7 @@
             ),
         ),
         "npc_hobford_goose": (
-            display_name: "Goose",
+            display_name: "Mike Goose",
             manifest: "sprites/full/hobford_goose_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

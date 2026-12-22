@@ -7,6 +7,7 @@
 // A held item with no row is not a silent fallback: it logs an `ERROR` per
 // spawn ("unknown held item art `polygon_bomb`") and draws nothing.
 {
+    "band_bass": (path: "sprites/full/props/band_bass.png", size: (52.0, 16.8), grip: Some(0.65)),
     "band_guitar": (path: "sprites/full/props/band_guitar.png", size: (44.0, 15.8), grip: Some(0.65)),
     "band_triangle": (path: "sprites/full/props/band_triangle.png", size: (14.0, 15.0)),
     // Character props: drawn at their native aspect ratio.

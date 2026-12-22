@@ -166,7 +166,8 @@ view (a lake's end) with a card of the neighbour's. In a room with two roads
 at different heights, set `fit.floor` to the upper road and `follow_floor`:
 fitted to the lower one, the upper road sees empty sky. Join the neighbour
 that only the lower road meets with `"keep_behind": DEPTH`, which keeps the
-room's own cards deeper than that for the upper road. Two rooms that are meant
+room's own cards deeper than that for the upper road, and `"below": Y` or
+`"above": Y`, which joins only the cards on that side of a room y. Two rooms that are meant
 to look unlike each other (a cave mouth) go in the left room's `seams_ok`
 (`{"right room": "why"}`). The ground is not part of it: rooms with
 different biomes change their terrain skin at the edge

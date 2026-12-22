@@ -240,7 +240,8 @@ can meet for a morning's fishing.
 ### The salt mine (`intro_salt_run`)
 
 Move right from the workshop, descend, then go left through the side
-of the mountain. The adit has a side exit. Use Interact at the oak hatch.
+of the mountain. The adit has a side exit. The far end is a door
+on a crag in the raised forest (`hobford_ga_viaduct`); use Interact.
 
 Ask an adventurer at the Plough to go to the mine. The five adventurers
 also leave on their own every third morning. They meet at the stone arch
@@ -250,8 +251,8 @@ someone cannot get there in time, the group turns back.
 
 Follow Cricket's light across the brine. Pass the slug and climb the steps
 to the sample site. The party examines the salt and returns to the Plough
-through the hatch under the hollow oak. Scout can use either entrance in
-both directions and can make the trip alone.
+by the hollow oak on the forest's crag. With one jump Scout can leave that
+way and cannot climb back to it. Scout can make the trip alone.
 
 ### Hobford woods (`intro_woods`)
 

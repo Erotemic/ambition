@@ -26,8 +26,8 @@ following routes in both directions (`aaf7e750ea`, `6c9c59bf6b`).
 Workshop → landing → Pine Ridge → high road → office | ring | freight yard
               ↓                       ↕                            ↕ lift
 Mine ← adit ← cliff → woods → cottage slope → ford → ridge → survey tent → Hobford → farm → bridge → moor
-                        ↑                                                   ↕                 ↕
-                   oak hatch                                            downtown            gorge
+                                                                            ↕                 ↕
+                                                                        downtown            gorge
                                                                             ↕                 ↕
 Western Falls → Narrows ───────────────────────────────────────────────→ mill race ──────→ clam banks
 ```
@@ -39,7 +39,7 @@ and without a pass. Start at Bob and compare both trips to Garrett with
 `the_survey_pass_opens_the_high_road`.
 
 Jump from the upper landing to Pine Ridge. Walk off the landing to
-reach the steps. The mine returns to the woods through the oak. Keep
+reach the steps. The mine lets out on the crag in Pine Ridge. Keep
 the short wooden bridge across the brook. Use the grass edge of each
 slate shelf to show where a body lands. Check the stone against the
 hillside as the camera moves. The hill behind the shelf has no collision.
@@ -359,8 +359,9 @@ the siding fight, cloud sheep.
 ### Danger rises with distance
 
 The workshop's hill (the Creator's mount), the lane, the millstream and
-the village are safe: no hostile body in them. The woods have one goblin
-lookout; the gate clearing has a barrier; the siding is the goblins' camp.
+the village are safe: no hostile body in them. The gate clearing has a
+barrier; the siding is the goblins' camp, and the only place in the valley
+with goblins after the raid (Jon, 2026-12-22; the generator refuses others).
 Past the fell is the moor, the outskirts proper, and the barrow under it:
 the most dangerous place in the valley, and where the adventurers want to
 go.
@@ -369,9 +370,10 @@ go.
 |---|---|
 | workshop (after the raid), lane, millstream, village | none |
 | meadow, clearing, fell | animals only |
-| woods | one goblin lookout |
+| woods | none |
+| raised forest | a spider in the treetops |
 | siding | the goblins' fight (two waves) |
-| the moor (new, east of the fell's top) | goblin scavengers in pairs, with imported kit |
+| the moor (new, east of the fell's top) | what the barrow lets out: a rat, a crawler, two shamblers, a haunted toaster |
 | the barrow (new, a door off the moor) | dark; its old dead wear imports too; the hardest fight in level 1 |
 
 ### A vertical village

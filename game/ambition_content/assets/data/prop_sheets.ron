@@ -2242,6 +2242,7 @@
     "fantasy_rye_grass": (),
     "fantasy_moor_sedge": (),
     "fantasy_ridge_buttress": (),
+    "fantasy_forest_crag": (),
     "fantasy_flagstone_ledge": (),
     "fantasy_slate_rim": (repeat_width: Some(512.0)),
     "fantasy_turf_shelf": (),

@@ -171,6 +171,18 @@ impl PreparedCondition {
         }
     }
 
+    /// [`Self::answer`] as a yes or no, with no part asked after the line is
+    /// decided. The yes is the same: `and` needs each part, `or` needs one,
+    /// and a question that cannot be answered is no yes, denied or not.
+    pub(super) fn holds(&self, ask: &mut impl FnMut(&ConditionId, &[AuthoredArg]) -> ConditionOutcome) -> bool {
+        match &self.shape {
+            Shape::Ask { id, args } => ask(id, args).is_satisfied(),
+            Shape::All(parts) => parts.iter().all(|part| part.holds(ask)),
+            Shape::Any(parts) => parts.iter().any(|part| part.holds(ask)),
+            Shape::Not(_) => self.answer(ask).is_satisfied(),
+        }
+    }
+
     /// The line it was prepared from, as ids (no argument values).
     fn describe(&self) -> String {
         let join = |parts: &[PreparedCondition], word: &str| parts.iter().map(Self::describe).collect::<Vec<_>>().join(word);
@@ -296,6 +308,13 @@ impl ConditionCatalog {
         asked_by: &super::AuthoredAsk,
     ) -> ConditionOutcome {
         prepared.answer(&mut |id, args| self.evaluate(world, id, args, asked_by))
+    }
+
+    /// Whether a prepared question holds, for a caller that asks on each tick
+    /// and reads no why. A part is asked, and recorded, only until the line is
+    /// decided; [`Self::ask`] asks each part.
+    pub fn holds(&self, world: &World, prepared: &PreparedCondition, asked_by: &super::AuthoredAsk) -> bool {
+        prepared.holds(&mut |id, args| self.evaluate(world, id, args, asked_by))
     }
 
     /// Ask a prepared question in the live room `room`: each question in it

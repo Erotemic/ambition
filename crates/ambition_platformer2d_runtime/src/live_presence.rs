@@ -45,15 +45,18 @@ struct Change {
     changed: Vec<String>,
 }
 
+/// What [`answer_live_presence`] reads, kept between ticks: a new query looks
+/// at every archetype in the world.
+type PresenceReads<'w, 's> = (
+    ambition_platformer2d_world::rooms::LiveRoomSpecs<'w, 's>,
+    Query<'w, 's, (Entity, &'static LiveRoomInstance, Option<&'static RoomPresence>), With<RoomInstanceRoot>>,
+    Option<Res<'w, ambition_persistence::save::AmbitionGameSave>>,
+);
+
 /// Answer each live room's `present_when` flags; build or retire the
 /// placements whose flag changed.
-pub fn answer_live_presence(world: &mut World) {
+pub fn answer_live_presence(world: &mut World, state: &mut bevy::ecs::system::SystemState<PresenceReads>) {
     let changes = {
-        let mut state: bevy::ecs::system::SystemState<(
-            ambition_platformer2d_world::rooms::LiveRoomSpecs,
-            Query<(Entity, &LiveRoomInstance, Option<&RoomPresence>), With<RoomInstanceRoot>>,
-            Option<Res<ambition_persistence::save::AmbitionGameSave>>,
-        )> = bevy::ecs::system::SystemState::new(world);
         let Ok((specs, roots, save)) = state.get(world) else {
             return;
         };

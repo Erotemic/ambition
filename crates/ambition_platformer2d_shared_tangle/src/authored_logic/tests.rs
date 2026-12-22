@@ -567,6 +567,30 @@ fn a_line_joins_its_questions_with_and_or_or_and_denies_with_not() {
     assert!(catalog.ask(app.world(), &bound, &ask).is_satisfied());
     assert!(both.asked().is_none());
 
+    // `holds` gives each line the same yes, and asks no part after the line is
+    // decided.
+    for line in [
+        "custody.is_carried placement:axe",
+        "not custody.is_carried placement:axe",
+        "custody.is_carried placement:axe and not custody.is_carried placement:rope",
+        "custody.is_carried placement:rope and custody.is_carried placement:axe",
+        "custody.is_carried placement:rope or custody.is_carried placement:axe",
+        "custody.is_carried placement:rope or not custody.is_carried placement:axe",
+        "custody.who_carried @talker or custody.is_carried placement:axe",
+        "custody.who_carried @talker and custody.is_carried placement:axe",
+        "not custody.who_carried @talker",
+    ] {
+        let prepared = catalog.prepare_line(line).unwrap();
+        assert_eq!(catalog.holds(app.world(), &prepared, &ask), answer(line).is_satisfied(), "{line}");
+    }
+    let mut asked = 0;
+    let line = catalog.prepare_line("custody.is_carried placement:rope and custody.is_carried placement:axe").unwrap();
+    assert!(!line.holds(&mut |id, args| {
+        asked += 1;
+        catalog.evaluate(app.world(), id, args, &ask)
+    }));
+    assert_eq!(asked, 1, "the first no decides an `and`");
+
     for refused in [
         "custody.is_carried placement:axe and custody.is_carried placement:rope or custody.is_carried placement:axe",
         "custody.is_carried placement:axe and",

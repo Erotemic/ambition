@@ -1,0 +1,493 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "target": [
+      1200,
+      120
+    ],
+    "view_height": 520,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "background": [
+    "#7f8f86",
+    "#a9b8a2"
+  ],
+  "fog_color": "#b9c6b8",
+  "fog_distance": 2600,
+  "fog_max": 0.4,
+  "cards": [
+    {
+      "id": "wall-0",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        -102,
+        -330,
+        -430
+      ],
+      "scale": 2.063,
+      "band": "rear-land",
+      "tint": "#a3b39c",
+      "flip": false
+    },
+    {
+      "id": "wall-1",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        623,
+        -330,
+        -436
+      ],
+      "scale": 2.003,
+      "band": "rear-land",
+      "tint": "#a3b39c",
+      "flip": true
+    },
+    {
+      "id": "wall-2",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        1394,
+        -330,
+        -442
+      ],
+      "scale": 2.178,
+      "band": "rear-land",
+      "tint": "#a3b39c",
+      "flip": false
+    },
+    {
+      "id": "wall-3",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        2118,
+        -330,
+        -448
+      ],
+      "scale": 1.975,
+      "band": "rear-land",
+      "tint": "#a3b39c",
+      "flip": true
+    },
+    {
+      "id": "wall-4",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        2876,
+        -330,
+        -454
+      ],
+      "scale": 2.138,
+      "band": "rear-land",
+      "tint": "#a3b39c",
+      "flip": false
+    },
+    {
+      "id": "wall-5",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        3627,
+        -330,
+        -460
+      ],
+      "scale": 2.078,
+      "band": "rear-land",
+      "tint": "#a3b39c",
+      "flip": true
+    },
+    {
+      "id": "back-wall-0",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        -322,
+        -420,
+        -640
+      ],
+      "scale": 3.373,
+      "band": "rear-land",
+      "tint": "#8fa08c",
+      "flip": false
+    },
+    {
+      "id": "back-wall-1",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        435,
+        -420,
+        -641
+      ],
+      "scale": 3.553,
+      "band": "rear-land",
+      "tint": "#8fa08c",
+      "flip": true
+    },
+    {
+      "id": "back-wall-2",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        1122,
+        -420,
+        -642
+      ],
+      "scale": 3.365,
+      "band": "rear-land",
+      "tint": "#8fa08c",
+      "flip": false
+    },
+    {
+      "id": "back-wall-3",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        1871,
+        -420,
+        -643
+      ],
+      "scale": 3.523,
+      "band": "rear-land",
+      "tint": "#8fa08c",
+      "flip": true
+    },
+    {
+      "id": "back-wall-4",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        2564,
+        -420,
+        -644
+      ],
+      "scale": 3.378,
+      "band": "rear-land",
+      "tint": "#8fa08c",
+      "flip": false
+    },
+    {
+      "id": "back-wall-5",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        3272,
+        -420,
+        -640
+      ],
+      "scale": 3.386,
+      "band": "rear-land",
+      "tint": "#8fa08c",
+      "flip": true
+    },
+    {
+      "id": "back-wall-6",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        4018,
+        -420,
+        -641
+      ],
+      "scale": 3.52,
+      "band": "rear-land",
+      "tint": "#8fa08c",
+      "flip": false
+    },
+    {
+      "id": "back-wall-7",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        4799,
+        -420,
+        -642
+      ],
+      "scale": 3.681,
+      "band": "rear-land",
+      "tint": "#8fa08c",
+      "flip": true
+    },
+    {
+      "id": "buttress-0",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        -120,
+        -190,
+        -235
+      ],
+      "scale": 1.25,
+      "band": "rear-land",
+      "tint": "#c0cdb2",
+      "flip": false
+    },
+    {
+      "id": "buttress-1",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        620,
+        -190,
+        -236
+      ],
+      "scale": 1.05,
+      "band": "rear-land",
+      "tint": "#c0cdb2",
+      "flip": true
+    },
+    {
+      "id": "buttress-2",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        1330,
+        -190,
+        -237
+      ],
+      "scale": 1.3,
+      "band": "rear-land",
+      "tint": "#c0cdb2",
+      "flip": false
+    },
+    {
+      "id": "buttress-3",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        1980,
+        -190,
+        -238
+      ],
+      "scale": 1.1,
+      "band": "rear-land",
+      "tint": "#c0cdb2",
+      "flip": true
+    },
+    {
+      "id": "buttress-4",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_mass",
+      "pos": [
+        2620,
+        -190,
+        -239
+      ],
+      "scale": 1.3,
+      "band": "rear-land",
+      "tint": "#c0cdb2",
+      "flip": false
+    },
+    {
+      "id": "terrace-0",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_terrace",
+      "pos": [
+        300,
+        -150,
+        -170
+      ],
+      "scale": 1.0,
+      "band": "rear-land",
+      "tint": "#c4d2b2"
+    },
+    {
+      "id": "terrace-1",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_terrace",
+      "pos": [
+        1010,
+        -150,
+        -171
+      ],
+      "scale": 1.1,
+      "band": "rear-land",
+      "tint": "#c4d2b2"
+    },
+    {
+      "id": "terrace-2",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_terrace",
+      "pos": [
+        1700,
+        -150,
+        -172
+      ],
+      "scale": 1.0,
+      "band": "rear-land",
+      "tint": "#c4d2b2"
+    },
+    {
+      "id": "terrace-3",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "target": "fantasy_cave_rimstone_terrace",
+      "pos": [
+        2330,
+        -150,
+        -173
+      ],
+      "scale": 1.1,
+      "band": "rear-land",
+      "tint": "#c4d2b2"
+    },
+    {
+      "id": "firs-0",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "target": "fantasy_upland_fir_grove",
+      "pos": [
+        90,
+        -60,
+        -140
+      ],
+      "scale": 0.62,
+      "band": "rear-land",
+      "flip": false
+    },
+    {
+      "id": "firs-1",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "target": "fantasy_upland_fir_grove",
+      "pos": [
+        520,
+        -70,
+        -135
+      ],
+      "scale": 0.72,
+      "band": "rear-land",
+      "flip": true
+    },
+    {
+      "id": "firs-2",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "target": "fantasy_upland_fir_grove",
+      "pos": [
+        1480,
+        -64,
+        -130
+      ],
+      "scale": 0.6,
+      "band": "rear-land",
+      "flip": false
+    },
+    {
+      "id": "firs-3",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "target": "fantasy_upland_fir_grove",
+      "pos": [
+        1860,
+        -70,
+        -128
+      ],
+      "scale": 0.7,
+      "band": "rear-land",
+      "flip": true
+    },
+    {
+      "id": "firs-4",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "target": "fantasy_upland_fir_grove",
+      "pos": [
+        2290,
+        -66,
+        -126
+      ],
+      "scale": 0.62,
+      "band": "rear-land",
+      "flip": false
+    },
+    {
+      "id": "bank-0",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "target": "fantasy_upland_meadow_swale",
+      "pos": [
+        120,
+        -128,
+        -60
+      ],
+      "scale": 1.0,
+      "band": "rear-land",
+      "flip": false
+    },
+    {
+      "id": "bank-1",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "target": "fantasy_upland_meadow_swale",
+      "pos": [
+        860,
+        -128,
+        -59
+      ],
+      "scale": 1.0,
+      "band": "rear-land",
+      "flip": true
+    },
+    {
+      "id": "bank-2",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "target": "fantasy_upland_meadow_swale",
+      "pos": [
+        1600,
+        -128,
+        -58
+      ],
+      "scale": 1.0,
+      "band": "rear-land",
+      "flip": false
+    },
+    {
+      "id": "bank-3",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "target": "fantasy_upland_meadow_swale",
+      "pos": [
+        2340,
+        -128,
+        -57
+      ],
+      "scale": 1.0,
+      "band": "rear-land",
+      "flip": true
+    }
+  ]
+}

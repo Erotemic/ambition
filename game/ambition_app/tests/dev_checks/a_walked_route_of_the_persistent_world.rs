@@ -54,8 +54,12 @@ const ROUTE_TO_BOB: &[&str] = &["intro_wake_room", "intro_hobford_lane"];
 #[test]
 #[ignore = "dev check: change the agent's walk from the hub to Alice and Bob"]
 fn the_player_walks_from_the_hub_to_alice_and_bob() {
+    // The workshop's first scene ends in a conversation, which this harness has
+    // no input to answer.
+    let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
+    save.set_flag("intro_wake_seen", true);
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
-        fixed_60hz_room_options(HUB),
+        fixed_60hz_room_options(HUB).with_save(save),
     )
     .expect("the hub boots");
     sim.step_n(base(), 30);
@@ -336,12 +340,39 @@ fn the_lane_oak_is_climbed_and_the_lane_walked_both_ways() {
         .expect("the lane boots");
     sim.step_n(base(), 30);
     crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
-    // The high bough: x 2136-2264, top y 784.
-    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(2200.0, 784.0 - 24.0)).unwrap_or_else(|why| panic!("up the oak: {why}"));
+    // The high bough: x 2136-2308, top y 1088 (192 over the landing).
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(2200.0, 1088.0 - 24.0)).unwrap_or_else(|why| panic!("up the oak: {why}"));
     let at = sim.observation().player_pos;
-    assert!((at.1 - 760.0).abs() < 40.0, "Scout sits on the oak's high bough (at {at:?})");
+    assert!((at.1 - 1064.0).abs() < 40.0, "Scout sits on the oak's high bough (at {at:?})");
     for target in ["intro_woods", "intro_hobford_lane", "intro_wake_room"] {
         let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("to `{target}`: {why}"));
         eprintln!("WALKED to `{target}` in {steps} steps");
     }
+}
+
+/// ⭐ THE MINE'S FAR END IS ONLY A WAY OUT WITH ONE JUMP. The salt mine comes
+/// out on the raised forest's crag (`RIDGE_CLIFF`, `CLIFF_DROP` in the intro
+/// generator). With the opening's kit Scout climbs to the forest's lookout
+/// but not to the mine's door, and put at the door, drops to the road.
+#[test]
+#[ignore = "dev check: change the raised forest or the mine's way out"]
+fn the_mines_forest_door_is_only_a_way_out_with_one_jump() {
+    use crate::common::walk::walk_to;
+    use ambition_platformer2d::engine_core as ae;
+    let (lookout, door, road) =
+        (ae::Vec2::new(488.0, 496.0 - 24.0), ae::Vec2::new(1832.0, 576.0 - 24.0), ae::Vec2::new(1500.0, 1184.0 - 24.0));
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("hobford_ga_viaduct"))
+        .expect("the raised forest boots");
+    sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
+    walk_to(&mut Pad::new(&mut sim), lookout).unwrap_or_else(|why| panic!("to the lookout: {why}"));
+    walk_to(&mut Pad::new(&mut sim), road).unwrap_or_else(|why| panic!("down to the road: {why}"));
+    assert!(walk_to(&mut Pad::new(&mut sim), door).is_err(), "one jump climbs to the mine's door");
+    sim.teleport_player((door.x + 120.0, door.y));
+    sim.step_n(base(), 30);
+    walk_to(&mut Pad::new(&mut sim), road).unwrap_or_else(|why| panic!("from the door down to the road: {why}"));
+    walk_through(&mut Pad::new(&mut sim), "intro_high_meadow").unwrap_or_else(|why| panic!("to the meadow: {why}"));
+    // Without the survey pass the forest's road ends let out, not in
+    // (`door_locks.ron`: `meadow_to_viaduct`).
+    assert!(walk_through(&mut Pad::new(&mut sim), "hobford_ga_viaduct").is_err(), "the high road opens without the pass");
 }

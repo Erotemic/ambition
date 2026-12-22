@@ -155,7 +155,7 @@ fn largest_step(path: &[ae::Vec2]) -> f32 {
 /// door, and on in simulation time to the Plough.
 #[test]
 fn alice_comes_up_to_the_workshop_and_walks_home() {
-    let mut scenario = Scenario::in_room(WORKSHOP);
+    let mut scenario = Scenario::in_the_workshop_after_the_first_scene();
     alice_lodges_at_the_plough(&mut scenario);
     scenario.run(TO_THE_WORKSHOP).expect("her journey is admitted while no room of hers is live");
     let id = traveler(&scenario.sim, "alice_at_the_workshop");
@@ -211,7 +211,7 @@ fn alice_comes_up_to_the_workshop_and_walks_home() {
 /// goes on to the workshop door.
 #[test]
 fn scout_waits_in_the_lane_and_sees_alice_walk_through() {
-    let mut scenario = Scenario::in_room(WORKSHOP);
+    let mut scenario = Scenario::in_the_workshop_after_the_first_scene();
     alice_lodges_at_the_plough(&mut scenario);
     cross(&mut scenario, LANE);
     scenario.sim.step_n(base(), 30);
@@ -235,7 +235,7 @@ fn scout_waits_in_the_lane_and_sees_alice_walk_through() {
 /// her row, still walking home, not stood at her start or her end.
 #[test]
 fn scout_follows_alice_out_of_the_workshop() {
-    let mut scenario = Scenario::in_room(WORKSHOP);
+    let mut scenario = Scenario::in_the_workshop_after_the_first_scene();
     scenario.run(TO_THE_WORKSHOP).expect("her journey is admitted");
     let id = traveler(&scenario.sim, "alice_at_the_workshop");
     until_alice_is_live(&mut scenario, &id, 300);
@@ -330,7 +330,7 @@ fn a_closed_barrier_holds_her_journey_until_it_opens() {
 fn a_traveler_felled_on_the_way_goes_no_further() {
     use ambition_platformer2d::actors::body::journey::{Journey, JourneyOutcome, JourneyRefusal};
     use ambition_platformer2d::characters::actor::BodyHealth;
-    let mut scenario = Scenario::in_room(WORKSHOP);
+    let mut scenario = Scenario::in_the_workshop_after_the_first_scene();
     scenario.run(TO_THE_WORKSHOP).expect("her journey is admitted");
     let id = traveler(&scenario.sim, "alice_at_the_workshop");
     until_alice_is_live(&mut scenario, &id, 300);

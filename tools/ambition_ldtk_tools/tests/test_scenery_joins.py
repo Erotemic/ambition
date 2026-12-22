@@ -52,3 +52,10 @@ def test_a_join_can_keep_the_rooms_own_distance():
     join_neighbour(own, [card("tree", 260), card("sky", 260, depth=-1500.0)], _side_offset(EAST, WEST), 200, "west",
                    (640, 320), keep_behind=-1000)
     assert [e["fields"]["id"] for e in own] == ["range", "west/tree"]
+
+
+def test_a_join_can_take_one_level_of_a_two_level_room():
+    own = [card("high", 40, 10), card("low", 40, 260)]
+    join_neighbour(own, [card("crown", 260, -90), card("root", 260, 160)], _side_offset(EAST, WEST), 200, "west",
+                   (640, 320), below=150)
+    assert [e["fields"]["id"] for e in own] == ["high", "west/root"]

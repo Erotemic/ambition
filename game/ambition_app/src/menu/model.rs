@@ -746,11 +746,9 @@ pub fn items_spec(
                 } else {
                     InventoryItemNode::unowned(index, title)
                 };
-                // The box shows what is chosen in it.
+                // The box shows what is chosen in it, or its own name.
                 let chosen = box_.equipped(equipped);
-                if let Some(name) = box_.equipped_names(items, equipped) {
-                    node = node.detail(name);
-                }
+                node = node.detail(box_.equipped_names(items, equipped).unwrap_or_else(|| box_.title.clone()));
                 if let Some(icon) = chosen.and_then(|item| items.icon(item)).or(box_.icon.as_deref()) {
                     node = node.icon(icon);
                 }

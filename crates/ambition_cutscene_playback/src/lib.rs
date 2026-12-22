@@ -935,6 +935,53 @@ impl CutsceneWaitAnswer {
     }
 }
 
+/// What [`trigger_cutscenes_on_conditions`] reads of the live rooms, kept
+/// between ticks: a new query looks at every archetype in the world.
+type TriggerReads<'w, 's> = (
+    Option<ambition_platformer2d_world::rooms::LiveRoomSpecs<'w, 's>>,
+    ambition_platformer2d_shared_tangle::lifecycle::LiveRooms<'w, 's>,
+    Query<'w, 's, CastBody>,
+    Query<'w, 's, CastObject>,
+    Option<Res<'w, ActiveCutscene>>,
+    Option<Res<'w, CutsceneTriggerQueue>>,
+    Option<Res<'w, ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+);
+
+/// The scripts that start on a condition, each with its line prepared (`None`
+/// for a line the catalog refuses, which never holds). Derived from the
+/// library and the catalog, and made again when either changes, so it is not
+/// rollback state.
+#[derive(Default)]
+pub struct ConditionalScripts {
+    made_from: Option<(bevy::ecs::change_detection::Tick, bevy::ecs::change_detection::Tick)>,
+    scripts: Vec<(ambition_cutscene::CutsceneScript, Option<ambition_platformer2d_shared_tangle::authored_logic::PreparedCondition>)>,
+}
+
+impl ConditionalScripts {
+    fn refresh(&mut self, world: &World) {
+        use ambition_platformer2d_shared_tangle::authored_logic::ConditionCatalog;
+        let (Some(library), Some(catalog)) =
+            (world.get_resource_ref::<CutsceneLibrary>(), world.get_resource_ref::<ConditionCatalog>())
+        else {
+            *self = Self::default();
+            return;
+        };
+        let made_from = Some((library.last_changed(), catalog.last_changed()));
+        if self.made_from == made_from {
+            return;
+        }
+        self.made_from = made_from;
+        self.scripts = library
+            .scripts()
+            .values()
+            .filter_map(|script| {
+                let line = script.starts_when.as_deref()?;
+                Some((script.clone(), catalog.prepare_line(line).ok()))
+            })
+            .collect();
+    }
+}
+
 /// Queue each unseen script whose `starts_when` condition holds this tick
 /// (SS4: a scene that follows an event, not a volume).
 ///
@@ -945,28 +992,20 @@ impl CutsceneWaitAnswer {
 /// that room and the condition is asked about them, so `actor.beaten @brute`
 /// asks about this room's brute. It plays for the first room, in room order,
 /// where the condition holds.
-pub fn trigger_cutscenes_on_conditions(world: &mut World) {
+pub fn trigger_cutscenes_on_conditions(
+    world: &mut World,
+    state: &mut bevy::ecs::system::SystemState<TriggerReads>,
+    mut conditional: Local<ConditionalScripts>,
+) {
     use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, ConditionCatalog};
-    let Some(library) = world.get_resource::<CutsceneLibrary>() else {
-        return;
-    };
-    let scripts: Vec<ambition_cutscene::CutsceneScript> =
-        library.scripts().values().filter(|script| script.starts_when.is_some()).cloned().collect();
+    conditional.refresh(world);
+    let scripts = &conditional.scripts;
     let flag = |world: &World, flag: &str| {
         world.get_resource::<ambition_persistence::save::AmbitionGameSave>().is_some_and(|save| save.data().flag(flag))
     };
     // The rooms each room's script could start in now, with its cast there.
-    let mut candidates: Vec<(String, Option<u32>, Vec<(String, String)>)> = Vec::new();
+    let mut candidates: Vec<(usize, Option<u32>, Vec<(String, String)>)> = Vec::new();
     {
-        let mut state: bevy::ecs::system::SystemState<(
-            Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-            ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-            Query<CastBody>,
-            Query<CastObject>,
-            Option<Res<ActiveCutscene>>,
-            Option<Res<CutsceneTriggerQueue>>,
-            Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
-        )> = bevy::ecs::system::SystemState::new(world);
         let Ok((specs, rooms, bodies, objects, active, queue, replay)) = state.get(world) else {
             return;
         };
@@ -979,13 +1018,13 @@ pub fn trigger_cutscenes_on_conditions(world: &mut World) {
             specs.live_rooms().map(|(instance, definition)| (instance.ordinal(), specs.rooms().spec(definition).id.clone())).collect()
         });
         live.sort();
-        for script in &scripts {
+        for (index, (script, _)) in scripts.iter().enumerate() {
             if script.seen_flag.as_deref().is_some_and(|seen| flag(world, seen)) {
                 continue;
             }
             if script.starts_in.is_empty() {
                 if script.seen_flag.is_some() && !playing(&script.id) && !queued(&script.id, None) && !failed(&script.id, None) {
-                    candidates.push((script.id.clone(), None, Vec::new()));
+                    candidates.push((index, None, Vec::new()));
                 }
                 continue;
             }
@@ -996,7 +1035,7 @@ pub fn trigger_cutscenes_on_conditions(world: &mut World) {
                 if !free || !allowed || queued(&script.id, room) || failed(&script.id, room) {
                     continue;
                 }
-                candidates.push((script.id.clone(), room, cast_roles(script, room, &rooms, &bodies, &objects, false)));
+                candidates.push((index, room, cast_roles(script, room, &rooms, &bodies, &objects, false)));
             }
         }
     }
@@ -1004,21 +1043,21 @@ pub fn trigger_cutscenes_on_conditions(world: &mut World) {
         return;
     };
     let mut start: Vec<(String, Option<u32>)> = Vec::new();
-    for (id, room, roles) in candidates {
-        if start.iter().any(|(started, _)| *started == id) {
+    for (index, room, roles) in candidates {
+        let (script, prepared) = &scripts[index];
+        if start.iter().any(|(started, _)| *started == script.id) {
             continue;
         }
-        let Some(line) = scripts.iter().find(|script| script.id == id).and_then(|script| script.starts_when.as_deref()) else {
-            continue;
+        let Some(prepared) = prepared else { continue };
+        let asked_by = AuthoredAsk::new("cutscene", script.id.clone());
+        let holds = match room {
+            Some(_) => prepared
+                .bound(&role_bindings(&roles, room))
+                .is_ok_and(|prepared| catalog.holds(world, &prepared, &asked_by)),
+            None => catalog.holds(world, prepared, &asked_by),
         };
-        let holds = catalog
-            .prepare_line(line)
-            .map_err(|e| e.to_string())
-            .and_then(|prepared| if room.is_some() { prepared.bound(&role_bindings(&roles, room)) } else { Ok(prepared) })
-            .map(|prepared| catalog.ask(world, &prepared, &AuthoredAsk::new("cutscene", id.clone())).is_satisfied())
-            .unwrap_or(false);
         if holds {
-            start.push((id, room));
+            start.push((script.id.clone(), room));
         }
     }
     if start.is_empty() {

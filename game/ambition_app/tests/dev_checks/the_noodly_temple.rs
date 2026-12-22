@@ -254,7 +254,7 @@ fn a_pool_noodle_by_the_pools_is_taken_and_swung() {
 /// test teleported or wrote health). The mechanism tests above are the
 /// controls for each part.
 #[test]
-#[ignore = "dev check: change the rooms, keys or fight of the Noodly Temple; red 2026-12-15 at the scullery fight (`fight` finds no route to a foe at (1043, 574)), the same with the world data from before the scenery work"]
+#[ignore = "dev check: change the rooms, keys or fight of the Noodly Temple; green 2026-12-22 (about 4 minutes)"]
 fn a_player_walks_in_takes_the_four_keys_and_beats_the_monster() {
     use crate::common::walk::{Pad, Walker as _, fight, walk_through, walk_to};
     use ambition_platformer2d::combat::components::EncounterMob;

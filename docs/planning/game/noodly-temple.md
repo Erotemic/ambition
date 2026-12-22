@@ -134,9 +134,12 @@ takes as given. Its `a_player_walks_in_takes_the_four_keys_and_beats_the_monster
 plays the level from the hub to the monster's defeat with the player's own
 inputs (the room graph and `common::walk::fight`): the wheels are turned in
 the order the check prints, and no step moves the body or writes health.
-It is red (2026-12-15) at the scullery fight: the walk's `fight` helper
-finds no route to a foe at (1043, 574). The same happens with the world
-data from before the 2026-12-14 scenery work, so the cause is in code.
+It is green (2026-12-22). The scullery's "no route to a foe" of 2026-12-15
+no longer happens; the walk then needed what a player does: face the
+cracked wall standing, a step back from it (Ambition locks facing in the
+air, and a body flush with the block under the wall grabs it), and rest at
+the nave's shrine before the monster, so a death wakes next door and not
+in the hub.
 
 The sanctum's way in shuts while the monster fights (Q190, ruled
 2026-12-15): a `LockWall` in the passage's column, `gated_by:

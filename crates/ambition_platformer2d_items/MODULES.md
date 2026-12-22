@@ -11,6 +11,7 @@
 | [`committed_bag`](src/committed_bag.rs) | The shared bag's committed road for rooms that rewind alone (CW2). |
 | [`conditions`](src/conditions.rs) | Authored inventory conditions. |
 | [`construction`](src/construction.rs) | Lower authored placements into live domain state. |
+| [`costumes`](src/costumes.rs) | Costumes: clothes a participant wears, which change only how a body looks. |
 | [`encounter_rewards`](src/encounter_rewards.rs) | Reward-chest sync for cleared MOB encounters (the wave/`EncounterMob` kind). |
 | [`goods`](src/goods.rs) | A body's own goods: built from its character, read and changed by the item operations a scene directs. |
 | [`inventory`](src/inventory.rs) | Script exchange admission and native inventory history publication. |
@@ -28,7 +29,7 @@
 | [`view_rows`](src/view_rows.rs) | The pickups', chests' and world items' rows in the core's feature read models: the feature view index, the dynamic feature facts and the world items view. |
 | [`wallet_conditions`](src/wallet_conditions.rs) | Authored WALLET conditions — "can the player pay for this?" |
 
-_21 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_22 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

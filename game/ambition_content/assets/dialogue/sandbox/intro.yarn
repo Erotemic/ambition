@@ -2,9 +2,7 @@ title: creator_intro
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
-<<if verdict("world.flag_set", "intro_first_questions_done") == "not_satisfied" and verdict("world.flag_set", "intro_creator_greeted") == "not_satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied" and verdict("encounter.cleared", "intro_workshop_raid") == "not_satisfied">>
-    <<jump creator_intro__first_questions>>
-<<elseif verdict("encounter.cleared", "intro_workshop_raid") == "satisfied">>
+<<if verdict("encounter.cleared", "intro_workshop_raid") == "satisfied">>
     Garrett: Scout. Over here. Give me a minute, I have to sit down.
     -> ‹go›
 <<elseif verdict("encounter.cleared", "intro_workshop_raid") == "unanswerable">>
@@ -24,6 +22,8 @@ title: creator_intro
     <<stop>>
 <<elseif verdict("world.flag_set", "intro_greeting_started") == "satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied" and verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
     <<jump alice_workshop>>
+<<elseif verdict("world.flag_set", "intro_first_questions_done") == "not_satisfied" and verdict("world.flag_set", "intro_creator_greeted") == "not_satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
+    <<jump creator_intro__first_questions>>
 <<elseif verdict("world.flag_set", "intro_torque_gauge_found") == "satisfied" and verdict("world.flag_set", "intro_joints_checked") == "not_satisfied">>
     <<jump creator_intro__gauge>>
 <<elseif (verdict("world.flag_set", "intro_torque_gauge_found") == "unanswerable" and verdict("world.flag_set", "intro_joints_checked") != "satisfied") or (verdict("world.flag_set", "intro_torque_gauge_found") == "satisfied" and verdict("world.flag_set", "intro_joints_checked") == "unanswerable")>>

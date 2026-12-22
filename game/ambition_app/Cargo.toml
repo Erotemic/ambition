@@ -57,7 +57,7 @@ desktop_player = [
 # Swap the game binary's global allocator to mimalloc. Opt-in so profiling
 # can A/B it: `./run_game.sh --features mimalloc_alloc`.
 mimalloc_alloc = ["dep:mimalloc"]
-card_view = ["render", "ambition_platformer2d/card_view", "ambition_content/card_view", "ambition_demo_mary_o/card_view", "ambition_poker?/card_view"]
+card_view = ["render", "ambition_platformer2d/card_view", "ambition_content/card_view", "ambition_demo_mary_o/card_view", "ambition_poker?/card_view", "dep:ambition_rhythm"]
 
 # What draws: the engine renderer, the portal presentation, and each
 # provider's looks. Both drawing personas include it; `rl_sim` alone does not,
@@ -228,6 +228,7 @@ ambition_demo_sanic = { path = "../ambition_demo_sanic" }
 ambition_demo_mary_o = { path = "../ambition_demo_mary_o" }
 ambition_demo_smash = { path = "../ambition_demo_smash" }
 ambition_poker = { path = "../ambition_poker", optional = true }
+ambition_rhythm = { path = "../ambition_rhythm", optional = true }
 # `ldtk_runtime` is not here: the spine indexes entities `bevy_ecs_ldtk`
 # spawns, and only a render app spawns them, so the drawing personas and
 # `headless` select it through this crate's own `ldtk_runtime` feature.

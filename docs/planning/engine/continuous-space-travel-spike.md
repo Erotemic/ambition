@@ -1,10 +1,10 @@
 # Continuous surface-to-space travel: the design spike
 
-**State:** First pass RUN 2026-12-22; second pass OPEN (story mechanics SM18,
-[`../game/story-mechanics.md`](../game/story-mechanics.md)). No code is
-selected by this page. The findings below answer the experiment's first
-question with the engine as it is; the decision table then points to the
-"walking fails" row.
+**State:** PLANNED, on hold (Jon, 2026-12-22: "I don't want to start it yet";
+profiling work comes first). A first pass of measurements ran on 2026-12-22;
+no code is written. To start, read [the design](#the-design-jon-2026-12-22)
+and build [the first slice](#the-first-slice). Story mechanics SM18,
+[`../game/story-mechanics.md`](../game/story-mechanics.md).
 
 **Customer:** the story's Ship of the Imagination voyages: a learned
 technique that manifests a small vessel and flies it from a planet's
@@ -103,21 +103,138 @@ release build and a sync-test session across the handover.
 pieces with scripted crossings, this table's second row, are rejected: they
 are the loading zones the story asks to avoid.
 
-## Second pass: a flat-ground prototype
+## The design (Jon, 2026-12-22)
 
-Only walking round a planet failed, and the voyages do not need it. The
-prototype keeps each planet's ground flat with an ordinary vertical down.
+> "I think space should be fairly large and open, and the different worlds
+> should be their own LDTK files [...] anywhere where there's like a ceiling
+> opening could be somewhere where you could potentially land. It's basically
+> a transition from the sky of one world into space, and then from space into
+> the sky of another world. [...] the camera can rotate pretty much freely
+> when you're in space, and then it aligns to whatever gravity field of the
+> world that you're in. So we would just really need to build the seamless
+> transition between the sky and the space, and then the other sky."
 
-1. **Two planets** and the space between them, as rooms joined by
-   continuous edges.
-2. **One vessel** a body boards on the ground, flies up and steers with no
-   change of control, then lands and leaves on the other planet.
-3. **The view** changes with height: the sky thins to space, the planet
-   below becomes a body with an edge, and the destination grows from a point.
+- **Space is large and mostly procedural.** It has its own authoring format:
+  not drawn level geometry, but a chart. The chart states the planets, the
+  stations and other placed things by position, and names fields (debris,
+  asteroids, dust, stars) with a density and a seed. The rest is generated in
+  cells as the ship nears them. A cell is a room with an address, resolved
+  through the `RoomSource` that Hylbert's Hotel uses
+  ([addressable worlds](addressable-worlds-and-procedural-generation.md)), so
+  the same address always gives the same cell, on every peer and after a
+  rewind.
+- **Each world keeps its own level file and its flat ground,** and its
+  surface is a **ring**: walk far enough one way and you come back to where
+  you began. That is the side view of a round planet, whose rim is a circle.
+  The ring is made of rooms: the last one joins the first by an ordinary edge
+  exit, so no room has to wrap round on itself.
+- **Only some dimensions are planets.** Science and Western are (Jon,
+  2026-12-22). Math is not. The others are open: do not build for them, and
+  do not assume either answer.
+- **You land where you come down.** The angle of approach round the planet
+  maps to a place along the ring, and leaving maps back the same way. There
+  are no landing spots: anywhere with a sky will do.
+- **A band of sky** lies over the whole ring, as a level file of its own, so
+  that every angle has a way in. A place along its bottom edge is the place
+  on the ground under it, so where you fall decides where you arrive. Rooms
+  with an open top join it from below. A roof, a mountain or a closed room is
+  something you come down ON or beside, never a dead angle. Underground rooms
+  and interiors are not on the ring. The story settled this shape for Western
+  before (D13, `worlds/western.md`); it asks that only sky travel break the
+  flat map, never travel on the ground.
+- **The camera** turns freely in space and turns to the planet's down as the
+  ship enters its pull. By the time the sky begins, down is the room's down,
+  so no room has tilted gravity and nobody walks on a curve. CV3 and CV4 do
+  not block this. `CameraReferenceFrame::SubjectFrame` already turns a view
+  to its subject's down; start there.
+- **Warp** shortens the long legs. The screen can not show where a fast ship
+  is going, so (proposed) the player picks a destination first, the ship
+  stands at the trailing side of a wide view, and warp ends by itself at the
+  planet's pull.
 
-It passes when a player boards, crosses and lands with no cut, no loss of
-control and no hitch at the room edges, a sync-test session with a rewind
-across an edge stays identical, and the cost holds in a release build. Open:
-how the ground becomes a round planet seen from space, and how the pull
-turns when the destination is not below. Round planets to walk on (CV3, CV4)
-can follow and do not block this.
+## Is it worth it?
+
+Not decided. Jon, 2026-12-22: "I'm not even sure if this makes it into the
+game. It might be too complicated, but we can certainly plan it out." So the
+work is in steps that each give the game something and can each be the last:
+
+| Step | Gives | Risk |
+|---|---|---|
+| **S1. A ring world** | A planet you can walk all the way round. Good without any ship | **Built for Western:** the Iron Road and the desert road wrap at the Outer and West Salt Plains, 64,944 units round ([world composition](../game/world-composition.md#western-capital)). Science is open at both ends |
+| **S2. The band of sky** | Flight over a whole world, and dropping in anywhere | Medium: long flights over many rooms at speed, with no hitch |
+| **S3. The seam** | Sky to space to another sky | **High: decide here whether to go on** |
+| **S4. Space from a chart** | A large place to fly in | Medium: the generator exists, the format and the content do not |
+| **S5. Warp and voyages** | The Society's expeditions | Content |
+
+### The first slice
+
+Jon: "seeing the seamless transition, going up and then sort of just seeing
+what it feels like is the first right step." It needs no ship: Scout flies
+with God Mode's All Abilities, which also lifts the Mana cost of flight.
+
+1. One stretch of the Western road, and a sky over that stretch alone.
+2. Fly up: the view pulls back, the sky thins to stars, the ground's far ends
+   bend down, and Scout is in space over a round planet. No cut.
+3. Turn, fly part of the way round, and come down on another part of the same
+   stretch.
+
+One planet is enough. It is a trial to look at, so placeholder art will do,
+and it may be thrown away. Jon flies it, and then S2, the full seam and the
+rest are worth planning in detail or are dropped.
+
+### The ship
+
+Not needed for the first slice. What exists (checked 2026-12-22):
+
+| Piece | State |
+|---|---|
+| Art | Published for both ships: `ship_of_the_imagination` (Carl's and Anne's) and `scout_ship_of_the_imagination`, each with `idle`, `flight`, `summon`, `dismiss`, `hatch_open` and `hatch_close` rows and a stated body box. Concept sheets, with the interiors and later forms of Scout's ship, are in `assets/concept_art/misc/vehicles-props/` |
+| In the game | Nothing. No catalog row, item or placement names either ship |
+| Summon and board | The pattern exists: the Pirate Admiral's up special calls a flying shark that takes him on and that the player steers (`smash.summon_ride`, ADR 0020 mounts). It lasts a limited time and is a recovery, so its rules do not fit as they are |
+| Learn it | An item can grant a move or an ability to its wearer, as the Portal Edge does. Carl teaches it midway through the Society's arc |
+| Interior | Drawn as a concept; its art and room are not made. It is a separate room behind the hatch, not part of the flying ship |
+
+To build, after S3 is worth keeping: a catalog row for Scout's ship as a
+flying mount, a "Ship of the Imagination" ability that plays `summon`, boards
+through the hatch and sends it away with `dismiss`, and flight that lasts
+until the player lands. God Mode can always summon it.
+
+**Start with Western.** Its ring exists, its road is outdoors, and its sky is
+already the point of the view: the gas giant. S2 there is one sky file over
+the belt (`frontier_belt_*`, x -22992 to 41952, y 0 to 1536). The towns stand
+over the road, at y -1536 to 0, so for much of the ring the first ground
+under the sky is a town and not the road. Science comes second: mine yard,
+test range, gate court, quad and elevator station run west to east (x -4672
+to 6272), and its ring needs one new stretch to close. S3 then has its two
+real worlds, with no test planet.
+
+Open: the scale from ring to rim (Western is 64,944 units round, a rim of
+about 10,300 radius at full size, so the planet in space must be drawn
+smaller), whether Western is a moon, a belt or a cloud world (the story keeps
+all three), and what stands in the sky over a place whose rooms
+are tall.
+
+## S3, the second pass: the seam
+
+Prove sky to space to another sky before anything else.
+
+1. **One small stretch of space** with Western and a second planet in it:
+   Science once its ring is closed, or a stand-in with one flat room until
+   then. Drawn by hand: S4 comes later.
+2. **Scout flying,** or the ship once it is a mount.
+3. **The seam:** at the top of the open sky the room gives way to the rim of
+   its planet, with the same place, speed, heading and screen angle on both
+   sides. As the ship climbs, the view pulls back, the sky thins to stars and
+   the ground's far edges bend down, so that the last picture of the sky and
+   the first of space agree. Coming down is the same in reverse.
+
+Rooms can already join with no fade (`LoadingZonePresentation::Continuous`),
+and more than one room can be live. Not known: whether two rooms of
+different worlds can be drawn at once over the seam, or whether one matching
+picture is enough. Find that first; it decides the build.
+
+It passes when a player takes off, crosses and lands with no cut, no loss of
+control and no hitch, from either side of a planet; a sync-test session with
+a rewind across the seam stays identical; and the cost holds in a release
+build. Film it, and let Jon fly it, before any voyage content.
+

@@ -587,6 +587,8 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     // The poker table draws, so the hub installs it only in a build that renders.
     #[cfg(feature = "render")]
     expected.push(ambition_poker::POKER_ROUTE);
+    #[cfg(feature = "card_view")]
+    expected.push(ambition_rhythm::RHYTHM_ROUTE);
     assert_eq!(
         entries,
         expected,

@@ -1,0 +1,16 @@
+// The rhythm game's songs. `sections` are the parts of the rendered cue, in
+// order, with the song time of each in seconds: played one after another,
+// they are the whole song. `part` is the layer the player's instrument is
+// in. It stops when a note is missed.
+[
+    (
+        cue: "make_no_mistakes",
+        band: "the bossofthegame",
+        sections: [("intro", 0.0), ("fight", 19.2), ("encore", 172.8), ("outro", 236.8)],
+        part: "guitar",
+        backing: ["stack", "drums", "rhythm", "keytar", "triangle"],
+        gain: 0.65,
+        // Where the scripted player makes mistakes, in seconds of the song.
+        mistakes: [(29.5, 30.7), (62.0, 63.0), (111.0, 112.6), (190.2, 191.0)],
+    ),
+]

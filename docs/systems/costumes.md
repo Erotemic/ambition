@@ -52,5 +52,5 @@ Use a costume when the clothes are drawn for one character. Use
 
 The Costume box is a group of `inventory_grid.ron` (`groups`). A cell that
 names a group opens a page of its items, with the way back first. The box shows
-the item that is on. Another set of items that the player chooses between can
+what is on. The projectiles, stances, blinks, dashes, powers and weapons are boxes too. Another set of items can
 be a group with no change of code.

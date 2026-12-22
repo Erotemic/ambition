@@ -158,7 +158,7 @@ the first preparation scene for periodic adventures.
   starts an unloaded trip, moves its destination to another room, and
   checks seat choice, contact, and recovery from a conversation.
 - **Evening set.** Goose plays the bass with the Gate Road Trio from 18:00
-  to 21:00, then walks home. His full name is Mike Goose. His friends call
+  to 22:00, then walks home. His full name is Mike Goose. His friends call
   him Goose. The [band test](../../../game/ambition_app/tests/hobford_band.rs)
   checks that the four play together and that he puts the bass down.
 - **Repair work.** Kit walks to the upper-street bench during the morning

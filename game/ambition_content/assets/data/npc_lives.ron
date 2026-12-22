@@ -404,7 +404,7 @@
         "millstream_inn_visit": (
             otherwise: Some("$fishing_bank"),
             windows: [
-                (id: "home_at_night", hours: (21, 5), activity: Visit("$home"), remain: Some("$home")),
+                (id: "home_at_night", hours: (22, 5), activity: Visit("$home"), remain: Some("$home")),
                 (id: "morning_fishing", hours: (7, 10), at: Some("$pond"),
                  activity: Work(["goose_pond_rod"]), requires: Some("npc_hobford_anvil"),
                  then: Some("$fishing_bank")),
@@ -414,7 +414,7 @@
                 (id: "called_for_anvil", hours: (16, 18), at: Some("$anvil_home"),
                  activity: Visit("forge_family_table_place"), requires: Some("npc_hobford_anvil"),
                  greeting: Some("plan_to_fish"), linger: Some("use"), then: Some("$fishing_bank")),
-                (id: "sat_in", hours: (18, 21), at: Some("$stage"),
+                (id: "sat_in", hours: (18, 22), at: Some("$stage"),
                  activity: Play(["inn_stage_bass"]),
                  fallback: Some("$inn"), remain: Some("$inn")),
             ],

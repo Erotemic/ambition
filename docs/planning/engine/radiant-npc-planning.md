@@ -721,7 +721,7 @@ end of the activity. A blocked or missing instrument lets the schedule
 try another slot.
 
 The Drover's Rest has piano, drums, guitar, a spare triangle, and a bass.
-Mike Goose plays the bass from 18:00 to 21:00 and makes the trio four. The
+Mike Goose plays the bass from 18:00 to 22:00 and makes the trio four. The
 authored score selects a cue from the instruments in use in the live room.
 Character recipes publish their playing rows on the same forms used for
 walking and conversation.

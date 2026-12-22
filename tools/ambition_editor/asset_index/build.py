@@ -427,6 +427,13 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("--part", default="", help="an animation, or a room of a world (add)")
     n.add_argument("--json", action="store_true")
     n.add_argument("--out", type=Path)
+    tri = sub.add_parser("triage", help="rank published sprite sheets by mechanical checks for likely redos")
+    tri.add_argument("--category", action="append", help="renderer category to measure (default props); repeat for more")
+    tri.add_argument("--target", action="append", help="measure only this target; repeat for more")
+    tri.add_argument("--jobs", type=int, default=8)
+    tri.add_argument("--out", type=Path, help="default: <repo>/.agent/sprite_triage")
+    tri.add_argument("--renderer-python")
+    tri.add_argument("--json", action="store_true", help="print the fit and its held-out quality as JSON")
     for command in ("status", "list", "inspect", "coverage"):
         query = sub.add_parser(command, help="query the shared art inspection model")
         if command == "inspect":
@@ -459,6 +466,9 @@ def main(argv: list[str] | None = None) -> int:
         out = args.out or repo / ".agent" / "asset_inspector"
         print(json.dumps(catalog_page.storage(out, apply=args.apply), indent=2))
         return 0
+    if args.command == "triage":
+        from . import triage
+        return triage.cli(repo, args)
     if args.command == "scene":
         from . import scene_authoring
         return scene_authoring.cli(repo, args)

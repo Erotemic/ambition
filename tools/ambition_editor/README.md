@@ -411,6 +411,41 @@ game plays. For an overnight task, read `reviews backlog --json`. For each
 again. The review of the old version stays as it is. A person reviews the new
 version, and the row then leaves the queue.
 
+## Sprite triage
+
+Reviews cover a small part of the published art. `triage` measures the first
+frame of every published sheet of a category (default `props`) and ranks the
+sheets that are most likely to need a redo. Its results are pointers for a
+person (or later, a vision model) to confirm. It writes no review.
+
+```bash
+python3 scripts/asset_inspector.py triage            # all props, about 5 minutes
+python3 scripts/asset_inspector.py triage --target household_blender --target household_blender_left
+```
+
+It writes `.agent/sprite_triage/index.html` (thumbnails, lowest predicted
+score first, filters for each check) and `triage.json`. The checks follow the
+reasons that reviews give most often:
+
+| Check | Finds | Reviews that ask for it |
+| --- | --- | --- |
+| `composite` | 3 or more separate shapes in a frame 200 px or more on a side | "needs prop split" |
+| `giant_texture` | a frame 900 px or more on a side | "doesn't want to be one giant texture; much of this can be tiled" |
+| `duplicate` | a mirrored or upside-down version of another sheet, or a pixel copy of another still sheet | "the engine should flip it" |
+| `variant` | another sheet's outline with other colours or details | many recolours, or states of one prop in separate sheets |
+| `living` | a prop whose name ends with a character's name | "alive, so it should be a character" |
+| `static_flame` | one frame, named for a fire or a light | "needs to be animated, or use the engine fire" |
+| `baked_glow` | 30% or more of the shape partly transparent | "particles should be engine based" |
+| `low_detail` | edge density and colour count both in the lowest fifth | "too simple", "low quality", "needs detail" |
+
+The predicted score is the mean review score of the sheet's generator module
+(shrunk toward the mean of all reviews), adjusted by a ridge fit of the checks
+to the reviews. A check with fewer than five reviewed examples is shown but not
+weighted. The command prints the held-out error of that prediction next to the
+error of the module mean alone, so each new review shows whether the checks
+still help. Only the first frame is measured, so animation problems and
+problems of characters (clipping, draw order, pose) are out of scope.
+
 ## Generation evidence
 
 Game use, registration, generation state, and design history are separate axes.

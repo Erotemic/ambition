@@ -620,7 +620,11 @@ impl BodyCombat {
         } else {
             0.0
         };
-        (proper_dt - hitstop_proper.max(paralysis)).max(0.0)
+        let held = hitstop_proper.max(paralysis);
+        let released = (proper_dt - held).max(0.0);
+        // At a tick boundary, repeated subtraction can leave a few nanoseconds.
+        // A step too short to change position can still cancel a grounded launch.
+        if held > 0.0 && released <= f32::EPSILON { 0.0 } else { released }
     }
 
     pub fn vulnerable(&self) -> bool {
@@ -1028,6 +1032,17 @@ impl BodyAnimFacts {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_whole_number_of_frozen_ticks_does_not_release_a_partial_step() {
+        let dt = 1.0 / 60.0;
+        let mut combat = BodyCombat { hitstop_timer: 19.0 * dt, ..Default::default() };
+        for _ in 0..19 {
+            assert_eq!(combat.released_action_share(dt, dt), 0.0);
+            combat.decay_reaction_timers(dt, dt);
+        }
+        assert_eq!(combat.released_action_share(dt, dt), 1.0);
+    }
 
     /// ACT2: a freeze that ends inside a step releases the rest of it in
     /// proper time. Hitstop is spent in unscaled seconds, so at a proper rate

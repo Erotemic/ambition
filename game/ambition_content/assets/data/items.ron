@@ -265,6 +265,25 @@
         unlocks: ["double_jump"],
     ),
     (
+        id: "aura",
+        display_name: "Aura",
+        description: "A late form's power: harder hits, and hits that hurt less.",
+        category: Ability,
+        held_item_id: None,
+        // A form's all-round aura (story mechanics SM12): one worn row that
+        // scales the damage its wearer deals and takes. A story form names
+        // its own numbers, look and moves; this is the development row.
+        wears: Some((
+            id: "aura",
+            exclusive_slot: Some("form"),
+            modifiers: [
+                (param: "damage_dealt", op: Mul(1.5)),
+                (param: "damage_taken", op: Mul(0.6)),
+            ],
+        )),
+        starting: 1,
+    ),
+    (
         id: "markrecall",
         display_name: "Mark / Recall",
         description: "Drop marks and recall to them — travel and combat tool. (planned)",

@@ -1680,6 +1680,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.set_region",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "region",
+          "summary": "the region (a dimension or a part of one), such as `western`"
+        },
+        {
+          "kind": "Name",
+          "name": "state",
+          "summary": "the region's state, such as `peace`, `invasion`, `occupied` or `liberated`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "put a region in one named state; its other state ends"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "world.sound",
       "kind": "command",
       "outcomes": [],
@@ -2543,6 +2564,19 @@
       "summary": "true while the player's wallet holds at least the named price"
     },
     {
+      "id": "watch.sees",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "watcher",
+          "summary": "the character id whose bodies watch"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/watch.rs",
+      "summary": "true while a live body of the character sees a player's body: near, facing it, nothing solid between"
+    },
+    {
       "id": "world.count_at_least",
       "kind": "condition",
       "params": [
@@ -2585,6 +2619,24 @@
       ],
       "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "true once the named world-fact flag has been set in the save"
+    },
+    {
+      "id": "world.region_is",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "region",
+          "summary": "the region (a dimension or a part of one), such as `western`"
+        },
+        {
+          "kind": "Name",
+          "name": "state",
+          "summary": "the region's state, such as `peace`, `invasion`, `occupied` or `liberated`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while the region is in the named state"
     },
     {
       "id": "world.switch_on",
@@ -2634,9 +2686,10 @@
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "f4e90e833cdcac4f",
     "crates/ambition_platformer2d_actor/src/body/knowledge.rs": "61f5dc02f37503de",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "4c553f9293ecc524",
+    "crates/ambition_platformer2d_actor/src/body/watch.rs": "4d4774c9c859ece8",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "26cfdbae828afd09",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "581b8fe74cca54d9",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",

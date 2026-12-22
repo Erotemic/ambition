@@ -14,6 +14,28 @@ pub mod body_param {
     pub const BODY_SCALE: &str = "body_scale";
     /// Adds onto the body's maximum health.
     pub const MAX_HEALTH: &str = "max_health";
+    /// Multiplies the damage of every hit the body deals (an aura form's
+    /// strength; story mechanics SM12). Base 1.
+    pub const DAMAGE_DEALT: &str = "damage_dealt";
+    /// Multiplies the damage of every hit the body takes (an aura form's
+    /// defense; story mechanics SM12). Base 1.
+    pub const DAMAGE_TAKEN: &str = "damage_taken";
+}
+
+/// The factor that the worn rows of `worn` put on one of the damage body
+/// params ([`body_param::DAMAGE_DEALT`], [`body_param::DAMAGE_TAKEN`]): 1 for
+/// a body that wears nothing.
+pub fn damage_scale(worn: Option<&WornEquipment>, param: &str) -> f32 {
+    worn.map_or(1.0, |worn| resolved_param(1.0, worn, param, ResolveScope::Body))
+}
+
+/// `damage` under `scale`: a real hit keeps at least one point, and an
+/// authored zero (a windbox) stays zero.
+pub fn scaled_damage(damage: i32, scale: f32) -> i32 {
+    if damage <= 0 || (scale - 1.0).abs() < f32::EPSILON {
+        return damage;
+    }
+    ((damage as f32) * scale.max(0.0)).round().max(1.0) as i32
 }
 
 /// One authored equipment row. The rows a body currently wears live in
@@ -364,6 +386,26 @@ mod tests {
             lends: Vec::new(),
             rebinds: Default::default(),
         }
+    }
+
+    /// An aura row's strength and defense scale the hits its wearer deals and
+    /// takes; a body that wears nothing is unscaled, and a windbox stays zero.
+    #[test]
+    fn an_aura_row_scales_damage_dealt_and_taken() {
+        use ambition_platformer2d_core::NumericOp;
+        let mut worn = WornEquipment::default();
+        worn.equip(row(
+            "aura",
+            vec![
+                modifier(body_param::DAMAGE_DEALT, NumericOp::Mul(1.5), ModifierScope::Body),
+                modifier(body_param::DAMAGE_TAKEN, NumericOp::Mul(0.5), ModifierScope::Body),
+            ],
+        ));
+        assert_eq!(scaled_damage(4, damage_scale(Some(&worn), body_param::DAMAGE_DEALT)), 6);
+        assert_eq!(scaled_damage(4, damage_scale(Some(&worn), body_param::DAMAGE_TAKEN)), 2);
+        assert_eq!(scaled_damage(1, damage_scale(Some(&worn), body_param::DAMAGE_TAKEN)), 1, "a real hit keeps one");
+        assert_eq!(scaled_damage(0, damage_scale(Some(&worn), body_param::DAMAGE_DEALT)), 0, "a windbox stays zero");
+        assert_eq!(scaled_damage(4, damage_scale(None, body_param::DAMAGE_DEALT)), 4);
     }
 
     #[test]

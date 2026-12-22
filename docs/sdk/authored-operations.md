@@ -547,6 +547,14 @@ record or unrecord the named world-fact flag in the save
 - `<flag>` (Name): the world-fact flag id, as the save layer spells it
 - `<on>` (Truth): true to record the fact, false to unrecord it
 
+### `world.set_region <region> <state>`
+
+put a region in one named state; its other state ends
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<region>` (Name): the region (a dimension or a part of one), such as `western`
+- `<state>` (Name): the region's state, such as `peace`, `invasion`, `occupied` or `liberated`
+
 ### `world.sound <cue>`
 
 play the named sound cue in the asking room
@@ -917,6 +925,12 @@ true while the player's wallet holds at least the named price
 
 - `<price>` (Number): the cost in coins, as the authored shop line spells it
 
+### `watch.sees <watcher>`
+
+true while a live body of the character sees a player's body: near, facing it, nothing solid between
+
+- `<watcher>` (Name): the character id whose bodies watch
+
 ### `world.count_at_least <key> <at_least>`
 
 true once the named world count is at least the given number (an absent count is 0)
@@ -935,6 +949,13 @@ true while the day clock is in the named day phase
 true once the named world-fact flag has been set in the save
 
 - `<flag>` (Name): the world-fact flag id, as the save layer spells it
+
+### `world.region_is <region> <state>`
+
+true while the region is in the named state
+
+- `<region>` (Name): the region (a dimension or a part of one), such as `western`
+- `<state>` (Name): the region's state, such as `peace`, `invasion`, `occupied` or `liberated`
 
 ### `world.switch_on <switch>`
 

@@ -71,8 +71,8 @@ engine concept for them.
 ## Implementation status
 
 Landed engine parts, with the command or data an author uses. Each one has
-a focused test in `game/ambition_app/tests/story_mechanics_land.rs` unless
-the row says otherwise.
+a focused test in `game/ambition_app/tests/story_mechanics_land.rs` or a
+unit test beside its code.
 
 | ID | What landed | Author with | Still open |
 |---|---|---|---|
@@ -84,6 +84,12 @@ the row says otherwise.
 | SM6 | `world.wait HOURS`, `world.day_phase PHASE`, item `restock_at_rest` | a station scene calls `world.wait` | the rest-or-wait menu |
 | SM7 | `actor.erase`, `actor.restore PLACEMENT`, `world.restore_erased`; erased placements are not built | `actor.erase npc_x` | erasing terrain and props; a removal volume for thrown samples |
 | SM8 | ring `authority` (`dial_needs`, `refuse_calls_while`); gate sickness rows in `ambition_rules.ron` | `gate_network.ron` ring rows | content: the Western gates' controllers |
+| SM9 | `watch.sees WATCHER`: a live body of the character sees a player (range, facing, no solid between) | `not watch.sees npc_guard` | an alert level that guards keep |
+| SM10 | composed, no new verb: a captive follows its captor (`actor.follow captive captor ...`) while the captor travels; a rescue makes it follow the player | `actor.follow` and `actor.travel_to` | a carried (not walking) captive |
+| SM11 | `world.set_region REGION STATE` (one state at a time, as flags `region.<r>.<s>`), `world.region_is` | `present_when: region.western.occupied` | an invasion encounter across rooms |
+| SM12 | worn body params `damage_dealt` and `damage_taken`, on the player's and the actors' hit roads; the Aura item | `modifiers` on a worn row | the persistent aura look (R1) |
+| SM13 | the player's damage road honors a scene's `AllowDamage` floor; `story_scripted_loss_demo` | `AllowDamage(role: "scout", minimum_health: Some(1))` | a foe that no hit harms is authored per encounter |
+| SM18 | the design spike: [continuous space travel](../engine/continuous-space-travel-spike.md) | — | the spike itself |
 
 ## Gap summary
 

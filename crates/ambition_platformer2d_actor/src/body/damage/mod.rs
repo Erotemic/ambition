@@ -87,6 +87,8 @@ pub struct FeatureHitWriters<'w, 's> {
     /// Which character a struck body IS right now, by entity — the gameplay
     /// identity a bark speaks in, which a runtime re-wear changes.
     pub worn: Query<'w, 's, &'static ambition_characters::actor::CharacterForm>,
+    /// Each body's worn rows: an aura form's strength and defense (SM12).
+    pub gear: Query<'w, 's, &'static ambition_characters::equipment::WornEquipment>,
     encounter_bodies: Query<'w, 's, (
         Entity,
         &'static ambition_combat::components::EncounterMob,
@@ -543,6 +545,15 @@ pub fn apply_feature_hit_events(
             .attacker
             .is_some_and(|attacker| controlled_attackers.contains(attacker));
         event.damage = damage_policy.dealt_by(&event, attacker_is_controlled, powers);
+        // The attacker's worn damage factor (an aura form's strength, SM12);
+        // the victim's is read in `resolve_body_hit` from its worn rows.
+        event.damage = ambition_characters::equipment::scaled_damage(
+            event.damage,
+            ambition_characters::equipment::damage_scale(
+                event.attacker.and_then(|attacker| writers.gear.get(attacker).ok()),
+                ambition_characters::equipment::body_param::DAMAGE_DEALT,
+            ),
+        );
         // The live room the hit is in (`HitEvent::live_room`). A hit that
         // names no victim reaches only that room's bodies, and two instances
         // of one room have the same bodies at the same places.

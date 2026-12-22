@@ -400,6 +400,82 @@ pub fn travel_players(world: &mut World, args: &[AuthoredArg], _: &ambition_plat
     CommandOutcome::Done
 }
 
+const REGION: ParamSpec = ParamSpec {
+    name: "region",
+    kind: ParamKind::Name,
+    summary: "the region (a dimension or a part of one), such as `western`",
+};
+
+const REGION_STATE: ParamSpec = ParamSpec {
+    name: "state",
+    kind: ParamKind::Name,
+    summary: "the region's state, such as `peace`, `invasion`, `occupied` or `liberated`",
+};
+
+/// The world flag that is set while `region` is in `state`. A placement's
+/// `present_when`, a shop's and a song's conditions read it as any flag.
+pub fn region_state_flag(region: &str, state: &str) -> String {
+    format!("region.{region}.{state}")
+}
+
+/// `world.set_region(region, state)`: put a region in one state (story
+/// mechanics SM11). The region's other state flag is cleared, so a region is
+/// in one state at a time and everything that reads the region changes
+/// together.
+pub fn set_region_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(DOMAIN, "set_region"),
+        summary: "put a region in one named state; its other state ends",
+        params: &[REGION, REGION_STATE],
+    }
+}
+
+/// `world.set_region`: see [`set_region_descriptor`].
+pub fn set_region(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let (Some(region), Some(state)) = (args[0].as_name(), args[1].as_name()) else {
+        return CommandOutcome::refused("`world.set_region` takes a region and a state");
+    };
+    let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
+        return CommandOutcome::refused("no save layer is installed");
+    };
+    let prefix = format!("region.{region}.");
+    let old: Vec<String> = save
+        .data()
+        .flags()
+        .iter()
+        .filter(|flag| flag.on && flag.id.starts_with(&prefix))
+        .map(|flag| flag.id.clone())
+        .collect();
+    let data = save.data_mut();
+    for flag in old {
+        data.set_flag(flag, false);
+    }
+    data.set_flag(region_state_flag(region, state), true);
+    CommandOutcome::Done
+}
+
+/// `world.region_is(region, state)`: is the region in this state now?
+pub fn region_is_descriptor() -> ConditionDescriptor {
+    ConditionDescriptor {
+        id: ConditionId::new(DOMAIN, "region_is"),
+        summary: "true while the region is in the named state",
+        params: &[REGION, REGION_STATE],
+    }
+}
+
+/// `world.region_is`: see [`region_is_descriptor`].
+pub fn region_is(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let (Some(region), Some(state)) = (args[0].as_name(), args[1].as_name()) else {
+        return ConditionOutcome::unanswerable("`world.region_is` takes a region and a state");
+    };
+    let Some(save) = world.get_resource::<ambition_persistence::save::AmbitionGameSave>() else {
+        return ConditionOutcome::unanswerable("no save layer is installed");
+    };
+    ConditionOutcome::from_bool(save.data().flag(&region_state_flag(region, state)), || {
+        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new("world.region_is", region, "the region is in another state")
+    })
+}
+
 /// Publishes the world-fact domain's conditions and commands.
 ///
 /// a whole plugin for two registration lines, and that is the point rather
@@ -431,6 +507,8 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         app.publish_command(advance_clock_descriptor(), advance_clock);
         app.publish_command(wait_descriptor(), wait);
         app.publish_command(travel_players_descriptor(), travel_players);
+        app.publish_command(set_region_descriptor(), set_region);
+        app.publish_condition(region_is_descriptor(), region_is);
         app.publish_condition(day_phase_descriptor(), day_phase);
     }
 }

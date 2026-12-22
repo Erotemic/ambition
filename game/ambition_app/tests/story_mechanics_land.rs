@@ -202,3 +202,41 @@ fn an_erased_resident_stays_gone_until_restored() {
     go(&mut scenario, LANE);
     assert_eq!(alices(&mut scenario), 1, "the lane is built with her again");
 }
+
+/// SM13: while a scripted-loss scene plays, the player's body carries the
+/// scene's damage floor, which the player's damage road honors.
+#[test]
+fn a_scripted_loss_scene_puts_a_floor_under_the_player() {
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 10);
+    sim.world_mut()
+        .resource_mut::<ambition_platformer2d::cutscene::CutsceneTriggerQueue>()
+        .request("story_scripted_loss_demo");
+    let mut floor = None;
+    for _ in 0..120 {
+        sim.step(AgentAction::default());
+        let world = sim.world_mut();
+        floor = world
+            .query_filtered::<&ambition_platformer2d::combat::components::SceneDamageFloor, bevy::prelude::With<ambition_platformer2d::characters::control::DrivingParticipant>>()
+            .iter(world)
+            .next()
+            .map(|floor| floor.0);
+        if floor.is_some() {
+            break;
+        }
+    }
+    assert_eq!(floor, Some(1), "the scene holds the player at one health");
+}
+
+/// SM11: a region is in one state at a time; a new state ends the old one,
+/// and a condition reads it.
+#[test]
+fn a_region_is_in_one_state_at_a_time() {
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 5);
+    run_line(&mut sim, "world.set_region western invasion");
+    run_line(&mut sim, "world.set_region western occupied");
+    let save = sim.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
+    assert!(save.data().flag("region.western.occupied"));
+    assert!(!save.data().flag("region.western.invasion"), "the old state ended");
+}

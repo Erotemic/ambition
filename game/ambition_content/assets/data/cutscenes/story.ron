@@ -20,4 +20,24 @@
             DisplayPower(on: true, seconds: 1.2),
         ],
     ),
+    // SM13, a fight the story means the player to lose: while this scene
+    // plays, no hit takes Scout below one health; when a hit brings Scout
+    // there, the scene ends the fight with a knockout. A story scene adds its
+    // own foe, a foe that no hit harms (its mortality), and the event that
+    // ends the fight (an ally's blow, a time) before the knockout.
+    (
+        id: "story_scripted_loss_demo",
+        roles: [("scout", Character("player_robot_v3"))],
+        beats: [
+            AllowDamage(role: "scout", minimum_health: Some(1)),
+            // One health of six is a share of 0.17: the floor.
+            WaitUntil(condition: "actor.health_at_most player_robot_v3 0.17"),
+            Sound(cue: "scout.power_off"),
+            DisplayPower(on: false, seconds: 0.9),
+            Command(line: "world.travel_players intro_wake_room spawn"),
+            Command(line: "world.wait 6"),
+            Wait(seconds: 0.6),
+            DisplayPower(on: true, seconds: 1.2),
+        ],
+    ),
 ]

@@ -342,6 +342,12 @@ pub fn resolve_body_hit(
     evading: bool,
     unstoppable: bool,
 ) -> BodyHitResolution {
+    // Read before the armor below is spent: what the worn rows make of a hit
+    // the body takes (SM12).
+    let taken_scale = ambition_characters::equipment::damage_scale(
+        armor.as_deref(),
+        ambition_characters::equipment::body_param::DAMAGE_TAKEN,
+    );
     // THE ONE ELIGIBILITY GATE, asked HERE — in the resolver both damage roads
     // share — rather than by each road for itself.
     //
@@ -458,6 +464,9 @@ pub fn resolve_body_hit(
     combat.hit_flash = feel.hit_flash;
     combat.damage_invuln_timer = feel.damage_invuln_time;
     combat.struck_height = -(impact_pos - body_pos).dot(gravity_dir);
+    // The victim's worn damage factor (an aura form's defense, SM12) joins
+    // the difficulty's.
+    let damage_multiplier = damage_multiplier * taken_scale;
     let damage = ((raw_damage as f32) * damage_multiplier).round() as i32;
     // Preserve zero damage. Apply the floor only when the original value was positive.
     let damage = if raw_damage <= 0 { 0 } else { damage.max(1) };
@@ -1391,7 +1400,7 @@ pub fn retract_room_pending_player_hits(
 pub struct PlayerHitResolutionSet;
 
 pub fn apply_player_hit_events(
-    (mut class_b, mut debris_writer, mut wallet_shield_spent, body_sources, heavy_attackers, rooms, replay, powers): (
+    (mut class_b, mut debris_writer, mut wallet_shield_spent, body_sources, heavy_attackers, rooms, replay, powers, attacker_gear): (
         Option<ResMut<ambition_platformer2d_shared_tangle::class_b::ClassBRemapLog>>,
         MessageWriter<DebrisBurstMessage>,
         MessageWriter<WalletShieldSpent>,
@@ -1407,6 +1416,9 @@ pub fn apply_player_hit_events(
         Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
         // God mode's powers (undying).
         Option<Res<ae::DeveloperPowers>>,
+        // What an attacker's worn rows make of the hits it deals (SM12). Not
+        // a player: the player query holds the players' worn rows mutably.
+        Query<&WornEquipment, bevy::prelude::Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>>,
     ),
     active_tuning: Res<ae::ActiveMovementTuning>,
     feel_tuning: Res<FeelTuning>,
@@ -1484,6 +1496,9 @@ pub fn apply_player_hit_events(
                 &ae::BodyMotionFacts,
                 bevy::prelude::Has<ae::PoseOwnedExternally>,
                 Option<&ambition_combat::moveset::MovePlayback>,
+                // A scene's floor (`AllowDamage` with a minimum): a fight the
+                // story means the player to lose ends in its scene (SM13).
+                Option<&ambition_combat::components::SceneDamageFloor>,
             ),
         ),
         (
@@ -1532,7 +1547,7 @@ pub fn apply_player_hit_events(
         control,
         resolved_frame,
         mut motion_model,
-        (facts, pose_held, playing),
+        (facts, pose_held, playing, scene_floor),
     ) in &mut player_q
     {
         // The walls of this player's own live room (OW1 cut 7p). This read the
@@ -1554,7 +1569,26 @@ pub fn apply_player_hit_events(
         let combat_rules = room_rules.of(player_entity).unwrap_or_default();
         let mut feel = base_feel;
         combat_rules.fold_into_feel(&mut feel);
-        let target_events = resolved.remove(&player_entity).unwrap_or_default();
+        let mut target_events = resolved.remove(&player_entity).unwrap_or_default();
+        // An attacker's worn damage factor (an aura form's strength, SM12).
+        for event in &mut target_events {
+            let worn = event.attacker.and_then(|attacker| attacker_gear.get(attacker).ok());
+            event.damage = ambition_characters::equipment::scaled_damage(
+                event.damage,
+                ambition_characters::equipment::damage_scale(worn, ambition_characters::equipment::body_param::DAMAGE_DEALT),
+            );
+        }
+        // A scene's floor: no hit takes the player below it (SM13),
+        // after every factor that can raise the hit.
+        // The difficulty multiplies the hit later (`resolve_body_hit`), so the
+        // cap is the most raw damage that the multiplier keeps within it.
+        if let (Some(floor), Some(health)) = (scene_floor, player_health.as_deref()) {
+            let room_left = (health.current() - floor.0).max(0);
+            let raw_cap = ((room_left as f32) / difficulty_multiplier.max(0.01)).floor() as i32;
+            for event in &mut target_events {
+                event.damage = event.damage.min(raw_cap);
+            }
+        }
         let damaged_this_frame = !target_events.is_empty();
         // The victim's held locomotion (local frame) drives DI (CM2).
         let di_input_local = control

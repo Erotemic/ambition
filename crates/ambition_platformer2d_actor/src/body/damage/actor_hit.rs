@@ -357,11 +357,19 @@ pub(crate) fn apply_actor_hit(
         }
         .or(beaten_at)
         .max(held_at);
+        // The victim's worn damage factor (an aura form's defense, SM12).
+        let taken = ambition_characters::equipment::scaled_damage(
+            event.damage,
+            ambition_characters::equipment::damage_scale(
+                writers.gear.get(actor_entity).ok(),
+                ambition_characters::equipment::body_param::DAMAGE_TAKEN,
+            ),
+        );
         let damage = match floor {
             Some(floor) if mortality != ambition_damage::HitMortality::Kill => {
-                event.damage.min((em.health.current() - floor).max(0))
+                taken.min((em.health.current() - floor).max(0))
             }
-            _ => event.damage,
+            _ => taken,
         };
         let resolution = if event.mode == ambition_combat::HitMode::Capture {
             ambition_damage::resolve_capture_damage(Some(&mut *em.health), damage, mortality)

@@ -120,6 +120,8 @@ sfx_ids! {
     // UI
     // Menu movement currently uses the icon-move cue.
     UI_MENU_MOVE => "ui.menu.move_icon",
+    /// The metal detector's beep, which repeats faster near a find.
+    ITEM_METAL_DETECTOR_BEEP => "item.metal_detector.beep",
 
     UI_MENU_ACCEPT => "ui.menu.accept",
     UI_MENU_BACK => "ui.menu.back",

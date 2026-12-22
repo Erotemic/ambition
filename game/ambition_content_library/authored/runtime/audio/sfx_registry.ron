@@ -72,6 +72,8 @@
         (id: Some("ui.menu.move_icon"), waveform: Triangle, frequency: 520.0, frequency_end: 680.0, duration: 0.055, volume: 0.16, attack: 0.002, release: 0.025, noise: 0.0),
         (id: Some("ui.menu.accept"), waveform: Sine, frequency: 620.0, frequency_end: 920.0, duration: 0.090, volume: 0.18, attack: 0.002, release: 0.040, noise: 0.0),
         (id: Some("ui.menu.back"), waveform: Triangle, frequency: 520.0, frequency_end: 260.0, duration: 0.085, volume: 0.16, attack: 0.002, release: 0.040, noise: 0.02),
+        // The metal detector's beep (story mechanics SM19).
+        (id: Some("item.metal_detector.beep"), waveform: Sine, frequency: 1760.0, frequency_end: 1760.0, duration: 0.070, volume: 0.12, attack: 0.001, release: 0.035, noise: 0.0),
         // The Ocarina's five notes (story mechanics SM19): a pentatonic
         // scale, C5 D5 E5 G5 A5, soft sine tones a player plays.
         (id: Some("instrument.ocarina.1"), waveform: Sine, frequency: 523.25, frequency_end: 523.25, duration: 0.320, volume: 0.16, attack: 0.012, release: 0.180, noise: 0.0),

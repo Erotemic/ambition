@@ -98,3 +98,7 @@ row applies: keep planets as authored set pieces (a room per orbit, the
 crossings dressed as a continuous flight) unless the maintainer chooses to
 build CV3 and CV4 first. A later pass repeats the table after CV4, with a
 release build and a sync-test session across the handover.
+
+**Decision (2026-12-22):** authored set pieces, the table's recommended
+row for this outcome. CV3 and CV4 are not started; the choice reopens if
+the maintainer selects them.

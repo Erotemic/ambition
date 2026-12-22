@@ -72,7 +72,7 @@ fn sweep_the_detector(
     }
     *since = 0.0;
     sound.write(ambition_sfx::SfxMessage::Play {
-        id: ambition_sfx::ids::UI_MENU_MOVE,
+        id: ambition_sfx::ids::ITEM_METAL_DETECTOR_BEEP,
         emitter: ambition_sfx::SfxEmitter::point(Vec2::new(at.x, at.y)),
     });
 }

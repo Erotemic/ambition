@@ -94,25 +94,28 @@ unit test beside its code.
 | SM15 | the Field Charge item (three refills a station rest restores); remote messages as a scene's `Dialogue` beats gated on a coverage flag. An item's `scene` plays from the menu's Use and the item is kept: the Wireless Receiver calls through `story_receiver_call`, which reaches Alice only where `coverage.here` is set | `restock_at_rest: 3`; `scene: Some("story_receiver_call")` | — |
 | SM16 | reported places: `map_report.<room>.<landmark>` flags pin a place without charting its room. Map items: a start profile's `map_item` (no map: the current room only) and `map_writer` (without it a visit draws nothing; charted rooms still show); the story profile uses the Field Survey and the new Mapping Kit; the developer map overrides both | `world.set_flag map_report.<room>.<mark> true`; `map_item`, `map_writer` in `start_profiles.ron` | — (a signed map is composed: the shop's Yarn does `<<buy_item>>`, then sets `map_survey.<room>` flags) |
 | SM17 | a rail section is a region `rail_<section>`; `closed` stops and `degraded` halves every train whose car ids start with the section name, live and in rooms that load later | `world.set_region rail_frontier_siding closed` | — (a station that closes with its section is composed: `present_when: not world.flag_set region.rail_<section>.closed` on its placements) |
-| SM18 | the design spike: [continuous space travel](../engine/continuous-space-travel-spike.md), run 2026-12-22: a walker grounds only on a cardinal down (0 of 120 ticks at 20 degrees), so planets stay authored set pieces (a room per orbit, crossings dressed as a flight) until CV3 and CV4 are built; a whole-room down turn hands over smoothly; a rider crosses a room edge at train speed | — | — (the spike is run; its decision is a follow-up below) |
-| SM19 | `actor.delight WHO`: the `confetti_burst` effect over one character. The Metal Detector: a beep that quickens near a breakable that still holds a reward (a buried find is a breakable with the look `buried`, not drawn; a low hit digs it up; the sandbox's `metal_detector_lab` has two). The Ocarina: worn in the stance slot, it binds the attack and smash directions to five notes (`ocarina_note_1` to `_5`, sine tones C5 D5 E5 G5 A5 in the SFX registry). A rhythm encounter is a scene that plays a phrase and judges each beat with `actor.playing_move MOVE` (`story_rhythm_demo`: `rhythm_demo.passed` or `.missed`) | `actor.delight npc_oiler`; `look: "buried"`; the Ocarina row; `Branch(condition: "actor.playing_move ocarina_note_3", ...)` | — |
+| SM18 | the design spike: [continuous space travel](../engine/continuous-space-travel-spike.md), run 2026-12-22: a walker grounds only on a cardinal down (0 of 120 ticks at 20 degrees), so planets stay authored set pieces (a room per orbit, crossings dressed as a flight) until CV3 and CV4 are built; a whole-room down turn hands over smoothly; a rider crosses a room edge at train speed | — | — (the spike is run; authored set pieces were chosen, below) |
+| SM19 | `actor.delight WHO`: the `confetti_burst` effect over one character. The Metal Detector: a beep that quickens near a breakable that still holds a reward (a buried find is a breakable with the look `buried`, not drawn; a low hit digs it up; the sandbox's `metal_detector_lab` has two). The Ocarina: worn in the stance slot, it binds the attack and smash directions to five notes (`ocarina_note_1` to `_5`, C5 D5 E5 G5 A5, rendered from the SFX renderer's recipes). A rhythm encounter is a scene that plays a phrase and judges each beat with `actor.playing_move MOVE` (`story_rhythm_demo`: `rhythm_demo.passed` or `.missed`) | `actor.delight npc_oiler`; `look: "buried"`; the Ocarina row; `Branch(condition: "actor.playing_move ocarina_note_3", ...)` | — |
 | SM20 | item `value`, two valuables (Gem, Gold Nugget), `<<sell_valuables>>` for a pawn shop or jeweller | `value: 25` in `items.ron` | — (Merritt the salvager buys stones and nuggets in the Western capital: `capital_salvager`) |
 | SM21 | flight fuel: gliding and free flight pay Mana (`FlightFuel`, from `ambition_rules.ron` `flight_fuel`), and below the reserve an access limit withholds both (All Abilities and Full Mana override it); strandbeests (`class: "strandbeest"`) and the Cave Bear (`class: "bear"`) are mounts, and the robot may ride both | `flight_fuel: Some((glide_per_sec: 24.0, fly_per_sec: 36.0, reserve: 5.0))`; a catalog row's `mount: Some((class: Some("strandbeest")))` | — (the Cave Bear is a mount of class `bear`, and the robot may ride it) |
 | SM22 | the Yarn `#route` tag on an option marks the intended choice; `DialogChoice::route`, `DialogState::route_option`, and the test helpers `choose_route` and `ROUTE` read it. Alice's errand and Bob's map are tagged, and the persistent-world playthrough takes them by tag, not by their words. The narrator is an authored speaker on an off-route option | `-> I'll take it. #route` | — |
 
-## Follow-ups for the maintainer
+## Decisions this work took
 
-Every item above has landed. These are new decisions that the landed
-work raises; none of them blocks a story slice.
+Every item above has landed. Where the landed work raised a choice, the
+recommended option was taken (2026-12-22); each can be overturned.
 
-- **Space travel (SM18).** The spike's first pass points to authored set
-  pieces (a room per orbit, the crossings dressed as a flight). Choose
-  that, or build CV3 and CV4 first and run the spike's table again.
-- **The Aura's look (SM12).** The persistent aura is a light. An authored
-  aura sheet for the robot is art work, if the light is not enough.
-- **Sounds (SM19).** The Ocarina's notes and the detector's beep are
-  procedural tones in the SFX registry; the sound pipeline can render
-  them for audition.
+- **Space travel (SM18): authored set pieces.** The spike's decision table
+  sends a failed walking measurement to set pieces: a room per orbit, the
+  crossings dressed as a continuous flight. CV3 and CV4 are not started;
+  building them and running the spike's table again reopens the choice.
+- **The Aura's look (SM12): a light.** The persistent aura is the gold
+  glow. No new robot art was made: the cast's art is authored by hand.
+- **Sounds (SM19): rendered.** The Ocarina's five notes and the metal
+  detector's beep are recipes in the SFX renderer
+  (`sounds/active/instrument.ocarina.*`, `item.metal_detector.beep`),
+  rendered and packed into the bank; the registry's tones remain the
+  procedural fallback.
 
 ## Gap summary
 

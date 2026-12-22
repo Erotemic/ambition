@@ -37,6 +37,8 @@ mod frame_timing;
 mod fracture_preview;
 #[path = "capture_scene/ignition_preview.rs"]
 mod ignition_preview;
+#[path = "capture_scene/scene_commands.rs"]
+mod scene_commands;
 #[path = "capture_scene/portal_fixture.rs"]
 mod portal_fixture;
 #[path = "capture_scene/target_dump.rs"]
@@ -168,6 +170,7 @@ struct SceneCaptureConfig {
     input_stream: Option<ae::InputStream>,
     fractures: Vec<fracture_preview::Preview>,
     ignition: Vec<ignition_preview::Cue>,
+    commands: Vec<scene_commands::SceneCommand>,
     rigid_fracture: bool,
     /// Portal shots to fire, each on its sim tick
     /// (`--portal-shot TICK:X,Y:DX,DY[:b]`), so a portal that is placed
@@ -1803,8 +1806,14 @@ fn install_room_capture(app: &mut App) {
     );
     let capture = app.world().resource::<SceneCaptureConfig>();
     let preview_ignition = !capture.ignition.is_empty();
+    let asks_commands = !capture.commands.is_empty();
     let preview_fractures = !capture.fractures.is_empty();
     let measure_fractures = preview_fractures || capture.rigid_fracture || capture.measure_from.is_some();
+    if asks_commands {
+        use ambition_platformer2d::platformer::{authored_logic::AuthoredCommandSet, schedule::SimScheduleExt as _};
+        let sim = app.sim_schedule();
+        app.add_systems(sim, scene_commands::ask_for_scene_commands.before(AuthoredCommandSet));
+    }
     if preview_ignition {
         use ambition_platformer2d::render::rendering::{BossOverlaySet, IgnitionProjectionSet};
         app.add_systems(Update, ignition_preview::apply_ignition_cues.after(BossOverlaySet).before(IgnitionProjectionSet));
@@ -2104,6 +2113,7 @@ impl SceneCaptureConfig {
         let mut input_stream = None;
         let mut fractures = Vec::new();
         let mut ignition = Vec::new();
+        let mut commands = Vec::new();
         let mut rigid_fracture = false;
         let mut body_warp = None;
         let mut i = 0usize;
@@ -2542,6 +2552,11 @@ impl SceneCaptureConfig {
                     tick_per_frame = true;
                     2
                 }
+                "--command" => {
+                    let value = args.get(i + 1).ok_or("--command needs \"COMMAND LINE@TICK\"")?;
+                    commands.push(scene_commands::SceneCommand::parse(value)?);
+                    2
+                }
                 "--ignition" => {
                     let value = args.get(i + 1).ok_or("--ignition needs TARGET:LOOK:INTENSITY[@TICK]")?;
                     ignition.push(ignition_preview::Cue::parse(value)?);
@@ -2871,6 +2886,9 @@ impl SceneCaptureConfig {
             if !ignition.is_empty() {
                 return Err("--ignition requires a room".into());
             }
+            if !commands.is_empty() {
+                return Err("--command requires a room".into());
+            }
             if !fractures.is_empty() || rigid_fracture {
                 return Err("--fracture requires a room".into());
             }
@@ -2938,6 +2956,7 @@ impl SceneCaptureConfig {
                 input_stream,
                 fractures: Vec::new(),
                 ignition: Vec::new(),
+                commands: Vec::new(),
                 rigid_fracture: false,
                 portal_shots: Vec::new(),
                 portal_placements: Vec::new(),
@@ -3067,6 +3086,7 @@ impl SceneCaptureConfig {
             input_stream,
             fractures,
             ignition,
+            commands,
             rigid_fracture,
             portal_shots,
             portal_placements,

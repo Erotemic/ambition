@@ -1,16 +1,16 @@
 //! Select the current ignition look for each visible occurrence.
 
 use ambition_characters::actor::CharacterForm;
-use ambition_platformer2d_shared_tangle::lifecycle::{LiveRooms, PlayerVisual};
+use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms, PlayerVisual, RoomInstanceRoot};
 use ambition_platformer2d_world::governing_rules::RulesOf;
-use ambition_platformer2d_world::rooms::LiveRoomSpecs;
+use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomFire, RoomFires};
 use ambition_sim_view::{BodyPoseView, FeatureViewIndex};
 use ambition_vfx::{
     ignition::{
         IgnitionBinding, IgnitionIntent, IgnitionLooks, IgnitionSource, IgnitionSources,
-        DEFAULT_LOOK,
+        DEFAULT_LOOK, MAX_INTENSITY,
     },
-    ignition_art::IgnitionRegions,
+    ignition_art::{FireDepth, IgnitionRegions},
     ignition_leases::IgnitionLeases,
 };
 use bevy::{platform::collections::HashMap, prelude::*};
@@ -22,6 +22,7 @@ pub struct DesiredIgnition {
     pub name: String,
     pub intent: IgnitionIntent,
     pub regions: IgnitionRegions,
+    pub depth: FireDepth,
     pub(super) gravity: Option<Vec2>,
     pub(super) relative_air: Vec2,
 }
@@ -59,6 +60,7 @@ impl IgnitionProjection {
                 name: name.into(),
                 intent,
                 regions: IgnitionRegions::Generic,
+                depth: FireDepth::Front,
                 gravity: None,
                 relative_air: Vec2::ZERO,
             },
@@ -72,10 +74,25 @@ impl IgnitionProjection {
         looks: &IgnitionLooks,
         binding: &IgnitionBinding,
     ) {
+        self.burn(visual, source, looks, binding, None);
+    }
+
+    /// Burn as `binding` says, at the level and with the look that a scene
+    /// gave the fire. A fire that is out stays, with no intensity: its coals
+    /// glow and smoke.
+    fn burn(
+        &mut self,
+        visual: Entity,
+        source: &IgnitionSource,
+        looks: &IgnitionLooks,
+        binding: &IgnitionBinding,
+        scene: Option<&RoomFire>,
+    ) {
         if binding.intensity > 0.0 {
-            let name = binding
-                .look
-                .as_deref()
+            let level = scene.map_or(if binding.unlit { 0.0 } else { 1.0 }, RoomFire::level);
+            let name = scene
+                .and_then(|fire| fire.look.as_deref())
+                .or(binding.look.as_deref())
                 .or(looks.default.as_deref())
                 .unwrap_or(DEFAULT_LOOK);
             if let Some(look) = looks.resolve(Some(name)) {
@@ -85,13 +102,14 @@ impl IgnitionProjection {
                     name,
                     IgnitionIntent {
                         look,
-                        intensity: binding.intensity,
+                        intensity: (binding.intensity * level).min(MAX_INTENSITY),
                     },
                 );
             }
         }
         if let Some(wanted) = self.0.get_mut(&visual) {
             wanted.regions = binding.regions.clone();
+            wanted.depth = binding.fire_depth();
         }
     }
 }
@@ -112,6 +130,7 @@ pub(super) fn project(
     rules: RulesOf<IgnitionLooks>,
     rooms: LiveRooms,
     specs: LiveRoomSpecs,
+    fires: Query<(&LiveRoomInstance, &RoomFires), With<RoomInstanceRoot>>,
 ) {
     projected.0.clear();
     let authored_body = rules.any_live_declaration_matching(|look| {
@@ -182,15 +201,14 @@ pub(super) fn project(
             key: "prop".into(),
         };
         for (visual, prop) in &props {
-            let binding = rules
-                .of(visual)
-                .and_then(|looks| {
-                    let binding = looks.prop_placements.get(&prop.id).or_else(|| looks.props.get(&prop.kind))?;
-                    Some((looks, binding))
-                });
-            if let Some((looks, binding)) = binding {
-                projected.apply_binding(visual, &source, looks, binding);
-            }
+            let Some(looks) = rules.of(visual) else { continue };
+            let Some(binding) = looks.prop_binding(&prop.id, &prop.kind) else { continue };
+            let room = rooms.of(visual);
+            let scene = fires
+                .iter()
+                .find(|(live, _)| Some(**live) == room)
+                .and_then(|(_, fires)| fires.get(&prop.name));
+            projected.burn(visual, &source, looks, binding, scene);
         }
     }
     for (visual, wanted) in &mut projected.0 {
@@ -250,7 +268,7 @@ mod tests {
         let actor = world.spawn((frame(), PlayerVisual, CharacterForm::new("scout"))).id();
         let prop = world.spawn((frame(), PropVisual {
             id: "crate_a".into(), kind: "crate".into(), name: "Crate A".into(),
-            draw: Default::default(), size: Vec2::splat(8.0), flip_y: false,
+            draw: Default::default(), size: Vec2::splat(8.0), flip_x: false, flip_y: false,
         })).id();
         let mut cold_crate = world.get::<PropVisual>(prop).unwrap().clone();
         cold_crate.id = "crate_b".into();

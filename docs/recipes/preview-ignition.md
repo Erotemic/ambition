@@ -57,6 +57,12 @@ invalid change reports the source and leaves the previous generation in use.
 | `palette` | Orange | `edge`, `middle`, and `core` in linear RGB, each channel 0 to 1 |
 | `direction` | `GravityUp` | `GravityUp`, `WorldUp`, or `BodyUp` |
 | `reach` | 0.42 | 0.05 to 0.6 body heights at intensity 1 |
+| `height` | None | 1 to 400 room units. It replaces `reach`, which changes with the size of the art |
+| `tongue` | 0.74 | 0.2 to 2: the width of one tongue divided by its height |
+| `crown` | 0 | 0 to 1: how much the fire falls from its middle to its ends |
+| `form` | `Fire` | `Fire`, or `Candle` for one still flame on a wick. For a fire bed |
+| `light` | 1 | 0 to 2 times the usual light that a fire bed gives to its room |
+| `embers` | 1 | 0 to 2 times the usual embers |
 | `lean` | 0 | −1.5 to 1.5 units sideways per unit of rise, before the effect of air speed |
 | `flow_speed` | 1 | 0 to 4 times the usual animation speed |
 | `rim_strength`, `body_glow` | 1 each | 0 to 2 times the usual strength |
@@ -75,7 +81,57 @@ its art names those tracks and the fire regions are separate. The generated
 fire uses the sampled frame and pivot of `head`. The animation still selects
 and draws `tail_fire`.
 
-## Change fire from Rhai
+## Put a fire in a hearth
+
+Draw the hearth with its logs but no flames. Then bind the prop kind to a
+look with `regions: Beds`. Each bed is one fire, and a prop can have eight.
+
+```ron
+"pond_cottage_hearth": (look: Some("hearth"), regions: Beds([(at: (0.5, 0.923), width: 0.40)])),
+```
+
+`at` is the middle of the bed and `width` is its width. They are shares of the
+drawn picture, from its top left corner. The publication trims empty borders,
+so measure the trimmed picture. `size` changes the height of one fire against
+the others. The game's looks for beds are `hearth`, `oven`, `cookfire`,
+and `candle`. A bed is lit when the room opens.
+
+Fire on a bed uses `depth: Own`: it covers its own art, and the things that the
+room draws after that art cover the fire. Other fire uses `depth: Front`.
+Set `depth` in a binding to change this. A character moves in its picture, so
+it cannot have beds.
+
+## Light, feed and put out a fire
+
+A scene changes the fires of its room by prop name, from a level's
+`while_live` line, a dialogue `<<command>>`, or a script's `story_command`.
+All props that share the name burn together.
+
+| Command | Result |
+| --- | --- |
+| `fire.light NAME SECONDS` | The fire catches from the middle of its bed and grows to its authored level |
+| `fire.put_out NAME SECONDS` | The flames sink. The coals glow and smoke, then go dark |
+| `fire.set NAME LEVEL SECONDS` | Turn it up or down: 0 is out, 1 is the authored fire, 2 roars |
+| `fire.flare NAME LEVEL SECONDS` | The fire leaps to the level and settles again |
+| `fire.look NAME LOOK` | Change its colours and shape. `authored` gives its own look again |
+
+The condition `fire.is_lit NAME` is true while the fire burns or catches.
+Set `unlit: true` in the prop's binding for a fire that waits for a scene to
+light it. The state is on the live room (`RoomFires`), so a rewind restores
+it. The room forgets it when it unloads.
+
+A fire on a bed also lights its room: a glow that wavers with the flames, and
+a light in dark rooms and at night. The light follows the level.
+
+To film a command, give the capture tool the line and a tick:
+
+```bash
+target/debug/capture_scene magical_pond_cottage player fire.png 960x540 \
+  --player-at 540,420 --command "fire.set pond_cottage_hearth 2 1.5@120" \
+  --at-tick 110 --frames 8 --stride 8
+```
+
+## Change a body's fire from Rhai
 
 Add `"ignition"` to the entry's `requests`. The `boss_conduct` and
 `technique_execution` triggers can request fire on their own body.

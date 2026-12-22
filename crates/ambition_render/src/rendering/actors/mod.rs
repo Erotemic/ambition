@@ -170,7 +170,7 @@ pub fn ensure_player_visual_sprite(
 /// The reusable selected-character presentation binder.
 ///
 /// Observes the canonical simulation-owned [`CharacterForm`] identity on each
-/// player body and installs the matching visual configuration — sprite sheet,
+/// player body, and the skin it wears over it (a costume), and installs the matching visual configuration — sprite sheet,
 /// animation cursor ([`CharacterAnimator`]), feet [`Anchor`], the crouch-squash
 /// [`PlayerSpriteBaseline`], and the [`PlayerSpriteCharacter`] marker recording
 /// what is currently bound. It:
@@ -193,6 +193,7 @@ pub fn bind_worn_character_presentation(
         (
             Entity,
             &ambition_characters::actor::CharacterForm,
+            Option<&ambition_characters::actor::WornSkin>,
             Option<&PlayerSpriteCharacter>,
             Has<CharacterAnimator>,
             Has<Sprite>,
@@ -203,14 +204,20 @@ pub fn bind_worn_character_presentation(
         With<PlayerVisual>,
     >,
 ) {
-    for (entity, worn, bound, has_sheet, has_plane, base_size) in &players {
+    for (entity, form, skin, bound, has_sheet, has_plane, base_size) in &players {
         // Resolve the sheet. No `GameAssets` and no sheet for the id both fall
-        // through to the rectangle, so a worn player is always drawn.
-        let asset = assets.as_ref().and_then(|a| a.characters.sheet(worn.id()));
+        // through to the rectangle, so a worn player is always drawn. A skin is
+        // drawn once its sheet is there; until then the body keeps its
+        // character's own.
+        let sheet = |id: &str| assets.as_ref().and_then(|a| a.characters.sheet(id));
+        let (look, asset) = match skin.and_then(|skin| Some((skin.id(), sheet(skin.id())?))) {
+            Some((id, asset)) => (id, Some(asset)),
+            None => (form.id(), sheet(form.id())),
+        };
         // Skip only when already correctly bound: same id, and a real sheet is
         // installed or none is available. A body on the fallback (no animator)
         // is tried again when its sheet appears, so a late asset is not lost.
-        let already_bound = bound.map(|b| b.id.as_str()) == Some(worn.id());
+        let already_bound = bound.map(|b| b.id.as_str()) == Some(look);
         // The baseline goes stale after a form change, on purpose.
         // `sync_grown_form` swaps the identity in `FeatureInteraction` (9), and
         // `sync_sprite_posed_bodies` resizes the body in `WorldPrep` (2), so a
@@ -265,7 +272,7 @@ pub fn bind_worn_character_presentation(
             eprintln!(
                 "[sprite-bind] worn character '{}' collision={:.0}x{:.0} render={:.0}x{:.0} \
                  (seed: body baseline)",
-                worn.id(),
+                look,
                 player_collision.x,
                 player_collision.y,
                 player_render.x,
@@ -280,7 +287,7 @@ pub fn bind_worn_character_presentation(
                 animator,
                 baseline,
                 PlayerSpriteCharacter {
-                    id: worn.id().to_string(),
+                    id: look.to_string(),
                 },
                 // Without it the quality binder later in this same chain would see an unstamped
                 // body and immediately rebuild what was just built.
@@ -302,7 +309,7 @@ pub fn bind_worn_character_presentation(
                 .try_remove::<CharacterAnimator>()
                 .try_remove::<PlayerSpriteBaseline>()
                 .try_remove::<BoundSpriteQuality>()
-                .try_insert(PlayerSpriteCharacter { id: worn.id().to_string() });
+                .try_insert(PlayerSpriteCharacter { id: look.to_string() });
             scene.seed_frame(entity, PreparedSpriteFrame::colored(
                 Color::srgba(0.80, 0.95, 1.0, 1.0),
                 player_collision,

@@ -53,6 +53,18 @@ pub(crate) fn dispatch_menu_action(
         MenuPageAction::Cell(_) => {
             play_ui(sfx, ambition_platformer2d::sfx::ids::UI_MENU_ERROR);
         }
+        MenuPageAction::OpenItemGroup(_, group) => {
+            play_ui(sfx, ambition_platformer2d::sfx::ids::UI_TAB_CHANGE);
+            system_nav.open_items = Some(group);
+            let equipped = body_source.read(owner).map(|body| body.equipped).unwrap_or_default();
+            cursor.mark_keyboard(MenuFocus::Item(body_source.cells(Some(group)).landing(&equipped)));
+        }
+        MenuPageAction::CloseItemGroup => {
+            play_ui(sfx, ambition_platformer2d::sfx::ids::UI_MENU_BACK);
+            let closed = system_nav.open_items.take();
+            let box_cell = closed.and_then(|group| body_source.cells(None).groups.get(group).map(|group| group.cell));
+            cursor.mark_keyboard(MenuFocus::Item(box_cell.unwrap_or(0)));
+        }
         MenuPageAction::Equip(_, item) | MenuPageAction::Use(_, item) => {
             let decided =
                 dispatch_item_confirm(owner, item, owned, body_source, settings, requests);
@@ -60,7 +72,7 @@ pub(crate) fn dispatch_menu_action(
             // are distinct, and a no-op (not owned / nothing to do) gives error feedback.
             let id = match decided {
                 MenuAction::Equip(_) => ambition_platformer2d::sfx::ids::UI_MENU_EQUIP,
-                MenuAction::Unequip(_) => ambition_platformer2d::sfx::ids::UI_MENU_UNEQUIP,
+                MenuAction::Unequip(_) | MenuAction::TakeOff(_) => ambition_platformer2d::sfx::ids::UI_MENU_UNEQUIP,
                 MenuAction::UseConsumable(_) | MenuAction::TogglePresentation(_) => ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT,
                 MenuAction::Inspect(_) | MenuAction::NotOwned(_) => {
                     ambition_platformer2d::sfx::ids::UI_MENU_ERROR
@@ -71,6 +83,7 @@ pub(crate) fn dispatch_menu_action(
         }
         MenuPageAction::ChangePage(page) => {
             let from = pages.active;
+            system_nav.open_items = None;
             play_ui(sfx, rotate_sfx(from, page));
             pages.active = Some(page);
             // Fix 1: land the cursor on the new page's "back" edge button — the one

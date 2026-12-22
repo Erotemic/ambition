@@ -395,6 +395,7 @@ item.hanging_item	component-clone	HangingItem	bevy_ggrs clone snapshot; value-pr
 item.held_material_basis	component-canonical	HeldMaterialBasis	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 item.item_custody	component-clone	ItemCustody	bevy_ggrs clone snapshot; entity SET remapped, probed through the targets' stable sim identities
 item.motion	component-clone	ItemMotion	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+item.participant_costumes	resource-clone-custom-checksum	ParticipantCostumes	bevy_ggrs clone snapshot + the costume each participant wears, by seat and item id
 item.pickup_magnet	component-clone	PickupMagnet	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 item.released_as	component-clone	ReleasedAs	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 item.scene_reserved	component-clone	SceneReserved	bevy_ggrs clone snapshot; not in the session checksum

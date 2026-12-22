@@ -46,6 +46,10 @@ pub enum ItemCategory {
     KeyItem,
     /// A carried item whose visual effect can be turned on or off in the menu.
     PresentationToggle,
+    /// Clothes. Confirm = wear it, or take it off. It changes only the look a
+    /// body is drawn in ([`ItemMeta::looks`]), and a participant wears one
+    /// costume at a time.
+    Costume,
 }
 
 /// What using one of a consumable does to the body that uses it.
@@ -149,6 +153,11 @@ pub struct ItemMeta {
     /// mechanics SM15). `None` (the default): Use does nothing scenic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scene: Option<String>,
+    /// For a [`ItemCategory::Costume`], the look each character is drawn in
+    /// while it wears the costume: a catalog character, and a catalog look of
+    /// it (a skin). A character with no entry does not show the costume.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub looks: std::collections::BTreeMap<String, String>,
 }
 
 /// The [`ItemMeta::stack`] of a row that does not author one.
@@ -338,6 +347,21 @@ impl ItemCatalog {
         self.meta(item)?.scene.as_deref()
     }
 
+    /// Is `item` a costume?
+    pub fn is_costume(&self, item: Item) -> bool {
+        self.category(item) == Some(ItemCategory::Costume)
+    }
+
+    /// The look that `character` is drawn in while it wears the costume `item`.
+    pub fn costume_look(&self, item: Item, character: &str) -> Option<&str> {
+        self.meta(item)?.looks.get(character).map(String::as_str)
+    }
+
+    /// Is `look` the look of some costume?
+    pub fn is_costume_look(&self, look: &str) -> bool {
+        self.rows().any(|(_, meta)| meta.looks.values().any(|own| own == look))
+    }
+
     /// Is this a real item, one a store can hold? False for an item the
     /// catalog does not name and for a placeholder ability (an ability with
     /// no row to wear: nothing is built behind it yet).
@@ -349,11 +373,12 @@ impl ItemCatalog {
         }
     }
 
-    /// Does confirming this item EQUIP it, to the hand or into an action slot?
+    /// Does confirming this item EQUIP it, to the hand, into an action slot or
+    /// as a costume?
     /// An ability with no row is a placeholder and equips nothing.
     pub fn equips(&self, item: Item) -> bool {
         match self.category(item) {
-            Some(ItemCategory::Held) => true,
+            Some(ItemCategory::Held | ItemCategory::Costume) => true,
             Some(ItemCategory::Ability) => self.wears(item).is_some(),
             _ => false,
         }
@@ -524,8 +549,9 @@ impl<'a> Inventory<'a> {
     }
 }
 
-/// Which catalog items one body has equipped: the item in its hand, and each
-/// ability whose variant is in effect on its slot. Sorted, without repeats.
+/// Which catalog items one body has equipped: the item in its hand, each
+/// ability whose variant is in effect on its slot, and the costume its
+/// participant wears. Sorted, without repeats.
 ///
 /// A value, read from the body each time: the hand and the worn set are the
 /// records, and this is only their projection to catalog items.
@@ -533,13 +559,20 @@ impl<'a> Inventory<'a> {
 pub struct EquippedItems(Vec<Item>);
 
 impl EquippedItems {
-    /// What a body with `in_hand` in its hand, wearing `worn`, has equipped.
+    /// What a body with `in_hand` in its hand, wearing `worn` and `costume`,
+    /// has equipped.
     pub fn of(
         catalog: &ItemCatalog,
         in_hand: Option<Item>,
         worn: Option<&ambition_characters::equipment::WornEquipment>,
+        costume: Option<Item>,
     ) -> Self {
-        Self(catalog.items().filter(|item| in_hand == Some(*item) || ability_in_effect(catalog, *item, worn)).collect())
+        Self(
+            catalog
+                .items()
+                .filter(|item| in_hand == Some(*item) || costume == Some(*item) || ability_in_effect(catalog, *item, worn))
+                .collect(),
+        )
     }
 
     pub fn contains(&self, item: Item) -> bool {
@@ -585,8 +618,8 @@ pub struct ItemGrantRequested {
 }
 
 /// Simulation request to equip an owned item on a participant's body: an
-/// ability into its worn set (`ambition_platformer2d_items`), a weapon or the
-/// portal gun into its hand (`ambition_held_items`).
+/// ability into its worn set or a costume (`ambition_platformer2d_items`), a
+/// weapon or the portal gun into its hand (`ambition_held_items`).
 ///
 /// A menu asks for this; the simulation applies it on one stamped tick, so a
 /// rewind across the equip replays it.
@@ -596,12 +629,22 @@ pub struct ItemEquipRequested {
     pub item: Item,
 }
 
-/// Simulation request to empty a participant's hand: put away the weapon or
-/// the portal gun it holds. The stow twin of [`ItemEquipRequested`], applied
-/// on one stamped tick by the hand's owner.
+/// What an [`ItemStowRequested`] puts away.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stowed {
+    /// The weapon or the portal gun in the hand (`ambition_held_items`).
+    Hand,
+    /// The costume (`ambition_platformer2d_items`).
+    Costume,
+}
+
+/// Simulation request to put away what a participant has equipped. The stow
+/// twin of [`ItemEquipRequested`], applied on one stamped tick by the owner of
+/// what it names.
 #[derive(bevy::prelude::Message, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ItemStowRequested {
     pub participant: ambition_characters::control::PlayerSlot,
+    pub what: Stowed,
 }
 
 /// Simulation-side request to use one of an owned consumable.

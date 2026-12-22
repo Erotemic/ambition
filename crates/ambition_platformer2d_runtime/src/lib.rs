@@ -677,6 +677,7 @@ impl PluginGroup for PlatformerEnginePlugins {
             // the same way. it is the THIRD provider and it cost one line of
             // composition — which is the acceptance clause, restated as code.
             .add(ambition_platformer2d_items::conditions::InventoryConditionsPlugin)
+            .add(ambition_platformer2d_items::costumes::CostumesPlugin)
             .add(
                 ambition_platformer2d_items::wallet_conditions::WalletConditionsPlugin,
             )

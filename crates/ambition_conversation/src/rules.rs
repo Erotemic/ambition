@@ -131,13 +131,15 @@ fn break_one_conversation(
     let mut linked = vec![false; members.len()];
     if let Some(root) = why.iter().position(Option::is_none) {
         linked[root] = true;
-        // The talker is linked to the initiator by the talk reach alone.
+        // The talker is linked to the initiator by the talk reach alone, or by
+        // earshot when a scene opened the talk.
         if let (Some(i), Some(t)) = (
             initiator.and_then(|body| members.iter().position(|m| *m == body)),
             talker.and_then(|body| members.iter().position(|m| *m == body)),
         ) {
             if linked[i] && why[t].is_none() {
-                linked[t] = matches!((talk_box(members[i]), footprint(members[t])), (Some(reach), Some(other)) if reach.strict_intersects(other));
+                let reach = if live.staged { footprint(members[i]).map(earshot_of) } else { talk_box(members[i]) };
+                linked[t] = matches!((reach, footprint(members[t])), (Some(reach), Some(other)) if reach.strict_intersects(other));
             }
         }
         let joined_from = members.len() - live.joined.len();

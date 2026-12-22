@@ -37,7 +37,7 @@ fn a_menu_equip_and_stow_replay_to_the_same_hand_under_the_sync_test() {
     assert_eq!(sim.rollback_health(), Ok(()), "the equip resimulated to the same state");
     assert_eq!(held(&mut sim), vec!["gun_sword".to_string()], "one gun-sword in the player's hand");
 
-    write_host_intent(sim.world_mut(), ItemStowRequested { participant: PlayerSlot(0) });
+    write_host_intent(sim.world_mut(), ItemStowRequested { participant: PlayerSlot(0), what: ambition_platformer2d::items::Stowed::Hand });
     sim.step_n(base(), 12);
     assert_eq!(sim.rollback_health(), Ok(()), "the stow resimulated to the same state");
     assert!(held(&mut sim).is_empty(), "the stow emptied the hand");

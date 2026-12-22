@@ -329,13 +329,13 @@ title: alice_workshop__ask
 <<else>>
     Alice: Bob's meeting Mayor Widdershins just outside Hobford. I've marked the spot. Could you take him a copy? I can't get a signal here.
 <<endif>>
--> I'll take it.
+-> I'll take it. #route
     <<jump alice_workshop__map>>
 -> Not today.
     <<jump alice_workshop__decline>>
 -> What are you working on?
     Alice: A map of the valley. The old Administration map still shows a bridge that washed away ten years ago.
-    -> I'll take it.
+    -> I'll take it. #route
         <<jump alice_workshop__map>>
     -> ‹stay a while›
         <<jump alice_workshop__company>>
@@ -429,7 +429,7 @@ title: bob_survey_meeting
     <<else>>
         Bob: I'm heading east, over the gorge. Look for the big mound on the moor.
     <<endif>>
-    -> Alice sent this map for you. <<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied" and verdict("world.flag_set", "bob_map_delivered") == "not_satisfied">>
+    -> Alice sent this map for you. <<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied" and verdict("world.flag_set", "bob_map_delivered") == "not_satisfied">> #route
         <<jump bob_survey_meeting__map>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_map_delivered") == "satisfied">>
@@ -444,7 +444,7 @@ title: bob_survey_meeting
         <<command "world.set_flag" "survey_joined" true>>
     <<endif>>
     <<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied">>
-        -> Alice sent this map for you.
+        -> Alice sent this map for you. #route
             <<jump bob_survey_meeting__map>>
     <<endif>>
     -> What are you doing?

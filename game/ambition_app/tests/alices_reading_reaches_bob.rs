@@ -14,6 +14,9 @@ pub(crate) const BOB: &str = "hobford_lower_meadow";
 pub(crate) const ACCEPT_CHOICE: &str = "I'll take it.";
 pub(crate) const ERRAND_FLAG: &str = "alice_errand_accepted";
 pub(crate) const MAP_CHOICE: &str = "Alice sent this map for you.";
+/// In a script of choices: take the option the dialogue tags `#route`, the
+/// intended story choice (story mechanics SM22), whatever its words.
+pub(crate) const ROUTE: &str = "#route";
 pub(crate) const DELIVERED_FLAG: &str = "bob_map_delivered";
 pub(crate) const FIELD_SURVEY: &str = "fieldsurvey";
 
@@ -342,6 +345,7 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
             _ => {}
         }
         let offered: Vec<String> = dialog.options().iter().map(|choice| choice.label.clone()).collect();
+        let route = dialog.route_option();
         if offered.iter().any(|label| label == "What are you doing?" || label == MAP_CHOICE) && npc_id == "npc_bob" {
             assert_eq!(dialog.speaker_character_id(), "npc_bob");
             assert_eq!(dialog.speaker_label(), "Bob");
@@ -358,7 +362,7 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
         let Some(choice) = next.next() else {
             panic!("`{npc_id}` offered {offered:?} after the script's last choice; lines {lines:?}");
         };
-        let index = offered.iter().position(|label| label == choice)
+        let index = if *choice == ROUTE { route } else { offered.iter().position(|label| label == choice) }
             .unwrap_or_else(|| panic!("`{npc_id}` did not offer {choice:?}: it offered {offered:?}; lines {lines:?}"));
         let selected = |app: &App| app.world().resource::<ambition_platformer2d::dialog::DialogState>().selected_option();
         for _ in 0..offered.len() {

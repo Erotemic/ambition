@@ -8,8 +8,8 @@ use bevy::prelude::{App, Entity, KeyCode};
 
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, room_of};
 use crate::alices_reading_reaches_bob::{
-    the_player_enters, the_shipped_session, bag, flag, talk_and_choose, ACCEPT_CHOICE, ALICE, BOB, ERRAND_FLAG,
-    DELIVERED_FLAG, MAP_CHOICE, FIELD_SURVEY,
+    the_player_enters, the_shipped_session, bag, flag, talk_and_choose, ALICE, BOB, ERRAND_FLAG,
+    DELIVERED_FLAG, FIELD_SURVEY, ROUTE,
 };
 
 /// The rooms from the hub to Alice, each through an exit of the room before:
@@ -166,10 +166,11 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
 
     arrive_in(&mut app, ALICE);
     crate::alices_reading_reaches_bob::send_alice_to_workshop(&mut app);
-    talk_and_choose(&mut app, "npc_alice", ACCEPT_CHOICE);
+    // The intended choices are read from the dialogue's `#route` tags.
+    talk_and_choose(&mut app, "npc_alice", ROUTE);
     assert!(flag(&app, ERRAND_FLAG), "Alice's errand is accepted");
     arrive_in(&mut app, BOB);
-    talk_and_choose(&mut app, "npc_bob", MAP_CHOICE);
+    talk_and_choose(&mut app, "npc_bob", ROUTE);
     assert_eq!((bag(&app, FIELD_SURVEY), flag(&app, DELIVERED_FLAG)), (1, true), "(maps, delivered) after Bob's answer");
     assert!(flag(&app, "hobford_ga_survey_pass"));
 

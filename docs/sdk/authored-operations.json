@@ -59,6 +59,32 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.defend_against",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        },
+        {
+          "kind": "Number",
+          "name": "threshold",
+          "summary": "number of hits from outside the opposing faction before retaliation (1 to 255)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "fight the target's faction until ordered to stand down or provoked by another side"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.depart",
       "kind": "command",
       "outcomes": [],
@@ -585,7 +611,7 @@
         {
           "kind": "Number",
           "name": "speed",
-          "summary": "horizontal speed away from the attacker in pixels per second"
+          "summary": "horizontal speed in pixels per second, away from the attacker where the room permits"
         },
         {
           "kind": "Number",
@@ -2420,8 +2446,8 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "4912f76dab70f0d8",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "44734fb9c1a83221",
-    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "87c945e617c32a6f",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "c6ec894c422287ae",
+    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",

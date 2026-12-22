@@ -20,6 +20,15 @@ walk toward the nearest target's current position and stop short of it
 - `<distance>` (Number): horizontal separation in room pixels
 - `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
 
+### `actor.defend_against <character> <target> <threshold>`
+
+fight the target's faction until ordered to stand down or provoked by another side
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<target>` (Individual): a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body
+- `<threshold>` (Number): number of hits from outside the opposing faction before retaliation (1 to 255)
+
 ### `actor.depart <character>`
 
 retire a body that reached its last mark
@@ -170,7 +179,7 @@ knock one body away from another without damage
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<attacker>` (Individual): `@role`: the one body or object the invocation bound (`@brute_bomb`), or a placement
 - `<target>` (Individual): the body that takes the blow
-- `<speed>` (Number): horizontal speed away from the attacker in pixels per second
+- `<speed>` (Number): horizontal speed in pixels per second, away from the attacker where the room permits
 - `<vy>` (Number): the speed down, in room pixels a second (negative is up)
 
 ### `actor.launch <character> <vx> <vy> <seconds>`

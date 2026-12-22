@@ -14,6 +14,8 @@ fn declare() {
                 #{ tag: 2, name: "was_struck", kind: "bool" },
                 #{ tag: 3, name: "settled", kind: "f32" },
                 #{ tag: 4, name: "visit", kind: "u32" },
+                #{ tag: 5, name: "defending", kind: "bool" },
+                #{ tag: 6, name: "advance_left", kind: "f32" },
             ] },
         ],
         entries: [
@@ -81,6 +83,36 @@ fn lesson() {
         let called = "intro_raid_ready" in room.flags || "intro_raiders_coming" in room.flags;
         if !room.busy && called && !("intro_raid_arrival_seen" in room.flags) && !("intro_creator_fragment_seen" in room.flags) {
             this.scene("intro_raid_at_the_door");
+            // The door scene gives the first group its approach order.
+            state.advance_left = -1.0;
+        }
+        let raid_live = !room.busy && "intro_raid_arrival_seen" in room.flags
+            && !("intro_case_in_transit" in room.flags) && !("intro_creator_dead" in room.flags);
+        // A saved raid restores the group in the yard, outside sight of the cart.
+        // Repeat only the approach. Leave Scout free to meet them on the way.
+        if raid_live && state.advance_left >= 0.0 {
+            let band = room.bodies.filter(|b| b.alive && b.form == "npc_lab_raider");
+            if state.advance_left == 0.0 {
+                if band.len() == 3 {
+                    this.command("actor.form_up npc_lab_raider intro_bench_station -48 runs_where_sent");
+                    state.advance_left = 5.0;
+                }
+            } else {
+                state.advance_left -= this.dt;
+                let station = room.marks.filter(|mark| mark.name == "intro_bench_station")[0].position[0];
+                if state.advance_left <= 0.0 || band.filter(|b| b.position[0] > station + 12.0).is_empty() {
+                    if !band.is_empty() { this.command("actor.release npc_lab_raider"); }
+                    state.advance_left = -1.0;
+                }
+            }
+        }
+        // Each live workshop needs its own defense order.
+        if raid_live && !state.defending {
+            let foes = room.bodies.filter(|b| b.alive && (b.form == "npc_lab_raider" || b.form == "npc_raid_brute"));
+            if !foes.is_empty() && !room.bodies.filter(|b| b.alive && b.form == "npc_creator").is_empty() {
+                this.command("actor.defend_against npc_creator " + foes[0].form + " 12");
+                state.defending = true;
+            }
         }
         if !room.busy && "intro_started" in room.flags && !("alice_left_workshop" in room.flags)
             && !("intro_rest_requested" in room.flags) && !called {

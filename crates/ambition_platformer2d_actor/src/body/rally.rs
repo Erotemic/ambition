@@ -291,7 +291,9 @@ pub(crate) fn rally_allies_to_the_fight(
     {
         // A rally keeps the body's own retaliation mode; a passive body never
         // fights, and a provoked one (`Hostile`) is provocation's.
-        if !matches!(aggression.mode, AggressionMode::RetaliatesWhenHit { .. }) {
+        // An order against a faction continues between successive attackers.
+        if matches!(aggression.grudge, Some(Grudge::Faction(_)))
+            || !matches!(aggression.mode, AggressionMode::RetaliatesWhenHit { .. }) {
             if witnessed_threat.is_some() {
                 commands.entity(entity).remove::<WitnessedThreat>();
             }

@@ -751,13 +751,15 @@ fn let_go_toward(world: &mut World, body: Entity, aim: &Aim) -> Result<(), &'sta
     let flight = (gap.x.abs() / THROW_PACE).clamp(THROW_FLIGHT_S.0, THROW_FLIGHT_S.1);
     let gravity = ambition_held_items::GROUND_ITEM_GRAVITY * gravity_scale;
     // A point can be the surface that the item must strike. For a body,
-    // try the normal lob first. A flat throw from head height
-    // can pass over a nearby actor and under a lintel.
+    // try the normal lob first. A high release clears a nearby actor.
+    // An underhand throw can pass below a lintel.
     let clear = if matches!(aim, Aim::Body(_)) {
         collision.room(room.as_ref()).and_then(|room| room.solids()).and_then(|walls| {
             let dt = time.as_ref()?.sim_dt();
             let high = ae::Vec2::new(from.x, kin.pos.y - size.y * 0.5);
-            [(from, target), (high, target + ae::Vec2::Y * height * 0.2)]
+            let low = ae::Vec2::new(from.x, kin.pos.y + size.y * 0.2);
+            let trunk = target + ae::Vec2::Y * height * 0.2;
+            [(from, target), (high, trunk), (low, trunk)]
                 .into_iter()
                 .find_map(|(release, at)| {
                     ambition_held_items::clear_throw_velocity(

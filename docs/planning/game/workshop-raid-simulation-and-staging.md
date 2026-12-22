@@ -71,10 +71,18 @@ The same change starts the heavier music. Do not wait for a clear room
 or add a pause between the groups. When either brute falls, stop
 replacements and send the surviving escort out.
 
+When the arrival scene ends, Garrett defends against the raiders as a
+group. Restore the order when the workshop loads during the raid.
+Send the raiders from the yard to the bench without a second greeting.
+Garrett waits for them to come close before he attacks. Hits from
+raiders do not count toward the limit for stray hits.
+
 ### Wound Garrett
 
 Keep Garrett where combat ends. Show the brute and Scout together.
 If Scout is out of reach, the brute moves in before the hammer swing.
+Keep the blow inside the room. If the slide would reach the lane exit,
+send Scout back into the workshop. Keep the exit open for normal travel.
 The blow knocks Scout down before the brute draws the bomb. Scout
 braces on one knee. Short bursts of static interrupt the visor display.
 After Garrett falls, Scout stands up as the camera returns to Scout.
@@ -82,7 +90,7 @@ Keep the room and clock continuous. The `scene` pose ends when control
 returns, including on a skip. The blow does not reduce Scout's health or movement speed.
 
 Face Garrett and the brute toward each other. The item step checks the throw against room solids
-at release. It can select a lower arc under an obstruction. The check
+at release. It can lower the release point and the arc to clear the lintel. The check
 assumes a stationary target and no intervening bodies or portals.
 
 Keep Garrett in combat until the hit. An actor with civilian protection

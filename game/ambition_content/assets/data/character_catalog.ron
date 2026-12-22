@@ -496,7 +496,7 @@
         // existing geometry-aware fighter policy, not a character-specific AI.
         "dennis_workshop_defender": (
             template: Fighter,
-            aggro_radius: 460.0,
+            aggro_radius: 150.0,
             attack_range: 44.0,
             patrol_effort: 0.45,
             chase_effort: 0.90,

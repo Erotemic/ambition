@@ -338,6 +338,7 @@ pub fn select_actor_targets(
             Option<&MatchTeam>,
             // The world's hands are off it — see the candidate filter below.
             Has<crate::death_rules::OutOfPlay>,
+            Option<&ambition_characters::actor::BodyCombat>,
             Option<&ae::DepthPlane>,
         ),
         With<FeatureSimEntity>,
@@ -395,14 +396,21 @@ pub fn select_actor_targets(
             .chain(
                 others
                     .iter()
-                    .filter(|(_, _, _, hp, _, _, out_of_play, plane)| {
+                    .filter(|(_, _, _, hp, _, _, out_of_play, _, plane)| {
                         !crate::util::body_is_untouchable(Some(*hp), *out_of_play, *plane)
                     })
-                    .map(|(e, aabb, faction, _, driver, team, _, _)| {
+                    .map(|(e, aabb, faction, _, driver, team, _, combat, _)| {
+                        // A practice target accepts hits but does not represent an
+                        // opposing side. A driver, team or explicit duel still applies.
+                        let side = if team.is_none() && combat.is_some_and(|body| body.training_dummy) {
+                            ActorFaction::Neutral
+                        } else {
+                            *faction
+                        };
                         (
                             e,
                             aabb.center,
-                            effective_faction(*faction, driver),
+                            effective_faction(side, driver),
                             sim_ids.get(e).ok(),
                             team,
                             rooms.of(e),

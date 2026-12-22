@@ -12,7 +12,7 @@ use ambition_combat::events::GameplayBanner;
 use ambition_vfx::vfx::{ParticleKind, VfxMessage, VfxWriter};
 
 use ambition_combat::components::{
-    ActorAggression, ActorDisposition, ActorInteraction, AggressionMode,
+    ActorAggression, ActorDisposition, ActorInteraction, AggressionMode, Grudge,
 };
 use ambition_combat::events::ActorStimulus;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
@@ -78,16 +78,29 @@ pub fn apply_actor_stimuli(
             continue;
         };
 
+        // A defender expects hits from the opposing side. Count other
+        // attackers even while the defender has a combat target.
+        let defending = match (aggression.mode, aggression.grudge) {
+            (AggressionMode::RetaliatesWhenHit { .. }, Some(Grudge::Faction(foe))) if !challenged => {
+                let Some(side) = source.and_then(|body| factions.get(body).ok()) else { continue };
+                if *side == foe { continue; }
+                true
+            }
+            _ => false,
+        };
+        if !challenged && (defending || disposition.is_peaceful()) {
+            aggression.strikes = aggression.strikes.saturating_add(1);
+        }
+        if defending && !aggression.provoked() {
+            continue;
+        }
         let provoked_policy = worn.zip(prepared.get()).and_then(|(worn, registry)| {
             ambition_platformer2d_actor_spawn::brain_builders::authored_provoked_policy(
                 registry,
                 worn.id(),
             )
         });
-        // The accepted hit is counted once here, before retaliation and its
-        // presentation. A challenge does not count as a strike.
         if !challenged && disposition.is_peaceful() {
-            aggression.strikes = aggression.strikes.saturating_add(1);
             if let Some(interaction) = interaction {
                 let provokes = provoked_policy.is_some() && aggression.provoked();
                 let text = if provokes {

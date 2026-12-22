@@ -714,7 +714,7 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[
                 ATTACKER,
                 ParamSpec { name: "target", kind: ParamKind::Individual, summary: "the body that takes the blow" },
-                ParamSpec { name: "speed", kind: ParamKind::Number, summary: "horizontal speed away from the attacker in pixels per second" },
+                ParamSpec { name: "speed", kind: ParamKind::Number, summary: "horizontal speed in pixels per second, away from the attacker where the room permits" },
                 LAUNCH_VY,
             ],
         },
@@ -727,6 +727,22 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER, PUSH_X, PUSH_Y],
         },
         push,
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "defend_against"),
+            summary: "fight the target's faction until ordered to stand down or provoked by another side",
+            params: &[CHARACTER, TARGET, ParamSpec {
+                name: "threshold", kind: ParamKind::Number,
+                summary: "number of hits from outside the opposing faction before retaliation (1 to 255)",
+            }],
+        },
+        |world, args, context| {
+            let Some(hits) = args[2].as_number().filter(|n| n.fract() == 0.0 && (1.0..=255.0).contains(n)) else {
+                return CommandOutcome::refused("defense needs a strike threshold from 1 to 255");
+            };
+            direct_fight(world, args, context, FightRole::Ordinary, Some(hits as u8))
+        },
     );
     app.publish_deferred_command(
         CommandDescriptor {
@@ -744,7 +760,7 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             summary: "fight a foe and keep at least one health until the fight ends",
             params: &[CHARACTER, TARGET],
         },
-        |world, args, context| direct_fight(world, args, context, FightRole::Survivor),
+        |world, args, context| direct_fight(world, args, context, FightRole::Survivor, None),
         Deferred { outcomes: outcomes::FIGHT, cancel: DeferredCancel::Owner(cancel_directed_work) },
     );
     app.publish_deferred_command(
@@ -753,7 +769,7 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             summary: "join the fighters against a foe without changing control or defeat rules",
             params: &[CHARACTER, TARGET],
         },
-        |world, args, context| direct_fight(world, args, context, FightRole::Independent),
+        |world, args, context| direct_fight(world, args, context, FightRole::Independent, None),
         Deferred { outcomes: outcomes::FIGHT, cancel: DeferredCancel::Owner(cancel_directed_work) },
     );
     app.publish_deferred_command(
@@ -762,7 +778,7 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             summary: "show the fighter's health and keep it alive for a directed retreat",
             params: &[CHARACTER, TARGET],
         },
-        |world, args, context| direct_fight(world, args, context, FightRole::RetreatingBoss),
+        |world, args, context| direct_fight(world, args, context, FightRole::RetreatingBoss, None),
         Deferred { outcomes: outcomes::FIGHT, cancel: DeferredCancel::Owner(cancel_directed_work) },
     );
     app.publish_command(
@@ -1819,6 +1835,33 @@ fn knock_back(world: &mut World, args: &[AuthoredArg], context: &ambition_platfo
     apply_shove(world, source, context.room, Shove::Directed { target, speed, vy })
 }
 
+/// Reserve space for the full stun at the initial speed. Drag can shorten the slide.
+/// A directed blow must leave the target in the scene, even if the approach timed out.
+fn directed_speed(spec: &ambition_platformer2d_world::rooms::RoomSpec, body: &ae::BodyKinematics, vx: f32) -> f32 {
+    use ae::AabbExt;
+    let bounds = body.aabb();
+    let mut left = bounds.min.x;
+    let mut right = spec.world.size.x - bounds.max.x;
+    for zone in spec.loading_zones.iter().filter(|zone| zone.is_ready(false)) {
+        let opening = zone.aabb;
+        if opening.min.y >= bounds.max.y || opening.max.y <= bounds.min.y {
+            continue;
+        }
+        if opening.center().x > body.pos.x {
+            right = right.min(opening.min.x - bounds.max.x);
+        } else {
+            left = left.min(bounds.min.x - opening.max.x);
+        }
+    }
+    let (ahead, behind) = if vx > 0.0 { (right, left) } else { (left, right) };
+    if ahead > vx.abs() * SHOVE_STUN_S {
+        vx
+    } else {
+        let sign = if behind > ahead { -vx.signum() } else { vx.signum() };
+        sign * vx.abs().min((ahead.max(behind) - 1.0).max(0.0) / SHOVE_STUN_S)
+    }
+}
+
 fn apply_shove(world: &mut World, character: Who<'_>, room: Option<LiveRoomInstance>, shove: Shove) -> CommandOutcome {
     let cast = match cast_of(world, character, room) {
         Ok(cast) => cast,
@@ -1830,6 +1873,7 @@ fn apply_shove(world: &mut World, character: Who<'_>, room: Option<LiveRoomInsta
         };
         let mut state: SystemState<(
             ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+            ambition_platformer2d_world::rooms::LiveRoomSpecs,
             Query<(
                 Entity,
                 &ae::BodyKinematics,
@@ -1838,7 +1882,7 @@ fn apply_shove(world: &mut World, character: Who<'_>, room: Option<LiveRoomInsta
                 Option<&mut ambition_characters::actor::BodyCombat>,
             )>,
         )> = SystemState::new(world);
-        let Ok((rooms, mut bodies)) = state.get_mut(world) else {
+        let Ok((rooms, specs, mut bodies)) = state.get_mut(world) else {
             return CommandOutcome::refused("the room cannot apply a shove");
         };
         let mut struck = false;
@@ -1859,8 +1903,14 @@ fn apply_shove(world: &mut World, character: Who<'_>, room: Option<LiveRoomInsta
                 Shove::Directed { .. } => continue,
             };
             let away = if apart.x.abs() > 0.5 { apart.x.signum() } else { facing.signum() };
+            let mut vx = away * speed;
+            if matches!(shove, Shove::Directed { .. }) {
+                if let Some(spec) = specs.spec_of(body) {
+                    vx = directed_speed(spec, kinematics, vx);
+                }
+            }
             struck = true;
-            flight.stage_launch(ae::Vec2::new(away * speed, vy), false, Default::default());
+            flight.stage_launch(ae::Vec2::new(vx, vy), false, Default::default());
             if let Some(mut combat) = combat {
                 combat.hitstun_timer = combat.hitstun_timer.max(SHOVE_STUN_S);
             }
@@ -1884,7 +1934,7 @@ fn apply_shove(world: &mut World, character: Who<'_>, room: Option<LiveRoomInsta
 }
 
 fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
-    direct_fight(world, args, context, FightRole::Ordinary)
+    direct_fight(world, args, context, FightRole::Ordinary, None)
 }
 
 fn direct_fight(
@@ -1892,6 +1942,7 @@ fn direct_fight(
     args: &[AuthoredArg],
     context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext,
     role: FightRole,
+    defend: Option<u8>,
 ) -> CommandOutcome {
     let room = context.room;
     use ambition_combat::components::{ActorAggression, ActorDisposition, AggressionMode, Grudge};
@@ -1918,6 +1969,7 @@ fn direct_fight(
     let mut state: SystemState<(
         Commands,
         ambition_characters::prepared::SessionCast,
+        Query<&ambition_characters::actor::ActorFaction>,
         Query<(
             &ae::BodyKinematics,
             &CharacterForm,
@@ -1931,7 +1983,7 @@ fn direct_fight(
     )> = SystemState::new(world);
     let mut set = 0;
     {
-        let Ok((mut commands, prepared, mut bodies)) = state.get_mut(world) else {
+        let Ok((mut commands, prepared, factions, mut bodies)) = state.get_mut(world) else {
             return CommandOutcome::refused("`actor.fight` found no bodies to set on");
         };
         for (body, _, at) in &cast {
@@ -1961,10 +2013,19 @@ fn direct_fight(
             }) else {
                 continue;
             };
-            set_on.push((*body, foe));
-            aggression.mode = AggressionMode::Hostile;
+            if let Some(threshold) = defend {
+                let Ok(&side) = factions.get(foe) else { continue };
+                if factions.get(*body).ok() == Some(&side) {
+                    continue;
+                }
+                *aggression = ActorAggression::retaliates_when_hit(threshold);
+                aggression.grudge = Some(Grudge::Faction(side));
+            } else {
+                aggression.mode = AggressionMode::Hostile;
+                aggression.grudge = Some(Grudge::Body(foe));
+            }
             aggression.target = Some(foe);
-            aggression.grudge = Some(Grudge::Body(foe));
+            set_on.push((*body, foe));
             crate::body::actors::provoke_actor_in_place(
                 &mut commands,
                 *body,

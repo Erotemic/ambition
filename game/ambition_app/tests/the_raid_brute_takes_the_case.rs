@@ -117,6 +117,8 @@ fn put_dennis_behind_the_brute(world: &mut World) {
         let x = match form.id() {
             "npc_raid_brute" => { brute = Some(entity); 1300.0 }
             "npc_creator" => { dennis = Some(entity); 1318.0 }
+            // An outward hit from the left would send Scout through the lane exit.
+            "player_robot_v3" => 1850.0,
             _ => continue,
         };
         let at = Vec2::new(x, 352.0 - body.kinematics.size().y * 0.5);
@@ -178,6 +180,11 @@ impl crate::common::walk::Walker for Watching<'_, '_> {
             if !self.skip {
                 use ambition_platformer2d::actors::body::direction::Posed;
                 let world = self.pad.world_mut();
+                if self.dennis_starts_behind_brute {
+                    let (_, scout) = world.query::<(&CharacterForm, &BodyKinematics)>().iter(world)
+                        .find(|(form, _)| form.id() == "player_robot_v3").unwrap();
+                    assert!(scout.pos.x < 1850.0, "the hammer sends Scout back into the workshop: {:?}", scout.pos);
+                }
                 assert!(world.query::<(&CharacterForm, &Posed)>().iter(world)
                     .any(|(form, pose)| form.id() == "player_robot_v3" && pose.row == "injured"),
                     "Scout is down before the bomb leaves the brute's hand");
@@ -368,4 +375,69 @@ fn the_creator_lies_where_he_fell_when_scout_comes_back() {
         pad.step(Press::default());
     }
     assert_eq!(creator_health(pad.world_mut()), Some(0), "the workshop is built again with him where he fell");
+}
+
+#[test]
+fn garrett_resumes_defense_after_loading_the_raid_and_forgives_stray_hits() {
+    use ambition_platformer2d::actor::ActorFaction;
+    use ambition_platformer2d::combat::components::ActorTarget;
+    use ambition_platformer2d::combat::events::ActorStimulus;
+    let save = {
+        let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
+            fixed_60hz_room_options("intro_wake_room"),
+        ).expect("the workshop boots");
+        sim.step_n(base(), 30);
+        rest_for_the_night(&mut sim);
+        for frame in 0..3600 {
+            if flag(sim.world(), "intro_raid_arrival_seen") { break; }
+            sim.step(ambition_app::AgentAction { confirm: frame % 10 == 0, ..base() });
+        }
+        assert!(flag(sim.world(), "intro_raid_arrival_seen"));
+        sim.step_n(base(), 10);
+        sim.world().resource::<AmbitionGameSave>().data().clone()
+    };
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
+        fixed_60hz_room_options("intro_wake_room").with_save(save),
+    ).expect("the workshop loads during the fight");
+    for _ in 0..360 {
+        sim.step(base());
+        if bodies_of(sim.world_mut(), "npc_lab_raider").0 == 3 { break; }
+    }
+    sim.step_n(base(), 10);
+    let world = sim.world_mut();
+    let scout = crate::common::walk::the_player(world);
+    let mut bodies = world.query::<(Entity, &CharacterForm)>();
+    let mut find = |name: &str| bodies.iter(world).find(|(_, form)| form.id() == name)
+        .unwrap_or_else(|| panic!("missing {name} after reload, arrival seen {}, raid called {}, case in transit {}",
+            flag(world, "intro_raid_arrival_seen"), flag(world, "intro_raiders_coming"), flag(world, "intro_case_in_transit"))).0;
+    let garrett = find("npc_creator");
+    let foe = find("npc_lab_raider");
+    for source in [scout, foe].into_iter().cycle().take(16) {
+        sim.world_mut().write_message(ActorStimulus::DamagedBy { actor: garrett, source: Some(source), damage: 1 });
+        sim.step(base());
+    }
+    let world = sim.world();
+    let defense = world.get::<ActorAggression>(garrett).unwrap();
+    assert_eq!(defense.grudge, Some(Grudge::Faction(ActorFaction::Enemy)));
+    assert_eq!(defense.strikes, 8, "enemy attacks do not count as stray hits");
+    let target = world.get::<ActorTarget>(garrett).unwrap().entity.expect("Garrett has an opponent");
+    assert_eq!(world.get::<CharacterForm>(target).unwrap().id(), "npc_lab_raider");
+
+    use ambition_platformer2d::damage::BodyHitResolved;
+    use bevy::prelude::Messages;
+    let mut hits = world.resource::<Messages<BodyHitResolved>>().get_cursor_current();
+    for _ in 0..600 {
+        sim.step(base());
+        let world = sim.world();
+        if hits.read(world.resource::<Messages<BodyHitResolved>>()).any(|hit| {
+            hit.attacker == Some(garrett) && hit.resolution.damage_applied() > 0
+                && world.get::<CharacterForm>(hit.body).is_some_and(|form| form.id() == "npc_lab_raider")
+        }) {
+            return;
+        }
+    }
+    let world = sim.world_mut();
+    let cast: Vec<_> = world.query::<(&CharacterForm, &BodyKinematics, &ActorAggression)>().iter(world)
+        .map(|(form, body, stance)| (form.id(), body.pos, stance)).collect();
+    panic!("Garrett did not hit a raider after reload: {cast:?}");
 }

@@ -21,7 +21,7 @@
 | [`recoil`](src/recoil.rs) | Recoil: a strike that costs the body that struck. |
 | [`riposte`](src/riposte.rs) | The answering cut: a parry's response that hits back. |
 | [`seeker`](src/seeker.rs) | The seeker: a shot that locks one foe and follows that foe. |
-| [`shark`](src/shark.rs) | The shark ride: the pirate summons a burning flying shark and rides it. |
+| [`shark`](src/shark.rs) | A ride starts at the fighter or approaches from the edge of the room. |
 | [`sing`](src/sing.rs) | The song: a pulse that puts everyone near the singer to sleep. |
 | [`spring`](src/spring.rs) | A plate on the floor that throws whoever steps on it. |
 | [`tether`](src/tether.rs) | The tether reel: she throws a line at a ledge and it pulls her to it. |

@@ -3,21 +3,23 @@
 **Open plan.** This page lists the gameplay mechanics that the story
 requires after the opening, compares each one with the engine, and
 gives an order in which to build the missing parts. It does not own
-any single mechanic. Each work item names the owner document that
-gets the detailed design when work starts.
+any single mechanic. Each work item names the owner document that gets
+the detailed design when work starts.
 
 - **Story source:** the sibling `ambition_story` repository at
-  revision `860a9d3` (2026-12-21). Read `docs/storylines/OVERVIEW.md`,
-  `arcs/main-story.md`, `progression.md`, `continuity.md` and the arc
-  pages named in each item. The story repository is private. Keep plot
-  detail there; this page names mechanics, not plot.
-- **Engine audit:** source reading on 2026-12-22 at `1db01fbed9`. No
-  build, test or game run was done. Status words below are
-  **reasoned from source**, not measured in play.
+  revision `860a9d3` (2026-12-21). Start at `docs/storylines/OVERVIEW.md`,
+  `arcs/main-story.md`, `progression.md` and `continuity.md`. Each item
+  below names its other story pages, relative to `docs/storylines/`.
+  The story repository is private. Keep plot detail there; this page
+  names mechanics, not plot.
+- **Engine audit:** source reading on 2026-12-22 at `1db01fbed9`, with a
+  second check of the claims in this page. No build, test or game run
+  was done. Every status below is **reasoned from source**, not
+  measured in play.
 - **Boundary:** [Act Zero](act-zero.md) owns the opening through
-  Halfway Siding. This page owns mechanics that later acts need, and
-  general mechanics that the opening only touches. When an Act Zero
-  item already covers a gap, this page points to it and adds nothing.
+  Halfway Siding. This page owns mechanics that later acts need, and the
+  general form of mechanics that Act Zero solves for one case. When
+  Act Zero already plans a part, this page points to it.
 
 ## Design rules for every item
 
@@ -29,7 +31,8 @@ gets the detailed design when work starts.
 - Named content goes in data. A Rust table that names a story
   character is scaffolding.
 - Gates are per actor. A route that one body can use does not open for
-  the whole party.
+  the whole party. Abilities belong to a body; world facts are shared by
+  all peers (Q129).
 - **Every restriction has a god-mode override.** When an item makes the
   player start weaker or locks a route, the same change adds a switch
   on the developer God Mode page that lifts it. The switch changes what
@@ -38,9 +41,10 @@ gets the detailed design when work starts.
 - Distinguish a story outcome from a repeatable fight. A rematch, a
   room replay or a rest never undoes a unique story result.
 
-## What already exists (content work only)
+## What already exists
 
-These story needs have an engine base. Use them; do not rebuild them.
+These story needs have an engine base. They need content, not engine
+work.
 
 | Story need | Engine base |
 |---|---|
@@ -59,146 +63,175 @@ These story needs have an engine base. Use them; do not rebuild them.
 | Unequal abilities in co-op | [multiplayer](multiplayer.md), per-actor gates |
 | A boss that flees undefeated; first victory versus rematch | `fight_to_yield`, `boss.cleared` |
 
-**Dev defaults hide gates.** The developer map reveals every room,
-every gate address starts known, the lantern and dash are starting
-items. Story play needs a story start profile that removes these.
-This is item SM0.
+Many story beats need no new mechanic: outings that fork, a poker game
+that becomes a fight, trials, council votes, rumors and leads. Author
+them with flags, scene `starts_when` conditions and Yarn. Do not add an
+engine concept for them.
 
 ## Gap summary
 
-Status: **M** missing, **P** partial. Phase is the build order below.
+Status: **M** missing, **P** partial. **Needs** lists the items that
+must land first.
 
-| ID | Mechanic | Story customer | Status | Phase |
-|---|---|---|---|---|
-| SM0 | Story start profile (no dev gifts) | every capability gate | P | 1 |
-| SM1 | Moving trains across rooms | Western bridge fall, train fight, diagnostic ride, later callback | M | 1 |
-| SM2 | Story knockout and wake elsewhere | thrown from the train, repair in a workshop | P | 1 |
-| SM3 | Teachers grant abilities | dash from a teacher, later double jump | P | 1 |
-| SM4 | Player-led companions | outings, fetch errands, rescued captive to a gate | M | 1 |
-| SM5 | Per-character knowledge and its transfer | who knows a death, investigation leads, witnesses | P | 1 |
-| SM6 | Station lock, deliberate rest and waiting | first charge, "rest until later", time skips | P | 1 |
-| SM7 | Erasure: remove and restore | the Void power, sample experiments, removing a gate part | M | 2 |
-| SM8 | Gate authority and gate sickness | credentials, sovereign controller, dial-in refusal | P | 2 |
-| SM9 | Guard alert and unobserved conditions | night operation, optional eavesdrop | P | 2 |
-| SM10 | Visible capture and rescue | an ally taken at the start of an invasion | P | 2 |
-| SM11 | Region state and town defense | occupation, invasion, collective defense | P | 2 |
-| SM12 | Aura forms and combat modifiers | late transformations, NPC transformations | P | 3 |
-| SM13 | Survive-until and scripted loss | a two-on-one fight the player cannot win | P | 3 |
-| SM14 | Learned portal techniques | portal study, a portal-opening slash | P | 3 |
-| SM15 | Field recharge and remote messages | wireless receiver, wireless messaging | M | 3 |
-| SM16 | Map writing and map sources | cartographers, map shops, reported points | P | 4 |
-| SM17 | Railway service state | boom, overload, collapse, detours | M | 4 |
-| SM18 | Continuous surface-to-space travel | the Ship of the Imagination voyages | M | 4 |
-| SM19 | Small activities | metal detecting, instruments, delight burst | M | 4 |
-| SM20 | Economy breadth | valuables, pawn shops | P | 4 |
-| SM21 | More mounts; flight fuel | bear, strandbeest, flight cost | P | 4 |
-| SM22 | Intended route and deviation narrator | dev route playthrough, optional narrator | M | 4 |
+| ID | Mechanic | Story customer | Status | Needs | Phase |
+|---|---|---|---|---|---|
+| SM0 | Story start profile and god-mode overrides | every capability gate | P | — | 1 |
+| SM1 | Moving trains across rooms | bridge fall, train-top fight, diagnostic ride | M | — | 1 |
+| SM2 | Story knockout and wake elsewhere | thrown from the train, repair in a workshop | P | — | 1 |
+| SM3 | Teachers grant abilities | dash from a teacher, later double jump, neural link | P | SM0 | 1 |
+| SM4 | Player-led companions | outings, fetch errands, rescued captive to a gate | M | — | 1 |
+| SM5 | Per-character knowledge and its transfer | who knows a death, investigation leads, witnesses | P | — | 1 |
+| SM6 | Deliberate rest and waiting; station restock | "rest until later", time skips | P | — | 1 |
+| SM7 | Erasure: remove and restore | the Void power, sample experiments, removing a gate part | M | — | 2 |
+| SM8 | Gate authority and gate sickness | credentials, sovereign controller, dial-in refusal | P | SM7 | 2 |
+| SM9 | Guard alert and unobserved conditions | night operation, optional eavesdrop | P | — | 2 |
+| SM10 | Visible capture and rescue | an ally taken at the start of an invasion | P | SM4 | 2 |
+| SM11 | Region state and town defense | occupation, invasion, collective defense | P | — | 2 |
+| SM12 | Aura forms and combat modifiers | late transformations, NPC transformations | P | — | 3 |
+| SM13 | Survive-until and scripted loss | a two-on-one fight the player cannot win | P | SM2 | 3 |
+| SM14 | Learned portal techniques | portal study, a portal-opening slash | P | — | 3 |
+| SM15 | Field recharge and remote messages | wireless receiver, wireless messaging | M | SM6 | 3 |
+| SM16 | Map writing and map sources | cartographers, map shops, reported points | P | SM0 | 4 |
+| SM17 | Railway service state | boom, overload, collapse, detours | M | SM1, SM11 | 4 |
+| SM18 | Continuous surface-to-space travel | the Ship of the Imagination voyages | M | — | 4 |
+| SM19 | Small activities | metal detecting, instruments, delight burst | M | — | 4 |
+| SM20 | Economy breadth | valuables, pawn shops | P | — | 4 |
+| SM21 | More mounts; flight fuel | bear, strandbeest, flight cost | P | — | 4 |
+| SM22 | Intended route and deviation narrator | dev route playthrough, optional narrator | M | — | 4 |
 
 ## Phase 1 — Western arrival and the family (story Acts 2–3)
 
 These block the next story slice after Act Zero.
 
-### SM0 — story start profile
+### SM0 — story start profile and god-mode overrides
 
-- **Gap.** `DEVELOPER_MAP_BY_DEFAULT`, `start_known: All` and
-  `starting: 1` on the dash and lantern items open every gate.
+- **Story.** `progression.md` (starting kit), `arcs/opening-handoff.md`.
+- **Gap.** The dev defaults open every gate:
+  `DEVELOPER_MAP_BY_DEFAULT = true` (`ambition_menu/src/map/mod.rs`),
+  `start_known: All` (`gate_directory.ron`), and `starting: 1` on the
+  `dash` and `lantern` items (`items.ron`). Possession has no unlock: any
+  player can use it from the start.
 - **Build.** One authored start profile per mode (story, sandbox,
-  developer). A new story game reads the story profile. Tests that
-  need the dev kit name the developer profile.
-- **God mode.** `GodMode` in `ambition_dev_tools` already has undying,
-  full mana, overwhelming damage, phase-skipping shots, open locked
-  doors and (with the master switch) unlock all abilities. Add the
-  overrides that the story start needs: reveal the whole map, know
-  every gate address, put every item in reach (lantern included), and
-  pass every prepared `LockWall` condition. Later items add their own
-  row to this table:
+  developer). A new story game reads the story profile. Tests that need
+  the dev kit name the developer profile.
+- **God mode.** `GodMode` (`ambition_dev_tools/src/dev_tools/developer_tools.rs`)
+  already has undying, full mana, overwhelming damage, phase-skipping
+  shots, open locked doors and, with the master switch, unlock all
+  abilities. Add the overrides that the story start needs. Each later
+  item adds its row here:
 
-  | Restriction | Override |
-  |---|---|
-  | SM3 ability not taught yet | unlock all abilities (exists) |
-  | SM6 station locked before the lesson | station always works |
-  | SM8 no dial authority, gate sickness | dial any address; no sickness |
-  | SM12 form not earned | put on any form |
-  | SM15 field refills used up | refills stay full |
-  | SM16 no map item or map writing | reveal the whole map |
-  | SM21 flight fuel | fuel stays full |
+  | Restriction | Override | Item |
+  |---|---|---|
+  | Ability or possession not learned yet | unlock all abilities (exists) | SM3 |
+  | Item not in the bag (lantern, bomb bag) | grant every item | SM0 |
+  | Prepared `LockWall` condition false | pass every lock wall | SM0 |
+  | Map not revealed, no map item | reveal the whole map | SM0, SM16 |
+  | Gate address unknown, no dial authority | know every address; dial any address | SM0, SM8 |
+  | Gate sickness | no sickness | SM8 |
+  | Station locked before the lesson | station always works | Act Zero, SM6 |
+  | Form not earned | put on any form | SM12 |
+  | Field refills used up | refills stay full | SM15 |
+  | Flight fuel | fuel stays full | SM21 |
 
-- **Done when.** A story new game has no map, no addresses, no dash and
-  no lantern, and the sandbox still has all of them. With god mode on,
-  the same story game can reach every room and use every ability, and
-  turning god mode off returns the story state unchanged.
+- **Done when.** A story new game has no map, no addresses, no dash, no
+  lantern and no possession; the sandbox still has all of them. With
+  god mode on, the same story game reaches every room and uses every
+  ability. Turning god mode off leaves the story state unchanged.
 - **Owner.** [systemic progression](systemic-progression.md).
 
 ### SM1 — moving trains
 
-- **Story need.** A long train that moves through the Western map.
-  Bodies stand and fight on its roof and fall off it. A ride where a
-  character asks the locomotive to change speed. Several trains on a
-  cyclic line. Locomotives are characters, not props.
+- **Story.** `arcs/main-story.md` (Act 2, Act 5b), `arcs/western-family.md`
+  (diagnostic ride), `worlds/western.md`, `arcs/western-railway.md`.
+- **Story need.** A long train moves through the Western map. Bodies
+  stand and fight on its roof and fall off it. On one ride a character
+  asks the locomotive to change speed, and a car shakes in one speed
+  range. Locomotives are characters, not props. Later, several trains
+  run on a cyclic line.
 - **Engine now.** Moving platforms carry riders inside one room. The
   frontier rail belt draws cars as props over stationary decks. No
   platform crosses a room edge. K5 path-following platforms have no
-  customer.
-- **Build.**
-  1. Land K5 with the train as its first customer: a multi-car
-     platform chain on one authored path.
-  2. A train is a kinematic object with its own frame of reference.
-     Riders keep their relative position while the train moves. See
-     [frames](../engine/frame-awareness.md).
-  3. Cross-room custody: a train and its riders cross a room edge as
-     one unit, using
+  customer. The [frontier first slice](techno-western-frontier-first-slice.md)
+  stages the robbery: one outlaw fights, the trestle is one room, the
+  player drops through the planks, and no train passes under the
+  bridge.
+- **Build in cuts.**
+  1. **T1, one room.** Land K5 with the train as its first customer: a
+     chain of car platforms on one authored path that passes under the
+     trestle. A knock-back from the bridge lands a body on a car;
+     riders keep their position relative to the car.
+  2. **T2, across rooms.** A train and its riders cross a room edge as
+     one unit through
      [cross-room travel and custody](../engine/cross-room-travel-and-custody.md).
-  4. A speed command that a script or the locomotive character sets.
-  5. Offscreen trains advance on a timetable at dormant cost; only the
-     train in a live room simulates.
-  6. Crush policy: the train is high motion authority (queue CRUSH).
-- **Done when.** A headless test puts a body on a moving train, crosses
-  two rooms, knocks the body off, and the body lands in the room under
-  the point where it fell. A portal on a car carries a straddling body.
+     A body that falls off lands in the room under the point where it
+     fell.
+  3. **T3, speed.** A speed command that a script or the locomotive
+     character sets, and a condition on speed that content can use for
+     a shaking car.
+  4. **T4, a timetable.** Trains that are not in a live room advance on
+     a timetable at dormant cost. This is the base for SM17.
+
+  Every cut uses the "unstoppable train" motion authority from queue
+  CRUSH and supports a portal mounted on a car.
+- **Done when.** T1 and T2: a headless test puts a body on a moving
+  train, crosses two rooms, knocks the body off, and finds it in the
+  room under the fall point. A portal on a car carries a straddling
+  body.
 - **Owner.** [kinematic world objects](../engine/kinematic-world-objects.md).
-  Largest Phase 1 item; start it first.
+  This is the largest Phase 1 item; start T1 first.
 
 ### SM2 — story knockout and wake elsewhere
 
-- **Gap.** A body can be beaten without death and the power-off picture
-  exists, but no beat moves the player to another room after a defeat.
+- **Story.** `arcs/main-story.md` (Act 2).
+- **Gap.** A body can be beaten without death (`Beaten`) and the
+  power-off picture exists, but no beat moves the player to another
+  room after a defeat.
 - **Build.** One authored operation: knock out a body, play the
-  Act Zero "loss of consciousness" presentation, then place the body
-  at a named anchor in another room with an authored amount of time
+  Act Zero "loss of consciousness" presentation, then place the body at
+  a named anchor in another room with an authored amount of time
   passed. The next scene owns recovery. The same operation serves an
   NPC.
 - **Done when.** A test loses a scripted fight, the player wakes at the
-  anchor, and save and load during black does not duplicate the move.
+  anchor, and a save and load during the black screen does not repeat
+  or lose the move.
 - **Owner.** [mortality and death styles](../engine/mortality-and-death-styles.md);
   presentation in [Act Zero](act-zero.md#act0-power--scouts-picture-and-sound).
 
 ### SM3 — teachers grant abilities
 
+- **Story.** `progression.md` (capability catalog, D20 teachers),
+  `arcs/western-family.md`.
 - **Gap.** Abilities are inventory items, and `give_item` can grant
-  them. Dash starts in the bag. No item grants double jump.
+  them. Dash starts in the bag. No item grants double jump. Possession
+  is not an ability item.
 - **Build.** Remove dash from the story start (SM0). Add a double-jump
-  item. A teaching scene grants an item to the body the player
-  controls, not to the party. Write down which abilities belong to the
-  body and which are knowledge, as
+  item and a neural-link item that enables possession. A teaching scene
+  grants an item to the body the player controls, not to the party.
+  Write down which abilities belong to the body and which are
+  knowledge, as
   [runtime equipment](../engine/runtime-equipment-and-character-composition.md)
   proposes.
 - **Done when.** A teacher scene grants dash; save, load and possession
-  of another body keep it on the right body.
+  of another body keep it on the right body. Without the neural-link
+  item, possession does not start.
 - **Owner.** [ability loadout](ability-loadout.md).
 
 ### SM4 — player-led companions
 
+- **Story.** `continuity.md` (D12 companion navigation), `arcs/fia.md`
+  (fetch errand), `arcs/western-independence-and-aftermath.md` (rescue).
 - **Story need.** "Scout leads navigation." A companion follows the
   player through edges and doors, fights beside them, waits, and
   catches up when left behind. A rescued captive walks with the player
-  to a gate. A companion can suggest a destination.
+  to a gate. A companion can suggest a destination. Companionship is an
+  event, not the default state: no permanent escort.
 - **Engine now.** `expedition.join` makes the player follow an NPC
   leader. `PartyTravel` moves player seats only. No follow verb exists.
-- **Build.** A follow relation on the common actor: leader = any body,
-  including the player. Use the autonomous travel planner to reach the
-  leader's room. Combat uses `join_fight`. Leaving the relation is an
-  authored or player choice. A suggestion is a map marker the companion
-  sets (SM16).
+- **Build.** A follow relation on the common actor, with any body as
+  the leader, the player included. Use the autonomous travel planner to
+  reach the leader's room. Combat uses `join_fight`. An authored beat
+  or a player choice ends the relation. A suggestion is a map marker
+  that the companion sets.
 - **Done when.** A companion follows the player across three rooms and a
   door, fights on the way, and rejoins after the player leaves it two
   rooms behind.
@@ -206,68 +239,83 @@ These block the next story slice after Act Zero.
 
 ### SM5 — per-character knowledge
 
+- **Story.** `continuity.md` (knowledge and witnesses),
+  `arcs/mallory-investigation.md`, and the private
+  `authoring/dialogue-protocol.md`.
 - **Gap.** `SocialBook.knows` is authored and fixed. Only harm and death
-  are learned in play. "Alice knows" is a global flag, and scenes copy
-  news between NPCs by hand.
+  are learned in play. Act Zero tracks news with global flags such as
+  `alice_knows_dennis`, and its scenes copy news between NPCs by hand.
 - **Build.** OBS3: a saved per-character fact store. A body learns a
   fact by witness, by dialogue, or from another body. Two characters
   who meet and share a relation exchange the facts marked as news.
   Yarn reads `knows(character, fact)`.
+- **Sequence.** Do not change Act Zero's flags during its current pass.
+  Move them to the store after Act Zero accepts its route review, as
+  the store's first customer.
 - **Done when.** Tell one character a fact; a second character learns it
   only after they meet, and dialogue for both branches on it.
 - **Owner.** [world facts, observations and memory](../engine/world-facts-observations-and-memory.md).
 
-### SM6 — station lock, rest and waiting
+### SM6 — deliberate rest and waiting; station restock
 
-- **Gap.** The shrine always heals and saves. Time only jumps to the
-  next named phase from a script.
+- **Story.** `progression.md#charging-and-waiting`, `continuity.md`
+  (everyday schedules and access).
+- **Already planned.** The station lock before Garrett's lesson and the
+  single first night are Act Zero work ([§2, step 6](act-zero.md#2-make-the-first-ten-minutes-worth-replaying)).
+  This item adds the general parts.
+- **Gap.** A shrine gives full health, mana and a checkpoint, but it
+  does not restock consumables. Time only jumps to the next named phase
+  from a script (`world.advance_clock`).
 - **Build.**
-  1. A prepared condition on a station that disables heal and save
-     until a flag is set.
-  2. Fast charge restores health, mana and authored consumable stock,
-     and never advances story time.
-  3. A "rest or wait" choice for a duration or until a phase. It
-     advances the day clock and lets scenes with `starts_when` on time
-     start. Offscreen residents catch up.
-- **Done when.** Before the lesson the station refuses; after it, fast
-  charge never starts a story scene, and a long rest does.
-- **Owner.** [checkpoint restoration](../engine/checkpoint-restoration-protocol.md).
+  1. Fast charge restores health, mana and an authored consumable
+     stock, and never advances story time.
+  2. A "rest or wait" choice for a duration or until a phase. It
+     advances the day clock, lets scenes whose `starts_when` reads the
+     time start, and lets offscreen residents catch up.
+- **Done when.** Fast charge never starts a story scene; a long rest
+  starts a scene that waits for evening.
+- **Owner.** [persistence, settings and progression](../../systems/persistence-settings-and-progression.md)
+  with `ambition_time`.
 
 ## Phase 2 — the Void and independence (story Acts 4–5)
 
 ### SM7 — erasure: remove and restore
 
+- **Story.** `arcs/fia.md`, `arcs/western-family.md` (sample
+  experiment), `arcs/art-colonization.md` (restoration),
+  `continuity.md` (erasure is not death).
 - **Story need.** A character's power removes bodies, objects, terrain
   and a single part of a machine. The story keeps erasure separate from
   defeat and from death. A later scene restores what was erased. A
   research scene throws samples into a stationary Void.
 - **Engine now.** Nothing. Mortality has kill and death styles;
-  breakables break by damage.
+  breakables break by damage. No authored operation removes an instance.
 - **Build.** A new outcome, `Removed`, beside `Beaten` and `Killed`. A
-  removed instance keeps a saved tombstone that records what it was,
-  so that an authored restore can put it back. A removal volume
-  consumes thrown items and bodies that enter it. A machine can author
-  removable parts; removing one changes the machine's state (for a
-  gate, see SM8). Removal of a body that straddles a portal removes
-  both halves.
+  removed instance keeps a saved tombstone that records what it was, so
+  that an authored restore can put it back. A removal volume consumes
+  thrown items and bodies that enter it. A machine can author removable
+  parts; removing one changes the machine's state (for a gate, see
+  SM8). Removal of a body that straddles a portal removes both halves.
 - **Done when.** Remove an NPC, a crate and a wall cell; save and load;
   restore all three with their identity.
-- **Owner.** New engine page `engine/erasure-and-restoration.md`, with
-  [instance lifetime](../engine/instance-lifetime-provenance-and-persistence.md)
+- **Owner.** A new engine page, `engine/erasure-and-restoration.md`,
+  with [instance lifetime](../engine/instance-lifetime-provenance-and-persistence.md)
   for tombstones.
 
 ### SM8 — gate authority and gate sickness
 
+- **Story.** `worlds/gate-network.md`, `arcs/western-independence-and-aftermath.md`.
 - **Gap.** Dialing ignores authority by design ("no faction refuses a
-  dial"). The `gateauthorization` item exists but nothing reads it.
-  Gate sickness is only staged poses.
+  dial"). The `gateauthorization` item exists, but only dialogue and
+  one test read it; the dial does not. Gate sickness is staged poses and
+  dialogue.
 - **Build.**
   1. A per-gate controller policy: who may dial out, which callers are
      accepted. A credential item is one input. A controller is a
      removable part (SM7) and an installable part.
   2. A checkpoint pass stays separate from dial authority.
-  3. Gate sickness as a timed status effect on biological bodies,
-     with per-character susceptibility in data. Robots are immune.
+  3. Gate sickness as a timed status effect on biological bodies, with
+     per-character susceptibility in data. Robots are immune.
 - **Done when.** A credential lets one body dial one address; replacing
   a controller makes that gate refuse an incoming call; a biological
   companion arrives unsteady and recovers.
@@ -275,52 +323,62 @@ These block the next story slice after Act Zero.
 
 ### SM9 — guard alert and unobserved conditions
 
+- **Story.** `arcs/fia.md` (night gate operation),
+  `arcs/opening-handoff.md` (eavesdrop is a pitch only).
 - **Gap.** Perception and sight lines exist. There is no alert state
-  and no "unobserved" condition.
+  and no "unobserved" condition. Overheard scenes trigger on distance
+  only.
 - **Build.** An alert level per guard from the existing perception
   (calm, suspicious, alarmed), and a scene condition "no hostile body
   perceives the player". Keep it small: the story does not want a
-  stealth game, only a night operation and an optional overheard talk.
+  stealth game.
 - **Done when.** A guard that sees the player raises an alarm; a talk
   starts only when no guard sees the player.
 - **Owner.** [bounded perception and attention](../engine/bounded-perception-and-attention.md).
 
 ### SM10 — visible capture and rescue
 
+- **Story.** `arcs/western-independence-and-aftermath.md`,
+  `arcs/castle-godwin.md`.
 - **Gap.** Capture is `stage_offscreen` at a fade. No enemy takes a body
   on screen, and the player cannot be captured.
 - **Build.** A capture verb: a captor subdues a beaten body and carries
-  or escorts it to a holding anchor, using held-item custody for
-  carried bodies. Rescue releases it; the released body follows the
+  or escorts it to a holding anchor, with held-item custody for a
+  carried body. Rescue releases it; the released body follows the
   player (SM4).
 - **Done when.** Enemies take an NPC out of the room on screen, the NPC
-  is found in a cell, and after release it follows the player to a
-  gate.
-- **Owner.** [item custody](../engine/item-custody-and-accounting.md) and
-  [workshop raid](workshop-raid-simulation-and-staging.md) (the looter
-  role uses the same carry).
+  is in a cell, and after release it follows the player to a gate.
+- **Owner.** [item custody](../engine/item-custody-and-accounting.md).
+  The [workshop raid](workshop-raid-simulation-and-staging.md) looters
+  need the same carry; build it once.
 
 ### SM11 — region state and town defense
 
-- **Gap.** Waves, factions and `form_up` exist. Occupation is per-
-  placement flags only. There is no invasion across rooms.
+- **Story.** `arcs/western-independence-and-aftermath.md`,
+  `arcs/art-colonization.md`, `worlds/western.md` (ranch night watch).
+- **Gap.** Waves, factions and `form_up` exist. Occupation can only be
+  expressed per placement with `present_when` flags. No encounter spans
+  several rooms.
 - **Build.** A region state (for example peace, invasion, occupied,
   liberated) that placements, shops, music and dialogue read through
-  one condition. An invasion is an encounter that spans several rooms
-  with allied defenders from the residents' own kits.
-- **Done when.** Changing a region's state changes its population,
-  shops and music in every room without per-placement flags.
-- **Owner.** [open-world runtime and residency](../engine/open-world-runtime-and-residency.md).
+  one condition. An invasion is an encounter that spans several rooms,
+  with allied defenders that use the residents' own kits.
+- **Done when.** Changing a region's state changes its population, shops
+  and music in every room without per-placement flags.
+- **Owner.** [world facts, observations and memory](../engine/world-facts-observations-and-memory.md)
+  for the state; [enemy patterns](enemy-patterns.md) for the encounter.
 
 ## Phase 3 — travel, study and late power (story Acts 5c–6)
 
 ### SM12 — aura forms and combat modifiers
 
+- **Story.** `progression.md#endgame-scout-forms`.
 - **Gap.** Forms with their own look and kit exist. `NumericAttribute`
-  has only movement terms. The persistent aura field (R1) is open.
+  has movement terms only (top speed, acceleration, gravity, friction,
+  braking). The persistent aura field (R1) is open.
 - **Build.** Add damage, defense and attack-recovery modifiers to the
   modifier composition. A form grants modifiers, a look, an aura and
-  extra moves. Forms can stack or exclude by slot.
+  extra moves.
 - **Done when.** Putting on a form changes damage dealt and taken in a
   headless fight, and removing it restores the values.
 - **Owner.** [actor effects and modifiers](../engine/actor-effects-and-modifier-composition.md),
@@ -328,77 +386,99 @@ These block the next story slice after Act Zero.
 
 ### SM13 — survive-until and scripted loss
 
-- **Gap.** `fight_to_yield` and `AllowDamage` exist; no encounter can end
-  in a planned player loss.
-- **Build.** An encounter objective "survive until a condition", plus an
-  authored loss outcome that hands control to a scene (uses SM2), not
-  to game over.
+- **Story.** `arcs/art-colonization.md` (two-on-one encounter).
+- **Gap.** `fight_to_yield` and `AllowDamage` exist. No encounter ends in
+  a planned player loss.
+- **Build.** An encounter objective "survive until a condition", and an
+  authored loss outcome that hands control to a scene (SM2), not to
+  game over.
 - **Done when.** A boss with no damage path survives the player; an
   ally's scripted hit ends the fight; the loss scene plays.
 - **Owner.** [boss encounter architecture](../../systems/boss-encounter-architecture.md).
 
 ### SM14 — learned portal techniques
 
+- **Story.** `progression.md` (D20 teachers), `worlds/gate-network.md`
+  (portal difficulty).
 - **Gap.** The portal gun and move-held portals exist. No sword move
-  opens a portal; no cost depends on mouth separation.
+  opens a portal; no cost depends on the distance between the mouths.
 - **Build.** A moveset hit that spawns a portal pair through the
-  existing move extension. A cost curve over mouth separation with a
-  sweet spot, in data. Cross-island travel stays an authored
-  transition.
-- **Done when.** A slash opens a pair at a chosen distance and its cost
+  existing move extension. A cost curve over mouth separation, with a
+  sweet spot, in data. Travel between simulation islands stays an
+  authored transition.
+- **Done when.** A slash opens a pair at a chosen distance, and its cost
   follows the authored curve.
 - **Owner.** [portals](../../systems/portals.md). Portal work stays in
   the main session.
 
 ### SM15 — field recharge and remote messages
 
+- **Story.** `progression.md` (D16 wireless candidates).
 - **Build.** A charge meter with a fixed number of field refills that a
   station restores (SM6). Remote conversation: a Yarn call that opens a
   dialogue with an absent character when a coverage condition is true.
-- **Owner.** [persistence and progression](../../systems/persistence-settings-and-progression.md).
+- **Owner.** [persistence, settings and progression](../../systems/persistence-settings-and-progression.md).
 
 ## Phase 4 — independent arcs and breadth
 
-These have no near story slice. Build each one when its first adventure
-is selected.
+No story slice needs these soon. Build each one when its first
+adventure is selected.
 
-- **SM16 map writing and sources.** The map exists with survey charts
-  and pins. Add: the map needs a map item; a map-writing capability
-  extends charts by exploration; shops sell signed maps; a "reported
-  point" pin kind. Owner: the map menu (`ambition_menu::map`) and
-  [world layers](world-layers-and-travel.md).
-- **SM17 railway service state.** Build on SM1 and SM11: route sections
-  with a condition (running, degraded, closed) that trains, timetables
-  and detours read. Collapse closes sections and opens foot routes.
-- **SM18 continuous surface-to-space travel.** Needs a field gravity
-  toward a body's centre (curved surfaces CV5), orbit motion, a
-  pilotable vessel, and residency across a large continuous space.
-  The curved-surfaces page says not to build CV5 yet. Run a design
-  spike before any code: one planet, one moon, one vessel.
-- **SM19 small activities.** Metal detecting (a held detector that
-  reads buried pickups), instruments a player can play, an optional
-  rhythm encounter, and a short confetti burst a cutscene can fire on a
-  character. Owner: [minigame activities](../engine/minigame-activities.md).
-- **SM20 economy breadth.** Valuable items with a sale value, and a
-  merchant that buys them. One currency stays.
-- **SM21 mounts and flight cost.** Bear and strandbeest mount classes in
-  data; a fuel meter for flight and glide.
-- **SM22 intended route and narrator.** Tag the intended choice in Yarn
-  data so a dev playthrough reads the route, not Rust constants. An
-  optional narrator avatar that a scene condition on deviation can
-  call. Neither blocks play.
+- **SM16 map writing and sources** (`progression.md` D8,
+  `arcs/cartographers.md`). The map has visited rooms, survey charts,
+  pins and NPC markers. Add: the map needs a map item (`fieldsurvey`);
+  a map-writing capability extends charts by exploration; shops sell
+  signed maps; a "reported point" pin kind. Owner: the map menu
+  (`ambition_menu::map`) and [world layers](world-layers-and-travel.md).
+- **SM17 railway service state** (`arcs/western-railway.md`). Build on
+  SM1 T4 and SM11: route sections with a condition (running, degraded,
+  closed) that trains, timetables and detours read. A collapse closes
+  sections and makes foot routes matter.
+- **SM18 continuous surface-to-space travel** (`arcs/stargan-voyages.md`).
+  Needs gravity toward a body's centre (curved surfaces CV5), orbit
+  motion, a pilotable vessel, and residency across a large continuous
+  space. The [curved surfaces](../engine/curved-surfaces-and-local-gravity.md)
+  page says not to build CV5 yet. Do a design spike before any code:
+  one planet, one moon, one vessel.
+- **SM19 small activities** (`adventures/lost-wedding-ring.md`,
+  `composition.md`, `adventures/boss-dimension.md`). Metal detecting (a
+  held detector that finds buried pickups), instruments a player can
+  play, an optional rhythm encounter, and a short confetti burst that a
+  cutscene can fire on one character. Owner:
+  [minigame activities](../engine/minigame-activities.md).
+- **SM20 economy breadth** (`progression.md` economy). Valuable items
+  with a sale value, and a merchant that buys them. One currency stays.
+- **SM21 mounts and flight cost** (`progression.md`, `worlds/western.md`).
+  Bear and strandbeest mount classes in data; a fuel meter for flight
+  and glide.
+- **SM22 intended route and narrator** (`continuity.md`). Tag the
+  intended choice in Yarn data so that a dev playthrough reads the
+  route, not Rust constants. An optional narrator avatar that a scene
+  condition on deviation can call. Neither blocks play.
+
+## Choices this plan makes
+
+These are reversible defaults. Jon can overturn any of them.
+
+| Question | Default | Reason |
+|---|---|---|
+| The story defers a general day/night clock, but the engine has `DayClock`. Does rest use it? | Yes. Rest advances `DayClock`; no story beat waits on time of day unless a scene authors that. | One clock; the story only forbids a clock that decides story events. |
+| Do forms stack? | No. A form takes one exclusive slot until a story form needs to stack. | Simplest rule that the existing `exclusive_slot` supports. |
+| Space travel scope | A design spike only, then a decision. | The cost is large and no near story slice needs it. |
+| Co-op progression | Abilities and forms per body; story facts shared. | Matches Q129 and the per-actor gate rule. |
+| Act Zero knowledge flags | Keep them until Act Zero accepts its route; then move to SM5. | Do not destabilize the route under review. |
 
 ## Order and first cuts
 
 1. **SM0**, then **SM3** and **SM6**: small, and they make the
-   progression gates real.
-2. **SM1** with **SM2**: the train fall is the next main-story set
+   progression gates real, with their god-mode overrides.
+2. **SM1** T1–T2 with **SM2**: the train fall is the next main-story set
    piece and the largest engine gap in Phase 1.
-3. **SM4** and **SM5**: they also fix Act Zero rough spots (reunion
-   presence, news by hand).
+3. **SM4** and **SM5**: SM4 also gives Act Zero a real follow; SM5
+   replaces Act Zero's hand-copied news after its route review.
 4. **SM7** and **SM8** together: the gate operation needs both.
 5. The rest of Phase 2, then Phase 3 in story order.
 
-Before each item, re-read its story pages and re-check the engine
-status. This page reasons from source at one commit; a peer may have
+Before each item, re-read its story pages and check the engine status
+again. This page reasons from source at one commit; a peer may have
 landed part of an item since.

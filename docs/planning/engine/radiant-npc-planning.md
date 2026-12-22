@@ -712,14 +712,16 @@ The body's head landmark aligns with the pillow through the sleep pose.
 A `Play` window names instrument slots in order of preference. A seated
 instrument publishes `contact:approach`, `contact:seat`, and
 `contact:play`. Its playing row uses the same seat landmark as the chair
-idle. A portable instrument uses a named station and a ground item with a
+idle. An instrument can also publish `contact:hands`. The seat sets the
+height, and the player slides along it until the near hand is over that
+point, so players of different sizes reach the keys. A portable instrument uses a named station and a ground item with a
 stable placement ID. Put the object within reach of the station. The
 performer takes it into an empty hand and puts the same object down at the
 end of the activity. A blocked or missing instrument lets the schedule
 try another slot.
 
 The Drover's Rest has piano, drums, guitar, a spare triangle, and a bass.
-Mike Goose plays the bass from 18:00 to 21:00 and makes the trio four. The
+Mike Goose plays the bass from 18:00 to 22:00 and makes the trio four. The
 authored score selects a cue from the instruments in use in the live room.
 Character recipes publish their playing rows on the same forms used for
 walking and conversation.

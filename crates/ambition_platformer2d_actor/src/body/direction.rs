@@ -2225,15 +2225,16 @@ pub fn pin_poses(
             let (chair, character, kin) = chair?;
             let row = chair.posture.idle(book.as_deref()?, character.id())?;
             let landmarks = landmarks.as_ref()?;
+            let slide = chair.slide(landmarks, body, kin);
             if let Some((gesture, elapsed)) = chair.gesture() {
                 if let Some(contact) = chair.posture.contact(landmarks, body, gesture) {
-                    let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?);
+                    let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?, slide);
                     return Some((ACTIVITY_ROW_WRITER, gesture, elapsed, false, offset));
                 }
             }
             let row = chair.performance_row.as_deref().filter(|_| chair.settled_for().is_some()).unwrap_or(row);
             let contact = chair.posture.contact(landmarks, body, row)?;
-            let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?);
+            let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?, slide);
             let (row, elapsed, looping) = chair.pose(row);
             Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, offset))
         }).or_else(|| {

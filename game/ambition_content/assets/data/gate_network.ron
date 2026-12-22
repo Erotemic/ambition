@@ -449,6 +449,12 @@
             address: Some("LEADENSADDLE"),
             terminal: Some("frontier_gate_terminal"),
             note: "Pad Three ring. The toll is payable to the Marshal.",
+            // The Marshal controls the pad (story mechanics SM8): while Dry
+            // Dock is under his curfew, the ring takes no calls in.
+            authority: (
+                refuse_calls_while: Some("region.dry_dock.curfew"),
+                reason: "Pad Three is under the Marshal's curfew. No arrivals.",
+            ),
         ),
         // The auxiliary gate of Halfway Siding, beside the rail halt. It
         // posts the way home and the way to the Frontier's main pads.
@@ -469,6 +475,12 @@
             address: Some("SIDELINE"),
             terminal: Some("frontier_capital_terminal"),
             note: "Public gate at the Civic Concourse.",
+            // The Administration controls the Civic Concourse (story
+            // mechanics SM8): in a lockdown it takes no calls in.
+            authority: (
+                refuse_calls_while: Some("region.western_capital.lockdown"),
+                reason: "The Administration has closed the Civic Concourse.",
+            ),
         ),
         // ── Business (Capital) ───────────────────────────────────────────
         // Founders' Plaza, by the Founder's fountain

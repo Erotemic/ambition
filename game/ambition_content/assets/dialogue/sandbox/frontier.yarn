@@ -394,6 +394,9 @@ Merritt: Brass on the low rack, steel on the high rack. Keep a hand out of a cra
     Merritt: An old sleeper. The bogies go back to the railway. Rima asked for a rack from the galley. I have yet to see what she means to put on it.
 -> Where does that door lead?
     Merritt: Oiler's loading bay. You can walk through the workshop to the market. Keep your feet clear of the trolley rails.
+-> Do you buy stones? Gold?
+    Merritt: Stones and nuggets, at the assay price. I weigh them on the brass scale, not the steel one.
+    <<sell_valuables>>
 -> ‹go›
 ===
 title: capital_oiler

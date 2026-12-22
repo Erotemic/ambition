@@ -76,6 +76,19 @@ impl Default for CharacterLocomotion {
     }
 }
 
+/// A powered ground mount uses the normal floor and gravity rules.
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GroundDrive {
+    /// Forward and upward speeds at entry, in pixels per second.
+    pub launch: (f32, f32),
+    /// Minimum closing speed for a frontal impact.
+    pub impact_speed: f32,
+    pub damage: i32,
+    pub knockback: f32,
+    pub break_sfx: String,
+}
+
 /// What this body can be RIDDEN as, and what it can ride (ADR 0020), and
 /// where another body can stand on it.
 ///
@@ -112,6 +125,8 @@ pub struct CharacterMount {
     /// Upward speed for a jump from this mount.
     #[serde(default)]
     pub jump_off_speed: Option<f32>,
+    #[serde(default)]
+    pub drive: Option<GroundDrive>,
     /// The body a room seats on this mount conducts it: it poses the mount's
     /// hands and chooses the rows the mount and its hands are drawn with. So a
     /// hand of a mount seated this way is built as the rider's: on the rider's

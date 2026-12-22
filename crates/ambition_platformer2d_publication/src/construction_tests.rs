@@ -881,6 +881,7 @@ fn a_mount_link_with_an_incompatible_class_is_detected() {
         death_impact: ambition_mount::MountDeathImpact::Dismount,
         cruise: None,
         jump_off_speed: None,
+        drive: None,
     });
 
     let violations = verify_bare(&mut world, &plan, &receipt, &baseline)

@@ -8,6 +8,8 @@
 //! The mount system keeps riding; this keeps only the course a body holds,
 //! so the module that summons a ride needs no component of its own.
 
+mod motor;
+
 use ambition_characters::control::ActorControl;
 use ambition_combat_port::{
     BodyPresses, BodyPressesPort, BodyRoom, BodyRoomPort, DismissPort, DismountPort, DismountWhy, HoldCoursePort, Ride,
@@ -57,6 +59,13 @@ pub fn install_for_technique_execution(app: &mut App) {
     // before movement, and before the control gate, so every restriction
     // sees it.
     let sim = app.sim_schedule();
+    app.add_systems(
+        sim,
+        motor::resolve_impacts
+            .run_if(any_with_component::<ambition_mount::MotorRun>)
+            .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
+            .in_set(GameplayGated),
+    );
     app.add_systems(
         sim,
         end_ride_move

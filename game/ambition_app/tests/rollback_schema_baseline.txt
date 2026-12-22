@@ -561,6 +561,7 @@ mount.back_ledge	component-clone	BackLedge	bevy_ggrs clone snapshot; value-probe
 mount.brain_cache	component-clone	MountedBrainCache	bevy_ggrs clone snapshot; not in the session checksum
 mount.can_pilot	component-clone	CanPilot	bevy_ggrs clone snapshot; not in the session checksum
 mount.mass	component-clone	Mass	bevy_ggrs clone snapshot; not in the session checksum
+mount.motor_run	component-clone	MotorRun	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 mount.mountable	component-clone	Mountable	bevy_ggrs clone snapshot; not in the session checksum
 mount.mounted	component-clone	Mounted	bevy_ggrs clone snapshot; not in the session checksum
 mount.pose_owned_externally	component-clone	PoseOwnedExternally	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum

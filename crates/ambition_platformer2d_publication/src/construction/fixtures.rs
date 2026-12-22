@@ -363,6 +363,7 @@ pub fn equip_mount_pair(world: &mut World, rider: Entity, mount: Entity) {
         death_impact: ambition_mount::MountDeathImpact::Dismount,
         cruise: None,
         jump_off_speed: None,
+        drive: None,
     });
     world.entity_mut(rider).insert(ambition_mount::CanPilot {
         classes: vec![ambition_mount::MountClass("giant".into())],

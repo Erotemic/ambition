@@ -136,7 +136,14 @@ pub fn ride_of(special: &FighterSpecial) -> Result<SummonRide, Fault> {
         board_within: number("board_radius")?,
         board_deadline_s: number("board_deadline_s")?,
         entry_speed,
-        holds: if special.flag("depart_up").unwrap_or(false) { ASCENDING } else { SUMMONED }.into(),
+        // A local ground vehicle keeps its own motor after dismount.
+        holds: if special.flag("depart_up").unwrap_or(false) {
+            ASCENDING.into()
+        } else if entry_speed.is_some() {
+            SUMMONED.into()
+        } else {
+            String::new()
+        },
         reply: None,
     })
 }

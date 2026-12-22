@@ -38,11 +38,7 @@
                             duration_s: 0.90,
                             windows: [
                                 (start_s: 0.0, end_s: 0.15, tag: Startup),
-                                (start_s: 0.15, end_s: 0.85, tag: Active, volumes: [
-                                    (shape: Rect(offset: (36.0, 49.0), half_extents: (19.0, 19.0)),
-                                     damage: 10, knockback: 235.0, knockback_growth: Some(2.2),
-                                     launch_dir: Some((1.0, -0.52)), hit_sfx: Some("player.hit")),
-                                ]),
+                                (start_s: 0.15, end_s: 0.85, tag: Active),
                                 (start_s: 0.85, end_s: 0.90, tag: Recovery),
                             ],
                             gates: (

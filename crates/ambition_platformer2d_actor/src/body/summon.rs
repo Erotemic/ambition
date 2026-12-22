@@ -425,7 +425,9 @@ fn refuse_summons(world: &mut bevy::prelude::World, replies: Vec<ambition_charac
 fn place_local_ride(world: &mut bevy::prelude::World, rider: bevy::prelude::Entity, mount: bevy::prelude::Entity) {
     use ambition_platformer2d_core::BodyKinematics;
     let Some(body) = world.get::<BodyKinematics>(rider).copied() else { return };
-    let Some(seat) = world.get::<ambition_mount::Mountable>(mount).map(|role| role.seat) else { return };
+    let Some(role) = world.get::<ambition_mount::Mountable>(mount) else { return };
+    let seat = role.seat;
+    let launch = role.drive.as_ref().map(|drive| drive.launch);
     let Some(mut carrier) = world.get_mut::<BodyKinematics>(mount) else { return };
     carrier.facing = body.facing;
     // Place the seat at the soles so that a hanging rider stays in place.
@@ -436,5 +438,12 @@ fn place_local_ride(world: &mut bevy::prelude::World, rider: bevy::prelude::Enti
     } else {
         let offset = (body.canonical_size.y - carrier.canonical_size.y) * 0.5;
         carrier.pos.y += offset;
+    }
+    if let Some((speed, lift)) = launch {
+        let heading = body.facing;
+        carrier.vel = ambition_platformer2d_core::Vec2::new(heading * speed, -lift);
+        world.entity_mut(mount).insert(ambition_mount::MotorRun {
+            heading, approach: speed, broken: false,
+        });
     }
 }

@@ -147,6 +147,16 @@ pub struct Mountable {
     pub cruise: Option<ae::Vec2>,
     /// Upward speed for a jump from this mount.
     pub jump_off_speed: Option<f32>,
+    pub drive: Option<ambition_characters::actor::intrinsics::GroundDrive>,
+}
+
+/// A summoned motor keeps its course after the rider leaves.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct MotorRun {
+    pub heading: f32,
+    /// Speed toward the front before the last movement step.
+    pub approach: f32,
+    pub broken: bool,
 }
 
 impl Mountable {
@@ -161,6 +171,7 @@ impl Mountable {
             death_impact: MountDeathImpact::Dismount,
             cruise: None,
             jump_off_speed: None,
+            drive: None,
         }
     }
 
@@ -871,6 +882,7 @@ pub fn steer_mount_from_rider(
             bevy::prelude::Has<ambition_characters::control::CommandedVelocity>),
         (With<Mounted>, Without<MountSlot>),
     >,
+    mut motors: Query<(Entity, &mut MotorRun, &mut ae::BodyKinematics), With<MountSlot>>,
     // The saddles, so only an active ride steers (`active_mount`).
     slots: Query<&MountSlot>,
     // ⛔ A SCRIPT THAT WALKS A MOUNT WALKS IT (`CommandedMove`): its rider
@@ -935,6 +947,18 @@ pub fn steer_mount_from_rider(
         // jump edge (with `locomotion` toward the feet, that edge is also the
         // drop-through gesture, which is why it travels as the rider pressed it).
         let rider_frame = rider_control.0;
+        if let Ok((_, mut run, mut body)) = motors.get_mut(riding.mount) {
+            // Ignore neutral input and automatic turns toward the opponent.
+            if rider_frame.locomotion.x.abs() > 0.5 {
+                let heading = rider_frame.locomotion.x.signum();
+                if heading != run.heading {
+                    body.vel.x = heading * body.vel.x.abs();
+                    run.heading = heading;
+                    run.approach = 0.0;
+                }
+            }
+            continue;
+        }
         let mount_frame = &mut mount_control.0;
         *mount_frame = ambition_characters::actor::control::ActorControlFrame {
             locomotion: rider_frame.locomotion,
@@ -1024,6 +1048,14 @@ pub fn steer_mount_from_rider(
         // drop-through is NOT hand-copied here, and does not need to be (.2): the rider's
         // descend intent rides across in `locomotion` and its jump edge beside it, so the
         // mount derives the gesture the way any body does.
+    }
+    for (entity, run, _) in &motors {
+        if let Ok((_, mut control, _, false)) = mounts.get_mut(entity) {
+            let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
+            frame.locomotion.x = run.heading;
+            frame.facing = run.heading;
+            control.0 = frame;
+        }
     }
 }
 
@@ -2442,6 +2474,10 @@ where
         slot.rider.into_iter().collect()
     });
     registrar.rollback_map_entities::<MountSlot>(OWNER, "map.mount_slot");
+    registrar.rollback_component_clone_probed::<MotorRun>(OWNER, "mount.motor_run", |run| {
+        ((run.heading.is_sign_negative() as u64) << 33)
+            | ((run.broken as u64) << 32) | u64::from(run.approach.to_bits())
+    });
     registrar.rollback_component_clone::<Mountable>(OWNER, "mount.mountable");
     // Probe the back's numbers, not only presence: they place the ground a
     // body stands on.

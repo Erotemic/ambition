@@ -716,3 +716,48 @@ fn a_saddled_body_advances_its_clocks_and_none_of_its_displacement() {
         "the rider spent its air dodge while somebody else owned its pose"
     );
 }
+
+/// The short side of the stage is behind the car when the driver jumps.
+#[test]
+fn a_patrol_car_keeps_its_course_and_lands_after_the_driver_jumps() {
+    use ambition_platformer2d::actor::BodyKinematics;
+    use ambition_platformer2d::engine_core::{BodyGroundState, ControlFrame};
+    use ambition_platformer2d::mount::RidingOn;
+    use crate::common::smash::{live_round, seat, stand_down_rivals};
+
+    let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+    let mut app = live_round(ambition_demo_smash::smash_roster(&pack, ["officer", "director"]));
+    stand_down_rivals(&mut app, 0);
+    let rider = seat(&mut app, 0);
+    let rival = seat(&mut app, 1);
+    let start = app.world().get::<BodyKinematics>(rider).unwrap().pos.x;
+    app.world_mut().get_mut::<BodyKinematics>(rival).unwrap().pos.x = start - 100.0;
+    let mut car = None;
+    let mut descending = false;
+    for tick in 0..75 {
+        let input = ControlFrame {
+            axis_x: if car.is_none() { 1.0 } else { 0.0 },
+            special_pressed: tick == 0,
+            special_held: car.is_none(),
+            jump_pressed: car.is_some() && app.world().get::<RidingOn>(rider).is_some(),
+            ..Default::default()
+        };
+        ambition_platformer2d::sim::drive_control_frame(app.world_mut(), input);
+        app.update();
+        let Some(vehicle) = car else {
+            if let Some(ride) = app.world().get::<RidingOn>(rider) {
+                car = Some(ride.mount);
+                assert!(app.world().get::<BodyKinematics>(ride.mount).unwrap().vel.y < 0.0);
+            }
+            continue;
+        };
+        let body = app.world().get::<BodyKinematics>(vehicle).expect("the car survives the jump");
+        assert!(body.vel.x > 0.0);
+        descending |= body.vel.y > 0.0;
+        if descending && app.world().get::<BodyGroundState>(vehicle).unwrap().on_ground {
+            assert!(app.world().get::<RidingOn>(rider).is_none());
+            return;
+        }
+    }
+    panic!("the car did not complete its arc");
+}

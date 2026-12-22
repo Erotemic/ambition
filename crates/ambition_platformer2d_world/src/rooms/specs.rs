@@ -31,6 +31,10 @@ pub struct PropSpec {
     /// nominal collision footprint when computing render size from
     /// the sheet's `collision_scale`.
     pub size: ae::Vec2,
+    /// Mirror the sprite horizontally when it is drawn: one sheet serves a
+    /// chair on either side of a table. Defaults to `false`.
+    #[serde(default)]
+    pub flip_x: bool,
     /// Mirror the sprite vertically when it is drawn.
     ///
     /// Orientation is authored data, not a second asset: a pipe that hangs
@@ -58,6 +62,7 @@ impl PropSpec {
             look: self.kind.clone(),
             size: self.size.to_array(),
             center_offset: [0.0; 2],
+            flip_x: self.flip_x,
             flip_y: self.flip_y,
             draw: self.draw,
             order: self.draw_order.unwrap_or(index),

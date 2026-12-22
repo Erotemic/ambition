@@ -37,7 +37,12 @@ pub(crate) fn republish_kaleidoscope_pages(
     {
         let MenuPublication { was_open, last } = &mut *publication;
         let body = body_source.read(menu_owner.owner);
+        let bag = body_source.bag(&owned);
         let inventory = match body.as_ref() {
+            Some(body) => body.inventory(&bag),
+            None => ambition_platformer2d::items::Inventory::new(&bag, None),
+        };
+        let carried = match body.as_ref() {
             Some(body) => body.inventory(&owned),
             None => ambition_platformer2d::items::Inventory::new(&owned, None),
         };
@@ -144,7 +149,7 @@ pub(crate) fn republish_kaleidoscope_pages(
             system_nav.open_entry,
             key.quality,
             map_page.page(key.map.as_ref()),
-            scroll.quest.page(&inventory, body_source.items(), body_source.history.as_deref(), body_source.address_sheet(), menu_owner.owner),
+            scroll.quest.page(&carried, body_source.items(), body_source.history.as_deref(), body_source.address_sheet(), menu_owner.owner),
             key.layout,
         );
         pages.replace_pages(built, active);

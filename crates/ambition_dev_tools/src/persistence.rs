@@ -28,7 +28,7 @@ pub fn developer_path_under(root: &Path) -> PathBuf {
 /// Load `DeveloperTools` from disk. Missing file -> defaults, parse error ->
 /// log + defaults.
 pub fn load_developer(path: &Path) -> DeveloperTools {
-    load_existing_developer(path).unwrap_or_default()
+    load_existing_developer(path).unwrap_or_else(DeveloperTools::for_play)
 }
 
 fn load_existing_developer(path: &Path) -> Option<DeveloperTools> {
@@ -43,7 +43,7 @@ fn load_existing_developer(path: &Path) -> Option<DeveloperTools> {
                 "could not read developer file {}: {error}; using defaults",
                 path.display()
             );
-            return Some(DeveloperTools::default());
+            return Some(DeveloperTools::for_play());
         }
     };
     match ron::from_str::<DeveloperTools>(&bytes) {
@@ -57,7 +57,7 @@ fn load_existing_developer(path: &Path) -> Option<DeveloperTools> {
                 "could not parse developer file {}: {error}; using defaults",
                 path.display()
             );
-            Some(DeveloperTools::default())
+            Some(DeveloperTools::for_play())
         }
     }
 }
@@ -89,6 +89,7 @@ pub fn load_developer_at_startup(
 ) {
     let path = developer_path_under(&root.0);
     let Some(loaded) = load_existing_developer(&path) else {
+        *developer = DeveloperTools::for_play();
         return;
     };
     *developer = loaded;
@@ -175,6 +176,23 @@ mod tests {
         let restored = load_developer(&path);
         assert!(!restored.show_observed_geometry && !restored.draws_observer("collision.for_subject"));
         let _ = fs::remove_dir_all(root);
+    }
+
+    /// A person's run has every item at hand, with no file and with a file
+    /// from before it was on by default. Turned off, it stays off.
+    #[test]
+    fn a_played_run_has_every_item_until_it_is_turned_off() {
+        let root = temp_root("every_item");
+        let path = root.join("developer.ron");
+        assert!(load_developer(&path).god_mode.every_item);
+        fs::create_dir_all(&root).unwrap();
+        fs::write(&path, "(god_mode: (enabled: true, every_item: false))").unwrap();
+        let mut developer = load_developer(&path);
+        assert!(developer.god_mode.every_item);
+        developer.god_mode.every_item = false;
+        save_developer(&path, &developer).unwrap();
+        assert!(!load_developer(&path).god_mode.every_item);
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

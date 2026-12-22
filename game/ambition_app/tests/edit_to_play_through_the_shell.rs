@@ -552,7 +552,8 @@ fn a_boss_tuning_saved_while_the_game_runs_is_played() {
     let root = std::env::temp_dir().join(format!("ambition_boss_watch_{}", std::process::id()));
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         ambition_content::pack::export_sources_to(&root).expect("sources export");
-        let watch = ContentSourceWatch::new(root.clone(), sim.world());
+        // As the host installs it: the compile is on a thread.
+        let watch = ContentSourceWatch::new(root.clone(), sim.world()).in_background();
         sim.world_mut().insert_resource(watch);
         std::thread::sleep(std::time::Duration::from_millis(20));
         let path = root.join("data/boss_profiles.ron");
@@ -572,14 +573,18 @@ fn a_boss_tuning_saved_while_the_game_runs_is_played() {
         while mockingbird_strike_speed_scales(&mut sim).first().is_none_or(|v| (v - EDITED).abs() > 1e-6) {
             sim.step(common::base());
             frames += 1;
+            // The compile takes real time, not frames.
+            std::thread::sleep(std::time::Duration::from_millis(5));
             assert!(
-                frames < 600,
-                "600 frames after the save the mockingbird plays {:?}; reloads requested: {}",
+                frames < 12_000,
+                "12000 frames after the save the mockingbird plays {:?}; reloads requested: {}",
                 mockingbird_strike_speed_scales(&mut sim),
                 sim.world().resource::<ContentSourceWatch>().requested
             );
         }
         assert_eq!(mockingbird_strike_speed_scales(&mut sim).len(), 1, "one mockingbird, rebuilt");
+        // One save can be seen in two looks (two files), so two compiles at most.
+        assert!((1..=2).contains(&sim.world().resource::<ContentSourceWatch>().compiles));
         let catalog = sim.world().resource::<ambition_platformer2d::boss_encounter::BossCatalog>();
         assert_eq!(
             catalog.behavior("mockingbird").map(|b| b.strike_speed_scale),

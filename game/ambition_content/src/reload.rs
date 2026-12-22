@@ -2439,7 +2439,7 @@ pub fn register(app: &mut bevy::prelude::App) {
             .filter(|root| !root.as_os_str().is_empty())
             .or_else(|| cfg!(not(feature = "static_content")).then(crate::pack::source_root));
         if let Some(root) = root {
-            let watch = crate::content_watch::ContentSourceWatch::new(root, app.world());
+            let watch = crate::content_watch::ContentSourceWatch::new(root, app.world()).in_background();
             app.insert_resource(watch);
             // The cast reads its body scale, hurtboxes and rigs from the sheets.
             #[cfg(not(feature = "static_content"))]

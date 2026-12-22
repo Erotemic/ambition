@@ -414,7 +414,7 @@ pub type ViewSupplier =
 pub struct ViewObservations(pub Vec<Observation>);
 
 /// Collect native view observations before any view policy runs.
-pub fn collect_view_observations(world: &mut World) {
+pub fn collect_view_observations(world: &mut World, views: &mut QueryState<Entity, With<ViewObservations>>) {
     let (Some(codecs), Some(admitted)) = (
         world.get_resource::<InstalledPortCodecs>(),
         world.get_resource::<crate::AdmittedExtensions>(),
@@ -422,16 +422,13 @@ pub fn collect_view_observations(world: &mut World) {
         return;
     };
     let codecs = codecs.clone();
-    let admitted = admitted.0.clone();
     let phase = ambition_extension_sdk::phases::CAMERA_POLICY;
     let required = admitted
+        .0
         .entries_in(&phase)
         .flat_map(|entry| entry.descriptor.reads.iter().cloned())
         .collect::<std::collections::BTreeSet<_>>();
-    let views = world
-        .query_filtered::<Entity, With<ViewObservations>>()
-        .iter(world)
-        .collect::<Vec<_>>();
+    let views = views.iter(world).collect::<Vec<_>>();
     let projections = views
         .into_iter()
         .map(|view| {

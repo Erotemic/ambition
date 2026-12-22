@@ -9,12 +9,12 @@ use bevy_math::Vec2;
 
 /// Its pace along the route where it goes across, and where it goes down
 /// (px/s). A little under a clean run (`tuning::MAX_RUN_SPEED`, 270: a runner
-/// who dashes too gets well clear), and a little under a fall.
+/// who dashes too gets well clear), and under a fall from ledge to ledge.
 const PACE_ACROSS: f32 = 250.0;
-const PACE_DOWN: f32 = 420.0;
+const PACE_DOWN: f32 = 300.0;
 /// The end of the route, where it gains on a runner whatever they do.
 const LAST_STRETCH: f32 = 1500.0;
-const PACE_LAST: f32 = 300.0;
+const PACE_LAST: f32 = 320.0;
 /// It keeps its distance from a mistake for this long: after a bite it shakes
 /// its head and comes on at this part of its pace.
 pub(super) const BITE_REST_S: f32 = 1.7;
@@ -33,6 +33,31 @@ pub(super) const MAX_SPEED: f32 = 1100.0;
 /// route passes under itself, and the nearest point of all could be a storey
 /// away.
 const LOOK: f32 = 700.0;
+
+/// The run's lightning keeps this beat.
+pub(super) const LIGHTNING_BEAT_S: f32 = 1.5;
+/// How far ahead of the runner it marks the floor. The far mark strikes before
+/// a runner who keeps on gets there: it shows the beat. The near one strikes
+/// where they would be: ease off or dash through.
+const MARK_FAR: f32 = 340.0;
+const MARK_NEAR: f32 = 250.0;
+
+/// How far ahead the lightning marks with `left` of the route to go, or `None`
+/// where the stretch teaches something else. In the order they are met: the
+/// beat alone; boards over a trench, alone (`None`); both, one time; a rest;
+/// the beat again over the broken floor; and the last stretch, where only the
+/// head is after you.
+pub(super) fn lightning(left: f32) -> Option<f32> {
+    match left {
+        l if l > 8500.0 => None,
+        l if l > 6850.0 => Some(MARK_FAR),
+        l if l > 5000.0 => None,
+        l if l > 4000.0 => Some(MARK_NEAR),
+        l if l > 3300.0 => None,
+        l if l > LAST_STRETCH => Some(MARK_FAR),
+        _ => None,
+    }
+}
 
 /// A line through points, by the distance along it.
 pub(super) struct Route {

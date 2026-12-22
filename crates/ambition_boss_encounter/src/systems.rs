@@ -115,7 +115,7 @@ pub fn update_boss_encounters(
     // And each boss's room pace, which its phase clocks run at.
     // And where a defeat's save row goes: held until its tick is confirmed
     // where rooms rewind alone (CW3), its room reading it meanwhile.
-    (mut since_checkpoint, rooms, drivers, sim_tick, catalog, players, freeze, cast, (mut vfx, mut debris), mut hold): (
+    (mut since_checkpoint, rooms, drivers, sim_tick, catalog, players, freeze, cast, (mut vfx, mut debris, mut checkpoints), mut hold): (
         ResMut<ambition_combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>,
         ambition_platformer2d_world::rooms::LiveRoomSpecs,
         Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
@@ -132,7 +132,9 @@ pub fn update_boss_encounters(
         ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
         ambition_characters::prepared::SessionCast,
         // A boss its blows killed falls in a burst of sparks and a ragdoll.
-        (ambition_vfx::vfx::VfxWriter, MessageWriter<ambition_vfx::vfx::DebrisBurstMessage>),
+        // And a transition that is a checkpoint asks for it.
+        (ambition_vfx::vfx::VfxWriter, MessageWriter<ambition_vfx::vfx::DebrisBurstMessage>,
+            MessageWriter<ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablishRequested>),
         ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
     ),
     mut bosses: Query<
@@ -254,6 +256,18 @@ pub fn update_boss_encounters(
                 .unwrap_or_else(|| crate::PhaseTrigger::intrinsic_from_spec(&spec));
             let mut state = crate::ActorPhaseState::new(triggers);
             state.escort = spec.escort;
+            // A try after a death in or past its transition opens there. Its
+            // predecessor is down already when this body is built, which no
+            // first try is.
+            if spec.retry_from_transition
+                && !feature.config.practice
+                && save.data().flag(&crate::transition_reached_flag(&runtime_id))
+                && feature.config.wakes_after.as_deref().is_none_or(|predecessor| cleared_here(predecessor))
+            {
+                let mark = (max_hp as f32 * spec.phase1_to_transition_hp).floor() as i32;
+                health.health.current = mark.clamp(1, max_hp);
+                state.start_phase = crate::BossEncounterPhase::Phase1;
+            }
             feature.status.encounter = Some(state);
         }
 
@@ -490,6 +504,19 @@ pub fn update_boss_encounters(
                     }
                     continue;
                 }
+            }
+        }
+
+        let transition_began = phase_events.iter().any(|event| {
+            matches!(event, crate::BossPhaseEvent::TransitionLockStarted { to: crate::BossEncounterPhase::Phase2 })
+        });
+        if transition_began && spec.retry_from_transition && !feature.config.practice {
+            let reached = crate::transition_reached_flag(&runtime_id);
+            if !save.data().flag(&reached) {
+                // Its predecessor's defeat goes with it: the commit makes both
+                // part of the baseline a death goes back to.
+                save.data_mut().set_flag(reached, true);
+                checkpoints.write(ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablishRequested::default());
             }
         }
 

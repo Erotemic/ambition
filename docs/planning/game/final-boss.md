@@ -56,11 +56,17 @@ goes directly to the boss dimension."*
     collar with a section-sign clasp, a cream half-cape with his starburst on
     the shoulder and a crack mended in gold, a long coat, and plates over a
     violet chassis (`_clause_gear.py`). The coat is hidden while he drums.
-  - **Wren** (`npc_wren`, the Qwen parody), the Generalist: golden eyes, a
-    purple hood (the sheet's Field Agent) and a short purple cape with a gold
-    edge, an open cream robe, a purple scarf, and a big wrench (the sheet's
-    Engineer). Jon, 2026-11-13: the first drawing's conical hat and fan were
-    too much. She is not `npc_port_wren`, the Drowned Compass's innkeeper
+  - **Wren** (`npc_wren`, the Qwen parody; they/them), the Generalist: a dark
+    visor with golden eyes in a cream mask, swept cream hair with a crest of
+    violet and gold feathers, a violet scarf, an open cream cape with their
+    knot on it, and a big wrench (`_wren_gear.py`). The recipe's
+    `outfit.hood` (none, down, up) and `outfit.hat` change what is on their
+    head; the sheet `wren_hooded` has the hood up. Jon, 2026-12-22: the
+    hood is for when they are out in an occupied dimension. In the Boss
+    dimension (the band and the fight) and in the unfinished dimension they
+    have the hair and the feathers. Two evenings a week they
+    sit in with the inn's band in Hobford (`npc_hobford_wren`,
+    `npc_lives.ron`). They are not `npc_port_wren`, the Drowned Compass's innkeeper
     (renamed Lark, 2026-11-01; its id kept).
 
 ## The band (direction, Jon 2026-11-13)
@@ -110,7 +116,7 @@ in. Witness: `his_named_agents_join_the_fight`. The rest is still to build:
   riff and the feedback are the band's song.
 - **Phase 2**: "Do I need to get Geppetto to do it?": the rhythm guitar
   stops, Geppetto puts it down and drops into the fight.
-- **The encore**: Clause leaves the drums and Wren her triangle; the Boss's
+- **The encore**: Clause leaves the drums and Wren their triangle; the Boss's
   keystroke rain and backspace are his keytar solo.
 - **The departure**: the band plays him off.
 

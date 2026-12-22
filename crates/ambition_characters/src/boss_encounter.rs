@@ -97,6 +97,13 @@ pub struct BossEncounterSpec {
     /// fight is the rider, and two giants with one bar read as a mistake.
     #[serde(default)]
     pub escort: bool,
+    /// Its first transition is a checkpoint, and a try after a death opens
+    /// there: the boss wakes at the health that starts its transition, with
+    /// no intro and no first phase. For a boss that wakes after another and
+    /// turns the fight into something else there (the Inugami's hunt). A
+    /// practice copy keeps the whole fight: it commits no checkpoint.
+    #[serde(default)]
+    pub retry_from_transition: bool,
 }
 
 fn unit_scale() -> f32 {

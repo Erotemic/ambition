@@ -5673,6 +5673,25 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford", "musician"],
         ),
+        // Wren on an evening off, hood up: they sit in with the inn's band on the
+        // triangle (`npc_lives.ron`, `wren_evening_off`). The Boss's agent is
+        // `npc_wren`.
+        "npc_hobford_wren": (
+            display_name: "Wren (Off Duty)",
+            manifest: "sprites/full/wren_hooded_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.0),
+            max_health: Some(4),
+            default_brain: "keeps_to_its_tasks",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["intro", "hobford", "musician", "agent"],
+            barks: (
+                idle: ["Counting rests.", "Ting."],
+                hall: ["I am not here. I am off the clock. The clock is very good, by the way."],
+            ),
+        ),
         // The goblins' camp at the freight siding before the fight
         // (`intro_freight_yard`): they wait for the freight window, and a
         // body on the gantry hears them. When the foreman sees Scout they

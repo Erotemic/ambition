@@ -184,15 +184,22 @@ const CHASE_SHRINK_RATE: f32 = 1.4;
 /// Its jaws in the run, from its face forward and as low as you stand: they
 /// close on a runner it reaches for `RUN_SNAP_S`, and throw them on their way.
 const RUN_JAWS: f32 = 70.0;
+/// Past its body, up and down: its route runs as much as this over the floor
+/// steps, and a runner under its chin is in its jaws.
+const JAWS_LOW: f32 = 48.0;
 const RUN_SNAP_S: f32 = 0.3;
-/// Lightning strikes the passage ahead of you this often.
+/// While you have not left the arena, lightning strikes your feet this often.
 const RUN_BEAT_S: f32 = 2.4;
 /// It howls over the final hall for this long when it comes into it.
 const ARRIVE_S: f32 = 1.1;
-/// Its lightning on the run: a mark this far ahead of you along the route,
-/// sparking for `RUN_BOLT_TELL_S`, then a strike out of the air from
-/// `RUN_BOLT_HIGH` over your feet down to the floor.
-const RUN_BOLT_AHEAD: f32 = 340.0;
+/// What stands on its way breaks: a thin box over its height at its middle, a
+/// little past its body so it takes the boards it flies over, this often.
+const SMASH_TICKS: u32 = 6;
+const SMASH_HALF: f32 = 40.0;
+const SMASH_OVER: f32 = 24.0;
+/// Its lightning on the run (`chase::lightning` says where): a mark sparking
+/// for `RUN_BOLT_TELL_S`, then a strike out of the air from `RUN_BOLT_HIGH`
+/// over your feet down to the floor.
 const RUN_BOLT_TELL_S: f32 = 0.7;
 const RUN_BOLT_HIGH: f32 = 460.0;
 const BITE_REACH: f32 = 560.0;
@@ -1141,7 +1148,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if inu.awake {
             c.intro = Some(c.intro.map_or(0.0, |t| t + dt));
         }
-        if c.intro.is_some_and(|t| t >= INTRO_S) || inu.telegraph.is_some() || inu.active.is_some() {
+        // A try after a death in the hunt opens in the transition: it is up
+        // already, whole, and kindles.
+        if inu.between_phases || c.intro.is_some_and(|t| t >= INTRO_S) || inu.telegraph.is_some() || inu.active.is_some() {
             c.woke = true;
             set_scale(&mut c, inv, 1.0)?;
             inv.submit::<BossStagePort>(BossStage { lit: SPIRIT_LIT, flash: 0.0, card: 0.0 })?;
@@ -1337,6 +1346,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.run_bolt = None;
             c.arrived = true;
             c.appear = Some(0.0);
+            // Its jaws close on the way you came in by.
+            play(inv, SFX_BITE, at)?;
+            shake(inv, SHAKE_DIVE)?;
             play(inv, howl_cue(c.scale), at)?;
             burst(inv, at, 30, 320.0, WARD_FIRE, "spark")?;
         } else {
@@ -1352,7 +1364,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 c.bitten = Some(0.0);
                 let across = forward.x.abs() > 0.7;
                 let (offset, jaws) = if across {
-                    (Vec2::new(half.x, 0.0), Vec2::new(RUN_JAWS, half.y))
+                    (Vec2::new(half.x, 0.0), Vec2::new(RUN_JAWS, half.y + JAWS_LOW))
                 } else {
                     (Vec2::new(0.0, half.y), Vec2::new(half.x, RUN_JAWS))
                 };
@@ -1371,12 +1383,29 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 play(inv, SFX_BITE, at)?;
                 shake(inv, SHAKE_HOWL)?;
             }
-            // Lightning strikes the way ahead, on the long run under the
-            // castle, and at your feet while you are still in the arena.
-            let beat = (t / RUN_BEAT_S).floor() != ((t - dt) / RUN_BEAT_S).floor();
-            let ahead = route.at(c.run_you + RUN_BOLT_AHEAD);
-            let on_the_run = ahead.1.x * crash_dir < 0.0 && !in_final_hall(ahead.0.x);
-            if c.run_bolt.is_none() && beat && (on_the_run || !c.set_off) {
+            // What stands on its way breaks as it goes through: the box is at
+            // its middle, behind its face, where no runner is.
+            if c.set_off && c.ticks % SMASH_TICKS == 0 {
+                let across = forward.x.abs() > 0.7;
+                inv.submit::<RidingHitboxPort>(RidingHitbox {
+                    offset: [0.0, 0.0],
+                    half_extent: if across { [SMASH_HALF, half.y + SMASH_OVER] } else { [half.x, SMASH_HALF] },
+                    circle_radius: None,
+                    damage: BITE_DAMAGE,
+                    knockback: RidingKnockback::FeelScale(1.0),
+                    launch_dir: None,
+                    lifetime_s: SMASH_TICKS as f32 * dt,
+                    name: "Inugami through stone".into(),
+                    follows_owner: true,
+                })?;
+            }
+            // Lightning strikes the way ahead on the stretches that are its
+            // lesson, and at your feet while you are still in the arena.
+            let ahead_by = chase::lightning(route.length() - c.run_you);
+            let every = if c.set_off { chase::LIGHTNING_BEAT_S } else { RUN_BEAT_S };
+            let beat = (t / every).floor() != ((t - dt) / every).floor();
+            let ahead = route.at(c.run_you + ahead_by.unwrap_or(0.0));
+            if c.run_bolt.is_none() && beat && (ahead_by.is_some() || !c.set_off) {
                 c.run_bolt = Some(0.0);
                 c.run_bolt_x = if c.set_off { ahead.0.x } else { target.x };
                 c.run_bolt_floor = feet;

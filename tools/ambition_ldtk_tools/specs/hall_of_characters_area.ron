@@ -8012,42 +8012,6 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    576,
-                    288,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_capital_vendor",
-                    prompt: "Inspect",
-                    dialogue_id: "",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    704,
-                    288,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_capital_salvager",
-                    prompt: "Inspect",
-                    dialogue_id: "",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
                     968,
                     288,
                 ],
@@ -8116,7 +8080,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    112,
+                    240,
                     464,
                 ],
                 size: [
@@ -8134,7 +8098,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    232,
+                    360,
                     464,
                 ],
                 size: [
@@ -8152,61 +8116,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    360,
-                    464,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_geppetto_band",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_geppetto",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
                     496,
-                    464,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_clause_band",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_clause",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    616,
-                    464,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_wren_band",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_wren",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    752,
                     464,
                 ],
                 size: [
@@ -8224,7 +8134,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    904,
+                    648,
                     464,
                 ],
                 size: [
@@ -8242,7 +8152,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1032,
+                    776,
                     464,
                 ],
                 size: [
@@ -8260,7 +8170,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1168,
+                    912,
                     464,
                 ],
                 size: [
@@ -8278,7 +8188,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1304,
+                    1048,
                     464,
                 ],
                 size: [
@@ -8296,7 +8206,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1424,
+                    1168,
                     464,
                 ],
                 size: [
@@ -8314,7 +8224,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1592,
+                    1336,
                     464,
                 ],
                 size: [
@@ -8332,7 +8242,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1760,
+                    1504,
                     464,
                 ],
                 size: [
@@ -8341,6 +8251,42 @@
                 ],
                 fields: (
                     character_id: "npc_capital_dispatcher",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1632,
+                    464,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_capital_vendor",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1760,
+                    464,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_capital_salvager",
                     prompt: "Inspect",
                     dialogue_id: "",
                     patrol_radius: 0,

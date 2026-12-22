@@ -102,12 +102,15 @@ robot's head bowed) once he is down: it plays him off.
 
 How it folds into the fight. Built 2026-11-13: the intro's band, and each
 call taking the called agents off their instruments. As the show opens the
-module's conductor summons the band bodies (`npc_geppetto_band`,
-`npc_wren_band`, `npc_clause_band`: the agents' sheets, a passive brain and
-the instrument's row as their rest row) onto the trusses, with Clause at the
-drum kit (`band_drum_kit`, a prop of both stages). A call sends the called
-agent's band body away (`ambition.boss.dismiss_summon`) as the fighter drops
-in. Witness: `his_named_agents_join_the_fight`. The rest is still to build:
+module's conductor summons Geppetto, Wren and Clause themselves onto the
+trusses, with Clause at the drum kit (`band_drum_kit`, a prop of both
+stages), and asks each to play the row of its instrument
+(`ambition.boss.perform`): out of the fight, and nothing can hurt it. A call
+ends the performance, and the same body fights from where it played. There
+is one catalog row for each agent (Jon, 2026-12-22: "the same character that
+can just do different things"). Witness:
+`an_agent_leaves_the_band_for_the_fight_as_the_same_body`. The rest is still
+to build:
 
 - **Intro**: the lights come up on the band playing the opening chord;
   the agents are at their instruments upstage, the Boss at the front of
@@ -115,7 +118,7 @@ in. Witness: `his_named_agents_join_the_fight`. The rest is still to build:
 - **Phase 1**: the agents play on while Full Stack fights; the chord, the
   riff and the feedback are the band's song.
 - **Phase 2**: "Do I need to get Geppetto to do it?": the rhythm guitar
-  stops, Geppetto puts it down and drops into the fight.
+  stops, Geppetto puts it down and joins the fight.
 - **The encore**: Clause leaves the drums and Wren their triangle; the Boss's
   keystroke rain and backspace are his keytar solo.
 - **The departure**: the band plays him off.

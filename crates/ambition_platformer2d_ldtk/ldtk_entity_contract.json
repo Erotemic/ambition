@@ -648,7 +648,8 @@
           "values": [
             "Once",
             "Loop",
-            "PingPong"
+            "PingPong",
+            "Timetable"
           ],
           "normalize": "lowercase_underscore",
           "on_invalid": "silent_default",

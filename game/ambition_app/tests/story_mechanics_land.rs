@@ -546,3 +546,54 @@ fn the_receiver_calls_and_is_kept() {
     assert!(played, "the receiver's call scene plays");
     assert!(sim.world().resource::<ambition_platformer2d::items::OwnedItems>().has(receiver), "the receiver is kept");
 }
+
+/// SM1 cut T2: a rider that its car carries into the room's edge exit at
+/// deck height arrives in the next room on the same car, which keeps the
+/// same timetable there (the sandbox's train lab).
+#[test]
+fn a_rider_crosses_into_the_next_room_on_its_car() {
+    use ambition_platformer2d::world::collision::MovingPlatformSet;
+    fn car(sim: &mut Platformer2dSimHarness, id: &str) -> Option<(f32, f32)> {
+        let world = sim.world_mut();
+        let mut rooms = world.query::<&MovingPlatformSet>();
+        rooms
+            .iter(world)
+            .find_map(|set| set.0.iter().find(|platform| platform.id == id).map(|platform| (platform.pos.x, platform.pos.y)))
+    }
+    let mut sim = Platformer2dSimHarness::build(
+        crate::common::sandbox_options().with_required_start_room("train_lab_west"),
+        |app, options| ambition_app::rl_sim::ambition_sim_composition(app, options),
+    )
+    .expect("the train lab builds");
+    sim.step_n(AgentAction::default(), 5);
+    // Wait (at most one loop) for the car to run along the west room's deck.
+    let mut at = None;
+    for _ in 0..60 * 50 {
+        if let Some(pos) = car(&mut sim, "train_lab_west_car").filter(|(x, y)| *y < 600.0 && (300.0..700.0).contains(x)) {
+            at = Some(pos);
+            break;
+        }
+        sim.step(AgentAction::default());
+    }
+    let at = at.expect("the car came along the west room's deck");
+    sim.teleport_player((at.0, at.1 - 60.0));
+    let mut crossed = false;
+    for _ in 0..60 * 12 {
+        let seen = sim.step(AgentAction::default());
+        if seen.active_room == "train_lab_east" {
+            crossed = true;
+            break;
+        }
+    }
+    assert!(crossed, "the car carried the rider into the east room");
+    sim.step_n(AgentAction::default(), 20);
+    let before = sim.observation();
+    let car_before = car(&mut sim, "train_lab_east_car").expect("the east room has its car");
+    sim.step_n(AgentAction::default(), 30);
+    let after = sim.observation();
+    let car_after = car(&mut sim, "train_lab_east_car").unwrap();
+    assert!(after.on_ground, "the rider stands on the car in the east room: {:?} car {car_after:?}", after.player_pos);
+    assert!((after.player_pos.0 - car_after.0).abs() < 170.0, "the rider is on the car: {:?} car {car_after:?}", after.player_pos);
+    let (rode, carried) = (after.player_pos.0 - before.player_pos.0, car_after.0 - car_before.0);
+    assert!(carried > 50.0 && (rode - carried).abs() < 24.0, "the rider rides on with the car: body {rode}, car {carried}");
+}

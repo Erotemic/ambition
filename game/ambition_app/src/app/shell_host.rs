@@ -145,6 +145,11 @@ fn compose_ambition_shell_host_inner(app: &mut App, initial_route: &str) {
     if installs("poker") {
         app.add_plugins(ambition_poker::AmbitionPokerPlugin);
     }
+    // The rhythm game's track is 3D, so only a build with the 3D view has it.
+    #[cfg(feature = "card_view")]
+    if installs("rhythm") {
+        app.add_plugins(ambition_rhythm::AmbitionRhythmPlugin);
+    }
 
     // The versus stage. Registered AFTER the providers because its fighters are
     // theirs: `mary_o` and `sanic` are registered by two different provider

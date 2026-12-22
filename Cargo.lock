@@ -203,6 +203,7 @@ dependencies = [
  "ambition_menu_opinions",
  "ambition_platformer2d",
  "ambition_poker",
+ "ambition_rhythm",
  "ambition_sim_harness",
  "ambition_sprite_part_format",
  "bevy",
@@ -1992,6 +1993,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ambition_rhythm"
+version = "0.1.0"
+dependencies = [
+ "ambition_platformer2d",
+ "bevy",
+ "bevy_kira_audio",
+ "bevy_note_highway",
+ "ron 0.11.0",
+ "serde",
+]
+
+[[package]]
 name = "ambition_settings_menu"
 version = "0.1.0"
 dependencies = [
@@ -3643,6 +3656,22 @@ name = "bevy_mikktspace"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bff34eb29ff4b8a8688bc7299f14fb6b597461ca80fec03ed7d22939ab33e48f"
+
+[[package]]
+name = "bevy_note_highway"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_note_highway_core",
+]
+
+[[package]]
+name = "bevy_note_highway_core"
+version = "0.1.0"
+dependencies = [
+ "ron 0.11.0",
+ "serde",
+]
 
 [[package]]
 name = "bevy_pbr"

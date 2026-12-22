@@ -38,7 +38,7 @@ pub(crate) fn want_portal_shot_visuals(
         let Some(placement) = frames.of(shot) else {
             continue;
         };
-        let translation = placement.frame.to_render(proj.pos, 9.5);
+        let translation = placement.frame.to_render(proj.pos, crate::PORTAL_EXIT_COPY_TOP);
         wanted.push((
             PortalVisualDrawn { source: shot, room: placement.room, look: PortalVisualLook::Shot(proj.channel) },
             Transform::from_translation(translation),

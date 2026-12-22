@@ -54,9 +54,19 @@ an effect that the character's art draws does not carry it. Three pieces:
    screen ripple. A form names its profile. A layer that hugs the outline
    takes the mask; one that rises or orbits takes points on it.
 
-First customers, by what each proves: Wolfenstein's green serum and his
-lightning (an existing look on the shared boundary; today the lightning aura
-crawls on a box round him), and Eternal Cosmic Mary-O (the wings stay
+The reference look is the Inugami's chase (Jon, 2026-12-22): the row
+`ward_ring_green` of `wolfenstein_inugami`. A green flame with rising
+tongues stands behind the head, bolts crackle over and behind it, and the
+ward's spirits turn round it, over the red `SpiritAura` ripple. It is
+authored as layers on their own clock, over whatever row the head is in.
+Two limits show what the shared road must add: the flame is fitted to an
+ellipse about the head at rest, not to its outline, and the game draws one
+layer over a row at a time, so the ward and the lightning had to be baked
+into one combined row.
+
+First customers, by what each proves: that flame, on a real boundary and
+beside the ward as a second layer; Wolfenstein the man, whose lightning
+crawls on a box round him today; and Eternal Cosmic Mary-O (the wings stay
 clear). Then a new look. Characters whose aura is already approved change
 only when the shared road draws them as well.
 

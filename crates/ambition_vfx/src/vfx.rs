@@ -414,6 +414,8 @@ pub enum FractureSource {
     Breakable(BreakableImpact),
     /// The ID of an existing prop visual in the effect's room.
     Prop(String),
+    /// Sample the idle sheet after the actor leaves the simulation.
+    Actor { facing_left: bool },
     Synthetic,
 }
 
@@ -470,7 +472,7 @@ impl Fracture {
     pub fn breaks_apart(&self) -> bool {
         match &self.source {
             FractureSource::Breakable(impact) => impact.new_hp == 0,
-            FractureSource::Prop(_) | FractureSource::Synthetic => true,
+            FractureSource::Prop(_) | FractureSource::Actor { .. } | FractureSource::Synthetic => true,
         }
     }
 

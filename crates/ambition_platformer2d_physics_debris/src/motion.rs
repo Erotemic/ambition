@@ -164,7 +164,7 @@ impl DebrisMotion {
                 source.blow.strength.clamp(0.45, 1.6),
                 source.blow.launch.unwrap_or(direction),
             ),
-            FractureSource::Prop(_) | FractureSource::Synthetic => (1.0, direction),
+            FractureSource::Prop(_) | FractureSource::Actor { .. } | FractureSource::Synthetic => (1.0, direction),
         };
         let contact = fracture.dust_origin();
         let lever = pos - contact;

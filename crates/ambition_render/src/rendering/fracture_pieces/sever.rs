@@ -215,7 +215,7 @@ pub(super) fn spawn(
     // bound both what falls and what stays.
     let stage = match &fracture.source {
         FractureSource::Breakable(impact) => impact.sever,
-        FractureSource::Prop(_) | FractureSource::Synthetic => None,
+        FractureSource::Prop(_) | FractureSource::Actor { .. } | FractureSource::Synthetic => None,
     };
     let to_chart = |point: Vec2| logical.coordinates(world_to_bevy(&geometry.0, point, depth));
     // While the source stands, its clipped copy draws what stays.

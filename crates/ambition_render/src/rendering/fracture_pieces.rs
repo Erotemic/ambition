@@ -267,7 +267,7 @@ fn spawn_pieces(
                         FractureSource::Breakable(source) => visual.is_some_and(|visual| visual.id == source.feature)
                             && object.is_some_and(|object| object.0 == source.object),
                         FractureSource::Prop(id) => prop.is_some_and(|prop| prop.id == *id),
-                        FractureSource::Synthetic => unreachable!(),
+                        FractureSource::Actor { .. } | FractureSource::Synthetic => unreachable!(),
                     };
                     if !is_source || (*visible == Visibility::Hidden && matches!(fracture.source, FractureSource::Prop(_)))
                         || owner.map(|owner| owner.0) != scope.id()
@@ -288,9 +288,12 @@ fn spawn_pieces(
                     }
                 }
             }
+            FractureSource::Actor { facing_left } => {
+                patches.extend(actor_parts(fracture, *facing_left, geometry, &images));
+            }
             FractureSource::Synthetic => {}
         }
-        if patches.len() > MAX_PATCHES {
+        if patches.len() > MAX_PATCHES && !matches!(fracture.source, FractureSource::Actor { .. }) {
             continue;
         }
         if patches.is_empty() && !matches!(fracture.source, FractureSource::Prop(_)) {
@@ -339,6 +342,75 @@ fn spawn_pieces(
                 available -= authored;
                 continue;
             }
+        }
+        let mut emit = |patches: &[(SourcePatch, Option<u16>)], frame: SourceFrame,
+                        piece: ambition_vfx::fracture_pattern::PiecePolygon, area: f32| {
+            let origin = frame.point(piece.centroid);
+            let pos = bevy_size_to_world(geometry.0.size, origin.truncate());
+            let mut draws = Vec::new();
+            let mut paints = Vec::new();
+            let mut outline = Vec::new();
+            for (patch, _) in patches {
+                let mesh = if patches.len() == 1 {
+                    Some(patch.mesh_at(&piece.boundary, origin))
+                } else {
+                    patch.clip_mesh(frame, &piece.boundary, origin)
+                };
+                let Some(mesh) = mesh else { continue; };
+                let Some(bounds) = mesh.compute_aabb() else { continue; };
+                extend_outline(&mut outline, &mesh);
+                let material = patch.material();
+                let paint = PatchPaint {
+                    color: material.color,
+                    material: assets.materials.add(material),
+                };
+                draws.push((
+                    PreparedPlanarMesh { mesh: assets.meshes.add(mesh), material: paint.material.clone() },
+                    bounds,
+                ));
+                paints.push(paint);
+            }
+            if draws.is_empty() {
+                return;
+            }
+            let mut entity = commands.spawn_session_scoped(room_scope, (
+                Transform::from_translation(origin),
+                Visibility::Inherited,
+                RoomVisual,
+                PiecePaint { depth: origin.z, patches: paints.into() },
+                piece_tie(fracture, piece.key),
+                DebrisMotion::from_fracture(fracture, piece.key, pos,
+                    (area * frame.size().element_product()).sqrt() * 0.29).with_outline(&outline),
+                FractureVisual(RoomWrite { room, tick: fracture.tick }),
+            ));
+            if draws.len() == 1 {
+                entity.insert(draws.pop().unwrap());
+            } else {
+                let parent = entity.id();
+                for (mesh, bounds) in draws {
+                    commands.spawn_session_scoped(room_scope, (mesh, bounds, RoomVisual, ChildOf(parent)));
+                }
+            }
+            available -= 1;
+        };
+        if matches!(fracture.source, FractureSource::Actor { .. }) {
+            // Free the small parts intact. Split the largest part with the
+            // rest of the budget. Each part keeps its own texture and pivot.
+            let area = |patch: &SourcePatch| patch.frame.size().element_product();
+            patches.sort_by(|a, b| area(&b.0).total_cmp(&area(&a.0)));
+            let count = limit.min(patches.len());
+            let mut key = 0;
+            for (index, patch) in patches.iter().take(count).enumerate() {
+                let frame = patch.0.frame;
+                let cuts = if index == 0 { limit + 1 - count } else { 1 };
+                for mut piece in partition_rect(frame.size(), cuts, fracture.pattern_seed) {
+                    piece.key = key;
+                    key += 1;
+                    let area = piece.area;
+                    emit(std::slice::from_ref(patch), frame, piece, area);
+                }
+            }
+            continue;
         }
         let progressive = match &fracture.source {
             FractureSource::Breakable(source) if !source.progress.is_none() => Some(source),
@@ -395,53 +467,7 @@ fn spawn_pieces(
             continue;
         }
         for (piece, area) in ranked.into_iter().take(limit) {
-            let origin = frame.point(piece.centroid);
-            let pos = bevy_size_to_world(geometry.0.size, origin.truncate());
-            let mut draws = Vec::new();
-            let mut paints = Vec::new();
-            let mut outline = Vec::new();
-            for (patch, _) in &patches {
-                let mesh = if patches.len() == 1 {
-                    Some(patch.mesh_at(&piece.boundary, origin))
-                } else {
-                    patch.clip_mesh(frame, &piece.boundary, origin)
-                };
-                let Some(mesh) = mesh else { continue; };
-                let Some(bounds) = mesh.compute_aabb() else { continue; };
-                extend_outline(&mut outline, &mesh);
-                let material = patch.material();
-                let paint = PatchPaint {
-                    color: material.color,
-                    material: assets.materials.add(material),
-                };
-                draws.push((
-                    PreparedPlanarMesh { mesh: assets.meshes.add(mesh), material: paint.material.clone() },
-                    bounds,
-                ));
-                paints.push(paint);
-            }
-            if draws.is_empty() {
-                continue;
-            }
-            let mut entity = commands.spawn_session_scoped(room_scope, (
-                Transform::from_translation(origin),
-                Visibility::Inherited,
-                RoomVisual,
-                PiecePaint { depth: origin.z, patches: paints.into() },
-                piece_tie(fracture, piece.key),
-                DebrisMotion::from_fracture(fracture, piece.key, pos,
-                    (area * frame.size().element_product()).sqrt() * 0.29).with_outline(&outline),
-                FractureVisual(RoomWrite { room, tick: fracture.tick }),
-            ));
-            if draws.len() == 1 {
-                entity.insert(draws.pop().unwrap());
-            } else {
-                let parent = entity.id();
-                for (mesh, bounds) in draws {
-                    commands.spawn_session_scoped(room_scope, (mesh, bounds, RoomVisual, ChildOf(parent)));
-                }
-            }
-            available -= 1;
+            emit(&patches, frame, piece, area);
         }
     }
     if source_count > 0 || retired > 0 {
@@ -551,6 +577,38 @@ fn spawn_generic_chips(
     count
 }
 
+/// Rebuild the idle parts at the impact site. The actor can leave before
+/// the next display frame. A rig has no complete image to cut.
+fn actor_parts(
+    fracture: &Fracture, left: bool, room: &RoomGeometry, images: &SourceImages,
+) -> Vec<(SourcePatch, Option<u16>)> {
+    use super::actors::rigged::{part_color, slot_local};
+    let Some(asset) = images.assets.as_ref().and_then(|a| a.characters.sheet(fracture.look.as_deref()?))
+        else { return Vec::new() };
+    let Some(rig) = &asset.rigged else { return Vec::new() };
+    let book = &rig.flipbook;
+    let Some(draws) = book.frame("idle", 0) else { return Vec::new() };
+    let Some(extent) = book.draw_extent(draws) else { return Vec::new() };
+    let mut scale = 2.0 * fracture.bounds.half_size() / extent.size().max(Vec2::ONE);
+    if left != asset.spec.authored_faces_left() { scale.x *= -1.0; }
+    let center = world_to_bevy(&room.0, fracture.bounds.center(), feature_z(FeatureVisualKind::Breakable));
+    let feet = (book.feet_pixel - extent.center()) * scale * Vec2::new(1.0, -1.0);
+    let root = GlobalTransform::from(Transform::from_translation(center + feet.extend(0.0))
+        .with_scale(scale.extend(1.0)));
+    draws.iter().enumerate().filter_map(|(index, draw)| {
+        let part = book.parts.get(usize::from(draw.part))?;
+        let sprite = Sprite {
+            image: rig.pages.get(usize::from(part.page))?.clone(),
+            rect: Some(part.rect.as_rect()),
+            custom_size: Some(part.size),
+            color: part_color(draw, LinearRgba::WHITE),
+            ..default()
+        };
+        let place = root.mul_transform(slot_local(draw, index));
+        Some((SourcePatch::from_sprite(&sprite, Anchor(part.anchor()), &place, &images.layouts, &images.images)?, None))
+    }).collect()
+}
+
 fn sample_fallback(
     fracture: &Fracture, room: &RoomGeometry, images: &SourceImages,
 ) -> Option<(SourcePatch, Option<u16>)> {
@@ -561,7 +619,7 @@ fn sample_fallback(
     let mut flip_y = false;
     let ordinary = match &fracture.source {
         FractureSource::Breakable(source) => source.appearance.as_ref(),
-        FractureSource::Prop(_) | FractureSource::Synthetic => None,
+        FractureSource::Prop(_) | FractureSource::Actor { .. } | FractureSource::Synthetic => None,
     };
     if let Some(ordinary) = ordinary {
         size = Vec2::from_array(ordinary.size);
@@ -571,9 +629,18 @@ fn sample_fallback(
         depth = super::world::prop_depth(&ordinary.look, draw, ordinary.order as usize, images.sheets.as_deref());
     }
     let placement = GlobalTransform::from(Transform::from_translation(world_to_bevy(&room.0, pos, depth)));
-    let asset = fracture.look.as_deref().and_then(|look| images.assets.as_ref()?.characters.prop_asset_for_kind(look));
+    let asset = fracture.look.as_deref().and_then(|look| {
+        let catalog = &images.assets.as_ref()?.characters;
+        match fracture.source {
+            FractureSource::Actor { .. } => catalog.sheet(look),
+            _ => catalog.prop_asset_for_kind(look),
+        }
+    });
     let (sprite, anchor, idle_frame) = if let Some(asset) = asset {
-        let (sprite, anchor, animator) = super::world::prop_sprite_bundle(draw, flip_y, asset, size);
+        let (mut sprite, anchor, animator) = super::world::prop_sprite_bundle(draw, flip_y, asset, size);
+        if let FractureSource::Actor { facing_left } = fracture.source {
+            sprite.flip_x = facing_left != asset.spec.authored_faces_left();
+        }
         (sprite, anchor, u16::try_from(animator.frame).ok())
     } else if ordinary.is_some() {
         (super::world::prop_fallback(size), Anchor::CENTER, None)

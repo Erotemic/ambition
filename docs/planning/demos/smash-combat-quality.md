@@ -32,14 +32,44 @@ reach in different directions, mirrored ledges and late wire catches.
 Use the [move authoring notes](../engine/fighter-brain.md#give-the-cpu-a-new-move)
 when adding a tool.
 
-**Next, check aimed teleports under knockback.** In the four-way match,
-the Director moved away from the stage during Revision. At tick 3970
-he appeared at x = 38. The left lip was at x = 80. He fell below it.
-Check the position at transit, the aim window and steering after transit
-with two different teleport kits. Trace the Director's steering and
+**Aimed recovery.** The Director and Scout could cross below the
+floor and lose a stock. In `3f4a9fb67b`, the brain aims at the lip
+during startup and uses the resolved air speed to allow for drift.
+Keep `teleport_tracks_the_lip_until_transit` and the
+[mirrored starts](../../../dev/ambition_dev_measurements/summaries/smash-cpu-2026-12-21.md#directional-teleport-recovery).
+
+**Next, check projectile decisions.** Trace the Director's steering and
 projectile hits in a duel before changing his preference for shots.
-Also check ride interruption, repeat use and player counterplay. The questions below still need play review.
-Reproduce a problem on the current build before you change the rules or art.
+Also check ride interruption, repeat use and player counterplay.
+
+### Move review
+
+The following changes use game commit `3be364ca55` and sprite source
+`0adcb19b` in the renderer repository.
+
+- Medic side special. The needle moved up during the thrust. It now
+  comes out low and stays level. A direct sleep hit holds the target
+  for one second. A later launch clears both timers. The hold also works in
+  the air. A miss does not hold the target. Check shields.
+  Keep the hit reaction test.
+- Oiler and the Officer. Both forms use a back throw with a lift,
+  bridge and slam. A rooted carry must keep the grip direction even
+  if the player holds back. Check the hands against a tall captive
+  and a small captive. Keep the carry control test.
+- PCA. Ground down special opens a marked circle. The grid turns,
+  stretches and turns again. The inverse closes it. The same transform
+  supplies the contact polygon. The field stays with the caster.
+  Check the time to punish a miss. Air down special keeps the dive.
+- Officer. All three smashes extend the forearm and wrist together.
+  The forward smash is The Long Arm of the Law. Compare the speed
+  and power of the two forms. Check the edge of each swing at full
+  charge in a four-way match.
+
+A powered hit could cause damage without a launch. A small time
+error let ground contact cancel the launch on the last frozen tick.
+In `9e32fc53dd`, the reaction clock keeps that tick frozen.
+Keep the whole tick and partial tick tests in `BodyCombat`.
+The capture tests use the Smash damage policy in `519c11653b`.
 
 ### First match
 

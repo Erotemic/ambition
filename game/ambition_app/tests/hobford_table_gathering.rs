@@ -21,7 +21,7 @@ fn contact_points(world: &World, body: Entity, name: &str, contact: &str) -> (Ve
     let stool = room.props.iter().find(|prop| prop.name == name).expect("the stool is a placed prop");
     let frame = world.resource::<PropSheets>()
         .contact_frame(world.resource::<SpriteContent>(), &stool.kind, stool.draw, stool.size).unwrap();
-    let point = |name| stool.pos + Vec2::from_angle(stool.rotation_radians).rotate(frame.point(name, stool.flip_y).unwrap());
+    let point = |name| stool.pos + Vec2::from_angle(stool.rotation_radians).rotate(frame.point(name, [stool.flip_x, stool.flip_y]).unwrap());
     (point("contact:approach"), point(contact))
 }
 

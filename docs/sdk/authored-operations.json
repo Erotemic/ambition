@@ -1467,6 +1467,121 @@
       "summary": "start an outing when the party is together and available"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fire.flare",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        },
+        {
+          "kind": "Number",
+          "name": "level",
+          "summary": "the level it leaps to, 0 to 2"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "make the room's fires of a name leap, then settle at the level they had"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fire.light",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "light the room's fires of a name; a fire that burns goes to its authored level"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fire.look",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        },
+        {
+          "kind": "Name",
+          "name": "look",
+          "summary": "an ignition look, or `authored` for the prop's own"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "change the colour and shape of the room's fires of a name"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fire.put_out",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "put out the room's fires of a name; the coals glow and smoke for a time"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fire.set",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        },
+        {
+          "kind": "Number",
+          "name": "level",
+          "summary": "0 is out, 1 is the authored fire, 2 roars"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "turn the room's fires of a name up or down"
+    },
+    {
       "answers": "later",
       "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
       "id": "look.cycle",
@@ -2611,6 +2726,19 @@
       "summary": "the party ended the outing before it completed the objective"
     },
     {
+      "id": "fire.is_lit",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "true while a fire of the name burns, or is catching, in the room"
+    },
+    {
       "id": "inventory.holds",
       "kind": "condition",
       "params": [
@@ -2889,8 +3017,9 @@
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/costumes.rs": "0da90ae8da1b203d",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
+    "crates/ambition_platformer2d_runtime/src/room_fires.rs": "c084abcb10645967",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "bc7e90adeb257cb8",
-    "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
+    "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "84ead645f06344ca",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",
     "game/ambition_poker/src/in_world.rs": "489d0e942be36260"

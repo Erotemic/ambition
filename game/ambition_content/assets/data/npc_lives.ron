@@ -341,7 +341,7 @@
     places: {
         "drovers_music_loft": (
             arrival: "@inn_music_arrival",
-            instruments: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar", "inn_stage_triangle"],
+            instruments: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar", "inn_stage_triangle", "inn_stage_bass"],
         ),
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
@@ -404,7 +404,7 @@
         "millstream_inn_visit": (
             otherwise: Some("$fishing_bank"),
             windows: [
-                (id: "home_at_night", hours: (21, 5), activity: Visit("$home"), remain: Some("$home")),
+                (id: "home_at_night", hours: (22, 5), activity: Visit("$home"), remain: Some("$home")),
                 (id: "morning_fishing", hours: (7, 10), at: Some("$pond"),
                  activity: Work(["goose_pond_rod"]), requires: Some("npc_hobford_anvil"),
                  then: Some("$fishing_bank")),
@@ -414,6 +414,9 @@
                 (id: "called_for_anvil", hours: (16, 18), at: Some("$anvil_home"),
                  activity: Visit("forge_family_table_place"), requires: Some("npc_hobford_anvil"),
                  greeting: Some("plan_to_fish"), linger: Some("use"), then: Some("$fishing_bank")),
+                (id: "sat_in", hours: (18, 22), at: Some("$stage"),
+                 activity: Play(["inn_stage_bass"]),
+                 fallback: Some("$inn"), remain: Some("$inn")),
             ],
         ),
         "inn_shift_day": (
@@ -631,6 +634,7 @@
         "npc_hobford_goose": (
             domain: "millstream_inn_visit",
             places: {"home": "@goose_kitchen", "fishing_bank": "goose_bank", "inn": "drovers_rest", "pond": "farm_pond",
+                     "stage": "drovers_music_loft",
                      "anvil_home": "$npc_hobford_anvil.home"},
             dormant_brain: Some("goes_on_its_way"),
             activity_rows: {"work": "tend_fishing_line"},
@@ -731,8 +735,11 @@
             "inn_party_seat_guest": "inn_party_table",
         },
     },
+    // The first row whose instruments are all in use sets the music.
     performance_scores: [
+        (cue: "shoulders_at_rest", state: "inn_quartet", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar", "inn_stage_bass"]),
         (cue: "shoulders_at_rest", state: "inn_trio", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar"]),
+        (cue: "shoulders_at_rest", state: "inn_piano_drums_bass", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_bass"]),
         (cue: "shoulders_at_rest", state: "inn_duet", requires: ["inn_stage_piano", "inn_stage_drums"]),
         (cue: "shoulders_at_rest", state: "inn_piano", requires: ["inn_stage_piano"]),
     ],
@@ -740,6 +747,7 @@
         "inn_stage_piano": Seated(row: "band_piano"),
         "inn_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
         "inn_stage_guitar": Portable(item: "inn_loose_guitar", row: "band_guitar"),
+        "inn_stage_bass": Portable(item: "inn_loose_bass", row: "band_bass"),
         "inn_stage_triangle": Portable(item: "inn_loose_triangle", row: "band_triangle"),
     },
     seated_rows: {

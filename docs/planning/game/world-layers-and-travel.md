@@ -152,6 +152,10 @@ holds the lists and the discovery rule. No interdimensional gate changed.
 
 ### MG-1 — Magical sky and region loop (done 2026-11-14)
 
+Magical has no toadstools or mushrooms: not in art, biome decor, names, signs
+or dialogue (Jon, 2026-12-22). A dome on a thin stalk reads as one, whatever its
+name.
+
 `magical_starlight_heights` in `magical.ldtk` is the
 clouds over Starlight Square and the Dune Road's west end, 3840 wide, joined
 two different ways: the beanstalk beside the square's well (a climb, both

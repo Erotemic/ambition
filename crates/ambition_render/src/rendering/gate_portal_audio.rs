@@ -182,6 +182,7 @@ mod tests {
                     name: MEMBRANE.into(),
                     size: Vec2::splat(288.0),
                     draw: Default::default(),
+                    flip_x: false,
                     flip_y: false,
                 },
                 GlobalTransform::from_xyz(40.0, 12.0, 0.0),

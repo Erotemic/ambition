@@ -23,8 +23,22 @@ not reopen S0 or copy the engine work queues.
 
 ## Next combat review
 
-**Start with CPU decisions in a four-player free-for-all.** This is the
-proposed order for the next passes. The questions below need play review.
+**CPU decisions in a four-player free-for-all.** The
+[Medium match and controlled starts](../../../dev/ambition_dev_measurements/summaries/smash-cpu-2026-12-21.md)
+at `43a642c5e5` cover the first pass. The brain now checks openings,
+the direction of mount travel and the time of a wire catch. It avoids
+an outward air dodge near a visible lip. Keep the tests for equal
+reach in different directions, mirrored ledges and late wire catches.
+Use the [move authoring notes](../engine/fighter-brain.md#give-the-cpu-a-new-move)
+when adding a tool.
+
+**Next, check aimed teleports under knockback.** In the four-way match,
+the Director moved away from the stage during Revision. At tick 3970
+he appeared at x = 38. The left lip was at x = 80. He fell below it.
+Check the position at transit, the aim window and steering after transit
+with two different teleport kits. Trace the Director's steering and
+projectile hits in a duel before changing his preference for shots.
+Also check ride interruption, repeat use and player counterplay. The questions below still need play review.
 Reproduce a problem on the current build before you change the rules or art.
 
 ### First match

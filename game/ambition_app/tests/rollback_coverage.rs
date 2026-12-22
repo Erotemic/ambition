@@ -1104,6 +1104,23 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "ambition_poker::showcase::Showcase",
         "the poker showcase's clock and the character it shows: a developer view drawn in Update, which the simulation never reads.",
     ),
+    // The rhythm game is a route with no session: no simulation runs under it.
+    (
+        "ambition_rhythm::songs::Songs",
+        "the rhythm game's authored songs and charts, loaded once at app build and never written.",
+    ),
+    (
+        "ambition_rhythm::Show",
+        "the open show of the rhythm route: its loading, its pause and its effects. Update state of a route that has no simulation.",
+    ),
+    (
+        "ambition_rhythm::Recording",
+        "the rhythm game's settings for a recording, from the environment: read in Update, never by a simulation.",
+    ),
+    (
+        "ambition_rhythm::deck::Deck",
+        "the rhythm game's song on the audio device and its position: presentation of a route that has no simulation.",
+    ),
     (
         "ambition_content::overheard::OverheardScenes",
         "the authored overheard conversations (`assets/data/overheard.ron`), loaded once at app build and never written.",

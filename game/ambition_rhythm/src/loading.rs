@@ -34,7 +34,7 @@ impl SongLoad {
     pub fn new(song: &Song, seconds: f64) -> Self {
         let mut waiting = VecDeque::new();
         for (section, at) in &song.sections {
-            for (layer, is_part) in song.backing.iter().map(|layer| (layer, false)).chain([(&song.part, true)]) {
+            for (layer, is_part) in song.backing.iter().map(|layer| (layer, false)).chain(song.part.iter().map(|layer| (layer, true))) {
                 let path = format!("audio/music/generated/{}/playback/{section}/{section}.{layer}.ogg", song.cue);
                 waiting.push_back(Reel { path, is_part, at: *at });
             }

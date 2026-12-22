@@ -18,9 +18,8 @@ pub struct HighwayLook {
     /// [`Self::board_repeat`]. `None` uses a plain board.
     pub board: Option<Handle<Image>>,
     pub board_repeat: f32,
-    /// A tongue of fire on black, added to the picture behind it. `None` uses
-    /// a plain one.
-    pub flame: Option<Handle<Image>>,
+    /// The rails' light for each multiplier, from 1.
+    pub multipliers: [Color; 4],
     /// A light at each fret target that flashes when it is hit.
     pub hit_lights: bool,
 }
@@ -37,12 +36,12 @@ impl Default for HighwayLook {
                 Color::srgb(0.70, 0.25, 0.95),
             ],
             speed: 13.0,
-            length: 26.0,
+            length: 34.0,
             star: Color::srgb(0.35, 0.95, 1.0),
             rail: Color::srgb(0.62, 0.65, 0.74),
             board: None,
             board_repeat: 10.4,
-            flame: None,
+            multipliers: [Color::srgb(0.30, 0.32, 0.55), Color::srgb(1.0, 0.72, 0.1), Color::srgb(0.15, 0.95, 0.35), Color::srgb(0.85, 0.2, 1.0)],
             hit_lights: true,
         }
     }

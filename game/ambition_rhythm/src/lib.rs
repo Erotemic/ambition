@@ -10,7 +10,8 @@
 //!
 //! For a recording, `AMBITION_RHYTHM_START` is the second of the song to
 //! start at, and `AMBITION_RHYTHM_STEP` is the seconds each frame stands for,
-//! without sound.
+//! without sound. `AMBITION_RHYTHM_STAR` is the second at which the star power
+//! starts, with a full meter.
 
 pub mod deck;
 mod hud;
@@ -76,6 +77,8 @@ pub(crate) struct Show {
     pause: Option<usize>,
     /// What is left of a miss's shake, from 1 to 0.
     shake: f32,
+    /// What is left of the star power's start, from 1 to 0.
+    surge: f32,
 }
 
 /// Settings for a recording.
@@ -83,6 +86,7 @@ pub(crate) struct Show {
 struct Recording {
     start: Option<f64>,
     step: Option<f32>,
+    star: Option<f64>,
 }
 
 impl Recording {
@@ -90,7 +94,7 @@ impl Recording {
         fn read<T: std::str::FromStr>(name: &str) -> Option<T> {
             std::env::var(name).ok()?.trim().parse().ok()
         }
-        Self { start: read("AMBITION_RHYTHM_START"), step: read("AMBITION_RHYTHM_STEP") }
+        Self { start: read("AMBITION_RHYTHM_START"), step: read("AMBITION_RHYTHM_STEP"), star: read("AMBITION_RHYTHM_STAR") }
     }
 }
 
@@ -103,7 +107,8 @@ impl Plugin for AmbitionRhythmPlugin {
             .register(ShellRouteSpec::new(RHYTHM_ROUTE, RHYTHM_EXPERIENCE));
         app.world_mut().get_resource_or_insert_with(ShellExperienceRegistry::default).register(
             ExperienceRegistration::new(RHYTHM_EXPERIENCE, "Rhythm", RHYTHM_ROUTE)
-                .with_description("The band plays its songs on a note highway"),
+                .with_description("The band plays its songs on a note highway")
+                .with_launcher_look("boss_stage"),
         );
         // The deck plays the song, so the route has no music of its own.
         app.declare_route_frontend_audio(
@@ -172,7 +177,7 @@ fn open_on_arrival(
     let (words, chart) = &songs.0[song];
     let camera = stage::build(&mut commands, server.as_deref(), catalog.as_deref(), meshes.as_deref_mut(), materials.as_deref_mut());
     hud::build(&mut commands, camera, words, &chart.title, fonts.as_deref());
-    commands.insert_resource(Show { activation, song, stage: Stage::Loading(Box::new(SongLoad::new(words, chart.duration))), pause: None, shake: 0.0 });
+    commands.insert_resource(Show { activation, song, stage: Stage::Loading(Box::new(SongLoad::new(words, chart.duration))), pause: None, shake: 0.0, surge: 0.0 });
 }
 
 /// Load the song's layers, then start it. With no device to play on, the
@@ -343,9 +348,20 @@ fn hear_the_run(
     mut events: MessageReader<HighwayEvent>,
     mut show: ResMut<Show>,
     deck: Option<Res<Deck>>,
-    mut highways: Query<&mut Highway, With<RhythmOwned>>,
+    mut recording: ResMut<Recording>,
+    mut highways: Query<(&mut Highway, &HighwayClock), With<RhythmOwned>>,
 ) {
-    show.shake = (show.shake - step.0.unwrap_or_else(|| time.delta_secs()) * 3.5).max(0.0);
+    let seconds = step.0.unwrap_or_else(|| time.delta_secs());
+    show.shake = (show.shake - seconds * 3.5).max(0.0);
+    show.surge = (show.surge - seconds * 0.6).max(0.0);
+    for (mut highway, clock) in &mut highways {
+        if recording.star.is_some_and(|star| clock.0 >= star) {
+            recording.star = None;
+            highway.run.add_star(1.0);
+            highway.run.start_star();
+            show.surge = 1.0;
+        }
+    }
     for HighwayEvent { event, .. } in events.read() {
         match event {
             RunEvent::Hit { .. } => {
@@ -361,8 +377,10 @@ fn hear_the_run(
             }
             RunEvent::StarPhrase => {
                 // The script uses the star meter as soon as it can.
-                for mut highway in &mut highways {
-                    highway.run.start_star();
+                for (mut highway, _) in &mut highways {
+                    if highway.run.start_star() {
+                        show.surge = 1.0;
+                    }
                 }
             }
             RunEvent::Finished => show.stage = Stage::Done,

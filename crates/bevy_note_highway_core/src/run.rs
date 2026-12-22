@@ -215,9 +215,14 @@ impl Run {
         }
         let whole = (0..=index).rev().take_while(|i| is_star(*i)).all(|i| self.states[i] != NoteState::Missed);
         if whole {
-            self.star = (self.star + STAR_PER_PHRASE).min(1.0);
+            self.add_star(STAR_PER_PHRASE);
             events.push(RunEvent::StarPhrase);
         }
+    }
+
+    /// Add `share` of a full star meter.
+    pub fn add_star(&mut self, share: f32) {
+        self.star = (self.star + share).clamp(0.0, 1.0);
     }
 
     /// Use the star meter. False when there is not enough of it.

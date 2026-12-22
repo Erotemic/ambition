@@ -110,6 +110,61 @@ pub(crate) fn rails(width: f32, near: f32, far: f32, fade_from: f32, color: Colo
     shape.mesh()
 }
 
+/// The lit inner edges of the rails. Their material gives them their colour.
+pub(crate) fn rail_lights(width: f32, near: f32, far: f32, fade_from: f32) -> Mesh {
+    let mut shape = Shape::default();
+    for side in [-1.0, 1.0] {
+        let x = side * (width * 0.5 + 0.055);
+        shape.strip([Vec2::new(x - 0.032, 0.208), Vec2::new(x + 0.032, 0.208)], near, far, fade_from, Vec4::ONE);
+        // Its light on the board beside it.
+        let edge = side * width * 0.5;
+        let (left, right) = (edge.min(edge - side * 0.22), edge.max(edge - side * 0.22));
+        shape.strip([Vec2::new(left, 0.014), Vec2::new(right, 0.014)], near, far, fade_from, Vec4::new(0.20, 0.20, 0.20, 1.0));
+    }
+    shape.mesh()
+}
+
+/// The light down a lane from its fret target.
+pub(crate) fn lane_light(far: f32) -> Mesh {
+    let mut shape = Shape::default();
+    shape.strip([Vec2::new(-0.48, 0.016), Vec2::new(0.48, 0.016)], 0.0, far, 0.0, Vec4::new(0.8, 0.8, 0.8, 1.0));
+    shape.strip([Vec2::new(-0.2, 0.018), Vec2::new(0.2, 0.018)], 0.0, far * 0.6, 0.0, Vec4::new(0.5, 0.5, 0.5, 1.0));
+    shape.mesh()
+}
+
+/// A bolt of lightning along Z, upright and 1 wide at most. `form` picks one
+/// of several.
+pub(crate) fn bolt(far: f32, form: u32) -> Mesh {
+    let mut shape = Shape::default();
+    let mut chance = form.wrapping_mul(2_654_435_761) | 1;
+    let mut next = || {
+        chance ^= chance << 13;
+        chance ^= chance >> 17;
+        chance ^= chance << 5;
+        (chance & 0xffff) as f32 / 65_535.0
+    };
+    let mut last: Option<(Vec3, f32)> = None;
+    let mut z = 0.0;
+    while z > far {
+        let fade = 1.0 - (z / far).powi(2);
+        let at = Vec3::new((next() - 0.5) * 0.34, 0.05 + next() * 0.62, z);
+        let half = 0.02 + 0.035 * next();
+        if let Some((from, before)) = last.replace((at, half)) {
+            let color = Vec4::new(fade, fade, fade, 1.0);
+            for lift in [Vec3::Y, Vec3::X] {
+                let first = shape.positions.len() as u32;
+                for (point, half) in [(from, before), (at, half)] {
+                    shape.vertex(point - lift * half, Vec3::Z, Vec2::ZERO, color);
+                    shape.vertex(point + lift * half, Vec3::Z, Vec2::ONE, color);
+                }
+                shape.indices.extend([first, first + 1, first + 3, first, first + 3, first + 2]);
+            }
+        }
+        z -= 0.35 + 0.5 * next();
+    }
+    shape.mesh()
+}
+
 /// A tail behind a held note: 1 long, from Z = 0 to -1.
 pub(crate) fn tail(half_width: f32, fades: bool, color: Color) -> Mesh {
     let mut shape = Shape::default();
@@ -193,11 +248,11 @@ pub(crate) fn gem(shape: GemShape, color: Color) -> Mesh {
                 (0.88, 0.14, CHROME),
                 (0.88, 0.14, deep),
                 (0.80, 0.25, color),
-                (0.58, 0.31, color),
-                (0.58, 0.31, DARK),
-                (0.52, 0.32, DARK),
-                (0.52, 0.32, WHITE),
-                (0.44, 0.37, WHITE),
+                (0.56, 0.31, bright),
+                (0.56, 0.31, DARK),
+                (0.49, 0.32, DARK),
+                (0.49, 0.32, CHROME),
+                (0.42, 0.37, WHITE),
                 (0.0, 0.39, WHITE),
             ];
             if shape == GemShape::Star {

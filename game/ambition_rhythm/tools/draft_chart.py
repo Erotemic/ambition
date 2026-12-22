@@ -7,7 +7,7 @@ lane that follows the tune: a higher note is a lane to the right. The draft is
 a start. Edit the chart file after, and do not draft over an edited one.
 
     python3 game/ambition_rhythm/tools/draft_chart.py make_no_mistakes \
-        --lead lead twin --rhythm rhythm_r
+        --tune lead keytar twin --rhythm rhythm_r --gap 0.25
 """
 from __future__ import annotations
 
@@ -37,12 +37,31 @@ def onsets(timeline: dict, groups: list[str]) -> list[dict]:
     return found
 
 
-def one_part(lead: list[dict], rhythm: list[dict], beat: float) -> list[dict]:
-    """The lead where it plays, and the rhythm where the lead rests."""
-    picked = [dict(o, lead=True) for o in lead]
+def melody(voices: list[list[dict]], beat: float) -> list[dict]:
+    """One tune from the voices that carry it. The first voice that plays has
+    the tune, and a later voice answers where all before it rest."""
+    tune: list[dict] = []
+    for voice in voices:
+        spans = [(o["time"], o["end"]) for o in tune]
+        tune += [dict(o, lead=True) for o in voice
+                 if all(o["time"] >= end - 0.05 * beat or o["time"] <= start - 0.45 * beat for start, end in spans)]
+        tune.sort(key=lambda o: o["time"])
+    return tune
+
+
+def one_part(tune: list[dict], rhythm: list[dict], beat: float) -> list[dict]:
+    """The tune, and the rhythm guitar where the tune rests.
+
+    A rest of a bar or more in the tune is the rhythm guitar's own riff: all of it.
+    Between two phrases of a tune only its accented chords are played. The
+    muted strokes there are heard as drums, and hide the tune."""
+    picked = list(tune)
     for onset in rhythm:
-        if all(not (t - 0.6 * beat < onset["time"] < e + 0.6 * beat)
-               for t, e in ((o["time"], o["end"]) for o in lead)):
+        since = min((onset["time"] - o["end"] for o in tune if o["time"] <= onset["time"]), default=99.0)
+        until = min((o["time"] - onset["time"] for o in tune if o["time"] > onset["time"]), default=99.0)
+        accent = len(set(onset["pitches"])) >= 3
+        riff = since + until >= 4 * beat and since > -0.05 * beat and until > 0.7 * beat
+        if riff or (accent and min(since, until) > 0.7 * beat):
             picked.append(dict(onset, lead=False))
     return sorted(picked, key=lambda o: o["time"])
 
@@ -80,33 +99,49 @@ def thin(part: list[dict], gap: float) -> list[dict]:
     return kept
 
 
+def phrases(part: list[dict], beat: float) -> list[range]:
+    """The onsets that belong together: one instrument, no rest of a beat and
+    a half, and one line of four bars."""
+    found, start = [], 0
+    for i in range(1, len(part) + 1):
+        if (i == len(part) or part[i]["lead"] != part[i - 1]["lead"]
+                or part[i]["time"] - min(part[i - 1]["end"], part[i]["time"]) > 1.5 * beat
+                or int(part[i]["time"] / (16 * beat) + 1e-6) != int(part[start]["time"] / (16 * beat) + 1e-6)):
+            found.append(range(start, i))
+            start = i
+    return found
+
+
 def lanes_of(part: list[dict], beat: float) -> list[int]:
-    """The lane of each onset's top pitch: its rank among the pitches near it,
-    and always a move the same way as the tune."""
+    """The lane of each onset's top pitch. In a phrase, one pitch is one lane,
+    and the lanes go up as the pitches do. When a phrase has more pitches than
+    there are lanes, a step of the tune still moves to the next lane."""
     lanes: list[int] = []
-    for i, onset in enumerate(part):
-        near = sorted({max(o["pitches"]) for o in part
-                       if abs(o["time"] - onset["time"]) < 6 * beat and o["lead"] == onset["lead"]})
-        top = max(onset["pitches"])
-        rank = near.index(top)
-        lane = 2 if len(near) == 1 else round(rank * (LANES - 1) / (len(near) - 1))
-        if i:
-            before = max(part[i - 1]["pitches"])
-            if top == before:
-                lane = lanes[-1]
-            elif top > before and lane <= lanes[-1]:
-                lane = min(LANES - 1, lanes[-1] + 1)
-            elif top < before and lane >= lanes[-1]:
-                lane = max(0, lanes[-1] - 1)
-        lanes.append(lane)
+    for phrase in phrases(part, beat):
+        pitches = sorted({max(part[i]["pitches"]) for i in phrase})
+        count = len(pitches)
+        spread = min(LANES, count)
+        first = (LANES - spread) // 2 if part[phrase.start]["lead"] else 0
+        home = {pitch: first + (rank * (spread - 1) + (count - 1) // 2) // max(1, count - 1) for rank, pitch in enumerate(pitches)}
+        for i in phrase:
+            top = max(part[i]["pitches"])
+            lane = home[top]
+            if i > phrase.start:
+                before = max(part[i - 1]["pitches"])
+                if top > before and lane <= lanes[-1]:
+                    lane = min(LANES - 1, lanes[-1] + 1)
+                elif top < before and lane >= lanes[-1]:
+                    lane = max(0, lanes[-1] - 1)
+            lanes.append(lane)
     return lanes
 
 
-def draft(timeline: dict, lead: list[str], rhythm: list[str], gap_beats: float) -> dict:
+def draft(timeline: dict, tune: list[str], rhythm: list[str], gap_beats: float) -> dict:
     grid = timeline["grid"]
     beat = grid[1]["time_seconds"] - grid[0]["time_seconds"]
     end = timeline["duration_seconds"]
-    part = one_part(join_tremolo(onsets(timeline, lead), beat), onsets(timeline, rhythm), beat)
+    voices = [join_tremolo(onsets(timeline, [voice]), beat) for voice in tune]
+    part = one_part(melody(voices, beat), onsets(timeline, rhythm), beat)
     for onset in part:
         onset["time"] = max(0.0, snap(onset["time"], beat / 12))
     part = thin(part, gap_beats * beat)
@@ -169,8 +204,8 @@ def ron(chart: dict) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("cue")
-    parser.add_argument("--lead", nargs="+", required=True, help="the score's groups that carry the tune")
-    parser.add_argument("--rhythm", nargs="+", default=[], help="the groups that play where the lead rests")
+    parser.add_argument("--tune", nargs="+", required=True, help="the score's groups that carry the tune, the most important first")
+    parser.add_argument("--rhythm", nargs="+", default=[], help="the groups that play where the tune rests")
     parser.add_argument("--gap", type=float, default=0.5, help="the least time between two notes, in beats")
     parser.add_argument("--force", action="store_true", help="write over a chart that exists")
     args = parser.parse_args()
@@ -178,7 +213,7 @@ def main() -> None:
     out = CHARTS / f"{args.cue}.chart.ron"
     if out.exists() and not args.force:
         raise SystemExit(f"{out} exists; --force writes over it")
-    chart = draft(json.loads(source.read_text()), args.lead, args.rhythm, args.gap)
+    chart = draft(json.loads(source.read_text()), args.tune, args.rhythm, args.gap)
     out.write_text(ron(chart))
     notes = chart["notes"]
     print(f"{out.relative_to(REPO)}: {len(notes)} notes, {len(notes) / chart['duration']:.1f} a second")

@@ -391,9 +391,15 @@ pub fn wear_item(
     mut commands: Commands,
     owned: Res<OwnedItems>,
     items: ambition_items::ItemCatalogRead,
+    powers: Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
     mut bodies: Query<Option<&mut ambition_characters::equipment::WornEquipment>>,
 ) -> Result<(), &'static str> {
-    let row = worn_row_for(items.get(), &owned, item)?;
+    // God mode's Every Item wears what the bag does not hold.
+    let row = if powers.is_some_and(|powers| powers.every_item) {
+        worn_row_for(items.get(), &owned.with_every_item(items.get()), item)?
+    } else {
+        worn_row_for(items.get(), &owned, item)?
+    };
     match bodies.get_mut(body).map_err(|_| "no_such_body")? {
         Some(mut worn) => worn.equip(row),
         None => {

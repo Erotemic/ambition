@@ -239,15 +239,22 @@ pub fn handle_jump_buffer_clusters(
     }
 
     let can_ladder_jump = on_ladder && !ground.on_ground;
-    // A buffered press counts as the jump of the gesture: down held through a
-    // landing with jump pressed just before it is a drop, not a hop that
-    // lands back on the platform.
-    if super::integration::wants_drop_through(input.local_axis().y, current_press || state.buffer_jump > 0.0)
-        && ground.on_ground
-        && crate::movement::collision::standing_on_one_way(world, kinematics, frame.down())
-    {
-        begin_drop_through(state, ground);
-        return;
+    // A press just before contact must reach the platform before an air
+    // jump can consume it. Only look ahead on a fresh descending press.
+    if super::integration::wants_drop_through(input.local_axis().y, current_press || state.buffer_jump > 0.0) {
+        let drop = if ground.on_ground {
+            super::collision::standing_on_one_way(world, kinematics, frame.down())
+        } else if current_press && !flying && !wall.on_wall {
+            let window = tuning.locomotion.jump_buffer.min(ONE_WAY_DROP_THROUGH_GRACE);
+            let reach = kinematics.vel.dot(frame.down()) * window;
+            super::collision::approaching_one_way(world, kinematics, frame.down(), reach)
+        } else {
+            false
+        };
+        if drop {
+            begin_drop_through(state, ground);
+            return;
+        }
     }
 
     if abilities.abilities.wall_jump && wall.on_wall && !ground.on_ground {

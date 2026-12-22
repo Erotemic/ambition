@@ -1967,3 +1967,49 @@ fn a_landing_roundoff_does_not_block_the_walk_under_a_ceiling() {
         }
     }
 }
+
+#[test]
+fn held_down_and_jump_drop_on_either_side_of_one_way_contact() {
+    let mut world = test_world();
+    let top = 600.0;
+    world.blocks.push(Block::one_way("shelf", Vec2::new(360.0, top), Vec2::new(180.0, 12.0)));
+    let down = InputState { axes: crate::LocalAxes::new(0.0, 1.0), ..Default::default() };
+    let mut press = down;
+    press.movement.set_pressed(crate::MovementAction::Jump, true);
+    for delay in [5, 1, 0] {
+        let mut body = scratch_with(AbilitySet::sandbox_all(), world.spawn);
+        let rest = top - body.kinematics.size().y * 0.5;
+        body.kinematics.pos = Vec2::new(450.0, rest - 12.0);
+        body.kinematics.vel = Vec2::new(0.0, 240.0);
+        body.ground.on_ground = false;
+        body.jump.air_jumps_available = 1;
+        for _ in 0..2 + delay {
+            step_scratch(&world, &mut body, down);
+        }
+        assert_eq!(body.ground.on_ground, delay > 0);
+        step_scratch(&world, &mut body, press);
+        for _ in 0..10 {
+            step_scratch(&world, &mut body, down);
+        }
+        assert!(body.kinematics.pos.y > rest + 1.0, "delay {delay}, y {}", body.kinematics.pos.y);
+    }
+}
+
+#[test]
+fn down_jump_keeps_the_air_jump_away_from_a_one_way_landing() {
+    let mut world = test_world();
+    world.blocks.push(Block::solid("floor", Vec2::new(360.0, 600.0), Vec2::new(180.0, 12.0)));
+    world.blocks.push(Block::one_way("lower shelf", Vec2::new(360.0, 620.0), Vec2::new(180.0, 12.0)));
+    let mut press = InputState { axes: crate::LocalAxes::new(0.0, 1.0), ..Default::default() };
+    press.movement.set_pressed(crate::MovementAction::Jump, true);
+    for x in [300.0, 450.0] {
+        let mut body = scratch_with(AbilitySet::sandbox_all(), world.spawn);
+        body.kinematics.pos = Vec2::new(x, 598.0 - body.kinematics.size().y * 0.5);
+        body.kinematics.vel = Vec2::new(0.0, 240.0);
+        body.ground.on_ground = false;
+        body.jump.air_jumps_available = 1;
+        step_scratch(&world, &mut body, press);
+        assert!(body.kinematics.vel.y < 0.0);
+        assert_eq!(body.jump.air_jumps_available, 0);
+    }
+}

@@ -682,6 +682,27 @@ pub fn standing_on_one_way_aabb(world: &World, body: Aabb, gravity_dir: Vec2, ba
     })
 }
 
+/// A solid floor between the feet and a platform takes priority.
+pub(super) fn approaching_one_way(
+    world: &World,
+    body: &crate::BodyKinematics,
+    down: Vec2,
+    reach: f32,
+) -> bool {
+    use crate::world::{MaterialCollider, SurfaceKind};
+    if reach <= 0.0 {
+        return false;
+    }
+    let Ok(Some(hit)) = world.material_support(*body, down, reach, 1.0, None) else {
+        return false;
+    };
+    match hit.collider {
+        MaterialCollider::Block(block) => block.kind == BlockKind::OneWay,
+        MaterialCollider::Chain { chain, .. } => !chain.closed || chain.kind != SurfaceKind::Solid,
+        MaterialCollider::Rim(_) => false,
+    }
+}
+
 pub(super) fn standing_on_one_way(world: &World, body: &crate::BodyKinematics, down: Vec2) -> bool {
     let crate::frame::EnvironmentalProfile::Paired(profile) = body.material.profile() else {
         return standing_on_one_way_aabb(world, body.aabb(), down, crate::collision_semantics::ContactBands::of(body.material));

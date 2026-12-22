@@ -935,6 +935,22 @@
    "backdrop": {"base": "hobford"}
   },
   {
+   "room": "hobford_gate_freight_store",
+   "joins": [{"room": "intro_gate_clearing", "until": 400}],
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_meadow_edge_layered",
+   "fit": {"floor": 672, "follow_floor": true},
+   "backdrop": {"base": "hobford"}
+  },
+  {
+   "room": "hobford_eastern_pass",
+   "joins": [{"room": "intro_freight_yard", "until": 450}],
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_foothills_layered",
+   "fit": {"floor": 512, "follow_floor": true},
+   "backdrop": {"base": "hobford"}
+  },
+  {
    "room": "intro_gate_clearing",
    "joins": [{"room": "intro_high_meadow", "until": 350}],
    "world": "fantasy.ldtk",

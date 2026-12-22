@@ -1,5 +1,5 @@
 """Triage of published sprite art: mechanical checks for the problems that
-asset reviews most often ask to fix, ranked for a person (or, later, a vision
+asset reviews most often ask to fix, listed for a person (or, later, a vision
 model) to confirm.
 
 A check is evidence, not a review. Nothing here writes under any `reviews/`
@@ -24,13 +24,17 @@ directory. The checks read the first frame of each published sheet:
 * ``low_detail``: few colours and few edges for the shape's size. Reviews say
   "too simple", "low quality" or "needs detail".
 
-The predicted score starts from the mean review score of the generator module
-(less the target's own review) and is adjusted by a ridge fit of the checks to
-the reviews. ``evaluate`` measures that prediction on reviews it did not see.
+Sheets are listed by their first check, in ``CHECKS`` order. A review counts
+only for the bytes it saw; a sheet redrawn since its review is listed as
+changed, with the old score as history. ``agreement`` compares each check with
+the current reviews. There is no predicted score: a fit of the checks plus the
+generator module's mean review did no better than that mean alone, and the
+mean blamed a module's other sheets for one sheet's defect.
 """
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import math
@@ -58,7 +62,8 @@ NOT_ALIVE = {"left", "right", "east", "west", "north", "south", "middle", "stage
              "small", "large", "big", "old", "new", "idle", "open", "closed", "hung", "stood", "layer",
              "statue", "skull", "shell", "skeleton", "bones", "ribcage", "head", "car", "robot", "automaton",
              "drone", "cart", "lamp", "machine", "golem", "tower", "cloud", "ghost", "crate", "barrel"}
-CHECKS = ("composite", "giant_texture", "duplicate", "variant", "living", "static_flame", "baked_glow", "low_detail")
+#: In the order the page lists them: a defect a review names first, then signs.
+CHECKS = ("composite", "giant_texture", "duplicate", "living", "static_flame", "baked_glow", "low_detail", "variant")
 
 
 # --- one sheet --------------------------------------------------------------------
@@ -87,9 +92,15 @@ def first_frame(folder: Path, name: str) -> tuple[np.ndarray, dict] | None:
     with Image.open(page_path) as image:
         crop = np.asarray(image.convert("RGBA").crop((x, y, x + w, y + h)))
     info = {"frame": layout["frame"], "rows": len(layout["rows"]),
+            "pages_sha256": sorted(_sha256(path.parent / name) for name in pages),
             "frames": sum(r["frames"] for r in layout["rows"]),
             "animated_frames": max((r["frames"] for r in rows), default=0)}
     return crop, info
+
+
+def _sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _islands(mask: np.ndarray) -> list[int]:
@@ -298,69 +309,18 @@ def flag(row: dict, *, dupes: dict, words: set[str], low: dict, frames: dict) ->
     return flags
 
 
-# --- prediction -------------------------------------------------------------------
+# --- agreement with reviews ------------------------------------------------------
 
-#: A check with fewer reviewed examples than this is shown but not weighted:
-#: two reviews cannot say how much it matters.
-MIN_EXAMPLES = 5
-
-
-def _features(row: dict, prior: float, checks) -> list[float]:
-    return [1.0, prior] + [1.0 if c in row["flags"] else 0.0 for c in checks]
-
-
-def _ridge(x: np.ndarray, y: np.ndarray, lam: float = 2.0) -> np.ndarray:
-    penalty = lam * np.eye(x.shape[1])
-    penalty[0, 0] = 0.0
-    return np.linalg.solve(x.T @ x + penalty, x.T @ y)
-
-
-def module_prior(row: dict, by_module: dict, overall: float, *, exclude_self: bool) -> float:
-    scores = [s for t, s in by_module.get(row["module"], []) if not (exclude_self and t == row["target"])]
-    # Shrink a module with few reviews toward the overall mean.
-    k = 2.0
-    return (sum(scores) + k * overall) / (len(scores) + k)
-
-
-def predict(rows: list[dict]) -> dict:
-    """Fill ``predicted`` on every row; return the fit and its held-out quality."""
+def agreement(rows: list[dict]) -> dict:
+    """How each check sorts the sheets with a current review."""
     reviewed = [r for r in rows if r.get("review") is not None and r.get("area")]
-    if len(reviewed) < 10:
-        for r in rows:
-            r["predicted"] = None
-        return {"reviews": len(reviewed), "note": "too few reviews to fit"}
-    overall = statistics.mean(r["review"] for r in reviewed)
-    by_module: dict[str, list] = {}
-    for r in reviewed:
-        by_module.setdefault(r["module"], []).append((r["target"], r["review"]))
-    used = [c for c in CHECKS if sum(c in r["flags"] for r in reviewed) >= MIN_EXAMPLES]
-    x = np.asarray([_features(r, module_prior(r, by_module, overall, exclude_self=True), used) for r in reviewed])
-    y = np.asarray([r["review"] for r in reviewed])
-    # Held out: refit without each review (its module mean already excludes it).
-    held = np.asarray([x[i] @ _ridge(np.delete(x, i, 0), np.delete(y, i)) for i in range(len(y))])
-    weights = _ridge(x, y)
-    for r in rows:
-        if not r.get("area"):
-            r["predicted"] = None
-            continue
-        prior = module_prior(r, by_module, overall, exclude_self=False)
-        r["predicted"] = round(float(np.clip(np.asarray(_features(r, prior, used)) @ weights, 1.0, 10.0)), 2)
-    base = np.asarray([module_prior(r, by_module, overall, exclude_self=True) for r in reviewed])
-    return {
-        "reviews": len(y),
-        "weights": dict(zip(["intercept", "module_mean"] + used, np.round(weights, 3).tolist())),
-        "unweighted_checks": [c for c in CHECKS if c not in used],
-        "held_out_mae": round(float(np.abs(held - y).mean()), 3),
-        "module_mean_only_mae": round(float(np.abs(base - y).mean()), 3),
-        "overall_mean_mae": round(float(np.abs(overall - y).mean()), 3),
-        "held_out_rank_correlation": round(_spearman(held, y), 3),
-        "checks": {c: _check_summary(reviewed, c) for c in CHECKS},
-    }
+    return {"reviews": len(reviewed), "changed_since_review": sum(1 for r in rows if r.get("older_review")),
+            "checks": {c: _check_summary(reviewed, c) for c in CHECKS}}
 
 
-def _spearman(a: np.ndarray, b: np.ndarray) -> float:
-    ra, rb = np.argsort(np.argsort(a)), np.argsort(np.argsort(b))
-    return float(np.corrcoef(ra, rb)[0, 1])
+def order(row: dict) -> tuple:
+    first = min((CHECKS.index(c) for c in row.get("flags") or ()), default=len(CHECKS))
+    return (row.get("area") is None, first, row["target"])
 
 
 def _check_summary(reviewed: list[dict], check: str) -> dict:
@@ -373,14 +333,32 @@ def _check_summary(reviewed: list[dict], check: str) -> dict:
 # --- inputs and outputs -----------------------------------------------------------
 
 def review_scores(repo: Path) -> dict[str, dict]:
+    """Each target's review, with the hashes of the sheet pages it saw."""
     from .reviews import Store
     found = {}
     for _path, data in Store(repo).load(problems=[]):
-        generator = (data.get("subject") or {}).get("generator") or ""
+        subject = data.get("subject") or {}
+        generator = subject.get("generator") or ""
         current = data.get("current") or {}
         if generator.startswith("target:") and current.get("score") is not None:
-            found[generator[len("target:"):]] = {"score": float(current["score"]), "notes": current.get("notes") or ""}
+            seen = {p.get("sha256") for p in subject.get("products") or () if p.get("path", "").endswith(".png")}
+            found[generator[len("target:"):]] = {"score": float(current["score"]), "notes": current.get("notes") or "",
+                                                 "date": str(current.get("updated_at") or "")[:10], "seen": seen}
     return found
+
+
+def attach_review(row: dict, review: dict | None) -> None:
+    """A review counts only for the pages it saw. Art redrawn after a review
+    (often because of it) keeps that review as history, not as its score."""
+    row["review"] = row["older_review"] = None
+    row["review_notes"] = ""
+    if review is None:
+        return
+    row["review_notes"] = review["notes"]
+    if set(row.get("pages_sha256") or ()) <= review["seen"]:
+        row["review"] = review["score"]
+    else:
+        row["older_review"] = {"score": review["score"], "date": review["date"]}
 
 
 def run(repo: Path, out: Path, *, categories=("props",), names=(), jobs: int = 8, python: str | None = None) -> dict:
@@ -416,15 +394,13 @@ def run(repo: Path, out: Path, *, categories=("props",), names=(), jobs: int = 8
         t = targets[r["target"]]
         r["module"] = (t.get("module") or "config").rsplit(".", 1)[-1]
         r["module_source"] = t.get("module_source")
-        review = reviews.get(r["target"])
-        r["review"] = review["score"] if review else None
-        r["review_notes"] = review["notes"] if review else ""
+        attach_review(r, reviews.get(r["target"]))
         r["flags"] = flag(r, dupes=dupes, words=words, low=low, frames=frames) if r.get("area") else {}
         r["duplicates"] = dupes.get(r["target"], [])[:5]
         r.pop("signature", None)
-    fit = predict(rows)
-    rows.sort(key=lambda r: (r["predicted"] is None, r["predicted"] if r["predicted"] is not None else 0.0, r["target"]))
-    report = {"schema": "ambition.sprite_triage.v1", "categories": list(categories), "fit": fit,
+    fit = agreement(rows)
+    rows.sort(key=order)
+    report = {"schema": "ambition.sprite_triage.v2", "categories": list(categories), "agreement": fit,
               "thresholds": {"low_detail": low}, "unpublished": missing, "warnings": warnings, "rows": rows}
     (out / "triage.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
     (out / "index.html").write_text(page(report))
@@ -432,21 +408,23 @@ def run(repo: Path, out: Path, *, categories=("props",), names=(), jobs: int = 8
 
 
 def page(report: dict) -> str:
-    fit = report["fit"]
+    fit = report["agreement"]
     cards = []
     for r in report["rows"]:
         flags = "".join(f'<li class="f-{c}"><b>{c}</b> {html.escape(why)}</li>' for c, why in r["flags"].items())
+        older = r.get("older_review")
         review = (f'<div class="rev">Reviewed {r["review"]:g}: {html.escape(r["review_notes"][:160])}</div>'
-                  if r["review"] is not None else "")
-        pred = "—" if r.get("predicted") is None else f'{r["predicted"]:.1f}'
+                  if r["review"] is not None else
+                  f'<div class="rev">Changed since reviewed {older["score"]:g} on {older["date"]}: '
+                  f'{html.escape(r["review_notes"][:120])}</div>' if older else "")
         error = f'<div class="err">{html.escape(r["error"])}</div>' if r.get("error") else ""
         thumb = f'<img loading="lazy" src="thumbs/{html.escape(r["target"])}.png" alt="">' if r.get("area") else ""
         cards.append(
-            f'<div class="card" data-flags="{" ".join(r["flags"])}" data-reviewed="{int(r["review"] is not None)}">'
+            f'<div class="card" data-flags="{" ".join(r["flags"])}" data-reviewed="{int(r["review"] is not None)}"'
+            f' data-changed="{int(bool(older))}">'
             f'<div class="img">{thumb}</div><div class="meta"><div class="name">{html.escape(r["target"])}</div>'
-            f'<div class="mod">{html.escape(r["module"])} · predicted {pred}</div>{review}<ul>{flags}</ul>{error}</div></div>')
+            f'<div class="mod">{html.escape(r["module"])}</div>{review}<ul>{flags}</ul>{error}</div></div>')
     buttons = "".join(f'<label><input type="checkbox" value="{c}"> {c}</label>' for c in CHECKS)
-    summary = html.escape(json.dumps({k: v for k, v in fit.items() if k != "checks"}))
     checks = "".join(f"<tr><td>{c}</td><td>{s['flagged']}</td><td>{s['mean_flagged']}</td><td>{s['mean_unflagged']}</td></tr>"
                      for c, s in fit.get("checks", {}).items())
     return f"""<!doctype html><meta charset="utf-8"><title>Sprite triage</title>
@@ -465,17 +443,20 @@ table{{border-collapse:collapse;margin:8px 0}} td,th{{border:1px solid var(--lin
 .hide{{display:none}}
 </style>
 <h1>Sprite triage</h1>
-<p>Mechanical checks ranked by predicted review score, lowest first. These are pointers for a person to confirm, not reviews.</p>
-<p><code>{summary}</code></p>
+<p>Sheets listed by their first check; unflagged sheets last. These are pointers for a person to confirm, not reviews.
+{fit["reviews"]} reviews describe the published art; {fit["changed_since_review"]} sheets changed after their review.</p>
 <table><tr><th>check</th><th>reviewed and flagged</th><th>their mean score</th><th>mean of the rest</th></tr>{checks}</table>
-<p>Show only: {buttons} <label><input type="checkbox" id="unreviewed"> not yet reviewed</label></p>
+<p>Show only: {buttons} <label><input type="checkbox" id="unreviewed"> not yet reviewed</label>
+<label><input type="checkbox" id="changed"> changed since reviewed</label></p>
 <div class="grid">{''.join(cards)}</div>
 <script>
-const boxes=[...document.querySelectorAll('input[value]')],un=document.getElementById('unreviewed');
+const boxes=[...document.querySelectorAll('input[value]')],un=document.getElementById('unreviewed'),
+ch=document.getElementById('changed');
 function apply(){{const want=boxes.filter(b=>b.checked).map(b=>b.value);
 for(const c of document.querySelectorAll('.card')){{const f=c.dataset.flags.split(' ');
-c.classList.toggle('hide',(want.length&&!want.some(w=>f.includes(w)))||(un.checked&&c.dataset.reviewed==='1'));}}}}
-[...boxes,un].forEach(b=>b.addEventListener('change',apply));
+c.classList.toggle('hide',(want.length&&!want.some(w=>f.includes(w)))||(un.checked&&c.dataset.reviewed==='1')
+||(ch.checked&&c.dataset.changed!=='1'));}}}}
+[...boxes,un,ch].forEach(b=>b.addEventListener('change',apply));
 </script>"""
 
 
@@ -485,15 +466,13 @@ def cli(repo: Path, args) -> int:
                  jobs=args.jobs, python=args.renderer_python)
     rows = report["rows"]
     if args.json:
-        print(json.dumps(report["fit"], indent=2))
+        print(json.dumps(report["agreement"], indent=2))
         return 0
-    fit = report["fit"]
+    fit = report["agreement"]
     print(f"{len(rows)} sheets; {sum(1 for r in rows if r['flags'])} flagged; {len(report['unpublished'])} unpublished")
-    if "held_out_mae" in fit:
-        print(f"reviews {fit['reviews']}: held-out error {fit['held_out_mae']} (module mean only {fit['module_mean_only_mae']}, "
-              f"overall mean {fit['overall_mean_mae']}); held-out rank correlation {fit['held_out_rank_correlation']}")
-        for c, s in fit["checks"].items():
-            print(f"  {c:<13} flagged {s['flagged']:>3} reviewed; mean {s['mean_flagged']} vs {s['mean_unflagged']}")
+    print(f"{fit['reviews']} reviews describe the published art; {fit['changed_since_review']} sheets changed after their review")
+    for c, s in fit["checks"].items():
+        print(f"  {c:<13} flagged {s['flagged']:>3} reviewed; mean {s['mean_flagged']} vs {s['mean_unflagged']}")
     counts = {c: sum(1 for r in rows if c in r["flags"]) for c in CHECKS}
     print("flags over all sheets: " + ", ".join(f"{c} {n}" for c, n in counts.items()))
     print(f"wrote {out / 'index.html'}")

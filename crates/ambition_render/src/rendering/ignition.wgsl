@@ -17,6 +17,11 @@
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(10) var flame_sprites: texture_2d<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(11) var flame_sampler: sampler;
+// [0]: the width of a tongue against its height, how far the fire falls away
+// from its middle to its ends, how far across its bed it has caught, and 1 for
+// a candle. [1], for a fire bed: the heat of its coals, its smoke, the height
+// of its authored flames (0: not a bed), and its level.
+@group(#{MATERIAL_BIND_GROUP}) @binding(12) var<uniform> shape: array<vec4<f32>, 2>;
 
 const STEPS: i32 = 18;
 // `flame_tongues.png`: 16 frames across, 3 shapes down.
@@ -99,6 +104,175 @@ fn edge_along(point: vec2<f32>, span: vec2<f32>, steps: i32) -> f32 {
     return 2.0;
 }
 
+fn hash(p: vec2<f32>) -> f32 {
+    let q = fract(p * vec2<f32>(0.1031, 0.1030));
+    let r = q + dot(q, q.yx + 33.33);
+    return fract((r.x + r.y) * r.x);
+}
+
+fn noise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2<f32>(1.0, 0.0)), u.x),
+               mix(hash(i + vec2<f32>(0.0, 1.0)), hash(i + vec2<f32>(1.0, 1.0)), u.x), u.y);
+}
+
+// The height of a bed's fire at `u` across it (-1 to 1), against its reach.
+fn bed_envelope(u: f32) -> f32 {
+    let caught = smoothstep(0.0, 0.35, shape[0].z * 1.4 - abs(u));
+    return caught * (1.0 - shape[0].y * u * u) * step(abs(u), 1.0);
+}
+
+// One row of tongues on a bed. Each tongue takes its height from the place it
+// stands, so none is cut where the bed ends or where the fire has not caught.
+// `foot` is how far the fire reaches down among what burns, below 0.
+fn bed_tongues(side: f32, elev: f32, foot: f32, width: f32, offset: f32, half_span: f32, seed: f32, t: f32) -> vec3<f32> {
+    let across = side / width + offset;
+    let tile = floor(across);
+    let stand = (tile + 0.5 - offset) * width / half_span;
+    let beat = 0.86 + 0.10 * sin(t * (2.3 + fract(tile * 0.37 + seed * 0.71)) + tile * 2.4)
+        + 0.06 * sin(t * 6.1 + tile * 1.3 + seed);
+    // The end tongues lean on the last of the bed and stay inside it.
+    let room = 1.0 - smoothstep(0.80, 1.06, abs(stand) + 0.42 * width / half_span);
+    let tall = bed_envelope(stand) * beat * room;
+    if (tall < 0.05) {
+        return vec3<f32>(0.0);
+    }
+    let height = elev / tall;
+    if (elev < foot || height > 1.0) {
+        return vec3<f32>(0.0);
+    }
+    return tongue(across, max(height, 0.0), t, seed);
+}
+
+// A teardrop of flame: `k` 1 is its outside, less is inside it.
+fn teardrop(side: f32, h: f32, k: f32) -> f32 {
+    let lift = (h - 0.04) / k;
+    if (lift < 0.0 || lift > 1.0) {
+        return 0.0;
+    }
+    let wide = 0.62 * k * shape[0].x * sqrt(lift + 0.03) * pow(1.0 - lift, 0.75);
+    return smoothstep(0.0, 0.055, wide - abs(side));
+}
+
+// `top` over `under`: straight colour, and coverage in w.
+fn over(under: vec4<f32>, top: vec4<f32>) -> vec4<f32> {
+    let a = top.a + under.a * (1.0 - top.a);
+    return vec4<f32>((top.rgb * top.a + under.rgb * under.a * (1.0 - top.a)) / max(a, 0.0001), a);
+}
+
+// A fire on a level bed: coals, flames, sparks, and smoke when it goes out.
+// `pixel` is the place from the middle of the bed, in bed heights.
+fn bed_fire(pixel: vec2<f32>, down: vec2<f32>, right: vec2<f32>, aspect: f32, t: f32) -> vec4<f32> {
+    let full = shape[1].z;
+    let level = shape[1].w;
+    let heat = shape[1].x;
+    let reach = flow.z;
+    let elev = -dot(pixel, down) - 0.5 * (abs(down.y) + abs(down.x) * aspect);
+    let half_span = 0.5 * (abs(right.x) * aspect + abs(right.y));
+    let rise = elev / full;
+    // The air of the fire: it leans with the wind, and wavers more as it rises.
+    let waver = (sin(rise * 4.6 - t * 3.7) * 0.045 + sin(rise * 9.0 - t * 6.3 + 1.0) * 0.018) * full * max(rise, 0.0);
+    let side = dot(pixel, right) - edge.w * elev + waver;
+    let u = side / half_span;
+    var out = vec4<f32>(0.0);
+
+    if (shape[0].w > 0.5) {
+        if (reach > 0.0005) {
+            let h = elev / reach;
+            let x = side / reach;
+            let outer = teardrop(x, h, 1.0);
+            let hot = teardrop(x, h, 0.76);
+            let heart = teardrop(x, h, 0.46);
+            var rgb = mix(edge.rgb, middle.rgb, 0.55);
+            rgb = mix(rgb, middle.rgb, hot);
+            rgb = mix(rgb, core.rgb, heart);
+            out = vec4<f32>(rgb, outer * smoothstep(0.0, 0.10, h) * 0.95);
+        }
+        // The wick's ember, a moment after the flame.
+        let wick = 1.0 - smoothstep(0.03, 0.075, length(vec2<f32>(side, elev - full * 0.03)) / full);
+        out = over(out, vec4<f32>(middle.rgb, wick * heat * (1.0 - min(level * 3.0, 1.0))));
+    } else {
+        // Coals glow in the cracks of what burns, and pulse as they breathe.
+        let grain = noise(vec2<f32>(side, elev * 1.6) / full * 13.0);
+        let breath = 0.75 + 0.25 * sin(t * 1.9 + side / full * 9.0 + grain * 4.0);
+        let bed = smoothstep(-1.15, -0.55, elev) * (1.0 - smoothstep(0.0, 0.12 * full, elev))
+            * (1.0 - smoothstep(0.55, 1.05, abs(u)));
+        let glow = smoothstep(0.42, 0.78, grain) * breath * bed * heat;
+        out = vec4<f32>(mix(edge.rgb, middle.rgb, clamp(glow * 1.5, 0.0, 1.0)), clamp(glow * 0.9, 0.0, 1.0));
+
+        if (reach > 0.0005) {
+            let width = full * shape[0].x * mix(0.55, 1.0, clamp(level, 0.0, 1.0));
+            let h = elev / reach;
+            // A young flame sits on the logs; a grown one reaches down among them.
+            let foot = -(0.06 + 0.50 * noise(vec2<f32>(side / full * 9.0, 4.0))) * smoothstep(0.1, 0.7, reach / full) / reach;
+            // A tall dark row behind, the fire, and quick licks before it.
+            let back = bed_tongues(side, h * 0.80, foot, width * 1.22, 0.37, half_span, 2.0, t * 0.74);
+            let main = max(bed_tongues(side, h, foot, width, 0.5, half_span, 0.0, t),
+                           bed_tongues(side, h * 1.24, foot, width * 0.83, 0.08, half_span, 1.0, t * 1.08));
+            let lick = bed_tongues(side, h * 1.95, foot, width * 0.56, 0.29, half_span, 2.0, t * 1.37);
+            // The body of the fire joins the feet of its tongues. Its top is
+            // ragged and climbs, so it reads as flame and not as a mound.
+            let x = side / full;
+            let climb = noise(vec2<f32>(x * 8.5, rise * 2.2 - t * 2.7)) * 0.65
+                + noise(vec2<f32>(x * 17.0 + 3.0, rise * 4.0 - t * 4.4)) * 0.35;
+            let peaks = smoothstep(0.22, 0.80, climb);
+            let mass = bed_envelope(u) * sqrt(max(1.0 - u * u, 0.0));
+            let stands = smoothstep(0.05, 0.3, mass) * smoothstep(foot - 0.03, foot + 0.03, h);
+            let fill = smoothstep(0.0, 0.07, mass * (0.13 + 0.40 * peaks) - h) * stands;
+            let heart = smoothstep(0.0, 0.06, mass * (0.03 + 0.24 * peaks * peaks) - h) * stands;
+            let behind = max(back.r, max(back.g, back.b));
+            out = over(out, vec4<f32>(mix(edge.rgb, middle.rgb, back.g * 0.55), behind * 0.82));
+            let art = max(main, lick);
+            let hot = max(max(art.g, art.b), fill);
+            let white = max(art.b, heart);
+            let outer = max(art.r, hot);
+            // A roaring fire is whiter; a low one keeps to its reds.
+            let glare = clamp((level - 1.0) * 0.35, 0.0, 0.35);
+            var rgb = mix(edge.rgb, mix(middle.rgb, core.rgb, glare), hot / max(outer, 0.001));
+            rgb = mix(rgb, core.rgb, white * smoothstep(0.1, 0.6, level));
+            out = over(out, vec4<f32>(rgb, outer));
+        }
+    }
+
+    // Smoke, once the flames sink.
+    if (shape[1].y > 0.01 && rise > 0.0) {
+        let p = vec2<f32>(side / full, rise);
+        let column = select(half_span / full * 0.55, 0.07, shape[0].w > 0.5);
+        let drift = sin(p.y * 3.1 - t * 1.3) * 0.12 * p.y;
+        let wide = column + 0.30 * p.y;
+        let body = 1.0 - smoothstep(0.35, 1.0, abs(p.x + drift) / wide);
+        let q = vec2<f32>((p.x + drift) * 3.4, p.y * 2.7 - t * 0.95);
+        let curl = noise(q) * 0.62 + noise(q * 2.3 + 7.0) * 0.38;
+        let puff = smoothstep(0.34, 0.56, curl * (0.55 + 0.45 * body)) * body;
+        let fade = smoothstep(0.0, 0.18, p.y) * (1.0 - smoothstep(0.75, 1.6, p.y));
+        let grey = mix(vec3<f32>(0.16, 0.15, 0.17), vec3<f32>(0.34, 0.33, 0.36), curl);
+        out = over(out, vec4<f32>(grey, puff * fade * 0.62 * min(shape[1].y * 1.4, 1.0)));
+    }
+
+    // Sparks go up past the tips and burn out.
+    let sparks = clamp(sampling.w, 0.0, 2.0) * min(level, 2.0);
+    if (sparks > 0.01) {
+        for (var i = 0; i < 9; i = i + 1) {
+            let n = f32(i);
+            let turn = t * (0.42 + 0.23 * fract(n * 0.618)) + n * 0.377;
+            let age = fract(turn);
+            let toss = hash(vec2<f32>(n + 1.0, floor(turn) + 3.0));
+            if (toss > sparks * 0.62) {
+                continue;
+            }
+            let root_x = (fract(toss * 17.3) - 0.5) * 1.5 * half_span * shape[0].z;
+            let at = vec2<f32>(root_x + sin(age * 7.0 + n * 2.1) * 0.10 * full * age, (0.1 + age * 1.28) * reach);
+            let size = full * 0.026 * (1.0 - 0.55 * age);
+            let d = length((vec2<f32>(side - waver, elev) - at) * vec2<f32>(1.0, 0.72));
+            let spark = (1.0 - smoothstep(size * 0.55, size, d)) * (1.0 - age * age);
+            out = over(out, vec4<f32>(mix(core.rgb, middle.rgb, age), spark));
+        }
+    }
+    return vec4<f32>(out.rgb, clamp(out.a, 0.0, 1.0) * frame.y);
+}
+
 fn shade(in: MeshFragment) -> vec4<f32> {
     let t = flow.w;
     let down = flow.xy;
@@ -108,6 +282,14 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let s = bounds.xy + in.uv * bounds.zw;
     let pixel = (s - 0.5) / sprite_units;
     let sq = vec2<f32>(dot(pixel, right), dot(pixel, down)) + vec2<f32>(aspect, 1.0) * 0.5;
+
+    if (shape[1].z > 0.0) {
+        let fire = bed_fire(pixel, down, right, aspect, t);
+        if (fire.a <= 0.002) {
+            discard;
+        }
+        return fire;
+    }
 
     let wind = down - right * edge.w;
     let reach = max(flow.z, 0.001);
@@ -155,7 +337,7 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     // becomes a slope, a peak settles to its neighbours, and a flame lowers
     // toward its surface's end. A column with no surface of its own carries
     // none: beside a tail it borrowed a neighbour's and scattered flecks.
-    let width = max(reach * 0.74, 0.10);
+    let width = max(reach * shape[0].x, 0.10);
     let looks = min(i32(clamp(sampling.x, 1.0, f32(STEPS))), 8);
     let span = wind * reach * sprite_units;
     let beside = right * width * HEIGHT_WINDOW * sprite_units;
@@ -168,6 +350,12 @@ fn shade(in: MeshFragment) -> vec4<f32> {
         footing = footing + select(0.0, 1.0, there <= 1.0);
     }
     height = height / 5.0;
+    if (shape[0].y > 0.0) {
+        let half_span = 0.5 * (abs(right.x) * aspect + abs(right.y));
+        let root = sq.x - aspect * 0.5 - edge.w * min(height, 1.0) * reach;
+        let out = clamp(abs(root) / half_span, 0.0, 1.0);
+        height = height / max(1.0 - shape[0].y * out * out, 0.05);
+    }
     if ((near > 1.0 || height > 1.0) && on_body <= 0.0) {
         discard;
     }
@@ -206,7 +394,7 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let ember_at = vec2<f32>(0.44 + sin(age * 5.8) * 0.1, 0.54 + age * 0.43);
     let ember_dist = abs(vec2<f32>(fract(slot), height) - ember_at);
     let ember = (1.0 - smoothstep(0.06, 0.13, ember_dist.x * 0.95 + ember_dist.y * 1.8))
-        * (1.0 - age) * (1.0 - on_body) * standing_free * clamp(sampling.w, 0.0, 1.0);
+        * (1.0 - age) * (1.0 - on_body) * standing_free * clamp(sampling.w, 0.0, 2.0);
     let coverage = flame_coverage + rim + glow + ember;
     let colour = (flame + middle.rgb * rim + core.rgb * (glow + ember)) / max(coverage, 0.001);
     let alpha = clamp(coverage, 0.0, 1.0) * frame.y * smoothstep(0.0, 0.095, reach);

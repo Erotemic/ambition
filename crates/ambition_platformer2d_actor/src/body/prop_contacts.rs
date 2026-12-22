@@ -57,7 +57,7 @@ impl PropContacts<'_> {
 
 impl PlacedContacts<'_> {
     pub(crate) fn point(&self, name: &str) -> Option<ae::Vec2> {
-        let local = self.frame.point(name, self.prop.flip_y)?;
+        let local = self.frame.point(name, [self.prop.flip_x, self.prop.flip_y])?;
         Some(self.prop.pos + ae::Vec2::from_angle(self.prop.rotation_radians).rotate(local))
     }
 }

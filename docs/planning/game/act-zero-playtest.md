@@ -442,7 +442,7 @@ changed:
   Temper across the common room for a laser sword (`hobford_a_sword_that_hums`)
   and Tallow points out one of Mutton's cloud sheep to him at the door
   (`hobford_one_of_yours`; the story sets that one with Goose at the pond, but
-  Goose keeps no evening at the inn). Mutton's hour at the door is three, so
+  Goose is on the stage in the evening). Mutton's hour at the door is three, so
   his scene is not crowded out by the others. Checked in
   `hobford_residents_keep_their_days`.
 

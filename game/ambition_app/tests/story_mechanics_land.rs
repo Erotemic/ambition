@@ -657,3 +657,33 @@ fn an_unobserved_player_overhears_the_talk() {
     }
     assert!(heard, "with no hostile body watching, the talk plays its line");
 }
+
+/// SM7 for terrain: a lock wall gated on its own erased flag stands until
+/// `world.erase` and returns on `actor.restore` (the metal detector lab's
+/// boulder).
+#[test]
+fn erasable_terrain_opens_and_returns() {
+    const BOULDER: &str = "metal_detector_lab_boulder";
+    fn walk_east(sim: &mut Platformer2dSimHarness) -> f32 {
+        sim.teleport_player((1300.0, 380.0));
+        sim.step_n(AgentAction::default(), 10);
+        sim.step_n(AgentAction { move_x: 1.0, ..AgentAction::default() }, 60);
+        sim.observation().player_pos.0
+    }
+    let mut sim = Platformer2dSimHarness::build(
+        crate::common::sandbox_options().with_required_start_room("metal_detector_lab"),
+        |app, options| ambition_app::rl_sim::ambition_sim_composition(app, options),
+    )
+    .expect("the metal detector lab builds");
+    sim.step_n(AgentAction::default(), 10);
+    let blocked = walk_east(&mut sim);
+    assert!(blocked < 1400.0, "the boulder stands: walked to {blocked}");
+    run_line(&mut sim, &format!("world.erase {BOULDER}"));
+    sim.step_n(AgentAction::default(), 5);
+    let through = walk_east(&mut sim);
+    assert!(through > 1450.0, "the erased boulder is gone: walked to {through}");
+    run_line(&mut sim, &format!("actor.restore {BOULDER}"));
+    sim.step_n(AgentAction::default(), 5);
+    let again = walk_east(&mut sim);
+    assert!(again < 1400.0, "the restored boulder stands again: walked to {again}");
+}

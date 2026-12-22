@@ -240,3 +240,45 @@ fn a_region_is_in_one_state_at_a_time() {
     assert!(save.data().flag("region.western.occupied"));
     assert!(!save.data().flag("region.western.invasion"), "the old state ended");
 }
+
+/// SM1 cut T1: the Number 9 freight under the Halfway trestle moves along
+/// its track, and a body that lands on a car rides with it.
+#[test]
+fn a_body_on_the_freight_rides_with_its_car() {
+    use ambition_platformer2d::world::collision::MovingPlatformSet;
+    const TRESTLE: &str = "frontier_siding_trestle";
+    fn car(sim: &mut Platformer2dSimHarness, name: &str) -> (f32, f32) {
+        let world = sim.world_mut();
+        let mut rooms = world.query::<&MovingPlatformSet>();
+        rooms
+            .iter(world)
+            .find_map(|set| set.0.iter().find(|platform| platform.name == name).map(|platform| (platform.pos.x, platform.pos.y)))
+            .unwrap_or_else(|| panic!("the trestle has `{name}`"))
+    }
+    let mut sim = Platformer2dSimHarness::build(
+        crate::common::sandbox_options().with_required_start_room(TRESTLE),
+        |app, options| ambition_app::rl_sim::ambition_sim_composition(app, options),
+    )
+    .expect("the trestle builds");
+    sim.step_n(AgentAction::default(), 5);
+    // Wait for the first car to come round onto the visible track.
+    let mut at = car(&mut sim, "freight car 0");
+    for _ in 0..60 * 20 {
+        if at.1 < 1200.0 && at.0 > 200.0 && at.0 < 900.0 {
+            break;
+        }
+        sim.step(AgentAction::default());
+        at = car(&mut sim, "freight car 0");
+    }
+    assert!(at.1 < 1200.0 && at.0 > 200.0 && at.0 < 900.0, "the car came along the gulch: {at:?}");
+    sim.teleport_player((at.0 + 40.0, at.1 - 60.0));
+    sim.step_n(AgentAction::default(), 20);
+    let before = (sim.observation().player_pos.0, car(&mut sim, "freight car 0").0);
+    sim.step_n(AgentAction::default(), 60);
+    let seen = sim.observation();
+    let after = (seen.player_pos.0, car(&mut sim, "freight car 0").0);
+    let (rode, carried) = (after.0 - before.0, after.1 - before.1);
+    assert!(carried > 100.0, "the car moved on: {carried}");
+    assert!((rode - carried).abs() < 24.0, "the body rode with its car: body {rode}, car {carried}");
+    assert!(seen.on_ground, "the body stands on the car");
+}

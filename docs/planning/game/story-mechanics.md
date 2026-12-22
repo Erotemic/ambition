@@ -77,6 +77,7 @@ unit test beside its code.
 | ID | What landed | Author with | Still open |
 |---|---|---|---|
 | SM0 | `start_profiles.ron` and `--start-profile story`; god-mode rows Gate Addresses and Light; Locked Doors also opens gated lock walls | `--start-profile story` | the map's F key is the map override (not on the God Mode page) |
+| SM1 | cut T1: the Number 9 freight under the Halfway trestle, four path-following car platforms on one closed track; a body on a car rides with it | `KinematicPath` + `MovingPlatform path_id` in the frontier generator | T2 (a train crossing room edges with its riders), T3 (speed command), T4 (timetable) |
 | SM2 | `world.travel_players ROOM ZONE`; the `story_knockout_demo` scene composes power-off, travel, `world.wait` and power-on | `data/cutscenes/story.ron` | an authored train knockout (needs SM1) |
 | SM3 | item `unlocks` (a liftable access limit on the controlled body); dash, blink and the new Air Jump item gate their verbs | `unlocks: [...]` in `items.ron` | possession needs its own verb (a rollback schema change) |
 | SM4 | `actor.follow FOLLOWER LEADER BRAIN` and `actor.stop_following`: a journey to a moving body, live and dormant | `actor.follow npc_alice player keeps_to_its_tasks` | a companion's suggested destination |

@@ -118,6 +118,12 @@ impl BreakableFeature {
         self.break_banner
     }
 
+    /// Whether breaking it still releases something: a reward is authored
+    /// and it is not broken. A metal detector finds these.
+    pub fn holds_reward(&self) -> bool {
+        !matches!(self.reward, ambition_entity_catalog::placements::BreakableReward::None) && !self.broken()
+    }
+
     pub fn with_reward(mut self, reward: ambition_entity_catalog::placements::BreakableReward) -> Self {
         self.reward = reward;
         self

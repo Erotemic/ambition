@@ -29,6 +29,7 @@ mod performance_props;
 pub mod mockingbird_sky;
 pub mod room_look;
 mod lantern;
+pub mod metal_detector;
 mod portal_gun;
 mod shock;
 pub mod dialog;
@@ -76,6 +77,7 @@ impl Plugin for AmbitionPresentationPlugin {
         mockingbird_sky::install(app);
         room_look::install(app);
         lantern::install(app);
+        metal_detector::install(app);
         portal_gun::install(app);
         shock::install(app);
         // Idle barks fire on the pack's cadence (`boss_idle_bark`) while a

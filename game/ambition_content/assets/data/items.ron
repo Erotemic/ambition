@@ -455,6 +455,15 @@
         unlocks: ["possession"],
     ),
     (
+        // Story mechanics SM19: beeps faster near a breakable that holds a
+        // reward; a buried find is a mound with an OnBreak reward.
+        id: "metaldetector",
+        display_name: "Metal Detector",
+        description: "It beeps faster as you near something buried. Dig where it sings.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
         id: "mappingkit",
         display_name: "Mapping Kit",
         description: "A plane table, a compass and a pencil. The rooms you explore go onto your map.",

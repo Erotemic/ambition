@@ -1240,8 +1240,9 @@ def crown_the_cut(entities: list[dict], room_size, heads, feet) -> list[str]:
     (`Heads`), stretched up past the top of every view of the room, as a
     skirt continues a landform's foot down. The copy is the card's art at
     the card's depth (a hair behind), clipped to the band (`clip`, `cover`),
-    so the mass reads as going on up, never as an edge in the air. Only art
-    that hangs is crowned: a card cut at its foot too (`Feet`: a mesa's
+    so the mass reads as going on up, never as an edge in the air. A crown
+    covers the room's width from every camera (a narrower card's crown
+    repeats its band to each side). Only art that hangs is crowned: a card cut at its foot too (`Feet`: a mesa's
     flat top, a body of water under its cap) ends where it is drawn. Adds
     the copies to `entities`; returns their ids."""
     added = []
@@ -1263,14 +1264,26 @@ def crown_the_cut(entities: list[dict], room_size, heads, feet) -> list[str]:
         # A cut no view of the room sees: above the room by more than a view.
         if top <= -reach:
             continue
+        # The crown must cover the room's width from every camera across it,
+        # or it trades a cut top for two cut sides: a narrower card's crown
+        # repeats its band to each side, as many times on the left as on the
+        # right, so a mirrored card's own repeat stays under it.
+        scale = LENS_EYE / (LENS_EYE - z)
+        width = room_size[0]
+        cameras = (min(width, COVER_VIEW[0] / 2), width / 2, max(0.0, width - COVER_VIEW[0] / 2))
+        need_left = min(cx * (1 - 1 / scale) for cx in cameras)
+        need_right = max(cx + (width - cx) / scale for cx in cameras)
+        more = max(0, math.ceil((px - need_left) / w), math.ceil((need_right - (px + w)) / w))
         crown = top + reach
         tall = crown / (b - a)
         fields = {k: v for k, v in f.items() if k not in ("core", "cover", "skirt", "foot")}
         fields.update(id=f"{f['id']}~crown", depth=round(z - 0.01, 3),
                       clip=f"0,{a:.6g},1,{b:.6g}", cover=f"0,{a:.4g},1,{b:.4g}")
         # The band's foot overlaps the card's own band, so no seam shows.
-        copy = {"type": "SceneryCard", "px": [px, round(top + (b - a) * h - b * tall, 2)],
-                "size": [w, round(tall, 2)], "fields": fields, "_hung": True}
+        if more:
+            fields["repeat_x"] = int(f.get("repeat_x", 1)) * (2 * more + 1)
+        copy = {"type": "SceneryCard", "px": [px - more * w, round(top + (b - a) * h - b * tall, 2)],
+                "size": [w * (2 * more + 1), round(tall, 2)], "fields": fields, "_hung": True}
         entities.append(copy)
         added.append(fields["id"])
     return added
@@ -1536,7 +1549,8 @@ def main(argv=None) -> int:
             # ground that draws a ledge in the play (`false_ground`).
             guard = None if row.get("ground_in_play", True) else walks
             left_out += ground_the_floating(entities, floors, (level["pxWid"], level["pxHei"]), crowns, feet, guard)
-        crown_the_cut(entities, (level["pxWid"], level["pxHei"]), heads, feet)
+        if row.get("crown", True):
+            crown_the_cut(entities, (level["pxWid"], level["pxHei"]), heads, feet)
         # A card in front that covers a feature is left out, as one that
         # hides the play is (`front_over_play`).
         for cid, why in dict(front_over_play(entities, level, crowns)).items():

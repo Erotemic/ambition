@@ -113,24 +113,54 @@ pub(crate) fn the_cracked_wall_is_broken(world: &mut bevy::prelude::World) -> bo
 
 /// Break the belfry's cracked wall with the player's own inputs. Its foot is
 /// level with the head of a body on the ledge east of it, so the body stands
-/// there, jumps, and swings west at the top of the jump.
+/// there, turns to face it, jumps, and swings west at the top of the jump.
+/// It turns on the ground: Ambition locks a body's facing in the air, so a
+/// body that walked onto the ledge facing east swung east (12 swings, no hit).
+/// A flight is landed first: its held jump climbs past the wall.
 pub(crate) fn break_the_cracked_wall(pad: &mut crate::common::walk::Pad<'_>) {
     use crate::common::walk::{Press, Walker as _, walk_to};
+    use ambition_platformer2d::engine_core as ae;
+    fn player(world: &mut bevy::prelude::World) -> bevy::prelude::Entity {
+        world
+            .query_filtered::<bevy::prelude::Entity, bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+            .single(world)
+            .expect("one player")
+    }
     // On the ledge (y 1264), beside the wall's east face (x 432).
-    walk_to(pad, ambition_platformer2d::engine_core::Vec2::new(452.0, 1264.0))
-        .unwrap_or_else(|e| panic!("to the cracked wall: {e}"));
-    let mut swings = 0;
+    walk_to(pad, ae::Vec2::new(452.0, 1264.0)).unwrap_or_else(|e| panic!("to the cracked wall: {e}"));
+    // Where the body was each time it swung, for a wall that does not break.
+    let mut trace = Vec::new();
     while !the_cracked_wall_is_broken(pad.world_mut()) {
-        assert!(swings < 12, "the cracked wall did not break after {swings} swings");
+        let world = pad.world_mut();
+        let body = player(world);
+        assert!(
+            trace.len() < 12,
+            "the cracked wall did not break after {} swings; holding {:?}; each swing (place, facing, on ground): {trace:?}",
+            trace.len(),
+            world.get::<ambition_platformer2d::combat::held_items::HeldItem>(body).map(|held| held.spec.id.clone()),
+        );
+        // Land a flight (a held jump would climb, over the wall), and face
+        // the wall while standing.
+        if world.get::<ae::BodyFlightState>(body).is_some_and(|flight| flight.fly_enabled) {
+            pad.step(Press { fly_toggle: true, ..Press::default() });
+            for _ in 0..30 {
+                pad.step(Press::default());
+            }
+        }
+        pad.step(Press { axis: -1.0, ..Press::default() });
         pad.step(Press { jump_pressed: true, jump_held: true, axis: -1.0, ..Press::default() });
         for _ in 0..10 {
             pad.step(Press { jump_held: true, axis: -1.0, ..Press::default() });
         }
         pad.step(Press { jump_held: true, axis: -1.0, attack: true, ..Press::default() });
+        let world = pad.world_mut();
+        let body = player(world);
+        let kin = *world.get::<ae::BodyKinematics>(body).expect("the player has a body");
+        let grounded = world.get::<ae::BodyGroundState>(body).is_some_and(|ground| ground.on_ground);
+        trace.push((kin.pos, kin.facing, grounded));
         for _ in 0..40 {
             pad.step(Press::default());
         }
-        swings += 1;
     }
 }
 

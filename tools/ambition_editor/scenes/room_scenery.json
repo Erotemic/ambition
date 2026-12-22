@@ -301,6 +301,7 @@
    "room": "noodly_nave",
    "world": "noodle.ldtk",
    "recipe": "noodle_temple_sanctuary",
+   "crown": false,
    "ledges_ok": {
     "main-dais": "a low dais at the back, 30 over the floor: reads as a plinth behind the shrine (seen in play 2026-12-22)",
     "main-dais-extension-left": "the dais going on (seen in play 2026-12-22)",

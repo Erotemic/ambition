@@ -19,7 +19,11 @@ data. The controller sends the same input as a human.
   describe its travel and damage in the hazard data. Count the hit on the
   projectile when it arrives. The animation can end before contact.
   If the shot reads the caster’s stick, supply `ShotGuidance` from the
-  launch event. The accepted move gives the CPU the release time, even
+  launch event. Use the same speed, offset, radius, lifetime and turn
+  rate as the flight system. Convert degrees per second to radians per
+  second at the catalog boundary. The CPU checks the turn arc and the
+  path after control ends against the predicted target bounds.
+  The accepted move gives the CPU the release time, even
   between decisions. The CPU estimates flight from the muzzle and aims
   at the delayed target. Movement takes control when the move ends.
   A homing shot does not need stick input.

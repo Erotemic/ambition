@@ -20,22 +20,46 @@ pub struct ShotGuidance {
     pub offset: (f32, f32),
     pub radius: f32,
     pub lifetime_s: f32,
+    pub turn_rate_rad_s: f32,
+}
+
+impl ShotGuidance {
+    fn straight(self) -> ThreatTravel {
+        ThreatTravel::Straight {
+            speed: self.speed,
+            span: self.speed * self.lifetime_s,
+            free: self.offset.0.abs() + self.radius,
+        }
+    }
+
+    /// Maximum height change at a forward distance from the muzzle.
+    /// Turn at full rate, then continue on the tangent when control ends.
+    pub fn vertical_reach(self, forward: f32, control_s: f32) -> f32 {
+        let radius = self.speed / self.turn_rate_rad_s;
+        let distance = forward.max(0.0);
+        let limit = std::f32::consts::FRAC_PI_2;
+        let angle = (self.turn_rate_rad_s * control_s.clamp(0.0, self.lifetime_s)).min(limit);
+        let (sin, cos) = angle.sin_cos();
+        let arc_rise = radius * (1.0 - cos);
+        let coast_s = self.lifetime_s - angle / self.turn_rate_rad_s;
+        let max_rise = arc_rise + self.speed * sin * coast_s;
+        let rise = if distance < radius * sin {
+            radius - (radius * radius - distance * distance).max(0.0).sqrt()
+        } else if angle >= limit {
+            max_rise
+        } else {
+            arc_rise + (distance - radius * sin) * sin / cos
+        };
+        rise.min(max_rise)
+    }
 }
 
 impl crate::MoveEvent {
     /// Only effects that read the caster's stick offer this control.
     pub fn shot_guidance(&self) -> Option<ShotGuidance> {
         let crate::MoveEventKind::Effect(effect) = &self.kind else { return None };
-        match effect.key.as_str() {
-            crate::smash_bolt::STEERED_BOLT => {
-                let shot = effect.params.hydrate::<crate::smash_bolt::SteeredBoltParams>().ok()?;
-                Some(ShotGuidance {
-                    speed: shot.speed,
-                    offset: shot.offset,
-                    radius: shot.radius,
-                    lifetime_s: shot.lifetime_s,
-                })
-            }
+        match hazard_of(effect)? {
+            MoveHazard::Spawned { travel: ThreatTravel::Steered(shot), .. } => Some(shot),
             _ => None,
         }
     }
@@ -75,6 +99,8 @@ pub const RANGED_ACTION_REACH: f32 = 1_000.0;
 /// tether or a proximity mine is a new law, not a new scalar.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ThreatTravel {
+    /// A horizontal shot that can turn under stick control.
+    Steered(ShotGuidance),
     /// Constant velocity, out to `span` of centre travel.
     Straight {
         /// px/s, constant.
@@ -129,6 +155,7 @@ impl ThreatTravel {
     /// The farthest this hazard can hurt somebody, measured from the body.
     pub fn reach(self) -> f32 {
         match self {
+            Self::Steered(shot) => shot.straight().reach(),
             Self::Straight { span, free, .. } => free + span.max(0.0),
             Self::Boomerang { v0, out_s, free } => {
                 free + (v0.max(0.0) * out_s.max(0.0) / 2.0)
@@ -152,7 +179,7 @@ impl ThreatTravel {
     /// ranking until a defensive feature can price them.
     pub fn detonates_by_s(self) -> f32 {
         match self {
-            Self::Straight { .. } | Self::Boomerang { .. } => 0.0,
+            Self::Steered(_) | Self::Straight { .. } | Self::Boomerang { .. } => 0.0,
             Self::Placed {
                 detonates_by_s, ..
             } => detonates_by_s.max(0.0),
@@ -173,6 +200,7 @@ impl ThreatTravel {
             return None;
         }
         match self {
+            Self::Steered(shot) => shot.straight().travel_to(distance),
             Self::Straight { speed, free, .. } => {
                 let fly = (distance - free).max(0.0);
                 if fly <= 0.0 {
@@ -328,7 +356,7 @@ impl MoveHazard {
     pub fn strikes_on_arrival(self) -> bool {
         match self {
             Self::Spawned { travel, .. } => match travel {
-                ThreatTravel::Straight { .. } | ThreatTravel::Boomerang { .. } => true,
+                ThreatTravel::Steered(_) | ThreatTravel::Straight { .. } | ThreatTravel::Boomerang { .. } => true,
                 ThreatTravel::Placed { .. } => false,
             },
             Self::OwnersRangedAction => false,
@@ -390,11 +418,13 @@ pub(crate) fn hazard_of(effect: &EffectRef) -> Option<MoveHazard> {
             .hydrate::<crate::smash_bolt::SteeredBoltParams>()
             .map(|p| {
                 MoveHazard::Spawned {
-                    travel: ThreatTravel::Straight {
+                    travel: ThreatTravel::Steered(ShotGuidance {
                         speed: p.speed,
-                        span: p.speed * p.lifetime_s,
-                        free: p.offset.0.abs() + p.radius,
-                    },
+                        offset: p.offset,
+                        radius: p.radius,
+                        lifetime_s: p.lifetime_s,
+                        turn_rate_rad_s: p.turn_rate_deg.to_radians(),
+                    }),
                     damage: p.damage,
                     launch: None,
                 }
@@ -451,8 +481,26 @@ pub(crate) fn hazard_of(effect: &EffectRef) -> Option<MoveHazard> {
 }
 
 #[cfg(test)]
-mod placed_region_tests {
+mod tests {
     use super::*;
+
+    #[test]
+    fn a_shot_needs_room_to_turn_and_keeps_its_heading_after_control_ends() {
+        let shot = ShotGuidance {
+            speed: 100.0,
+            turn_rate_rad_s: 1.0,
+            offset: (0.0, 0.0),
+            radius: 5.0,
+            lifetime_s: 3.0,
+        };
+        assert_eq!(shot.vertical_reach(100.0, 0.0), 0.0);
+        // A turn with radius 100 rises 20 at distance 60.
+        assert!((shot.vertical_reach(60.0, 1.0) - 20.0).abs() < 0.001);
+        let short = shot.vertical_reach(100.0, 0.5);
+        assert!(short > shot.vertical_reach(60.0, 0.5));
+        assert!(short < shot.vertical_reach(100.0, 1.0));
+        assert!(shot.vertical_reach(100.0, 2.0).is_finite());
+    }
 
     /// The projectile polygon's bomb as shipped (`movesets/projectile_polygon.ron`):
     /// it appears behind and below her, `(-16, 14)`, with a 56px blast.

@@ -1071,6 +1071,7 @@ fn a_pending_attack_matures_into_the_press_that_reaches_its_move() {
 #[test]
 fn a_guided_shot_uses_the_stick_only_between_release_and_the_next_action() {
     let shot = ambition_entity_catalog::hazard::ShotGuidance {
+        turn_rate_rad_s: 3.0,
         speed: 300.0,
         offset: (18.0, -10.0),
         radius: 8.0,

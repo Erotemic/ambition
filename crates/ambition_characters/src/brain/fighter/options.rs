@@ -1588,7 +1588,21 @@ pub fn generate_options(
                 // A placed object answers with its own region (where it
                 // appears, and its blast), not a radius around the body.
                 let aim = lead_of(arrival_of(&attack.frames, hazard));
-                return hazard.reaches(aim, ADMISSION_SLACK_PX);
+                if !hazard.reaches(aim, ADMISSION_SLACK_PX) {
+                    return false;
+                }
+                use ambition_entity_catalog::{MoveHazard, ThreatTravel};
+                if let MoveHazard::Spawned { travel: ThreatTravel::Steered(shot), .. } = hazard {
+                    let (offset, half) = contact_target(me, foe, &attack.frames);
+                    let control_s = attack.frames.total_s - threat_at(&attack.frames);
+                    // Allow either facing. Use the far edge of the target
+                    // to give the shot room to turn before contact.
+                    let margin = shot.radius + ADMISSION_SLACK_PX;
+                    let forward = (aim.0 + offset.x).abs() - shot.offset.0 + half.0 + margin;
+                    let height = (aim.1 + offset.y - shot.offset.1).abs();
+                    return height <= half.1 + margin + shot.vertical_reach(forward, control_s);
+                }
+                return true;
             }
             // ⛔⛤ **AND A ROUTE THAT CARRIES THE BODY IS NOT AN ATTACK,
             // THOUGH THIS ARM ADMITTED ONE FOR A WHILE.** A teleport lands no

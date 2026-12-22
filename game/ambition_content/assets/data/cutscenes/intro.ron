@@ -156,7 +156,7 @@
     ),
     (
         id: "intro_alice_searches_for_bob",
-        starts_when: Some("world.flag_set intro_creator_dead and world.flag_set alice_knows_dennis and world.flag_set alice_back_at_the_plough and not world.flag_set bob_cage_unlocked and not world.flag_set bob_freed and not world.flag_set bob_avoided_capture"),
+        starts_when: Some("world.flag_set intro_creator_dead and world.flag_set knows.npc_alice.dennis and world.flag_set alice_back_at_the_plough and not world.flag_set bob_cage_unlocked and not world.flag_set bob_freed and not world.flag_set bob_avoided_capture"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_alice intro_barrow alice_barrow_search goes_on_its_way alice_reached_barrow"),
@@ -277,7 +277,7 @@
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                 text: "Some cartographer I am. I had half the valley left to survey, and all I've managed to see is the inside of this crypt."),
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "I suppose that makes me a cryptographer."),
-            Branch(condition: "world.flag_set bob_knows_dennis", then: [
+            Branch(condition: "world.flag_set knows.npc_bob.dennis", then: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                     text: "I'll talk to Alice about Garrett when we get back to the Drover's Rest."),
             ], otherwise: [
@@ -297,12 +297,12 @@
         starts_when: Some("world.flag_set bob_back_at_the_plough and world.flag_set alice_back_at_the_plough"),
         holds: Cast,
         beats: [
-            Branch(condition: "world.flag_set alice_knows_dennis and not world.flag_set bob_knows_dennis", then: [
-                SetFlag(id: "bob_knows_dennis", on: true),
+            Branch(condition: "world.flag_set knows.npc_alice.dennis and not world.flag_set knows.npc_bob.dennis", then: [
+                SetFlag(id: "knows.npc_bob.dennis", on: true),
                 SetFlag(id: "intro_alice_told_bob", on: true),
             ]),
-            Branch(condition: "world.flag_set bob_knows_dennis and not world.flag_set alice_knows_dennis", then: [
-                SetFlag(id: "alice_knows_dennis", on: true),
+            Branch(condition: "world.flag_set knows.npc_bob.dennis and not world.flag_set knows.npc_alice.dennis", then: [
+                SetFlag(id: "knows.npc_alice.dennis", on: true),
                 SetFlag(id: "intro_bob_told_alice", on: true),
             ]),
         ],

@@ -116,7 +116,7 @@ fn bob_resumes_his_return_to_the_inn_after_loading() {
     let world = sim.world_mut();
     let saved = world.resource::<AmbitionGameSave>().data();
     assert!(saved.flag("bob_back_at_the_plough") && saved.flag("intro_reunited"));
-    assert!(!saved.flag("alice_knows_dennis") && !saved.flag("bob_knows_dennis"));
+    assert!(!saved.flag("knows.npc_alice.dennis") && !saved.flag("knows.npc_bob.dennis"));
     assert!(!saved.flag("intro_departure_begun"));
     let mut cast = world.query::<(bevy::prelude::Entity, &SimId, &CharacterForm)>();
     let survivors: Vec<_> = cast.iter(world).filter(|(_, _, form)| form.id() == "npc_bob")
@@ -187,7 +187,7 @@ fn the_cartographer_walks_home_and_hears_the_news_at_the_plough() {
     }), "Bob makes the joke himself after the cell opens: {rescue_lines:?}");
     assert!(rescue_lines.iter().any(|line| line.contains("I'll be at the inn.")),
         "Bob gives a meeting place, not a departure promise, before he hears the news: {rescue_lines:?}");
-    assert!(!flag(&app, "bob_knows_dennis"), "The rescue does not tell Bob the news");
+    assert!(!flag(&app, "knows.npc_bob.dennis"), "The rescue does not tell Bob the news");
     assert!(flag(&app, "bob_freed"), "the rescue scene records that Bob is free");
     assert!(free_while_bob_walks_out, "the rescue does not hold Scout while Bob walks out of the gaol");
     assert!(westmost < 160.0, "Bob walks to the gaol's door (from {caged_at}, got to {westmost})");
@@ -203,18 +203,18 @@ fn the_cartographer_walks_home_and_hears_the_news_at_the_plough() {
     let lines = converse(&mut app, "npc_alice", &["‹say nothing›"]);
     assert!(!lines.iter().any(|line| line.contains("We'll take the notes to HQ")), "Alice has not heard the news: {lines:?}");
     assert_eq!(
-        ["alice_knows_dennis", "bob_knows_dennis", "intro_cartographers_informed", "intro_departure_deferred", "intro_departure_begun"].map(|id| flag(&app, id)),
+        ["knows.npc_alice.dennis", "knows.npc_bob.dennis", "intro_cartographers_informed", "intro_departure_deferred", "intro_departure_begun"].map(|id| flag(&app, id)),
         [false; 5],
         "Withholding the news does not arrange departure"
     );
     let lines = converse(&mut app, "npc_bob", &["‹go›"]);
     assert!(!lines.iter().any(|line| line.contains("get back to HQ")), "Bob has not heard the news: {lines:?}");
-    assert!(!flag(&app, "bob_knows_dennis"), "Leaving Bob's conversation does not tell him the news");
+    assert!(!flag(&app, "knows.npc_bob.dennis"), "Leaving Bob's conversation does not tell him the news");
     let lines = converse(&mut app, "npc_alice", &["Garrett is dead."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it: {lines:?}");
     assert!(lines.iter().any(|line| line.contains("We'll take the notes to HQ")), "Alice wants to go home: {lines:?}");
     assert_eq!(
-        ["alice_knows_dennis", "bob_knows_dennis", "intro_cartographers_informed", "intro_departure_deferred", "intro_departure_begun"].map(|id| flag(&app, id)),
+        ["knows.npc_alice.dennis", "knows.npc_bob.dennis", "intro_cartographers_informed", "intro_departure_deferred", "intro_departure_begun"].map(|id| flag(&app, id)),
         [true, true, true, false, false],
         "They know. Scout has not decided yet"
     );
@@ -234,10 +234,10 @@ fn bob_can_hear_the_news_with_the_key_in_hand() {
     let lines = converse(&mut app, "npc_bob", &["Garrett is dead.", "Raiders. In the night.", "‹not yet›"]);
     assert!(lines.iter().any(|line| line.contains("She has to hear it from one of us.")), "Bob hears the news: {lines:?}");
     assert!(lines.iter().any(|line| line.contains("stuck behind these bars")), "Bob knows he is still in the cell: {lines:?}");
-    assert!(flag(&app, "bob_knows_dennis"));
+    assert!(flag(&app, "knows.npc_bob.dennis"));
     assert!(flag(&app, "bob_met_in_crypt"));
     assert!(!flag(&app, "bob_cage_unlocked"), "The news does not open the cell");
-    assert!(!flag(&app, "alice_knows_dennis"), "Alice has not heard the news yet");
+    assert!(!flag(&app, "knows.npc_alice.dennis"), "Alice has not heard the news yet");
     assert!(!flag(&app, "intro_departure_begun"));
     converse(&mut app, "npc_bob", &["‹unlock the cell›"]);
     assert!(flag(&app, "bob_cage_unlocked"));
@@ -246,7 +246,7 @@ fn bob_can_hear_the_news_with_the_key_in_hand() {
 /// Either cartographer can pass the news at the reunion.
 #[test]
 fn the_cartographers_share_the_news_at_the_inn() {
-    for known in ["alice_knows_dennis", "bob_knows_dennis"] {
+    for known in ["knows.npc_alice.dennis", "knows.npc_bob.dennis"] {
         let mut app = the_shipped_session();
         let body = primary_body(&mut app);
         set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", known]);
@@ -258,8 +258,8 @@ fn the_cartographers_share_the_news_at_the_inn() {
             if flag(&app, "intro_reunited") { break; }
         }
         assert!(flag(&app, "intro_reunited"));
-        assert!(flag(&app, "alice_knows_dennis"));
-        assert!(flag(&app, "bob_knows_dennis"));
+        assert!(flag(&app, "knows.npc_alice.dennis"));
+        assert!(flag(&app, "knows.npc_bob.dennis"));
         converse(&mut app, "npc_alice", &[]);
         assert!(flag(&app, "intro_cartographers_informed"));
         assert!(!flag(&app, "intro_departure_begun"));
@@ -281,8 +281,8 @@ fn bob_can_receive_the_news_at_the_inn() {
     }
     let lines = converse(&mut app, "npc_bob", &["Garrett is dead."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears the news: {lines:?}");
-    assert!(flag(&app, "alice_knows_dennis"));
-    assert!(flag(&app, "bob_knows_dennis"));
+    assert!(flag(&app, "knows.npc_alice.dennis"));
+    assert!(flag(&app, "knows.npc_bob.dennis"));
     assert!(flag(&app, "intro_cartographers_informed"));
     assert!(!flag(&app, "intro_departure_begun"));
 
@@ -301,8 +301,8 @@ fn a_pre_raid_visit_does_not_prevent_telling_the_miller() {
     let lines = converse(&mut app, "npc_valley_miller", &["Garrett is dead."]);
     assert!(lines.iter().any(|line| line.contains("Poor man.")), "Rusk reacts: {lines:?}");
     assert!(flag(&app, "valley_miller_knows_dennis"));
-    assert!(!flag(&app, "alice_knows_dennis"));
-    assert!(!flag(&app, "bob_knows_dennis"));
+    assert!(!flag(&app, "knows.npc_alice.dennis"));
+    assert!(!flag(&app, "knows.npc_bob.dennis"));
     assert!(!flag(&app, "intro_departure_begun"));
 }
 
@@ -320,7 +320,7 @@ fn the_hen_quest_does_not_control_whether_tallow_can_hear_the_news() {
         assert!(lines.iter().any(|line| line.contains("Garrett from up the hill?")), "Tallow reacts in stage {stage}: {lines:?}");
         assert!(flag(&app, "valley_innkeeper_knows_dennis"));
         assert_eq!(hen_flags.map(|id| flag(&app, id)), [stage >= 1, stage >= 2, stage >= 3]);
-        assert!(!flag(&app, "alice_knows_dennis"));
+        assert!(!flag(&app, "knows.npc_alice.dennis"));
     }
 }
 
@@ -338,7 +338,7 @@ fn alice_only_offers_the_found_bob_report_after_meeting_him() {
     let claim = "The King locked Bob in the gaol.";
     converse_without_options(&mut app, "npc_alice", &["Garrett is dead.", "I'll look below."], &[claim]);
     assert!(!flag(&app, "bob_met_in_crypt"));
-    assert!(flag(&app, "alice_knows_dennis"));
+    assert!(flag(&app, "knows.npc_alice.dennis"));
     cross(&mut app, body, PlayerSlot(0), GAOL);
     converse(&mut app, "npc_bob", &["I'll get the key."]);
     assert!(flag(&app, "bob_met_in_crypt"));

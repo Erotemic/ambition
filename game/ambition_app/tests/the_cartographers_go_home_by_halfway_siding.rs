@@ -25,8 +25,8 @@ fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
     stage.sim.step_n(crate::common::base(), 3);
     let mut data = save(&mut stage.sim);
     for flag in [
-        "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
-        "bob_knows_dennis", "intro_departure_begun", "intro_bear_on_the_dial_seen",
+        "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "knows.npc_alice.dennis",
+        "knows.npc_bob.dennis", "intro_departure_begun", "intro_bear_on_the_dial_seen",
         "hobford_dial_smashed", "intro_bear_runs_seen", "hobford_barrier_lifted",
     ] {
         data.set_flag(flag, true);
@@ -142,8 +142,8 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     let body = primary_body(&mut app);
     use crate::the_barrow_king_keeps_a_cartographer::{bob_walks_home, set_flags};
     set_flags(&mut app, &[
-        "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
-        "bob_knows_dennis", "hobford_ga_survey_pass",
+        "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "knows.npc_alice.dennis",
+        "knows.npc_bob.dennis", "hobford_ga_survey_pass",
     ]);
     bob_walks_home(&mut app);
     cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), "hobford_plough");

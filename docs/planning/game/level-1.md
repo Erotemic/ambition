@@ -106,7 +106,7 @@ Inn. The eastern freight siding remains an optional branch.
 | The King captures Bob unless Scout defeated him earlier | Bob's whereabouts, `bob_avoided_capture`, `intro_raid_ready` | `intro_nightfall` |
 | Garrett dies | `intro_creator_dead` | `creator_final_fragment` |
 | Alice reaches the Barrows | `alice_reached_barrow` | `intro_alice_searches_for_bob` journey |
-| Bob is met or hears the news | `bob_met_in_crypt`, `bob_knows_dennis` | `bob_crypt` |
+| Bob is met or hears the news | `bob_met_in_crypt`, `knows.npc_bob.dennis` | `bob_crypt` |
 | Scout opens the cell | `bob_cage_unlocked`, with `barrowcryptkey` | `bob_crypt__unlock` |
 | Bob sets out | `bob_freed` | `intro_bob_freed` |
 | The cartographers return to the inn | `alice_back_at_the_plough`, `bob_back_at_the_plough` | their separate journeys |

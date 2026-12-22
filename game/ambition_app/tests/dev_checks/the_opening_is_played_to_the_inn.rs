@@ -452,14 +452,14 @@ fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases, report_at_inn: 
     assert!(take_beats(app, |app| flag(app, "intro_reunited"), 60 * 60 * 10), "both cartographers come home");
 
     if report_at_inn {
-        assert!(!flag(app, "alice_knows_dennis") && !flag(app, "bob_knows_dennis"));
+        assert!(!flag(app, "knows.npc_alice.dennis") && !flag(app, "knows.npc_bob.dennis"));
         let lines = converse_walked(app, "npc_alice", &["Garrett is dead."]);
         assert!(lines.iter().any(|line| line.contains("I was only just there.")), "both get the news: {lines:?}");
         assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 1);
     } else {
         converse_walked(app, "npc_alice", &[]);
     }
-    assert!(flag(app, "alice_knows_dennis") && flag(app, "bob_knows_dennis"));
+    assert!(flag(app, "knows.npc_alice.dennis") && flag(app, "knows.npc_bob.dennis"));
     assert!(flag(app, "intro_cartographers_informed") && !flag(app, "intro_departure_begun"));
     assert!(take_beats(app, |app| flag(app, "intro_cartographers_departure_sent"), 60 * 20));
 
@@ -505,7 +505,7 @@ fn the_departure(app: &mut App, phases: &Phases) {
     crate::alices_reading_reaches_bob::npc(app, "npc_alice");
     crate::alices_reading_reaches_bob::npc(app, "npc_bob");
     assert_eq!(
-        ["intro_creator_dead", "bob_freed", "alice_knows_dennis",
+        ["intro_creator_dead", "bob_freed", "knows.npc_alice.dennis",
             "intro_departure_begun", "hobford_dial_smashed", "intro_departed", "intro_arrived_siding"]
             .map(|id| flag(app, id)),
         [true; 7],
@@ -633,7 +633,7 @@ fn the_party_drives_off_the_bear() {
     run_line(&mut app, "actor.stage_offscreen npc_alice intro_gate_clearing alice_gate_wait");
     run_line(&mut app, "actor.stage_offscreen npc_bob intro_gate_clearing bob_gate_wait");
     set_flags(&mut app, &[
-        "intro_creator_dead", "bob_freed", "alice_knows_dennis", "bob_knows_dennis",
+        "intro_creator_dead", "bob_freed", "knows.npc_alice.dennis", "knows.npc_bob.dennis",
         "intro_cartographers_informed", "intro_cartographers_departure_sent",
         "alice_at_the_gate", "bob_at_the_gate", "intro_departure_begun",
     ]);

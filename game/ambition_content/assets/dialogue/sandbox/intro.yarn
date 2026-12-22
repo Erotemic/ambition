@@ -513,7 +513,7 @@ title: bob_crypt
     Bob: Oh, thank goodness. Is that the key?
     -> ‹unlock the cell›
         <<jump bob_crypt__unlock>>
-    -> Garrett is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "knows.npc_bob.dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> ‹not yet›
         Bob: All right.
@@ -521,7 +521,7 @@ title: bob_crypt
     Bob: The King's got the key. He keeps it with his grave goods, past his tomb.
     -> Why did he lock you up?
         <<jump bob_crypt__why>>
-    -> Garrett is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "knows.npc_bob.dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
@@ -530,7 +530,7 @@ title: bob_crypt
     Bob: The King's got the key. He keeps it with his grave goods, past his tomb.
     -> Why did he lock you up?
         <<jump bob_crypt__why>>
-    -> Garrett is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "knows.npc_bob.dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> I'll get the key.
         Bob: Be careful in there.
@@ -542,10 +542,10 @@ title: bob_crypt
 title: bob_on_the_road
 ---
 <<present_speaker "npc_bob">>
-<<if verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
+<<if verdict("world.flag_set", "knows.npc_bob.dennis") == "satisfied">>
     Bob: I need to see Alice. She'll be at the inn.
     -> ‹go›
-<<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
+<<elseif verdict("world.flag_set", "knows.npc_bob.dennis") == "not_satisfied">>
     <<if verdict("world.flag_set", "bob_avoided_capture") == "satisfied">>
         Bob: Not a soul on the stairs this time. I've finished the survey. I'm taking the notes back to Alice.
     <<else>>
@@ -571,7 +571,7 @@ title: bob_crypt__dennis
 // Two callers: the cell (`bob_crypt`), before Bob is free, and the road
 // (`bob_on_the_road`), after. In the cell he can do nothing about the news.
 <<present_speaker "npc_bob">>
-<<command "world.set_flag" "bob_knows_dennis" true>>
+<<command "world.set_flag" "knows.npc_bob.dennis" true>>
 Bob: What?
 Bob: Garrett? What happened?
 -> Raiders. In the night.
@@ -615,7 +615,7 @@ title: alice_plough
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "intro_reunited") == "satisfied">>
     <<jump alice_clearing>>
-<<elseif verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
+<<elseif verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "knows.npc_alice.dennis") == "not_satisfied">>
     Alice: Scout? What happened?
     -> Garrett is dead.
         <<jump alice_plough__told>>
@@ -628,7 +628,7 @@ title: alice_plough
 title: alice_plough__told
 ---
 <<present_speaker "npc_alice">>
-<<command "world.set_flag" "alice_knows_dennis" true>>
+<<command "world.set_flag" "knows.npc_alice.dennis" true>>
 <<checkpoint>>
 Alice: Garrett?
 Alice: Oh, God...
@@ -686,16 +686,16 @@ title: alice_clearing
 <<elseif verdict("world.flag_set", "intro_bob_told_alice") == "satisfied">>
     Alice: Bob told me about Garrett. I still can't quite believe it.
     <<jump alice_clearing__home>>
-<<elseif verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
-    <<command "world.set_flag" "bob_knows_dennis" true>>
+<<elseif verdict("world.flag_set", "knows.npc_alice.dennis") == "satisfied">>
+    <<command "world.set_flag" "knows.npc_bob.dennis" true>>
     <<if verdict("world.flag_set", "bob_avoided_capture") == "satisfied">>
         Alice: Bob's back. For once he's got every last measurement he wanted.
     <<else>>
         Alice: You got him out. Thank you, Scout.
     <<endif>>
     <<jump alice_clearing__home>>
-<<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
-    <<command "world.set_flag" "alice_knows_dennis" true>>
+<<elseif verdict("world.flag_set", "knows.npc_bob.dennis") == "satisfied">>
+    <<command "world.set_flag" "knows.npc_alice.dennis" true>>
     Alice: Bob told me about Garrett. I still can't quite believe it.
     <<jump alice_clearing__home>>
 <<else>>
@@ -712,8 +712,8 @@ title: alice_clearing
 
 title: cartographers_hear_together
 ---
-<<command "world.set_flag" "alice_knows_dennis" true>>
-<<command "world.set_flag" "bob_knows_dennis" true>>
+<<command "world.set_flag" "knows.npc_alice.dennis" true>>
+<<command "world.set_flag" "knows.npc_bob.dennis" true>>
 <<checkpoint>>
 <<present_speaker "npc_alice">>
 Alice: Garrett?
@@ -765,7 +765,7 @@ title: bob_clearing
 <<elseif verdict("world.flag_set", "intro_departure_begun") == "satisfied">>
     Bob: I've got the instruments. I think that's everything.
     -> ‹go›
-<<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
+<<elseif verdict("world.flag_set", "knows.npc_bob.dennis") == "satisfied">>
     <<if verdict("world.flag_set", "intro_cartographers_informed") == "satisfied">>
         <<if verdict("world.flag_set", "alice_at_the_gate") == "satisfied" and verdict("world.flag_set", "bob_at_the_gate") == "satisfied">>
             Bob: Alice has the travel papers. Tell her when you're ready.

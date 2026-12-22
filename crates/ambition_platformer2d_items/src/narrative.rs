@@ -326,9 +326,18 @@ pub fn apply_item_equips(
     mut requests: ReplayMessageReader<ambition_items::ItemEquipRequested>,
     owned: Res<OwnedItems>,
     items: ambition_items::ItemCatalogRead,
+    powers: Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
     drivers: Query<(Entity, &DrivingParticipant)>,
     mut bodies: Query<Option<&mut ambition_characters::equipment::WornEquipment>>,
 ) {
+    // God mode's Every Item wears what the bag does not hold.
+    let every;
+    let owned: &OwnedItems = if powers.is_some_and(|powers| powers.every_item) {
+        every = owned.with_every_item(items.get());
+        &every
+    } else {
+        &owned
+    };
     let mut rows = std::collections::BTreeMap::<PlayerSlot, (Entity, Vec<_>)>::new();
     for request in requests.read() {
         // A held item goes into the hand, which is
@@ -337,7 +346,7 @@ pub fn apply_item_equips(
             continue;
         }
         let Some(body) = driven_body(request.participant, &drivers) else { continue; };
-        let row = match worn_row_for(items.get(), &owned, request.item) {
+        let row = match worn_row_for(items.get(), owned, request.item) {
             Ok(row) => row,
             Err(code) => {
                 warn!(target: "crate::narrative", "an equip of {:?} was refused: {code}", request.item);

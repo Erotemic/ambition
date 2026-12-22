@@ -33,6 +33,7 @@ pub enum DevToggleId {
     GodDoors,
     GodAddresses,
     GodLight,
+    GodItems,
     GodHealth,
     GodMana,
     GodDamage,
@@ -92,7 +93,7 @@ impl DevToggleId {
     /// (DebugOverlay/SlowMotion) and the trailing LdtkAutoApply are sourced from
     /// `DeveloperRuntimeState` / `WorldSourceHotReload` (not `DeveloperTools`). Physical
     /// keyboard chords are owned by the central developer-hotkey registry.
-    pub const ALL: [Self; 37] = [
+    pub const ALL: [Self; 38] = [
         // Pinned FIRST so it lands under the cursor the instant you drill into
         // Developer — the menu-frontend toggle is the one developers flip most.
         Self::MenuBackend,
@@ -104,6 +105,7 @@ impl DevToggleId {
         Self::GodDoors,
         Self::GodAddresses,
         Self::GodLight,
+        Self::GodItems,
         Self::GodHealth,
         Self::GodMana,
         Self::GodDamage,
@@ -135,13 +137,14 @@ impl DevToggleId {
     ];
 
     /// The God Mode page's rows, in display order: the master switch first.
-    pub const GOD_MODE: [Self; 10] = [
+    pub const GOD_MODE: [Self; 11] = [
         Self::GodMode,
         Self::GodBlink,
         Self::GodAbilities,
         Self::GodDoors,
         Self::GodAddresses,
         Self::GodLight,
+        Self::GodItems,
         Self::GodHealth,
         Self::GodMana,
         Self::GodDamage,
@@ -163,6 +166,7 @@ impl DevToggleId {
             Self::GodDoors => "Locked Doors",
             Self::GodAddresses => "Gate Addresses",
             Self::GodLight => "Light",
+            Self::GodItems => "Every Item",
             Self::GodHealth => "Health",
             Self::GodMana => "Mana",
             Self::GodDamage => "Damage",
@@ -205,6 +209,7 @@ impl DevToggleId {
             Self::GodDoors => "Use every locked door and gated wall as if it were open. The locks stay as they were.",
             Self::GodAddresses => "Every gate terminal lists every address. Nothing is learned.",
             Self::GodLight => "See dark rooms as if you carried the lantern.",
+            Self::GodItems => "Pass every item check and wear any form, as if you carried every item. The bag does not change.",
             Self::GodHealth => "Hits take no health and do not knock you back.",
             Self::GodMana => "Your mana stays full.",
             Self::GodDamage => "Your hits deal overwhelming damage.",

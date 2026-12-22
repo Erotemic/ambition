@@ -88,6 +88,8 @@ pub(crate) struct MenuBodySource<'w, 's> {
     drivers: Query<'w, 's, (Entity, &'static DrivingParticipant)>,
     held: Query<'w, 's, Option<&'static HeldItem>>,
     worn: Query<'w, 's, Option<&'static ambition_platformer2d::characters::equipment::WornEquipment>>,
+    /// God mode's Every Item: the menu equips what the bag does not hold.
+    powers: Option<Res<'w, ambition_platformer2d::engine_core::DeveloperPowers>>,
 }
 
 fn body_for_slot(drivers: &Query<(Entity, &DrivingParticipant)>, participant: PlayerSlot) -> Option<Entity> {
@@ -235,6 +237,14 @@ pub(crate) fn dispatch_item_confirm(
 ) -> MenuAction {
     let Some(body) = body_source.read(owner) else { return MenuAction::Inspect(item); };
     let items = body_source.items();
+    // God mode's Every Item reads the bag as holding every item.
+    let every;
+    let owned = if body_source.powers.as_deref().is_some_and(|powers| powers.every_item) {
+        every = owned.with_every_item(items);
+        &every
+    } else {
+        owned
+    };
     let action = decide(items, item, &body.inventory(owned), &body.equipped);
     if let MenuAction::TogglePresentation(item) = action {
         if let Some(id) = items.id(item) {

@@ -629,6 +629,18 @@ impl OwnedItems {
     /// (a stack of 1) stays at 1, so a second pickup does not inflate it. A
     /// grant never lowers a count. An item the catalog does not name is no
     /// item, and nothing is granted. Returns how many were added.
+    /// This bag as god mode's Every Item reads it: at least one of every
+    /// catalog item. A copy: the bag itself does not change.
+    pub fn with_every_item(&self, catalog: &ItemCatalog) -> OwnedItems {
+        let mut every = self.clone();
+        for item in catalog.items() {
+            if !every.has(item) {
+                every.grant(catalog, item, 1);
+            }
+        }
+        every
+    }
+
     pub fn grant(&mut self, catalog: &ItemCatalog, item: Item, n: u32) -> u32 {
         let Some(stack) = catalog.stack(item) else {
             return 0;

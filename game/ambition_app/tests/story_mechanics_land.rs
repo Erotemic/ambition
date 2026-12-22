@@ -102,6 +102,17 @@ fn a_bag_without_the_dash_item_withholds_the_dash() {
         "the bag withholds the dash: {term:?}"
     );
     assert!(!abilities.abilities.dash, "no dash without a dash item");
+    // God mode's Every Item lifts the limit and leaves the bag as it was.
+    world.insert_resource(ambition_platformer2d::engine_core::DeveloperPowers { every_item: true, ..Default::default() });
+    sim.step_n(AgentAction::default(), 3);
+    let world = sim.world_mut();
+    let mut bodies = world.query_filtered::<(&AbilityContributions, &BodyAbilities), bevy::prelude::With<ambition_platformer2d::characters::control::DrivingParticipant>>();
+    let (contributions, abilities) = bodies.single(world).expect("one controlled body");
+    assert!(contributions.get(ambition_platformer2d::item_runtime::unlocks::ITEM_UNLOCKS).is_none(), "Every Item lifts the limit");
+    assert!(abilities.abilities.dash, "Every Item gives the dash back");
+    let catalog = world.resource::<ambition_platformer2d::items::ItemCatalog>().clone();
+    let dash = catalog.item("dash").unwrap();
+    assert_eq!(world.resource::<ambition_platformer2d::items::OwnedItems>().count(dash), 0, "the bag did not change");
 }
 
 /// SM4: Alice follows the player from the lane into Hobford, through the

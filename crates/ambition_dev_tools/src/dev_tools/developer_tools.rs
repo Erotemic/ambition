@@ -55,6 +55,9 @@ pub struct GodMode {
     pub every_address: bool,
     /// A controlled body has the lantern's light without a lantern.
     pub light: bool,
+    /// Every check of the bag passes as if it held every item; the bag does
+    /// not change.
+    pub every_item: bool,
 }
 
 impl Default for GodMode {
@@ -70,6 +73,7 @@ impl Default for GodMode {
             open_locked_doors: false,
             every_address: false,
             light: false,
+            every_item: false,
         }
     }
 }
@@ -88,6 +92,7 @@ impl GodMode {
             open_locked_doors: self.open_locked_doors,
             know_every_address: self.every_address,
             carry_light: self.light,
+            every_item: self.every_item,
         }
     }
 }

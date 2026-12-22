@@ -227,6 +227,7 @@ pub(crate) fn hold_map_drawing(
     applied: Option<Res<ambition_content::start_profile::AppliedStartProfile>>,
     owned: Option<Res<ambition_platformer2d::items::OwnedItems>>,
     items: ambition_platformer2d::items::ItemCatalogRead,
+    powers: Option<Res<ambition_platformer2d::engine_core::DeveloperPowers>>,
     map: Option<ResMut<ambition_platformer2d::menu::map::MapMenuState>>,
 ) {
     use ambition_platformer2d::menu::map::MapDrawing;
@@ -237,8 +238,11 @@ pub(crate) fn hold_map_drawing(
     if profile.map_item.is_none() && profile.map_writer.is_none() {
         return;
     }
+    // God mode's Every Item reads the bag as holding every item.
+    let every_item = powers.is_some_and(|powers| powers.every_item);
     let has = |id: &Option<String>| match id {
         None => true,
+        Some(_) if every_item => true,
         Some(id) => owned
             .as_deref()
             .zip(items.get().item_by_dialog_id(id))

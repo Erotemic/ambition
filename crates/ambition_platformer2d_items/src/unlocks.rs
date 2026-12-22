@@ -49,9 +49,12 @@ pub fn unlock_ceiling(catalog: &ambition_items::ItemCatalog, owned: &OwnedItems)
 pub fn withhold_unowned_item_verbs(
     owned: Option<Res<OwnedItems>>,
     items: ItemCatalogRead,
+    powers: Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
     mut bodies: Query<(&mut AbilityContributions, Has<DrivingParticipant>)>,
 ) {
-    let ceiling = owned.as_deref().and_then(|owned| unlock_ceiling(items.get(), owned));
+    // God mode's Every Item reads the bag as holding every item.
+    let every_item = powers.is_some_and(|powers| powers.every_item);
+    let ceiling = owned.as_deref().filter(|_| !every_item).and_then(|owned| unlock_ceiling(items.get(), owned));
     let term = ceiling.map(AbilityContribution::AccessCeiling);
     for (mut contributions, driven) in &mut bodies {
         match term.filter(|_| driven) {

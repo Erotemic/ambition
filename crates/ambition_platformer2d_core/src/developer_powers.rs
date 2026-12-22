@@ -38,6 +38,10 @@ pub struct DeveloperPowers {
     /// A driven body has the lantern's light in a dark room without a
     /// lantern. The bag does not change.
     pub carry_light: bool,
+    /// Every check of the bag passes as if it held one of every item: an
+    /// item's verbs, the map items, and wearing an ability or form not
+    /// owned (story mechanics SM0). The bag does not change.
+    pub every_item: bool,
 }
 
 /// The damage of a hit from a driven body while

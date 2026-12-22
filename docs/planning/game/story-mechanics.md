@@ -76,7 +76,7 @@ unit test beside its code.
 
 | ID | What landed | Author with | Still open |
 |---|---|---|---|
-| SM0 | `start_profiles.ron` and `--start-profile story`; god-mode rows Gate Addresses and Light; Locked Doors also opens gated lock walls | `--start-profile story` | the map's F key is the map override (not on the God Mode page) |
+| SM0 | `start_profiles.ron` and `--start-profile story`; god-mode rows Gate Addresses, Light and Every Item; Locked Doors also opens gated lock walls | `--start-profile story` | the map's F key is the map override (not on the God Mode page) |
 | SM1 | T1: the Number 9 freight under the Halfway trestle, four path-following car platforms on one closed track; a body on a car rides with it. T3: `world.set_train_speed TRAIN FRACTION` and `world.train_stopped TRAIN` (a train is the cars whose id or name starts with its name) | `KinematicPath` + `MovingPlatform path_id` in the frontier generator; `world.set_train_speed frontier_siding_trestle_freight_car 0` | T2 (a train crossing room edges with its riders), T4 (timetable) |
 | SM2 | `world.travel_players ROOM ZONE`; the `story_knockout_demo` scene composes power-off, travel, `world.wait` and power-on | `data/cutscenes/story.ron` | an authored train knockout (needs SM1) |
 | SM3 | item `unlocks` (a liftable access limit on the controlled body); dash, blink and the new Air Jump item gate their verbs | `unlocks: [...]` in `items.ron` | possession needs its own verb (a rollback schema change) |
@@ -148,19 +148,20 @@ These block the next story slice after Act Zero.
 - **God mode.** `GodMode` (`ambition_dev_tools/src/dev_tools/developer_tools.rs`)
   already has undying, full mana, overwhelming damage, phase-skipping
   shots, open locked doors and, with the master switch, unlock all
-  abilities. Add the overrides that the story start needs. Each later
+  abilities. Every Item reads the bag as holding one of every item, for
+  every check of the bag; the bag does not change. Add the overrides that the story start needs. Each later
   item adds its row here:
 
   | Restriction | Override | Item |
   |---|---|---|
-  | Ability or possession not learned yet | unlock all abilities (exists) | SM3 |
+  | Ability or possession not learned yet | All Abilities, or Every Item for a verb an item unlocks (exists) | SM3 |
   | Lantern not in the bag | Light (exists) | SM0 |
   | Prepared `LockWall` condition false | Locked Doors opens gated walls too (exists) | SM0 |
-  | Map not revealed, no map item, no map writer | the map page's F key (exists) | SM0, SM16 |
+  | Map not revealed, no map item, no map writer | the map page's F key, or Every Item (exists) | SM0, SM16 |
   | Gate address unknown, no dial authority | Gate Addresses: know and dial every address (exists) | SM0, SM8 |
   | Station locked before the lesson | station always works | Act Zero, SM6 |
-  | Form not earned | put on any form | SM12 |
-  | Field refills used up | refills stay full | SM15 |
+  | Form not earned | Every Item: wear any form or ability the bag does not hold (exists) | SM12 |
+  | Field refills used up | Undying (a field charge restores health) (exists) | SM15 |
   | Flight fuel empty | Full Mana keeps the pool full; All Abilities lifts the limit (exists) | SM21 |
   | Train stopped, rail section closed | none needed: a train is a ride, not a gate; the foot route stays | SM1, SM17 |
 

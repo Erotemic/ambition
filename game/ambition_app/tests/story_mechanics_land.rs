@@ -466,3 +466,41 @@ fn a_prop_can_be_erased_by_its_placement_id() {
     let save = sim.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
     assert!(!save.data().flag(&flag), "a restore clears it");
 }
+
+/// SM14: worn, the Portal Edge binds the forward special to the Portal
+/// Slash, which opens a portal pair from the robot.
+#[test]
+fn the_portal_slash_opens_a_pair() {
+    use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
+    use ambition_platformer2d::portal::extension::HeldPortalPairs;
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 10);
+    {
+        let world = sim.world_mut();
+        let catalog = world.resource::<ambition_platformer2d::items::ItemCatalog>().clone();
+        let edge = catalog.item("portaledge").expect("the shipped catalog has the Portal Edge");
+        world.resource_mut::<ambition_platformer2d::items::OwnedItems>().grant(&catalog, edge, 1);
+        world.write_message(ambition_platformer2d::items::ItemEquipRequested { participant: PlayerSlot::PRIMARY, item: edge });
+    }
+    sim.step_n(AgentAction::default(), 5);
+    let body = {
+        let world = sim.world_mut();
+        let mut drivers = world.query_filtered::<bevy::prelude::Entity, bevy::prelude::With<DrivingParticipant>>();
+        drivers.single(world).expect("one controlled body")
+    };
+    let wears = sim
+        .world()
+        .get::<ambition_platformer2d::characters::equipment::WornEquipment>(body)
+        .is_some_and(|worn| worn.wears("portal_edge"));
+    assert!(wears, "the robot wears the Portal Edge");
+    let mut opened = false;
+    for frame in 0..90 {
+        let press = AgentAction { move_x: 1.0, special: frame == 0, special_held: frame < 4, ..AgentAction::default() };
+        sim.step(press);
+        if sim.world().get::<HeldPortalPairs>(body).is_some_and(|pairs| !pairs.0.is_empty()) {
+            opened = true;
+            break;
+        }
+    }
+    assert!(opened, "the Portal Slash opened a pair");
+}

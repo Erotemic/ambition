@@ -16,7 +16,7 @@
         Some("dashtwo"), Some("dashthree"), Some("markrecall"),
         // Held weapons and tools.
         Some("portalgun"), Some("grapple"), Some("gunsword"),
-        Some("puppysluggun"), Some("bomb"), None,
+        Some("puppysluggun"), Some("bomb"), Some("portaledge"),
         // Consumables and the lantern.
         Some("healthcell"), Some("manacell"), None,
         Some("lantern"), Some("doublejump"), Some("aura"),

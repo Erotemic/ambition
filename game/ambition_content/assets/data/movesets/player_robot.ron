@@ -7864,6 +7864,43 @@
                             equips: None,
                             flow: None,
                         ),
+                        // Story mechanics SM14: the Portal Slash, which a teacher grants
+                        // through the Portal Edge item (it binds `special_forward` while
+                        // worn). The slash opens a portal pair: the entrance under the
+                        // robot, the exit up and ahead of it; the stick turns the exit.
+                        // The portal crate carries the body across.
+                        (
+                            id: "portal_slash",
+                            display_name: Some("Portal Slash"),
+                            clip: (clip: "attack_side", fallbacks: ["attack", "slash", "idle"]),
+                            duration_s: 0.62,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.16, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.16, end_s: 0.26, tag: Active, motion_scale: 0.4, volumes: [(
+                                    shape: Rect(offset: (30.0, -2.0), half_extents: (24.0, 16.0)),
+                                    damage: 2, knockback: 70.0, knockback_growth: Some(1.1),
+                                    vfx: Some("slash_rise"), hit_sfx: Some("player.robot.slash.impact"),
+                                )]),
+                                (start_s: 0.26, end_s: 0.62, tag: Recovery, motion_scale: 0.6),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.16, kind: Effect((
+                                    key: "smash.portal_pair",
+                                    params: ({
+                                        "aim_tilt_degrees": 30.0,
+                                        "channel_index": 12,
+                                        "close_on_transit": true,
+                                        "half_extent": [34.0, 6.0],
+                                        "lean_degrees": 55.0,
+                                        "lifetime_s": 4.0,
+                                        "opening_s": 0.2,
+                                        "rise": 220.0,
+                                        "tilt_degrees": 0.0,
+                                    }),
+                                ))),
+                            ],
+                        ),
                     ],
                 )),
             ),

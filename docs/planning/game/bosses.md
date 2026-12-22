@@ -23,7 +23,7 @@ build, not necessarily current HEAD; revalidate before reopening a fix.
 | T-rex | `fight_discovery` balance run and human playtest |
 | Hunny Horror | Audition voice/SFX and `hunny_horror_lullaby` (its own cue since 2026-11-29); consider biome, slowed-body feedback, poppable balloon, orphaned sentry gauntlet; run fight discovery/playtest |
 | Wolfenstein | Verify post-rework move/pose/effect coverage and current roster fairness findings; finish missing art/cues/coil involvement and playtest, not a default short-reach rewrite |
-| Inugami Wolfenstein | **next: fix the chase (C1, C2), then its shared aura (C3)**; `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
+| Inugami Wolfenstein | **next: the chase on a route with its own camera (C1-C3), the man's leaps (C4), then the shared aura (C6)**; `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
 | Mockingbird | SFX audition, rescue cost decision, fight tuning and GPU look review; optional space-gravity and alternate-art follow-ups |
 | Hall of Bosses | Verify whether main-game boss copies need conversion to `practice` without changing hall-only bosses' story semantics |
 | GNU-ton | Review remaining presentation, line/limb, arena/practice, tests, tuning and GPU issues against [`gnu-ton-fight-debts.md`](gnu-ton-fight-debts.md) and current phase-3 implementation |
@@ -429,8 +429,8 @@ continuity if her combat role changes.
 3. **The chase.** A continuous route goes right, **down** a shaft and **left**
    beneath the castle, returning near the gatehouse. The head pursues
    the player at a distance derived from measured target speed and
-   traveled route length. `FrameAlongside` lets the camera frame both when
-   the gap permits; it must not use the camera to drive motion, snap across
+   traveled route length (C1 replaces this). The camera does not frame the
+   head today (C2); it must not drive motion, snap across
    segments or teleport into the final arena. While warded, alternating
    ghost-fire lunges and marked lightning drive the player **forward**
    along the escape path, not backward; body contact alone is not damage.
@@ -502,25 +502,75 @@ part-only ward layer and therefore needs its fallback evaluated, not
 assumed identical. The fixed chase uses a live-camera view only for
 captures, never movement authority.
 
-**Next work on this boss (Jon, 2026-12-22): fix the chase, and give it the
-first shared aura.** The chase "just needs to be fixed and work". Its defects
-are not listed yet: no test plays it since `inugami_fight` was removed.
+**Next work on this fight (Jon, 2026-12-22).** Jon's report: in the chase
+"the camera is all off, he rubber bands too close to you, it's just not a fun
+experience"; the head's collision was taken off because it stuck on walls; "the
+beats aren't well defined"; and the man's own phase, though better
+choreographed, has him "jumping around too fast". The goal is a polished
+metroidvania boss fight, from the slab to the last blow.
 
-- **C1, find what is wrong.** Play the chase from the transition to
-  Morinu's spell, and film it at the player's camera. List each defect with
-  the tick and place it happens: pursuit, route and crash, camera framing,
-  attacks that drive you forward, a hit or a death on the way, the retry,
-  and the arrival in the final hall. Ask Jon for what he saw.
-- **C2, fix it.** Correct each at its owner. Then one app test runs the
-  route: the head follows from the crash to the hall without a jump or a
-  stop, a player who keeps running arrives, and one who stops is caught.
-- **C3, the aura.** After the ignition work lands, the head is the FIRST
-  customer of [the shared aura](../engine/actor-power-presentation.md#the-shared-aura-a-body-boundary-then-layers):
-  its green flame fitted to the drawn outline, its bolts and the ward's
-  spirits as separate layers, with no combined `ward_ring_green` row. It
-  must look at least as good as today, on film beside the old look.
+**Causes, read from the code (not yet measured in play).**
 
-C1 and C2 do not wait for the ignition work.
+| Report | Cause |
+|---|---|
+| Rubber band | `chase::Pursuit` sets the head's speed to YOUR pace plus a correction toward a 220 px gap (`RUN_GAP`). Run well or badly and the distance is the same, so nothing you do matters |
+| No danger, then an unfair one | It stops at its gap and body contact does nothing, so a player who stands still is not caught. The one bite in 4.8 s hits with the whole head box, about 465 x 560 px in a passage it fills: slow down and there is nowhere to go |
+| Camera | Nothing frames the head (this page said `FrameAlongside` did; the module never asks for it). Each zone has a fixed offset of 220 px toward the head, so at the 800 x 450 view and zoom 1.6 the runner sees about 420 px ahead and 860 px behind: under a second of warning at a run |
+| Stuck, then no collision | It was a free body steered at the player through a built level. Any such steering fails at a sill or a shaft; a ghost through stone was the way out, and it has no weight |
+| Too fast (the man) | The bound goes up to 560 px to the wall in 0.40 s and starts at about 2800 px/s; the lunge peaks near 1240, and 1480 when enraged. Both are eased curves with no gravity, so they read as slides, not leaps |
+| No test | `inugami_fight` was removed on 2026-12-04; no test plays the chase |
+
+**C1, the chase runs on a route, at its own pace.** The head follows a path
+authored in the room (points through the gate, the shaft and the passage),
+never the player. Each stretch has its speed, a little under a clean run. A
+mistake costs you distance and a good line wins it back; the distance is the
+danger, and it is visible. If it falls out of view behind, it comes up to the
+edge of the picture and no nearer. On a path it can not stick, so it needs no
+ghost: what stands on its route breaks as it goes through. To touch the jaws
+hurts and throws you forward; the rest of the head does not hurt.
+
+**C2, a camera made for the run.** The runner stands a third from the
+trailing edge, with the way ahead in the other two thirds and the head's
+muzzle held at the edge behind. It turns with the route (right, down, left)
+in one blend at each corner, and does not change with where the player steps.
+
+**C3, the beats.** One idea each, taught before it is tested:
+
+1. **The break-out.** The ward kindles, it howls, the gate goes down. It
+   draws back, the camera shows the way, and you have a clear head start.
+2. **The gallery, right.** Only running and one jump. You learn its speed.
+3. **The shaft.** A fall between ledges with the jaws above you.
+4. **The passage, left.** Lightning marks land ahead in a steady rhythm; then
+   floor that falls after a step; then both together, once.
+5. **The last stretch.** It gains on you, whatever you do; the hall opens as
+   the jaws close behind you.
+6. **Morinu's spell.** Quiet, the ward breaks, it shrinks, and the fight
+   goes on.
+
+A death in the run starts the run again at the break-out, not the fight.
+
+**C4, the man's phase: weight.** A leap has a crouch, an arc under gravity
+with a readable top, and a landing that holds him. No strike crosses the
+floor faster than about 900 px/s; the bound shows its wall before he goes.
+Each move keeps one clear answer (step back, jump, dash through) and a window
+after it. Write the phase as beats: teach each move alone, pair two, then
+vary the pairs after the transition. Enrage changes the pairs, not the
+warning time.
+
+**C5, a test that plays it.** One app test runs the route with a clean
+runner, who arrives; a runner who makes two mistakes, who arrives hurt; and
+one who stops, who is caught. It asserts that the head is on its path each
+tick and that the camera shows the way ahead. Film each beat at the player's
+camera.
+
+**C6, the aura.** After the ignition work lands, the head is the FIRST
+customer of [the shared aura](../engine/actor-power-presentation.md#the-shared-aura-a-body-boundary-then-layers):
+its green flame fitted to the drawn outline, its bolts and the ward's
+spirits as separate layers, with no combined `ward_ring_green` row. It
+must look at least as good as today, on film beside the old look.
+
+Order: C1 with C2 and C5 (the run works), C3, C4, C6. Only C6 waits for the
+ignition work. Speeds and distances here are first values, for tuning in play.
 
 **Remaining acceptance (revalidate against HEAD before selection).**
 

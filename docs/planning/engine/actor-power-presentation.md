@@ -65,7 +65,7 @@ layer over a row at a time, so the ward and the lightning had to be baked
 into one combined row.
 
 **The first customer is Inugami Wolfenstein** (Jon, 2026-12-22): he is used
-in the game now, so the work shows at once. The task is C3 of
+in the game now, so the work shows at once. The task is C6 of
 [the Inugami's next work](../game/bosses.md#the-inugami--the-wolf-unsewn-jon-2026-10-20):
 that flame on the drawn outline, with the bolts and the ward's spirits as
 layers of their own. No other character starts before he works. After him, by

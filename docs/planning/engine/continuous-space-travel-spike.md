@@ -1,9 +1,10 @@
 # Continuous surface-to-space travel: the design spike
 
-**State:** OPEN design spike (story mechanics SM18,
+**State:** RUN 2026-12-22, first pass (story mechanics SM18,
 [`../game/story-mechanics.md`](../game/story-mechanics.md)). No code is
-selected by this page. It states the one experiment that must answer
-before any space-travel code, and the decision that experiment informs.
+selected by this page. The findings below answer the experiment's first
+question with the engine as it is; the decision table then points to the
+"walking fails" row.
 
 **Customer:** the story's Ship of the Imagination voyages: a learned
 technique that manifests a small vessel and flies it from a planet's
@@ -74,3 +75,26 @@ then delete the branch and keep the findings.
   put a short dressed transition where the space leg crosses rooms.
 
 The maintainer decides between these with the measurements in hand.
+
+## Findings, 2026-12-22
+
+The spike ran against the engine as it is: no circular world exists (CV4
+in [curved surfaces](curved-surfaces-and-local-gravity.md) is unbuilt, and
+it needs CV3, the continuous-down walker). Each question was measured with
+a throwaway app test in the sandbox (debug build, 60 Hz fixed step); the
+test was deleted after the run, as this page asks.
+
+| Question | Measured | Result |
+|---|---|---|
+| The walker on a curved surface | A room's ambient down turned 20 degrees off vertical, the player walking on a flat floor for 120 ticks: on the ground 0 of 120 ticks; it slid 595 px. At 45 degrees: 0 of 120, 684 px. Control, vertical down: 117 of 120, 403 px | **Fails.** The walker grounds only on a cardinal down, as the curved-surfaces page predicts (CV3) |
+| The handover between wells | The room's down flipped from +y to -y mid-air: the body's height stayed continuous and turned smoothly (229.99 at the apex, no jump), and each tick had one down | **Passes** for a turn of the whole room's down; a per-body field between two wells is not built |
+| Rollback | Not run across a gravity handover. The rewinding schedule restores a room's ambient down (`BaseGravity` logs each turn for a rewind) | **Not measured** |
+| Streaming | The train lab ([story mechanics SM1 T2](../game/story-mechanics.md)): a rider carried across a room edge at 200 px/s arrives on the same car | **Passes** at train speed; a vessel's speed is not measured |
+| Camera | Not measured | — |
+| Cost | 12.2 ms a step in the debug build (opt-level 0, the lab room); not comparable to the 144 Hz release budget | **Not measured** in release |
+
+**Outcome:** the walking question fails, so the decision table's second
+row applies: keep planets as authored set pieces (a room per orbit, the
+crossings dressed as a continuous flight) unless the maintainer chooses to
+build CV3 and CV4 first. A later pass repeats the table after CV4, with a
+release build and a sync-test session across the handover.

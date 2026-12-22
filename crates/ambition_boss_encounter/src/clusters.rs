@@ -637,6 +637,12 @@ pub fn placement_is_cleared(
     save.boss_is_cleared(placement_id)
 }
 
+/// The save flag of a placement that reached its first transition, where a
+/// try after a death opens (`BossEncounterSpec::retry_from_transition`).
+pub fn transition_reached_flag(placement_id: &str) -> String {
+    format!("boss_transition_reached:{placement_id}")
+}
+
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support {
     //! Shared boss test fixtures: one definition of a test `BossEncounter` /

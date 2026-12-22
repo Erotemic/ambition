@@ -107,6 +107,10 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
             }
             there
         });
+        // A strike just ahead: ease off and let it land.
+        let stand = stand || state(&mut sim).0.is_some_and(|c| {
+            c.set_off && c.run_bolt.is_some() && (0.0..95.0).contains(&((c.run_bolt_x - kin.pos.x) * dir))
+        });
         let foot = kin.pos + ae::Vec2::new(dir * 70.0, kin.size().y * 0.5 - 12.0);
         let jump = hold_jump == 0 && !stand && solid_at(&mut sim, foot);
         hold_jump = if jump { 22 } else { (hold_jump as i32 - 1).max(0) };
@@ -164,4 +168,28 @@ fn a_runner_who_makes_two_mistakes_arrives_hurt() {
 fn a_runner_who_stops_is_caught() {
     let run = run(&[(8800.0, false, 60.0)], 20.0);
     assert!(!run.arrived && run.bites >= 3 && run.blows >= 2, "bites {}, blows {}", run.bites, run.blows);
+}
+
+/// A death in the hunt opens the next try at the break-out: the man is down,
+/// the head is up and through its first phase, and it hunts again in seconds.
+#[test]
+fn a_death_in_the_hunt_starts_the_next_try_at_the_break_out() {
+    let mut sim = Platformer2dSimHarness::new_with_options(crate::common::fixed_60hz_room_options(ROOM)).expect("the throne room builds");
+    for _ in 0..30 {
+        sim.step(AgentAction::default());
+    }
+    wound(&mut sim, WOLFENSTEIN_ID, 0.0);
+    until(&mut sim, 16, "the head to rise", |c| c.woke());
+    sim.teleport_player((7000.0, 808.0));
+    wound(&mut sim, INUGAMI_ID, 0.45);
+    until(&mut sim, 10, "the hunt", |c| c.running());
+    crate::death_restores_the_checkpoint::die(&mut sim);
+    let alive = |sim: &mut Platformer2dSimHarness, id: &str| {
+        let entity = boss(sim, id);
+        sim.world().get::<BodyHealth>(entity).expect("health").health.current
+    };
+    assert_eq!(alive(&mut sim, WOLFENSTEIN_ID), 0, "the man stays down");
+    let head = alive(&mut sim, INUGAMI_ID);
+    assert!(head > 0 && head <= 24, "the head is past its first phase, at {head}");
+    until(&mut sim, 6, "the hunt again", |c| c.running());
 }

@@ -124,35 +124,40 @@ impl Chart {
     /// The chart for a level: the lower ones have fewer notes, in fewer lanes,
     /// with no chords. The notes on the beat stay before those between beats.
     pub fn at_level(&self, level: Level) -> Self {
-        // The least time between notes, in beats, and the lanes in use.
-        let (gap, lanes, chords) = match level {
-            Level::Easy => (0.95, 3, false),
-            Level::Medium => (0.72, 4, false),
-            Level::Hard => (0.3, self.lanes, true),
+        // The least time between notes, in beats; how many of the notes that
+        // Easy leaves out come back, of each group of that size; the lanes.
+        let (gap, share, lanes, chords) = match level {
+            Level::Easy => (0.95, (0, 1), 3, false),
+            Level::Medium => (0.45, (1, 2), 4, false),
+            Level::Hard => (0.3, (3, 4), self.lanes, true),
             Level::Expert => return self.clone(),
         };
         let lanes = lanes.min(self.lanes);
         let beat = self.beats.windows(2).map(|pair| pair[1].time - pair[0].time).next().unwrap_or(0.5);
-        let weight = |note: &Note| {
-            let next = self.beats.partition_point(|line| line.time < note.time - 0.01);
-            match self.beats.get(next) {
-                Some(line) if (line.time - note.time).abs() <= 0.01 => 2 + u8::from(line.bar),
-                _ => u8::from((self.beat_phase(note.time) - 0.5).abs() < 0.04),
+        let base = self.strongest(0.95 * beat);
+        let (mut kept, mut spare) = (Vec::new(), 0);
+        let mut ahead = base.iter().copied().peekable();
+        for index in 0..self.notes.len() {
+            if ahead.next_if_eq(&index).is_some() {
+                kept.push(index);
+                continue;
             }
-        };
-        let mut notes: Vec<Note> = Vec::new();
-        for note in &self.notes {
-            let mut note = *note;
-            if !chords {
-                note.lanes = 1 << (note.lanes.trailing_zeros() as usize * lanes / self.lanes);
-            }
-            match notes.last_mut().filter(|last| note.time - last.time < gap * beat) {
-                Some(last) if weight(&note) > weight(last) => *last = note,
-                Some(_) => {}
-                None => notes.push(note),
+            let time = self.notes[index].time;
+            let free = |other: Option<usize>| other.is_none_or(|other| (self.notes[other].time - time).abs() >= gap * beat - 1e-6);
+            if free(kept.last().copied()) && free(ahead.peek().copied()) {
+                if spare % share.1 < share.0 {
+                    kept.push(index);
+                }
+                spare += 1;
             }
         }
-        // A note that took the place of one before it can meet a held tail.
+        let mut notes: Vec<Note> = kept.into_iter().map(|index| self.notes[index]).collect();
+        if !chords {
+            for note in &mut notes {
+                note.lanes = 1 << (note.lanes.trailing_zeros() as usize * lanes / self.lanes);
+            }
+        }
+        // A held tail can meet a note that the whole chart has in its place.
         for index in 1..notes.len() {
             let free = notes[index].time - notes[index - 1].time - 0.1;
             if notes[index - 1].sustain > free {
@@ -160,6 +165,28 @@ impl Chart {
             }
         }
         Self { notes, ..self.clone() }
+    }
+
+    /// The notes with at least `gap` seconds between them. A note on a beat
+    /// takes the place of one between beats.
+    fn strongest(&self, gap: f64) -> Vec<usize> {
+        let weight = |index: usize| {
+            let time = self.notes[index].time;
+            let next = self.beats.partition_point(|line| line.time < time - 0.01);
+            match self.beats.get(next) {
+                Some(line) if (line.time - time).abs() <= 0.01 => 2 + u8::from(line.bar),
+                _ => u8::from((self.beat_phase(time) - 0.5).abs() < 0.04),
+            }
+        };
+        let mut kept: Vec<usize> = Vec::new();
+        for index in 0..self.notes.len() {
+            match kept.last_mut().filter(|last| self.notes[index].time - self.notes[**last].time < gap) {
+                Some(last) if weight(index) > weight(*last) => *last = index,
+                Some(_) => {}
+                None => kept.push(index),
+            }
+        }
+        kept
     }
 
     /// Check what a [`crate::Run`] relies on.
@@ -225,8 +252,8 @@ mod tests {
             let least = eased.notes.windows(2).map(|pair| pair[1].time - pair[0].time).fold(f64::MAX, f64::min);
             (eased.notes.len(), (least / 0.1).round() as u32)
         });
-        assert!(counts.windows(2).all(|pair| pair[0].0 <= pair[1].0), "{counts:?}");
-        assert_eq!(counts.map(|(_, least)| least), [4, 3, 2, 1], "{counts:?}");
+        assert!(counts.windows(2).all(|pair| pair[0].0 < pair[1].0), "{counts:?}");
+        assert_eq!(counts.map(|(_, least)| least), [4, 2, 2, 1], "{counts:?}");
         assert_eq!((counts[0].0, counts[3].0), (100, 400));
         let easy = chart.at_level(Level::Easy);
         assert!(easy.notes.iter().all(|note| note.lanes.count_ones() == 1 && note.lanes < 0b1000));

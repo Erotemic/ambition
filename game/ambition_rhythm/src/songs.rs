@@ -27,6 +27,10 @@ pub struct Songs(pub Vec<(Song, Arc<Chart>)>);
 fn chart_text(cue: &str) -> Option<&'static str> {
     match cue {
         "make_no_mistakes" => Some(include_str!("../assets/charts/make_no_mistakes.chart.ron")),
+        "carry_the_one" => Some(include_str!("../assets/charts/carry_the_one.chart.ron")),
+        "glider_gun" => Some(include_str!("../assets/charts/glider_gun.chart.ron")),
+        "iron_toccata" => Some(include_str!("../assets/charts/iron_toccata.chart.ron")),
+        "standing_on_shoulders_v2_adaptive" => Some(include_str!("../assets/charts/standing_on_shoulders_v2_adaptive.chart.ron")),
         _ => None,
     }
 }
@@ -59,6 +63,7 @@ mod tests {
                 eased.validate().unwrap();
                 eased.notes.len()
             });
+            println!("{}: {counts:?}", song.cue);
             assert!(counts.windows(2).all(|pair| pair[0] < pair[1]), "{}: {counts:?}", song.cue);
             assert!(song.sections.windows(2).all(|pair| pair[0].1 < pair[1].1), "{}", song.cue);
             assert!(song.part.iter().all(|layer| !song.backing.contains(layer)), "{}", song.cue);

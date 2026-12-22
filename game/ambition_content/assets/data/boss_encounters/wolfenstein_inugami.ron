@@ -42,6 +42,9 @@
     // Its killing blow ends the whole fight: time hangs while it falls
     // (`ambition_boss_encounter::finish`).
     slow_motion_finish: true,
+    // A death from its hunt on starts the next try at its break-out, not at
+    // the slab (Jon's fight brief, 2026-12-22).
+    retry_from_transition: true,
     // Its conductor shows its name card at the end of its rise (`ambition_content_modules::inugami::rise_stage_at`).
     name_card: Conducted,
     // A giant head (Jon, 2026-10-20: "the head should also get bigger in the

@@ -327,6 +327,38 @@ fn the_protagonist_boards_a_strandbeest() {
     );
 }
 
+/// Story mechanics SM21: the protagonist rides a cave bear.
+#[test]
+fn the_protagonist_boards_a_cave_bear() {
+    let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()))
+        .expect("sandbox sim builds");
+    let home = home_entity(sim.world_mut());
+    let p = pos_of(sim.world_mut(), home);
+    sim.spawn_enemy_character_at(
+        MOUNT_ID,
+        "Cave Bear",
+        (p.x + 60.0, p.y - 20.0),
+        (64.0, 64.0),
+        CharacterBrain::Custom("stand_still".to_string()),
+        "cave_bear",
+    );
+    let mount = entity_by_feature_id(sim.world_mut(), MOUNT_ID);
+    sim.world_mut().entity_mut(mount).insert(Brain::stand_still());
+    for _ in 0..30 {
+        sim.step(AgentAction::default());
+    }
+    let there = pos_of(sim.world_mut(), mount);
+    sim.teleport_player((there.x - 40.0, there.y));
+    for _ in 0..20 {
+        sim.step(AgentAction::default());
+    }
+    sim.step(AgentAction { interact: true, ..AgentAction::default() });
+    for _ in 0..3 {
+        sim.step(AgentAction::default());
+    }
+    assert_eq!(sim.world_mut().get::<RidingOn>(home).map(|riding| riding.mount), Some(mount), "Interact beside a cave bear boards it");
+}
+
 /// Story mechanics SM10 and SM21: a scene seats a body on a mount with
 /// `actor.board` and takes it off with `actor.dismount`.
 #[test]

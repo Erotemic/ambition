@@ -3511,7 +3511,7 @@
             attack_vfx: Some("robot_slash"),
             // It can commandeer a riderless shark: Interact beside one boards it,
             // Interact while riding gets off (`ambition_mount::commandeer_mounts`).
-            mount: Some((pilotable_classes: ["shark", "strandbeest"])),
+            mount: Some((pilotable_classes: ["shark", "strandbeest", "bear"])),
             tags: ["player"],
             // The robot's body, the same in every incarnation. Morph Ball is not
             // the robot's: the Ambition experience grants it to its home body,
@@ -14856,6 +14856,8 @@
             composition: None,
             default_action_set: "cave_bear_maul",
             locomotion: Some((run_speed: 130.0, move_style: WalkHeavy)),
+            // A rider sits on its back (story mechanics SM21).
+            mount: Some((class: Some("bear"))),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 520.0,

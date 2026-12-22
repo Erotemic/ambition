@@ -23,6 +23,19 @@ pub struct PortalGenerator {
     /// The end the next shot opens. Always one of the two ends of this
     /// generator's own pair.
     pub next_color: PortalGunColor,
+    /// How it opens an end.
+    pub opens: PortalOpens,
+}
+
+/// How a generator opens its ends.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PortalOpens {
+    /// The fire gesture sends a shot, and the end opens where it lands.
+    #[default]
+    ByShot,
+    /// A cut of the body's own opens the end where it cuts. The generator
+    /// does not answer the fire gesture, so Attack stays the body's.
+    ByCut,
 }
 
 /// The pair of the generator a body last held, kept while it holds none, so
@@ -39,6 +52,7 @@ impl PortalGenerator {
         Self {
             active: true,
             next_color: PortalGunColor::for_pair(pair),
+            opens: PortalOpens::ByShot,
         }
     }
 

@@ -57,7 +57,7 @@ pub fn resolve_portal_fire_intent(
         let Ok((kin, gun, mut actor_control, firer, counter)) = holders.get_mut(fire.body) else {
             continue;
         };
-        if !gun.active {
+        if !gun.active || gun.opens != ambition_portal2d::PortalOpens::ByShot {
             continue;
         }
         // Refuse instead of firing a shot that cannot be named (ADR 0030).

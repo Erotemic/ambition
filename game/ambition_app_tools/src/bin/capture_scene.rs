@@ -1027,6 +1027,7 @@ struct HeldControls {
     attack: bool,
     grab: bool,
     special: bool,
+    interact: bool,
     shield: bool,
     projectile: bool,
     blink: bool,
@@ -1055,6 +1056,7 @@ impl HeldControls {
                 "attack" => held.attack = true,
                 "grab" => held.grab = true,
                 "special" => held.special = true,
+                "interact" => held.interact = true,
                 "shield" => held.shield = true,
                 "projectile" => held.projectile = true,
                 "blink" => held.blink = true,
@@ -1063,7 +1065,7 @@ impl HeldControls {
                     return Err(format!(
                         "--player-holds does not know '{other}'. Known: up, down, left, right, walk, \
                          jump, attack, aim_up, aim_down, aim_left, aim_right, grab, special, \
-                         shield, projectile, blink, dash, confirm, none"
+                         shield, projectile, blink, dash, confirm, interact, none"
                     ))
                 }
             }
@@ -1097,6 +1099,8 @@ impl HeldControls {
             attack_aim_x: attack_aim.x,
             attack_aim_y: attack_aim.y,
             grab_pressed: pressed(self.grab, |held| held.grab),
+            interact_held: self.interact,
+            interact_pressed: pressed(self.interact, |held| held.interact),
             special_held: self.special,
             special_pressed: pressed(self.special, |held| held.special),
             shield_held: self.shield,

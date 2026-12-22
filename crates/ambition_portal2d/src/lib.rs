@@ -48,11 +48,11 @@ pub use eviction::{
     PortalFramesInRooms,
 };
 pub use generator::{
-    portal_generators_active_toggle_system, portal_toggle_system, OwnedPortalPair, PortalGenerator,
+    portal_generators_active_toggle_system, portal_toggle_system, OwnedPortalPair, PortalGenerator, PortalOpens,
 };
 pub use generator_lifecycle::despawn_orphaned_portals;
 pub use gun_projectile::{
-    is_portal_placeable, open_gun_portals, portal_fire_system, step_portal_shot, GunPlacement,
+    is_portal_placeable, open_gun_portals, portal_fire_system, seat_on_segment, step_portal_shot, GunPlacement,
     GunPortalOutcome, PortalShot, PortalShotStep, PortalShotWorld,
 };
 pub use lifecycle::clear_portals_on_reset;

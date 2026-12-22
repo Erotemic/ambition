@@ -14,8 +14,11 @@ observes that state; it cannot change admission or traversal results.
 - `ambition_portal2d` owns paired openings, transit, cooldowns, the portal
   shot simulation, and the portal-specific schedule.
 - `PortalSimulationPlugin` installs simulation without a portal gun.
-  `PortalGunPlugin` adds gun-specific interaction and construction vocabulary.
+  `PortalGeneratorPlugin` adds the generator's gestures and its pair's life.
   The combined `PortalPlugin` installs both for callers that need them.
+- A portal generator opens its ends by shot (the portal gun) or by cut
+  (`PortalOpens`). A move's `portal.cut` effect opens the selected end of a
+  generator where it cuts; Ambition's `cut_adapter` places it.
 - `ambition_platformer2d_runtime` supplies host schedule and input adapters.
   A game that does not install portals still uses the ordinary body movement
   authority.

@@ -467,56 +467,6 @@ fn a_prop_can_be_erased_by_its_placement_id() {
     assert!(!save.data().flag(&flag), "a restore clears it");
 }
 
-/// SM14: worn, the Portal Edge binds the forward special to the Portal
-/// Slash, which opens a portal pair from the robot.
-#[test]
-fn the_portal_slash_opens_a_pair() {
-    use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
-    use ambition_platformer2d::portal::extension::HeldPortalPairs;
-    let mut sim = hub();
-    sim.step_n(AgentAction::default(), 10);
-    {
-        let world = sim.world_mut();
-        let catalog = world.resource::<ambition_platformer2d::items::ItemCatalog>().clone();
-        let edge = catalog.item("portaledge").expect("the shipped catalog has the Portal Edge");
-        world.resource_mut::<ambition_platformer2d::items::OwnedItems>().grant(&catalog, edge, 1);
-        world.write_message(ambition_platformer2d::items::ItemEquipRequested { participant: PlayerSlot::PRIMARY, item: edge });
-    }
-    sim.step_n(AgentAction::default(), 5);
-    let body = {
-        let world = sim.world_mut();
-        let mut drivers = world.query_filtered::<bevy::prelude::Entity, bevy::prelude::With<DrivingParticipant>>();
-        drivers.single(world).expect("one controlled body")
-    };
-    let wears = sim
-        .world()
-        .get::<ambition_platformer2d::characters::equipment::WornEquipment>(body)
-        .is_some_and(|worn| worn.wears("portal_edge"));
-    assert!(wears, "the robot wears the Portal Edge");
-    let mana = |sim: &Platformer2dSimHarness| {
-        sim.world()
-            .get::<ambition_platformer2d::engine_core::resources::ActorResources>(body)
-            .and_then(|bank| bank.level_of(&ambition_platformer2d::abilities::mana::MANA))
-            .map(|level| level.current)
-            .expect("the robot holds Mana")
-    };
-    let before = mana(&sim);
-    let mut opened = false;
-    for frame in 0..90 {
-        let press = AgentAction { move_x: 1.0, special: frame == 0, special_held: frame < 4, ..AgentAction::default() };
-        sim.step(press);
-        if sim.world().get::<HeldPortalPairs>(body).is_some_and(|pairs| !pairs.0.is_empty()) {
-            opened = true;
-            break;
-        }
-    }
-    assert!(opened, "the Portal Slash opened a pair");
-    // The pair cost at least its sweet-spot price (the pool refills a little
-    // each tick, so it is measured as a drop).
-    let spent = before - mana(&sim);
-    assert!(spent >= 15.0, "opening the pair cost Mana by its curve: spent {spent} of {before}");
-}
-
 /// A robot that wears the Portal Edge, put at `at` in `room`, and its body.
 fn robot_with_portal_edge(room: &str, at: (f32, f32)) -> (Platformer2dSimHarness, bevy::prelude::Entity) {
     use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
@@ -539,62 +489,128 @@ fn robot_with_portal_edge(room: &str, at: (f32, f32)) -> (Platformer2dSimHarness
     (sim, body)
 }
 
-/// Cut toward `stick` (ahead, down) and hold it for two seconds. Returns
-/// whether a pair opened and the largest move in one tick.
-fn cut(sim: &mut Platformer2dSimHarness, body: bevy::prelude::Entity, stick: (f32, f32)) -> (bool, (f32, f32)) {
-    use ambition_platformer2d::portal::extension::HeldPortalPairs;
-    let (mut opened, mut jump) = (false, (0.0f32, 0.0f32));
-    let mut before = sim.observation().player_pos;
-    for frame in 0..120 {
-        let press = AgentAction { move_x: stick.0, move_y: stick.1, special: frame == 0, special_held: frame < 4, ..AgentAction::default() };
-        sim.step(press);
-        opened |= sim.world().get::<HeldPortalPairs>(body).is_some_and(|pairs| !pairs.0.is_empty());
-        let now = sim.observation().player_pos;
-        jump = (jump.0.max(now.0 - before.0), jump.1.max(now.1 - before.1));
-        before = now;
+/// The portals of the robot's own pair, end A then end B.
+fn cut_ends(sim: &mut Platformer2dSimHarness) -> [Option<bevy::prelude::Vec2>; 2] {
+    use ambition_platformer2d::portal::{PlacedPortal, PortalGunColor};
+    let world = sim.world_mut();
+    let mut portals = world.query::<&PlacedPortal>();
+    let placed: Vec<_> = portals.iter(world).map(|portal| (portal.channel, portal.pos)).collect();
+    [PortalGunColor::BLUE, PortalGunColor::ORANGE]
+        .map(|end| placed.iter().find(|(channel, _)| *channel == end.channel()).map(|(_, pos)| *pos))
+}
+
+/// Cut toward `stick` (ahead, down) and let the move end. Returns the lowest
+/// the robot's Mana went: it refills each tick.
+fn cut(sim: &mut Platformer2dSimHarness, body: bevy::prelude::Entity, stick: (f32, f32)) -> f32 {
+    let mut lowest = f32::MAX;
+    for frame in 0..50 {
+        let held = frame < 4;
+        let (move_x, move_y) = if held { stick } else { (0.0, 0.0) };
+        sim.step(AgentAction { move_x, move_y, special: frame == 0, special_held: held, ..AgentAction::default() });
+        lowest = lowest.min(mana_of(sim, body));
     }
-    (opened, jump)
+    lowest
 }
 
-/// SM14: a side cut opens an upright pair ahead of the robot, and a robot
-/// that walks on along the cut goes in and comes out `rise` further on.
+/// Press Interact with nothing in reach: select the other end.
+fn switch_end(sim: &mut Platformer2dSimHarness) {
+    sim.step(AgentAction { interact: true, interact_held: true, ..AgentAction::default() });
+    sim.step_n(AgentAction::default(), 5);
+}
+
+fn mana_of(sim: &Platformer2dSimHarness, body: bevy::prelude::Entity) -> f32 {
+    sim.world()
+        .get::<ambition_platformer2d::engine_core::resources::ActorResources>(body)
+        .and_then(|bank| bank.level_of(&ambition_platformer2d::abilities::mana::MANA))
+        .map(|level| level.current)
+        .expect("the robot holds Mana")
+}
+
+/// SM14: a cut opens one end where it cuts and leaves it there; after the
+/// switch a cut elsewhere opens the other end, and the robot that walks into
+/// the second comes out of the first.
 #[test]
-fn a_side_portal_slash_carries_the_robot_ahead() {
+fn two_portal_slashes_open_a_way_between_two_places() {
     let (mut sim, body) = robot_with_portal_edge("metal_detector_lab", (200.0, 380.0));
-    let (opened, jump) = cut(&mut sim, body, (1.0, 0.0));
-    assert!(opened, "the side cut opened a pair");
-    assert!(jump.0 > 150.0, "the robot came out ahead of the entrance: {jump:?}");
+    let full = mana_of(&sim, body);
+    let lowest = cut(&mut sim, body, (1.0, 0.0));
+    let [a, b] = cut_ends(&mut sim);
+    let a = a.expect("the first cut opens end A");
+    assert!(b.is_none(), "one cut opens one end");
+    assert!((a.x - 230.0).abs() < 40.0, "it opens at the robot: {a:?}");
+    assert!(lowest >= full - 0.01, "a lone end is free");
+
+    switch_end(&mut sim);
+    sim.teleport_player((700.0, 380.0));
+    sim.step_n(AgentAction::default(), 30);
+    let before = mana_of(&sim, body);
+    let lowest = cut(&mut sim, body, (1.0, 0.0));
+    let [kept, b] = cut_ends(&mut sim);
+    assert_eq!(kept, Some(a), "the first end stays where it was cut");
+    let b = b.expect("the second cut opens end B");
+    assert!((b.x - 730.0).abs() < 40.0, "it opens where the robot is now: {b:?}");
+    assert!(lowest < before - 20.0, "to complete the pair costs Mana: {before} to {lowest}");
+
+    let mut left = f32::MAX;
+    for _ in 0..90 {
+        sim.step(AgentAction { move_x: 1.0, ..AgentAction::default() });
+        left = left.min(sim.observation().player_pos.0);
+    }
+    assert!(left < a.x + 20.0, "the robot walked into B and came out of A: {left}");
 }
 
-/// SM14: a down cut on a platform opens a level pair underfoot and drops
-/// the robot out below the platform, above the floor.
+/// SM14: the same end cut again moves; the switch comes first for the other.
 #[test]
-fn a_down_portal_slash_drops_the_robot_through_a_platform() {
-    let (mut sim, body) = robot_with_portal_edge("magical_toadstool_house", (928.0, 262.0));
-    let start = sim.observation().player_pos;
-    assert!(start.1 < 296.0, "the robot stands on the platform: {start:?}");
-    let (opened, jump) = cut(&mut sim, body, (0.0, 1.0));
-    let end = sim.observation().player_pos;
-    assert!(opened, "the down cut opened a pair");
-    assert!(jump.1 > 60.0, "the portal carried the robot: {jump:?}");
-    assert!(end.1 > 312.0 && end.1 < 448.0, "it stands on the floor below: {end:?}");
-}
-
-/// SM14: a down cut into deep ground has nowhere to come out: it opens
-/// nothing, costs no Mana and leaves the robot on the ground.
-#[test]
-fn a_portal_slash_into_deep_ground_opens_nothing() {
-    use ambition_platformer2d::abilities::mana::MANA;
-    use ambition_platformer2d::engine_core::resources::ActorResources;
+fn a_second_portal_slash_without_a_switch_moves_the_end() {
     let (mut sim, body) = robot_with_portal_edge("metal_detector_lab", (200.0, 380.0));
-    let mana = |sim: &Platformer2dSimHarness| {
-        sim.world().get::<ActorResources>(body).and_then(|bank| bank.level_of(&MANA)).map(|level| level.current)
-    };
-    let (start, before) = (sim.observation().player_pos, mana(&sim));
-    let (opened, _) = cut(&mut sim, body, (0.0, 1.0));
-    assert!(!opened, "no pair opened into the ground");
-    assert!(mana(&sim) >= before, "no Mana was spent: {before:?} to {:?}", mana(&sim));
-    assert!((sim.observation().player_pos.1 - start.1).abs() < 24.0, "the robot is still on the ground");
+    cut(&mut sim, body, (1.0, 0.0));
+    sim.teleport_player((700.0, 380.0));
+    sim.step_n(AgentAction::default(), 30);
+    cut(&mut sim, body, (1.0, 0.0));
+    let [a, b] = cut_ends(&mut sim);
+    assert!(a.is_some_and(|a| a.x > 650.0) && b.is_none(), "end A moved and B never opened: {a:?} {b:?}");
+}
+
+/// SM14: a down cut lies on the ground underfoot and takes the robot in.
+#[test]
+fn a_down_portal_slash_opens_the_floor() {
+    let (mut sim, body) = robot_with_portal_edge("metal_detector_lab", (200.0, 380.0));
+    cut(&mut sim, body, (1.0, 0.0));
+    let a = cut_ends(&mut sim)[0].expect("end A");
+    switch_end(&mut sim);
+    // Clear of the room's buried finds, which hold a body off the floor.
+    sim.teleport_player((500.0, 380.0));
+    sim.step_n(AgentAction::default(), 30);
+    let mut left = f32::MAX;
+    for frame in 0..120 {
+        let held = frame < 4;
+        let move_y = if held { 1.0 } else { 0.0 };
+        sim.step(AgentAction { move_y, special: frame == 0, special_held: held, ..AgentAction::default() });
+        left = left.min(sim.observation().player_pos.0);
+    }
+    assert!(cut_ends(&mut sim)[1].is_some_and(|b| (b.x - 500.0).abs() < 60.0), "end B is underfoot");
+    assert!(left < a.x + 40.0, "the robot fell into B and came out of A: {left}");
+}
+
+/// SM14: a sword that cuts portals is still a sword (Attack fires no portal
+/// shot), and its pair closes when the edge comes off.
+#[test]
+fn the_portal_edge_keeps_the_sword_and_takes_its_pair_with_it() {
+    use ambition_platformer2d::characters::equipment::WornEquipment;
+    use ambition_platformer2d::portal::{PortalGenerator, PortalOpens, PortalShot};
+    let (mut sim, body) = robot_with_portal_edge("metal_detector_lab", (200.0, 380.0));
+    let opens = sim.world().get::<PortalGenerator>(body).map(|generator| generator.opens);
+    assert_eq!(opens, Some(PortalOpens::ByCut));
+    cut(&mut sim, body, (1.0, 0.0));
+    for frame in 0..20 {
+        sim.step(AgentAction { attack: frame == 0, attack_held: frame < 3, ..AgentAction::default() });
+        let world = sim.world_mut();
+        assert_eq!(world.query::<&PortalShot>().iter(world).count(), 0, "Attack fired a portal shot");
+    }
+    assert!(cut_ends(&mut sim)[0].is_some(), "the end is open while the edge is worn");
+    sim.world_mut().get_mut::<WornEquipment>(body).expect("worn").rows.retain(|row| row.id != "portal_edge");
+    sim.step_n(AgentAction::default(), 5);
+    assert_eq!(cut_ends(&mut sim), [None, None], "the edge came off and its pair closed");
 }
 
 /// SM15: the Wireless Receiver's Use plays its call scene and keeps the

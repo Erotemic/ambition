@@ -10,7 +10,7 @@ use ambition_vfx::{
         IgnitionBinding, IgnitionIntent, IgnitionLooks, IgnitionSource, IgnitionSources,
         DEFAULT_LOOK,
     },
-    ignition_art::IgnitionRegions,
+    ignition_art::{FireDepth, IgnitionRegions},
     ignition_leases::IgnitionLeases,
 };
 use bevy::{platform::collections::HashMap, prelude::*};
@@ -22,6 +22,7 @@ pub struct DesiredIgnition {
     pub name: String,
     pub intent: IgnitionIntent,
     pub regions: IgnitionRegions,
+    pub depth: FireDepth,
     pub(super) gravity: Option<Vec2>,
     pub(super) relative_air: Vec2,
 }
@@ -59,6 +60,7 @@ impl IgnitionProjection {
                 name: name.into(),
                 intent,
                 regions: IgnitionRegions::Generic,
+                depth: FireDepth::Front,
                 gravity: None,
                 relative_air: Vec2::ZERO,
             },
@@ -92,6 +94,7 @@ impl IgnitionProjection {
         }
         if let Some(wanted) = self.0.get_mut(&visual) {
             wanted.regions = binding.regions.clone();
+            wanted.depth = binding.fire_depth();
         }
     }
 }

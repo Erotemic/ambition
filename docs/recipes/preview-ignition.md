@@ -57,6 +57,10 @@ invalid change reports the source and leaves the previous generation in use.
 | `palette` | Orange | `edge`, `middle`, and `core` in linear RGB, each channel 0 to 1 |
 | `direction` | `GravityUp` | `GravityUp`, `WorldUp`, or `BodyUp` |
 | `reach` | 0.42 | 0.05 to 0.6 body heights at intensity 1 |
+| `height` | None | 1 to 400 room units. It replaces `reach`, which changes with the size of the art |
+| `tongue` | 0.74 | 0.2 to 2: the width of one tongue divided by its height |
+| `crown` | 0 | 0 to 1: how much the fire falls from its middle to its ends |
+| `embers` | 1 | 0 to 2 times the usual embers |
 | `lean` | 0 | −1.5 to 1.5 units sideways per unit of rise, before the effect of air speed |
 | `flow_speed` | 1 | 0 to 4 times the usual animation speed |
 | `rim_strength`, `body_glow` | 1 each | 0 to 2 times the usual strength |
@@ -74,6 +78,26 @@ use `Mixed(generated_track: "head", authored_tracks: ["tail_fire"])` when
 its art names those tracks and the fire regions are separate. The generated
 fire uses the sampled frame and pivot of `head`. The animation still selects
 and draws `tail_fire`.
+
+## Put a fire in a hearth
+
+Draw the hearth with its logs but no flames. Then bind the prop kind to a
+look with `regions: Beds`. Each bed is one fire, and a prop can have eight.
+
+```ron
+"toadstool_hearth": (look: Some("hearth"), regions: Beds([(at: (0.5, 0.923), width: 0.40)])),
+```
+
+`at` is the middle of the bed and `width` is its width. They are shares of the
+drawn picture, from its top left corner. The publication trims empty borders,
+so measure the trimmed picture. `size` changes the height of one fire against
+the others. The built-in game looks for beds are `hearth`, `oven`, and
+`cookfire`. A bed is lit when the room opens.
+
+Fire on a bed uses `depth: Own`: it covers its own art, and the things that the
+room draws after that art cover the fire. Other fire uses `depth: Front`.
+Set `depth` in a binding to change this. A character moves in its picture, so
+it cannot have beds.
 
 ## Change fire from Rhai
 

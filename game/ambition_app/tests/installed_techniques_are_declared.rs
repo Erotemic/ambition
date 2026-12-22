@@ -54,6 +54,8 @@ fn the_shipped_composition_declares_the_techniques_it_installs() {
         ambition_platformer2d::entity_catalog::smash_flyline::FLYLINE,
         ambition_platformer2d::entity_catalog::smash_sleep::SLEEP,
         ambition_platformer2d::entity_catalog::smash_portal::PORTAL_PAIR,
+        // Ambition's own: the Portal Edge's cut (`portal::cut_adapter`).
+        ambition_platformer2d::entity_catalog::portal_cut::PORTAL_CUT,
         ambition_platformer2d::entity_catalog::smash_bolt::STEERED_BOLT,
         ambition_platformer2d::entity_catalog::smash_homing::HOMING_DASH,
         ambition_platformer2d::entity_catalog::smash_riposte::RIPOSTE_STRIKE,

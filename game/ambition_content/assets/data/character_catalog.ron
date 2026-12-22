@@ -9555,7 +9555,7 @@
             manifest: "sprites/full/civilian_toad_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(37.0),
+            standing_height: Some(54.0),
             default_brain: "patrol_peaceful",
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),

@@ -8,12 +8,17 @@
 use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::schedule::GameplayGated;
+use ambition_combat::technique::{
+    check_hydrates, NestedReferences, TechniqueDelivery, TechniqueOffer, TechniqueParams,
+};
+use ambition_platformer2d_shared_tangle::schedule::CombatSet;
 use ambition_portal2d::{
     clear_portals_on_reset, portal_fire_system,
     PortalSet,
 };
 
 use super::ability_adapter::withhold_wall_verbs_during_transit;
+use super::cut_adapter::open_cut_portals;
 use super::fire_adapter::resolve_portal_fire_intent;
 use super::input_adapter::{portal_input_adapter_system, spend_accepted_toggle_presses};
 use super::inventory_adapter::reconcile_portal_generators;
@@ -68,6 +73,24 @@ impl Plugin for AmbitionPortalAdaptersPlugin {
                 .in_set(GameplayGated)
                 .in_set(PortalSet::WeaponAndProjectiles)
                 .after(portal_fire_system),
+        );
+
+        // The portal cut: a move's slash opens the selected end where it cuts.
+        ambition_platformer2d_runtime::install_technique(
+            app,
+            ambition_entity_catalog::portal_cut::PORTAL_CUT,
+            TechniqueOffer {
+                owner: "ambition_content::portal::cut_adapter",
+                params: TechniqueParams::Checked(
+                    check_hydrates::<ambition_entity_catalog::portal_cut::PortalCutParams>,
+                ),
+                references: NestedReferences::None,
+                delivery: TechniqueDelivery::Action,
+            },
+            open_cut_portals
+                .run_if(ambition_platformer2d_core::a_message_waits::<ambition_characters::brain::ActorActionMessage>)
+                .in_set(CombatSet::Materialize)
+                .in_set(GameplayGated),
         );
 
         // Bridge the Ambition room-reset event → the portal-owned `ClearPortals`

@@ -76,6 +76,7 @@ pub fn portal_projectile_step(
                     normal,
                     hit,
                     traveled: proj.traveled,
+                    half_length: ambition_portal2d::PORTAL_OPENING_HALF,
                     room: world.room_of(proj_entity),
                 });
                 // The shot is spent whether or not its placement wins the channel.
@@ -92,23 +93,22 @@ pub fn portal_projectile_step(
     }
 
     for outcome in open_gun_portals(&mut commands, scope, placements, &portals, &live) {
-        match outcome {
-            GunPortalOutcome::Refused { hit } => sfx.write(ambition_sfx::SfxMessage::Play {
-                id: ambition_sfx::ids::PORTAL_INVALID,
-                emitter: hit.into(),
-            }),
-            GunPortalOutcome::Opened { hit, replaced } => {
-                for _ in 0..replaced {
-                    sfx.write(ambition_sfx::SfxMessage::Play {
-                        id: ambition_sfx::ids::PORTAL_CLOSE,
-                        emitter: hit.into(),
-                    });
-                }
-                sfx.write(ambition_sfx::SfxMessage::Play {
-                    id: ambition_sfx::ids::PORTAL_ATTACH,
-                    emitter: hit.into(),
-                })
+        sound_portal_outcome(&mut sfx, outcome);
+    }
+}
+
+/// Play what became of one end that a shot or a cut asked for.
+pub(super) fn sound_portal_outcome(sfx: &mut ambition_sfx::SfxWriter, outcome: GunPortalOutcome) {
+    let mut play = |id, at: Vec2| {
+        sfx.write(ambition_sfx::SfxMessage::Play { id, emitter: at.into() });
+    };
+    match outcome {
+        GunPortalOutcome::Refused { hit } => play(ambition_sfx::ids::PORTAL_INVALID, hit),
+        GunPortalOutcome::Opened { hit, replaced } => {
+            for _ in 0..replaced {
+                play(ambition_sfx::ids::PORTAL_CLOSE, hit);
             }
-        };
+            play(ambition_sfx::ids::PORTAL_ATTACH, hit);
+        }
     }
 }

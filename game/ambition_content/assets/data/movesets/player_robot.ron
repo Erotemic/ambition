@@ -7866,10 +7866,9 @@
                         ),
                         // Story mechanics SM14: the Portal Slashes, which a teacher grants
                         // through the Portal Edge item (it binds the forward, up and down
-                        // specials while worn). Each cut opens a portal pair across its
-                        // own direction: a side cut an upright pair ahead, an up cut a
-                        // level pair overhead, a down cut a level pair underfoot. The
-                        // portal crate carries the body across.
+                        // specials while worn). A cut opens the selected end of the robot's
+                        // own pair where it cuts, across the cut; Interact selects the other
+                        // end, and a second cut there completes the way through.
                         (
                             id: "portal_slash",
                             display_name: Some("Portal Slash"),
@@ -7887,31 +7886,24 @@
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
                                 (at_s: 0.16, kind: Effect((
-                                    key: "smash.portal_pair",
+                                    key: "portal.cut",
                                     params: ({
-                                        "channel_index": 12,
-                                        "close_on_transit": true,
-                                        // Ahead, down: the cut's way. The mouths lie
-                                        // across it, the entrance `reach` from the body
-                                        // and the exit `rise` beyond.
-                                        "direction": Some([1.0, 0.0]),
-                                        "half_extent": [34.0, 6.0],
-                                        "lifetime_s": 4.0,
-                                        // Least at 220 px apart; each pixel away from it
-                                        // costs a tenth of a point more.
+                                        // Ahead, down: the cut's way. The end lies across it.
+                                        "direction": [1.0, 0.0],
+                                        "half_length": 34.0,
+                                        // Paid when the cut completes a pair or moves an end
+                                        // of one: least at 220 px apart, more with distance.
                                         "mana": Some({
                                             "at_sweet_spot": 20.0,
                                             "sweet_spot": 220.0,
-                                            "per_px": 0.1,
+                                            "per_px": 0.04,
                                         }),
-                                        "opening_s": 0.2,
                                         "reach": 30.0,
-                                        "rise": 220.0,
                                     }),
                                 ))),
                             ],
                         ),
-                        // The up cut: a level pair, the entrance overhead.
+                        // The up cut: a level end overhead, or on the ceiling.
                         (
                             id: "portal_slash_up",
                             display_name: Some("Portal Slash Up"),
@@ -7929,31 +7921,24 @@
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
                                 (at_s: 0.16, kind: Effect((
-                                    key: "smash.portal_pair",
+                                    key: "portal.cut",
                                     params: ({
-                                        "channel_index": 12,
-                                        "close_on_transit": true,
-                                        // Ahead, down: the cut's way. The mouths lie
-                                        // across it, the entrance `reach` from the body
-                                        // and the exit `rise` beyond.
-                                        "direction": Some([0.0, -1.0]),
-                                        "half_extent": [34.0, 6.0],
-                                        "lifetime_s": 4.0,
-                                        // Least at 220 px apart; each pixel away from it
-                                        // costs a tenth of a point more.
+                                        // Ahead, down: the cut's way. The end lies across it.
+                                        "direction": [0.0, -1.0],
+                                        "half_length": 34.0,
+                                        // Paid when the cut completes a pair or moves an end
+                                        // of one: least at 220 px apart, more with distance.
                                         "mana": Some({
                                             "at_sweet_spot": 20.0,
                                             "sweet_spot": 220.0,
-                                            "per_px": 0.1,
+                                            "per_px": 0.04,
                                         }),
-                                        "opening_s": 0.2,
                                         "reach": 40.0,
-                                        "rise": 220.0,
                                     }),
                                 ))),
                             ],
                         ),
-                        // The down cut: a level pair, the entrance underfoot.
+                        // The down cut: a level end underfoot.
                         (
                             id: "portal_slash_down",
                             display_name: Some("Portal Slash Down"),
@@ -7971,26 +7956,19 @@
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
                                 (at_s: 0.16, kind: Effect((
-                                    key: "smash.portal_pair",
+                                    key: "portal.cut",
                                     params: ({
-                                        "channel_index": 12,
-                                        "close_on_transit": true,
-                                        // Ahead, down: the cut's way. The mouths lie
-                                        // across it, the entrance `reach` from the body
-                                        // and the exit `rise` beyond.
-                                        "direction": Some([0.0, 1.0]),
-                                        "half_extent": [34.0, 6.0],
-                                        "lifetime_s": 4.0,
-                                        // Least at 220 px apart; each pixel away from it
-                                        // costs a tenth of a point more.
+                                        // Ahead, down: the cut's way. The end lies across it.
+                                        "direction": [0.0, 1.0],
+                                        "half_length": 34.0,
+                                        // Paid when the cut completes a pair or moves an end
+                                        // of one: least at 220 px apart, more with distance.
                                         "mana": Some({
                                             "at_sweet_spot": 20.0,
                                             "sweet_spot": 220.0,
-                                            "per_px": 0.1,
+                                            "per_px": 0.04,
                                         }),
-                                        "opening_s": 0.2,
                                         "reach": 28.0,
-                                        "rise": 220.0,
                                     }),
                                 ))),
                             ],

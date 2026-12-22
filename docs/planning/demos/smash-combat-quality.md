@@ -1,17 +1,14 @@
 # Smash combat quality campaign
 
-**State:** implementation in progress. The maintainer wants better
-fighter combat before the large environmental creature attack campaign.
-Smash is the controlled test of combat quality for Ambition. The main
-result is reusable combat for the flagship, especially fighters in boss
-encounters, not a polished demo in isolation. Promote this bounded combat
-pass, not all of D72. The flagship remains the primary game.
+**State.** The bounded implementation and simulation review are complete.
+Human play review remains open. Smash is the controlled test of combat
+quality for Ambition. The main result is reusable combat for the flagship,
+especially fighters in boss encounters. The wider D72 work stays open.
 
 The initial evidence came from Ambition source `fca2d7174774` and selected
 Melee source paths at `cf1955f4cc84`. The sections below record later match
 <!-- cite-ok: `cf1955f4cc84` is a commit of the supplied Melee source archive, not of this repository -->
-traces and renders. Human play review remains open. Reproduce each defect
-before editing it.
+traces and renders. Reproduce each defect before editing it.
 
 [Inventory §17](smash-parity-inventory.md#17-current-implementation-order)
 owns the execution order and feature status. The
@@ -21,7 +18,7 @@ owns the execution order and feature status. The
 owns the fight-quality workflow, reference cast and acceptance. It does
 not reopen S0 or copy the engine work queues.
 
-## Next combat review
+## Combat review
 
 **CPU decisions in a four-player free-for-all.** The
 [Medium match and controlled starts](../../../dev/ambition_dev_measurements/summaries/smash-cpu-2026-12-21.md)
@@ -38,9 +35,23 @@ during startup and uses the resolved air speed to allow for drift.
 Keep `teleport_tracks_the_lip_until_transit` and the
 [mirrored starts](../../../dev/ambition_dev_measurements/summaries/smash-cpu-2026-12-21.md#directional-teleport-recovery).
 
-**Next, check projectile decisions.** Trace the Director's steering and
-projectile hits in a duel before changing his preference for shots.
-Also check ride interruption, repeat use and player counterplay.
+**Projectile decisions.** A forward step during startup could turn
+the Director away from his target. In `c5ee32ea69`, a B-reverse needs
+a back flick. The CPU can steer a shot from release until the move
+ends. Keep the forward flick and guided shot tests. Use the input
+before movement scaling to check aim.
+
+A target high above the muzzle could be in range but outside the
+turn arc. In `3bbf57bd48`, the CPU checks the predicted height against
+the arc and the straight path after the move ends. Keep the test
+for turn distance and heading after release. A predicted opening
+can still close if the target changes direction.
+
+See the [match and move trials](../../../dev/ambition_dev_measurements/summaries/smash-exchanges-2026-12-22.md).
+The Officer, Medic and Admiral could ride twice and jump off each
+time with an air jump in reserve. A hit on the rider could stop
+each ride. Time the jump from boarding. The shark takes longer
+to reach the rider.
 
 ### Move review
 
@@ -50,26 +61,39 @@ The following changes use game commit `3be364ca55` and sprite source
 - Medic side special. The needle moved up during the thrust. It now
   comes out low and stays level. A direct sleep hit holds the target
   for one second. A later launch clears both timers. The hold also works in
-  the air. A miss does not hold the target. Check shields.
-  Keep the hit reaction test.
+  the air. A miss does not hold the target. A deep stab could pass
+  a front guard. In `f708c6cf49`, the source sets the side of a melee
+  hit. The contact gives its height. Keep the front guard test and
+  the hit reaction test.
 - Oiler and the Officer. Both forms use a back throw with a lift,
   bridge and slam. A rooted carry must keep the grip direction even
-  if the player holds back. Check the hands against a tall captive
-  and a small captive. Keep the carry control test.
+  if the player holds back. Medium captures show the lift and
+  inversion with the Director and the Goblin. Keep the carry control test.
 - PCA. Ground down special opens a marked circle. The grid turns,
   stretches and turns again. The inverse closes it. The same transform
   supplies the contact polygon. The field stays with the caster.
-  Check the time to punish a miss. Air down special keeps the dive.
+  The Officer could shoot PCA during the last 15 ticks after a miss.
+  Air down special keeps the dive.
 - Officer. All three smashes extend the forearm and wrist together.
-  The forward smash is The Long Arm of the Law. Compare the speed
-  and power of the two forms. Check the edge of each swing at full
-  charge in a four-way match.
+  The forward smash is The Long Arm of the Law. All three charged
+  attacks hit later and did more damage in buff form. The
+  [four-seat trials](../../../dev/ambition_dev_measurements/summaries/smash-exchanges-2026-12-22.md#charged-smashes)
+  include a hit and a miss for each attack and form.
 
 A powered hit could cause damage without a launch. A small time
 error let ground contact cancel the launch on the last frozen tick.
 In `9e32fc53dd`, the reaction clock keeps that tick frozen.
 Keep the whole tick and partial tick tests in `BodyCombat`.
 The capture tests use the Smash damage policy in `519c11653b`.
+
+### Ambition checks
+
+Alice and Bob could each grab a guarding opponent from either side
+in the [room trial](../../../dev/ambition_dev_measurements/summaries/smash-exchanges-2026-12-22.md#ambition-room).
+Keep the current resident abilities. The GNU-ton checks cover his
+response to a slow attack, a swing away from him and the pose of his
+fighter phase. The raid check covers the return to defense after a
+load and Garrett’s response to stray hits.
 
 ### First match
 

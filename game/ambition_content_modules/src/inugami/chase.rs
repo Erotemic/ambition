@@ -1,54 +1,115 @@
-//! The run: it flies straight at you through anything between, at your pace.
+//! The run: it hunts along a route that the room authors, at its own pace.
 //!
-//! Jon, 2026-11-19: it got stuck following the route and the rubber band did
-//! not feel like running from it. It is a spirit in the chase: no wall, floor
-//! or ceiling holds it, so it homes on you in a straight line. Its speed is
-//! your measured pace corrected toward keeping `gap` from you, so a runner at
-//! full tilt holds it off just behind, and one who stops is caught.
+//! The head keeps a place on the route and never steers at the runner, so it
+//! can not stick on a sill or a shaft, and the distance to it is the runner's
+//! own doing: a clean run opens it, a mistake costs it. The pace of each
+//! stretch comes from the way the route goes there.
 
 use bevy_math::Vec2;
 
-/// The least it closes on a runner who has stopped, so stopping is caught.
-const MIN_SPEED: f32 = 240.0;
+/// Its pace along the route where it goes across, and where it goes down
+/// (px/s). A little under a clean run (`tuning::MAX_RUN_SPEED`, 270: a runner
+/// who dashes too gets well clear), and a little under a fall.
+const PACE_ACROSS: f32 = 250.0;
+const PACE_DOWN: f32 = 420.0;
+/// The end of the route, where it gains on a runner whatever they do.
+const LAST_STRETCH: f32 = 1500.0;
+const PACE_LAST: f32 = 300.0;
+/// It keeps its distance from a mistake for this long: after a bite it shakes
+/// its head and comes on at this part of its pace.
+pub(super) const BITE_REST_S: f32 = 1.7;
+const REST_PACE: f32 = 0.25;
+/// Its face is never farther behind the runner than this along the route: the
+/// edge of the picture behind them. It comes up to it at `CATCH_UP`.
+const FAR: f32 = 370.0;
+const CATCH_UP: f32 = 900.0;
+/// It lets the runner this far past its face before it sets off.
+pub(super) const HEAD_START: f32 = 260.0;
+/// Its face this near the runner bites.
+pub(super) const BITE_NEAR: f32 = 26.0;
+/// The most it moves in a second, for any reason.
 pub(super) const MAX_SPEED: f32 = 1100.0;
-/// How hard it corrects toward its gap: px/s per px off it.
-const GAP_RATE: f32 = 1.8;
-/// How fast its sense of your pace follows your actual pace (1/s).
-const PACE_RATE: f32 = 8.0;
+/// How far along the route from the last place the runner is looked for: the
+/// route passes under itself, and the nearest point of all could be a storey
+/// away.
+const LOOK: f32 = 700.0;
 
-pub(super) struct Pursuit<'a> {
-    pub last_feet: &'a mut Option<[f32; 2]>,
-    pub pace: &'a mut f32,
-    pub forward: &'a mut [f32; 2],
+/// A line through points, by the distance along it.
+pub(super) struct Route {
+    points: Vec<Vec2>,
 }
 
-pub(super) struct Step {
-    pub position: Vec2,
-    pub distance: f32,
-    pub forward: Vec2,
-}
-
-impl Pursuit<'_> {
-    /// One tick toward `goal` (the runner's middle) from `at`, keeping `gap`
-    /// from it, held in `bounds` (the room's air). `feet` measures the pace.
-    pub fn advance(&mut self, at: Vec2, goal: Vec2, feet: Vec2, gap: f32, dt: f32, bounds: impl Fn(Vec2) -> Vec2) -> Step {
-        let delta = self.last_feet.map_or(Vec2::ZERO, |last| feet - Vec2::from(last));
-        let observed_pace = (delta.length() / dt.max(1e-4)).min(MAX_SPEED);
-        *self.pace += (observed_pace - *self.pace) * (1.0 - (-PACE_RATE * dt).exp());
-        if delta.length_squared() > 0.25 {
-            *self.forward = delta.normalize().into();
-        }
-        *self.last_feet = Some(feet.into());
-        let distance = at.distance(goal);
-        let speed = (*self.pace + (distance - gap) * GAP_RATE).clamp(MIN_SPEED, MAX_SPEED);
-        // It stops at its gap rather than sitting on you: the lunge is what bites.
-        let travel = (speed * dt).min((distance - gap).max(0.0));
-        Step {
-            position: bounds(at.move_towards(goal, travel)),
-            distance,
-            forward: Vec2::from(*self.forward),
-        }
+impl Route {
+    /// The authored points, or straight from `from` to `to` in a room that
+    /// authors none.
+    pub fn new(authored: &[[f32; 2]], from: Vec2, to: Vec2) -> Self {
+        let points = if authored.len() >= 2 { authored.iter().copied().map(Vec2::from).collect() } else { vec![from, to] };
+        Self { points }
     }
+
+    fn legs(&self) -> impl Iterator<Item = (f32, Vec2, Vec2)> + '_ {
+        self.points.windows(2).scan(0.0, |start, leg| {
+            let at = *start;
+            *start += leg[0].distance(leg[1]);
+            Some((at, leg[0], leg[1]))
+        })
+    }
+
+    pub fn length(&self) -> f32 {
+        self.legs().map(|(_, a, b)| a.distance(b)).sum()
+    }
+
+    /// The place `s` along it, and the way it goes there.
+    pub fn at(&self, s: f32) -> (Vec2, Vec2) {
+        let mut found = (self.points[0], Vec2::X);
+        for (start, a, b) in self.legs() {
+            let way = (b - a).normalize_or(found.1);
+            if s >= start {
+                found = (a + way * (s - start).min(a.distance(b)), way);
+            }
+        }
+        found
+    }
+
+    /// How far along it `p` is, looked for within `LOOK` of `near` (anywhere
+    /// when `None`).
+    pub fn nearest(&self, p: Vec2, near: Option<f32>) -> f32 {
+        let mut best = (f32::MAX, near.unwrap_or(0.0));
+        for (start, a, b) in self.legs() {
+            let len = a.distance(b);
+            let (lo, hi) = near.map_or((0.0, len), |s| ((s - LOOK - start).max(0.0), (s + LOOK - start).min(len)));
+            if lo > hi {
+                continue;
+            }
+            let way = (b - a).normalize_or_zero();
+            let along = (p - a).dot(way).clamp(lo, hi);
+            let off = p.distance(a + way * along);
+            if off < best.0 {
+                best = (off, start + along);
+            }
+        }
+        best.1
+    }
+}
+
+/// One tick of the head's place on the route. `head` is its middle, `runner`
+/// theirs, `reach` its middle to its face, `rested` seconds since its last
+/// bite.
+pub(super) fn advance(route: &Route, head: f32, runner: f32, reach: f32, rested: Option<f32>, dt: f32) -> f32 {
+    let end = route.length();
+    let pace = if route.at(head).1.y.abs() > 0.7 {
+        PACE_DOWN
+    } else if head > end - LAST_STRETCH {
+        PACE_LAST
+    } else {
+        PACE_ACROSS
+    };
+    let pace = if rested.is_some() { pace * REST_PACE } else { pace };
+    let behind = runner - head - reach;
+    let pace = if behind > FAR { CATCH_UP.max(pace) } else { pace };
+    // Its face comes up to the runner and no farther: its jaws are what hurts,
+    // and a runner past them would be safe inside its head.
+    (head + pace * dt).min((runner - reach).max(head)).min(end)
 }
 
 /// Horizontal catches lift a body over a sill; a fall continues down the shaft.
@@ -57,50 +118,5 @@ pub(super) fn escape_launch(forward: Vec2) -> Vec2 {
         Vec2::new(forward.x.signum(), -0.5).normalize()
     } else {
         Vec2::new(0.0, if forward.y < 0.0 { -1.0 } else { 1.0 })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn step(head: Vec2, feet: Vec2, gap: f32, state: &mut (Option<[f32; 2]>, f32, [f32; 2])) -> Step {
-        Pursuit { last_feet: &mut state.0, pace: &mut state.1, forward: &mut state.2 }
-            .advance(head, feet - Vec2::Y * 24.0, feet, gap, 1.0 / 60.0, |p| p)
-    }
-
-    #[test]
-    fn a_runner_at_full_tilt_holds_it_off_and_one_who_stops_is_caught() {
-        for direction in [-1.0, 1.0] {
-            let mut state = (None, 0.0, [direction, 0.0]);
-            let mut head = Vec2::new(-direction * 900.0, -300.0);
-            let mut feet = Vec2::ZERO;
-            let gap = 300.0;
-            for tick in 0..900 {
-                let running = tick < 600;
-                feet.x += if running { direction * 480.0 / 60.0 } else { 0.0 };
-                let next = step(head, feet, gap, &mut state);
-                assert!(next.position.distance(head) <= MAX_SPEED / 60.0 + 1e-3);
-                head = next.position;
-                if (300..600).contains(&tick) {
-                    // On your heels and no nearer: it chases, and you are running away.
-                    let d = head.distance(feet - Vec2::Y * 24.0);
-                    assert!((gap - 1.0..gap + 120.0).contains(&d), "tick {tick}: {d}");
-                }
-            }
-            assert!(head.distance(feet - Vec2::Y * 24.0) <= gap + 1.0, "a stopped runner is caught up with");
-            assert!(escape_launch(Vec2::from(state.2)).dot(Vec2::X * direction) > 0.0);
-        }
-    }
-
-    #[test]
-    fn nothing_between_holds_it() {
-        // Straight through: the step is the straight line, whatever lies on it.
-        let mut state = (None, 0.0, [1.0, 0.0]);
-        let head = Vec2::new(0.0, 0.0);
-        let next = step(head, Vec2::new(1000.0, 800.0), 200.0, &mut state);
-        let along = (next.position - head).normalize();
-        let want = (Vec2::new(1000.0, 776.0) - head).normalize();
-        assert!(along.dot(want) > 0.999);
     }
 }

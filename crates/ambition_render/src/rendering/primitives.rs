@@ -139,7 +139,8 @@ pub struct PropVisual {
     /// `GameAssets` change, and a rebuild without it would revert a world-built
     /// prop to character sizing.
     pub draw: ambition_platformer2d_world::rooms::PropDraw,
-    /// The authored vertical mirror, carried for the same reason.
+    /// The authored mirrors, carried for the same reason.
+    pub flip_x: bool,
     pub flip_y: bool,
 }
 

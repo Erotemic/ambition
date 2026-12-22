@@ -59,6 +59,7 @@ pub mod durable_save_horizon;
 mod executor_tests;
 pub mod extension_composition;
 pub mod ignition;
+mod room_fires;
 pub mod story_script;
 mod action_replies;
 /// Holding external effects (audio, VFX) at the host's confirmed-frame boundary
@@ -672,6 +673,8 @@ impl PluginGroup for PlatformerEnginePlugins {
             .add(crate::journey_dormancy::JourneyDormancyPlugin)
             // The props a scene slides, blinks or hides (a stage panel).
             .add(ambition_platformer2d_world::rooms::set_pieces::SetPiecePlugin)
+            // The fires a scene lights, feeds and puts out.
+            .add(crate::room_fires::RoomFirePlugin)
             .add(crate::world_facts::WorldFactConditionsPlugin)
             // The inventory domain's provider, added for the same reason and in
             // the same way. it is the THIRD provider and it cost one line of

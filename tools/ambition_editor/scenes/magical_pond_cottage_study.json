@@ -186,8 +186,8 @@
     },
     {
       "id": "stool-cottage",
-      "target": "magical_toadstool_house",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage",
+      "module": "magical_pond_cottage",
       "category": "props",
       "pos": [
         0,
@@ -203,8 +203,8 @@
     },
     {
       "id": "logs",
-      "target": "magical_toadstool_logpile",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage_logpile",
+      "module": "magical_pond_cottage",
       "category": "props",
       "pos": [
         -172,
@@ -220,8 +220,8 @@
     },
     {
       "id": "mail",
-      "target": "magical_toadstool_mailbox",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage_mailbox",
+      "module": "magical_pond_cottage",
       "category": "props",
       "pos": [
         -127,
@@ -237,8 +237,8 @@
     },
     {
       "id": "flower-box",
-      "target": "magical_toadstool_planter",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage_planter",
+      "module": "magical_pond_cottage",
       "category": "props",
       "pos": [
         133,
@@ -254,8 +254,8 @@
     },
     {
       "id": "flower-bank-0",
-      "target": "magical_toadstool_flowers",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage_flowers",
+      "module": "magical_pond_cottage",
       "category": "props",
       "pos": [
         -233,
@@ -272,8 +272,8 @@
     },
     {
       "id": "flower-bank-1",
-      "target": "magical_toadstool_flowers",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage_flowers",
+      "module": "magical_pond_cottage",
       "category": "props",
       "pos": [
         204,
@@ -290,8 +290,8 @@
     },
     {
       "id": "flower-bank-2",
-      "target": "magical_toadstool_flowers",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage_flowers",
+      "module": "magical_pond_cottage",
       "category": "props",
       "pos": [
         264,

@@ -85,7 +85,7 @@ Draw the hearth with its logs but no flames. Then bind the prop kind to a
 look with `regions: Beds`. Each bed is one fire, and a prop can have eight.
 
 ```ron
-"toadstool_hearth": (look: Some("hearth"), regions: Beds([(at: (0.5, 0.923), width: 0.40)])),
+"pond_cottage_hearth": (look: Some("hearth"), regions: Beds([(at: (0.5, 0.923), width: 0.40)])),
 ```
 
 `at` is the middle of the bed and `width` is its width. They are shares of the

@@ -10,6 +10,11 @@
 //! the scene stops; come back and it starts again. A scene heard to the end is
 //! not played again this session.
 //!
+//! In a gallery (the Hall of Characters) the exhibits stand close on every
+//! shelf, so earshot alone started scenes all over the room: there a scene
+//! starts only while the player stands in front of one of its speakers
+//! ([`stands_in_front`]; Jon, 2026-12-21).
+//!
 //! The scenes are authored in `assets/data/overheard.ron`. Presentation only:
 //! nothing here is simulation state, holds a body, or writes a flag.
 
@@ -46,6 +51,16 @@ pub struct OverheardScene {
 
 fn default_earshot() -> f32 {
     300.0
+}
+
+/// How near a speaker the player stands to be in front of it, in px: about a
+/// body's width to either side, and on its floor.
+const IN_FRONT: Vec2 = Vec2::new(64.0, 48.0);
+
+/// Whether the player at `me` stands in front of a speaker at `speaker`.
+fn stands_in_front(me: Vec2, speaker: Vec2) -> bool {
+    let apart = (me - speaker).abs();
+    apart.x <= IN_FRONT.x && apart.y <= IN_FRONT.y
 }
 
 #[derive(Debug, Deserialize)]
@@ -133,13 +148,19 @@ pub(crate) fn play_overheard_scenes(
     conversation: Option<Res<ambition_conversation::ActiveConversation>>,
     cast: ambition_platformer2d::characters::prepared::SessionCast,
     settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
+    rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
 ) {
     let session = session.and_then(|scope| scope.current());
+    let gallery = player
+        .iter()
+        .next()
+        .and_then(|(entity, _, _)| rooms.spec_of(entity))
+        .is_some_and(|room| room.metadata.gallery);
     if playback.session != session {
         *playback = OverheardPlayback { session, ..default() };
     }
     let shown = show_overheard_line(
-        &time, &scenes, &mut playback, &player, &bodies, conversation.as_deref(), &cast, &settings,
+        &time, &scenes, &mut playback, &player, &bodies, conversation.as_deref(), &cast, &settings, gallery,
         save.as_deref(), selection.as_deref(), history, voice_catalog.as_deref(), sound,
     );
     let shown = shown.unwrap_or_default();
@@ -162,6 +183,7 @@ fn show_overheard_line(
     conversation: Option<&ambition_conversation::ActiveConversation>,
     cast: &ambition_platformer2d::characters::prepared::SessionCast,
     settings: &ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
+    gallery: bool,
     save: Option<&AmbitionGameSave>,
     selection: Option<&InteractSelection>,
     history: Option<ResMut<ambition_dialog::RecentDialogue>>,
@@ -204,7 +226,14 @@ fn show_overheard_line(
         let next = scenes
             .0
             .iter()
-            .position(|scene| !playback.heard.contains(&scene.id) && !scene.lines.is_empty() && within(scene, scene.earshot));
+            .position(|scene| {
+                !playback.heard.contains(&scene.id)
+                    && !scene.lines.is_empty()
+                    && within(scene, scene.earshot)
+                    && (!gallery || scene.speakers.iter().any(|id| {
+                        speaker_at(id).is_some_and(|kin| stands_in_front(me.pos, kin.pos))
+                    }))
+            });
         if let Some(scene) = next {
             playback.playing = Some(Playing { scene, line: None, elapsed: 0.0, seconds: 0.0 });
         }
@@ -276,6 +305,17 @@ fn show_overheard_line(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// In front of a speaker is beside it on its floor, not on the shelf
+    /// above or a few exhibits along.
+    #[test]
+    fn in_front_is_beside_a_speaker_on_its_floor() {
+        let speaker = Vec2::new(500.0, 300.0);
+        assert!(stands_in_front(Vec2::new(540.0, 310.0), speaker));
+        assert!(stands_in_front(Vec2::new(440.0, 300.0), speaker));
+        assert!(!stands_in_front(Vec2::new(620.0, 300.0), speaker), "three exhibits along");
+        assert!(!stands_in_front(Vec2::new(500.0, 0.0), speaker), "the shelf above");
+    }
 
     /// Every scene parses, has lines, and is spoken only by its speakers.
     #[test]

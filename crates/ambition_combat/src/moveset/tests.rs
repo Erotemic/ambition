@@ -2040,10 +2040,9 @@ fn a_control_verb_edge_triggers_the_moveset_move_and_lands_it() {
     assert_eq!(cap.events.len(), 1, "the move's timed Sfx event fired once");
 }
 
-/// Directional special selection uses the same facing-relative resolver as
-/// attacks, while preserving the base `special` fallback for existing content.
+/// Side input can arrive before the body turns.
 #[test]
-fn a_forward_special_selects_the_directional_move() {
+fn a_side_special_turns_and_plays_in_either_direction() {
     let mut app = App::new();
     app.add_message::<MoveEventMessage>();
     app.add_message::<ambition_vfx::vfx::VfxInRoom>();
@@ -2065,58 +2064,36 @@ fn a_forward_special_selects_the_directional_move() {
             .chain(),
     );
 
-    let make_move = |id: &str| MoveSpec {
-        display_name: None,
-        id: id.to_string(),
-        clip: ClipBinding {
-            clip: id.to_string(),
-            fallbacks: vec![],
-        },
-        duration_s: 0.3,
-        windows: vec![],
-        events: vec![],
-        gates: Default::default(),
-        start_impulse: None,
-        charge_mult: 1.0,
-        move_charge: None,
-        charge_gesture: ambition_entity_catalog::ChargeGesture::Smash,
-        repeat: None,
-        landing_lag_s: None,
-        autocancel_after_s: None,
-        sprite_spin_hz: None,
-        equips: None,
-        shot_damage: None,
-        flow: None,
-        source_motion: None,
-    };
+    app.insert_resource(crate::rules::ResolvedCombatTuning {
+        special_turn: true,
+        ..Default::default()
+    });
     let moveset = MovesetContract {
         verbs: std::collections::BTreeMap::from([
             (SPECIAL_VERB.to_string(), "neutral_special".to_string()),
             ("special_forward".to_string(), "forward_special".to_string()),
         ]),
-        moves: vec![make_move("neutral_special"), make_move("forward_special")],
+        moves: vec![gesture_test_move("neutral_special"), gesture_test_move("forward_special")],
     };
-    let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.special_pressed = true;
-    frame.attack_axis = ae::LocalAxes::X;
-    let body = app
-        .world_mut()
-        .spawn((
-            ae::BodyKinematics {
-                facing: 1.0,
-                ..Default::default()
-            },
+    for (axis, expected, facing) in [
+        (ae::LocalAxes::X, "forward_special", 1.0),
+        (-ae::LocalAxes::X, "forward_special", -1.0),
+        (ae::LocalAxes::ZERO, "neutral_special", 1.0),
+    ] {
+        let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
+        frame.special_pressed = true;
+        frame.attack_axis = axis;
+        let body = app.world_mut().spawn((
+            ae::BodyKinematics { facing: 1.0, ..Default::default() },
             ActorFaction::Enemy,
-            ActorMoveset(moveset),
+            ActorMoveset(moveset.clone()),
             ActorControl(frame),
-        ))
-        .id();
-
-    app.update();
-    assert_eq!(
-        app.world().get::<MovePlayback>(body).unwrap().spec.id,
-        "forward_special"
-    );
+        )).id();
+        app.update();
+        assert_eq!(app.world().get::<MovePlayback>(body).unwrap().spec.id, expected);
+        assert_eq!(app.world().get::<ae::BodyKinematics>(body).unwrap().facing, facing);
+        app.world_mut().despawn(body);
+    }
 }
 
 fn gesture_test_move(id: &str) -> MoveSpec {

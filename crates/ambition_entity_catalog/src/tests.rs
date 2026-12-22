@@ -2625,3 +2625,34 @@ fn a_part_of_the_params_is_found_by_the_path_its_leaves_carry() {
         assert_eq!(authored.at(absent), None, "`{absent}` stated something");
     }
 }
+
+#[test]
+fn either_side_selects_the_side_special_unless_the_kit_has_a_back_special() {
+    let mut kit = MovesetContract {
+        verbs: BTreeMap::from([
+            ("special".into(), "neutral".into()),
+            ("special_forward".into(), "drive".into()),
+            ("special_air_forward".into(), "glide".into()),
+            ("special_back".into(), "reverse".into()),
+            ("attack_forward".into(), "jab".into()),
+        ]),
+        moves: vec![
+            bare_move("neutral", None),
+            bare_move("drive", None),
+            bare_move("glide", Some(false)),
+            bare_move("reverse", Some(true)),
+            bare_move("jab", None),
+        ],
+    };
+    let special = |kit: &MovesetContract, dir, ground| {
+        kit.move_for_directional_verb("special", dir, ground).unwrap().id.clone()
+    };
+    assert_eq!(special(&kit, AttackDir::Back, true), "reverse");
+    kit.verbs.remove("special_back");
+    for side in [AttackDir::Forward, AttackDir::Back] {
+        assert_eq!(special(&kit, side, true), "drive");
+        assert_eq!(special(&kit, side, false), "glide");
+    }
+    assert_eq!(special(&kit, AttackDir::Neutral, true), "neutral");
+    assert!(kit.move_for_directional_verb("attack", AttackDir::Back, true).is_none());
+}

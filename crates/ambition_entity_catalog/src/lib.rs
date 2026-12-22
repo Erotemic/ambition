@@ -3877,14 +3877,14 @@ pub fn dash_stance_verb(base: &str) -> String {
 /// - grounded, `Down`: `attack_down` → `attack`
 /// - grounded, `Neutral`: `attack`
 pub fn directional_verb_chain(base: &str, dir: AttackDir, grounded: bool) -> Vec<String> {
-    directional_suffixes(dir, grounded)
+    directional_suffixes(base, dir, grounded)
         .map(|suffix| format!("{base}{suffix}"))
         .collect()
 }
 
 /// The suffixes of [`directional_verb_chain`], in its order: the chain without
 /// the base, so a lookup can compose each id without allocating.
-fn directional_suffixes(dir: AttackDir, grounded: bool) -> impl Iterator<Item = &'static str> {
+fn directional_suffixes(base: &str, dir: AttackDir, grounded: bool) -> impl Iterator<Item = &'static str> {
     let (dir_suffix, air_dir_suffix) = match dir {
         AttackDir::Neutral => (None, None),
         AttackDir::Forward => (Some("_forward"), Some("_air_forward")),
@@ -3892,10 +3892,15 @@ fn directional_suffixes(dir: AttackDir, grounded: bool) -> impl Iterator<Item = 
         AttackDir::Down => (Some("_down"), Some("_air_down")),
         AttackDir::Back => (Some("_back"), Some("_air_back")),
     };
+    // A turn can put the stick behind the fighter on the press tick.
+    // Prefer an explicit back special, then use the shared side special.
+    let side_special = base == SPECIAL_VERB && dir == AttackDir::Back;
     let airborne = !grounded;
     [
         air_dir_suffix.filter(|_| airborne),
         dir_suffix,
+        (side_special && airborne).then_some("_air_forward"),
+        side_special.then_some("_forward"),
         airborne.then_some("_air"),
         Some(""),
     ]
@@ -4413,7 +4418,7 @@ impl MovesetContract {
         dir: AttackDir,
         grounded: bool,
     ) -> Option<&MoveSpec> {
-        directional_suffixes(dir, grounded).find_map(|suffix| {
+        directional_suffixes(base, dir, grounded).find_map(|suffix| {
             let mv = with_composed_verb(base, suffix, |verb| self.move_for_verb(verb))?;
             mv.gates.permits(grounded).then_some(mv)
         })

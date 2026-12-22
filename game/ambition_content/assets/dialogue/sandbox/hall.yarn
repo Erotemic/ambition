@@ -1854,11 +1854,11 @@ Busy Beaver: Started logging this morning. I'm on file eight thousand two hundre
 
 title: hall_npc_charley_beagle_svg
 ---
-Charley Beagle: Five years at sea. I filled notebooks faster than I understood them.
+Charlie Beagle: Five years at sea. I filled notebooks faster than I understood them.
 -> What were you looking for?
-    Charley Beagle: Beaks, shells, bones, where each specimen came from. I wrote it down because I did not trust my memory.
+    Charlie Beagle: Beaks, shells, bones, where each specimen came from. I wrote it down because I did not trust my memory.
 -> Why did you wait so long to publish?
-    Charley Beagle: I kept finding objections. Publication waited until I ran out of the serious ones.
+    Charlie Beagle: I kept finding objections. Publication waited until I ran out of the serious ones.
 -> Put on the booties.
     <<transform "npc_charley_beagle_svg_booties">>
     <<jump hall_npc_charley_beagle_svg>>

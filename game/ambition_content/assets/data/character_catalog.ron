@@ -3402,7 +3402,7 @@
         hall_dialogue_id: Some("hall_npc_busy_beaver"),
         ),
         "npc_charley_beagle_svg": (
-            display_name: "Charley Beagle",
+            display_name: "Charlie Beagle",
             manifest: "sprites/full/charley_beagle_svg_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -3425,7 +3425,7 @@
         ),
         "npc_charley_beagle_svg_booties": (
             form_of: Some("npc_charley_beagle_svg"),
-            display_name: "Charley Beagle (booties)",
+            display_name: "Charlie Beagle (booties)",
             manifest: "sprites/full/charley_beagle_svg_booties_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

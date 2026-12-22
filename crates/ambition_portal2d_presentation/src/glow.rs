@@ -1,11 +1,12 @@
 //! The portal's line of light: where the opening of an aperture is.
 //!
 //! A portal is drawn as one thin glowing line along its opening
-//! (`shaders/portal_glow.wgsl`): a bright core in a band of the channel's
-//! saturated rim colour, which reads on a light wall as on a dark one, a glow
-//! that is wider on the room side (the side you go in from), a node at each
-//! end of the opening, and faint streaks drawn into it from the room side. The room side has the
-//! portal's own colour and the other side has its partner's.
+//! (`shaders/portal_glow.wgsl`), and its two sides are not alike (Jon,
+//! 2026-12-22). The room side, which you go in from, has the light: a bright
+//! core, a wide glow in the channel's saturated rim colour, which reads on a
+//! light wall as on a dark one, and streaks drawn into the line. The back has
+//! none: it is a flat edge in a dull shade of the colour, because from there
+//! the portal is a one-way platform. A node marks each end of the opening.
 //!
 //! A portal that is ADDED to a room opens from its middle, and a portal that
 //! is REMOVED breaks up and closes. A portal that is in its room when the room

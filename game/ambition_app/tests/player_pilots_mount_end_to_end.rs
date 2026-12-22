@@ -327,6 +327,50 @@ fn the_protagonist_boards_a_strandbeest() {
     );
 }
 
+/// Story mechanics SM10 and SM21: a scene seats a body on a mount with
+/// `actor.board` and takes it off with `actor.dismount`.
+#[test]
+fn a_scene_boards_and_dismounts_a_rider() {
+    fn run_line(sim: &mut Platformer2dSimHarness, line: &str) {
+        use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
+        let prepared = sim
+            .world()
+            .resource::<CommandCatalog>()
+            .prepare_line(line)
+            .unwrap_or_else(|problem| panic!("`{line}` does not prepare: {problem}"));
+        sim.world_mut().write_message(RunAuthoredCommand::prepared(&prepared, AuthoredAsk::new("test", line)));
+        sim.step(AgentAction::default());
+    }
+    let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()))
+        .expect("sandbox sim builds");
+    let home = home_entity(sim.world_mut());
+    let p = pos_of(sim.world_mut(), home);
+    sim.spawn_enemy_character_at(
+        MOUNT_ID,
+        "Strandbeest",
+        (p.x + 60.0, p.y - 40.0),
+        (100.0, 112.0),
+        CharacterBrain::Custom("stand_still".to_string()),
+        "strandbeest",
+    );
+    let mount = entity_by_feature_id(sim.world_mut(), MOUNT_ID);
+    sim.world_mut().entity_mut(mount).insert(Brain::stand_still());
+    for _ in 0..10 {
+        sim.step(AgentAction::default());
+    }
+    let rider = sim
+        .world_mut()
+        .get::<ambition_platformer2d::characters::actor::CharacterForm>(home)
+        .map(|form| form.id().to_owned())
+        .expect("the protagonist has a character");
+    run_line(&mut sim, &format!("actor.board {rider} strandbeest"));
+    sim.step_n(AgentAction::default(), 3);
+    assert_eq!(sim.world_mut().get::<RidingOn>(home).map(|riding| riding.mount), Some(mount), "the scene seated the rider");
+    run_line(&mut sim, &format!("actor.dismount {rider}"));
+    sim.step_n(AgentAction::default(), 3);
+    assert!(sim.world_mut().get::<RidingOn>(home).is_none(), "the scene took the rider off");
+}
+
 /// The dismount brain rebuild survives the schedule, not just the builder.
 ///
 /// ⛔ WHY THIS ARM EXISTS AT THE APP LEVEL. The rebuild used to be a direct call

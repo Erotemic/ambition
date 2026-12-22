@@ -20,6 +20,14 @@ walk toward the nearest target's current position and stop short of it
 - `<distance>` (Number): horizontal separation in room pixels
 - `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
 
+### `actor.board <rider> <mount>`
+
+seat one body on another, as an Interact press boards a mount; the mount's class must be one the rider may pilot
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<rider>` (Name): the character, or bound body, that rides
+- `<mount>` (Name): the character, or bound body, that carries it
+
 ### `actor.defend_against <character> <target> <threshold>`
 
 fight the target's faction until ordered to stand down or provoked by another side
@@ -42,6 +50,13 @@ retire a body that reached its last mark
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
+### `actor.dismount <rider>`
+
+end a body's ride, as a rider that bails does
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<rider>` (Name): the character, or bound body, that rides
 
 ### `actor.draw <character> <item>`
 
@@ -268,7 +283,7 @@ give each body of a character in the asking room its own brain again, and no err
 restore an erased placement; it is built again with its room
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
-- `<placement>` (Name): the authored placement id to restore
+- `<placement>` (Name): the authored placement id
 
 ### `actor.shove <character> <radius>`
 
@@ -538,6 +553,13 @@ advance the day clock to the next start of the named day phase
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<phase>` (Name): the day phase to go on to: morning, day, evening or night
+
+### `world.erase <placement>`
+
+erase an authored placement by id (a prop, a pickup or a body); it stays erased until restored
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<placement>` (Name): the authored placement id
 
 ### `world.restore_erased `
 

@@ -27,7 +27,7 @@ const WHO: ParamSpec = ParamSpec {
 const PLACEMENT: ParamSpec = ParamSpec {
     name: "placement",
     kind: ParamKind::Name,
-    summary: "the authored placement id to restore",
+    summary: "the authored placement id",
 };
 
 fn erase(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
@@ -49,6 +49,32 @@ fn erase(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> C
     }
     super::journey::end_journey_of(world, &id);
     world.despawn(body);
+    CommandOutcome::Done
+}
+
+/// `world.erase PLACEMENT`: erase any authored placement by its id, a prop
+/// or a pickup as well as a body. Its live object, if its room is live, is
+/// removed now; the room is built without it until it is restored.
+fn erase_placement(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+    let Some(placement) = args[0].as_name() else {
+        return CommandOutcome::refused("`world.erase` takes a placement id");
+    };
+    let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
+        return CommandOutcome::refused("no save layer is installed");
+    };
+    save.data_mut().set_flag(erased_flag(placement), true);
+    let live: Vec<(Entity, ambition_platformer2d_shared_tangle::sim_id::SimId)> = {
+        let mut objects = world.query::<(Entity, &ambition_platformer2d_shared_tangle::sim_id::SimId)>();
+        objects
+            .iter(world)
+            .filter(|(_, id)| id.placement_key().as_deref() == Some(placement))
+            .map(|(entity, id)| (entity, id.clone()))
+            .collect()
+    };
+    for (entity, id) in live {
+        super::journey::end_journey_of(world, &id);
+        world.despawn(entity);
+    }
     CommandOutcome::Done
 }
 
@@ -102,6 +128,14 @@ pub(crate) fn publish(app: &mut App) {
             params: &[PLACEMENT],
         },
         restore,
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("world", "erase"),
+            summary: "erase an authored placement by id (a prop, a pickup or a body); it stays erased until restored",
+            params: &[PLACEMENT],
+        },
+        erase_placement,
     );
     app.publish_command(
         CommandDescriptor {

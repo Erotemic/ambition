@@ -435,3 +435,34 @@ fn an_empty_pool_grounds_the_player() {
     sim.step_n(AgentAction::default(), 2);
     assert!(fuel_term(&mut sim).0.is_none(), "a full pool gives flight back");
 }
+
+/// SM7: `world.erase` removes a placement that is no body (a prop, a
+/// pickup) and records it as erased; `actor.restore` clears the record.
+#[test]
+fn a_prop_can_be_erased_by_its_placement_id() {
+    use ambition_platformer2d::platformer::sim_id::SimId;
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 10);
+    let mut placements: Vec<String> = {
+        let world = sim.world_mut();
+        let mut props = world.query_filtered::<&SimId, bevy::prelude::Without<ambition_platformer2d::engine_core::BodyKinematics>>();
+        props.iter(world).filter_map(|id| id.placement_key()).collect()
+    };
+    placements.sort();
+    let Some(placement) = placements.first().cloned() else {
+        panic!("the hub has a placement that is no body");
+    };
+    run_line(&mut sim, &format!("world.erase {placement}"));
+    let still: usize = {
+        let world = sim.world_mut();
+        let mut props = world.query::<&SimId>();
+        props.iter(world).filter(|id| id.placement_key().as_deref() == Some(placement.as_str())).count()
+    };
+    assert_eq!(still, 0, "`{placement}` is gone");
+    let flag = format!("erased_{placement}");
+    let save = sim.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
+    assert!(save.data().flag(&flag), "the erasure is recorded as `{flag}`");
+    run_line(&mut sim, &format!("actor.restore {placement}"));
+    let save = sim.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
+    assert!(!save.data().flag(&flag), "a restore clears it");
+}

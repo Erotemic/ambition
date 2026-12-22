@@ -30,6 +30,11 @@ gets the detailed design when work starts.
   character is scaffolding.
 - Gates are per actor. A route that one body can use does not open for
   the whole party.
+- **Every restriction has a god-mode override.** When an item makes the
+  player start weaker or locks a route, the same change adds a switch
+  on the developer God Mode page that lifts it. The switch changes what
+  the body can do now; it does not write story flags or the save. A
+  restriction without its override is not done.
 - Distinguish a story outcome from a repeatable fight. A rematch, a
   room replay or a rest never undoes a unique story result.
 
@@ -100,8 +105,28 @@ These block the next story slice after Act Zero.
 - **Build.** One authored start profile per mode (story, sandbox,
   developer). A new story game reads the story profile. Tests that
   need the dev kit name the developer profile.
+- **God mode.** `GodMode` in `ambition_dev_tools` already has undying,
+  full mana, overwhelming damage, phase-skipping shots, open locked
+  doors and (with the master switch) unlock all abilities. Add the
+  overrides that the story start needs: reveal the whole map, know
+  every gate address, put every item in reach (lantern included), and
+  pass every prepared `LockWall` condition. Later items add their own
+  row to this table:
+
+  | Restriction | Override |
+  |---|---|
+  | SM3 ability not taught yet | unlock all abilities (exists) |
+  | SM6 station locked before the lesson | station always works |
+  | SM8 no dial authority, gate sickness | dial any address; no sickness |
+  | SM12 form not earned | put on any form |
+  | SM15 field refills used up | refills stay full |
+  | SM16 no map item or map writing | reveal the whole map |
+  | SM21 flight fuel | fuel stays full |
+
 - **Done when.** A story new game has no map, no addresses, no dash and
-  no lantern, and the sandbox still has all of them.
+  no lantern, and the sandbox still has all of them. With god mode on,
+  the same story game can reach every room and use every ability, and
+  turning god mode off returns the story state unchanged.
 - **Owner.** [systemic progression](systemic-progression.md).
 
 ### SM1 — moving trains

@@ -245,6 +245,7 @@
    "world": "fantasy.ldtk",
    "recipe": "fantasy_mountain_layered",
    "fit": true,
+   "ground_in_play": false,
    "backdrop": {
     "base": "mountain_pass"
    }

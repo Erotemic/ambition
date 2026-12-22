@@ -148,7 +148,7 @@ fn row(tick: u64, s: &State) -> String {
     let c = s.c();
     format!(
         "t={:>6.2}s player=({:>7.1},{:>7.1}) wolf[{:?} hp {}/{}] head[{:?} hp {}/{} at ({:>7.1},{:>7.1}) size ({:>5.0},{:>5.0}) guard={}] \
-         pilot={} c[woke={} warded={} run={:?} crashed={} arrived={} appear={:?} ally={} binding={:?} finish={:?} exposed={} scale={:.2} pace={:.0}] morinu={:?}",
+         pilot={} c[woke={} warded={} run={:?} crashed={} arrived={} appear={:?} ally={} binding={:?} finish={:?} exposed={} scale={:.2} route={:.0}/{:.0}] morinu={:?}",
         tick as f32 / 60.0,
         s.player.x, s.player.y,
         s.wolf.phase, s.wolf.hp, s.wolf.max,
@@ -156,7 +156,7 @@ fn row(tick: u64, s: &State) -> String {
         s.pilot,
         c.is_some_and(|c| c.woke()), c.is_some_and(|c| c.warded()), c.and_then(|c| c.run), c.is_some_and(|c| c.crashed),
         c.is_some_and(|c| c.arrived), c.and_then(|c| c.appear), c.is_some_and(|c| c.ally_called()), c.and_then(|c| c.binding),
-        c.and_then(|c| c.finish), c.is_some_and(|c| c.exposed), c.map_or(0.0, |c| c.scale), c.map_or(0.0, |c| c.run_pace),
+        c.and_then(|c| c.finish), c.is_some_and(|c| c.exposed), c.map_or(0.0, |c| c.scale), c.map_or(0.0, |c| c.run_head), c.map_or(0.0, |c| c.run_you),
         s.morinu,
     )
 }
@@ -209,8 +209,9 @@ fn main() {
         }
         // A chase that stalls: over two seconds of its run the head has come
         // no nearer and moved little, while the runner is out of its reach.
-        // Its lunge is a dart at your back and its own motion: not a stall.
-        if s.c().is_some_and(|c| c.running() && c.lunge.is_none()) {
+        // It waits at the gate until the runner has a head start, and rests after
+        // a bite: neither is a stall.
+        if s.c().is_some_and(|c| c.running() && c.set_off && c.bitten.is_none()) {
             trail.push_back((s.head.pos, s.player));
             if trail.len() > 120 {
                 trail.pop_front();

@@ -51,6 +51,8 @@ use ambition_extension_sdk::{Port, PortKey, PortRole};
 ///   down before it meets a solid of its live room, each capped at
 ///   [`REACH_CAP`]: a body inside a solid reaches `0` every way. A boss that
 ///   flies by a pose of its own steers by it, and sees when it is stuck.
+///   `route` is the points of the room's `KinematicPath` whose id is the
+///   boss's behaviour id: a way through the room that its author drew.
 /// * **Absence** — `target` is `None` when the boss tracks nothing, and
 ///   `target_body` also when the tracked entity has no body; `hall`
 ///   is `None` when the room cannot be told or has no floor under the boss;
@@ -123,6 +125,9 @@ pub struct BossConduct {
     /// frame last drawn puts them, in world units: the Gram Reaper's core.
     /// Empty for a sheet that publishes none.
     pub points: Vec<DrawnPoint>,
+    /// The points of the room's path with this boss's behaviour id, in world
+    /// units: the way it hunts through the room. Empty where the room has none.
+    pub route: Vec<[f32; 2]>,
 }
 
 /// One named point of the drawn body ([`BossConduct::points`]).
@@ -204,8 +209,8 @@ impl Port for BossConductPort {
     /// `swing` of `target_body`. Version 8 (2026-10-18): `awake`. Version 9
     /// (2026-10-20): `predecessor`. Version 10 (2026-11-09): `reach`. Version
     /// 11 (2026-11-19): the predecessor's `hall`. Version 12 (2026-12-18):
-    /// `points`.
-    const KEY: PortKey = PortKey::new("ambition.boss.conduct", 12);
+    /// `points`. Version 13 (2026-12-22): `route`.
+    const KEY: PortKey = PortKey::new("ambition.boss.conduct", 13);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = BossConduct;
 
@@ -1323,13 +1328,14 @@ mod tests {
             predecessor: Some(Predecessor { position: [600.0, 780.0], size: [84.0, 140.0], side: -1.0, alive: false, hall: Some(RoomHall { floor: 900.0, left: 40.0, right: 1200.0 }) }),
             reach: Some([12.0, REACH_CAP, 0.0, 33.5]),
             points: vec![DrawnPoint { name: "core".into(), at: [3.5, -7.25] }],
+            route: vec![[0.0, 1.0], [2.5, -3.0]],
         };
         assert_eq!(round::<BossConductPort>(&conduct), conduct);
         use ambition_extension_sdk::script::ScriptPort;
         assert_eq!(BossConductPort::from_script(&BossConductPort::to_script(&conduct)).unwrap(), conduct);
         let at_rest = BossConduct { target_body: Some(BodyBox { position: [1.0, 2.0], size: [3.0, 4.0], swing: None }), ..conduct.clone() };
         assert_eq!(round::<BossConductPort>(&at_rest), at_rest);
-        let bare = BossConduct { telegraph: None, active: Some(LiveMove { key: "x".into(), remaining: 1.0 }), target: None, hall: None, target_body: None, predecessor: None, reach: None, points: Vec::new(), ..conduct };
+        let bare = BossConduct { telegraph: None, active: Some(LiveMove { key: "x".into(), remaining: 1.0 }), target: None, hall: None, target_body: None, predecessor: None, reach: None, points: Vec::new(), route: Vec::new(), ..conduct };
         assert_eq!(round::<BossConductPort>(&bare), bare);
         for guarded in [false, true] {
             assert_eq!(round::<BossGuardPort>(&BossGuard { guarded }), BossGuard { guarded });

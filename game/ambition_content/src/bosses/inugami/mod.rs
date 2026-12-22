@@ -68,7 +68,9 @@ pub fn conductor_record(world: &World, head: Entity) -> Option<Conductor> {
     Conductor::from_record(records.get(&Conductor::KEY)?).ok()
 }
 
-/// Frame the warded pursuer while it is near its target.
+/// Frame the warded head while it is near its target, but not on its run:
+/// there the room's camera zones show the way ahead, and a view that also held
+/// a head this size took that away.
 pub fn frame_the_pursuit(
     mut commands: Commands,
     heads: Query<(
@@ -88,7 +90,7 @@ pub fn frame_the_pursuit(
         }
         let follows = records.get(&Conductor::KEY)
             .and_then(|record| Conductor::from_record(record).ok())
-            .filter(|state| health.alive() && state.warded())
+            .filter(|state| health.alive() && state.warded() && !state.running())
             .and(target.entity)
             .map(|subject| FrameAlongside::body(Some(subject), 1000.0));
         match (follows, framed) {

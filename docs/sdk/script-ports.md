@@ -164,6 +164,16 @@ Port `ambition.boss.place_summon@1`, request: `this.requests.push(request("<alia
 | `serial` | list of integer (u32) | required |  |
 | `position` | [x, y] | required |  |
 
+## `perform_summon`
+
+Port `ambition.boss.perform@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `label` | text | required |  |
+| `serial` | list of integer (u32) | required |  |
+| `row` | text or () | `()` | The row of its sheet the minion plays. Omit the row to let it go into the fight. |
+
 ## `boss_drive`
 
 Port `ambition.boss.drive@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.

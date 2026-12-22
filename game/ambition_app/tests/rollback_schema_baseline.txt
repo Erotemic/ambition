@@ -157,6 +157,7 @@ boss.encounter	component-clone-cursor	BossEncounter	bevy_ggrs clone snapshot + c
 boss.limb_strike_box	component-clone-cursor	LimbStrikeBox	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 boss.limb_surface_contact	component-clone-custom-checksum	LimbSurfaceContact	bevy_ggrs clone snapshot + the solid contact point in world coordinates from the last limb pose
 boss.overrides	component-clone	BossOverrides	bevy_ggrs clone snapshot; not in the session checksum
+boss.performing	component-clone-custom-checksum	Performing	bevy_ggrs clone snapshot + the tick a boss's minion began to perform, out of the fight
 boss.phase	component-canonical	BossPhase	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 boss.scripted_mount_walk	component-clone	ScriptedMountWalk	bevy_ggrs clone snapshot; not in the session checksum
 capture.captured_by	component-clone	CapturedBy	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity

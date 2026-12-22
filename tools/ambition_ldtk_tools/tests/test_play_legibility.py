@@ -90,3 +90,24 @@ def test_a_pillar_is_not_false_ground():
     room = level()
     pillar = card("column", 0, 20, 32, 140, -15.0, skirt=100.0)  # taller than wide
     assert scenery.false_ground([pillar], scenery.open_columns(room), scenery.walk_tops(room), solid) == []
+
+
+def test_a_hanging_mass_cut_flat_at_its_top_is_crowned_up_past_every_view():
+    ceiling = card("vault", 0, 100, 400, 200, -300.0)
+    mesa = card("mesa", 0, 300, 400, 200, -300.0)
+    near = card("vault", 0, 100, 400, 200, 40.0)  # in front: not crowned
+    entities = [ceiling, mesa, near]
+    heads = lambda art: (0.05, 0.1)  # every frame is cut flat at its top
+    feet = lambda art: 0.98 if art["target"] == "mesa" else None  # the mesa has a cut foot too
+    added = scenery.crown_the_cut(entities, (800, 600), heads, feet)
+    assert added == ["vault~crown"]
+    copy = entities[-1]
+    (_, y), (_, tall) = copy["px"], copy["size"]
+    clip = [float(v) for v in copy["fields"]["clip"].split(",")]
+    band_top, band_bottom = y + clip[1] * tall, y + clip[3] * tall
+    cut = 100 + 0.05 * 200
+    # The band reaches up past a view's height (grown by depth) above the
+    # room's top, and down over the card's own band, so no seam shows.
+    assert band_top <= -scenery.COVER_VIEW[1]
+    assert cut < band_bottom <= cut + 0.05 * 200 + 1e-6
+    assert copy["fields"]["depth"] < ceiling["fields"]["depth"] and copy.get("_hung")

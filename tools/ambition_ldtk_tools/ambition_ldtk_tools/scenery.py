@@ -7,7 +7,7 @@ The cards are written to the world's card file (`<world>.scenery.json`, see
     scenery plan  [--room ROOM]     what each room would receive, why a card is left out, and its cost
     scenery check [--room ROOM]     the rooms whose cards are not what apply would write now
     scenery audit [--room ROOM]     the cards whose foot shows in the air from some view, or that cover a feature (slow)
-    scenery ledges [--room ROOM]    near ground that draws a ledge where the room has no walk: a census to look at
+    scenery ledges [--room ROOM]    near ground that draws a ledge where the room has no walk, not in the row's `ledges_ok`
     scenery apply [--room ROOM]     replace the room's SceneryCards with the composition's
 
 The transfer table is `tools/ambition_editor/scenes/room_scenery.json`. Each
@@ -249,6 +249,52 @@ class Covers:
                 self._cache[key] = art_cover(frame.image, self.CELLS, self.FULL)
             except Exception:
                 self._cache[key] = []
+        return self._cache[key]
+
+
+class Heads:
+    """Where a card's art is cut flat at its top: `(top, bottom)`, the
+    normalized rows (y down) of the frame's first band of solid rows, when
+    the first solid row is opaque across most of the frame's width (a
+    ceiling's mass, a curtain's hem) and lies near the frame's top; else
+    None. Such a card's top edge is a straight cut: `crown_the_cut` hides
+    it. The band is at most `BAND` of the frame, and at least two rows."""
+
+    WIDE = 0.4
+    SOLID = 0.85
+    SEARCH = 0.06
+    BAND = 0.03
+
+    def __init__(self, crowns: "Crowns"):
+        self._assets = crowns._assets
+        self._cache: dict[tuple, tuple | None] = {}
+
+    def __call__(self, card: dict):
+        key = (card["target"], card.get("row", "idle"), int(card.get("frame", 0)))
+        if key not in self._cache:
+            try:
+                import numpy as np
+
+                frame = self._assets.read_target(card["target"], card.get("module"), card.get("category", "props"),
+                                                 card.get("row", "idle"), int(card.get("frame", 0)))
+                alpha = np.asarray(frame.image.getchannel("A"))
+                h = alpha.shape[0]
+
+                def wide(r):
+                    solid, art = alpha[r] >= 250, alpha[r] > 0
+                    return art.any() and solid.mean() >= self.WIDE and solid.sum() >= self.SOLID * art.sum()
+
+                first = next((r for r in range(min(h, int(self.SEARCH * h) + 1)) if wide(r)), None)
+                found = None
+                if first is not None:
+                    last = first
+                    while last + 1 < min(h, first + max(2, int(self.BAND * h))) and wide(last + 1):
+                        last += 1
+                    if last > first:
+                        found = (first / h, (last + 1) / h)
+                self._cache[key] = found
+            except Exception:
+                self._cache[key] = None
         return self._cache[key]
 
 
@@ -1188,6 +1234,48 @@ def front_over_play(entities: list[dict], level: dict, crowns, share: float = FE
     return out
 
 
+def crown_the_cut(entities: list[dict], room_size, heads, feet) -> list[str]:
+    """Hide each straight cut at the top of a card behind the play plane: a
+    `~crown` copy of the card that shows only its first solid band
+    (`Heads`), stretched up past the top of every view of the room, as a
+    skirt continues a landform's foot down. The copy is the card's art at
+    the card's depth (a hair behind), clipped to the band (`clip`, `cover`),
+    so the mass reads as going on up, never as an edge in the air. Only art
+    that hangs is crowned: a card cut at its foot too (`Feet`: a mesa's
+    flat top, a body of water under its cap) ends where it is drawn. Adds
+    the copies to `entities`; returns their ids."""
+    added = []
+    for e in list(entities):
+        f = e["fields"]
+        z = float(f["depth"])
+        if (f.get("plane", "xy") != "xy" or z >= 0 or f.get("animated") or f.get("clip")
+                or f.get("repeat_y", 1) != 1 or in_the_sky(e.get("_band")) or "~" in f["id"]):
+            continue
+        art = {"target": f["kind"], "frame": f.get("frame", 0)}
+        band = heads(art)
+        if band is None or feet(art) is not None:
+            continue
+        a, b = band
+        (px, py), (w, h) = e["px"], e["size"]
+        top = py + a * h
+        grow = (LENS_EYE - z) / LENS_EYE
+        reach = COVER_VIEW[1] * grow
+        # A cut no view of the room sees: above the room by more than a view.
+        if top <= -reach:
+            continue
+        crown = top + reach
+        tall = crown / (b - a)
+        fields = {k: v for k, v in f.items() if k not in ("core", "cover", "skirt", "foot")}
+        fields.update(id=f"{f['id']}~crown", depth=round(z - 0.01, 3),
+                      clip=f"0,{a:.6g},1,{b:.6g}", cover=f"0,{a:.4g},1,{b:.4g}")
+        # The band's foot overlaps the card's own band, so no seam shows.
+        copy = {"type": "SceneryCard", "px": [px, round(top + (b - a) * h - b * tall, 2)],
+                "size": [w, round(tall, 2)], "fields": fields, "_hung": True}
+        entities.append(copy)
+        added.append(fields["id"])
+    return added
+
+
 def ground_the_floating(entities: list[dict], room, room_size, crowns, feet, walks=None) -> list[tuple[str, str]]:
     """Give each card whose foot shows in the air (`floating_feet`) ground
     to stand on: a copy of the composition's nearest landform behind it (a
@@ -1421,6 +1509,7 @@ def main(argv=None) -> int:
     cores = Cores(crowns)
     covers = Covers(crowns)
     feet = Feet(crowns)
+    heads = Heads(crowns)
     from ambition_ldtk_tools.ldtk.io import load_project
     projects: dict[str, dict] = {}
     touched: set[str] = set()
@@ -1447,6 +1536,7 @@ def main(argv=None) -> int:
             # ground that draws a ledge in the play (`false_ground`).
             guard = None if row.get("ground_in_play", True) else walks
             left_out += ground_the_floating(entities, floors, (level["pxWid"], level["pxHei"]), crowns, feet, guard)
+        crown_the_cut(entities, (level["pxWid"], level["pxHei"]), heads, feet)
         # A card in front that covers a feature is left out, as one that
         # hides the play is (`front_over_play`).
         for cid, why in dict(front_over_play(entities, level, crowns)).items():
@@ -1465,7 +1555,10 @@ def main(argv=None) -> int:
                   + "".join(f"\n    - {cid}: its foot shows in the air from {share:.0%} of views" for cid, share in floating)
                   + "".join(f"\n    - {cid}: {why}" for cid, why in hiding))
         if args.action == "ledges":
-            fakes = false_ground(entities, floors, walks, crowns)
+            # A ledge someone looked at in the game and kept is named in the
+            # row's `ledges_ok`, with why.
+            kept = row.get("ledges_ok") or {}
+            fakes = [(cid, why) for cid, why in false_ground(entities, floors, walks, crowns) if cid not in kept]
             audit[row["room"]] = fakes
             if fakes:
                 print(f"{row['room']}:" + "".join(f"\n    - {cid}: {why}" for cid, why in fakes))

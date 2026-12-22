@@ -158,7 +158,8 @@ can stand on (the Noodly scullery's lasagne stack, 2026-12-21): `ledges`
 lists every such card to look at in the game, and a row with
 `"ground_in_play": false` leaves out a floating card rather than give it
 such ground. Look at what `ledges` names before acting: a niche or a dais
-can be meant.
+can be meant. A ledge looked at in play and kept goes in the row's
+`ledges_ok` (`{"card id": "why"}`), and `ledges` stops naming it.
 
 `prop_support.sh` asks each prop to stand on collision, a slope, water or
 another prop's drawn top (a decoration is drawn at its sheet's aspect, so a
@@ -223,6 +224,13 @@ every card from camera centres across the room (`floating_feet`): a card
 whose foot shows in the air gets a copy of the nearest landform behind it,
 crest at its foot; what still floats is left out, with what stood on it.
 The sky's cards and hanging art (art from the top of its frame) are exempt.
+
+Nothing ends in the air at its top either. A card behind the play plane
+whose art hangs from a flat cut (a ceiling's mass, `Heads`) and has no cut
+foot gets a `~crown` copy from `apply`: the card's art clipped to its first
+solid band and stretched up past every view of the room, as a skirt goes
+down. A mesa's flat top or a body of water under its cap has a cut foot,
+and is not crowned.
 A row can turn the grounding off with `"ground_floating": false`.
 
 `scenery audit` runs the same check on what `apply` would write and names

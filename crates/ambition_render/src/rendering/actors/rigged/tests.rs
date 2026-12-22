@@ -3676,7 +3676,7 @@ fn parts_of_a_room_prop_stay_in_the_props_depth() {
         Transform::from_xyz(0.0, 0.0, WORLD_Z_PLAYER),
     ));
     app.world_mut().entity_mut(prop).insert(PropVisual {
-        id: "prop".into(), kind: "prop".into(), name: "Prop".into(), size: RENDER, draw: PropDraw::Decoration, flip_y: false,
+        id: "prop".into(), kind: "prop".into(), name: "Prop".into(), size: RENDER, draw: PropDraw::Decoration, flip_x: false, flip_y: false,
     });
 
     for (z, above_player) in [(WORLD_Z_DUMMY + 0.55, false), (WORLD_Z_PLAYER + 1.0, true)] {

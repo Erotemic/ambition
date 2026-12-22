@@ -49,8 +49,6 @@ collider_tunnel scenery
 complaints_room scenery
 court_furniture scenery
 cove_cave scenery
-cove_doorways scenery
-cove_dressing scenery
 crypt_room scenery
 eureka_lab_room scenery
 eureka_observatory_room scenery
@@ -232,7 +230,6 @@ quad_lab_front scenery
 quad_lecture_hall scenery
 quad_manhole scenery
 quad_raised_walk scenery
-reef_shore scenery
 reef_wreck scenery
 ridge_east scenery
 ridge_seep_lookout scenery

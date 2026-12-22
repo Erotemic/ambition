@@ -855,9 +855,6 @@ npc_full_stack
 npc_geppetto
 npc_clause
 npc_wren
-npc_geppetto_band
-npc_clause_band
-npc_wren_band
 
 [Bosses, by where they are fought]
 npc_flying_spaghetti_monster_boss

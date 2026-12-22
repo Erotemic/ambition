@@ -253,6 +253,11 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         lower_boss_placements,
     );
+    app.install_extension_submitted_request::<ambition_boss_special_port::BossPerformPort, _>(
+        BOSS_CONDUCT,
+        "ambition_boss_encounter",
+        lower_boss_performances,
+    );
 }
 
 fn lower_boss_summons<L: LowersIn>(
@@ -384,6 +389,91 @@ fn lower_boss_placements(
             let desired = BodyKinematics { pos: to, vel: ambition_platformer2d_core::Vec2::ZERO, ..*kin };
             if poses.constrain(body, &mut kin, sweep.as_deref_mut(), desired).is_ok() {
                 aabb.center = kin.pos;
+            }
+        }
+    }
+}
+
+/// A minion that plays a row of its sheet for its boss, out of the fight, and
+/// the tick it began.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Performing {
+    pub since: u64,
+}
+
+/// The writer of a performer's row pin, and the key of the hold on it.
+const PERFORMER: &str = "boss_performer";
+
+/// Start, keep or end each performance a boss asked for: a body whose id is
+/// the one the boss minted for it and that the simulation made with the boss
+/// as its parent (as a dismissal).
+#[allow(clippy::type_complexity)]
+fn lower_boss_performances(
+    mut commands: Commands,
+    tick: Res<ambition_time::SimTick>,
+    mut outbox: ResMut<ExtensionOutbox>,
+    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId)>,
+    mut minions: Query<(
+        Entity,
+        &ambition_combat::components::FeatureId,
+        &ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
+        &mut ambition_characters::actor::BodyHealth,
+        Option<&Performing>,
+        Option<&mut ambition_sprite_sheet::character::PinnedRow>,
+    )>,
+) {
+    use ambition_characters::actor::Invulnerability;
+    use ambition_combat::actor_tuning::ContactThreatWithdrawn;
+    use ambition_platformer2d_core::applications::ApplicationKey;
+    const TICK_S: f32 = 1.0 / 60.0;
+    for submitted in outbox.drain::<ambition_boss_special_port::BossPerformPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
+        let Ok((boss, boss_sim)) = bosses.get(submitted.scope) else {
+            warn!(
+                "extension entry {} asked for a performance for {:?}, which is not a boss; refused",
+                submitted.entry, submitted.scope
+            );
+            continue;
+        };
+        let Some(id) = submitted.value.id(&boss.id) else {
+            continue;
+        };
+        for (body, feature, origin, mut health, performing, pinned) in &mut minions {
+            let parent = matches!(
+                origin,
+                ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, .. } if parent == boss_sim
+            );
+            if !parent || feature.0 != id {
+                continue;
+            }
+            match (&submitted.value.row, performing) {
+                (Some(row), _) => {
+                    let since = performing.map_or(tick.get(), |performing| performing.since);
+                    if performing.is_none() {
+                        health.health.invulnerable.set(Invulnerability::SCRIPTED, true);
+                        ambition_characters::control::claim_hold_as(&mut commands, body, ApplicationKey::native(PERFORMER));
+                        commands.entity(body).try_insert(Performing { since });
+                    }
+                    // Derived state: a rewind does not restore it, so each tick writes it.
+                    commands.entity(body).try_insert(ContactThreatWithdrawn(true));
+                    let elapsed = tick.get().saturating_sub(since) as f32 * TICK_S;
+                    match pinned {
+                        Some(mut pinned) => pinned.pin_as(PERFORMER, &[row], elapsed, true),
+                        None => {
+                            let mut pin = ambition_sprite_sheet::character::PinnedRow::default();
+                            pin.pin_as(PERFORMER, &[row], elapsed, true);
+                            commands.entity(body).try_insert(pin);
+                        }
+                    }
+                }
+                (None, Some(_)) => {
+                    health.health.invulnerable.set(Invulnerability::SCRIPTED, false);
+                    ambition_characters::control::release_hold_as(&mut commands, body, ApplicationKey::native(PERFORMER));
+                    if let Some(mut pinned) = pinned.filter(|pinned| pinned.written_by(PERFORMER)) {
+                        pinned.clear();
+                    }
+                    commands.entity(body).try_remove::<Performing>().try_insert(ContactThreatWithdrawn(false));
+                }
+                (None, None) => {}
             }
         }
     }

@@ -2064,7 +2064,7 @@ same way with the slice stashed.
   against 1000) and `a_spinning_exit_carries_a_projectile_into_a_hurt_body_between_matching_poses`
   ("the far-side wall must stop the shot"), both in the projectile replay
   work upstream is landing; `every_composed_character_can_say_at_least_one_line`
-  (`npc_clause_band` and four others have no line);
+  (four characters have no line);
   `hit_he_is_drawn_in_the_pose_his_hurt_parts_have` (no T-rex is drawn from
   parts within its boot cap). The rest are this VM's music registry and the Smash
   match that never starts.

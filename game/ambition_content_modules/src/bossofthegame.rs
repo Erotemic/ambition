@@ -15,10 +15,11 @@
 //! - `boss_backspace`: the telegraph locks the player; a row of backspace keys
 //!   flies at that height from him toward the player's side.
 //! - `boss_subagents`: two Agent Swarm bodies drop onto the stage.
-//! - `boss_call_geppetto`: his named agent Geppetto drops onto the stage
-//!   (phase 2 opens with it: "Do I need to get Geppetto to do it?").
-//! - `boss_call_clause_wren`: Clause and Wren drop onto the stage, one each
-//!   side of him (the encore opens with it: "Spawn subagents.").
+//! - `boss_call_geppetto`: his named agent Geppetto leaves the band for the
+//!   fight (phase 2 opens with it: "Do I need to get Geppetto to do it?").
+//! - `boss_call_clause_wren`: Clause and Wren leave the band for the fight
+//!   (the encore opens with it: "Spawn subagents."). The conductor answers
+//!   both calls.
 //!
 //! And one conductor entry (`conduct`, bound to the boss `bossofthegame`):
 //! it moves nothing; it draws Full Stack in the row of the move it plays
@@ -26,13 +27,13 @@
 //! time; its `solo` while he holds his beat between phases, and its `outro`
 //! when he is down (it plays him off). As the show opens it stages the band (`BAND`): Geppetto on the bass
 //! on the west truss, Wren on the rhythm guitar and Clause at the drums on
-//! the east one, each playing the row of the instrument. A call sends the
-//! called agent's band body away as the fighter drops in: it put the
-//! instrument down. The microphone is the Boss's alone.
+//! the east one, each playing the row of the instrument. A call ends
+//! the called agent's performance: the same body puts the instrument down and
+//! fights. The microphone is the Boss's alone.
 
 use ambition_boss_special_port::conduct::{BossConduct, BossConductPort, DrawnPart, DrawnRow, DrawnRowPort};
 use ambition_boss_special_port::{
-    BossCaster, BossDismissSummon, BossDismissSummonPort, BossSpecialCast, BossSummon, BossSummonPort, SummonSide,
+    BossCaster, BossPerform, BossPerformPort, BossSpecialCast, BossSummon, BossSummonPort, SummonSide,
 };
 use ambition_extension_sdk::{
     phases::{BOSS_CONDUCT, TECHNIQUE_EXECUTION}, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
@@ -90,31 +91,29 @@ const SUBAGENT_HALF_SIZE: [f32; 2] = [15.0, 24.0];
 const SUBAGENT_SPREAD: f32 = 260.0;
 const SUBAGENT_DROP_Y: f32 = 80.0;
 
-/// The named agents he calls, by the move that calls them: each one's
-/// catalog character, its side of him (-1 west, 1 east) and how far out, and
-/// its health. He stands on Full Stack's right shoulder, 140 right of its
-/// middle, and its top is 400 wide. Geppetto drops onto the open stage,
-/// clear of the robot and its guitar, to hunt the player on the floor: a
-/// brute dropped on the guitar's neck stays up there over a player below.
-/// Clause drops onto the robot's top, his master's guard where the climb
-/// arrives; Wren, the quick one, onto the stage east of the robot.
+/// One of his named agents, in the band until he calls it.
+struct Agent {
+    character: &'static str,
+    /// The row of the instrument it plays.
+    row: &'static str,
+    /// Where it plays, as an offset from the middle of the stage.
+    offset: f32,
+    /// The move that calls it into the fight.
+    call: &'static str,
+    health: u32,
+}
+
+/// The band. They stand on the trusses, at the height of Full Stack's top
+/// where the Boss stands (`boss_stage/make_specs.py`: the west truss is 920 to
+/// 280 west of the middle, the east one 280 to 920 east of it; Clause's drum
+/// kit stands at his place). The serial of each is its place here.
 const AGENT_LABEL: &str = "bossofthegame_agent";
 const AGENT_HALF_SIZE: [f32; 2] = [15.0, 30.0];
-const GEPPETTO_CALL: &[(&str, f32, f32, u32)] = &[("npc_geppetto", -1.0, 760.0, 8)];
-const CLAUSE_WREN_CALL: &[(&str, f32, f32, u32)] = &[("npc_clause", -1.0, 250.0, 6), ("npc_wren", 1.0, 360.0, 6)];
-
-/// The band as the show opens: each agent's band body (its catalog
-/// character) and where it stands, as an offset from the middle of the
-/// stage. They stand on the trusses, at the height of Full Stack's top where
-/// the Boss stands (`boss_stage/make_specs.py`: the west truss is 920 to 280
-/// west of the middle, the east one 280 to 920 east of it; Clause's drum kit
-/// stands at his place). The serial of each is its place here; a call names
-/// the ones it sends away.
-const BAND_LABEL: &str = "bossofthegame_band";
-const BAND: [(&str, f32); 3] = [("npc_geppetto_band", -500.0), ("npc_wren_band", 520.0), ("npc_clause_band", 760.0)];
-/// The band bodies each call sends away, by their place in `BAND`.
-const GEPPETTO_BAND: &[u32] = &[0];
-const CLAUSE_WREN_BAND: &[u32] = &[2, 1];
+const BAND: [Agent; 3] = [
+    Agent { character: "npc_geppetto", row: "band_guitar", offset: -500.0, call: CALL_GEPPETTO, health: 8 },
+    Agent { character: "npc_wren", row: "band_triangle", offset: 520.0, call: CALL_CLAUSE_WREN, health: 6 },
+    Agent { character: "npc_clause", row: "band_drums", offset: 760.0, call: CALL_CLAUSE_WREN, health: 6 },
+];
 
 pub const CHORD_STRIKE: SchemaKey = SchemaKey::new(crate::PROVIDER, "bossofthegame.chord", 1);
 pub const RIFF_STRIKE: SchemaKey = SchemaKey::new(crate::PROVIDER, "bossofthegame.riff", 1);
@@ -122,8 +121,6 @@ pub const FEEDBACK_STRIKE: SchemaKey = SchemaKey::new(crate::PROVIDER, "bossofth
 pub const BACKSPACE_STRIKE: SchemaKey = SchemaKey::new(crate::PROVIDER, "bossofthegame.backspace", 1);
 pub const SUBAGENT_STRIKE: SchemaKey = SchemaKey::new(crate::PROVIDER, "bossofthegame.subagents", 1);
 pub const SUBAGENT_NUMBER: SchemaKey = SchemaKey::new(crate::PROVIDER, "bossofthegame.subagent_number", 1);
-pub const GEPPETTO_STRIKE: SchemaKey = SchemaKey::new(crate::PROVIDER, "bossofthegame.call_geppetto", 1);
-pub const CLAUSE_WREN_STRIKE: SchemaKey = SchemaKey::new(crate::PROVIDER, "bossofthegame.call_clause_wren", 1);
 
 record! {
     /// The row Full Stack is drawn in (`STACK_ROWS`), and for how long.
@@ -166,9 +163,11 @@ pub fn stack_row(telegraph: Option<&str>, active: Option<&str>) -> u32 {
 }
 
 record! {
-    /// Whether the band is on the stage: it is staged once a fight.
-    pub struct Band = SchemaKey::new(crate::PROVIDER, "bossofthegame.band", 1);
+    /// Whether the band is on the stage (it is staged once a fight), and the
+    /// agents he called out of it: one bit each, by place in `BAND`.
+    pub struct Band = SchemaKey::new(crate::PROVIDER, "bossofthegame.band", 2);
     1 staged: u32,
+    2 called: u32,
 }
 
 record! {
@@ -223,8 +222,6 @@ pub fn module() -> ModuleDescriptor {
             strike::locked_schema(BACKSPACE_STRIKE),
             strike::once_schema(SUBAGENT_STRIKE),
             strike::number_schema(SUBAGENT_NUMBER),
-            strike::once_schema(GEPPETTO_STRIKE),
-            strike::once_schema(CLAUSE_WREN_STRIKE),
             Typing::schema(),
             Cursor::schema(),
             Stage::schema(),
@@ -248,24 +245,14 @@ pub fn module() -> ModuleDescriptor {
                 trigger: TriggerBinding { port: BossConductPort::KEY, selector: BOSS_ID.into() },
                 reads: Vec::new(),
                 writes: vec![Stage::KEY, Band::KEY],
-                requests: vec![DrawnRowPort::KEY, BossSummonPort::KEY],
+                requests: vec![DrawnRowPort::KEY, BossSummonPort::KEY, BossPerformPort::KEY],
                 after: Vec::new(),
-                limits: Limits { max_requests: 1 + BAND.len() as u32 },
+                limits: Limits { max_requests: 1 + 2 * BAND.len() as u32 },
                 on_idle: IdlePolicy::Invoke,
                 run: EntryCode::Native(conduct),
             },
             entry("subagents", SUBAGENTS, vec![SUBAGENT_STRIKE, SUBAGENT_NUMBER], BossSummonPort::KEY, SUBAGENT_COUNT,
                   IdlePolicy::ResetStateExcept(vec![SUBAGENT_NUMBER]), subagents),
-            EntryDescriptor {
-                requests: vec![BossSummonPort::KEY, BossDismissSummonPort::KEY],
-                ..entry("call_geppetto", CALL_GEPPETTO, vec![GEPPETTO_STRIKE], BossSummonPort::KEY,
-                        (GEPPETTO_CALL.len() + GEPPETTO_BAND.len()) as u32, IdlePolicy::ResetState, call_geppetto)
-            },
-            EntryDescriptor {
-                requests: vec![BossSummonPort::KEY, BossDismissSummonPort::KEY],
-                ..entry("call_clause_wren", CALL_CLAUSE_WREN, vec![CLAUSE_WREN_STRIKE], BossSummonPort::KEY,
-                        (CLAUSE_WREN_CALL.len() + CLAUSE_WREN_BAND.len()) as u32, IdlePolicy::ResetState, call_clause_wren)
-            },
         ],
     }
 }
@@ -288,41 +275,56 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     stage.store(inv)?;
     let (_, name, looping) = STACK_ROWS[stage.row as usize % STACK_ROWS.len()];
     inv.submit::<DrawnRowPort>(DrawnRow { on: DrawnPart::Mount, names: vec![name.into()], elapsed: stage.elapsed_s, looping })?;
-    stage_the_band(inv, &boss)
+    conduct_the_band(inv, &boss)
 }
 
-/// Where the band body at `place` in `BAND` stands: on the truss at the
+/// Where the agent at `place` in `BAND` stands: on the truss at the
 /// height of the Boss's feet, in a stage `room_w` wide.
 fn band_spot(place: usize, boss: &BossConduct, room_w: f32) -> [f32; 2] {
     let floor = boss.position[1] + boss.size[1] * 0.5;
-    [room_w * 0.5 + BAND[place].1, floor - AGENT_HALF_SIZE[1] - 4.0]
+    [room_w * 0.5 + BAND[place].offset, floor - AGENT_HALF_SIZE[1] - 4.0]
 }
 
-/// Bring the band on, once a fight, while he stands.
-fn stage_the_band(inv: &mut Invocation<'_>, boss: &BossConduct) -> Result<(), Fault> {
+/// Bring the band on, once a fight, while he stands. Each agent plays until
+/// he calls it, and plays on once he is down.
+fn conduct_the_band(inv: &mut Invocation<'_>, boss: &BossConduct) -> Result<(), Fault> {
     let mut band = Band::load(inv)?;
-    let Some([room_w, _]) = boss.room else {
-        return Ok(());
-    };
-    if band.staged != 0 || !boss.alive {
-        return Ok(());
+    if band.staged == 0 {
+        let Some([room_w, _]) = boss.room.filter(|_| boss.alive) else {
+            return Ok(());
+        };
+        band.staged = 1;
+        for (place, agent) in BAND.iter().enumerate() {
+            inv.submit::<BossSummonPort>(BossSummon {
+                label: AGENT_LABEL.into(),
+                serial: vec![place as u32],
+                position: band_spot(place, boss, room_w),
+                half_size: AGENT_HALF_SIZE,
+                character_id: agent.character.into(),
+                health: Some(agent.health),
+                keeps_contact_damage: true,
+                side: SummonSide::Enemy,
+                holds: Vec::new(),
+            })?;
+        }
     }
-    band.staged = 1;
+    let active = boss.active.as_ref().map(|m| m.key.as_str());
+    band.called |= called_now(active);
     band.store(inv)?;
-    for (place, &(character, _)) in BAND.iter().enumerate() {
-        inv.submit::<BossSummonPort>(BossSummon {
-            label: BAND_LABEL.into(),
+    for (place, agent) in BAND.iter().enumerate() {
+        let plays = band.called & (1 << place) == 0;
+        inv.submit::<BossPerformPort>(BossPerform {
+            label: AGENT_LABEL.into(),
             serial: vec![place as u32],
-            position: band_spot(place, boss, room_w),
-            half_size: AGENT_HALF_SIZE,
-            character_id: character.into(),
-            health: None,
-            keeps_contact_damage: false,
-            side: SummonSide::Boss,
-            holds: Vec::new(),
+            row: plays.then(|| agent.row.into()),
         })?;
     }
     Ok(())
+}
+
+/// The agents the move he plays now calls: one bit each, by place in `BAND`.
+fn called_now(active: Option<&str>) -> u32 {
+    BAND.iter().enumerate().filter(|(_, agent)| active == Some(agent.call)).map(|(place, _)| 1 << place).sum()
 }
 
 fn shot(origin: Vec2, dir: Vec2, speed: f32, gravity: f32, half: f32, lifetime: f32, visual: &str) -> ProjectileSpawn {
@@ -494,52 +496,6 @@ fn subagents(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     Ok(())
 }
 
-fn call_geppetto(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    call_agents(inv, &GEPPETTO_STRIKE, 0, GEPPETTO_CALL, GEPPETTO_BAND)
-}
-
-fn call_clause_wren(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    call_agents(inv, &CLAUSE_WREN_STRIKE, 1, CLAUSE_WREN_CALL, CLAUSE_WREN_BAND)
-}
-
-/// Drop the named agents of one call onto the stage, once a strike, and
-/// send their band bodies away (`band`, by place). `call` keeps each call's
-/// bodies apart from the other's (their serials).
-fn call_agents(
-    inv: &mut Invocation<'_>,
-    strike_key: &SchemaKey,
-    call: u32,
-    agents: &[(&str, f32, f32, u32)],
-    band: &[u32],
-) -> Result<(), Fault> {
-    let caster: BossCaster = inv.trigger::<BossSpecialCast>()?.clone();
-    if !strike::once(inv, strike_key, &caster)? {
-        return Ok(());
-    }
-    for &place in band {
-        inv.submit::<BossDismissSummonPort>(BossDismissSummon { label: BAND_LABEL.into(), serial: vec![place] })?;
-    }
-    let room_w = caster.room_size.map(|r| r[0]);
-    for (i, &(character, side, reach, health)) in agents.iter().enumerate() {
-        let mut x = caster.position[0] + side * reach;
-        if let Some(w) = room_w {
-            x = x.clamp(AGENT_HALF_SIZE[0] + 48.0, (w - AGENT_HALF_SIZE[0] - 48.0).max(AGENT_HALF_SIZE[0] + 48.0));
-        }
-        inv.submit::<BossSummonPort>(BossSummon {
-            label: AGENT_LABEL.into(),
-            serial: vec![call, i as u32],
-            position: [x, SUBAGENT_DROP_Y],
-            half_size: AGENT_HALF_SIZE,
-            character_id: character.into(),
-            health: Some(health),
-            keeps_contact_damage: true,
-            side: SummonSide::Enemy,
-            holds: Vec::new(),
-        })?;
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -552,6 +508,14 @@ mod tests {
         assert_eq!(stack_row(Some(KEYSTROKE_RAIN), Some(KEYSTROKE_RAIN)), 0);
         assert_eq!(stack_row_now(true, true, Some(RIFF), None), SOLO_ROW);
         assert_eq!(stack_row_now(false, false, Some(RIFF), None), OUTRO_ROW);
+    }
+
+    #[test]
+    fn each_call_takes_its_own_agents_out_of_the_band() {
+        assert_eq!(called_now(None), 0);
+        assert_eq!(called_now(Some(RIFF)), 0);
+        assert_eq!(called_now(Some(CALL_GEPPETTO)), 0b001);
+        assert_eq!(called_now(Some(CALL_CLAUSE_WREN)), 0b110);
     }
 
     #[test]

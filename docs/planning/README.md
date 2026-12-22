@@ -78,6 +78,7 @@ links to.
 ### Game (`game/`)
 
 - [Act Zero production plan](game/act-zero.md) — opening route, story branches, travel fixes, art, combat and acceptance through Halfway Siding.
+- [Story mechanics](game/story-mechanics.md) — mechanics the story needs after the opening, the engine gap for each, and the build order.
 - [Act Zero playtest guide](game/act-zero-playtest.md) — observations, prior fixes and checks in the current build.
 - [`game/vision.md`](game/vision.md) — Ambition game vision.
 - [`game/ambition.md`](game/ambition.md) — Ambition as the flagship engine

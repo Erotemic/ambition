@@ -5677,7 +5677,7 @@
         // triangle (`npc_lives.ron`, `wren_evening_off`). The Boss's agent is
         // `npc_wren`.
         "npc_hobford_wren": (
-            display_name: "Wren",
+            display_name: "Wren (Off Duty)",
             manifest: "sprites/full/wren_hooded_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

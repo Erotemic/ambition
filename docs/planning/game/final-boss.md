@@ -61,7 +61,10 @@ goes directly to the boss dimension."*
     violet and gold feathers, a violet scarf, an open cream cape with their
     knot on it, and a big wrench (`_wren_gear.py`). The recipe's
     `outfit.hood` (none, down, up) and `outfit.hat` change what is on their
-    head; the sheet `wren_hooded` has the hood up. Two evenings a week they
+    head; the sheet `wren_hooded` has the hood up. Jon, 2026-12-22: the
+    hood is for when they are out in an occupied dimension. In the Boss
+    dimension (the band and the fight) and in the unfinished dimension they
+    have the hair and the feathers. Two evenings a week they
     sit in with the inn's band in Hobford (`npc_hobford_wren`,
     `npc_lives.ron`). They are not `npc_port_wren`, the Drowned Compass's innkeeper
     (renamed Lark, 2026-11-01; its id kept).

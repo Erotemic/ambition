@@ -156,6 +156,7 @@ mod gnu_ton_fight;
 mod gnu_ton_yields_and_talks;
 mod new_car_portals;
 mod placed_actors_start_on_the_ground;
+mod eureka_quine_band;
 mod every_boss_shows_its_name;
 mod shock_warden_shield;
 mod cut_rope_victory_identity;

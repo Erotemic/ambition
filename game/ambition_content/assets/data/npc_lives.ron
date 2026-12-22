@@ -343,6 +343,10 @@
             arrival: "@inn_music_arrival",
             instruments: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar", "inn_stage_triangle", "inn_stage_bass"],
         ),
+        "qed_band_stage": (
+            arrival: "@quine_stage_arrival",
+            instruments: ["quine_stage_drums", "quine_stage_guitar", "quine_stage_bass", "quine_stage_microphone"],
+        ),
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
         "purl_tailor_stall": (arrival: "@hobford_tailor_workshop"),
@@ -381,6 +385,39 @@
             windows: [
                 (id: "evening_set", hours: (16, 22), at: Some("$stage"),
                  activity: Play(["inn_stage_guitar", "inn_stage_triangle"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        // Quine plays at QED Studios after Will Force's six o'clock news.
+        "quine_freddy_day": (
+            windows: [
+                (id: "evening_set", hours: (19, 22), at: Some("$stage"),
+                 activity: Play(["quine_stage_microphone"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "quine_brian_maybe_day": (
+            windows: [
+                (id: "evening_set", hours: (19, 22), at: Some("$stage"),
+                 activity: Play(["quine_stage_guitar"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "quine_roger_tailor_day": (
+            windows: [
+                (id: "evening_set", hours: (19, 22), at: Some("$stage"),
+                 activity: Play(["quine_stage_drums"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "quine_john_beacon_day": (
+            windows: [
+                (id: "evening_set", hours: (19, 22), at: Some("$stage"),
+                 activity: Play(["quine_stage_bass"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -554,6 +591,22 @@
         "npc_hobford_bard_sable": (
             domain: "inn_bard_sable",
             places: { "stage": "drovers_music_loft", "rest": "@inn_bard_sable_rest" },
+        ),
+        "npc_quine_freddy": (
+            domain: "quine_freddy_day",
+            places: { "stage": "qed_band_stage", "rest": "@quine_freddy_rest" },
+        ),
+        "npc_quine_brian_maybe": (
+            domain: "quine_brian_maybe_day",
+            places: { "stage": "qed_band_stage", "rest": "@quine_brian_maybe_rest" },
+        ),
+        "npc_quine_roger_tailor": (
+            domain: "quine_roger_tailor_day",
+            places: { "stage": "qed_band_stage", "rest": "@quine_roger_tailor_rest" },
+        ),
+        "npc_quine_john_beacon": (
+            domain: "quine_john_beacon_day",
+            places: { "stage": "qed_band_stage", "rest": "@quine_john_beacon_rest" },
         ),
         "npc_fantasy_knight": (
             domain: "inn_adventurer_day",
@@ -742,6 +795,16 @@
         (cue: "shoulders_at_rest", state: "inn_piano_drums_bass", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_bass"]),
         (cue: "shoulders_at_rest", state: "inn_duet", requires: ["inn_stage_piano", "inn_stage_drums"]),
         (cue: "shoulders_at_rest", state: "inn_piano", requires: ["inn_stage_piano"]),
+        (cue: "prints_itself", state: "quine_full", requires: ["quine_stage_microphone", "quine_stage_guitar", "quine_stage_bass", "quine_stage_drums"]),
+        (cue: "prints_itself", state: "quine_no_vocals", requires: ["quine_stage_guitar", "quine_stage_bass", "quine_stage_drums"]),
+        (cue: "prints_itself", state: "quine_no_guitar", requires: ["quine_stage_microphone", "quine_stage_bass", "quine_stage_drums"]),
+        (cue: "prints_itself", state: "quine_no_bass", requires: ["quine_stage_microphone", "quine_stage_guitar", "quine_stage_drums"]),
+        (cue: "prints_itself", state: "quine_no_drums", requires: ["quine_stage_microphone", "quine_stage_guitar", "quine_stage_bass"]),
+        (cue: "prints_itself", state: "quine_rhythm", requires: ["quine_stage_bass", "quine_stage_drums"]),
+        (cue: "prints_itself", state: "quine_drums", requires: ["quine_stage_drums"]),
+        (cue: "prints_itself", state: "quine_bass", requires: ["quine_stage_bass"]),
+        (cue: "prints_itself", state: "quine_guitar", requires: ["quine_stage_guitar"]),
+        (cue: "prints_itself", state: "quine_vocals", requires: ["quine_stage_microphone"]),
     ],
     instruments: {
         "inn_stage_piano": Seated(row: "band_piano"),
@@ -749,10 +812,15 @@
         "inn_stage_guitar": Portable(item: "inn_loose_guitar", row: "band_guitar"),
         "inn_stage_bass": Portable(item: "inn_loose_bass", row: "band_bass"),
         "inn_stage_triangle": Portable(item: "inn_loose_triangle", row: "band_triangle"),
+        "quine_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
+        "quine_stage_guitar": Portable(item: "quine_loose_guitar", row: "band_guitar"),
+        "quine_stage_bass": Portable(item: "quine_loose_bass", row: "band_bass"),
+        "quine_stage_microphone": Portable(item: "quine_loose_microphone", row: "band_vocals"),
     },
     seated_rows: {
         "npc_hobford_bard_mara": "chair_sit_idle",
         "npc_hobford_bard_roan": "chair_sit_idle",
+        "npc_quine_roger_tailor": "chair_sit_idle",
         "player_robot_v3": "chair_sit_idle",
         "npc_fantasy_knight": "chair_sit_idle",
         "npc_hobford_gordon": "chair_sit_idle",

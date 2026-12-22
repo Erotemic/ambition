@@ -10,6 +10,10 @@
     "band_bass": (path: "sprites/full/props/band_bass.png", size: (52.0, 16.8), grip: Some(0.65)),
     "band_guitar": (path: "sprites/full/props/band_guitar.png", size: (44.0, 15.8), grip: Some(0.65)),
     "band_triangle": (path: "sprites/full/props/band_triangle.png", size: (14.0, 15.0)),
+    // Quine's (renderer `targets/props/quine_instruments.py`).
+    "quine_bass": (path: "sprites/full/props/quine_bass.png", size: (52.0, 16.8), grip: Some(0.65)),
+    "quine_guitar": (path: "sprites/full/props/quine_guitar.png", size: (44.0, 15.8), grip: Some(0.65)),
+    "quine_microphone": (path: "sprites/full/props/quine_microphone.png", size: (36.0, 8.0), grip: Some(0.3)),
     // Character props: drawn at their native aspect ratio.
     // The axe: the hand holds the end of the haft (measured on
     // `props/axe.png`, 2026-10-24: the haft runs from 7 to 120 of 173 pixels,

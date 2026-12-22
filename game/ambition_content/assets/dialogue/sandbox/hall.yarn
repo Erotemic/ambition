@@ -2677,6 +2677,41 @@ Will Force: Good evening. I'm Will Force, and this is the Hall of Characters, st
     Will Force: Seven hundred and forty-six watts. I am the unit, and I am the anchor. Stay curious.
 ===
 
+title: hall_npc_quine_freddy
+---
+Freddy: Room temperature, darling, and rising.
+-> Where is the band?
+    Freddy: QED Studios, seven until ten. I do the high notes. I expand.
+===
+
+title: hall_npc_quine_brian_maybe
+---
+Brian Maybe: This might be the hall. I would like to see the map again.
+-> Is the guitar really a fireplace?
+    Brian Maybe: It was. There is still a little soot in the low E.
+===
+
+title: hall_npc_quine_roger_tailor
+---
+Roger Tailor Series: Stand still. I am taking your value, your slope and your bend.
+-> And then?
+    Roger Tailor Series: Then I add terms until it fits. How long have you got?
+===
+
+title: hall_npc_quine_john_beacon
+---
+John Beacon: (The lens glows a little brighter.)
+-> Hello?
+    John Beacon: Hello. It took a few nanoseconds. Sorry.
+===
+
+title: hall_npc_quine_maclaurin
+---
+Maclaurin: I put a cross on the floor. That is zero now.
+-> What is everything else?
+    Maclaurin: Somewhere else. Not my department.
+===
+
 title: hall_npc_eureka_petra_dish
 ---
 Petra Dish: Sign in, please. If you are here for the horse, take a seat.

@@ -104,7 +104,7 @@ fn the_guitarist_can_use_the_triangle_if_the_guitar_is_gone() {
 }
 
 /// Goose walks from the river, climbs to the loft and makes the trio four.
-/// At nine he puts the bass down and leaves the stage to them.
+/// At ten he puts the bass down and goes home.
 #[test]
 fn goose_sits_in_on_bass_then_goes_home() {
     use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;

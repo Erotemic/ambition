@@ -301,6 +301,44 @@
             ],
         ),
         (
+            // Quine's song (scores/active/prints_itself.music.yaml): one layer
+            // for each player. A state plays the layers of the instruments in
+            // use (`npc_lives.ron`, `performance_scores`).
+            id: "prints_itself",
+            media: Inline(
+                asset_root: "audio/music/generated/prints_itself",
+                bpm: 116.0,
+                beats_per_bar: 4.0,
+                sections: [
+                    (id: "show", duration_beats: 192.0, looped: true, sources: [
+                        (layer_id: "vocals", path: "playback/show/show.vocals.ogg"),
+                        (layer_id: "guitar", path: "playback/show/show.guitar.ogg"),
+                        (layer_id: "bass", path: "playback/show/show.bass.ogg"),
+                        (layer_id: "drums", path: "playback/show/show.drums.ogg"),
+                    ]),
+                ],
+            ),
+            relative_volume: 0.7,
+            layers: [
+                (id: "vocals", slot: 0),
+                (id: "guitar", slot: 1),
+                (id: "bass", slot: 2),
+                (id: "drums", slot: 3),
+            ],
+            states: [
+                (id: "quine_full", section_id: "show", gains: [(layer_id: "vocals", gain: 1.0), (layer_id: "guitar", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "quine_no_vocals", section_id: "show", gains: [(layer_id: "guitar", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "quine_no_guitar", section_id: "show", gains: [(layer_id: "vocals", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "quine_no_bass", section_id: "show", gains: [(layer_id: "vocals", gain: 1.0), (layer_id: "guitar", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "quine_no_drums", section_id: "show", gains: [(layer_id: "vocals", gain: 1.0), (layer_id: "guitar", gain: 1.0), (layer_id: "bass", gain: 1.0)]),
+                (id: "quine_rhythm", section_id: "show", gains: [(layer_id: "bass", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "quine_drums", section_id: "show", gains: [(layer_id: "drums", gain: 1.0)]),
+                (id: "quine_bass", section_id: "show", gains: [(layer_id: "bass", gain: 1.0)]),
+                (id: "quine_guitar", section_id: "show", gains: [(layer_id: "guitar", gain: 1.0)]),
+                (id: "quine_vocals", section_id: "show", gains: [(layer_id: "vocals", gain: 1.0)]),
+            ],
+        ),
+        (
             // Wolfenstein's fight (scores/active/galvanic_march.music.yaml): a
             // stiff brass march that detunes into a howling theremin theme,
             // the howl being the march tune slowed and glided; both at once

@@ -493,6 +493,14 @@ fn the_portal_slash_opens_a_pair() {
         .get::<ambition_platformer2d::characters::equipment::WornEquipment>(body)
         .is_some_and(|worn| worn.wears("portal_edge"));
     assert!(wears, "the robot wears the Portal Edge");
+    let mana = |sim: &Platformer2dSimHarness| {
+        sim.world()
+            .get::<ambition_platformer2d::engine_core::resources::ActorResources>(body)
+            .and_then(|bank| bank.level_of(&ambition_platformer2d::abilities::mana::MANA))
+            .map(|level| level.current)
+            .expect("the robot holds Mana")
+    };
+    let before = mana(&sim);
     let mut opened = false;
     for frame in 0..90 {
         let press = AgentAction { move_x: 1.0, special: frame == 0, special_held: frame < 4, ..AgentAction::default() };
@@ -503,4 +511,8 @@ fn the_portal_slash_opens_a_pair() {
         }
     }
     assert!(opened, "the Portal Slash opened a pair");
+    // The pair cost at least its sweet-spot price (the pool refills a little
+    // each tick, so it is measured as a drop).
+    let spent = before - mana(&sim);
+    assert!(spent >= 15.0, "opening the pair cost Mana by its curve: spent {spent} of {before}");
 }

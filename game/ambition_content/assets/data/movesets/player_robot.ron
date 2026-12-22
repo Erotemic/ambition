@@ -7894,6 +7894,13 @@
                                         "half_extent": [34.0, 6.0],
                                         "lean_degrees": 55.0,
                                         "lifetime_s": 4.0,
+                                        // Least at 220 px apart; each pixel away from it
+                                        // costs a tenth of a point more.
+                                        "mana": Some({
+                                            "at_sweet_spot": 20.0,
+                                            "sweet_spot": 220.0,
+                                            "per_px": 0.1,
+                                        }),
                                         "opening_s": 0.2,
                                         "rise": 220.0,
                                         "tilt_degrees": 0.0,

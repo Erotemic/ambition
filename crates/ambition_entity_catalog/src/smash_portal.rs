@@ -41,6 +41,30 @@ pub struct PortalPairParams {
     pub lean_degrees: f32,
     /// Indexed portal channel. Values below 8 are reserved for named room channels and are rejected.
     pub channel_index: u8,
+    /// What opening the pair costs in Mana, by the distance between its
+    /// mouths (story mechanics SM14). Absent: the pair is free.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mana: Option<PortalManaCost>,
+}
+
+/// A cost curve over the distance between a pair's mouths, with a sweet
+/// spot: the cheapest separation, dearer the further from it either way.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PortalManaCost {
+    /// The cost at the sweet spot.
+    pub at_sweet_spot: f32,
+    /// The separation that costs least, in world pixels.
+    pub sweet_spot: f32,
+    /// The added cost for each pixel of separation away from the sweet spot.
+    pub per_px: f32,
+}
+
+impl PortalManaCost {
+    /// The Mana a pair whose mouths are `separation` apart costs.
+    pub fn of(&self, separation: f32) -> f32 {
+        self.at_sweet_spot + self.per_px * (separation - self.sweet_spot).abs()
+    }
 }
 
 /// Author a portal pair onto `spec`, opening at `at_s`.
@@ -115,7 +139,27 @@ mod tests {
             aim_tilt_degrees: 0.0,
             lean_degrees: 0.0,
             channel_index: 8,
+            mana: None,
         }
+    }
+
+    #[test]
+    fn an_authored_cost_map_hydrates() {
+        let carried = ParamValue::parse(
+            r#"{"rise": 220.0, "half_extent": [34.0, 6.0], "lifetime_s": 4.0, "close_on_transit": true,
+                "channel_index": 12, "mana": Some({"at_sweet_spot": 20.0, "sweet_spot": 220.0, "per_px": 0.1})}"#,
+        )
+        .expect("parses");
+        let back: PortalPairParams = carried.hydrate().expect("hydrates");
+        assert_eq!(back.mana.map(|cost| cost.of(220.0)), Some(20.0));
+    }
+
+    #[test]
+    fn the_cost_is_least_at_the_sweet_spot() {
+        let cost = PortalManaCost { at_sweet_spot: 20.0, sweet_spot: 200.0, per_px: 0.1 };
+        assert_eq!(cost.of(200.0), 20.0);
+        assert_eq!(cost.of(100.0), 30.0);
+        assert_eq!(cost.of(300.0), 30.0);
     }
 
     /// The authored pair round-trips through `ParamValue`.

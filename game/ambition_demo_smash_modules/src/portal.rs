@@ -2,7 +2,8 @@
 //! The body falls toward the entrance while the pair opens.
 
 use ambition_combat_port::{
-    AimedStickPort, FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, StatusTickPort,
+    AimedStickPort, FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, SpendMana,
+    SpendManaPort, StatusTickPort,
 };
 use ambition_extension_sdk::{
     phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
@@ -61,12 +62,12 @@ pub fn module() -> ModuleDescriptor {
         reads,
         writes: vec![Pair::KEY],
         requests: if name == PORTAL_PAIR {
-            vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY, SetVelocityPort::KEY]
+            vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY, SetVelocityPort::KEY, SpendManaPort::KEY]
         } else {
             vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY]
         },
         after,
-        limits: Limits { max_requests: 3 },
+        limits: Limits { max_requests: 4 },
         on_idle: IdlePolicy::Invoke,
         run: EntryCode::Native(run),
     };
@@ -258,9 +259,24 @@ fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             inv.submit::<SetVelocityPort>(SetVelocity { velocity: [0.0, velocity_y] })?;
         }
     }
+    // A pair may cost Mana by the distance between its mouths (story
+    // mechanics SM14); a body that cannot pay opens nothing, as the cost
+    // settlement refuses the rest of this invocation.
+    if let Some(cost) = mana_cost(&special, &pair) {
+        inv.submit::<SpendManaPort>(SpendMana { amount: cost })?;
+    }
     pair.store(inv)?;
     inv.submit::<HoldStatusPort>(status(true))?;
     inv.submit::<HeldPortalPairPort>(held(&pair))
+}
+
+/// The Mana the move's cost curve (`mana`) asks for `pair`, if it states one.
+pub fn mana_cost(special: &FighterSpecial, pair: &Pair) -> Option<f32> {
+    let at_sweet_spot = special.number("mana.at_sweet_spot")?;
+    let sweet_spot = special.number("mana.sweet_spot").unwrap_or(0.0);
+    let per_px = special.number("mana.per_px").unwrap_or(0.0);
+    let separation = ((pair.exit[0] - pair.entrance[0]).powi(2) + (pair.exit[1] - pair.entrance[1]).powi(2)).sqrt();
+    Some((at_sweet_spot + per_px * (separation - sweet_spot).abs()).max(0.0))
 }
 
 fn hold(inv: &mut Invocation<'_>) -> Result<(), Fault> {

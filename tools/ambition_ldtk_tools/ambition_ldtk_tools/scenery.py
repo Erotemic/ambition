@@ -6,7 +6,8 @@ The cards are written to the world's card file (`<world>.scenery.json`, see
     scenery list                    the rooms the transfer table dresses
     scenery plan  [--room ROOM]     what each room would receive, why a card is left out, and its cost
     scenery check [--room ROOM]     the rooms whose cards are not what apply would write now
-    scenery audit [--room ROOM]     the cards whose foot shows in the air from some view (slow)
+    scenery audit [--room ROOM]     the cards whose foot shows in the air from some view, or that cover a feature (slow)
+    scenery ledges [--room ROOM]    near ground that draws a ledge where the room has no walk: a census to look at
     scenery apply [--room ROOM]     replace the room's SceneryCards with the composition's
 
 The transfer table is `tools/ambition_editor/scenes/room_scenery.json`. Each
@@ -20,7 +21,10 @@ origin. `recede_play_plane` moves a generic composition's play-plane art (its
 mesas, paths and dressing) that many units behind the play plane, off the
 interaction plane; `drop_play_plane` leaves it out instead; and
 `foreground_below` (the composition's walk line, scene y) leaves out each card
-in front of the play plane that rises above it.
+in front of the play plane that rises above it. `"ground_in_play": false`
+leaves out a floating card whose ground copy would draw a ledge in the play
+where the room has no walk (`false_ground`; `scenery ledges` lists such
+ledges in every room).
 Cards of a `SINGLETON_BANDS` band (`sky`: a planet, clouds) are not repeated
 by `copies`. `light_from_composition` lowers the room's `darkness` to the light its
 composition declares (`card_ambient`). `only_bands` takes only the named bands (a composition whose other bands
@@ -46,7 +50,8 @@ row (the composition's stand-ins for the room's own geometry, fixtures,
 doors and breakables), when its category is not `props`, or when its target
 has no logical size, or when it stands in front of the play plane and its
 opaque art reaches into the play span (ceiling underside to deepest walkable
-surface) of a column of the room it covers: it would hide the play. Leaving out a support also leaves
+surface) of a column of the room it covers: it would hide the play; or when
+it covers half a feature's box (`front_over_play`): a bank over a pickup. Leaving out a support also leaves
 out its children: a child is never carried without the card it stands on.
 
 `plan` gives each room's cost: its cards, the draws the card view makes of
@@ -383,11 +388,11 @@ def _largest_rectangle(solid):
     return best
 
 
-def open_columns(level: dict) -> tuple[int, list[tuple[float, float] | None]]:
-    """`(cell, spans)`: for each collision column of `level`, the room y
-    (down) span where its play can be: from the underside of its ceiling
-    (the first open cell) to its deepest walkable surface, or to the room's
-    bottom for a column open to it (a shaft, a pit)."""
+def collision_cells(level: dict) -> tuple[int, int, int, list[int]]:
+    """`(cell, columns, rows, csv)`: the collision grid of `level`, with the
+    floors a room builds from collision entities (`Solid`,
+    `OneWayPlatform`, a filled `SurfaceChain`) written into it: 1 solid, 2
+    one-way, 0 open."""
     layer = next(li for li in level["layerInstances"] if li["__identifier"] == "Collision")
     g, cw, ch = layer["__gridSize"], layer["__cWid"], layer["__cHei"]
     csv = list(layer["intGridCsv"])
@@ -417,6 +422,23 @@ def open_columns(level: dict) -> tuple[int, list[tuple[float, float] | None]]:
                 for cx in range(max(0, x // g), min(cw, -(-(x + w) // g))):
                     if csv[cy * cw + cx] == 0:
                         csv[cy * cw + cx] = kind
+    return g, cw, ch, csv
+
+
+def walk_tops(level: dict) -> tuple[int, list[list[float]]]:
+    """`(cell, tops)`: for each collision column of `level`, the room y of
+    every walkable surface in it (a solid or one-way cell under an open one)."""
+    g, cw, ch, csv = collision_cells(level)
+    return g, [[cy * g for cy in range(1, ch) if csv[cy * cw + cx] in (1, 2) and csv[(cy - 1) * cw + cx] == 0]
+               for cx in range(cw)]
+
+
+def open_columns(level: dict) -> tuple[int, list[tuple[float, float] | None]]:
+    """`(cell, spans)`: for each collision column of `level`, the room y
+    (down) span where its play can be: from the underside of its ceiling
+    (the first open cell) to its deepest walkable surface, or to the room's
+    bottom for a column open to it (a shaft, a pit)."""
+    g, cw, ch, csv = collision_cells(level)
     spans = []
     for cx in range(cw):
         column = [csv[cy * cw + cx] for cy in range(ch)]
@@ -1040,12 +1062,140 @@ def floating_feet(entities: list[dict], room, room_size, crowns, feet, step=(400
     return out
 
 
-def ground_the_floating(entities: list[dict], room, room_size, crowns, feet) -> list[tuple[str, str]]:
+#: How far behind the play plane ground art still reads as the play's own
+#: ground: a ledge drawn there looks like one the player can stand on.
+NEAR_GROUND_DEPTH = 100.0
+#: The least width (room units) of a false ledge: about two bodies.
+FALSE_GROUND_WIDTH = 64.0
+#: The least room between a ledge's crest and the ceiling for a body to
+#: stand on it: a crest nearer the ceiling is a back wall's top.
+LEDGE_HEADROOM = 64.0
+
+
+def false_ground(entities: list[dict], room, walks, crowns) -> list[tuple[str, str]]:
+    """`(card id, why)` for each ground card (a landform: it carries a
+    `skirt`) within `NEAR_GROUND_DEPTH` behind the play plane that draws a
+    LEDGE in the play where the room's collision has no walk: over a run of
+    columns at least `FALSE_GROUND_WIDTH` wide its crest stands more than
+    `WALK_TOLERANCE` over the column's deepest walk, at least
+    `LEDGE_HEADROOM` under its ceiling, with no walk of the room within
+    `WALK_TOLERANCE` of it, and the run is wider than it rises (a pillar or
+    a back wall reads as background, a mound as ground). The player reads
+    it as ground to stand on or a step that stops them, and it is neither.
+    `room` is `open_columns`, `walks` is `walk_tops`, both of the room."""
+    cell, columns = room
+    _, tops = walks
+    out = []
+    for e in entities:
+        f = e["fields"]
+        z = float(f["depth"])
+        if not f.get("skirt") or f.get("plane", "xy") != "xy" or not -NEAR_GROUND_DEPTH < z < 0:
+            continue
+        spans = crowns({"target": f["kind"], "frame": f.get("frame", 0)}) or []
+        if not spans:
+            continue
+        (px, py), (w, h) = e["px"], e["size"]
+        nx, ny = f.get("repeat_x", 1), f.get("repeat_y", 1)
+        step = w / (len(spans) * nx)
+        samples = []
+        for n in range(len(spans) * nx):
+            span = spans[n % len(spans)]
+            u = (n + 0.5) / (len(spans) * nx)
+            x = px + (1 - u if f.get("flip_x") else u) * w
+            cx = int(x // cell)
+            hit = None
+            if span is not None and 0 <= cx < len(columns) and columns[cx] is not None:
+                crest = py + span[0] * h / ny
+                ceiling, floor = columns[cx]
+                if (ceiling + LEDGE_HEADROOM <= crest < floor - WALK_TOLERANCE
+                        and not any(abs(crest - top) <= WALK_TOLERANCE for top in tops[cx])):
+                    hit = (x, crest, floor)
+            samples.append(hit)
+        if f.get("flip_x"):
+            samples.reverse()
+        # Runs of adjacent false columns.
+        run: list = []
+        for hit in samples + [None]:
+            if hit is not None:
+                run.append(hit)
+                continue
+            if run:
+                width = len(run) * step
+                rise = max(floor - crest for _, crest, floor in run)
+                if width >= FALSE_GROUND_WIDTH and rise <= width:
+                    x0, x1 = run[0][0], run[-1][0]
+                    _, crest, floor = min(run, key=lambda r: r[1])
+                    out.append((f["id"], f"a ledge {-z:.0f} behind the play plane at x {x0:.0f}..{x1:.0f}"
+                                         f" (crest {crest:.0f}, the walk under it {floor:.0f}) where the room has no walk"))
+                    break
+                run = []
+    return out
+
+
+#: The least share of a feature's box a foreground card may cover before it
+#: hides the feature (`front_over_play`).
+FEATURE_COVER = 0.5
+
+
+def front_over_play(entities: list[dict], level: dict, crowns, share: float = FEATURE_COVER) -> list[tuple[str, str]]:
+    """`(card id, why)` for each card in front of the play plane whose
+    opaque art covers at least `share` of a feature's box (`play_cover.
+    is_feature`, hazard cells): a bank's grass over a floor hazard or a pickup.
+    The renderer draws every feature over the scenery behind the play plane;
+    a card in front draws over them all. Room space is the head-on view; a
+    perspective camera only pushes a front card away from the centre."""
+    from .play_cover import hazard_runs, is_feature
+
+    boxes = []
+    for li in level.get("layerInstances") or []:
+        for e in li.get("entityInstances") or []:
+            if is_feature(e):
+                name = next((fi.get("__value") for fi in e.get("fieldInstances") or [] if fi["__identifier"] == "name"), None)
+                boxes.append((*e["px"], e["width"], e["height"], f"{e['__identifier']} {name or e['iid']!r}"))
+    boxes += [(*box, "hazard cells") for box in hazard_runs(level)]
+    out = []
+    for e in entities:
+        f = e["fields"]
+        if float(f["depth"]) <= 0 or f.get("plane", "xy") != "xy":
+            continue
+        spans = crowns({"target": f["kind"], "frame": f.get("frame", 0)}) or []
+        if not spans:
+            continue
+        (px, py), (w, h) = e["px"], e["size"]
+        nx, ny = f.get("repeat_x", 1), f.get("repeat_y", 1)
+
+        def opaque_at(x):
+            if not px <= x < px + w:
+                return None
+            u = ((x - px) / w * nx) % 1.0
+            if f.get("flip_x"):
+                u = 1 - u
+            span = spans[min(len(spans) - 1, int(u * len(spans)))]
+            if span is None:
+                return None
+            tile = h / ny
+            return py + span[0] * tile, py + (ny - 1) * tile + span[1] * tile
+
+        for bx, by, bw, bh, what in boxes:
+            covered = 0.0
+            samples = 8
+            for k in range(samples):
+                o = opaque_at(bx + (k + 0.5) * bw / samples)
+                if o:
+                    covered += max(0.0, min(by + bh, o[1]) - max(by, o[0])) / bh / samples
+            if covered >= share:
+                out.append((f["id"], f"in front of the play plane over {what} at {bx:.0f},{by:.0f} ({covered:.0%} of it)"))
+    return out
+
+
+def ground_the_floating(entities: list[dict], room, room_size, crowns, feet, walks=None) -> list[tuple[str, str]]:
     """Give each card whose foot shows in the air (`floating_feet`) ground
     to stand on: a copy of the composition's nearest landform behind it (a
     card with a cut foot and a skirt), set just behind the card with the
     landform's crest at the card's foot. Adds the copies to `entities`;
-    returns `(card id, why)` for each card left floating, which it removes."""
+    returns `(card id, why)` for each card left floating, which it removes.
+    With `walks` (`walk_tops`), a copy that would be `false_ground` is not
+    made, and its card is left out: a lantern is not worth a fake ledge."""
     def art(e):
         return {"target": e["fields"]["kind"], "frame": e["fields"].get("frame", 0)}
 
@@ -1053,7 +1203,7 @@ def ground_the_floating(entities: list[dict], room, room_size, crowns, feet) -> 
     if not floating:
         return []
     grounds = [e for e in entities if e["fields"].get("plane", "xy") == "xy" and e["fields"].get("skirt")]
-    added, unplaced = [], []
+    added, unplaced, false = [], [], []
     for e in [e for e in entities if e["fields"]["id"] in floating]:
         z = float(e["fields"]["depth"])
         behind = [g for g in grounds if float(g["fields"]["depth"]) <= z]
@@ -1068,18 +1218,25 @@ def ground_the_floating(entities: list[dict], room, room_size, crowns, feet) -> 
         foot_x, foot_y = px + w / 2, py + h * lowest
         (gw, gh) = ground["size"]
         fields = dict(ground["fields"], id=f"{e['fields']['id']}~ground", depth=round(z - 1.0, 3))
-        added.append({
+        copy = {
             "type": "SceneryCard",
             # The crest a little above the foot: the foot stands in the turf.
             "px": [round(foot_x - gw / 2, 2), round(foot_y - crest[0] * gh - 0.04 * gh, 2)],
             "size": [gw, gh],
             "fields": fields,
-        })
+        }
+        if walks is not None and false_ground([copy], room, walks, crowns):
+            false.append(e)
+            continue
+        added.append(copy)
     entities.extend(added)
     left = []
     for e in unplaced:
         entities.remove(e)
         left.append((e["fields"]["id"], "its foot shows in the air and no landform stands behind it"))
+    for e in false:
+        entities.remove(e)
+        left.append((e["fields"]["id"], "its foot shows in the air and the ground it needs would stand in the play"))
     # Ground does not reach every foot (dressing over a pit, a post past
     # the ground's crest): what still floats is left out, and then what
     # floats for want of it, until nothing does.
@@ -1246,7 +1403,7 @@ def _rows(args) -> list[dict]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="scenery", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("list", "plan", "check", "audit", "apply"):
+    for name in ("list", "plan", "check", "audit", "ledges", "apply"):
         sp = sub.add_parser(name)
         sp.add_argument("--room", action="append", help="limit to this room (repeat for more)")
         if name == "apply":
@@ -1284,17 +1441,34 @@ def main(argv=None) -> int:
         lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
         entities, left_out = resolve(row, sizes, floors=floors, crowns=crowns, cores=cores, covers=covers, feet=feet, lit=lit,
                                      room_size=(level["pxWid"], level["pxHei"]))
+        walks = walk_tops(level)
         if row.get("ground_floating", True):
-            left_out += ground_the_floating(entities, floors, (level["pxWid"], level["pxHei"]), crowns, feet)
+            # `ground_in_play: false`: a card is left out rather than given
+            # ground that draws a ledge in the play (`false_ground`).
+            guard = None if row.get("ground_in_play", True) else walks
+            left_out += ground_the_floating(entities, floors, (level["pxWid"], level["pxHei"]), crowns, feet, guard)
+        # A card in front that covers a feature is left out, as one that
+        # hides the play is (`front_over_play`).
+        for cid, why in dict(front_over_play(entities, level, crowns)).items():
+            entities[:] = [e for e in entities if e["fields"]["id"] != cid]
+            left_out.append((cid, why))
         report.append({"room": row["room"], "recipe": row["recipe"], "cards": len(entities),
                        "origin": row["origin"], "copies": row.get("copies"),
                        "cost": room_cost(entities, (level["pxWid"], level["pxHei"])),
                        "left_out": [{"id": cid, "reason": why} for cid, why in left_out]})
         if args.action == "audit":
             floating = floating_feet(entities, floors, (level["pxWid"], level["pxHei"]), crowns, feet)
-            audit[row["room"]] = floating
-            mark = "ok" if not floating else f"{len(floating)} cards float"
-            print(f"{row['room']}: {mark}" + "".join(f"\n    - {cid}: its foot shows in the air from {share:.0%} of views" for cid, share in floating))
+            hiding = front_over_play(entities, level, crowns)
+            audit[row["room"]] = floating + hiding
+            marks = [f"{len(floating)} cards float"] * bool(floating) + [f"{len(hiding)} cards hide play"] * bool(hiding)
+            print(f"{row['room']}: {', '.join(marks) or 'ok'}"
+                  + "".join(f"\n    - {cid}: its foot shows in the air from {share:.0%} of views" for cid, share in floating)
+                  + "".join(f"\n    - {cid}: {why}" for cid, why in hiding))
+        if args.action == "ledges":
+            fakes = false_ground(entities, floors, walks, crowns)
+            audit[row["room"]] = fakes
+            if fakes:
+                print(f"{row['room']}:" + "".join(f"\n    - {cid}: {why}" for cid, why in fakes))
         if args.action == "check":
             # The cards apply would write now, against the room's: the same
             # function on a copy, so a difference is a real one.
@@ -1324,8 +1498,12 @@ def main(argv=None) -> int:
         write_backdrops({name: recipes[name] for name in order if name in recipes})
     if args.action == "audit":
         bad = [room for room, floating in audit.items() if floating]
-        print(f"{len(audit) - len(bad)} of {len(audit)} rooms have no floating card")
+        print(f"{len(audit) - len(bad)} of {len(audit)} rooms have no floating card and no card over the play")
         return 1 if bad else 0
+    if args.action == "ledges":
+        found = sum(len(v) for v in audit.values())
+        print(f"{found} ledge(s) to look at in {sum(1 for v in audit.values() if v)} of {len(audit)} rooms")
+        return 0
     if args.action == "check":
         for room in stale:
             print(f"{room}: its SceneryCards are not what apply writes now (run: scenery apply --room {room})")

@@ -315,6 +315,7 @@
    "room": "noodly_scullery",
    "world": "noodle.ldtk",
    "recipe": "noodle_spring_gallery_ambient",
+   "ground_in_play": false,
    "origin": [
     704,
     532

@@ -5,7 +5,7 @@ use ambition_platformer2d_core as ae;
 use bevy::prelude::*;
 
 use ambition_platformer2d_core::config::{
-    world_to_bevy, WORLD_Z_DUMMY, WORLD_Z_PLAYER,
+    world_to_bevy, WORLD_Z_BLOCK, WORLD_Z_DUMMY, WORLD_Z_PLAYER,
 };
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::{SessionSpawnScope, SpawnSessionScopedExt};
@@ -154,6 +154,17 @@ pub struct SpatialSceneryDepth(pub f32);
 /// frame tick, and atlas index.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct PortalSprite;
+
+/// Where a block of `kind` draws. A block is the room's ground, under its
+/// scenery: room art may be drawn over its walls. A hazard block hurts, so it
+/// draws where a hazard feature does, over the scenery (the reason
+/// [`feature_z`] gives).
+pub(super) const fn block_z(kind: ae::BlockKind) -> f32 {
+    match kind {
+        ae::BlockKind::Hazard => feature_z(FeatureVisualKind::Hazard),
+        _ => WORLD_Z_BLOCK,
+    }
+}
 
 pub fn block_color(kind: ae::BlockKind) -> Color {
     match kind {
@@ -416,6 +427,9 @@ mod actor_band_tests {
             let z = feature_z(kind);
             assert!(z - 0.2 > lock, "{kind:?} draws at {z}: the room's scenery (to {lock}) hides it");
         }
+        let spikes = block_z(ae::BlockKind::Hazard);
+        assert!(spikes > lock, "a hazard block draws at {spikes}: the room's scenery (to {lock}) hides it");
+        assert!(block_z(ae::BlockKind::Solid) < crate::rendering::world::SCENERY_Z_FRONT);
     }
 
     #[test]

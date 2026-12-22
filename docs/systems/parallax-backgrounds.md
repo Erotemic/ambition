@@ -140,9 +140,25 @@ composition's origin. Run:
 scripts/regen/scenery.sh plan --room ROOM    # what the room receives, why a card is left out, and its cost
 scripts/regen/scenery.sh apply --room ROOM   # replace the room's saved cards
 scripts/regen/scenery.sh check               # rooms whose cards are not what apply writes now (exit 1)
-scripts/regen/scenery.sh audit               # cards whose foot shows in the air from a view of the room (exit 1)
+scripts/regen/scenery.sh audit               # cards whose foot shows in the air, or that cover a feature (exit 1)
+scripts/regen/scenery.sh ledges              # near ground drawn as a ledge where the room has no walk (a census)
 scripts/checks/prop_support.sh                # props whose foot rests on nothing (exit 1)
+scripts/checks/play_cover.sh                  # features under a prop drawn over the cast (exit 1)
 ```
+
+**The art must not lie about the play.** The renderer draws every feature
+(hazards, hazard cells, breakables, pickups, chests, switches, spawns) over
+the room's scenery; three things can still hide play or fake it, and each
+has a check. A card in front of the play plane that covers half a
+feature's box is left out by the transfer and named by `audit`. A prop
+drawn over the cast (`draw: Enclosure`, or `over: Cast` in its sheet) over
+a feature is named by `play_cover.sh`. Ground drawn just behind the play
+plane with a crest where the room has no walk reads as a ledge the player
+can stand on (the Noodly scullery's lasagne stack, 2026-12-21): `ledges`
+lists every such card to look at in the game, and a row with
+`"ground_in_play": false` leaves out a floating card rather than give it
+such ground. Look at what `ledges` names before acting: a niche or a dais
+can be meant.
 
 `prop_support.sh` asks each prop to stand on collision, a slope, water or
 another prop's drawn top (a decoration is drawn at its sheet's aspect, so a

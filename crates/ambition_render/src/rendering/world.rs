@@ -21,7 +21,7 @@ use ambition_sprite_sheet::prop_sheets::{PropSheets, draw_geometry as prop_sprit
 use super::label_layout::WorldLabelFamily;
 use super::nameplates::DoorNameplateSource;
 use super::primitives::{
-    block_color, feature_color, feature_z, spawn_world_label, EntityArt, BlockVisual, FeatureVisual,
+    block_color, block_z, feature_color, feature_z, spawn_world_label, EntityArt, BlockVisual, FeatureVisual,
     LockWallVisual, PropVisual, RoomVisual, SpatialSceneryDepth, WorldSprite,
 };
 use ambition_platformer2d_core::config::{world_to_bevy, GRID_STEP, WORLD_Z_BLOCK, WORLD_Z_DUMMY, WORLD_Z_PLAYER};
@@ -1541,7 +1541,7 @@ pub fn spawn_block(
         session_scope,
         (
             PreparedSpriteFrame::centered(sprite).with_plane(),
-            Transform::from_translation(world_to_bevy(world, block.aabb.center(), WORLD_Z_BLOCK)),
+            Transform::from_translation(world_to_bevy(world, block.aabb.center(), block_z(block.kind))),
             Name::new(format!("Block: {}", block.name)),
             // The authored name lets a mid-run overlay subtraction (a broken
             // brick) despawn this sprite; see `sync_removed_block_visuals`.

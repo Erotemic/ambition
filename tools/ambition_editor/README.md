@@ -423,8 +423,8 @@ python3 scripts/asset_inspector.py triage            # all props, about 5 minute
 python3 scripts/asset_inspector.py triage --target household_blender --target household_blender_left
 ```
 
-It writes `.agent/sprite_triage/index.html` (thumbnails, lowest predicted
-score first, filters for each check) and `triage.json`. The checks follow the
+It writes `.agent/sprite_triage/index.html` (thumbnails, sheets listed by
+their first check, filters for each check) and `triage.json`. The checks follow the
 reasons that reviews give most often:
 
 | Check | Finds | Reviews that ask for it |
@@ -438,13 +438,18 @@ reasons that reviews give most often:
 | `baked_glow` | 30% or more of the shape partly transparent | "particles should be engine based" |
 | `low_detail` | edge density and colour count both in the lowest fifth | "too simple", "low quality", "needs detail" |
 
-The predicted score is the mean review score of the sheet's generator module
-(shrunk toward the mean of all reviews), adjusted by a ridge fit of the checks
-to the reviews. A check with fewer than five reviewed examples is shown but not
-weighted. The command prints the held-out error of that prediction next to the
-error of the module mean alone, so each new review shows whether the checks
-still help. Only the first frame is measured, so animation problems and
-problems of characters (clipping, draw order, pose) are out of scope.
+A review counts only for the sheet pages it saw (their SHA-256). A sheet
+redrawn after its review shows the old score as history, and the filter
+"changed since reviewed" lists these sheets for a new look. The page and the
+command show how each check sorts the sheets that have a current review.
+
+There is no predicted score. A ridge fit of the checks plus the mean review of
+the generator module did no better than the module mean alone (held-out error
+1.60 against 1.63 on 58 current reviews). The module mean also gave one
+sheet's defect to every other sheet of its module: two sheep that "should be
+characters" gave low scores to the fell rocks. Only the first frame is
+measured, so animation problems and problems of characters (clipping, draw
+order, pose) are out of scope.
 
 ## Generation evidence
 

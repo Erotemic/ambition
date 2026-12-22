@@ -42,6 +42,7 @@ impl BossSpecRoster for BossEncounterSpec {
             successors_wake: Default::default(),
             scale: 1.0,
             escort: false,
+            retry_from_transition: false,
         }
     }
 }

@@ -2705,13 +2705,6 @@ John Beacon: (The lens glows a little brighter.)
     John Beacon: Hello. It took a few nanoseconds. Sorry.
 ===
 
-title: hall_npc_quine_maclaurin
----
-Maclaurin: I put a cross on the floor. That is zero now.
--> What is everything else?
-    Maclaurin: Somewhere else. Not my department.
-===
-
 title: hall_npc_eureka_petra_dish
 ---
 Petra Dish: Sign in, please. If you are here for the horse, take a seat.

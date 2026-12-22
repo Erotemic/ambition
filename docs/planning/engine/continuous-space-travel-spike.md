@@ -1,10 +1,10 @@
 # Continuous surface-to-space travel: the design spike
 
-**State:** First pass RUN 2026-12-22; second pass OPEN (story mechanics SM18,
-[`../game/story-mechanics.md`](../game/story-mechanics.md)). No code is
-selected by this page. The findings below answer the experiment's first
-question with the engine as it is; the decision table then points to the
-"walking fails" row.
+**State:** PLANNED, on hold (Jon, 2026-12-22: "I don't want to start it yet";
+profiling work comes first). A first pass of measurements ran on 2026-12-22;
+no code is written. To start, read [the design](#the-design-jon-2026-12-22)
+and build [the first slice](#the-first-slice). Story mechanics SM18,
+[`../game/story-mechanics.md`](../game/story-mechanics.md).
 
 **Customer:** the story's Ship of the Imagination voyages: a learned
 technique that manifests a small vessel and flies it from a planet's
@@ -166,6 +166,39 @@ work is in steps that each give the game something and can each be the last:
 | **S4. Space from a chart** | A large place to fly in | Medium: the generator exists, the format and the content do not |
 | **S5. Warp and voyages** | The Society's expeditions | Content |
 
+### The first slice
+
+Jon: "seeing the seamless transition, going up and then sort of just seeing
+what it feels like is the first right step." It needs no ship: Scout flies
+with God Mode's All Abilities, which also lifts the Mana cost of flight.
+
+1. One stretch of the Western road, and a sky over that stretch alone.
+2. Fly up: the view pulls back, the sky thins to stars, the ground's far ends
+   bend down, and Scout is in space over a round planet. No cut.
+3. Turn, fly part of the way round, and come down on another part of the same
+   stretch.
+
+One planet is enough. It is a trial to look at, so placeholder art will do,
+and it may be thrown away. Jon flies it, and then S2, the full seam and the
+rest are worth planning in detail or are dropped.
+
+### The ship
+
+Not needed for the first slice. What exists (checked 2026-12-22):
+
+| Piece | State |
+|---|---|
+| Art | Published for both ships: `ship_of_the_imagination` (Carl's and Anne's) and `scout_ship_of_the_imagination`, each with `idle`, `flight`, `summon`, `dismiss`, `hatch_open` and `hatch_close` rows and a stated body box. Concept sheets, with the interiors and later forms of Scout's ship, are in `assets/concept_art/misc/vehicles-props/` |
+| In the game | Nothing. No catalog row, item or placement names either ship |
+| Summon and board | The pattern exists: the Pirate Admiral's up special calls a flying shark that takes him on and that the player steers (`smash.summon_ride`, ADR 0020 mounts). It lasts a limited time and is a recovery, so its rules do not fit as they are |
+| Learn it | An item can grant a move or an ability to its wearer, as the Portal Edge does. Carl teaches it midway through the Society's arc |
+| Interior | Drawn as a concept; its art and room are not made. It is a separate room behind the hatch, not part of the flying ship |
+
+To build, after S3 is worth keeping: a catalog row for Scout's ship as a
+flying mount, a "Ship of the Imagination" ability that plays `summon`, boards
+through the hatch and sends it away with `dismiss`, and flight that lasts
+until the player lands. God Mode can always summon it.
+
 **Start with Western.** Its ring exists, its road is outdoors, and its sky is
 already the point of the view: the gas giant. S2 there is one sky file over
 the belt (`frontier_belt_*`, x -22992 to 41952, y 0 to 1536). The towns stand
@@ -188,7 +221,7 @@ Prove sky to space to another sky before anything else.
 1. **One small stretch of space** with Western and a second planet in it:
    Science once its ring is closed, or a stand-in with one flat room until
    then. Drawn by hand: S4 comes later.
-2. **One plain vessel** the player boards, flies and leaves.
+2. **Scout flying,** or the ship once it is a mount.
 3. **The seam:** at the top of the open sky the room gives way to the rim of
    its planet, with the same place, speed, heading and screen angle on both
    sides. As the ship climbs, the view pulls back, the sky thins to stars and
@@ -200,7 +233,7 @@ and more than one room can be live. Not known: whether two rooms of
 different worlds can be drawn at once over the seam, or whether one matching
 picture is enough. Find that first; it decides the build.
 
-It passes when a player boards, crosses and lands with no cut, no loss of
+It passes when a player takes off, crosses and lands with no cut, no loss of
 control and no hitch, from either side of a planet; a sync-test session with
 a rewind across the seam stays identical; and the cost holds in a release
 build. Film it, and let Jon fly it, before any voyage content.

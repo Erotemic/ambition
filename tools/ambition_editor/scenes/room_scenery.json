@@ -116,6 +116,7 @@
    "room": "intro_barrow_votive",
    "world": "fantasy.ldtk",
    "recipe": "fantasy_barrow_votive_mound_layered",
+   "crown": false,
    "origin": [
     0,
     0
@@ -481,6 +482,7 @@
    "room": "fantasy_mountain_shelter",
    "world": "fantasy.ldtk",
    "recipe": "fantasy_cave_storm_shelter_layered",
+   "crown": false,
    "origin": [
     0,
     0
@@ -511,6 +513,7 @@
    "room": "fantasy_slatewater_adit",
    "world": "fantasy.ldtk",
    "recipe": "fantasy_cave_slatewater_adit_layered",
+   "crown": false,
    "origin": [
     0,
     0
@@ -526,6 +529,7 @@
    "room": "fantasy_slatewater_reservoir",
    "world": "fantasy.ldtk",
    "recipe": "fantasy_cave_slatewater_reservoir_layered",
+   "crown": false,
    "origin": [
     0,
     0

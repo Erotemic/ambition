@@ -73,3 +73,17 @@ def test_labels_move_to_their_own_layer_and_new_ones_go_there(tmp_path):
     assert project["defs"]["entities"][0]["tags"] == ["Label"]
     assert project["defs"]["layers"][0]["excludedTags"] == ["Label"]
     assert project["defs"]["layers"][2]["requiredTags"] == ["Label"]
+
+
+def test_check_names_the_cards_an_apply_would_change():
+    import json
+
+    from ambition_ldtk_tools.scenery import card_changes
+
+    def card(cid, px=(0, 0), **fields):
+        return {"iid": cid, "px": list(px), "size": [8, 8], "fields": {"id": cid, **fields}}
+
+    before = json.dumps([card("a"), card("b"), card("c", depth=-4)])
+    after = json.dumps([card("a"), card("c", px=(3, 0), depth=-5), card("d")])
+    assert card_changes(before, after) == ["adds: d", "drops: b", "changes px, depth: c"]
+    assert card_changes(before, before) == []

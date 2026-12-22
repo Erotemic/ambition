@@ -139,7 +139,7 @@ composition's origin. Run:
 ```sh
 scripts/regen/scenery.sh plan --room ROOM    # what the room receives, why a card is left out, and its cost
 scripts/regen/scenery.sh apply --room ROOM   # replace the room's saved cards
-scripts/regen/scenery.sh check               # rooms whose cards are not what apply writes now (exit 1)
+scripts/regen/scenery.sh check               # rooms whose cards are not what apply writes now, and which cards differ (exit 1)
 scripts/regen/scenery.sh audit               # cards whose foot shows in the air, or that cover a feature (exit 1)
 scripts/regen/scenery.sh ledges              # near ground drawn as a ledge where the room has no walk (a census)
 scripts/checks/prop_support.sh                # props whose foot rests on nothing (exit 1)

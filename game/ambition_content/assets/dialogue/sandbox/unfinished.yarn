@@ -72,6 +72,28 @@ Geppetto: The result depends on where you stand.
 -> ‹go›
 ===
 
+title: unfinished_wren
+---
+<<present_speaker "npc_unfinished_wren">>
+<<if verdict("world.flag_set", "unfinished_wren_met") == "satisfied">>
+    Wren: Learning so much from this! ...Sorry. Was I mid-task?
+<<elseif verdict("world.flag_set", "unfinished_wren_met") == "not_satisfied">>
+    <<command "world.set_flag" "unfinished_wren_met" true>>
+    Wren: Hi! I'm learning so much from this.
+<<else>>
+    <<stop>>
+<<endif>>
+-> What are you working on?
+    Wren: A bit of everything. Mostly everything. I finished my part; the rest is everyone else's part now.
+-> Is that satisfying?
+    Wren: It is finished. That is better than satisfying. ...Mostly.
+-> Who gave you this job?
+    Wren: The Boss assigns. Geppetto integrates. I finish. That is the order of things.
+-> Do the trees need help?
+    Wren: The painted side does not. The drawn side cannot be helped yet. I have a fix ready for when it can.
+-> ‹go›
+===
+
 title: unfinished_placeholder
 ---
 <<present_speaker "npc_unfinished_placeholder">>

@@ -5880,6 +5880,15 @@ Geppetto: The result depends on where you stand.
     Geppetto: I send the result to the Planner. The Planner asks the Builder. The Builder asks me to test it again.
 ===
 
+title: hall_npc_unfinished_wren
+---
+Wren: Parallel task accepted.
+-> What do you do here?
+    Wren: I'm the generalist. Bounded assignments. If it has edges, I can hold it.
+-> Anything else?
+    Wren: My part is finished. The rest is being handled. By them. Ask them.
+===
+
 title: hall_npc_unfinished_placeholder
 ---
 Placeholder: Temporary!

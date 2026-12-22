@@ -10,6 +10,7 @@ description = "Item custody restoration, inventory persistence, and item simulat
 ambition_extension_host = { path = "../ambition_extension_host" }
 ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 ambition_world_port = { path = "../ambition_world_port" }
+ambition_cutscene = { path = "../ambition_cutscene" }
 # The core's feature read models this domain states its rows in.
 ambition_sim_view = { path = "../ambition_sim_view", default-features = false }
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }

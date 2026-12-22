@@ -1526,6 +1526,7 @@ version = "0.1.0"
 dependencies = [
  "ambition_characters",
  "ambition_combat",
+ "ambition_cutscene",
  "ambition_damage",
  "ambition_encounter",
  "ambition_entity_catalog",

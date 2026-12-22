@@ -482,6 +482,16 @@
         icon: Some("sprites/full/props/inventory_stance_lunge.png"),
     ),
     (
+        // Story mechanics SM15: the menu's Use calls through it, where
+        // there is coverage. It is kept.
+        id: "wirelessreceiver",
+        display_name: "Wireless Receiver",
+        description: "Use it to call home. It needs coverage, and there is not much out here.",
+        category: KeyItem,
+        held_item_id: None,
+        scene: Some("story_receiver_call"),
+    ),
+    (
         id: "mappingkit",
         display_name: "Mapping Kit",
         description: "A plane table, a compass and a pencil. The rooms you explore go onto your map.",

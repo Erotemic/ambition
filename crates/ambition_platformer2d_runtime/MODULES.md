@@ -71,6 +71,7 @@
 | [`stocks_match`](src/stocks_match.rs) | Resolve match outcomes and sudden-death entry. |
 | [`story_script`](src/story_script.rs) | Room story scripts read simulation facts and request domain actions. |
 | [`technique_link`](src/technique_link.rs) | A body's technique binding needs an execution route: a native system that reads its edge ([`NativeTechniqueRoutes`]) or a selected module entry on `technique_use` with its id as the selector. |
+| [`trains`](src/trains.rs) | Trains under authored control (story mechanics SM1 cut T3). |
 | [`verdict_census`](src/verdict_census.rs) | Diagnostic summary of the existing authored-verdict ring. |
 | [`world_facts`](src/world_facts.rs) | Authored-logic domain for durable world flags, sounds and the day clock. |
 | [`world_gating`](src/world_gating.rs) | The core's writers of `gate_solids`, registered in one place. |
@@ -80,7 +81,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_73 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_74 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

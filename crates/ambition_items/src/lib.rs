@@ -144,6 +144,11 @@ pub struct ItemMeta {
     /// sale value in the one currency. `0` (the default): it is no valuable.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub value: u32,
+    /// The scene (a cutscene id) the menu's Use plays, without spending the
+    /// item: a wireless receiver's calls, a letter read again (story
+    /// mechanics SM15). `None` (the default): Use does nothing scenic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scene: Option<String>,
 }
 
 /// The [`ItemMeta::stack`] of a row that does not author one.
@@ -326,6 +331,11 @@ impl ItemCatalog {
     /// What using one of `item` does, if anything.
     pub fn use_effect(&self, item: Item) -> Option<ItemUse> {
         self.meta(item)?.use_effect
+    }
+
+    /// The scene the item's Use plays ([`ItemMeta::scene`]).
+    pub fn scene(&self, item: Item) -> Option<&str> {
+        self.meta(item)?.scene.as_deref()
     }
 
     /// Is this a real item, one a store can hold? False for an item the

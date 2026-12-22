@@ -516,3 +516,33 @@ fn the_portal_slash_opens_a_pair() {
     let spent = before - mana(&sim);
     assert!(spent >= 15.0, "opening the pair cost Mana by its curve: spent {spent} of {before}");
 }
+
+/// SM15: the Wireless Receiver's Use plays its call scene and keeps the
+/// receiver in the bag.
+#[test]
+fn the_receiver_calls_and_is_kept() {
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 10);
+    let receiver = {
+        let world = sim.world_mut();
+        let catalog = world.resource::<ambition_platformer2d::items::ItemCatalog>().clone();
+        let receiver = catalog.item("wirelessreceiver").expect("the shipped catalog has the receiver");
+        world.resource_mut::<ambition_platformer2d::items::OwnedItems>().grant(&catalog, receiver, 1);
+        // Coverage here, so the call holds on its line.
+        world.resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data_mut().set_flag("coverage.here", true);
+        world.write_message(ambition_platformer2d::items::ItemUseRequested { participant: PlayerSlot::PRIMARY, item: receiver });
+        receiver
+    };
+    let mut played = false;
+    for _ in 0..30 {
+        sim.step(AgentAction::default());
+        let active = sim.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
+        if active.iter().any(|playing| playing.script_id() == "story_receiver_call") {
+            played = true;
+            break;
+        }
+    }
+    assert!(played, "the receiver's call scene plays");
+    assert!(sim.world().resource::<ambition_platformer2d::items::OwnedItems>().has(receiver), "the receiver is kept");
+}

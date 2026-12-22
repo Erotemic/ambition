@@ -55,4 +55,21 @@
             ]),
         ],
     ),
+    // The Wireless Receiver's Use (story mechanics SM15): a call goes
+    // through only where there is coverage; elsewhere the receiver hisses.
+    (
+        id: "story_receiver_call",
+        beats: [
+            Branch(
+                condition: "world.flag_set coverage.here",
+                then: [
+                    Sound(cue: "player.attack.charge"),
+                    Dialogue(speaker_character_id: "npc_alice", text: "Scout? I hear you. Where are you?"),
+                ],
+                otherwise: [
+                    Sound(cue: "ui.error"),
+                ],
+            ),
+        ],
+    ),
 ]

@@ -264,6 +264,17 @@ pub fn apply_item_uses(
     for request in requests {
         let Some(body) = driven_body_in(world, request.participant) else { continue; };
         let item = request.item;
+        // An item with a scene plays it and is kept (story mechanics SM15).
+        if let Some(scene) = ambition_items::item_catalog(world).scene(item).map(str::to_owned) {
+            let every_item = world.get_resource::<ambition_platformer2d_core::DeveloperPowers>().is_some_and(|powers| powers.every_item);
+            let owned = world.get_resource::<OwnedItems>().is_some_and(|bag| bag.has(item));
+            if owned || every_item {
+                if let Some(mut queue) = world.get_resource_mut::<ambition_cutscene::CutsceneTriggerQueue>() {
+                    queue.request(scene);
+                }
+            }
+            continue;
+        }
         if ambition_items::item_catalog(world).use_effect(item).is_none() {
             warn!(target: "crate::narrative", "a use of {item:?} was asked for, and it is not a consumable");
             continue;

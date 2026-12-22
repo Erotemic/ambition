@@ -93,6 +93,7 @@ mod tests {
             unlocks: unlocks.iter().map(|verb| verb.to_string()).collect(),
             restock_at_rest: 0,
             value: 0,
+            scene: None,
         }
     }
 

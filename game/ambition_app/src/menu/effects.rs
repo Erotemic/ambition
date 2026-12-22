@@ -54,6 +54,8 @@ pub fn decide(items: &ItemCatalog, item: Item, owned: &Inventory<'_>, equipped: 
         ItemCategory::Consumable if items.use_effect(item).is_some() => MenuAction::UseConsumable(item),
         ItemCategory::Consumable => MenuAction::Inspect(item),
         ItemCategory::PresentationToggle => MenuAction::TogglePresentation(item),
+        // A key item with a scene plays it (a receiver's calls); it is kept.
+        ItemCategory::KeyItem if items.scene(item).is_some() => MenuAction::UseConsumable(item),
         ItemCategory::KeyItem => MenuAction::Inspect(item),
     }
 }

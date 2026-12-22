@@ -32,6 +32,13 @@ where
         crate::conduct::DrawnPoints::checksum,
     );
     registrar.rollback_component_clone::<crate::BossConfig>(OWNER, "boss.config");
+    // A minion that performs until its boss calls it into the fight.
+    registrar.rollback_component_clone_checksum::<crate::extension::Performing>(
+        OWNER,
+        "boss.performing",
+        "the tick a boss's minion began to perform, out of the fight",
+        |performing| performing.since,
+    );
     // A mount's walk that its rider's script asked for: the walk's
     // `CommandedMove` rewinds, and so must the mark that ends it with the ride.
     registrar.rollback_component_clone::<crate::conduct::ScriptedMountWalk>(OWNER, "boss.scripted_mount_walk");

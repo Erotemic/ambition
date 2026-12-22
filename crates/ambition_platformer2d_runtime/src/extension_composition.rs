@@ -379,6 +379,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_boss_special_port::BossSummonPort>("boss_summon")
         .add::<ambition_boss_special_port::BossDismissSummonPort>("dismiss_summon")
         .add::<ambition_boss_special_port::BossPlaceSummonPort>("place_summon")
+        .add::<ambition_boss_special_port::BossPerformPort>("perform_summon")
         .add::<ambition_boss_special_port::BossDrivePort>("boss_drive")
         .add::<ambition_boss_special_port::BossYieldPort>("boss_yield")
         .add::<ambition_boss_special_port::MountViewPort>("mount")

@@ -85,3 +85,63 @@ fn the_prebuilt_session_accepts_a_script_edit_and_keeps_bad_code_out() {
     }
     panic!("the edited encore fired no jets");
 }
+
+/// Each of his named agents by character: its body, the row pinned on it, and
+/// whether a blow can hurt it.
+fn agents(sim: &mut Platformer2dSimHarness) -> std::collections::BTreeMap<String, (Entity, String, bool, f32)> {
+    use ambition_platformer2d::characters::actor::CharacterForm;
+    use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+    let world = sim.world_mut();
+    let mut found = std::collections::BTreeMap::new();
+    for (body, form, pin, health, kin) in world
+        .query::<(Entity, &CharacterForm, Option<&PinnedRow>, &BodyHealth, &ambition_platformer2d::engine_core::BodyKinematics)>()
+        .iter(world)
+    {
+        if ["npc_geppetto", "npc_wren", "npc_clause"].contains(&form.id()) {
+            let row = pin.and_then(|pin| pin.rows.first().cloned()).unwrap_or_default();
+            let old = found.insert(form.id().to_owned(), (body, row.to_string(), !health.health.invulnerable.any(), kin.pos.x));
+            assert!(old.is_none(), "{} is on the stage twice", form.id());
+        }
+    }
+    found
+}
+
+#[test]
+fn an_agent_leaves_the_band_for_the_fight_as_the_same_body() {
+    let (mut sim, boss, player) = stage(Some(4), vec![]);
+    let guard = |sim: &mut Platformer2dSimHarness| {
+        use ambition_platformer2d::characters::actor::Invulnerability;
+        sim.world_mut().get_mut::<BodyHealth>(player).unwrap().health.invulnerable.set(Invulnerability::SCRIPTED, true);
+    };
+    guard(&mut sim);
+    let full = sim.world().get::<BodyHealth>(boss).unwrap().health.max;
+    let health = |sim: &mut Platformer2dSimHarness, share: f32| {
+        sim.world_mut().get_mut::<BodyHealth>(boss).unwrap().health.current = (full as f32 * share) as i32;
+        sim.rebase_rollback_history().unwrap();
+    };
+    health(&mut sim, 1.0);
+    let band = agents(&mut sim);
+    let rows: Vec<_> = band.iter().map(|(who, (_, row, hurt, _))| (who.as_str(), row.as_str(), *hurt)).collect();
+    assert_eq!(rows, [("npc_clause", "band_drums", false), ("npc_geppetto", "band_guitar", false), ("npc_wren", "band_triangle", false)]);
+    sim.step_n(AgentAction::default(), 120);
+    for (who, (_, _, _, x)) in agents(&mut sim) {
+        assert!((x - band[&who].3).abs() < 2.0, "{who} plays where it stands");
+    }
+
+    health(&mut sim, 0.5);
+    sim.step_n(AgentAction::default(), 60 * 8);
+    let second = agents(&mut sim);
+    let geppetto = &second["npc_geppetto"];
+    assert_eq!(geppetto.0, band["npc_geppetto"].0, "the guitarist and the fighter are one body");
+    assert!(geppetto.2 && geppetto.1 != "band_guitar", "he put the guitar down: {geppetto:?}");
+    assert!((geppetto.3 - band["npc_geppetto"].3).abs() > 40.0, "and he came for the player: {geppetto:?}");
+    assert!(!second["npc_clause"].2 && second["npc_clause"].1 == "band_drums", "the drummer plays on");
+
+    health(&mut sim, 0.2);
+    sim.step_n(AgentAction::default(), 60 * 8);
+    let encore = agents(&mut sim);
+    for who in ["npc_clause", "npc_wren"] {
+        assert_eq!(encore[who].0, band[who].0);
+        assert!(encore[who].2 && !encore[who].1.starts_with("band_"), "{who} joined the fight: {:?}", encore[who]);
+    }
+}

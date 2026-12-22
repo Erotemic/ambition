@@ -231,6 +231,16 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::script_port!(BossPlaceSummonPort);
 
+ambition_extension_sdk::port_record! {
+    BossPerform {
+        label: String,
+        serial: Vec<u32>,
+        /// The row of its sheet the minion plays. Omit the row to let it go into the fight.
+        row: Option<String> = None,
+    }
+}
+ambition_extension_sdk::script_port!(BossPerformPort);
+
 /// Read the current phase and the bodies this boss summoned in its live room.
 /// Only actual constructed bodies are included, not submitted requests.
 /// Entries are in label and serial order. Dead bodies can still be present.
@@ -458,6 +468,53 @@ impl Port for BossPlaceSummonPort {
     }
 }
 
+/// The boss domain's request port for a minion that performs before it fights.
+///
+/// Port card (`docs/planning/engine/extension-domain-contracts.md`):
+///
+/// * **Operation** — with a `row`, the boss's minion named by `label` and
+///   `serial` plays that row of its sheet in a loop and takes no part in the
+///   fight: it does not act, its touch does not hurt, and nothing can hurt
+///   it. With no `row`, the minion stops and fights as it was summoned to.
+///   It is one body throughout.
+/// * **Owner** — `ambition_boss_encounter::extension`.
+/// * **Scope and grant** — only a BOSS, and only a body it summoned (as
+///   [`BossDismissSummonPort`]). A request that names no such body changes
+///   nothing, so a boss can ask before the summon is built.
+/// * **Time** — `boss_conduct`. A performance continues until a request with
+///   no `row`; a repeated request changes nothing.
+/// * **Result** — submitted is not applied: no acknowledgement port.
+pub struct BossPerformPort;
+
+/// What one of a boss's minions plays.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BossPerform {
+    pub label: String,
+    pub serial: Vec<u32>,
+    pub row: Option<String>,
+}
+
+impl BossPerform {
+    /// The minion's id for the boss `boss_id`, as [`BossSummon::id`] gives it.
+    pub fn id(&self, boss_id: &str) -> Option<String> {
+        BossDismissSummon { label: self.label.clone(), serial: self.serial.clone() }.id(boss_id)
+    }
+}
+
+impl Port for BossPerformPort {
+    const KEY: PortKey = PortKey::new("ambition.boss.perform", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = BossPerform;
+
+    fn encode(v: &BossPerform, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(v, out)
+    }
+
+    fn decode(r: &mut WireReader<'_>) -> Result<BossPerform, WireError> {
+        ambition_extension_sdk::structure::read(r)
+    }
+}
+
 impl BossSummon {
     /// The minion's id for the boss `boss_id`, or `None` when the label is
     /// refused.
@@ -546,6 +603,13 @@ mod roster_script_tests {
         let mut bytes = Vec::new();
         BossPlaceSummonPort::encode(&placed, &mut bytes);
         assert_eq!(BossPlaceSummonPort::decode(&mut WireReader::new(&bytes)).unwrap(), placed);
+        for row in [Some("band_drums".to_owned()), None] {
+            let plays = BossPerform { label: summon.label.clone(), serial: summon.serial.clone(), row };
+            assert_eq!(BossPerformPort::from_script(&BossPerformPort::to_script(&plays)).unwrap(), plays);
+            let mut bytes = Vec::new();
+            BossPerformPort::encode(&plays, &mut bytes);
+            assert_eq!(BossPerformPort::decode(&mut WireReader::new(&bytes)).unwrap(), plays);
+        }
         let roster = BossRoster { phase: "phase2".into(), summons: vec![BossSummonView {
             label: summon.label.clone(), serial: summon.serial.clone(), position: summon.position,
             health: 0, alive: false,

@@ -13,18 +13,20 @@ fn app() -> App {
         .init_resource::<ButtonInput<KeyCode>>()
         .insert_resource(Recording { step: Some(FRAME), ..default() })
         .insert_resource(HighwayStep(Some(FRAME)))
-        .insert_resource(Choices { level: Level::Easy, timing: 0 })
+        .insert_resource(Choices { level: Level::Easy, ..default() })
         .insert_resource(Songs::load().unwrap())
         .insert_resource(Show {
             activation: 1,
             song: 0,
-            stage: Stage::Ready,
+            songs: 5,
+            stage: Stage::Choosing,
             paused: false,
             row: 0,
             begin: None,
             player: Player::Script,
             on_pad: false,
             tape: None,
+            record: false,
             shake: 0.0,
             surge: 0.0,
             power: 0.0,
@@ -32,7 +34,7 @@ fn app() -> App {
         .add_systems(
             Update,
             (
-                (play_the_notes, drive_the_menu, start_the_run, hold_the_record, turn_the_record).chain().before(HighwaySystems::Play),
+                (load_the_song, play_the_notes, drive_the_menu, start_the_run, hold_the_record, turn_the_record).chain().before(HighwaySystems::Play),
                 hear_the_run.after(HighwaySystems::Play),
             ),
         );
@@ -72,6 +74,10 @@ fn play_until(app: &mut App, until: f64) {
 fn a_song_is_played_paused_and_played_on_from_the_keyboard() {
     let mut app = app();
     frame(&mut app, &[]);
+    // The first song, and then Play.
+    frame(&mut app, &[KeyCode::Enter]);
+    frame(&mut app, &[]);
+    assert!(matches!(app.world().resource::<Show>().stage, Stage::Ready));
     frame(&mut app, &[KeyCode::Enter]);
     play_until(&mut app, 12.0);
     let (_, run) = track(&mut app);
@@ -107,4 +113,33 @@ fn a_song_is_played_paused_and_played_on_from_the_keyboard() {
         frame(&mut app, &[]);
     }
     assert!(track(&mut app).1.misses() > 3);
+}
+
+#[test]
+fn each_song_is_chosen_from_the_menu_and_starts() {
+    let mut app = app();
+    let songs = app.world().resource::<Songs>().0.clone();
+    assert_eq!(songs.len(), app.world().resource::<Show>().songs);
+    for (place, (song, chart)) in songs.iter().enumerate() {
+        frame(&mut app, &[]);
+        // The menu opens on the last song.
+        if place > 0 {
+            frame(&mut app, &[KeyCode::ArrowDown]);
+        }
+        frame(&mut app, &[KeyCode::Enter]);
+        frame(&mut app, &[]);
+        frame(&mut app, &[KeyCode::Enter]);
+        frame(&mut app, &[]);
+        assert_eq!(app.world().resource::<Show>().song, place);
+        assert_eq!(track(&mut app).1.chart().title, chart.title, "{}", song.cue);
+        // Pause, and go up to "Choose a song", the row before the last.
+        frame(&mut app, &[KeyCode::Escape]);
+        for _ in 0..2 {
+            frame(&mut app, &[]);
+            frame(&mut app, &[KeyCode::ArrowUp]);
+        }
+        frame(&mut app, &[]);
+        frame(&mut app, &[KeyCode::Enter]);
+        assert!(matches!(app.world().resource::<Show>().stage, Stage::Choosing), "{}", song.cue);
+    }
 }

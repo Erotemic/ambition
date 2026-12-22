@@ -1,7 +1,7 @@
-// The rhythm game's songs. `sections` are the parts of the rendered cue, in
-// order, with the song time of each in seconds: played one after another,
-// they are the whole song. `part` is the layers that the chart follows. They
-// stop when a note is missed.
+// The rhythm game's songs, in the order of the song menu. `sections` are the
+// parts of the rendered cue, in order, with the song time of each in seconds:
+// played one after another, they are the whole song. `part` is the layers that
+// the chart follows. They stop when a note is missed.
 [
     (
         cue: "make_no_mistakes",
@@ -13,5 +13,47 @@
         gain: 0.65,
         // Where the scripted player makes mistakes, in seconds of the song.
         mistakes: [(29.5, 30.7), (62.0, 63.0), (111.0, 112.6), (190.2, 191.0)],
+    ),
+    (
+        cue: "carry_the_one",
+        band: "the Overflow",
+        sections: [("song", 0.0)],
+        part: ["guitar"],
+        backing: ["band", "keys"],
+        gain: 0.86,
+        mistakes: [(40.0, 41.0), (88.0, 89.2)],
+    ),
+    (
+        cue: "glider_gun",
+        band: "the PCA",
+        sections: [("intro", 0.0), ("song", 12.0)],
+        // The tune goes between the lead, the second rhythm guitar and the
+        // cyborg.
+        part: ["lead", "rhythm", "keys"],
+        backing: ["band"],
+        gain: 0.81,
+        mistakes: [(30.0, 31.0), (77.0, 78.2)],
+    ),
+    (
+        cue: "iron_toccata",
+        band: "the Inugami",
+        sections: [("intro", 0.0), ("song", 12.6316)],
+        // The rhythm guitars are in the band's layer, which the Inugami's
+        // fight plays too.
+        part: ["lead", "keys"],
+        backing: ["band"],
+        gain: 0.76,
+        mistakes: [(28.0, 29.0), (84.0, 85.2)],
+    ),
+    (
+        // The version of the fight: its intro, its loop one time, and its outro. The
+        // ring of each part goes on under the next.
+        cue: "standing_on_shoulders_v2_adaptive",
+        band: "GNU-ton",
+        sections: [("intro", 0.0), ("fight", 16.3636), ("outro", 215.4545)],
+        part: ["guitar", "keys"],
+        backing: ["band"],
+        gain: 0.65,
+        mistakes: [(48.0, 49.2), (130.0, 131.2)],
     ),
 ]

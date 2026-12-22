@@ -21,6 +21,30 @@ CHARTS = REPO / "game/ambition_rhythm/assets/charts"
 LANES = 5
 
 
+def cut(timeline: dict, cuts: list[str]) -> dict:
+    """The timeline of a song made from parts of the render, for a cue that
+    has rings between its parts. Each cut is FROM-TO@AT, in seconds."""
+    spans = []
+    for text in cuts:
+        span, at = text.split("@")
+        spans.append((*map(float, span.split("-")), float(at)))
+
+    def moved(rows: list[dict], key: str) -> list[dict]:
+        out = []
+        for start, end, at in spans:
+            for row in rows:
+                if start - 0.05 <= row[key] < end - 0.05:
+                    row = dict(row)
+                    row[key] = max(at, row[key] - start + at)
+                    if key == "start_seconds" and "end_seconds" in row:
+                        row["end_seconds"] = row["end_seconds"] - start + at
+                    out.append(row)
+        return out
+
+    return dict(timeline, notes=moved(timeline["notes"], "start_seconds"), grid=moved(timeline["grid"], "time_seconds"),
+                sections=moved(timeline["sections"], "start_seconds"), duration_seconds=max(at + end - start for start, end, at in spans))
+
+
 def onsets(timeline: dict, groups: list[str]) -> list[dict]:
     """The notes of `groups` that start together, as one onset each."""
     found: list[dict] = []
@@ -207,13 +231,20 @@ def main() -> None:
     parser.add_argument("--tune", nargs="+", required=True, help="the score's groups that carry the tune, the most important first")
     parser.add_argument("--rhythm", nargs="+", default=[], help="the groups that play where the tune rests")
     parser.add_argument("--gap", type=float, default=0.5, help="the least time between two notes, in beats")
+    parser.add_argument("--cut", nargs="+", default=[], metavar="FROM-TO@AT", help="the parts of the render that are the song")
+    parser.add_argument("--title", help="the song's name, where the score's is longer")
     parser.add_argument("--force", action="store_true", help="write over a chart that exists")
     args = parser.parse_args()
     [source] = (GENERATED / args.cue / "latest/authoring").glob("*.note_timeline.json")
     out = CHARTS / f"{args.cue}.chart.ron"
     if out.exists() and not args.force:
         raise SystemExit(f"{out} exists; --force writes over it")
-    chart = draft(json.loads(source.read_text()), args.tune, args.rhythm, args.gap)
+    timeline = json.loads(source.read_text())
+    if args.cut:
+        timeline = cut(timeline, args.cut)
+    if args.title:
+        timeline["title"] = args.title
+    chart = draft(timeline, args.tune, args.rhythm, args.gap)
     out.write_text(ron(chart))
     notes = chart["notes"]
     print(f"{out.relative_to(REPO)}: {len(notes)} notes, {len(notes) / chart['duration']:.1f} a second")

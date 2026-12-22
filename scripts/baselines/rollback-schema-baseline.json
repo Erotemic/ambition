@@ -78,6 +78,7 @@
       "boss.encounter\tcomponent-clone-cursor\tBossEncounter",
       "boss.limb_strike_box\tcomponent-clone-cursor\tLimbStrikeBox",
       "boss.limb_surface_contact\tcomponent-clone-custom-checksum\tLimbSurfaceContact\tbevy_ggrs clone snapshot + the solid contact point in world coordinates from the last limb pose",
+      "boss.performing\tcomponent-clone-custom-checksum\tPerforming\tbevy_ggrs clone snapshot + the tick a boss's minion began to perform, out of the fight",
       "boss.phase\tcomponent-canonical\tBossPhase",
       "checkpoint.authored_pending\tresource-clone-custom-checksum\tPendingAuthoredCheckpoint\tbevy_ggrs clone snapshot + the seat of an authored checkpoint asked and not yet committed",
       "combat.attack_allegiance\tcomponent-canonical\tAttackAllegiance",

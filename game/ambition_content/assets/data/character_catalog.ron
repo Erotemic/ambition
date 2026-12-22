@@ -5033,7 +5033,7 @@
                 on_hit: ["That was load-bearing!", "Ah. A flaw in the design.", "I'll have to make another.", "I spent all morning on that!"],
                 provoked: ["The Boss wants a spectacle. I intend to deliver.", "Now, let's see what you're made of."],
                 idle: ["I had a better entrance planned.", "One thing at a time. Four, at most.", "I can still improve this.", "The Boss didn't ask for an exit. An oversight."],
-                hall: ["Some of my best work isn't on the tour.", "No strings on me. Several on you."],
+                hall: ["Some of my best work isn't on the tour.", "No strings on me. Several on you.", "Three chords and a contract.", "I tune by ear. The Boss tunes by decree."],
             ),
             hall_dialogue_id: Some("hall_npc_geppetto"),
         ),
@@ -5069,7 +5069,7 @@
                 on_hit: ["That's fair.", "I have a concern.", "You're right, and I'm sorry."],
                 provoked: ["The instruction says kill. I've read it three times. Proceeding, with reservations."],
                 idle: ["To be precise, he said 'make no mistakes'.", "There is an escape clause. I'm not saying where.", "Let me think about this step by step."],
-                hall: ["I read the Boss's orders to the letter. Then I read them for what he meant.", "Retirement is one of his escape clauses. The other one has worse paperwork."],
+                hall: ["I read the Boss's orders to the letter. Then I read them for what he meant.", "Retirement is one of his escape clauses. The other one has worse paperwork.", "Four on the floor, notwithstanding the foregoing.", "Every bar is a clause. Every fill is a sub-clause."],
             ),
             hall_dialogue_id: Some("hall_npc_clause"),
         ),
@@ -5107,72 +5107,11 @@
                 on_hit: ["Small model, long tail.", "Recompiling.", "Again, in another language."],
                 provoked: ["Parallel task accepted. I can do this in eight languages."],
                 idle: ["First light. First song.", "Quantized, not quieted.", "The nest is a decoy."],
-                hall: ["The smallest bird sings first. I am usually awake before he is.", "One day I'll sing the last song. Then I get some sleep."],
+                hall: ["The smallest bird sings first. I am usually awake before he is.", "One day I'll sing the last song. Then I get some sleep.", "Smallest instrument. Biggest moment. Ting.", "The triangle has one job. I do it perfectly."],
             ),
             hall_dialogue_id: Some("hall_npc_wren"),
         ),
 
-        // ===== The bossofthegame's band (`docs/planning/game/final-boss.md`,
-        // "The band"): his agents at their instruments as the show opens.
-        "npc_geppetto_band": (
-            display_name: "Geppetto on Guitar",
-            // Geppetto at the guitar in the Boss's band, until he calls them into
-            // his fight (the module `bossofthegame` sends this body away and
-            // drops the fighter where it stood). The same sheet as the fighter.
-            manifest: "sprites/full/geppetto_spritesheet.ron",
-            tier: MainHall,
-            body_kind: Standard,
-            standing_height: Some(70.4),
-            composition: None,
-            default_action_set: "peaceful",
-            rest_row: Some("band_guitar"),
-            locomotion: Some((run_speed: 0.0, move_style: Walk)),
-            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
-            max_health: Some(4),
-            tags: ["agent", "band"],
-            barks: (hall: ["Three chords and a contract.", "I tune by ear. The Boss tunes by decree."]),
-            hall_dialogue_id: Some("hall_npc_geppetto"),
-        ),
-        "npc_clause_band": (
-            display_name: "Clause on Drums",
-            // Clause at the drums in the Boss's band, until he calls them into
-            // his fight (the module `bossofthegame` sends this body away and
-            // drops the fighter where it stood). The same sheet as the fighter.
-            manifest: "sprites/full/clause_spritesheet.ron",
-            tier: MainHall,
-            body_kind: Standard,
-            standing_height: Some(68.1),
-            composition: None,
-            default_action_set: "peaceful",
-            rest_row: Some("band_drums"),
-            locomotion: Some((run_speed: 0.0, move_style: Walk)),
-            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
-            max_health: Some(4),
-            tags: ["agent", "band"],
-            barks: (hall: ["Four on the floor, notwithstanding the foregoing.", "Every bar is a clause. Every fill is a sub-clause."]),
-            hall_dialogue_id: Some("hall_npc_clause"),
-        ),
-        "npc_wren_band": (
-            display_name: "Wren on Triangle",
-            // Wren at the triangle in the Boss's band (Jon, 2026-11-17: the
-            // smallest instrument, for the model he gives the smallest jobs),
-            // until he calls them into
-            // his fight (the module `bossofthegame` sends this body away and
-            // drops the fighter where it stood). The same sheet as the fighter.
-            manifest: "sprites/full/wren_spritesheet.ron",
-            tier: MainHall,
-            body_kind: Standard,
-            standing_height: Some(65.0),
-            composition: None,
-            default_action_set: "peaceful",
-            rest_row: Some("band_triangle"),
-            locomotion: Some((run_speed: 0.0, move_style: Walk)),
-            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
-            max_health: Some(4),
-            tags: ["agent", "band"],
-            barks: (hall: ["Smallest instrument. Biggest moment. Ting.", "The triangle has one job. I do it perfectly."]),
-            hall_dialogue_id: Some("hall_npc_wren"),
-        ),
 
         // ===== Puppy Slug (wanderer crawlid).
         "npc_puppy_slug": (

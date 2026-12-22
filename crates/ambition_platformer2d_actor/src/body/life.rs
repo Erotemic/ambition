@@ -667,6 +667,7 @@ pub fn start_dormant_lives(world: &mut World) {
         facts.retain(|name, _| !name.starts_with(ABSENT) && !name.starts_with(UNREACHABLE));
         facts.extend(spec.authored.clone());
         facts.insert("hour".into(), Value::Int(hour));
+        facts.insert(WEEKDAY.into(), weekday(now.0.into()));
         let social = world.get_resource::<super::social::SocialBook>();
         for (key, observation) in &spec.observes {
             let known = match observation {
@@ -932,20 +933,20 @@ pub(crate) fn live_lives(
                 }
             }
             life.because = None;
-            replan(&mut commands, &mut life, &book, &mut facts, &look, hour);
+            replan(&mut commands, &mut life, &book, &mut facts, &look, clock.day.into(), hour);
             life.planned_in = Some((clock.day, hour));
         } else if let Some(why) = failed {
             if let Some(fact) = why.fact() {
                 life.facts.insert(fact, Value::Bool(true));
             }
             life.because = Some(why);
-            replan(&mut commands, &mut life, &book, &mut facts, &look, hour);
+            replan(&mut commands, &mut life, &book, &mut facts, &look, clock.day.into(), hour);
         }
         let pose = (character.as_str(), landmarks.as_ref());
         if carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &contacts, pose, kinematics, &mut instruments) == Carried::LostClaim {
             // Plan again at once, from what the body now sees; once a tick.
             life.because = life.stopped.clone();
-            replan(&mut commands, &mut life, &book, &mut facts, &look, hour);
+            replan(&mut commands, &mut life, &book, &mut facts, &look, clock.day.into(), hour);
             let _ = carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &contacts, pose, kinematics, &mut instruments);
         }
     }
@@ -1019,12 +1020,20 @@ pub fn interrupt_talked_to_lives(
     }
 }
 
-/// Write what a plan at `hour` reads besides the body's own facts: the hour,
-/// the authored facts, and what the body observes. An hour away (`offscreen`,
+/// The day of the week (0 to 6), as a plan reads it. Day 1 is weekday 1.
+const WEEKDAY: &str = "weekday";
+
+fn weekday(day: i64) -> Value {
+    Value::Int(day.rem_euclid(7))
+}
+
+/// Write what a plan at `hour` of `day` reads besides the body's own facts: the
+/// hour and the weekday, the authored facts, and what the body observes. An hour away (`offscreen`,
 /// day * 24 + hour) sees a thing free while that hour has time left on it:
 /// what the bodies that caught up before this one booked, not who holds it now.
-fn facts_to_plan_by(life: &mut Life, facts: &RoomFacts, look: &Look, hour: i64, offscreen: Option<i64>) {
+fn facts_to_plan_by(life: &mut Life, facts: &RoomFacts, look: &Look, day: i64, hour: i64, offscreen: Option<i64>) {
     life.facts.insert("hour".into(), Value::Int(hour));
+    life.facts.insert(WEEKDAY.into(), weekday(day));
     if let Some(spec) = look.spec {
         for (name, value) in &spec.authored {
             life.facts.insert(name.clone(), value.clone());
@@ -1065,7 +1074,7 @@ fn catch_up(
         if life.planned_in.is_some_and(|(prior_day, _)| prior_day != day) {
             begin_day(life, look.spec);
         }
-        replan(commands, life, book, facts, look, hour);
+        replan(commands, life, book, facts, look, day.into(), hour);
         return;
     }
     let Some(domain) = book.domains.get(&life.domain).cloned() else { return };
@@ -1094,7 +1103,7 @@ fn catch_up(
         begin_day(life, look.spec);
     }
     life.because = None;
-    replan(commands, life, book, facts, look, hour);
+    replan(commands, life, book, facts, look, day.into(), hour);
     while let Some(target) = life.steps.first().filter(|step| step.action.verb == GO_TO)
         .and_then(|step| step.action.target.as_deref())
     {
@@ -1135,7 +1144,7 @@ fn plan_an_hour_away(
     let room = look.rooms.zip(look.place.as_deref()).and_then(|(rooms, place)| {
         rooms.spec_at(rooms.room_index_by_id(place)?)
     });
-    facts_to_plan_by(life, facts, look, at.rem_euclid(24), Some(at));
+    facts_to_plan_by(life, facts, look, at.div_euclid(24), at.rem_euclid(24), Some(at));
     loop {
         let mut plan = domain.plan(&life.facts).ok()?;
         let completed = match admit_past_hour(&plan, book, room, look.here, |thing| {
@@ -1226,7 +1235,7 @@ fn admit_past_hour<'a>(
     PastHour::Completed { steps, bookings }
 }
 
-fn replan(commands: &mut Commands, life: &mut Life, book: &LifeBook, facts: &mut RoomFacts, look: &Look, hour: i64) {
+fn replan(commands: &mut Commands, life: &mut Life, book: &LifeBook, facts: &mut RoomFacts, look: &Look, day: i64, hour: i64) {
     // What the last plan held and where it walked are not this plan's.
     facts.release(look.body, look.room, life);
     if look.visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
@@ -1235,7 +1244,7 @@ fn replan(commands: &mut Commands, life: &mut Life, book: &LifeBook, facts: &mut
     if let Some(spec) = look.spec.filter(|spec| spec.domain != life.domain) {
         life.domain.clone_from(&spec.domain);
     }
-    facts_to_plan_by(life, facts, look, hour, None);
+    facts_to_plan_by(life, facts, look, day, hour, None);
     life.revision = life.revision.wrapping_add(1);
     let Some(domain) = book.domains.get(&life.domain) else {
         stop(life, LifeStop::NoDomain(life.domain.clone()));

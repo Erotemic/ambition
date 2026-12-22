@@ -15,6 +15,9 @@ pub struct Schedule {
 pub struct Window {
     pub id: String,
     pub hours: (i64, i64),
+    /// The days of the week it is open, 0 to 6. Empty: every day.
+    #[serde(default)]
+    pub weekdays: Vec<i64>,
     /// The named anchor of the room where the activity takes place.
     pub at: Option<String>,
     pub activity: Activity,
@@ -99,6 +102,14 @@ impl Schedule {
                 vec![vec![open, close]]
             } else {
                 vec![vec![open], vec![close]]
+            };
+            let ranges: Vec<Vec<Condition>> = if window.weekdays.is_empty() {
+                ranges
+            } else {
+                window.weekdays.iter().flat_map(|day| {
+                    let on = Condition::Eq("weekday".into(), Operand::Is(Value::Int(*day)));
+                    ranges.iter().map(move |hours| [vec![on.clone()], hours.clone()].concat())
+                }).collect()
             };
             for mut when in ranges {
                 if let Some(place) = &window.remain {

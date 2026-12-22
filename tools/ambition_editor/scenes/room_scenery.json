@@ -12,6 +12,7 @@
   },
   {
    "room": "intro_hobford",
+   "seams_ok": {"hobford_east_farm": "the town wall ends the village here"},
    "world": "fantasy.ldtk",
    "recipe": "hobford_center_layered",
    "origin": [

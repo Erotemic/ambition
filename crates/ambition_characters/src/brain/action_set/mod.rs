@@ -150,6 +150,11 @@ pub struct HeldItemSpec {
     /// keeps older RON rows loadable: missing → `Auto`.
     #[serde(default)]
     pub use_behavior: HeldUseBehavior,
+    /// Verb → a move of the holder's own table, while the item is in the hand:
+    /// how a held weapon has its own attacks, as a worn stance does
+    /// (`EquipmentRow::rebinds`). A holder without the move keeps its own.
+    #[serde(default)]
+    pub rebinds: std::collections::BTreeMap<String, String>,
 }
 
 impl HeldItemSpec {
@@ -195,6 +200,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                         .with_flight(held_shot_flight(500.0)),
                 ),
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // ⭐ THE BOMB SHE LAYS. A held item with no verb of its own — the whole
@@ -217,6 +223,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 // system that does not exist for it, and pressing Attack with a
                 // bomb in hand would do nothing at all.
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // ⭐ THE MINE SHE PLANTS. Registered for the same reason and with the
@@ -237,6 +244,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 ranged: None,
                 // `Auto`, for the reason the bomb's is: a pure throwable.
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // ⭐ THE POLYGON'S PONYTAIL, taken hold of for one move and let go again.
@@ -267,6 +275,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                         .with_refire(0.0),
                 ),
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // ⭐ THE ADMIRAL'S OWN GUN-SWORD, drawn for one move and put away again.
@@ -308,6 +317,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                         .with_refire(0.0),
                 ),
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         items.insert(
@@ -321,6 +331,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                         .with_discharge(gun_sword_discharge()),
                 ),
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // The puppy-slug gun has no melee/ranged verb of its own — `Attack` is
@@ -333,6 +344,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
             },
         );
         // The shockwave gauntlet has no melee/ranged verb — `Attack` is
@@ -346,6 +358,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
             },
         );
         // The volley gauntlet has no melee/ranged verb — `Attack` is its use:
@@ -358,6 +371,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
             },
         );
         // The focus-beam gauntlet has no melee/ranged verb — `Attack` is its
@@ -370,6 +384,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
             },
         );
         // The vortex gauntlet has no melee/ranged verb — `Attack` runs the
@@ -382,6 +397,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
             },
         );
         // The sentry gauntlet has no melee/ranged verb — `Attack` runs the
@@ -393,6 +409,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
             },
         );
         // The dive gauntlet has no melee/ranged verb — `Attack` is used by the
@@ -405,6 +422,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
             },
         );
         // The meteor gauntlet has no melee/ranged verb — `Attack` is its use:
@@ -417,6 +435,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
             },
         );
         // The bomb is a pure throwable (no melee/ranged verb): a plain Attack
@@ -428,6 +447,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // The Mark/Recall ability has no melee/ranged verb either — its plain
@@ -441,6 +461,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
             },
         );
         // The Fireball ability fires a bolt that BURSTS where it lands: the same
@@ -464,6 +485,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                         .with_flight(held_shot_flight(440.0).with_splash(FIREBALL_SPLASH_HALF)),
                 ),
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // Grapple has no melee/ranged verb either: its module
@@ -476,6 +498,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
             },
         );
         // The portal gun is an ordinary held item with no verb of its own: the
@@ -489,6 +512,30 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::UseSystem,
+                rebinds: Default::default(),
+            },
+        );
+        // The portal sword cuts portals: Attack plays the holder's Portal
+        // Slashes, each toward its direction, and their `portal.cut` effect
+        // opens the ends. The portal adapter makes its holder a generator.
+        items.insert(
+            "portal_sword",
+            HeldItemSpec {
+                id: "portal_sword".into(),
+                use_behavior: HeldUseBehavior::KeepOnUse,
+                rebinds: [
+                    ("attack", "portal_slash"),
+                    ("attack_forward", "portal_slash"),
+                    ("attack_up", "portal_slash_up"),
+                    ("attack_down", "portal_slash_down"),
+                    ("attack_air", "portal_slash"),
+                    ("attack_air_forward", "portal_slash"),
+                    ("attack_air_up", "portal_slash_up"),
+                    ("attack_air_down", "portal_slash_down"),
+                ]
+                .map(|(verb, id)| (verb.to_owned(), id.to_owned()))
+                .into(),
+                ..HeldItemSpec::default()
             },
         );
         // The gravity grenade is a pure throwable like the bomb (plain Attack
@@ -501,6 +548,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // ⭐⭐ THE AXE AND THE JAVELIN LIVE HERE NOW, and moving them is what made
@@ -528,6 +576,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 ranged: None,
                 // Has a melee verb → Auto keeps it on use (swing, don't throw).
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // A *pure throwable* — no melee or ranged verb — so a plain `Attack`
@@ -539,6 +588,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::ThrowOnUse,
+                rebinds: Default::default(),
             },
         );
         // A coconut: a pure throwable, as the javelin is. What it does to the
@@ -550,6 +600,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::ThrowOnUse,
+                rebinds: Default::default(),
             },
         );
         // An apple off the gravity works' orchard trees: thrown as the
@@ -561,6 +612,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::ThrowOnUse,
+                rebinds: Default::default(),
             },
         );
         // The seam gauge: a plate of a measured grid, thrown through portals
@@ -572,6 +624,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::ThrowOnUse,
+                rebinds: Default::default(),
             },
         );
         // The Creator's case (level 1): what the raid came for. A carried
@@ -584,6 +637,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::ThrowOnUse,
+                rebinds: Default::default(),
             },
         );
         // A pool noodle: a long tube of foam, as an item of a platform
@@ -606,6 +660,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 })),
                 ranged: None,
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // The chain gun fires a burst and can strike with its housing.
@@ -632,6 +687,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                         .with_refire(0.18),
                 ),
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         // Peyote Lean's long-barrelled revolver (the Frontier): a slow, heavy
@@ -649,6 +705,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                         .with_refire(0.42),
                 ),
                 use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
             },
         );
         for id in ["band_bass", "band_guitar", "band_triangle", "quine_bass", "quine_guitar", "quine_microphone"] {
@@ -657,6 +714,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 melee: None,
                 ranged: None,
                 use_behavior: HeldUseBehavior::KeepOnUse,
+                rebinds: Default::default(),
             });
         }
         items

@@ -1624,6 +1624,7 @@ mod held_item_view_tests {
             melee: None,
             ranged: None,
             use_behavior: Default::default(),
+            rebinds: Default::default(),
         };
         app.world_mut().spawn((
             BodyKinematics {

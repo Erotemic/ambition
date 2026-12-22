@@ -26,7 +26,7 @@ pub use ability_adapter::{
 pub use cut_adapter::{cut_place, open_cut_portals};
 pub use fire_adapter::resolve_portal_fire_intent;
 pub use input_adapter::{pick_aim, portal_input_adapter_system};
-pub use inventory_adapter::{opens_portals, reconcile_portal_generators, PORTAL_EDGE_ROW, PORTAL_GENERATOR_ITEMS};
+pub use inventory_adapter::{opens_portals, reconcile_portal_generators, PORTAL_GENERATOR_ITEMS};
 pub use plugin::AmbitionPortalAdaptersPlugin;
 pub use reset_adapter::bridge_room_reset_to_clear_portals;
 pub use sfx_adapter::play_portal_sfx;

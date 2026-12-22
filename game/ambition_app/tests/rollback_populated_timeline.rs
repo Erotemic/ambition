@@ -148,6 +148,7 @@ fn populate(sim: &mut Platformer2dSimHarness) {
                     ),
                 ),
                 use_behavior: Default::default(),
+                rebinds: Default::default(),
             },
         ));
         let mut commands = world.commands();

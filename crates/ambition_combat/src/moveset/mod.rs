@@ -3344,7 +3344,10 @@ impl HeldMelee {
     pub fn of(held: Option<&crate::held_items::HeldItem>) -> Self {
         match held {
             None => Self::Unarmed,
-            Some(held) if held.spec.melee.is_some() => Self::Weapon,
+            // A weapon has a swing of its own, or binds moves of its holder's
+            // table (`HeldItemSpec::rebinds`). Each attack is then the item's:
+            // no smash, running or getup attack of the holder answers.
+            Some(held) if held.spec.melee.is_some() || !held.spec.rebinds.is_empty() => Self::Weapon,
             Some(_) => Self::NoMelee,
         }
     }

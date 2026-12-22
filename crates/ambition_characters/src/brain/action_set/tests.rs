@@ -32,6 +32,7 @@ fn use_behavior_decides_throw_on_plain_attack() {
         })),
         ranged: None,
         use_behavior: HeldUseBehavior::Auto,
+        rebinds: Default::default(),
     };
     assert!(
         !axe.throws_on_plain_attack(),
@@ -43,6 +44,7 @@ fn use_behavior_decides_throw_on_plain_attack() {
         melee: None,
         ranged: None,
         use_behavior: HeldUseBehavior::Auto,
+        rebinds: Default::default(),
     };
     assert!(
         bare.throws_on_plain_attack(),

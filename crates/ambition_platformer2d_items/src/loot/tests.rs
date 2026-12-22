@@ -42,6 +42,7 @@ fn spawn_every_death_drop(mut commands: Commands) {
             melee: None,
             ranged: None,
             use_behavior: ambition_characters::brain::HeldUseBehavior::ThrowOnUse,
+            rebinds: Default::default(),
         },
         ae::Vec2::splat(16.0),
         "Guard weapon",

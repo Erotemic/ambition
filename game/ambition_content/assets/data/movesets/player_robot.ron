@@ -7864,9 +7864,8 @@
                             equips: None,
                             flow: None,
                         ),
-                        // Story mechanics SM14: the Portal Slashes, which a teacher grants
-                        // through the Portal Edge item (it binds the forward, up and down
-                        // specials while worn). A cut opens the selected end of the robot's
+                        // Story mechanics SM14: the Portal Slashes, the attacks of the portal
+                        // sword (it binds the attack directions while held). A cut opens the selected end of the robot's
                         // own pair where it cuts, across the cut; Interact selects the other
                         // end, and a second cut there completes the way through.
                         (

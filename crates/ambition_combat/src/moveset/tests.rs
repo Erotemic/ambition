@@ -4925,6 +4925,7 @@ fn a_melee_weapon_in_hand_answers_with_its_own_swing() {
         )),
         ranged: None,
         use_behavior: ambition_characters::brain::HeldUseBehavior::Auto,
+        rebinds: Default::default(),
     };
     // The wearer also authors a forward tilt, which the weapon's generated
     // family does not name — so only releasing the wearer's melee verbs keeps

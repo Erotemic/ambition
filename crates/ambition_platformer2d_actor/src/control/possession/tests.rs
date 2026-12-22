@@ -680,6 +680,7 @@ fn the_possession_projection_leaves_item_custody_alone() {
                     melee: None,
                     ranged: None,
                     use_behavior: ambition_characters::brain::HeldUseBehavior::ThrowOnUse,
+                    rebinds: Default::default(),
                 },
                 vec2(0.0, 0.0),
                 vec2(8.0, 8.0),

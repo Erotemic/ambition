@@ -302,6 +302,18 @@
         icon: Some("sprites/full/props/inventory_portal_gun.png"),
         starting: 1,
     ),
+    (
+        // Story mechanics SM14 (Jon, 2026-12-22: a thing to hold, as the portal
+        // gun is, not a power). Attack plays the Portal Slashes
+        // (`HeldItemSpec::rebinds`), and Interact selects the other end.
+        id: "portalsword",
+        display_name: "Portal Sword",
+        description: "Attack cuts one end of a portal, ahead, up or down. Interact switches ends: cut again elsewhere to open the way.",
+        category: Held,
+        held_item_id: Some("portal_sword"),
+        icon: Some("sprites/full/props/inventory_portal_edge.png"),
+        starting: 1,
+    ),
     // The Grapple Hook, a held tool. (The Javelin was here, removed 2026-11-10;
     // the hook moved here from the movement row on 2026-11-26 for Dash III.)
     (
@@ -462,27 +474,6 @@
         description: "It beeps faster as you near something buried. Dig where it sings.",
         category: KeyItem,
         held_item_id: None,
-    ),
-    (
-        // Story mechanics SM14: a teacher's portal technique. Its wearer is a
-        // portal generator that opens its ends by cutting: the forward, up
-        // and down specials open the selected end where they cut, and
-        // Interact selects the other end (`portal.cut`).
-        id: "portaledge",
-        display_name: "Portal Edge",
-        description: "Special with a direction cuts one end of a portal. Interact switches ends: cut again elsewhere to open the way.",
-        category: Ability,
-        held_item_id: None,
-        wears: Some((
-            id: "portal_edge",
-            exclusive_slot: Some("technique"),
-            rebinds: {
-                "special_forward": "portal_slash",
-                "special_up": "portal_slash_up",
-                "special_down": "portal_slash_down",
-            },
-        )),
-        icon: Some("sprites/full/props/inventory_portal_edge.png"),
     ),
     (
         // Story mechanics SM15: the menu's Use calls through it, where

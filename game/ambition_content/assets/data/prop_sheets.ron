@@ -46,6 +46,10 @@
     // The gate network's parcel: the coins a death's fee took, where the body
     // was taken (`room_rules.ron`, `death_fee`). Drawn a little larger than
     // its box, as a pickup is.
+    "noodle_crate": (),
+    "noodle_hank_lasagne": (),
+    "noodle_hank_linguine": (),
+    "noodle_hank_spaghetti": (),
     "rescue_parcel_prop": (scale: 1.4),
     "breakable_wood_crate": (),
     "mine_seam_wall": (),
@@ -125,6 +129,11 @@
     "ceramic_green_stoneware_jar": (),
     // The Noodly Temple's keys, one for each sauce. A key is drawn a little
     // larger than its box, as a pickup is.
+    "star_cloud_160": (),
+    "star_cloud_192": (),
+    "star_cloud_232": (),
+    "star_cloud_272": (),
+    "star_line": (),
     "temple_key_marinara": (scale: 1.4),
     "temple_key_pesto": (scale: 1.4),
     "temple_key_parmesan": (scale: 1.4),
@@ -1157,8 +1166,6 @@
     "biome_gallery_signs": (),
     "gram_reaper_hall_plaque": (),
     "history_fjord_landings": (),
-    "heights_star_clouds": (),
-    "heights_west_clouds": (),
     // Persistent, gravity-relative weather art. Simulation owns hazard timing.
     "weather_storm_cloud": (),
     "weather_storm_cloud_charged": (),
@@ -1497,6 +1504,10 @@
     "hylbert_treasury_seal": (),
     "hylbert_wall_sconce": (),
     "hylbert_chandelier": (),
+    "hylbert_case_trunk": (),
+    "hylbert_case_valise": (),
+    "hylbert_case_open": (),
+    "hylbert_floor_crack": (over: Cast),
     "hylbert_luggage_cart": (),
     "hylbert_floor_strip": (),
     // The Searchlight Moor (Evil, out of town).
@@ -1585,7 +1596,7 @@
     "hall_cradle": (),
     "hall_lectern": (),
     "gallery_chandelier_hung": (),
-    "gallery_chandelier_stood": (),
+    "candle_flame": (),
     // The vector well, furnished on each floor its fields make.
     "well_east_study": (),
     "well_west_parlour": (),
@@ -2750,7 +2761,6 @@
     "frontier_railhead_water_tower": (),
     "frontier_railhead_street_rails": (),
     "noodle_market_curry_entrance": (),
-    "noodle_market_racks": (),
     // Pendulum hazards: independently mounted rigid parts and rest-pose scenery.
     "pendulum_anchor_arm": (),
     "pendulum_anchor_head": (),

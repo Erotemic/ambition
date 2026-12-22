@@ -100,7 +100,7 @@
     // ropes; the pukao stays level.
     "history_walking_moai": (row: "idle", frame_px: (192.0, 384.0), span_px: (56.0, 136.0), top_px: 36.0),
     // Native marble tiles form the haunted wing's floors and ledges.
-    "hylbert_floor_strip": (row: "idle", frame_px: (128.0, 32.0), span_px: (0.0, 128.0), top_px: 0.0),
+    "hylbert_floor_strip": (row: "idle", frame_px: (256.0, 64.0), span_px: (0.0, 256.0), top_px: 0.0),
     // The orbital station's spoke tram: its floor IS the platform. The
     // numbers are the art module's (`targets/props/orbital_station.py`:
     // `TRAM_FLOOR_SPAN`, `TRAM_FLOOR_Y`, `MARGIN` 6, `PX` 2).

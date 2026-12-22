@@ -179,6 +179,7 @@ tween_rows:
   yuclid: [idle, walk, run, fall, talk, attack_down, taunt, celebrate]
 
 static_props:
+  band_bass: band_bass
   band_guitar: band_guitar
   band_triangle: band_triangle
   shrine: shrine

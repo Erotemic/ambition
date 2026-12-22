@@ -8,9 +8,9 @@ Open the saved compositions in Scene Composer:
   hedges and flower verges around the original square fixtures.
 - `magical_gate_garden_layered`: rounded hills, orchards, distant town,
   original gate, garden steps, hatch, star tree and pipe.
-- `magical_toadstool_dell_layered`: mushroom groves, reeds, original pond
-  banks, lily pads, Fred and Theo's wooden stool cottage and stepping mushrooms.
-- `magical_toadstool_house_study`: original close-up exterior study, with
+- `magical_lilypad_dell_layered`: reeds, original pond
+  banks, lily pads, Fred and Theo's wooden stool cottage and the stone steps.
+- `magical_pond_cottage_study`: original close-up exterior study, with
   the five independent cottage/garden targets.
 
 The `magical_landscape_layers` target family supplies reusable elevations.
@@ -26,8 +26,7 @@ foreground bank has its own depth and a gap at each real shaft or pond.
 The Dell study substitutes the literal wooden stool cottage at the existing
 entrance (room x=1000, floor y=640), at its original nominal scale of 1/3
 world units per logical pixel. Cottage furnishings sit behind the play plane.
-The mushroom-shaped house remains in the actual LDtk room until the site and
-scenery are transferred; the study does not change the door, collision or interior.
+The real room draws the same cottage and the same stone steps.
 
 The current room geometry and interactable prop positions are unchanged.
 These are studies, not room replacements. No room scenery mapping, LDtk
@@ -46,7 +45,7 @@ Or use the source preview CLI:
 
 ```sh
 export PYTHONPATH="$PWD/tools/ambition_editor:$PWD/tools/ambition_sprite2d_renderer${PYTHONPATH:+:$PYTHONPATH}"
-for room in starlight_square gate_garden toadstool_dell; do
+for room in starlight_square gate_garden lilypad_dell; do
     python -m asset_index.scene_preview \
         "tools/ambition_editor/scenes/magical_${room}_layered.json" \
         --assets source --out ".agent/scene_previews/magical_${room}_layered"

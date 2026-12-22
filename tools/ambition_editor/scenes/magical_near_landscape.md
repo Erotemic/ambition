@@ -6,16 +6,15 @@ elevations; use independent Z positions, not perspective-baked geometry.
 
 - Square and garden: flowering branches with rooted trunks, large blooms and
   lower fern fans across the near ground banks.
-- Dell: iris fans and wetland vegetation. The wooden stool house remains the
-  only toadstool. Two visible stone step references match the original
-  collision ledges (60 units at y496; 72 units at y406).
+- Dell: iris fans and wetland vegetation. There are no toadstools or mushrooms in
+  the Magical dimension. Fred and Theo live in a wooden stool. Two stone
+  steps match the collision ledges (60 units at y496; 72 units at y406).
 - Road: tapered strata replace the cap-shaped spire groups; new agave fans,
   lower crystal clusters and rock banks.
 - Heights: cloud scrolls below the walk line, with open descent gaps.
 - Hollow: star-root curtains and a raised visual near bank supporting cave
   outcrops and mineral fans. The actual floor remains at y576.
 
-The near-bank elevations are scenic, not additional colliders. The rock-step
-references in the Dell preserve the old ledge positions; the LDtk generator
-still requires a separate runtime art swap. No room geometry, published
+The near-bank elevations are scenic, not additional colliders. The rock steps
+in the Dell keep the ledge positions, and the room draws them. No room geometry, published
 sprite sheets or map scenery assignments are changed by this package.

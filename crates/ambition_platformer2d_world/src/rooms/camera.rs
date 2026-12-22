@@ -208,6 +208,11 @@ pub struct KinematicPathSpec {
     pub name: String,
     pub aabb: ae::Aabb,
     pub path: ambition_platformer2d_core::KinematicPath,
+    /// The path keeps a timetable (LDtk `mode: "Timetable"`, story mechanics
+    /// SM1 T4): it loops, and a platform on it takes its place from the day
+    /// clock when its room is built, so a train off screen keeps time.
+    #[serde(default)]
+    pub timetable: bool,
 }
 
 impl KinematicPathSpec {
@@ -222,7 +227,14 @@ impl KinematicPathSpec {
             name: name.into(),
             aabb,
             path,
+            timetable: false,
         }
+    }
+
+    /// This path with [`Self::timetable`] set.
+    pub fn with_timetable(mut self, timetable: bool) -> Self {
+        self.timetable = timetable;
+        self
     }
 
     /// Every spelling accepted by [`Self::matches_id`]. Validation, conversion,

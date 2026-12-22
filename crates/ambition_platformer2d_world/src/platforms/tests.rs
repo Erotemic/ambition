@@ -186,6 +186,29 @@ fn path_driven_platform_advances_along_authored_path() {
 }
 
 #[test]
+fn a_timetabled_platform_takes_its_place_from_the_clock_once() {
+    let path = ambition_platformer2d_core::KinematicPath {
+        points: vec![ae::Vec2::new(0.0, 0.0), ae::Vec2::new(100.0, 0.0)],
+        speed: 10.0,
+        mode: ambition_platformer2d_core::KinematicPathMode::Loop,
+        start_offset_seconds: 0.0,
+    };
+    let mut platform =
+        MovingPlatformState::from_path("car", "car", ae::Vec2::new(32.0, 8.0), &path).unwrap().on_timetable(true);
+    assert!(platform.timetable_due());
+    // 23 s at 10 px/s round a 200 px loop is 30 px past the seed.
+    platform.keep_timetable(23.0);
+    assert!(!platform.timetable_due());
+    assert!((platform.pos - ae::Vec2::new(30.0, 0.0)).length() < 1e-3, "{:?}", platform.pos);
+    platform.keep_timetable(50.0);
+    assert!((platform.pos - ae::Vec2::new(30.0, 0.0)).length() < 1e-3, "it takes its place once");
+    let mut plain = MovingPlatformState::from_path("p", "p", ae::Vec2::new(32.0, 8.0), &path).unwrap();
+    assert!(!plain.timetable_due());
+    plain.keep_timetable(23.0);
+    assert_eq!(plain.pos, ae::Vec2::ZERO, "a path with no timetable starts at its seed");
+}
+
+#[test]
 fn moving_platform_spec_resolves_path_id_against_room_paths() {
     let path = ambition_platformer2d_core::KinematicPath {
         points: vec![ae::Vec2::new(20.0, 30.0), ae::Vec2::new(120.0, 30.0)],

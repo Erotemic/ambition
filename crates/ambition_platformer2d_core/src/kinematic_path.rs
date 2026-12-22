@@ -213,6 +213,12 @@ impl PreparedPath {
     /// seconds of travel, reduced under the mode. Initial placement, not travel
     /// before the object existed; a restore keeps its own phase and never
     /// applies the offset again.
+    /// The phase `seconds` after the seed, as a loop that never stopped
+    /// would have it (a timetable).
+    pub fn phase_after(&self, seconds: f64) -> PathPhase {
+        self.reduce((f64::from(self.start_offset_seconds) + seconds) * f64::from(self.speed))
+    }
+
     pub fn seed(&self) -> PathPhase {
         self.reduce(f64::from(self.start_offset_seconds) * f64::from(self.speed))
     }

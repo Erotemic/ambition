@@ -14,6 +14,11 @@
 //! `closed` stops it, `degraded` halves it, any other state lets it run.
 //! The state is a save flag, so it outlasts the room, and a train in a room
 //! that loads later obeys it from its first tick.
+//!
+//! A train on a timetabled path (LDtk `mode: "Timetable"`, SM1 T4) takes its
+//! place from the day clock on its room's first tick: it is where a loop that
+//! never stopped would be, so a train keeps time while no room shows it, and a
+//! wait moves it on. The day clock's total seconds are its timetable.
 
 use ambition_platformer2d_shared_tangle::authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor,
@@ -171,5 +176,31 @@ mod tests {
         assert_eq!(rail_limit("frontier_siding_trestle_freight_car_0", &sections), 0.0);
         assert_eq!(rail_limit("frontier_mesa_lift", &sections), 0.5);
         assert_eq!(rail_limit("hub_lift", &sections), 1.0);
+    }
+}
+
+/// The day clock as one count of seconds: a timetable's time.
+pub fn timetable_seconds(clock: &ambition_time::DayClock, cycle: &ambition_time::DayCycle) -> f64 {
+    f64::from(clock.day.saturating_sub(1)) * f64::from(cycle.day_length_s) + f64::from(clock.seconds)
+}
+
+/// Each tick, before the platforms advance: a timetabled platform that has
+/// not yet taken its place takes it from the day clock (seconds 0 without
+/// one).
+pub fn keep_timetables(
+    clock: Option<Res<ambition_time::DayClock>>,
+    cycle: Option<Res<ambition_time::DayCycle>>,
+    mut rooms: Query<&mut MovingPlatformSet>,
+) {
+    let seconds = match (clock, cycle) {
+        (Some(clock), Some(cycle)) => timetable_seconds(&clock, &cycle),
+        _ => 0.0,
+    };
+    for mut set in &mut rooms {
+        if set.0.iter().any(MovingPlatformState::timetable_due) {
+            for platform in set.0.iter_mut() {
+                platform.keep_timetable(seconds);
+            }
+        }
     }
 }

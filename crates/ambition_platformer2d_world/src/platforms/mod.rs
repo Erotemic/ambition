@@ -377,6 +377,7 @@ impl MovingPlatformSpec {
                     ));
                 };
                 MovingPlatformState::from_path(self.id, self.name.clone(), self.size, &path_spec.path)
+                    .map(|state| state.on_timetable(path_spec.timetable))
                     .map_err(|fault| format!("MovingPlatform '{}' path '{}': {fault}", self.name, path_id))
             }
             MovingPlatformMotionSpec::VerticalLoop {
@@ -472,6 +473,10 @@ pub struct MovingPlatformState {
     /// [`Self::throttle`].
     #[serde(default = "full_throttle")]
     line: f32,
+    /// Its path keeps a timetable, and the platform has not yet taken its
+    /// place from the clock ([`Self::keep_timetable`]).
+    #[serde(default)]
+    timetable_due: bool,
 }
 
 fn full_throttle() -> f32 {
@@ -604,6 +609,7 @@ impl MovingPlatformState {
             authority: None,
             throttle: 1.0,
             line: 1.0,
+            timetable_due: false,
         }
     }
 
@@ -646,6 +652,7 @@ impl MovingPlatformState {
             authority: None,
             throttle: 1.0,
             line: 1.0,
+            timetable_due: false,
         }
     }
 
@@ -672,6 +679,7 @@ impl MovingPlatformState {
             authority: None,
             throttle: 1.0,
             line: 1.0,
+            timetable_due: false,
         })
     }
 
@@ -712,6 +720,7 @@ impl MovingPlatformState {
             authority: None,
             throttle: 1.0,
             line: 1.0,
+            timetable_due: false,
         }
     }
 
@@ -744,6 +753,7 @@ impl MovingPlatformState {
             authority: None,
             throttle: 1.0,
             line: 1.0,
+            timetable_due: false,
         }
     }
 
@@ -780,6 +790,7 @@ impl MovingPlatformState {
             authority: None,
             throttle: 1.0,
             line: 1.0,
+            timetable_due: false,
         }
     }
 
@@ -806,6 +817,32 @@ impl MovingPlatformState {
     /// The fraction of its authored speed it moves at ([`Self::set_throttle`]).
     pub fn throttle(&self) -> f32 {
         self.throttle
+    }
+
+    /// Mark it as on a timetabled path: [`Self::keep_timetable`] places it.
+    pub fn on_timetable(mut self, timetable: bool) -> Self {
+        self.timetable_due = timetable && matches!(self.motion, MovingPlatformMotion::Path { .. });
+        self
+    }
+
+    /// Whether it waits to take its place from the clock.
+    pub fn timetable_due(&self) -> bool {
+        self.timetable_due
+    }
+
+    /// Take the place a timetabled train has `seconds` after its seed, once
+    /// (story mechanics SM1 T4). It is a placement, not travel: a rider is
+    /// not carried by it.
+    pub fn keep_timetable(&mut self, seconds: f64) {
+        if !self.timetable_due {
+            return;
+        }
+        self.timetable_due = false;
+        if let MovingPlatformMotion::Path { path, phase } = &mut self.motion {
+            *phase = path.phase_after(seconds);
+            self.pos = path.position(*phase);
+            self.last_delta = ae::Vec2::ZERO;
+        }
     }
 
     /// Set the fraction its rail section allows (see the `line` field).

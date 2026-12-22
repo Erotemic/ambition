@@ -639,6 +639,13 @@ impl Plugin for WorldPrepSchedulePlugin {
         // A rail section's state limits its trains before they advance (SM17).
         app.add_systems(
             sim,
+            crate::trains::keep_timetables
+                .before(crate::trains::hold_rail_sections)
+                .before(ambition_platformer2d_world::platforms::MovingPlatformStep)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),
+        );
+        app.add_systems(
+            sim,
             crate::trains::hold_rail_sections
                 .before(ambition_platformer2d_world::platforms::MovingPlatformStep)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),

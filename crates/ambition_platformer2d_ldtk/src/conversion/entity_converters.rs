@@ -188,6 +188,7 @@ pub(super) fn convert_damage_volume(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmiss
             name: synth_id.clone(),
             aabb,
             path: motion,
+            timetable: false,
         });
         Some(synth_id)
     } else {
@@ -472,12 +473,14 @@ pub(super) fn convert_kinematic_path(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmis
     if speed <= 0.0 {
         return Err("KinematicPath speed must be positive".to_string());
     }
+    // `Timetable` is a loop that keeps the day clock's time (story mechanics
+    // SM1 T4).
+    let mode_name = field_string(entity, "mode").unwrap_or_else(|| "PingPong".to_string());
+    let timetable = mode_name.trim().eq_ignore_ascii_case("timetable");
     let path = ambition_platformer2d_core::KinematicPath {
         points,
         speed,
-        mode: parse_path_mode(
-            &field_string(entity, "mode").unwrap_or_else(|| "PingPong".to_string()),
-        ),
+        mode: if timetable { ambition_platformer2d_core::KinematicPathMode::Loop } else { parse_path_mode(&mode_name) },
         start_offset_seconds: field_f32(entity, "start_offset_seconds")
             .or_else(|| field_f32(entity, "start_offset"))
             .unwrap_or(0.0)
@@ -485,12 +488,10 @@ pub(super) fn convert_kinematic_path(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmis
     };
     ambition_platformer2d_core::PreparedPath::prepare(&path)
         .map_err(|fault| format!("KinematicPath `{name}` fields `points`/`speed`/`start_offset_seconds`: {fault}"))?;
-    Ok(RoomEmission::kinematic_path(KinematicPathSpec::new(
-        kinematic_path_lookup_id(entity, &name),
-        name,
-        object_aabb(min, size),
-        path,
-    )))
+    Ok(RoomEmission::kinematic_path(
+        KinematicPathSpec::new(kinematic_path_lookup_id(entity, &name), name, object_aabb(min, size), path)
+            .with_timetable(timetable),
+    ))
 }
 
 /// A `SceneryCard`: one card of the room's spatial scenery. Presentation

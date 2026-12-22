@@ -560,6 +560,10 @@ means coordinated work, not a prerequisite.
 
 ## 17. Current implementation order
 
+**2026-12-21.** Start the [next combat review](smash-combat-quality.md#next-combat-review)
+with the four-player CPU match. Check older inventory findings against
+the current build before you select work.
+
 **Priority update 2026-12-07:** the bounded [combat quality campaign](smash-combat-quality.md)
 comes before broad environmental creature attack authoring. It uses a small
 playable cast to improve the shared combat loop. It does not promote all of

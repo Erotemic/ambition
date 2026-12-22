@@ -594,6 +594,7 @@ pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
         pos: min + size * 0.5,
         rotation_radians: 0.0,
         size,
+        flip_x: field_bool(entity, "flip_x").unwrap_or(false),
         flip_y: field_bool(entity, "flip_y").unwrap_or(false),
         draw,
         draw_order: None,

@@ -78,3 +78,41 @@ fn the_guitarist_can_use_the_triangle_if_the_guitar_is_gone() {
     }
     panic!("The triangle stayed unused: {:?}", sim.world().get::<Life>(player));
 }
+
+/// Goose walks from the river, climbs to the loft and makes the trio four.
+/// At nine he puts the bass down and leaves the stage to them.
+#[test]
+fn goose_sits_in_on_bass_then_goes_home() {
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
+
+    let mut sim = fixed_60hz_room_sim("hobford_plough");
+    let cycle = *sim.world().resource::<DayCycle>();
+    *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 18.0);
+    sim.world_mut().insert_resource(DormantJourneyPace(64));
+    sim.step(base());
+    let band = MUSICIANS.map(|id| musician(sim.world_mut(), id));
+    let bass = instrument(sim.world_mut(), "band_bass");
+    let goose = |world: &mut World| {
+        world.query::<(Entity, &CharacterForm)>().iter(world)
+            .find(|(_, form)| form.id() == "npc_hobford_goose").map(|(body, _)| body)
+    };
+    let together = (0..5400).any(|_| {
+        sim.step(base());
+        let Some(player) = goose(sim.world_mut()) else { return false };
+        let world = sim.world();
+        band.map(|body| row(world, body)) == [Some("band_piano"), Some("band_drums"), Some("band_guitar")]
+            && row(world, player) == Some("band_bass")
+            && world.get::<ItemCustody>(bass).unwrap().held_by(player)
+    });
+    let life = goose(sim.world_mut()).and_then(|body| sim.world().get::<Life>(body));
+    assert!(together, "The four must play together. Goose: {life:?}");
+
+    *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 20.97);
+    let left = (0..5400).any(|_| {
+        sim.step(base());
+        goose(sim.world_mut()).is_none() && sim.world().get::<ItemCustody>(bass).unwrap().in_world()
+    });
+    let life = goose(sim.world_mut()).and_then(|body| sim.world().get::<Life>(body));
+    assert!(left, "Goose must leave the bass and go home. Goose: {life:?}");
+    assert_eq!(row(sim.world(), band[0]), Some("band_piano"), "The trio plays on");
+}

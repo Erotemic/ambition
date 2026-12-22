@@ -56,8 +56,15 @@ pub struct GodMode {
     /// A controlled body has the lantern's light without a lantern.
     pub light: bool,
     /// Every check of the bag passes as if it held every item; the bag does
-    /// not change.
+    /// not change. On in a run a person plays ([`DeveloperTools::for_play`]).
+    /// Its key in the file is not its first one, `every_item`, which files
+    /// hold as off from before it was on by default.
+    #[serde(rename = "all_items", default = "on")]
     pub every_item: bool,
+}
+
+fn on() -> bool {
+    true
 }
 
 impl Default for GodMode {
@@ -220,6 +227,17 @@ pub struct DeveloperTools {
     pub player_body_profile: PlayerBodyProfile,
     /// High-level movement tuning preset for sandbox feel testing.
     pub movement_profile: MovementProfile,
+}
+
+impl DeveloperTools {
+    /// The tools of a run a person plays with no file of their own: every
+    /// item is at hand. A test's app keeps [`DeveloperTools::default`], whose
+    /// bag is only what it holds.
+    pub fn for_play() -> Self {
+        let mut tools = Self::default();
+        tools.god_mode.every_item = true;
+        tools
+    }
 }
 
 impl Default for DeveloperTools {

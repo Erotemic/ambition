@@ -1265,7 +1265,7 @@ pub fn apply_hand_requests(world: &mut World, mut reads: Local<Option<HandReads>
     let mut wanted: BTreeMap<ambition_characters::control::PlayerSlot, Option<ambition_items::Item>> = BTreeMap::new();
     let mut bodies: BTreeMap<ambition_characters::control::PlayerSlot, Option<Entity>> = BTreeMap::new();
     {
-        let (mut equips, mut stows, items, drivers, owned) = reads.get_mut(world).expect("the hand's requests are installed");
+        let (mut equips, mut stows, items, drivers, owned, powers) = reads.get_mut(world).expect("the hand's requests are installed");
         let catalog = items.get();
         for stow in stows.read().filter(|stow| stow.what == ambition_items::Stowed::Hand) {
             wanted.insert(stow.participant, None);
@@ -1276,7 +1276,7 @@ pub fn apply_hand_requests(world: &mut World, mut reads: Local<Option<HandReads>
                 continue;
             }
             // Refused here, so it does not undo a stow of the same tick.
-            if !owned.has(equip.item) {
+            if !owned.has(equip.item) && !every_item(powers.as_deref()) {
                 warn!("an equip of {:?} into a hand was asked for, and it is not owned", equip.item);
                 continue;
             }
@@ -1311,7 +1311,13 @@ pub type HandReads = bevy::ecs::system::SystemState<(
     ambition_items::ItemCatalogRead<'static>,
     Query<'static, 'static, (Entity, &'static ambition_characters::control::DrivingParticipant)>,
     Res<'static, ambition_items::OwnedItems>,
+    Option<Res<'static, ambition_platformer2d_core::DeveloperPowers>>,
 )>;
+
+/// Does god mode's Every Item put each item within reach of a hand?
+fn every_item(powers: Option<&ambition_platformer2d_core::DeveloperPowers>) -> bool {
+    powers.is_some_and(|powers| powers.every_item)
+}
 
 /// Why the hand refused a change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1366,13 +1372,14 @@ pub fn change_hand(
     supports: Query<&SupportedCarry>,
     mut carried: Query<(Entity, &GroundItem, &BodyKinematics, &mut ItemCustody, &HeldMaterialBasis)>,
     release_world: ItemReleaseWorld,
+    powers: Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
 ) -> Result<HandChange, HandRefusal> {
     let catalog = items.get();
     let spec = match item {
         None => None,
         Some(item) => {
             let spec = held_spec_for_item(catalog, item).ok_or(HandRefusal::NotHeld)?;
-            if !owned.has(item) {
+            if !owned.has(item) && !every_item(powers.as_deref()) {
                 return Err(HandRefusal::NotOwned);
             }
             Some(spec)

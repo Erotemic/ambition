@@ -724,7 +724,7 @@ impl SystemMenuParams<'_, '_> {
     /// it has no live player to poke); the persisted resources still reset fully.
     pub(crate) fn reset_all_settings(&mut self, settings: &mut UserSettings) {
         *settings = UserSettings::default();
-        *self.dev_tools = ambition_platformer2d::dev_tools::dev_tools::DeveloperTools::default();
+        *self.dev_tools = ambition_platformer2d::dev_tools::dev_tools::DeveloperTools::for_play();
         ambition_platformer2d::dev_tools::dev_tools::apply_movement_profile(
             &mut self.editable_tuning,
             self.dev_tools.movement_profile,
@@ -1154,15 +1154,18 @@ fn kaleidoscope_focus_nav(
                 MenuFocus::EdgeRight => {
                     Some(MenuPageAction::ChangePage(active_page.on_viewer_right()))
                 }
-                MenuFocus::Item(idx) => owned_item_action(
-                    &match body_source.read(menu_owner.owner) {
-                        Some(body) => body.inventory(&owned),
-                        None => ambition_platformer2d::items::Inventory::new(&owned, None),
-                    },
-                    body_source.items(),
-                    &body_source.cells(system_nav.open_items),
-                    idx,
-                ),
+                MenuFocus::Item(idx) => {
+                    let bag = body_source.bag(&owned);
+                    owned_item_action(
+                        &match body_source.read(menu_owner.owner) {
+                            Some(body) => body.inventory(&bag),
+                            None => ambition_platformer2d::items::Inventory::new(&bag, None),
+                        },
+                        body_source.items(),
+                        &body_source.cells(system_nav.open_items),
+                        idx,
+                    )
+                }
                 // System focus is handled by the System branch above; never reached here.
                 MenuFocus::System(_) => None,
             };
@@ -1589,7 +1592,8 @@ fn publish_menu_confirm_prompt(
         .find(|(menu, ..)| menu.owner == ambition_platformer2d::input::ParticipantId::PRIMARY)
         .and_then(|(menu, state, cursor, nav)| {
             let body = body_source.read(menu.owner);
-            let inventory = owned.as_deref().map(|bag| match body.as_ref() {
+            let bag = owned.as_deref().map(|owned| body_source.bag(owned));
+            let inventory = bag.as_deref().map(|bag| match body.as_ref() {
                 Some(body) => body.inventory(bag),
                 None => ambition_platformer2d::items::Inventory::new(bag, None),
             });
@@ -2024,9 +2028,10 @@ fn sync_menu_detail_text(
     };
     for (menu, menu_owner, pages, cursor, cache, nav) in &menus {
         let body = body_source.read(menu_owner.owner);
+        let bag = body_source.bag(&owned);
         let inventory = match body.as_ref() {
-            Some(body) => body.inventory(&owned),
-            None => ambition_platformer2d::items::Inventory::new(&owned, None),
+            Some(body) => body.inventory(&bag),
+            None => ambition_platformer2d::items::Inventory::new(&bag, None),
         };
         let Some(active_page) = pages.active else {
             continue;

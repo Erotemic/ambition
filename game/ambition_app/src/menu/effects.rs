@@ -151,6 +151,17 @@ impl MenuBodySource<'_, '_> {
     }
 
     pub(crate) fn items(&self) -> &ItemCatalog { self.items.get() }
+
+    /// The bag as the equipment page and a confirm read it: `owned`, or with
+    /// one of every item under god mode's Every Item. The QUEST page reads
+    /// `owned`, which is what the story gave.
+    pub(crate) fn bag<'a>(&self, owned: &'a OwnedItems) -> std::borrow::Cow<'a, OwnedItems> {
+        if self.powers.as_deref().is_some_and(|powers| powers.every_item) {
+            std::borrow::Cow::Owned(owned.with_every_item(self.items()))
+        } else {
+            std::borrow::Cow::Borrowed(owned)
+        }
+    }
     pub(crate) fn items_changed(&self) -> bool {
         self.items.is_changed() || self.grid.as_ref().is_some_and(|grid| grid.is_changed())
     }
@@ -246,15 +257,7 @@ pub(crate) fn dispatch_item_confirm(
 ) -> MenuAction {
     let Some(body) = body_source.read(owner) else { return MenuAction::Inspect(item); };
     let items = body_source.items();
-    // God mode's Every Item reads the bag as holding every item.
-    let every;
-    let owned = if body_source.powers.as_deref().is_some_and(|powers| powers.every_item) {
-        every = owned.with_every_item(items);
-        &every
-    } else {
-        owned
-    };
-    let action = decide(items, item, &body.inventory(owned), &body.equipped);
+    let action = decide(items, item, &body.inventory(&body_source.bag(owned)), &body.equipped);
     if let MenuAction::TogglePresentation(item) = action {
         if let Some(id) = items.id(item) {
             settings.toggle_presentation_item(id);

@@ -8,6 +8,7 @@ The cards are written to the world's card file (`<world>.scenery.json`, see
     scenery check [--room ROOM]     the rooms whose cards are not what apply would write now
     scenery audit [--room ROOM]     the cards whose foot shows in the air from some view, or that cover a feature (slow)
     scenery ledges [--room ROOM]    near ground that draws a ledge where the room has no walk, not in the row's `ledges_ok`
+    scenery view --room ROOM [--at X,Y]   the room's saved cards from a play camera, gaps in magenta (`scenery_view`)
     scenery apply [--room ROOM]     replace the room's SceneryCards with the composition's
 
 The transfer table is `tools/ambition_editor/scenes/room_scenery.json`. Each
@@ -1234,6 +1235,12 @@ def front_over_play(entities: list[dict], level: dict, crowns, share: float = FE
     return out
 
 
+#: The least width of a crowned card, as a share of its room's: a ceiling's
+#: mass. Narrower art cut flat at its top (noodles that fall, a
+#: stalactite) hangs from that mass, and a crown of it is a wall of streaks.
+CROWN_MIN_SHARE = 0.5
+
+
 def crown_the_cut(entities: list[dict], room_size, heads, feet) -> list[str]:
     """Hide each straight cut at the top of a card behind the play plane: a
     `~crown` copy of the card that shows only its first solid band
@@ -1242,7 +1249,8 @@ def crown_the_cut(entities: list[dict], room_size, heads, feet) -> list[str]:
     the card's depth (a hair behind), clipped to the band (`clip`, `cover`),
     so the mass reads as going on up, never as an edge in the air. A crown
     covers the room's width from every camera (a narrower card's crown
-    repeats its band to each side). Only art that hangs is crowned: a card cut at its foot too (`Feet`: a mesa's
+    repeats its band to each side). Only a mass is crowned, at least
+    `CROWN_MIN_SHARE` of the room wide, and only art that hangs: a card cut at its foot too (`Feet`: a mesa's
     flat top, a body of water under its cap) ends where it is drawn. Adds
     the copies to `entities`; returns their ids."""
     added = []
@@ -1251,6 +1259,8 @@ def crown_the_cut(entities: list[dict], room_size, heads, feet) -> list[str]:
         z = float(f["depth"])
         if (f.get("plane", "xy") != "xy" or z >= 0 or f.get("animated") or f.get("clip")
                 or f.get("repeat_y", 1) != 1 or in_the_sky(e.get("_band")) or "~" in f["id"]):
+            continue
+        if e["size"][0] < CROWN_MIN_SHARE * room_size[0]:
             continue
         art = {"target": f["kind"], "frame": f.get("frame", 0)}
         band = heads(art)
@@ -1504,9 +1514,13 @@ def _rows(args) -> list[dict]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="scenery", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("list", "plan", "check", "audit", "ledges", "apply"):
+    for name in ("list", "plan", "check", "audit", "ledges", "apply", "view"):
         sp = sub.add_parser(name)
         sp.add_argument("--room", action="append", help="limit to this room (repeat for more)")
+        if name == "view":
+            sp.add_argument("--at", action="append", help="camera centre X,Y in room units (repeat; default the room's centre)")
+            sp.add_argument("--view-height", type=float, default=360.0, help="the view's height at the play plane")
+            sp.add_argument("--out", default=".agent/scenery_view", help="directory for the pictures")
         if name == "apply":
             sp.add_argument("--dry-run", action="store_true")
         if name == "plan":
@@ -1516,6 +1530,18 @@ def main(argv=None) -> int:
     if args.action == "list":
         for row in rows:
             print(f"{row['room']:32s} {row['world']:16s} {row['recipe']}")
+        return 0
+    if args.action == "view":
+        from ambition_ldtk_tools import scenery_view
+        from ambition_ldtk_tools.ldtk.io import load_project
+
+        crowns = Crowns()
+        for row in rows:
+            level = _level(load_project(WORLDS / row["world"]), row["room"])
+            for n, at in enumerate(args.at or [None]):
+                point = tuple(float(v) for v in at.split(",")) if at else None
+                scenery_view.main(row["room"], WORLDS / row["world"], level, point, args.view_height,
+                                  REPO / args.out / f"{row['room']}-{n}.png", crowns._assets)
         return 0
     sizes = Sizes()
     crowns = Crowns()

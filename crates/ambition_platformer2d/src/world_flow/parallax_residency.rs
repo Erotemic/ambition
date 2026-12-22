@@ -24,7 +24,8 @@ pub(crate) fn retire_departed_parallax_themes(
     mut last_themes: Local<crate::sprite_sheet::game_assets::RoomThemes>,
 ) {
     let live_unchanged = rooms.live_rooms().map(|(_, definition)| definition.id()).eq(last_live.iter().map(String::as_str));
-    if live_unchanged && !rooms.set_is_changed() && *last_themes == assets.room_themes {
+    // The theme tables are large: they are compared only when they can differ.
+    if live_unchanged && !rooms.set_is_changed() && (!assets.is_changed() || *last_themes == assets.room_themes) {
         return;
     }
     let live: Vec<crate::world::rooms::LiveRoomDefinition> = rooms.live_rooms().map(|(_, definition)| definition.clone()).collect();

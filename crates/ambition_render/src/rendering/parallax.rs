@@ -567,9 +567,12 @@ pub fn ensure_active_room_parallax_theme(
         return;
     };
     let budget = quality.as_deref().map(|q| &q.budget);
-    let themes = ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).room_themes();
-    if assets.room_themes != *themes {
-        assets.room_themes = themes.clone();
+    // The tables are large: they are compared only when one can differ.
+    if sprite_content.is_changed() || assets.is_changed() {
+        let themes = ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).room_themes();
+        if assets.room_themes != *themes {
+            assets.room_themes = themes.clone();
+        }
     }
     for (_, definition) in rooms.live_rooms() {
         let metadata = &rooms.rooms().spec(definition).metadata;

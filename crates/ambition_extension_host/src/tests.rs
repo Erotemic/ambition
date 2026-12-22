@@ -1874,7 +1874,7 @@ fn view_invocations_use_presentation_time_and_commit_only_valid_output() {
         .world_mut()
         .spawn((ViewObservations::default(), Tall(2.0)))
         .id();
-    collect_view_observations(app.world_mut());
+    app.world_mut().run_system_cached(collect_view_observations).unwrap();
     let observations = &app.world().get::<ViewObservations>(view).unwrap().0;
     let admitted = app.world().resource::<AdmittedExtensions>();
     let codecs = app.world().resource::<InstalledPortCodecs>();

@@ -401,6 +401,19 @@ take the body of this character out of the live conversation
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Name): the catalog character id the body wears or was placed as (`npc_alice`)
 
+### `costume.take_off `
+
+each player in the asking room takes its costume off
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+
+### `costume.wear <costume>`
+
+each player in the asking room wears the costume
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<costume>` (Name): the item id of a costume (`scoutbow`)
+
 ### `custody.deliver <occurrence> <carrier> <anchor>`
 
 send an object that a body of the carrier holds in the caller's room to a placed anchor
@@ -818,6 +831,12 @@ true once the named boss fights its second phase or later, or has been defeated
 true once the named breakable is broken: its live body is broken, or it is gone for good
 
 - `<occurrence>` (Reference): the authored breakable (`placement:intro_barn_door`)
+
+### `costume.worn <costume>`
+
+true while a player wears the costume
+
+- `<costume>` (Name): the item id of a costume (`scoutbow`)
 
 ### `custody.held_by_a_player <occurrence>`
 

@@ -133,6 +133,36 @@ fn only_an_air_jump_reaches_the_road_above_the_workshop() {
     walk_through(&mut pad, LANE).expect("walk back off the ridge onto the steps");
 }
 
+/// The yard outside the workshop is open to the ridge over it: the stones
+/// cross it with one jump each, and a step off the eave lands in the yard.
+#[test]
+#[ignore = "dev check: change the ridge over the workshop or the yard"]
+fn the_ridge_over_the_yard_is_crossed_or_fallen_through() {
+    const RIDGE: &str = "fantasy_mountain_ascent";
+    let on_the_roof = || {
+        let mut sim = fixed_60hz_room_sim(RIDGE);
+        sim.step_n(base(), 30);
+        crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
+        sim
+    };
+    let mut sim = on_the_roof();
+    walk_through(&mut Pad::new(&mut sim), "intro_hobford_lane").expect("cross the stones to the lane");
+    walk_through(&mut Pad::new(&mut sim), RIDGE).expect("turn back at the roadhead");
+    walk_through(&mut Pad::new(&mut sim), "fantasy_mountain_pass").expect("cross the stones back to the roof and the pass");
+
+    let mut sim = on_the_roof();
+    let fell_in = (0..600).any(|_| {
+        let obs = sim.step(AgentAction { move_x: 1.0, ..base() });
+        assert_ne!(obs.active_room, "intro_hobford_lane", "a walk off the eave crosses the gap");
+        obs.active_room == "intro_wake_room"
+    });
+    assert!(fell_in, "a walk off the eave falls to the yard: {:?}", sim.observation().player_pos);
+    sim.step_n(base(), 120);
+    let obs = sim.observation();
+    let feet = obs.player_pos.1 + obs.player_size.1 * 0.5;
+    assert!(obs.on_ground && (feet - 352.0).abs() < 4.0 && obs.player_pos.0 > 1344.0, "landed in the yard: {:?}", obs.player_pos);
+}
+
 #[test]
 #[ignore = "dev check: traverse both directions of the high road"]
 fn the_high_road_goes_to_brackenford_and_back() {

@@ -167,7 +167,9 @@ at different heights, set `fit.floor` to the upper road and `follow_floor`:
 fitted to the lower one, the upper road sees empty sky. Join the neighbour
 that only the lower road meets with `"keep_behind": DEPTH`, which keeps the
 room's own cards deeper than that for the upper road, and `"below": Y` or
-`"above": Y`, which joins only the cards on that side of a room y. Two rooms that are meant
+`"above": Y`, which joins only the cards on that side of a room y. A room right
+over or under another joins it the same way (the ridge over the workshop's
+yard); `"keep_ids"` names the room's own cards that stay past `until`. Two rooms that are meant
 to look unlike each other (a cave mouth) go in the left room's `seams_ok`
 (`{"right room": "why"}`). The ground is not part of it: rooms with
 different biomes change their terrain skin at the edge

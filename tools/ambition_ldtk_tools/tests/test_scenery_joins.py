@@ -59,3 +59,13 @@ def test_a_join_can_take_one_level_of_a_two_level_room():
     join_neighbour(own, [card("crown", 260, -90), card("root", 260, 160)], _side_offset(EAST, WEST), 200, "west",
                    (640, 320), below=150)
     assert [e["fields"]["id"] for e in own] == ["high", "west/root"]
+
+
+def test_a_room_over_another_carries_its_landscape_and_can_keep_a_card():
+    ridge, yard = level("ridge", 0, 0, 640, 160), level("yard", 320, 160, 320, 160)
+    offset = _side_offset(ridge, yard)
+    assert offset == (320, 160, 1)
+    assert _side_offset(yard, ridge) == (-320, -160, -1)
+    own = [card("hill", 100), card("cliff", 500), card("wall", 500)]
+    join_neighbour(own, [card("falls", 60, 20)], offset, 300, "yard", (640, 160), keep_ids=("wall",))
+    assert [(e["fields"]["id"], e["px"]) for e in own] == [("hill", [100, 0]), ("wall", [500, 0]), ("yard/falls", [380, 180])]

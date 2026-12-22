@@ -784,6 +784,18 @@ pub struct HitEvent {
 }
 
 impl HitEvent {
+    /// A long strike can put its tip behind the guard. Use the source
+    /// for the side of the blow and the contact for its height.
+    /// A shot can return to its owner, so keep its local impact.
+    pub fn guard_position(&self, impact: ae::Vec2, down: ae::Vec2) -> ae::Vec2 {
+        match (self.source, &self.knockback) {
+            (HitSource::Melee, Some(hit)) => {
+                hit.source_pos + down * (impact - hit.source_pos).dot(down)
+            }
+            _ => impact,
+        }
+    }
+
     /// Return a contact only for the recipient that the spatial query selected.
     pub fn contact_for(&self, recipient: Entity) -> Option<&HitContact> {
         match self.target {

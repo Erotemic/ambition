@@ -383,7 +383,7 @@ pub(crate) fn apply_actor_hit(
                 ),
                 victim_facing,
                 victim_pos,
-                event.volume.center(),
+                event.guard_position(event.volume.center(), gravity_dir),
                 gravity_dir,
                 damage,
                 1.0,

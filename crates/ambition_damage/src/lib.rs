@@ -620,7 +620,7 @@ pub(crate) fn handle_player_damage_events(
             ),
             facing_now,
             pos_now,
-            impact_pos,
+            damage.guard_position(impact_pos, gravity_dir),
             gravity_dir,
             damage.damage,
             difficulty_multiplier,

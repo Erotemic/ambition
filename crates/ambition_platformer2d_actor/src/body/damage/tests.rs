@@ -1664,6 +1664,19 @@ fn raised_shield_negates_a_hit_from_the_faced_side() {
 }
 
 #[test]
+fn a_thrust_that_passes_the_body_center_still_meets_a_front_guard() {
+    for (source, expected_hp) in [(42.0, 5), (-42.0, 3)] {
+        let mut app = shield_test_app();
+        let actor = spawn_shielding_actor(&mut app, true);
+        let mut hit = slash_at(actor, ae::Vec2::new(-source * 0.25, 0.0), 2);
+        hit.knockback.as_mut().unwrap().source_pos.x = source;
+        app.world_mut().write_message(hit);
+        app.update();
+        assert_eq!(actor_hp(&app, actor), expected_hp);
+    }
+}
+
+#[test]
 fn a_lowered_shield_does_not_block() {
     let mut app = shield_test_app();
     let actor = spawn_shielding_actor(&mut app, false);

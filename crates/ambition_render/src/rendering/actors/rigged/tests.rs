@@ -3125,14 +3125,14 @@ fn a_held_pose_shares_its_frame_while_an_active_layer_is_sampled() {
     assert!(stepped.same_frame(sample.stepped.as_ref().unwrap()));
     assert_eq!(sample.body_color, tint);
 
-    app.world_mut().get_mut::<CharacterAnimator>(root).unwrap().layer =
-        Some(("idle".to_owned(), 1, false));
+    app.world_mut().get_mut::<CharacterAnimator>(root).unwrap().layers =
+        vec![("idle".to_owned(), 1, false)];
     app.update();
     let sample = app.world().get::<RiggedLocalSample>(owner).unwrap();
     assert!(sample.stepped.is_none());
     assert!(sample.parts().unwrap().len() > stepped.draws().len());
 
-    app.world_mut().get_mut::<CharacterAnimator>(root).unwrap().layer = None;
+    app.world_mut().get_mut::<CharacterAnimator>(root).unwrap().layers.clear();
     app.update();
     let sample = app.world().get::<RiggedLocalSample>(owner).unwrap();
     assert!(stepped.same_frame(sample.stepped.as_ref().unwrap()));

@@ -499,12 +499,16 @@ impl Port for BossStagePort {
 /// * **Owner** — `ambition_boss_encounter::conduct` (`PinnedRow`).
 /// * **Scope** — the body the invocation ran for, the mount it rides, or a
 ///   limb of that mount's rig ([`DrawnPart`]); or a layer over the body's
-///   row (v3: `PinnedRow::layer`, drawn by a body drawn from parts); or the
+///   row (v3: `PinnedRow::layers`, drawn by a body drawn from parts; v5: one
+///   in each of `LAYER_SLOTS` slots, each on its own clock); or the
 ///   body above its hips, over the pose of its legs (v4:
 ///   `PinnedRow::over_legs`). A part that is not there is refused with a
 ///   warning.
 /// * **Time** — `boss_conduct`.
 pub struct DrawnRowPort;
+
+/// How many layers draw over a body's row at one time.
+pub const LAYER_SLOTS: u8 = 3;
 
 /// The part a [`DrawnRow`] draws.
 #[derive(Clone, Debug, PartialEq)]
@@ -516,8 +520,10 @@ pub enum DrawnPart {
     /// The limb in this slot of that mount's rig.
     Limb(String),
     /// A row drawn OVER the body's row, on its own clock: a ward that circles
-    /// it through every row it is drawn in. No names: no layer. (v3)
-    Layer,
+    /// it through every row it is drawn in. No names: no layer. (v3) Several
+    /// draw together, each in its slot; a higher slot draws over a lower one,
+    /// behind the body and before it. (v5; `LAYER_SLOTS` of them)
+    Layer(u8),
     /// The body the invocation ran for, above its hips: its legs keep the pose
     /// it is in (it walks, runs, jumps or falls), as a held aim's do. A body
     /// that stands is drawn whole in the row. No names: as the engine would.
@@ -548,7 +554,7 @@ impl DrawnRow {
 }
 
 impl Port for DrawnRowPort {
-    const KEY: PortKey = PortKey::new("ambition.presentation.drawn_row", 4);
+    const KEY: PortKey = PortKey::new("ambition.presentation.drawn_row", 5);
     const ROLE: PortRole = PortRole::Request;
     type Value = DrawnRow;
 
@@ -568,7 +574,7 @@ impl ambition_extension_sdk::structure::Field<DrawnPart> for DrawnPart {
             CaseShape { name: "body", payload: None, script: "\"body\"" },
             CaseShape { name: "mount", payload: None, script: "\"mount\"" },
             CaseShape { name: "limb", payload: Some(Shape::Text), script: "#{ limb: \"hand_left\" }: a limb of the mount's rig" },
-            CaseShape { name: "layer", payload: None, script: "\"layer\"" },
+            CaseShape { name: "layer", payload: Some(Shape::U8), script: "#{ layer: 1 }: a layer in that slot; \"layer\" is slot 0" },
             CaseShape { name: "upper_body", payload: None, script: "\"upper_body\": over the pose of the legs" },
         ])
     }
@@ -580,7 +586,10 @@ impl ambition_extension_sdk::structure::Field<DrawnPart> for DrawnPart {
                 wire::put_u8(out, 2);
                 wire::put_str(out, slot);
             }
-            DrawnPart::Layer => wire::put_u8(out, 3),
+            DrawnPart::Layer(slot) => {
+                wire::put_u8(out, 3);
+                wire::put_u8(out, *slot);
+            }
             DrawnPart::UpperBody => wire::put_u8(out, 4),
         }
     }
@@ -589,7 +598,7 @@ impl ambition_extension_sdk::structure::Field<DrawnPart> for DrawnPart {
             0 => DrawnPart::Body,
             1 => DrawnPart::Mount,
             2 => DrawnPart::Limb(r.str()?.to_owned()),
-            3 => DrawnPart::Layer,
+            3 => DrawnPart::Layer(r.u8()?),
             4 => DrawnPart::UpperBody,
             other => return Err(WireError::BadTag(other)),
         })
@@ -600,7 +609,8 @@ impl ambition_extension_sdk::structure::Field<DrawnPart> for DrawnPart {
             DrawnPart::Body => ScriptValue::Text("body".into()),
             DrawnPart::Mount => ScriptValue::Text("mount".into()),
             DrawnPart::Limb(slot) => ScriptValue::map([("limb", ScriptValue::Text(slot.clone()))]),
-            DrawnPart::Layer => ScriptValue::Text("layer".into()),
+            DrawnPart::Layer(0) => ScriptValue::Text("layer".into()),
+            DrawnPart::Layer(slot) => ScriptValue::map([("layer", ScriptValue::Int(i64::from(*slot)))]),
             DrawnPart::UpperBody => ScriptValue::Text("upper_body".into()),
         }
     }
@@ -609,14 +619,17 @@ impl ambition_extension_sdk::structure::Field<DrawnPart> for DrawnPart {
             return match name {
                 "body" => Ok(DrawnPart::Body),
                 "mount" => Ok(DrawnPart::Mount),
-                "layer" => Ok(DrawnPart::Layer),
+                "layer" => Ok(DrawnPart::Layer(0)),
                 "upper_body" => Ok(DrawnPart::UpperBody),
                 other => Err(format!("unknown drawn part `{other}`")),
             };
         }
-        let fields = ambition_extension_sdk::structure::record_fields(v, &["limb"])?;
-        let [(_, slot)] = fields else { return Err("a drawn part is a name or #{ limb: .. }".into()); };
-        Ok(DrawnPart::Limb(slot.as_text()?.to_owned()))
+        let fields = ambition_extension_sdk::structure::record_fields(v, &["limb", "layer"])?;
+        match fields {
+            [(name, slot)] if name == "limb" => Ok(DrawnPart::Limb(slot.as_text()?.to_owned())),
+            [(_, slot)] => slot.as_int()?.try_into().map(DrawnPart::Layer).map_err(|_| "a layer's slot is a small whole number".into()),
+            _ => Err("a drawn part is a name, #{ limb: .. } or #{ layer: .. }".into()),
+        }
     }
 }
 
@@ -1346,7 +1359,7 @@ mod tests {
                 assert_eq!(round::<ConductedPosePort>(&v), v);
             }
         }
-        for on in [DrawnPart::Body, DrawnPart::Mount, DrawnPart::Limb("hand_left".into()), DrawnPart::Layer, DrawnPart::UpperBody] {
+        for on in [DrawnPart::Body, DrawnPart::Mount, DrawnPart::Limb("hand_left".into()), DrawnPart::Layer(0), DrawnPart::Layer(2), DrawnPart::UpperBody] {
             for names in [Vec::new(), vec!["hit".to_string(), "rest".to_string()]] {
                 let v = DrawnRow { on: on.clone(), names, elapsed: 0.25, looping: true };
                 assert_eq!(round::<DrawnRowPort>(&v), v);

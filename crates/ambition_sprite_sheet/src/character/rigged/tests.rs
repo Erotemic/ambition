@@ -1244,14 +1244,14 @@ fn a_layer_rides_the_head_and_keeps_its_turn() {
     let asset = RiggedSpriteAsset::from_published_ron(text).expect("a schema-2 flipbook");
     let mut out = Vec::new();
     asset.tween_into("bite", 0, 0.0, &mut out).unwrap();
-    assert!(asset.layer_over("ring", 0, false, &mut out));
+    assert!(asset.layer_over("ring", 0, false, &mut 0, &mut out));
     let tracks: Vec<_> = out.iter().map(|draw| draw.track).collect();
     assert_eq!(tracks, [Some(1), Some(0), Some(2)], "behind, the body, in front");
     assert_eq!(out[0].at, Vec2::new(-2.0, -28.0), "moved as the skull moved from rest");
     assert_eq!((out[2].at, out[2].rotation), (Vec2::new(22.0, -24.0), 2.0));
     let mut mirrored = Vec::new();
     asset.tween_into("bite", 0, 0.0, &mut mirrored).unwrap();
-    asset.layer_over("ring", 0, true, &mut mirrored);
+    asset.layer_over("ring", 0, true, &mut 0, &mut mirrored);
     // Mirrored about the skull (x = 10), turned to its mirror: the body's
     // mirror then draws it as authored about the turned head.
     assert_eq!(mirrored[0].at, Vec2::new(22.0, -28.0));

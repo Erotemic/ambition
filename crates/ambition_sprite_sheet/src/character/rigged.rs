@@ -1104,8 +1104,11 @@ impl RiggedSpriteAsset {
     /// body turns round, and does not jump to its mirror image. (A part of
     /// it is drawn mirrored about its own axis; a ward's flames are.)
     ///
+    /// `under`: how many draws of the layers put on before this one are
+    /// behind the body (0 for the first). This layer's go over them.
+    ///
     /// `false`, and `out` as it was, when `row` is not a part clip.
-    pub fn layer_over(&self, row: &str, index: usize, mirrored: bool, out: &mut Vec<PartDraw>) -> bool {
+    pub fn layer_over(&self, row: &str, index: usize, mirrored: bool, under: &mut usize, out: &mut Vec<PartDraw>) -> bool {
         let Some(layer) = self.frame(row, index) else {
             return false;
         };
@@ -1125,7 +1128,9 @@ impl RiggedSpriteAsset {
             }
         };
         let back: Vec<PartDraw> = layer.iter().filter(|draw| behind(draw)).map(placed).collect();
-        out.splice(0..0, back);
+        let at = (*under).min(out.len());
+        *under = at + back.len();
+        out.splice(at..at, back);
         out.extend(layer.iter().filter(|draw| !behind(draw)).map(placed));
         true
     }

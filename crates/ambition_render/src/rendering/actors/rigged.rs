@@ -1606,7 +1606,7 @@ fn sample_rigged_presentations(
         };
 
         let stepped = if pose.is_none() && mask.is_none() && animator.legs_row().is_none()
-            && animator.head_turn.is_none() && animator.expression.is_none() && animator.layer.is_none()
+            && animator.head_turn.is_none() && animator.expression.is_none() && animator.layers.is_empty()
             && presentation.blend_left == 0.0 && presentation.swing.is_none()
             && presentation.last_action_occurrence == animator.action_clip_time().map(|(id, _)| id)
             && presentation.last_row.is_none_or(|last| last == authored_row)
@@ -2345,9 +2345,10 @@ fn frame_draws<'a>(
             std::mem::swap(drawn, posed_draws);
         }
     }
-    // A layer over the row, on its own clock (a ward round a head).
-    if let Some((layer_row, index, mirrored)) = animator.layer.as_ref() {
-        check_extent |= flipbook.layer_over(layer_row, *index, *mirrored, drawn);
+    // Layers over the row, each on its own clock (a ward round a head).
+    let mut under = 0;
+    for (layer_row, index, mirrored) in &animator.layers {
+        check_extent |= flipbook.layer_over(layer_row, *index, *mirrored, &mut under, drawn);
     }
     // Its wounds, as much as it is hurt (eyes that go bloodshot).
     flipbook.wounded_by(animator.wounds, drawn);

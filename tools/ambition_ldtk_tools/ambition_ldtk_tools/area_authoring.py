@@ -423,6 +423,10 @@ OPTIONAL_LEVEL_FIELDS = (
     # docs/systems/camera-and-visual-profiles.md).
     "visual_profile",
     "parallax_theme",
+    # `none`: the room draws no foreground layer, the one parallax layer in
+    # front of the play (`RoomVisualProfile::foreground_treatment`). For a
+    # room with play at each height of the view.
+    "foreground_treatment",
     "nameplate_full_opacity_count",
     "nameplate_fade_out_count",
     "gallery",

@@ -14,6 +14,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         entities: [
             (
                 type: "Solid",
@@ -263,6 +264,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         entities: [
             (
                 type: "Solid",
@@ -367,6 +369,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         gallery: true,
         entity_identity_fields: (
             NpcSpawn: "character_id",
@@ -1559,7 +1562,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    632,
+                    624,
                     992,
                 ],
                 size: [
@@ -1577,7 +1580,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    768,
+                    752,
                     992,
                 ],
                 size: [
@@ -1595,7 +1598,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    896,
+                    880,
                     992,
                 ],
                 size: [
@@ -1613,7 +1616,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1040,
+                    1024,
                     992,
                 ],
                 size: [
@@ -1631,7 +1634,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1208,
+                    1192,
                     992,
                 ],
                 size: [
@@ -1649,7 +1652,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1368,
+                    1352,
                     992,
                 ],
                 size: [
@@ -1667,7 +1670,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1504,
+                    1488,
                     992,
                 ],
                 size: [
@@ -1685,7 +1688,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1680,
+                    1664,
                     992,
                 ],
                 size: [
@@ -1890,6 +1893,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         entities: [
             (
                 type: "Solid",
@@ -1994,6 +1998,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         gallery: true,
         entity_identity_fields: (
             NpcSpawn: "character_id",
@@ -2970,6 +2975,24 @@
             (
                 type: "NpcSpawn",
                 px: [
+                    256,
+                    1216,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_evil_attack_hound",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_evil_attack_hound",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
                     384,
                     1216,
                 ],
@@ -3146,7 +3169,25 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    112,
+                    144,
+                    1392,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "chicken",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_chicken",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    272,
                     1392,
                 ],
                 size: [
@@ -3164,7 +3205,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    240,
+                    400,
                     1392,
                 ],
                 size: [
@@ -3182,7 +3223,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    360,
+                    520,
                     1392,
                 ],
                 size: [
@@ -3200,7 +3241,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    496,
+                    656,
                     1392,
                 ],
                 size: [
@@ -3218,7 +3259,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    656,
+                    816,
                     1392,
                 ],
                 size: [
@@ -3236,7 +3277,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    816,
+                    976,
                     1392,
                 ],
                 size: [
@@ -3254,7 +3295,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    960,
+                    1120,
                     1392,
                 ],
                 size: [
@@ -3272,7 +3313,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1088,
+                    1248,
                     1392,
                 ],
                 size: [
@@ -3290,7 +3331,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1200,
+                    1360,
                     1392,
                 ],
                 size: [
@@ -3308,7 +3349,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1296,
+                    1456,
                     1392,
                 ],
                 size: [
@@ -3326,7 +3367,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1448,
+                    1608,
                     1392,
                 ],
                 size: [
@@ -3344,7 +3385,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1608,
+                    1768,
                     1392,
                 ],
                 size: [
@@ -3355,24 +3396,6 @@
                     character_id: "penguin",
                     prompt: "Inspect",
                     dialogue_id: "hall_penguin",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1744,
-                    1392,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_evil_attack_hound",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_evil_attack_hound",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -3567,24 +3590,6 @@
                     character_id: "willson",
                     prompt: "Inspect",
                     dialogue_id: "hall_willson",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1768,
-                    1584,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "chicken",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_chicken",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -3863,6 +3868,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         entities: [
             (
                 type: "Solid",
@@ -3967,6 +3973,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         gallery: true,
         entity_identity_fields: (
             NpcSpawn: "character_id",
@@ -4324,6 +4331,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         entities: [
             (
                 type: "Solid",
@@ -4428,6 +4436,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         gallery: true,
         entity_identity_fields: (
             NpcSpawn: "character_id",
@@ -7792,7 +7801,7 @@
         id: "hall_of_chargen_characters_passage",
         level_id: "hall_of_chargen_characters_passage",
         world_x: 99520,
-        world_y: 18912,
+        world_y: 18896,
         px_wid: 480,
         px_hei: 160,
         fill_collision: "empty",
@@ -7801,6 +7810,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         entities: [
             (
                 type: "Solid",
@@ -7898,13 +7908,14 @@
         world_x: 100000,
         world_y: 14256,
         px_wid: 2048,
-        px_hei: 4816,
+        px_hei: 4800,
         fill_collision: "empty",
         bg_color: "#0F121A",
         biome: "hall",
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         gallery: true,
         entity_identity_fields: (
             NpcSpawn: "character_id",
@@ -7932,7 +7943,7 @@
                 ],
                 size: [
                     16,
-                    4672,
+                    4656,
                 ],
                 fields: (
                     name: "hall_west_wall_above",
@@ -7942,7 +7953,7 @@
                 type: "Solid",
                 px: [
                     0,
-                    4800,
+                    4784,
                 ],
                 size: [
                     16,
@@ -7960,7 +7971,7 @@
                 ],
                 size: [
                     16,
-                    4816,
+                    4800,
                 ],
                 fields: (
                     name: "hall_right_wall",
@@ -7983,7 +7994,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1280,
+                    1272,
                     288,
                 ],
                 size: [
@@ -8028,6 +8039,24 @@
                 ],
                 fields: (
                     name: "floor_32",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    96,
+                    496,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "lampy_rider",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_lampy_rider",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
                 ),
             ),
             (
@@ -8214,7 +8243,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    688,
+                    672,
                 ],
                 size: [
                     1824,
@@ -8227,8 +8256,26 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    216,
-                    640,
+                    120,
+                    624,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "amoeboid_technician",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_amoeboid_technician",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    264,
+                    624,
                 ],
                 size: [
                     32,
@@ -8245,8 +8292,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    352,
-                    640,
+                    400,
+                    624,
                 ],
                 size: [
                     32,
@@ -8263,8 +8310,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    472,
-                    640,
+                    520,
+                    624,
                 ],
                 size: [
                     32,
@@ -8281,8 +8328,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    592,
                     640,
+                    624,
                 ],
                 size: [
                     32,
@@ -8299,8 +8346,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    712,
-                    640,
+                    760,
+                    624,
                 ],
                 size: [
                     32,
@@ -8317,8 +8364,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    832,
-                    640,
+                    880,
+                    624,
                 ],
                 size: [
                     32,
@@ -8335,8 +8382,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    968,
-                    640,
+                    1016,
+                    624,
                 ],
                 size: [
                     32,
@@ -8353,8 +8400,26 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1104,
-                    640,
+                    1144,
+                    624,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "rescue_chicken",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1264,
+                    624,
                 ],
                 size: [
                     32,
@@ -8371,8 +8436,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1224,
-                    640,
+                    1384,
+                    624,
                 ],
                 size: [
                     32,
@@ -8389,8 +8454,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1352,
-                    640,
+                    1512,
+                    624,
                 ],
                 size: [
                     32,
@@ -8407,8 +8472,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1488,
-                    640,
+                    1648,
+                    624,
                 ],
                 size: [
                     32,
@@ -8425,8 +8490,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1608,
-                    640,
+                    1768,
+                    624,
                 ],
                 size: [
                     32,
@@ -8441,28 +8506,10 @@
                 ),
             ),
             (
-                type: "NpcSpawn",
-                px: [
-                    1744,
-                    640,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "lampy_rider",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_lampy_rider",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    832,
+                    816,
                 ],
                 size: [
                     1824,
@@ -8475,8 +8522,26 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    168,
-                    784,
+                    104,
+                    768,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "patrol_car",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    280,
+                    768,
                 ],
                 size: [
                     32,
@@ -8493,8 +8558,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    296,
-                    784,
+                    440,
+                    768,
                 ],
                 size: [
                     32,
@@ -8511,8 +8576,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    408,
-                    784,
+                    552,
+                    768,
                 ],
                 size: [
                     32,
@@ -8529,8 +8594,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    520,
-                    784,
+                    664,
+                    768,
                 ],
                 size: [
                     32,
@@ -8547,8 +8612,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    632,
-                    784,
+                    776,
+                    768,
                 ],
                 size: [
                     32,
@@ -8565,8 +8630,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    744,
-                    784,
+                    888,
+                    768,
                 ],
                 size: [
                     32,
@@ -8583,8 +8648,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    856,
-                    784,
+                    1000,
+                    768,
                 ],
                 size: [
                     32,
@@ -8601,8 +8666,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    968,
-                    784,
+                    1112,
+                    768,
                 ],
                 size: [
                     32,
@@ -8619,8 +8684,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1080,
-                    784,
+                    1224,
+                    768,
                 ],
                 size: [
                     32,
@@ -8637,8 +8702,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1200,
-                    784,
+                    1344,
+                    768,
                 ],
                 size: [
                     32,
@@ -8655,8 +8720,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1328,
-                    784,
+                    1472,
+                    768,
                 ],
                 size: [
                     32,
@@ -8673,8 +8738,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1464,
-                    784,
+                    1608,
+                    768,
                 ],
                 size: [
                     32,
@@ -8691,8 +8756,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1608,
-                    784,
+                    1752,
+                    768,
                 ],
                 size: [
                     32,
@@ -8707,28 +8772,10 @@
                 ),
             ),
             (
-                type: "NpcSpawn",
-                px: [
-                    1752,
-                    784,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "amoeboid_technician",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_amoeboid_technician",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    992,
+                    976,
                 ],
                 size: [
                     1824,
@@ -8741,8 +8788,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    184,
-                    944,
+                    152,
+                    928,
                 ],
                 size: [
                     32,
@@ -8759,8 +8806,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    328,
-                    944,
+                    296,
+                    928,
                 ],
                 size: [
                     32,
@@ -8777,8 +8824,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    472,
-                    944,
+                    440,
+                    928,
                 ],
                 size: [
                     32,
@@ -8795,8 +8842,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    616,
-                    944,
+                    584,
+                    928,
                 ],
                 size: [
                     32,
@@ -8813,8 +8860,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    760,
-                    944,
+                    728,
+                    928,
                 ],
                 size: [
                     32,
@@ -8831,8 +8878,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    904,
-                    944,
+                    872,
+                    928,
                 ],
                 size: [
                     32,
@@ -8849,8 +8896,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1040,
-                    944,
+                    1008,
+                    928,
                 ],
                 size: [
                     32,
@@ -8867,8 +8914,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1160,
-                    944,
+                    1128,
+                    928,
                 ],
                 size: [
                     32,
@@ -8885,8 +8932,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1272,
-                    944,
+                    1240,
+                    928,
                 ],
                 size: [
                     32,
@@ -8903,8 +8950,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1424,
-                    944,
+                    1392,
+                    928,
                 ],
                 size: [
                     32,
@@ -8921,8 +8968,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1672,
-                    944,
+                    1656,
+                    928,
                 ],
                 size: [
                     32,
@@ -8940,7 +8987,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    1136,
+                    1120,
                 ],
                 size: [
                     1824,
@@ -8954,7 +9001,7 @@
                 type: "NpcSpawn",
                 px: [
                     112,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -8972,7 +9019,7 @@
                 type: "NpcSpawn",
                 px: [
                     240,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -8990,7 +9037,7 @@
                 type: "NpcSpawn",
                 px: [
                     368,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9008,7 +9055,7 @@
                 type: "NpcSpawn",
                 px: [
                     504,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9026,7 +9073,7 @@
                 type: "NpcSpawn",
                 px: [
                     640,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9044,7 +9091,7 @@
                 type: "NpcSpawn",
                 px: [
                     776,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9062,7 +9109,7 @@
                 type: "NpcSpawn",
                 px: [
                     928,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9080,7 +9127,7 @@
                 type: "NpcSpawn",
                 px: [
                     1072,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9098,7 +9145,7 @@
                 type: "NpcSpawn",
                 px: [
                     1208,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9116,7 +9163,7 @@
                 type: "NpcSpawn",
                 px: [
                     1344,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9134,7 +9181,7 @@
                 type: "NpcSpawn",
                 px: [
                     1472,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9152,7 +9199,7 @@
                 type: "NpcSpawn",
                 px: [
                     1608,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9170,7 +9217,7 @@
                 type: "NpcSpawn",
                 px: [
                     1752,
-                    1088,
+                    1072,
                 ],
                 size: [
                     32,
@@ -9188,7 +9235,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    1264,
+                    1248,
                 ],
                 size: [
                     1824,
@@ -9202,7 +9249,7 @@
                 type: "NpcSpawn",
                 px: [
                     136,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9220,7 +9267,7 @@
                 type: "NpcSpawn",
                 px: [
                     272,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9238,7 +9285,7 @@
                 type: "NpcSpawn",
                 px: [
                     408,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9256,7 +9303,7 @@
                 type: "NpcSpawn",
                 px: [
                     552,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9274,7 +9321,7 @@
                 type: "NpcSpawn",
                 px: [
                     688,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9292,7 +9339,7 @@
                 type: "NpcSpawn",
                 px: [
                     824,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9310,7 +9357,7 @@
                 type: "NpcSpawn",
                 px: [
                     968,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9328,7 +9375,7 @@
                 type: "NpcSpawn",
                 px: [
                     1104,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9346,7 +9393,7 @@
                 type: "NpcSpawn",
                 px: [
                     1232,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9364,7 +9411,7 @@
                 type: "NpcSpawn",
                 px: [
                     1360,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9382,7 +9429,7 @@
                 type: "NpcSpawn",
                 px: [
                     1488,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9400,7 +9447,7 @@
                 type: "NpcSpawn",
                 px: [
                     1624,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9418,7 +9465,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    1216,
+                    1200,
                 ],
                 size: [
                     32,
@@ -9436,7 +9483,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    1392,
+                    1376,
                 ],
                 size: [
                     1824,
@@ -9450,7 +9497,7 @@
                 type: "NpcSpawn",
                 px: [
                     208,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9468,7 +9515,7 @@
                 type: "NpcSpawn",
                 px: [
                     352,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9486,7 +9533,7 @@
                 type: "NpcSpawn",
                 px: [
                     480,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9504,7 +9551,7 @@
                 type: "NpcSpawn",
                 px: [
                     608,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9522,7 +9569,7 @@
                 type: "NpcSpawn",
                 px: [
                     728,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9540,7 +9587,7 @@
                 type: "NpcSpawn",
                 px: [
                     848,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9558,7 +9605,7 @@
                 type: "NpcSpawn",
                 px: [
                     968,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9576,7 +9623,7 @@
                 type: "NpcSpawn",
                 px: [
                     1088,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9594,7 +9641,7 @@
                 type: "NpcSpawn",
                 px: [
                     1224,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9612,7 +9659,7 @@
                 type: "NpcSpawn",
                 px: [
                     1360,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9630,7 +9677,7 @@
                 type: "NpcSpawn",
                 px: [
                     1496,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9648,7 +9695,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9666,7 +9713,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    1344,
+                    1328,
                 ],
                 size: [
                     32,
@@ -9684,7 +9731,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    1536,
+                    1520,
                 ],
                 size: [
                     1824,
@@ -9698,7 +9745,7 @@
                 type: "NpcSpawn",
                 px: [
                     224,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9716,7 +9763,7 @@
                 type: "NpcSpawn",
                 px: [
                     352,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9734,7 +9781,7 @@
                 type: "NpcSpawn",
                 px: [
                     480,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9752,7 +9799,7 @@
                 type: "NpcSpawn",
                 px: [
                     616,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9770,7 +9817,7 @@
                 type: "NpcSpawn",
                 px: [
                     768,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9788,7 +9835,7 @@
                 type: "NpcSpawn",
                 px: [
                     928,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9806,7 +9853,7 @@
                 type: "NpcSpawn",
                 px: [
                     1080,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9824,7 +9871,7 @@
                 type: "NpcSpawn",
                 px: [
                     1224,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9842,7 +9889,7 @@
                 type: "NpcSpawn",
                 px: [
                     1360,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9860,7 +9907,7 @@
                 type: "NpcSpawn",
                 px: [
                     1496,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9878,7 +9925,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9896,7 +9943,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    1488,
+                    1472,
                 ],
                 size: [
                     32,
@@ -9914,7 +9961,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    1664,
+                    1648,
                 ],
                 size: [
                     1824,
@@ -9928,7 +9975,7 @@
                 type: "NpcSpawn",
                 px: [
                     176,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -9946,7 +9993,7 @@
                 type: "NpcSpawn",
                 px: [
                     304,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -9964,7 +10011,7 @@
                 type: "NpcSpawn",
                 px: [
                     432,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -9982,7 +10029,7 @@
                 type: "NpcSpawn",
                 px: [
                     560,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -10000,7 +10047,7 @@
                 type: "NpcSpawn",
                 px: [
                     688,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -10018,7 +10065,7 @@
                 type: "NpcSpawn",
                 px: [
                     816,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -10036,7 +10083,7 @@
                 type: "NpcSpawn",
                 px: [
                     952,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -10054,7 +10101,7 @@
                 type: "NpcSpawn",
                 px: [
                     1096,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -10072,7 +10119,7 @@
                 type: "NpcSpawn",
                 px: [
                     1232,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -10090,7 +10137,7 @@
                 type: "NpcSpawn",
                 px: [
                     1368,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -10108,7 +10155,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -10126,7 +10173,7 @@
                 type: "NpcSpawn",
                 px: [
                     1640,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -10144,7 +10191,7 @@
                 type: "NpcSpawn",
                 px: [
                     1768,
-                    1616,
+                    1600,
                 ],
                 size: [
                     32,
@@ -10162,7 +10209,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    1792,
+                    1776,
                 ],
                 size: [
                     1824,
@@ -10176,7 +10223,7 @@
                 type: "NpcSpawn",
                 px: [
                     96,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10194,7 +10241,7 @@
                 type: "NpcSpawn",
                 px: [
                     256,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10212,7 +10259,7 @@
                 type: "NpcSpawn",
                 px: [
                     416,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10230,7 +10277,7 @@
                 type: "NpcSpawn",
                 px: [
                     568,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10248,7 +10295,7 @@
                 type: "NpcSpawn",
                 px: [
                     704,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10266,7 +10313,7 @@
                 type: "NpcSpawn",
                 px: [
                     840,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10284,7 +10331,7 @@
                 type: "NpcSpawn",
                 px: [
                     984,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10302,7 +10349,7 @@
                 type: "NpcSpawn",
                 px: [
                     1128,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10320,7 +10367,7 @@
                 type: "NpcSpawn",
                 px: [
                     1256,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10338,7 +10385,7 @@
                 type: "NpcSpawn",
                 px: [
                     1384,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10356,7 +10403,7 @@
                 type: "NpcSpawn",
                 px: [
                     1520,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10374,7 +10421,7 @@
                 type: "NpcSpawn",
                 px: [
                     1648,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10392,7 +10439,7 @@
                 type: "NpcSpawn",
                 px: [
                     1768,
-                    1744,
+                    1728,
                 ],
                 size: [
                     32,
@@ -10410,7 +10457,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    1920,
+                    1904,
                 ],
                 size: [
                     1824,
@@ -10424,7 +10471,7 @@
                 type: "NpcSpawn",
                 px: [
                     128,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10442,7 +10489,7 @@
                 type: "NpcSpawn",
                 px: [
                     264,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10460,7 +10507,7 @@
                 type: "NpcSpawn",
                 px: [
                     408,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10478,7 +10525,7 @@
                 type: "NpcSpawn",
                 px: [
                     552,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10496,7 +10543,7 @@
                 type: "NpcSpawn",
                 px: [
                     696,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10514,7 +10561,7 @@
                 type: "NpcSpawn",
                 px: [
                     840,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10532,7 +10579,7 @@
                 type: "NpcSpawn",
                 px: [
                     976,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10550,7 +10597,7 @@
                 type: "NpcSpawn",
                 px: [
                     1120,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10568,7 +10615,7 @@
                 type: "NpcSpawn",
                 px: [
                     1264,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10586,7 +10633,7 @@
                 type: "NpcSpawn",
                 px: [
                     1392,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10604,7 +10651,7 @@
                 type: "NpcSpawn",
                 px: [
                     1520,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10622,7 +10669,7 @@
                 type: "NpcSpawn",
                 px: [
                     1640,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10640,7 +10687,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    1872,
+                    1856,
                 ],
                 size: [
                     32,
@@ -10658,7 +10705,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    2064,
+                    2048,
                 ],
                 size: [
                     1824,
@@ -10672,7 +10719,7 @@
                 type: "NpcSpawn",
                 px: [
                     168,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10690,7 +10737,7 @@
                 type: "NpcSpawn",
                 px: [
                     312,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10708,7 +10755,7 @@
                 type: "NpcSpawn",
                 px: [
                     448,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10726,7 +10773,7 @@
                 type: "NpcSpawn",
                 px: [
                     576,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10744,7 +10791,7 @@
                 type: "NpcSpawn",
                 px: [
                     712,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10762,7 +10809,7 @@
                 type: "NpcSpawn",
                 px: [
                     864,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10780,7 +10827,7 @@
                 type: "NpcSpawn",
                 px: [
                     1016,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10798,7 +10845,7 @@
                 type: "NpcSpawn",
                 px: [
                     1152,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10816,7 +10863,7 @@
                 type: "NpcSpawn",
                 px: [
                     1296,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10834,7 +10881,7 @@
                 type: "NpcSpawn",
                 px: [
                     1448,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10852,7 +10899,7 @@
                 type: "NpcSpawn",
                 px: [
                     1592,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10870,7 +10917,7 @@
                 type: "NpcSpawn",
                 px: [
                     1744,
-                    2016,
+                    2000,
                 ],
                 size: [
                     32,
@@ -10888,7 +10935,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    2192,
+                    2176,
                 ],
                 size: [
                     1824,
@@ -10902,7 +10949,7 @@
                 type: "NpcSpawn",
                 px: [
                     144,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -10920,7 +10967,7 @@
                 type: "NpcSpawn",
                 px: [
                     272,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -10938,7 +10985,7 @@
                 type: "NpcSpawn",
                 px: [
                     400,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -10956,7 +11003,7 @@
                 type: "NpcSpawn",
                 px: [
                     536,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -10974,7 +11021,7 @@
                 type: "NpcSpawn",
                 px: [
                     680,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -10992,7 +11039,7 @@
                 type: "NpcSpawn",
                 px: [
                     824,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -11010,7 +11057,7 @@
                 type: "NpcSpawn",
                 px: [
                     960,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -11028,7 +11075,7 @@
                 type: "NpcSpawn",
                 px: [
                     1088,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -11046,7 +11093,7 @@
                 type: "NpcSpawn",
                 px: [
                     1216,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -11064,7 +11111,7 @@
                 type: "NpcSpawn",
                 px: [
                     1344,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -11082,7 +11129,7 @@
                 type: "NpcSpawn",
                 px: [
                     1480,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -11100,7 +11147,7 @@
                 type: "NpcSpawn",
                 px: [
                     1624,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -11118,7 +11165,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    2144,
+                    2128,
                 ],
                 size: [
                     32,
@@ -11136,7 +11183,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    2336,
+                    2320,
                 ],
                 size: [
                     1824,
@@ -11150,7 +11197,7 @@
                 type: "NpcSpawn",
                 px: [
                     144,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11168,7 +11215,7 @@
                 type: "NpcSpawn",
                 px: [
                     280,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11186,7 +11233,7 @@
                 type: "NpcSpawn",
                 px: [
                     424,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11204,7 +11251,7 @@
                 type: "NpcSpawn",
                 px: [
                     560,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11222,7 +11269,7 @@
                 type: "NpcSpawn",
                 px: [
                     696,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11240,7 +11287,7 @@
                 type: "NpcSpawn",
                 px: [
                     840,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11258,7 +11305,7 @@
                 type: "NpcSpawn",
                 px: [
                     984,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11276,7 +11323,7 @@
                 type: "NpcSpawn",
                 px: [
                     1096,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11294,7 +11341,7 @@
                 type: "NpcSpawn",
                 px: [
                     1200,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11312,7 +11359,7 @@
                 type: "NpcSpawn",
                 px: [
                     1344,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11330,7 +11377,7 @@
                 type: "NpcSpawn",
                 px: [
                     1496,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11348,7 +11395,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11366,7 +11413,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    2288,
+                    2272,
                 ],
                 size: [
                     32,
@@ -11384,7 +11431,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    2464,
+                    2448,
                 ],
                 size: [
                     1824,
@@ -11398,7 +11445,7 @@
                 type: "NpcSpawn",
                 px: [
                     120,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11416,7 +11463,7 @@
                 type: "NpcSpawn",
                 px: [
                     264,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11434,7 +11481,7 @@
                 type: "NpcSpawn",
                 px: [
                     400,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11452,7 +11499,7 @@
                 type: "NpcSpawn",
                 px: [
                     528,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11470,7 +11517,7 @@
                 type: "NpcSpawn",
                 px: [
                     656,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11488,7 +11535,7 @@
                 type: "NpcSpawn",
                 px: [
                     792,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11506,7 +11553,7 @@
                 type: "NpcSpawn",
                 px: [
                     928,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11524,7 +11571,7 @@
                 type: "NpcSpawn",
                 px: [
                     1064,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11542,7 +11589,7 @@
                 type: "NpcSpawn",
                 px: [
                     1200,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11560,7 +11607,7 @@
                 type: "NpcSpawn",
                 px: [
                     1328,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11578,7 +11625,7 @@
                 type: "NpcSpawn",
                 px: [
                     1464,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11596,7 +11643,7 @@
                 type: "NpcSpawn",
                 px: [
                     1608,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11614,7 +11661,7 @@
                 type: "NpcSpawn",
                 px: [
                     1752,
-                    2416,
+                    2400,
                 ],
                 size: [
                     32,
@@ -11632,7 +11679,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    2592,
+                    2576,
                 ],
                 size: [
                     1824,
@@ -11646,7 +11693,7 @@
                 type: "NpcSpawn",
                 px: [
                     208,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11664,7 +11711,7 @@
                 type: "NpcSpawn",
                 px: [
                     336,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11682,7 +11729,7 @@
                 type: "NpcSpawn",
                 px: [
                     472,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11700,7 +11747,7 @@
                 type: "NpcSpawn",
                 px: [
                     616,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11718,7 +11765,7 @@
                 type: "NpcSpawn",
                 px: [
                     752,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11736,7 +11783,7 @@
                 type: "NpcSpawn",
                 px: [
                     880,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11754,7 +11801,7 @@
                 type: "NpcSpawn",
                 px: [
                     1016,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11772,7 +11819,7 @@
                 type: "NpcSpawn",
                 px: [
                     1160,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11790,7 +11837,7 @@
                 type: "NpcSpawn",
                 px: [
                     1304,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11808,7 +11855,7 @@
                 type: "NpcSpawn",
                 px: [
                     1448,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11826,7 +11873,7 @@
                 type: "NpcSpawn",
                 px: [
                     1600,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11844,7 +11891,7 @@
                 type: "NpcSpawn",
                 px: [
                     1752,
-                    2544,
+                    2528,
                 ],
                 size: [
                     32,
@@ -11862,7 +11909,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    2736,
+                    2720,
                 ],
                 size: [
                     1824,
@@ -11876,7 +11923,7 @@
                 type: "NpcSpawn",
                 px: [
                     192,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -11894,7 +11941,7 @@
                 type: "NpcSpawn",
                 px: [
                     312,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -11912,7 +11959,7 @@
                 type: "NpcSpawn",
                 px: [
                     432,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -11930,7 +11977,7 @@
                 type: "NpcSpawn",
                 px: [
                     560,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -11948,7 +11995,7 @@
                 type: "NpcSpawn",
                 px: [
                     688,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -11966,7 +12013,7 @@
                 type: "NpcSpawn",
                 px: [
                     824,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -11984,7 +12031,7 @@
                 type: "NpcSpawn",
                 px: [
                     968,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -12002,7 +12049,7 @@
                 type: "NpcSpawn",
                 px: [
                     1104,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -12020,7 +12067,7 @@
                 type: "NpcSpawn",
                 px: [
                     1232,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -12038,7 +12085,7 @@
                 type: "NpcSpawn",
                 px: [
                     1360,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -12056,7 +12103,7 @@
                 type: "NpcSpawn",
                 px: [
                     1496,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -12074,7 +12121,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -12092,7 +12139,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    2688,
+                    2672,
                 ],
                 size: [
                     32,
@@ -12110,7 +12157,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    2864,
+                    2848,
                 ],
                 size: [
                     1824,
@@ -12124,7 +12171,7 @@
                 type: "NpcSpawn",
                 px: [
                     112,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12142,7 +12189,7 @@
                 type: "NpcSpawn",
                 px: [
                     240,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12160,7 +12207,7 @@
                 type: "NpcSpawn",
                 px: [
                     368,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12178,7 +12225,7 @@
                 type: "NpcSpawn",
                 px: [
                     496,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12196,7 +12243,7 @@
                 type: "NpcSpawn",
                 px: [
                     624,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12214,7 +12261,7 @@
                 type: "NpcSpawn",
                 px: [
                     752,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12232,7 +12279,7 @@
                 type: "NpcSpawn",
                 px: [
                     872,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12250,7 +12297,7 @@
                 type: "NpcSpawn",
                 px: [
                     992,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12268,7 +12315,7 @@
                 type: "NpcSpawn",
                 px: [
                     1120,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12286,7 +12333,7 @@
                 type: "NpcSpawn",
                 px: [
                     1248,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12304,7 +12351,7 @@
                 type: "NpcSpawn",
                 px: [
                     1376,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12322,7 +12369,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12340,7 +12387,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12358,7 +12405,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    2816,
+                    2800,
                 ],
                 size: [
                     32,
@@ -12376,7 +12423,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3024,
+                    3008,
                 ],
                 size: [
                     1824,
@@ -12390,7 +12437,7 @@
                 type: "NpcSpawn",
                 px: [
                     80,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12408,7 +12455,7 @@
                 type: "NpcSpawn",
                 px: [
                     208,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12426,7 +12473,7 @@
                 type: "NpcSpawn",
                 px: [
                     336,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12444,7 +12491,7 @@
                 type: "NpcSpawn",
                 px: [
                     464,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12462,7 +12509,7 @@
                 type: "NpcSpawn",
                 px: [
                     592,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12480,7 +12527,7 @@
                 type: "NpcSpawn",
                 px: [
                     720,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12498,7 +12545,7 @@
                 type: "NpcSpawn",
                 px: [
                     920,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12516,7 +12563,7 @@
                 type: "NpcSpawn",
                 px: [
                     1120,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12534,7 +12581,7 @@
                 type: "NpcSpawn",
                 px: [
                     1248,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12552,7 +12599,7 @@
                 type: "NpcSpawn",
                 px: [
                     1376,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12570,7 +12617,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12588,7 +12635,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12606,7 +12653,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    2976,
+                    2960,
                 ],
                 size: [
                     32,
@@ -12624,7 +12671,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3152,
+                    3136,
                 ],
                 size: [
                     1824,
@@ -12638,7 +12685,7 @@
                 type: "NpcSpawn",
                 px: [
                     176,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12656,7 +12703,7 @@
                 type: "NpcSpawn",
                 px: [
                     296,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12674,7 +12721,7 @@
                 type: "NpcSpawn",
                 px: [
                     416,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12692,7 +12739,7 @@
                 type: "NpcSpawn",
                 px: [
                     544,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12710,7 +12757,7 @@
                 type: "NpcSpawn",
                 px: [
                     664,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12728,7 +12775,7 @@
                 type: "NpcSpawn",
                 px: [
                     784,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12746,7 +12793,7 @@
                 type: "NpcSpawn",
                 px: [
                     912,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12764,7 +12811,7 @@
                 type: "NpcSpawn",
                 px: [
                     1032,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12782,7 +12829,7 @@
                 type: "NpcSpawn",
                 px: [
                     1152,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12800,7 +12847,7 @@
                 type: "NpcSpawn",
                 px: [
                     1280,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12818,7 +12865,7 @@
                 type: "NpcSpawn",
                 px: [
                     1408,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12836,7 +12883,7 @@
                 type: "NpcSpawn",
                 px: [
                     1528,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12854,7 +12901,7 @@
                 type: "NpcSpawn",
                 px: [
                     1640,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12872,7 +12919,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    3104,
+                    3088,
                 ],
                 size: [
                     32,
@@ -12890,7 +12937,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3280,
+                    3264,
                 ],
                 size: [
                     1824,
@@ -12904,7 +12951,7 @@
                 type: "NpcSpawn",
                 px: [
                     144,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -12922,7 +12969,7 @@
                 type: "NpcSpawn",
                 px: [
                     264,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -12940,7 +12987,7 @@
                 type: "NpcSpawn",
                 px: [
                     384,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -12958,7 +13005,7 @@
                 type: "NpcSpawn",
                 px: [
                     512,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -12976,7 +13023,7 @@
                 type: "NpcSpawn",
                 px: [
                     640,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -12994,7 +13041,7 @@
                 type: "NpcSpawn",
                 px: [
                     768,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -13012,7 +13059,7 @@
                 type: "NpcSpawn",
                 px: [
                     896,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -13030,7 +13077,7 @@
                 type: "NpcSpawn",
                 px: [
                     1024,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -13048,7 +13095,7 @@
                 type: "NpcSpawn",
                 px: [
                     1144,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -13066,7 +13113,7 @@
                 type: "NpcSpawn",
                 px: [
                     1256,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -13084,7 +13131,7 @@
                 type: "NpcSpawn",
                 px: [
                     1376,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -13102,7 +13149,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -13120,7 +13167,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -13138,7 +13185,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    3232,
+                    3216,
                 ],
                 size: [
                     32,
@@ -13156,7 +13203,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3408,
+                    3392,
                 ],
                 size: [
                     1824,
@@ -13170,7 +13217,7 @@
                 type: "NpcSpawn",
                 px: [
                     96,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13188,7 +13235,7 @@
                 type: "NpcSpawn",
                 px: [
                     224,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13206,7 +13253,7 @@
                 type: "NpcSpawn",
                 px: [
                     352,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13224,7 +13271,7 @@
                 type: "NpcSpawn",
                 px: [
                     488,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13242,7 +13289,7 @@
                 type: "NpcSpawn",
                 px: [
                     624,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13260,7 +13307,7 @@
                 type: "NpcSpawn",
                 px: [
                     752,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13278,7 +13325,7 @@
                 type: "NpcSpawn",
                 px: [
                     880,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13296,7 +13343,7 @@
                 type: "NpcSpawn",
                 px: [
                     1008,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13314,7 +13361,7 @@
                 type: "NpcSpawn",
                 px: [
                     1128,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13332,7 +13379,7 @@
                 type: "NpcSpawn",
                 px: [
                     1264,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13350,7 +13397,7 @@
                 type: "NpcSpawn",
                 px: [
                     1408,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13368,7 +13415,7 @@
                 type: "NpcSpawn",
                 px: [
                     1536,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13386,7 +13433,7 @@
                 type: "NpcSpawn",
                 px: [
                     1656,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13404,7 +13451,7 @@
                 type: "NpcSpawn",
                 px: [
                     1768,
-                    3360,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13422,7 +13469,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3536,
+                    3520,
                 ],
                 size: [
                     1824,
@@ -13436,7 +13483,7 @@
                 type: "NpcSpawn",
                 px: [
                     128,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13454,7 +13501,7 @@
                 type: "NpcSpawn",
                 px: [
                     240,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13472,7 +13519,7 @@
                 type: "NpcSpawn",
                 px: [
                     336,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13490,7 +13537,7 @@
                 type: "NpcSpawn",
                 px: [
                     432,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13508,7 +13555,7 @@
                 type: "NpcSpawn",
                 px: [
                     528,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13526,7 +13573,7 @@
                 type: "NpcSpawn",
                 px: [
                     624,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13544,7 +13591,7 @@
                 type: "NpcSpawn",
                 px: [
                     736,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13562,7 +13609,7 @@
                 type: "NpcSpawn",
                 px: [
                     864,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13580,7 +13627,7 @@
                 type: "NpcSpawn",
                 px: [
                     992,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13598,7 +13645,7 @@
                 type: "NpcSpawn",
                 px: [
                     1120,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13616,7 +13663,7 @@
                 type: "NpcSpawn",
                 px: [
                     1248,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13634,7 +13681,7 @@
                 type: "NpcSpawn",
                 px: [
                     1376,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13652,7 +13699,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13670,7 +13717,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13688,7 +13735,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    3488,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13706,7 +13753,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3664,
+                    3648,
                 ],
                 size: [
                     1824,
@@ -13720,7 +13767,7 @@
                 type: "NpcSpawn",
                 px: [
                     80,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13738,7 +13785,7 @@
                 type: "NpcSpawn",
                 px: [
                     208,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13756,7 +13803,7 @@
                 type: "NpcSpawn",
                 px: [
                     336,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13774,7 +13821,7 @@
                 type: "NpcSpawn",
                 px: [
                     464,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13792,7 +13839,7 @@
                 type: "NpcSpawn",
                 px: [
                     592,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13810,7 +13857,7 @@
                 type: "NpcSpawn",
                 px: [
                     720,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13828,7 +13875,7 @@
                 type: "NpcSpawn",
                 px: [
                     848,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13846,7 +13893,7 @@
                 type: "NpcSpawn",
                 px: [
                     976,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13864,7 +13911,7 @@
                 type: "NpcSpawn",
                 px: [
                     1104,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13882,7 +13929,7 @@
                 type: "NpcSpawn",
                 px: [
                     1232,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13900,7 +13947,7 @@
                 type: "NpcSpawn",
                 px: [
                     1360,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13918,7 +13965,7 @@
                 type: "NpcSpawn",
                 px: [
                     1488,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13936,7 +13983,7 @@
                 type: "NpcSpawn",
                 px: [
                     1624,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13954,7 +14001,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    3616,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13972,7 +14019,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3808,
+                    3792,
                 ],
                 size: [
                     1824,
@@ -13986,7 +14033,7 @@
                 type: "NpcSpawn",
                 px: [
                     176,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14004,7 +14051,7 @@
                 type: "NpcSpawn",
                 px: [
                     304,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14022,7 +14069,7 @@
                 type: "NpcSpawn",
                 px: [
                     432,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14040,7 +14087,7 @@
                 type: "NpcSpawn",
                 px: [
                     560,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14058,7 +14105,7 @@
                 type: "NpcSpawn",
                 px: [
                     688,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14076,7 +14123,7 @@
                 type: "NpcSpawn",
                 px: [
                     816,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14094,7 +14141,7 @@
                 type: "NpcSpawn",
                 px: [
                     944,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14112,7 +14159,7 @@
                 type: "NpcSpawn",
                 px: [
                     1072,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14130,7 +14177,7 @@
                 type: "NpcSpawn",
                 px: [
                     1200,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14148,7 +14195,7 @@
                 type: "NpcSpawn",
                 px: [
                     1336,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14166,7 +14213,7 @@
                 type: "NpcSpawn",
                 px: [
                     1480,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14184,7 +14231,7 @@
                 type: "NpcSpawn",
                 px: [
                     1624,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14202,7 +14249,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    3760,
+                    3744,
                 ],
                 size: [
                     32,
@@ -14220,7 +14267,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3936,
+                    3920,
                 ],
                 size: [
                     1824,
@@ -14234,7 +14281,7 @@
                 type: "NpcSpawn",
                 px: [
                     192,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14252,7 +14299,7 @@
                 type: "NpcSpawn",
                 px: [
                     320,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14270,7 +14317,7 @@
                 type: "NpcSpawn",
                 px: [
                     448,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14288,7 +14335,7 @@
                 type: "NpcSpawn",
                 px: [
                     584,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14306,7 +14353,7 @@
                 type: "NpcSpawn",
                 px: [
                     720,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14324,7 +14371,7 @@
                 type: "NpcSpawn",
                 px: [
                     848,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14342,7 +14389,7 @@
                 type: "NpcSpawn",
                 px: [
                     976,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14360,7 +14407,7 @@
                 type: "NpcSpawn",
                 px: [
                     1104,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14378,7 +14425,7 @@
                 type: "NpcSpawn",
                 px: [
                     1232,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14396,7 +14443,7 @@
                 type: "NpcSpawn",
                 px: [
                     1368,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14414,7 +14461,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14432,7 +14479,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14450,7 +14497,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    3888,
+                    3872,
                 ],
                 size: [
                     32,
@@ -14468,7 +14515,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4080,
+                    4064,
                 ],
                 size: [
                     1824,
@@ -14482,7 +14529,7 @@
                 type: "NpcSpawn",
                 px: [
                     192,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14500,7 +14547,7 @@
                 type: "NpcSpawn",
                 px: [
                     312,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14518,7 +14565,7 @@
                 type: "NpcSpawn",
                 px: [
                     432,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14536,7 +14583,7 @@
                 type: "NpcSpawn",
                 px: [
                     584,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14554,7 +14601,7 @@
                 type: "NpcSpawn",
                 px: [
                     736,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14572,7 +14619,7 @@
                 type: "NpcSpawn",
                 px: [
                     864,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14590,7 +14637,7 @@
                 type: "NpcSpawn",
                 px: [
                     984,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14608,7 +14655,7 @@
                 type: "NpcSpawn",
                 px: [
                     1104,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14626,7 +14673,7 @@
                 type: "NpcSpawn",
                 px: [
                     1232,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14644,7 +14691,7 @@
                 type: "NpcSpawn",
                 px: [
                     1360,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14662,7 +14709,7 @@
                 type: "NpcSpawn",
                 px: [
                     1488,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14680,7 +14727,7 @@
                 type: "NpcSpawn",
                 px: [
                     1616,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14698,7 +14745,7 @@
                 type: "NpcSpawn",
                 px: [
                     1752,
-                    4032,
+                    4016,
                 ],
                 size: [
                     32,
@@ -14716,7 +14763,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4208,
+                    4192,
                 ],
                 size: [
                     1824,
@@ -14730,7 +14777,7 @@
                 type: "NpcSpawn",
                 px: [
                     136,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14748,7 +14795,7 @@
                 type: "NpcSpawn",
                 px: [
                     272,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14766,7 +14813,7 @@
                 type: "NpcSpawn",
                 px: [
                     392,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14784,7 +14831,7 @@
                 type: "NpcSpawn",
                 px: [
                     512,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14802,7 +14849,7 @@
                 type: "NpcSpawn",
                 px: [
                     632,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14820,7 +14867,7 @@
                 type: "NpcSpawn",
                 px: [
                     752,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14838,7 +14885,7 @@
                 type: "NpcSpawn",
                 px: [
                     880,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14856,7 +14903,7 @@
                 type: "NpcSpawn",
                 px: [
                     1016,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14874,7 +14921,7 @@
                 type: "NpcSpawn",
                 px: [
                     1152,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14892,7 +14939,7 @@
                 type: "NpcSpawn",
                 px: [
                     1272,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14910,7 +14957,7 @@
                 type: "NpcSpawn",
                 px: [
                     1384,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14928,7 +14975,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14946,7 +14993,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14964,7 +15011,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    4160,
+                    4144,
                 ],
                 size: [
                     32,
@@ -14982,7 +15029,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4352,
+                    4336,
                 ],
                 size: [
                     1824,
@@ -14996,7 +15043,7 @@
                 type: "NpcSpawn",
                 px: [
                     224,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15014,7 +15061,7 @@
                 type: "NpcSpawn",
                 px: [
                     384,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15032,7 +15079,7 @@
                 type: "NpcSpawn",
                 px: [
                     544,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15050,7 +15097,7 @@
                 type: "NpcSpawn",
                 px: [
                     704,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15068,7 +15115,7 @@
                 type: "NpcSpawn",
                 px: [
                     872,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15086,7 +15133,7 @@
                 type: "NpcSpawn",
                 px: [
                     1040,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15104,7 +15151,7 @@
                 type: "NpcSpawn",
                 px: [
                     1168,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15122,7 +15169,7 @@
                 type: "NpcSpawn",
                 px: [
                     1264,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15140,7 +15187,7 @@
                 type: "NpcSpawn",
                 px: [
                     1376,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15158,7 +15205,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15176,7 +15223,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15194,7 +15241,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    4304,
+                    4288,
                 ],
                 size: [
                     32,
@@ -15212,7 +15259,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4496,
+                    4480,
                 ],
                 size: [
                     1824,
@@ -15226,7 +15273,7 @@
                 type: "NpcSpawn",
                 px: [
                     96,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15244,7 +15291,7 @@
                 type: "NpcSpawn",
                 px: [
                     232,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15262,7 +15309,7 @@
                 type: "NpcSpawn",
                 px: [
                     352,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15280,7 +15327,7 @@
                 type: "NpcSpawn",
                 px: [
                     472,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15298,7 +15345,7 @@
                 type: "NpcSpawn",
                 px: [
                     608,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15316,7 +15363,7 @@
                 type: "NpcSpawn",
                 px: [
                     744,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15334,7 +15381,7 @@
                 type: "NpcSpawn",
                 px: [
                     880,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15352,7 +15399,7 @@
                 type: "NpcSpawn",
                 px: [
                     1040,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15370,7 +15417,7 @@
                 type: "NpcSpawn",
                 px: [
                     1184,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15388,7 +15435,7 @@
                 type: "NpcSpawn",
                 px: [
                     1328,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15406,7 +15453,7 @@
                 type: "NpcSpawn",
                 px: [
                     1488,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15424,7 +15471,7 @@
                 type: "NpcSpawn",
                 px: [
                     1616,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15442,7 +15489,7 @@
                 type: "NpcSpawn",
                 px: [
                     1744,
-                    4448,
+                    4432,
                 ],
                 size: [
                     32,
@@ -15460,7 +15507,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4640,
+                    4624,
                 ],
                 size: [
                     1824,
@@ -15474,7 +15521,7 @@
                 type: "NpcSpawn",
                 px: [
                     152,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15492,7 +15539,7 @@
                 type: "NpcSpawn",
                 px: [
                     288,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15510,7 +15557,7 @@
                 type: "NpcSpawn",
                 px: [
                     400,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15528,7 +15575,7 @@
                 type: "NpcSpawn",
                 px: [
                     528,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15546,7 +15593,7 @@
                 type: "NpcSpawn",
                 px: [
                     656,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15564,7 +15611,7 @@
                 type: "NpcSpawn",
                 px: [
                     784,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15582,7 +15629,7 @@
                 type: "NpcSpawn",
                 px: [
                     944,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15600,7 +15647,7 @@
                 type: "NpcSpawn",
                 px: [
                     1104,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15618,7 +15665,7 @@
                 type: "NpcSpawn",
                 px: [
                     1264,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15636,7 +15683,7 @@
                 type: "NpcSpawn",
                 px: [
                     1424,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15654,7 +15701,7 @@
                 type: "NpcSpawn",
                 px: [
                     1584,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15672,7 +15719,7 @@
                 type: "NpcSpawn",
                 px: [
                     1744,
-                    4592,
+                    4576,
                 ],
                 size: [
                     32,
@@ -15690,7 +15737,7 @@
                 type: "Solid",
                 px: [
                     16,
-                    4800,
+                    4784,
                 ],
                 size: [
                     2016,
@@ -15704,7 +15751,7 @@
                 type: "NpcSpawn",
                 px: [
                     200,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15722,7 +15769,7 @@
                 type: "NpcSpawn",
                 px: [
                     312,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15740,7 +15787,7 @@
                 type: "NpcSpawn",
                 px: [
                     424,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15758,7 +15805,7 @@
                 type: "NpcSpawn",
                 px: [
                     584,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15776,7 +15823,7 @@
                 type: "NpcSpawn",
                 px: [
                     768,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15794,7 +15841,7 @@
                 type: "NpcSpawn",
                 px: [
                     936,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15812,7 +15859,7 @@
                 type: "NpcSpawn",
                 px: [
                     1064,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15830,7 +15877,7 @@
                 type: "NpcSpawn",
                 px: [
                     1160,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15848,7 +15895,7 @@
                 type: "NpcSpawn",
                 px: [
                     1256,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15866,7 +15913,7 @@
                 type: "NpcSpawn",
                 px: [
                     1384,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15884,7 +15931,7 @@
                 type: "NpcSpawn",
                 px: [
                     1512,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15902,7 +15949,7 @@
                 type: "NpcSpawn",
                 px: [
                     1592,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15920,7 +15967,7 @@
                 type: "NpcSpawn",
                 px: [
                     1712,
-                    4752,
+                    4736,
                 ],
                 size: [
                     32,
@@ -15980,651 +16027,637 @@
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    640,
+                    608,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_640",
+                    name: "stair_608",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1844,
+                    768,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_768",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    592,
+                    720,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_592",
+                    name: "stair_720",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    784,
+                    928,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_784",
+                    name: "stair_928",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    736,
+                    864,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_736",
+                    name: "stair_864",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    944,
+                    1072,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_944",
+                    name: "stair_1072",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    880,
+                    1024,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_880",
+                    name: "stair_1024",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    1088,
+                    1184,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_1088",
+                    name: "stair_1184",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1844,
+                    1312,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_1312",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1844,
+                    1472,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_1472",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    1040,
+                    1424,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_1040",
+                    name: "stair_1424",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    1200,
+                    1584,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_1200",
+                    name: "stair_1584",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    1328,
+                    1712,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_1328",
+                    name: "stair_1712",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    1488,
+                    1840,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_1488",
+                    name: "stair_1840",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1844,
+                    2000,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_2000",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    1440,
+                    1952,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_1440",
+                    name: "stair_1952",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    1600,
+                    2112,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_1600",
+                    name: "stair_2112",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    1728,
+                    2272,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_1728",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1844,
-                    1856,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_1856",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1844,
-                    2016,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_2016",
+                    name: "stair_2272",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    1968,
+                    2224,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_1968",
+                    name: "stair_2224",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    2128,
+                    2384,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_2128",
+                    name: "stair_2384",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    2288,
+                    2512,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_2288",
+                    name: "stair_2512",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1844,
+                    2672,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_2672",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    2240,
+                    2624,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_2240",
+                    name: "stair_2624",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    2400,
+                    2784,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_2400",
+                    name: "stair_2784",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    2528,
+                    2960,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_2528",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1844,
-                    2688,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_2688",
+                    name: "stair_2960",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    2640,
+                    2896,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_2640",
+                    name: "stair_2896",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    2800,
+                    3072,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_2800",
+                    name: "stair_3072",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    2976,
+                    3200,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_2976",
+                    name: "stair_3200",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1844,
+                    3328,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_3328",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1844,
+                    3456,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_3456",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1844,
+                    3584,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_3584",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1844,
+                    3744,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_3744",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    2912,
+                    3696,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_2912",
+                    name: "stair_3696",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    3088,
+                    3856,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3088",
+                    name: "stair_3856",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    3216,
+                    4016,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3216",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1844,
-                    3344,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_3344",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1844,
-                    3472,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_3472",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1844,
-                    3600,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_3600",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1844,
-                    3760,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_3760",
+                    name: "stair_4016",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    3712,
+                    3968,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3712",
+                    name: "stair_3968",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    3872,
+                    4128,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3872",
+                    name: "stair_4128",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    4032,
+                    4288,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4032",
+                    name: "stair_4288",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    3984,
+                    4240,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3984",
+                    name: "stair_4240",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    4144,
+                    4432,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4144",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1844,
-                    4304,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_4304",
+                    name: "stair_4432",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    4256,
+                    4384,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4256",
+                    name: "stair_4384",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    4448,
+                    4576,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4448",
+                    name: "stair_4576",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    4400,
+                    4528,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4400",
+                    name: "stair_4528",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    4592,
+                    4736,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4592",
+                    name: "stair_4736",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    4544,
+                    4672,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4544",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1844,
-                    4752,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_4752",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1932,
-                    4688,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_4688",
+                    name: "stair_4672",
                 ),
             ),
             (
                 type: "PlayerStart",
                 px: [
                     96,
-                    4752,
+                    4736,
                 ],
                 size: [
                     28,
@@ -16638,7 +16671,7 @@
                 type: "LoadingZone",
                 px: [
                     0,
-                    4672,
+                    4656,
                 ],
                 size: [
                     32,
@@ -16661,7 +16694,7 @@
                 ],
                 size: [
                     2048,
-                    4816,
+                    4800,
                 ],
                 fields: (
                     id: "hall_of_chargen_characters_camera",
@@ -16675,7 +16708,7 @@
         id: "hall_of_machines_passage",
         level_id: "hall_of_machines_passage",
         world_x: 99520,
-        world_y: 22160,
+        world_y: 22144,
         px_wid: 480,
         px_hei: 160,
         fill_collision: "empty",
@@ -16684,6 +16717,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         entities: [
             (
                 type: "Solid",
@@ -16779,7 +16813,7 @@
         id: "hall_of_machines",
         level_id: "hall_of_machines",
         world_x: 100000,
-        world_y: 21104,
+        world_y: 21088,
         px_wid: 2048,
         px_hei: 1216,
         fill_collision: "empty",
@@ -16788,6 +16822,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         gallery: true,
         entity_identity_fields: (
             NpcSpawn: "character_id",
@@ -18212,7 +18247,7 @@
         id: "hall_of_characters_passage",
         level_id: "hall_of_characters_passage",
         world_x: 99520,
-        world_y: 26480,
+        world_y: 26464,
         px_wid: 480,
         px_hei: 160,
         fill_collision: "empty",
@@ -18221,6 +18256,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         entities: [
             (
                 type: "Solid",
@@ -18316,7 +18352,7 @@
         id: "hall_of_characters",
         level_id: "hall_of_characters",
         world_x: 100000,
-        world_y: 24352,
+        world_y: 24336,
         px_wid: 2048,
         px_hei: 2288,
         fill_collision: "empty",
@@ -18325,6 +18361,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         gallery: true,
         entity_identity_fields: (
             NpcSpawn: "character_id",
@@ -21263,7 +21300,7 @@
         id: "hall_of_boss_characters_passage",
         level_id: "hall_of_boss_characters_passage",
         world_x: 99520,
-        world_y: 33056,
+        world_y: 33040,
         px_wid: 480,
         px_hei: 160,
         fill_collision: "empty",
@@ -21272,6 +21309,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         entities: [
             (
                 type: "Solid",
@@ -21367,7 +21405,7 @@
         id: "hall_of_boss_characters",
         level_id: "hall_of_boss_characters",
         world_x: 100000,
-        world_y: 28672,
+        world_y: 28656,
         px_wid: 2048,
         px_hei: 4544,
         fill_collision: "empty",
@@ -21376,6 +21414,7 @@
         music_track: "burn_rate_bossa",
         ambient_profile: "hum",
         visual_theme: "default",
+        foreground_treatment: "none",
         gallery: true,
         entity_identity_fields: (
             NpcSpawn: "character_id",

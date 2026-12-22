@@ -610,6 +610,7 @@ npc_genghis_can
 npc_genghis_cant
 director
 officer
+patrol_car
 medic
 performer
 
@@ -688,6 +689,7 @@ npc_exploding_mite
 willson
 chicken
 chicken_hen
+rescue_chicken
 owl
 kiwi
 emu

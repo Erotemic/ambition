@@ -953,6 +953,23 @@ def _scenery_cards(level: dict) -> str:
     return json.dumps(sorted(cards, key=lambda e: e["iid"] or ""), sort_keys=True)
 
 
+def card_changes(before: str, after: str) -> list[str]:
+    """What an apply would do to a room's cards (two `_scenery_cards`), one
+    line per kind of change, naming the cards."""
+    old, new = ({c["fields"]["id"]: c for c in json.loads(cards)} for cards in (before, after))
+    moved: dict[str, list[str]] = {}
+    for cid in sorted(old.keys() & new.keys()):
+        if old[cid] == new[cid]:
+            continue
+        a, b = old[cid]["fields"], new[cid]["fields"]
+        parts = [k for k in ("px", "size") if old[cid][k] != new[cid][k]]
+        parts += sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+        moved.setdefault(", ".join(parts) or "iid", []).append(cid)
+    lines = [f"{word}: {', '.join(sorted(ids))}" for word, ids in
+             (("adds", new.keys() - old.keys()), ("drops", old.keys() - new.keys())) if ids]
+    return lines + [f"changes {parts}: {', '.join(ids)}" for parts, ids in moved.items()]
+
+
 def inferred_supports(doc: dict, crowns, feet) -> dict[str, str]:
     """Card id -> the landform it stands on, for each card the composition
     gives no support: the landform (a card with a cut foot, `Feet`) nearest
@@ -1552,7 +1569,7 @@ def main(argv=None) -> int:
     from ambition_ldtk_tools.ldtk.io import load_project
     projects: dict[str, dict] = {}
     touched: set[str] = set()
-    stale: list[str] = []
+    stale: dict[str, list[str]] = {}
     audit: dict[str, list] = {}
     report = []
     if args.action == "apply" and args.room:
@@ -1610,8 +1627,9 @@ def main(argv=None) -> int:
             before = _scenery_cards(level)
             scratch = copy.deepcopy(projects[row["world"]])
             apply(row, entities, scratch)
-            if _scenery_cards(_level(scratch, row["room"])) != before:
-                stale.append(row["room"])
+            after = _scenery_cards(_level(scratch, row["room"]))
+            if after != before:
+                stale[row["room"]] = card_changes(before, after)
         if args.action == "apply":
             print(apply(row, entities, projects[row["world"]]))
             touched.add(row["world"])
@@ -1638,8 +1656,9 @@ def main(argv=None) -> int:
         print(f"{found} ledge(s) to look at in {sum(1 for v in audit.values() if v)} of {len(audit)} rooms")
         return 0
     if args.action == "check":
-        for room in stale:
+        for room, changes in stale.items():
             print(f"{room}: its SceneryCards are not what apply writes now (run: scenery apply --room {room})")
+            print("".join(f"    - {line}\n" for line in changes), end="")
         print(f"{len(rows) - len(stale)} of {len(rows)} rooms up to date")
         return 1 if stale else 0
     if args.action == "plan":

@@ -79,6 +79,8 @@ fn recovers_from(depth: f32) -> bool {
         lean_degrees: 20.0,
         channel_index: 8,
         mana: None,
+        direction: None,
+        reach: 0.0,
     };
     let request = ActionRequest::Special {
         spec: SpecialActionSpec::Special(PORTAL_PAIR.to_string()),

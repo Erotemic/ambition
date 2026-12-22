@@ -90,7 +90,7 @@ unit test beside its code.
 | SM11 | `world.set_region REGION STATE` (one state at a time, as flags `region.<r>.<s>`), `world.region_is` | `present_when: region.western.occupied` | — (an invasion across rooms is composed: each room's invaders carry `present_when: region.<r>.invasion`, its townsfolk `present_when` the other states; content for the first invaded region) |
 | SM12 | worn body params `damage_dealt` and `damage_taken`, on the player's and the actors' hit roads; the Aura item. The persistent aura (R1): while a player's body wears the `aura` row, a gold `ActorGlow` stands behind it and breathes (light, never dark; a plain sprite at the low tiers, so it reads with shaders off); it takes the place of the route's player highlight while worn. Photographed 2026-12-22 in the metal detector lab | `modifiers` on a worn row; `presentation/aura_glow.rs` | — |
 | SM13 | the player's damage road honors a scene's `AllowDamage` floor; `story_scripted_loss_demo` | `AllowDamage(role: "scout", minimum_health: Some(1))` | — (a foe that no hit harms is a per-encounter `AllowDamage` or boss phase row) |
-| SM14 | the Portal Edge item (a teacher's technique): worn, it binds the forward special to the robot's Portal Slash, which opens a portal pair (`smash.portal_pair`) under the robot and up ahead; the stick turns the exit. A pair's optional `mana` cost curve (`at_sweet_spot`, `sweet_spot`, `per_px`) charges Mana by the distance between its mouths; a body that cannot pay opens nothing. Measured headless and filmed | `rebinds: {"special_forward": "portal_slash"}`; `"mana": Some({"at_sweet_spot": 20.0, "sweet_spot": 220.0, "per_px": 0.1})` | — (filmed 2026-12-22 with `capture_scene train_lab_west player --gear portal_edge@20 --player-holds right+special@50 --portal-windows tinted-blue --frames 24 --stride 4`: the entrance opens under the robot, the exit up ahead, the robot comes out of the exit, and the pair closes) |
+| SM14 | the Portal Edge item (a teacher's technique): worn, it binds the forward, up and down specials to the robot's Portal Slashes. Each opens a portal pair (`smash.portal_pair`) across its own cut (`direction`, `reach`): a side cut opens upright mouths ahead, an up or down cut level mouths overhead or underfoot. The entrance lies on the first surface the cut meets, so it opens a floor or a wall. The exit is up to `rise` along the cut, at the farthest place where the body fits; it can be on the far side of a wall. A cut with no room past it opens nothing and costs nothing. A pair's optional `mana` cost curve (`at_sweet_spot`, `sweet_spot`, `per_px`) charges Mana by the distance between its mouths; a body that cannot pay opens nothing. Measured headless and filmed | `rebinds: {"special_forward": "portal_slash", "special_up": "portal_slash_up", "special_down": "portal_slash_down"}`; `"direction": Some([1.0, 0.0]), "reach": 30.0`; `"mana": Some({"at_sweet_spot": 20.0, "sweet_spot": 220.0, "per_px": 0.1})` | — |
 | SM15 | the Field Charge item (three refills a station rest restores); remote messages as a scene's `Dialogue` beats gated on a coverage flag. An item's `scene` plays from the menu's Use and the item is kept: the Wireless Receiver calls through `story_receiver_call`, which reaches Alice only where `coverage.here` is set | `restock_at_rest: 3`; `scene: Some("story_receiver_call")` | — |
 | SM16 | reported places: `map_report.<room>.<landmark>` flags pin a place without charting its room. Map items: a start profile's `map_item` (no map: the current room only) and `map_writer` (without it a visit draws nothing; charted rooms still show); the story profile uses the Field Survey and the new Mapping Kit; the developer map overrides both | `world.set_flag map_report.<room>.<mark> true`; `map_item`, `map_writer` in `start_profiles.ron` | — (a signed map is composed: the shop's Yarn does `<<buy_item>>`, then sets `map_survey.<room>` flags) |
 | SM17 | a rail section is a region `rail_<section>`; `closed` stops and `degraded` halves every train whose car ids start with the section name, live and in rooms that load later | `world.set_region rail_frontier_siding closed` | — (a station that closes with its section is composed: `present_when: not world.flag_set region.rail_<section>.closed` on its placements) |
@@ -111,11 +111,17 @@ recommended option was taken (2026-12-22); each can be overturned.
   building them and running the spike's table again reopens the choice.
 - **The Aura's look (SM12): a light.** The persistent aura is the gold
   glow. No new robot art was made: the cast's art is authored by hand.
-- **Sounds (SM19): rendered.** The Ocarina's five notes and the metal
-  detector's beep are recipes in the SFX renderer
-  (`sounds/active/instrument.ocarina.*`, `item.metal_detector.beep`),
-  rendered and packed into the bank; the registry's tones remain the
-  procedural fallback.
+- **Sounds (SM19): instruments come from a SoundFont.** Jon ruled the
+  General MIDI ocarina better than the synthesized tone (2026-12-22), and
+  the Ocarina stays. Its five notes (`sounds/active/instrument.ocarina.*`)
+  use the SFX renderer's `soundfont` layer, so another instrument is a
+  recipe with another `midi_program`. The metal detector's beep
+  (`item.metal_detector.beep`) stays synthesized. The registry's tones
+  remain the procedural fallback.
+- **A portal slash can pass a wall (SM14).** The exit needs room for the
+  body, not a clear line from the entrance, so a cut goes through a thin
+  floor or wall. A room that must stay shut needs walls thicker than the
+  cut's reach.
 
 ## Gap summary
 

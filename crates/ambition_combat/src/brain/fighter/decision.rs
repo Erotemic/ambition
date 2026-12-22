@@ -240,14 +240,23 @@ pub fn tick_fighter_owned(
         Some(PendingAttack { ticks: 0, .. }) => {
             let PendingAttack { binding, move_id, hold_ticks: hold, move_ticks, .. } =
                 state.pending_press.take().expect("a press is due");
-            let lost_grip_range = snapshot.attack_kit.iter().any(|attack| {
-                attack.frames.captures && attack.binding == binding && attack.move_id == move_id.as_ref()
-                    && state.perception.perceive().is_some_and(|view| !capture_still_possible(&view, attack))
+            // The opening can close between the decision and the press.
+            let lost_opening = snapshot.attack_kit.iter().any(|attack| {
+                if attack.binding != binding || attack.move_id != move_id.as_ref() {
+                    return false;
+                }
+                state.perception.perceive().is_some_and(|view| {
+                    (attack.frames.captures && !capture_still_possible(&view, attack))
+                        || (attack.frames.self_benefit.is_some() && !can_use_break(
+                            &view, attack, snapshot.movement_tuning.as_ref()
+                                .map_or(cfg.tuning.ground_speed, |t| t.max_run_speed),
+                        ))
+                })
             });
             // THE ONE EMISSION POINT. A press with no APM token is DROPPED
             // and the held movement stays, which is what makes the humanity
             // histogram a measurement of behaviour rather than of intent.
-            if !lost_grip_range && state.apm.may_press(cfg.profile.apm_cap, cfg.tick_hz) {
+            if !lost_opening && state.apm.may_press(cfg.profile.apm_cap, cfg.tick_hz) {
                 pressed_binding = Some(binding);
                 state.apm.presses = state.apm.presses.saturating_add(1);
                 // The charge starts on the frame the press does, because the
@@ -510,22 +519,30 @@ fn capture_context_frame(
 }
 
 /// Wait until every visible foe is outside striking distance for the
-/// duration of the change. Allow for the distance each side can close.
-fn can_change_form(
+/// duration of the move. Allow for the distance each side can close.
+fn can_use_break(
     view: &ambition_characters::perception::Perceived<'_>,
     candidate: &AttackCandidate,
     speed: f32,
 ) -> bool {
     let me = &view.self_view;
-    candidate.frames.form_at_damage.is_some_and(|limit| me.damage_taken.max(0) as u32 >= limit)
+    use ambition_entity_catalog::SelfBenefit;
+    let worthwhile = match candidate.frames.self_benefit {
+        Some(SelfBenefit::Transform { min_damage }) => me.damage_taken.max(0) as u32 >= min_damage,
+        Some(SelfBenefit::Restore { amount }) => me.damage_taken >= amount,
+        None => false,
+    };
+    worthwhile
         && candidate.legality == ambition_characters::brain::attack_kit::ActionLegality::Now
         && me.on_ground
         && view.incoming_threats().next().is_none()
         && view.hostiles().all(|foe| {
             let range = foe.threat_reach.unwrap_or_default().max(foe.attack_reach.unwrap_or_default());
-            let closing = speed.max(foe.vel.length()) + me.vel.length();
-            let gap = me.pos.distance(foe.pos) - me.half_extent.length() - foe.half_extent.length();
-            gap > range + closing * (candidate.frames.total_s + view.staleness_s())
+            let toward = (foe.pos - me.pos).normalize_or_zero();
+            let closing = speed.max(-foe.vel.dot(toward));
+            let coast = if me.vel.dot(toward) > 0.0 { me.stop_distance } else { 0.0 };
+            let gap = me.pos.distance(foe.pos) - (me.half_extent + foe.half_extent).dot(toward.abs());
+            gap > range + coast + closing * (candidate.frames.total_s + view.staleness_s())
         })
 }
 
@@ -947,12 +964,12 @@ fn decide(
             })
             && options.can_close_on_guard(&view, &snapshot.attack_kit, tuning.ground_speed) => None,
         // A ranged shot can stay available for the entire break.
-        // Let the fighter change form before it spends that time on a shot.
+        // Use the opening to change form or restore health before firing.
         None => snapshot.attack_kit.iter()
             .find(|candidate| {
-                candidate.frames.form_at_damage.is_some()
+                candidate.frames.self_benefit.is_some()
                     && matches!(situation, Situation::Neutral | Situation::Disadvantage)
-                    && can_change_form(&view, candidate, tuning.ground_speed)
+                    && can_use_break(&view, candidate, tuning.ground_speed)
                     && !refuses(state, candidate.binding, &candidate.move_id)
             })
             .map(|candidate| (candidate.binding, candidate.move_id.clone()))
@@ -1632,6 +1649,7 @@ fn trace_ride(
     let control = match control {
         controlled_recovery::RecoveryControl::Absent => "absent",
         controlled_recovery::RecoveryControl::Reserved => "reserved",
+        controlled_recovery::RecoveryControl::Drive { .. } => "drive",
         controlled_recovery::RecoveryControl::Flight(flight) if flight.steering_enabled => "flight",
         controlled_recovery::RecoveryControl::Flight(_) => "flight-masked",
     };

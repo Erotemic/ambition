@@ -670,12 +670,22 @@ pub fn tick_actor_brains(
                         Some((surface, flight)) => steers_in_flight(surface, flight),
                         None => steers_in_flight(body.surface, body.flight),
                     };
-                    let controlled_flight = (|| {
+                    let ride_control = (|| {
                         let riding = riding.filter(|_| leased)?;
                         let (slot, mountable, motion, commanded) = mounts.get(riding.mount).ok()?;
                         ambition_mount::active_mount(this_actor_entity, Some(riding), |_| slot.copied())?;
                         let carrier = clusters.get(riding.mount).ok()?;
-                        if !carrier.health.alive() || !carrier.flight.fly_enabled {
+                        if !carrier.health.alive() {
+                            return None;
+                        }
+                        if mountable.drive.is_some() && mountable.rider_controls_travel(commanded) {
+                            return Some(RecoveryControl::Drive {
+                                heading: carrier.kin.facing,
+                                half_width: carrier.kin.half_extent().dot(motion.basis().side.abs()),
+                                jump_off: mountable.jump_off_speed.is_some(),
+                            });
+                        }
+                        if !carrier.flight.fly_enabled {
                             return None;
                         }
                         let tuning = &carrier.config.tuning;
@@ -689,7 +699,7 @@ pub fn tick_actor_brains(
                             &fallback
                         };
                         let basis = motion.basis();
-                        Some(ControlledFlight {
+                        Some(RecoveryControl::Flight(ControlledFlight {
                             flight: ae::navigation::FlightFacts {
                                 center: carrier.kin.pos,
                                 vel: carrier.kin.vel,
@@ -706,10 +716,11 @@ pub fn tick_actor_brains(
                             rider_bounds: body.kin.aabb(),
                             command_speed,
                             steering_enabled: mountable.rider_controls_travel(commanded),
-                        })
+                            forced_rise: mountable.cruise.is_some_and(|velocity| velocity.y < 0.0),
+                        }))
                     })();
-                    let recovery_control = if let Some(flight) = controlled_flight {
-                        RecoveryControl::Flight(flight)
+                    let recovery_control = if let Some(control) = ride_control {
+                        control
                     } else if matches!(brain_ref, ambition_characters::brain::Brain::StateMachine(
                         ambition_characters::brain::StateMachineCfg::Fighter { state, .. }
                     ) if state.sustained_recovery.is_some()) && reservations.iter().any(|reservation| reservation.rider == this_actor_entity) {
@@ -796,6 +807,7 @@ pub fn tick_actor_brains(
                                 moveset.0.moves.iter().find(|m| m.id == candidate.move_id)
                             {
                                 geometry.apply_coverage(&mut candidate.frames, spec);
+                                resolve_ride_motion(&mut candidate.frames, spec, &coverage_source.catalog);
                             }
                         }
                     }
@@ -3045,3 +3057,33 @@ mod body_combat_rebuild_contract {
 #[cfg(test)]
 #[path = "beat_cues_tests.rs"]
 mod beat_cues_tests;
+
+/// Use the same mount settings before and after boarding. A ground drive
+/// covers horizontal distance after landing. Its launch height is transient.
+fn resolve_ride_motion(
+    frames: &mut ambition_entity_catalog::MoveFrameData,
+    spec: &ambition_entity_catalog::MoveSpec,
+    catalog: &ambition_characters::actor::character_catalog::CharacterCatalog,
+) {
+    use ambition_entity_catalog::{MoveEventKind, RecoveryRoute, smash_ride};
+    let RecoveryRoute::SustainedAuthority { seconds, reach } = frames.recovery_route else {
+        return;
+    };
+    let mount = spec.events.iter().find_map(|event| {
+        let MoveEventKind::Effect(effect) = &event.kind else { return None };
+        if effect.key != smash_ride::SUMMON_RIDE {
+            return None;
+        }
+        let ride = effect.params.hydrate::<smash_ride::SummonRideParams>().ok()?;
+        catalog.get(&ride.character_id)?.mount.as_ref()
+    });
+    let Some(mount) = mount else { return };
+    let travel = if let Some(drive) = &mount.drive {
+        ((drive.launch.0 * seconds).min(reach), 0.0)
+    } else if let Some((forward, down)) = mount.cruise {
+        (forward * seconds, down * seconds)
+    } else {
+        return;
+    };
+    frames.recovery_route = RecoveryRoute::DirectedRide { reach, travel };
+}

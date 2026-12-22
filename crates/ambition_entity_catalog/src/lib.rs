@@ -1830,6 +1830,18 @@ pub enum AuthoredRecoveryRoute {
     Tether { reach: f32 },
 }
 
+/// Motion of a free overhead wire. A fixed anchor needs a room query.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct WireLift {
+    pub at_s: f32,
+    pub rope_length: f32,
+    pub rise: f32,
+    pub lift_s: f32,
+    pub max_angle: f32,
+    pub swing_accel: f32,
+    pub release_rise: f32,
+}
+
 /// The resolved way home: the authored statement folded with what the move's
 /// frame data implies. The fold happens only in [`MoveSpec::frame_data`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
@@ -1839,6 +1851,10 @@ pub enum RecoveryRoute {
     None,
     /// One commanded velocity, thrown `at_s` into the move. The ordinary up-B.
     Burst { speed: f32, side: f32, at_s: f32 },
+    Wire(WireLift),
+    /// A mount with a preferred travel vector in the rider's local frame.
+    /// Recovery reach can differ from travel during an approach.
+    DirectedRide { reach: f32, travel: (f32, f32) },
     /// See [`AuthoredRecoveryRoute::SustainedAuthority`].
     SustainedAuthority { seconds: f32, reach: f32 },
     /// See [`AuthoredRecoveryRoute::Teleport`].
@@ -1860,7 +1876,8 @@ impl RecoveryRoute {
     /// already simulates.
     pub fn carry(self) -> f32 {
         match self {
-            Self::SustainedAuthority { reach, .. } => reach,
+            Self::Wire(lift) => lift.rise,
+            Self::DirectedRide { reach, .. } | Self::SustainedAuthority { reach, .. } => reach,
             Self::Teleport { distance } => distance,
             Self::Tether { reach, .. } => reach,
             Self::None | Self::Burst { .. } | Self::ReturnToSupport => 0.0,
@@ -3403,12 +3420,19 @@ impl MoveSpec {
             })
             .map(|w| (w.start_s, w.end_s));
         MoveFrameData {
-            form_at_damage: self.events.iter().find_map(|event| match &event.kind {
-                MoveEventKind::Effect(effect) if effect.key == smash_form::CHANGE_FORM => {
-                    let limit = effect.params.hydrate::<smash_form::ChangeFormParams>().ok()?.cpu_at_damage;
-                    (limit > 0).then_some(limit)
+            self_benefit: self.events.iter().find_map(|event| {
+                let MoveEventKind::Effect(effect) = &event.kind else { return None };
+                match effect.key.as_str() {
+                    smash_form::CHANGE_FORM => {
+                        let limit = effect.params.hydrate::<smash_form::ChangeFormParams>().ok()?.cpu_at_damage;
+                        (limit > 0).then_some(SelfBenefit::Transform { min_damage: limit })
+                    }
+                    smash_vitality::VITALITY => {
+                        let change = effect.params.hydrate::<smash_vitality::VitalityParams>().ok()?.change;
+                        (change > 0).then_some(SelfBenefit::Restore { amount: change })
+                    }
+                    _ => None,
                 }
-                _ => None,
             }),
             counter_stance,
             charge_hold_at_s: self.charge_policy().map(|policy| policy.hold_at_s),
@@ -3453,10 +3477,7 @@ impl MoveSpec {
             lift_speed,
             lift_at_s,
             lift_side,
-            // The only place the fold happens. An authored route kind wins;
-            // otherwise a move that commands a rise against gravity
-            // (`lift_speed > 0.0`) and may be used in the air is a burst, and
-            // any other move is none.
+            // Explicit routes take precedence over motion on the timeline.
             recovery_route: match self.gates.recovery_route {
                 Some(AuthoredRecoveryRoute::SustainedAuthority { seconds, reach }) => {
                     RecoveryRoute::SustainedAuthority { seconds, reach }
@@ -3478,6 +3499,22 @@ impl MoveSpec {
                     side: lift_side,
                     at_s: lift_at_s,
                 },
+                None if self.gates.grounded != Some(true) && self.gates.overhead_anchor.is_none() => {
+                    self.events.iter().find_map(|event| {
+                        let MoveEventKind::Effect(effect) = &event.kind else { return None };
+                        if effect.key != smash_flyline::FLYLINE { return None; }
+                        let wire = effect.params.hydrate::<smash_flyline::FlylineParams>().ok()?;
+                        (wire.rise > 0.0 && wire.lift_s > 0.0).then_some(RecoveryRoute::Wire(WireLift {
+                            at_s: event.at_s,
+                            rope_length: wire.rope_length,
+                            rise: wire.rise,
+                            lift_s: wire.lift_s,
+                            max_angle: wire.max_swing_deg.to_radians(),
+                            swing_accel: wire.swing_accel,
+                            release_rise: wire.release_rise,
+                        }))
+                    }).unwrap_or_default()
+                }
                 None => RecoveryRoute::None,
             },
         }
@@ -3584,13 +3621,19 @@ impl LaunchEnvelope {
     }
 }
 
+/// A benefit the user can obtain without hitting an opponent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SelfBenefit {
+    Transform { min_damage: u32 },
+    Restore { amount: i32 },
+}
+
 /// The queryable frame data of a move, read by the fighter brain and boss
 /// validators. A pure derivation by [`MoveSpec::frame_data`] (no storage).
 /// All times are the owner's proper-time seconds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MoveFrameData {
-    /// Minimum damage for a voluntary change of form during a break in combat.
-    pub form_at_damage: Option<u32>,
+    pub self_benefit: Option<SelfBenefit>,
     /// Total move length.
     pub total_s: f32,
     /// Where on this move's timeline a smash-gesture use freezes, or `None`

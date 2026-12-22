@@ -328,8 +328,9 @@ pub fn body_phase(
     shield: Option<&ae::BodyShieldState>,
 ) -> (BodyPhase, f32) {
     if let Some(c) = combat {
-        if c.is_knocked() {
-            return (BodyPhase::Hitstun, c.hitstun_timer.max(c.recoil_lock_timer));
+        let remaining = c.hitstun_timer.max(c.hit_lock_timer());
+        if remaining > 0.0 {
+            return (BodyPhase::Hitstun, remaining);
         }
     }
     if let Some(m) = swing {

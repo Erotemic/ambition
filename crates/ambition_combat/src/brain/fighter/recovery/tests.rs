@@ -719,3 +719,27 @@ fn a_rise_thrown_near_the_top_does_not_survive() {
     assert!(survives(290.0), "thrown just above the shelf, the rise falls back onto it");
     assert!(!survives(120.0), "thrown 120 px below the top, a 900 px/s rise leaves the room");
 }
+
+#[test]
+fn an_overhead_wire_can_save_a_fall_only_if_it_catches_in_time() {
+    use ambition_entity_catalog::{authoring::hitless_special, smash_flyline::{FlylineParams, author_flyline}};
+    let wire = |delay| {
+        author_flyline(hitless_special("hoist", "lift", delay, delay + 0.6), delay, FlylineParams {
+            rope_length: 500.0,
+            rise: 200.0,
+            lift_s: 0.4,
+            max_swing_deg: 20.0,
+            swing_accel: 3.0,
+            release_rise: 60.0,
+            vfx: None,
+            sfx: String::new(),
+        }).frame_data().recovery_route
+    };
+    let pos = ae::Vec2::new(230.0, 400.0);
+    let view = shelf_stage(pos);
+    let at = RecoveryQuery { pos, vel: ae::Vec2::ZERO, air_jumps_left: 0 };
+    let routes = [wire(1.0), wire(0.1)];
+    let lens = lens_with(&view, drifter(), &routes);
+    assert!(!lens.route_survives(at, routes[0]));
+    assert_eq!(lens.best_route(at).route, Some(1));
+}

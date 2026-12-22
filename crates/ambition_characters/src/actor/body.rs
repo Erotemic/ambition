@@ -516,19 +516,20 @@ impl ArmorPolicy {
 }
 
 impl BodyCombat {
-    /// Hard control lock for this frame: the maximum of recoil lock and landing lag.
-    /// `hitstun_timer` is excluded because hitstun reduces authority rather than removing it.
-    pub fn hard_lock_timer(&self) -> f32 {
-        // ⭐ THE FIFTH CAUSE, and the seam was already a max over named ones —
-        // see `attack_support`'s `hard_lock_timer`, which folds this in beside
-        // the guard break, the shieldstun and the shield-drop lag.
+    /// Time that a hit prevents all input. A later hit can end a status early.
+    pub fn hit_lock_timer(&self) -> f32 {
         self.recoil_lock_timer
-            .max(self.landing_lag_timer)
             .max(self.sleep_timer)
             .max(self.paralysis_timer)
             .max(self.bury_timer)
             .max(self.freeze_timer)
             .max(self.crumple_timer)
+    }
+
+    /// Hitstun alone permits limited control.
+    pub fn hard_lock_timer(&self) -> f32 {
+        self.hit_lock_timer()
+            .max(self.landing_lag_timer)
             .max(self.ledge_trump_lock_timer)
     }
 

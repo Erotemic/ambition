@@ -17,6 +17,7 @@ pub enum RecoveryControl {
     Absent,
     Reserved,
     Flight(ControlledFlight),
+    Drive { heading: f32, half_width: f32, jump_off: bool },
 }
 
 /// Live facts for the body that a fighter controls in flight.
@@ -27,6 +28,7 @@ pub struct ControlledFlight {
     pub rider_bounds: Aabb,
     pub command_speed: f32,
     pub steering_enabled: bool,
+    pub forced_rise: bool,
 }
 
 pub(super) fn recovery_input(
@@ -52,6 +54,32 @@ pub(super) fn recovery_input(
         .map(|own| own.instance);
     let view = state.perception.perceive();
     let steering_view = view.as_deref().filter(|_| !snapshot.execution_withheld);
+    if let RecoveryControl::Drive { heading, half_width, jump_off } = control {
+        let mut input = ActorControlFrame::neutral();
+        input.facing = heading;
+        if let Some(view) = steering_view {
+            let landing = view.recovery_landing(None);
+            if let Some(ledge) = landing.or_else(|| view.recovery_ledge()) {
+                let axis = view.self_view.acceleration_frame().side;
+                let offset = (ledge.floor.center() - snapshot.actor_pos).dot(axis);
+                let span = ledge.floor.half_size().dot(axis.abs());
+                let ahead = span + offset * heading;
+                if ahead < 0.0 {
+                    // Outside the lip and moving away from it.
+                    input.locomotion.x = -heading;
+                    input.facing = -heading;
+                } else if landing.is_some() && offset * heading < 0.0 && ahead <= half_width {
+                    // Leave the vehicle on course while there is still floor below.
+                    input.jump_pressed = jump_off;
+                    input.burst_pressed = !jump_off;
+                }
+                if let Some(instance) = accepted {
+                    state.sustained_recovery = Some(Guiding { instance, floor: Some(ledge.floor) });
+                }
+            }
+        }
+        return Some(input);
+    }
     if let (Some(Guiding { instance, floor }), RecoveryControl::Flight(flight)) =
         (state.sustained_recovery, control)
     {
@@ -129,6 +157,25 @@ impl ControlledFlight {
         let Some(view) = view.filter(|_| self.steering_enabled) else {
             return (input, preferred);
         };
+        if self.forced_rise {
+            let up = -self.flight.down;
+            let line = view.death_line();
+            let rider = self.rider_bounds.center();
+            let room = (line.center() - rider).dot(up) + line.half_size().dot(up.abs());
+            // Release without a jump. A climb cannot follow a descending leg.
+            if room <= self.rider_bounds.half_size().dot(up.abs()) * 2.0 {
+                input.burst_pressed = true;
+                return (input, preferred);
+            }
+            if let Some(floor) = view.floor_below() {
+                let inset = floor.half_size().dot(self.flight.side.abs())
+                    - (floor.center() - rider).dot(self.flight.side).abs();
+                if inset >= self.rider_bounds.half_size().dot(self.flight.side.abs()) {
+                    input.burst_pressed = true;
+                    return (input, Some(floor));
+                }
+            }
+        }
         let Some((floor, route)) = self.route_to_support(view, facing, preferred) else {
             return (input, None);
         };
@@ -349,6 +396,7 @@ mod tests {
                     rider_bounds: Aabb::new(rider, view.self_view.half_extent),
                     command_speed: 200.0,
                     steering_enabled: true,
+                    forced_rise: false,
                 })
             } else {
                 RecoveryControl::Absent
@@ -438,6 +486,42 @@ mod tests {
     }
 
     #[test]
+    fn a_powered_ride_returns_from_outside_and_releases_before_the_far_lip() {
+        let mut state = FighterState::new(&FighterCfg::new(FighterBrainProfile {
+            reaction_ms: 0.0,
+            ..FighterBrainProfile::engine_default(5)
+        }), 7);
+        let mut snapshot = BrainSnapshot::idle();
+        let mut drive = |x, heading| {
+            let mut view = WorldView {
+                terrain: vec![PerceivedSolid {
+                    kind: SolidKind::Solid,
+                    aabb: Aabb::new(Vec2::new(0.0, 20.0), Vec2::new(100.0, 20.0)),
+                    open_for_self: false,
+                }],
+                ..Default::default()
+            };
+            snapshot.actor_pos = Vec2::new(x, -50.0);
+            view.self_view.pos = snapshot.actor_pos;
+            view.self_view.gravity_down = Vec2::Y;
+            view.self_view.half_extent = Vec2::splat(10.0);
+            state.perception.observe(view);
+            recovery_input(&mut state, &snapshot, RecoveryControl::Drive {
+                heading, half_width: 25.0, jump_off: true,
+            }).unwrap()
+        };
+        for heading in [-1.0, 1.0] {
+            let outside = drive(heading * 125.0, heading);
+            assert_eq!(outside.locomotion.x, -heading);
+            assert!(!outside.jump_pressed);
+            assert!(!drive(-heading * 85.0, heading).jump_pressed);
+            let exit = drive(heading * 85.0, heading);
+            assert!(exit.jump_pressed);
+            assert_eq!(exit.locomotion.x, 0.0);
+        }
+    }
+
+    #[test]
     fn a_turn_near_the_stage_corner_requires_a_clear_shortcut() {
         let center = Vec2::new(-130.0, -3.0);
         let flight = ControlledFlight {
@@ -454,6 +538,7 @@ mod tests {
             rider_bounds: Aabb::new(center - Vec2::Y * 14.0, Vec2::new(10.0, 9.0)),
             command_speed: 200.0,
             steering_enabled: true,
+            forced_rise: false,
         };
         let stage = Aabb::new(Vec2::new(0.0, 20.0), Vec2::new(100.0, 20.0));
         let view = WorldView {

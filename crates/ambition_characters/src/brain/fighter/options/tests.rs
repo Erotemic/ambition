@@ -8,7 +8,7 @@ use ambition_platformer2d_core as ae;
 pub(crate) fn frames(startup_s: f32, reach: f32, recovery_s: f32) -> MoveFrameData {
     MoveFrameData {
         total_s: startup_s + 0.1 + recovery_s,
-        form_at_damage: None,
+        self_benefit: None,
         charge_hold_at_s: None,
         startup_s,
         active_spans: vec![(startup_s, startup_s + 0.1)],
@@ -4151,17 +4151,17 @@ fn a_fighter_can_answer_an_attack_on_an_ally_through_recovery() {
     partner.phase = BodyPhase::Neutral;
     partner.pos.x = 218.0;
     view.actors.extend([threat, partner]);
-    assert_eq!(view.fighter_target().unwrap().id, "attacker");
+    assert_eq!(Perceived::cheating(&view).fighter_target().unwrap().id, "attacker");
     // An immediate threat to the rescuer takes priority.
     view.actors[0].phase = BodyPhase::AttackActive;
     view.actors[0].facing = -1.0;
     view.actors[0].attack_reach = Some(35.0);
-    assert_eq!(view.fighter_target().unwrap().id, "foe");
+    assert_eq!(Perceived::cheating(&view).fighter_target().unwrap().id, "foe");
     view.actors[0].phase = BodyPhase::Neutral;
     view.actors[1].phase = BodyPhase::AttackRecovery;
-    assert_eq!(view.fighter_target().unwrap().id, "attacker");
+    assert_eq!(Perceived::cheating(&view).fighter_target().unwrap().id, "attacker");
     view.actors[1].phase = BodyPhase::Neutral;
-    assert_eq!(view.fighter_target().unwrap().id, "foe");
+    assert_eq!(Perceived::cheating(&view).fighter_target().unwrap().id, "foe");
 }
 
 #[test]
@@ -4287,4 +4287,70 @@ fn a_sweep_earns_credit_only_for_other_foes_in_its_live_arc() {
     assert_eq!(score(&view), 1);
     view.actors[2].protection_remaining = 0.5;
     assert_eq!(score(&view), 0);
+}
+
+#[test]
+fn a_nearby_opening_can_change_the_target_but_cannot_hide_an_incoming_hit() {
+    let mut view = view_with(300.0, 330.0);
+    view.self_view.half_extent = ae::Vec2::new(15.0, 30.0);
+    let mut open = view.actors[0].clone();
+    open.id = "open".into();
+    open.pos.x = 340.0;
+    open.phase = BodyPhase::Hitstun;
+    open.phase_remaining = 0.6;
+    view.actors.push(open);
+    let target = |view: &WorldView| Perceived::cheating(view).fighter_target().unwrap().id.clone();
+    assert_eq!(target(&view), "open");
+    view.actors[1].protection_remaining = 0.6;
+    assert_eq!(target(&view), "foe");
+    view.actors[1].protection_remaining = 0.0;
+    view.actors[0].phase = BodyPhase::AttackActive;
+    view.actors[0].facing = -1.0;
+    view.actors[0].attack_reach = Some(50.0);
+    assert_eq!(target(&view), "foe");
+    view.actors[0].phase = BodyPhase::Neutral;
+    view.actors[1].pos.x = 450.0;
+    assert_eq!(target(&view), "foe");
+}
+
+#[test]
+fn an_air_dodge_can_go_inward_at_the_lip_or_either_way_at_centre() {
+    let offers_dodge = |x, foe| {
+        let mut view = on_a_platform(x, foe, (100.0, 400.0));
+        view.self_view.on_ground = false;
+        view.self_view.pos.y -= 10.0;
+        view.self_view.burst = ae::BurstManeuver::AirDodge;
+        generate_options(
+            Perceived::cheating(&view), Situation::Neutral, &[], &UtilityWeights::default(),
+        ).movement.iter().any(|option| option.verb == MovementVerb::Dodge)
+    };
+    for x in [110.0, 390.0] {
+        let outside = if x < 250.0 { 60.0 } else { 440.0 };
+        assert!(!offers_dodge(x, outside));
+        assert!(offers_dodge(x, 250.0));
+        assert!(offers_dodge(250.0, outside));
+    }
+}
+
+#[test]
+fn a_climb_and_a_drive_with_equal_reach_close_different_gaps() {
+    let ride = |id, travel| {
+        let mut action = candidate(id, 0.3, 0.0);
+        action.frames.coverage = None;
+        action.frames.recovery_route = ambition_entity_catalog::RecoveryRoute::DirectedRide {
+            reach: 300.0,
+            travel,
+        };
+        action
+    };
+    let kit = [ride("lift", (0.0, -300.0)), ride("drive", (300.0, 0.0))];
+    let best = |x, y| {
+        motion_options(&kit, ae::Vec2::new(x, y)).into_iter()
+            .find(|option| option.score > 0.0)
+            .map(|option| option.move_id)
+    };
+    assert_eq!(best(0.0, -300.0).as_deref(), Some("lift"));
+    assert_eq!(best(-300.0, 0.0).as_deref(), Some("drive"));
+    assert_eq!(best(300.0, 0.0).as_deref(), Some("drive"));
+    assert_eq!(best(0.0, 300.0), None);
 }

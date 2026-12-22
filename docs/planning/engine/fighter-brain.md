@@ -9,6 +9,41 @@ This page is the current brain/evaluation contract. The large fixed-seed tables,
 null-control runs, superseded ladder hypotheses and investigation chronology are
 preserved by git history and measurement artifacts rather than in the live plan.
 
+## Give the CPU a new move
+
+Start with the result of the move. Keep the fighter name and button out
+of the decision. The action kit supplies the binding, legality and move
+data. The controller sends the same input as a human.
+
+- For a strike, publish the contact regions and timing. For a projectile,
+  describe its travel and damage in the hazard data. Count the hit on the
+  projectile when it arrives. The animation can end before contact.
+- For an effect on the user, publish the benefit in `MoveSpec::frame_data`.
+  A direct positive vitality event can restore health. A cost or a response
+  to a successful counter does not offer a free heal. A transformation
+  needs an explicit damage threshold. Check every visible opponent and
+  incoming shots before committing and again before the delayed press.
+- For movement, distinguish travel in a fight from a way back to support.
+  An upward wire with a free anchor supplies its catch time, swing and
+  lift to the kernel probe. A fixed anchor needs a room query.
+  For a ride, `resolve_ride_motion` reads the mount from the character
+  catalog. A drive can close a horizontal gap. A cruise supplies a
+  direction and speed. A free flight can close a gap in any direction.
+  The recovery probe still uses the authored reach for rides. It does
+  not simulate the complete path of the mount.
+- For a move that transfers control, publish the carrier's movement and
+  exit options in `RecoveryControl`. Check the input after boarding, the
+  exit and the landing. A vehicle can keep moving after the rider leaves.
+- For an effect on an opponent, use the body's control clocks. A status
+  that locks input contributes to `BodyCombat::hit_lock_timer`. Account
+  for the age of the observation and the remaining protection before
+  selecting an opening. Repeat with a second attacker in reach.
+
+When a new mechanic needs another prediction, add it where the effect
+or movement is defined. Exercise a second move or a synthetic kit with
+a different binding. In a match, trace the selected move through the
+press, playback and consequence.
+
 ## Scope
 
 This page owns:

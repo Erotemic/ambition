@@ -67,7 +67,7 @@ fn armed_snapshot() -> BrainSnapshot {
             move_id: "jab".to_string(),
             frames: ambition_entity_catalog::MoveFrameData {
                 total_s: 0.35,
-                form_at_damage: None,
+                self_benefit: None,
                 charge_hold_at_s: None,
                 startup_s: 0.05,
                 active_spans: vec![(0.05, 0.15)],
@@ -2443,7 +2443,7 @@ fn a_third_fighter_cannot_supply_the_captives_damage() {
     nearer.pos.x = 95.0;
     nearer.damage_taken = 90;
     view.actors.push(nearer);
-    assert_eq!(view.fighter_target().unwrap().id, "other");
+    assert_eq!(Perceived::cheating(&view).fighter_target().unwrap().id, "other");
     assert_eq!(throw_direction(Perceived::cheating(&view), "foe"), AttackDir::Up);
     view.actors[0].damage_taken = 90;
     assert_eq!(throw_direction(Perceived::cheating(&view), "foe"), AttackDir::Back);
@@ -2719,7 +2719,7 @@ fn a_form_change_needs_space_from_every_opponent() {
     change.move_id = "armor".into();
     change.binding.verb = AttackVerb::Special;
     change.binding.direction = AttackDir::Down;
-    change.frames.form_at_damage = Some(40);
+    change.frames.self_benefit = Some(ambition_entity_catalog::SelfBenefit::Transform { min_damage: 40 });
     change.frames.coverage = None;
     change.frames.contact_regions = Default::default();
     change.frames.reach = 0.0;
@@ -2742,4 +2742,31 @@ fn a_form_change_needs_space_from_every_opponent() {
         ..view.actors[0].clone()
     });
     assert!(!presses(&view));
+}
+
+#[test]
+fn a_fighter_can_use_an_unopposed_heal_but_will_not_spend_health_to_rest() {
+    use ambition_entity_catalog::{authoring::hitless_special, smash_vitality::{VitalityParams, author_vitality}};
+    let presses = |change, damage, distance| {
+        let mut kit = armed_snapshot();
+        let action = &mut kit.attack_kit[0];
+        action.frames = author_vitality(hitless_special("rest", "idle", 0.2, 0.4), 0.2, VitalityParams {
+            change, floor: 1, vfx: String::new(), sfx: String::new(),
+        }).frame_data();
+        action.move_id = "rest".into();
+        action.binding.verb = AttackVerb::Special;
+        action.binding.direction = AttackDir::Down;
+        let mut view = scene(300.0, 300.0_f32 + distance);
+        view.self_view.damage_taken = damage;
+        let (cfg, mut state) = rig(immediate_profile());
+        let mut out = ActorControlFrame::neutral();
+        (0..30).any(|_| {
+            tick_fighter(&cfg, &mut state, &kit, Some(&view), &mut out);
+            out.special_pressed
+        })
+    };
+    assert!(presses(5, 10, 400.0));
+    assert!(!presses(5, 0, 400.0));
+    assert!(!presses(-5, 10, 400.0));
+    assert!(!presses(5, 10, 30.0));
 }

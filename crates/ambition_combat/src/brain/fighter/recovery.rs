@@ -460,25 +460,8 @@ impl RecoveryLens {
             };
         }
         for (index, route) in self.routes.iter().enumerate() {
-            last = match *route {
-                ambition_entity_catalog::RecoveryRoute::Burst { speed, side, at_s } => {
-                    ae::movement::recovery::probe_recovery(
-                        &self.world,
-                        &body,
-                        self.frame,
-                        self.armed(speed, side, at_s),
-                    )
-                }
-                // A route with nothing to search is not a route; `lifting_candidates`
-                // filters these out, and the arm is here so a future kind cannot
-                // be silently probed as a burst.
-                ambition_entity_catalog::RecoveryRoute::None => continue,
-                ambition_entity_catalog::RecoveryRoute::Tether { reach, speed, side, at_s } => {
-                    self.tethered(at, &body, reach, speed, side, at_s)
-                }
-                ambition_entity_catalog::RecoveryRoute::ReturnToSupport => self.carried(at, None),
-                carrying => self.carried(at, Some(carrying.carry())),
-            };
+            let Some(outlook) = self.probe_route(at, &body, *route) else { continue };
+            last = outlook;
             if last.regained() {
                 return RouteVerdict {
                     outlook: last,
@@ -504,24 +487,38 @@ impl RecoveryLens {
         at: RecoveryQuery,
         route: ambition_entity_catalog::RecoveryRoute,
     ) -> bool {
-        match route {
-            ambition_entity_catalog::RecoveryRoute::None => true,
-            ambition_entity_catalog::RecoveryRoute::Burst { speed, side, at_s } => {
-                let body = self.scratch(at);
-                ae::movement::recovery::probe_recovery(
-                    &self.world,
-                    &body,
-                    self.frame,
-                    self.armed(speed, side, at_s),
-                )
-                .regained()
+        self.probe_route(at, &self.scratch(at), route).is_none_or(|outlook| outlook.regained())
+    }
+
+    fn probe_route(
+        &self,
+        at: RecoveryQuery,
+        body: &ae::BodyClusterScratch,
+        route: ambition_entity_catalog::RecoveryRoute,
+    ) -> Option<ae::movement::recovery::RecoveryOutlook> {
+        use ambition_entity_catalog::RecoveryRoute;
+        use ae::movement::recovery::{probe_recovery, probe_recovery_with};
+        Some(match route {
+            RecoveryRoute::None => return None,
+            RecoveryRoute::Burst { speed, side, at_s } => {
+                probe_recovery(&self.world, body, self.frame, self.armed(speed, side, at_s))
             }
-            ambition_entity_catalog::RecoveryRoute::Tether { reach, speed, side, at_s } => {
-                self.tethered(at, &self.scratch(at), reach, speed, side, at_s).regained()
+            RecoveryRoute::Tether { reach, speed, side, at_s } => self.tethered(at, body, reach, speed, side, at_s),
+            RecoveryRoute::ReturnToSupport => self.carried(at, None),
+            RecoveryRoute::Wire(wire) => {
+                let catch = (wire.at_s / self.probe.dt).round() as usize;
+                let rate = ae::movement::winch_rate_for(wire.rise, wire.lift_s, wire.release_rise);
+                probe_recovery_with(&self.world, body, self.frame, self.probe, |step, scratch| {
+                    if step == catch {
+                        ae::catch_the_wire(
+                            &mut scratch.model, scratch.kinematics.pos, self.frame, wire.rope_length,
+                            wire.lift_s, rate, wire.max_angle, wire.swing_accel, wire.release_rise,
+                        );
+                    }
+                })
             }
-            ambition_entity_catalog::RecoveryRoute::ReturnToSupport => self.carried(at, None).regained(),
-            carrying => self.carried(at, Some(carrying.carry())).regained(),
-        }
+            carrying => self.carried(at, Some(carrying.carry())),
+        })
     }
 
     /// Drive the real kernel from `at` and report what it found, over every

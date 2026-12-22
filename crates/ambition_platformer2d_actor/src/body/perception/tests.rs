@@ -1083,6 +1083,10 @@ fn hitstun_outranks_a_swing_and_a_swing_outranks_a_shield() {
         (BodyPhase::Hitstun, 0.4)
     );
 
+    reeling.sleep_timer = 1.0;
+    assert_eq!(body_phase(Some(&reeling), None, None), (BodyPhase::Hitstun, 1.0));
+    reeling.hitstun_timer = 0.0;
+    assert_eq!(body_phase(Some(&reeling), None, None), (BodyPhase::Hitstun, 1.0));
     assert_eq!(
         body_phase(Some(&BodyCombat::default()), None, Some(&shield_up)),
         (BodyPhase::Shielding, 0.0)

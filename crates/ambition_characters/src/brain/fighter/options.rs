@@ -80,6 +80,7 @@ pub const NOMINAL_GRAVITY_PX_S2: f32 = 1450.0;
 /// brain estimates it: the facet's number is not perceived, and the genre's
 /// aerials land in roughly this (Ultimate: 6-15 frames).
 pub const LANDING_LAG_NOMINAL_S: f32 = 0.15;
+const RESPONSE_S: f32 = 0.15;
 
 /// How long `foe` cannot answer, in seconds: its own clock while it swings or
 /// reels, and for a body coming DOWN the time to the floor plus the lag it
@@ -165,7 +166,7 @@ fn in_swing_path(foe: &PerceivedActor, pos: ae::Vec2, extent: ae::Vec2, frame: a
         && near_edge(delta.y, frame.half_extent_along(extent, theirs.down)) <= foe.half_extent.y + INCOMING_SLACK_PX
 }
 
-impl crate::perception::WorldView {
+impl Perceived<'_> {
     /// All parts of a fighter decision use the same observed target.
     /// Answer an immediate attack first. To help an ally, divert at most
     /// one extra attack reach. A grudge breaks a close choice.
@@ -189,7 +190,16 @@ impl crate::perception::WorldView {
                     )
                 });
             let extra = if rescue { foe.attack_reach.unwrap_or_default() } else if foe.provoker { me.half_extent.x } else { 0.0 };
-            (!danger, distance - extra)
+            // In a close group, prefer an opening that lasts until contact.
+            // Limit the detour to one body width. Keep direct threats first.
+            let window = if danger || rescue {
+                0.0
+            } else {
+                let protected = (foe.protection_remaining - self.staleness_s()).max(0.0);
+                let open = foe_commitment(self, foe) - protected;
+                if protected >= RESPONSE_S { -1.0 } else { (open / RESPONSE_S).clamp(-1.0, 1.0) }
+            };
+            (!danger, distance - extra - window * me.half_extent.x)
         };
         let mut best = first;
         let mut rank = cost(first);
@@ -246,7 +256,6 @@ pub fn incoming_attack(view: &Perceived<'_>) -> bool {
     }
     // Advance the last sighting to the present. Only spend a short
     // defense if the shot will cross the body during the next response.
-    const RESPONSE_S: f32 = 0.15;
     view.incoming_threats().any(|shot| {
         let offset = frame.to_local(shot.pos + shot.vel * view.staleness_s() - me.pos);
         let travel = frame.to_local(shot.vel - me.vel) * RESPONSE_S;
@@ -1720,6 +1729,9 @@ fn motion_options(kit: &[AttackCandidate], foe_local: ae::Vec2) -> Vec<MotionOpt
         .filter_map(|candidate| {
             let remaining = match travel_of(&candidate.frames)? {
                 Travel::Thrown { displacement } => foe_local.distance(displacement),
+                Travel::Ride { displacement } => {
+                    ae::Vec2::new(foe_local.x.abs(), foe_local.y).distance(displacement)
+                }
                 Travel::Steered { distance } => (gap - distance).abs(),
             };
             Some(MotionOption {
@@ -1749,6 +1761,8 @@ enum Travel {
     /// A vehicle the rider STEERS while it carries them, so only the distance
     /// is fixed and the direction is whatever is asked for.
     Steered { distance: f32 },
+    /// A drive or cruise with a known direction after boarding.
+    Ride { displacement: ae::Vec2 },
 }
 
 /// The travel a move offers its owner, or `None` when it offers none.
@@ -1817,6 +1831,9 @@ fn travel_of(frames: &ambition_entity_catalog::MoveFrameData) -> Option<Travel> 
     // should be handed what pressing this move DOES, not a scalar published
     // for a different question.
     match frames.recovery_route {
+        ambition_entity_catalog::RecoveryRoute::DirectedRide { travel, .. } => {
+            Some(Travel::Ride { displacement: travel.into() })
+        }
         ambition_entity_catalog::RecoveryRoute::SustainedAuthority { reach, .. }
             if reach > 0.0 =>
         {
@@ -1832,7 +1849,7 @@ fn travel_of(frames: &ambition_entity_catalog::MoveFrameData) -> Option<Travel> 
 pub fn thrown_motion(frames: &MoveFrameData) -> Option<((f32, f32), f32)> {
     match travel_of(frames)? {
         Travel::Thrown { displacement } => Some((motion_of(frames), displacement.length())),
-        Travel::Steered { .. } => None,
+        Travel::Steered { .. } | Travel::Ride { .. } => None,
     }
 }
 
@@ -2577,7 +2594,7 @@ fn movement_options(
     // Measured with `ko_envelope selfko`: Robot v3 rolled off the left ledge
     // from 33 px out at 530 px/s and lost three stocks in 15 s to a seat that
     // never pressed anything.
-    let roll_toward = if me.on_ground { dodge_direction(view, toward_foe) } else { 0.0 };
+    let roll_toward = dodge_direction(view, toward_foe);
     let roll_walks_off = roll_toward != 0.0 && walks_off(view, roll_toward);
     // ⛔⛔ A FOE-RELATIVE VERB WITH NO FOE IS AN OPTION THE EMITTER CANNOT ACT
     // ON. `apply_movement` builds Approach/Retreat/Dash from the direction to
@@ -2597,6 +2614,11 @@ fn movement_options(
     let has_foe = toward_foe != 0.0;
     let mut out = Vec::new();
     let mut push = |verb: MovementVerb, score: f32| {
+        // An outward air dodge can lock out recovery until the body falls
+        // below its last route. Do not offer it at a visible lip.
+        if verb == MovementVerb::Dodge && !me.on_ground && roll_walks_off {
+            return;
+        }
         // A jump can lift a ground strike above its target before contact.
         if keep_strike && me.on_ground && situation != Situation::Recovery
             && matches!(verb, MovementVerb::Jump | MovementVerb::ShortHop)
@@ -2618,6 +2640,7 @@ fn movement_options(
         // in.
         let score = match verb {
             MovementVerb::Approach | MovementVerb::Dash if approach_walks_off || approach_overshoots => score - 1.0,
+            MovementVerb::ShortHop if approach_walks_off => score - 1.0,
             MovementVerb::Retreat if retreat_walks_off => score - 1.0,
             MovementVerb::Dodge if roll_walks_off => score - 1.0,
             _ => score,

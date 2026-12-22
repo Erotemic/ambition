@@ -77,19 +77,19 @@ clear space. The renderer sets the source density in
 `authoring/texel_density.py`. Medium uses half the full width and
 height. A close camera can still magnify the result.
 
-- For a supersampled fighter, set `standing_height` in the character
-  catalog. The sprite producer reads the catalog path from
-  `producers.sprites.character_catalog` in the library manifest. The
-  path starts at the repository root. Use the largest standing height
-  for a shared sheet. For a different scale in an encounter, use the
-  height of that body as the reference.
-- Pass `part_world_height` and a body measurement function to
-  `build_sheet`. The recorder compares the height with the measured
-  body box. It retains extra samples from the original paint up to
-  the available supersampling factor. It converts the pivot and draw
-  scale together. Keep the frame, bones and attack coordinates in
-  logical pixels. Compare contact points and attack polygons relative
-  to the feet because a crop can change the frame origin.
+- Set `standing_height` in the character catalog. List each catalog
+  under `producers.sprites.character_catalogs` in the library manifest.
+  Paths start at the repository root. For a larger encounter, set
+  `encounter_heights` by sheet name in the same section. The largest
+  height sets the texture budget for a shared sheet. A standard body
+  without an explicit height uses 48 world units.
+- For a part-first character, use `build_sheet(parts=True)`. The
+  renderer measures the idle body before it sets the texture size.
+  The measurement uses the union of body parts, the idle hurtbox, or
+  the static body box, in that order. The logical pass owns contact
+  points and hurtboxes. The texture pass can request more detail from
+  a scalable rig. It limits each raster to the largest draw of that
+  part and adjusts the pivot and scale together.
 - For a district prop, give `Piece` the room rectangle. The default
   uses whole samples per world unit. Large rectangles get fewer
   samples per unit. Use `px` for an explicit density. Measure supports
@@ -103,6 +103,51 @@ height. A close camera can still magnify the result.
 Rebuild each affected target or theme. A change to the common
 renderer can leave an existing bundle in use until the next build.
 Use the same quality setting and camera for comparison.
+
+### Audit character texture sizes
+
+Run the report from the repository root. It reads one publication
+and does not change the assets.
+
+```bash
+./scripts/regen/sprites.sh --density-report /tmp/character-density.csv
+```
+
+Each tier column gives the ratio of available samples to the
+close-view budget. A value of 1 meets that budget. Full uses 3.4
+samples per world unit at normal zoom and 5.1 at close zoom. The
+other tiers use their nominal fractions of this count. The report
+uses a baked sheet's body height or the first idle frame of a rig
+(first clip if idle is absent). For each draw it checks both axes
+against the actual tier rectangle. It takes the median of the lower
+ratios, weighted by draw area. This estimate cannot detect a blurred
+source or guarantee the detail of a small feature.
+
+| Status | Action |
+| --- | --- |
+| `low` | Check first. The sheet supplies less than 95% of the normal budget. |
+| `close-only` | Inspect at close zoom. The sheet meets the normal tolerance but supplies less than 90% of the close budget. |
+| `high` | Check for a larger encounter before reducing detail. The sheet exceeds 110% of the close budget. |
+| `ok` | Full is within 10% of the close budget. |
+| `placement` | Supply a reference height if the placement sets the size. |
+| `missing`, `no-body`, `check-parts` | Check the publication, body metrics or part tables before sizing. |
+
+Check `tier_drift` for tiers that differ from the full ratio by
+more than 10%. Small rectangles round to whole pixels. The lowest
+tier also has a minimum size.
+
+Use the `producer` column to rebuild a group. Run the report again.
+
+```bash
+./scripts/regen/sprites.sh --target patent_clerk golden_eagle --force
+./scripts/regen/sprites.sh --density-report /tmp/after.csv
+```
+
+If a sheet stays low, check for a fixed raster, an explicit sampling
+limit, or a baked sheet. Increase source detail or convert the
+producer to reusable parts. Upscaling a finished bitmap adds no
+detail. Check texture memory and compare the same pose at Medium.
+Keep world size, contacts and attack geometry fixed.
 
 ### Prepare a chargen fighter
 

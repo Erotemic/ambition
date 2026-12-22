@@ -203,6 +203,16 @@ The renderer test `test_close_view_keeps_stripes_and_the_same_pivot`
 checks fine detail and placement. See
 [the resolution guide](../../tools/generated-visual-tools.md#set-the-resolution-from-the-size-on-screen).
 
+The Patent Clerk missed the opt-in path. Renderer `ea0a912d` sizes
+part-first sheets from the catalog and the measured idle body.
+`test_catalog_sizes_parts_without_moving_the_body` checks both size
+directions, shared sheets and contact geometry. Use the
+[catalog audit](../../tools/generated-visual-tools.md#audit-character-texture-sizes)
+and the [pilot results](../../../dev/ambition_dev_measurements/summaries/character-density-2026-12-21.md)
+for the rollout. Rebuild low-density parts in groups. Check page
+memory and repeat the audit after each group. Review baked sources
+and placement-dependent heights separately.
+
 Compare the Performer and Emmy at Medium. Check a close view and a
 four-seat view. Keep the size in world units, contacts, sockets,
 attack geometry and distance per step fixed. Exclude frame padding

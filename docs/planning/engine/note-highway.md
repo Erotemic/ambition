@@ -2,8 +2,9 @@
 
 **State:** PLANNED (maintainer direction, 2026-12-22). No code exists.
 **Execution:** [FINAL-BOSS](../queue.md#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant).
-**First customer:** the Boss's show in [the final boss](../game/final-boss.md#the-note-highway-planned-2026-12-22).
-**Second customer:** [a tavern minigame](#the-tavern-minigame).
+**First customer:** [a standalone game](#the-standalone-game) on the selection screen.
+**Second customer:** the Boss's show in [the final boss](../game/final-boss.md#the-note-highway-planned-2026-12-22).
+**Third customer:** [a tavern minigame](#the-tavern-minigame).
 
 ## Direction
 
@@ -14,7 +15,8 @@
 - Presentation is first. Notes are not attacks in this plan.
 - The highway is 3D geometry in the 2.5D scene. The 2D renderer does not
   show it. Do not add a 2D path, or an abstraction for one, in this work.
-- Do not add a camera to the fight. The camera of the host draws the highway.
+- The crate does not own a camera. The standalone game supplies the classic
+  tilted camera. The fight uses the game camera, and does not add one.
 
 ## Crates
 
@@ -58,7 +60,42 @@ If notes become attacks, this changes. The simulation must then own the beat
 for rollback, and the music must follow it. At 150 BPM and 60 Hz, one beat is
 24 ticks.
 
-## Constraints of the 2.5D view
+## The standalone game
+
+Jon, 2026-12-22: *"a new small standalone game we add to the selection screen
+that does the rhythm guitar-hero-style game with some of the music tracks
+we've been building."*
+
+`game/ambition_poker` is the template: a launcher row and route, with its own
+scene and declared songs. The new glue crate is `game/ambition_rhythm`
+(a working name). It draws one 3D scene through one camera, with no
+platformer scene behind it. This also applies to a device whose platformer
+uses the 2D view. Measure it on Android.
+
+The first song is *Make No Mistakes*. These scores also have distorted guitars
+and a lead layer apart from the band, so the lead can stop on a miss:
+
+| Song | BPM | Bars |
+| --- | --- | --- |
+| `argand_overdrive` | 168 | 72 |
+| `glider_gun` | 160 | 68 |
+| `iron_toccata` | 152 | 76 |
+| `phrygian_furnace` | 168 | 84 |
+| `shatter_the_iron_sky` | 168 | 52 |
+| `still_life_with_gliders` | 144 | 68 |
+| `the_halting_problem` | 152 | 72 |
+| `tritone_decree` | 140 | 72 |
+
+Two songs need a new render before use (publication read 2026-12-22):
+`argand_overdrive` has no separate layers, and the layers of
+`shatter_the_iron_sky` are from an older version of its score.
+
+A tool makes a first chart from the note data of the score. A person or an
+agent then edits the selection. Keep charts as content data.
+
+## Constraints of the fight's 2.5D view
+
+These apply to NH3, not to the standalone game.
 
 - The game camera is head-on with a 22 degree field of view. A track flat on
   the floor would look too thin. Tilt the track as a ramp, and make its far
@@ -70,12 +107,14 @@ for rollback, and the music must follow it. At 150 BPM and 60 Hz, one beat is
 
 ## Work
 
-1. **NH1, the look.** A standalone demo. The script plays *Make No Mistakes*
-   on the lit ramp through a head-on 22 degree camera. First, find a ramp shape
-   that looks correct through that camera. Then add gems, held notes, hits,
-   misses and the pause scratch. The maintainer judges the feel.
-2. **NH2, a player.** The same demo with keyboard or gamepad input.
-3. **NH3, the stage.** The highway in the Hall's practice stage. See the final
+1. **NH1, the look.** The standalone game with a launcher row and one song,
+   *Make No Mistakes*. The script plays it: track, gems, held notes, hits,
+   misses that stop the instrument, and the pause scratch. The maintainer
+   judges the feel.
+2. **NH2, the game.** Keyboard and gamepad input, latency calibration, a song
+   list, difficulty levels, a score and a results screen.
+3. **NH3, the stage.** The highway in the Hall's practice stage. First, find a
+   ramp shape that looks correct through the game camera. See the final
    boss page.
 4. **NH4, the tavern.** The minigame below. It needs NH2, not NH3.
 5. **NH5, a decision.** The maintainer decides if notes become attacks.

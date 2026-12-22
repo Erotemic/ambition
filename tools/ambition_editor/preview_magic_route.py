@@ -16,7 +16,7 @@ from asset_index.scene_preview import Assets, load_scene, render
 ROUTES = {
     'starlight_square': [(700,-640,700,'Wand shop'),(1240,-640,1240,'Market walk'),(1632,-640,1570,'Old well')],
     'gate_garden': [(545,-640,545,'Gate'),(1040,-512,1040,'Star step'),(1408,-640,1350,'Hatch')],
-    'toadstool_dell': [(368,-646,368,'Lily pond'),(1000,-640,1000,'Stool cottage'),(1420,-496,1420,'Stone steps')],
+    'lilypad_dell': [(368,-646,368,'Lily pond'),(1000,-640,1000,'Stool cottage'),(1420,-496,1420,'Stone steps')],
     'stardune_road': [(620,-640,620,'Oasis approach'),(1296,-528,1296,'Lower dune'),(1596,-448,1596,'Upper dune')],
     'starlight_heights': [(480,-640,480,'Arch'),(1056,-416,1056,'Cloud stair'),(2816,-336,2816,'Star rack')],
     'starless_hollow': [(384,-576,384,'Garden shaft'),(1512,-384,1512,'High ledge'),(2290,-576,2290,'Sleeping stars')],

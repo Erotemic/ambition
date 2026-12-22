@@ -384,7 +384,7 @@
     {
       "id": "existing-dell_pond_banks",
       "target": "dell_pond_banks",
-      "module": "magical_toadstool_props",
+      "module": "magical_pond_props",
       "pos": [
         178,
         -548,
@@ -400,8 +400,8 @@
     },
     {
       "id": "stool-cottage",
-      "module": "magical_toadstool_house",
-      "target": "magical_toadstool_house",
+      "module": "magical_pond_cottage",
+      "target": "magical_pond_cottage",
       "pos": [
         1000,
         -640,
@@ -417,8 +417,8 @@
     },
     {
       "id": "stool-mailbox",
-      "module": "magical_toadstool_house",
-      "target": "magical_toadstool_mailbox",
+      "module": "magical_pond_cottage",
+      "target": "magical_pond_cottage_mailbox",
       "pos": [
         1200,
         -640,
@@ -435,7 +435,7 @@
     {
       "id": "existing-lily_pad_0",
       "target": "dell_lily_pad",
-      "module": "magical_toadstool_props",
+      "module": "magical_pond_props",
       "pos": [
         264.0327868852459,
         -646.0327868852459,
@@ -452,7 +452,7 @@
     {
       "id": "existing-lily_pad_1",
       "target": "dell_lily_pad",
-      "module": "magical_toadstool_props",
+      "module": "magical_pond_props",
       "pos": [
         368.0327868852459,
         -646.0327868852459,
@@ -469,7 +469,7 @@
     {
       "id": "existing-lily_pad_2",
       "target": "dell_lily_pad",
-      "module": "magical_toadstool_props",
+      "module": "magical_pond_props",
       "pos": [
         472.0327868852459,
         -646.0327868852459,
@@ -820,8 +820,8 @@
     },
     {
       "id": "cottage-logpile-815",
-      "target": "magical_toadstool_logpile",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage_logpile",
+      "module": "magical_pond_cottage",
       "pos": [
         815,
         -640,
@@ -836,8 +836,8 @@
     },
     {
       "id": "cottage-planter-1150",
-      "target": "magical_toadstool_planter",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage_planter",
+      "module": "magical_pond_cottage",
       "pos": [
         1150,
         -640,
@@ -852,8 +852,8 @@
     },
     {
       "id": "cottage-flowers-790",
-      "target": "magical_toadstool_flowers",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage_flowers",
+      "module": "magical_pond_cottage",
       "pos": [
         790,
         -640,
@@ -868,8 +868,8 @@
     },
     {
       "id": "cottage-flowers-1230",
-      "target": "magical_toadstool_flowers",
-      "module": "magical_toadstool_house",
+      "target": "magical_pond_cottage_flowers",
+      "module": "magical_pond_cottage",
       "pos": [
         1230,
         -640,

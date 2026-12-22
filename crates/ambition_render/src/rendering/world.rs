@@ -474,7 +474,7 @@ pub(crate) fn column_image_mode(
 /// prop is: the box gives the column its length.
 pub(crate) fn prop_sprite_bundle(
     draw: PropDraw,
-    flip_y: bool,
+    [flip_x, flip_y]: [bool; 2],
     asset: &ambition_sprite_sheet::character::CharacterSpriteAsset,
     collision: BVec2,
 ) -> (Sprite, Anchor, CharacterAnimator) {
@@ -484,7 +484,7 @@ pub(crate) fn prop_sprite_bundle(
     if let Some(slices) = asset.spec.column_slices() {
         sprite.custom_size = Some(collision);
         sprite.image_mode = column_image_mode(slices, collision);
-        sprite.flip_y = flip_y;
+        (sprite.flip_x, sprite.flip_y) = (flip_x, flip_y);
         // The box is the quad: no frame sizes it again.
         animator.keeps_its_quad = true;
         return (sprite, Anchor::CENTER, animator);
@@ -497,7 +497,7 @@ pub(crate) fn prop_sprite_bundle(
         sprite.rect = animator.sample_rect();
     }
     // Which way the prop points is authored data, not a second sheet.
-    sprite.flip_y = flip_y;
+    (sprite.flip_x, sprite.flip_y) = (flip_x, flip_y);
     anchor.0 *= super::actors::sprite_mirror(&sprite);
     (sprite, anchor, animator)
 }
@@ -653,6 +653,7 @@ fn spawn_prop_visual(
                 name: prop.name.clone(),
                 size,
                 draw: prop.draw,
+                flip_x: prop.flip_x,
                 flip_y: prop.flip_y,
             },
         ),
@@ -661,7 +662,7 @@ fn spawn_prop_visual(
         entity.insert(tile);
     }
     if let Some(asset) = assets.and_then(|assets| assets.characters.prop_asset_for_kind(&prop.kind)) {
-        let mut bundle = prop_sprite_bundle(prop.draw, prop.flip_y, asset, size);
+        let mut bundle = prop_sprite_bundle(prop.draw, [prop.flip_x, prop.flip_y], asset, size);
         if let Some(tile) = tile {
             tile.fit(&mut bundle, size);
         }
@@ -695,6 +696,7 @@ pub(super) fn spawn_feature_prop(
         pos: fact.pos + BVec2::from_array(appearance.center_offset),
         rotation_radians: 0.0,
         size: BVec2::from_array(appearance.size),
+        flip_x: appearance.flip_x,
         flip_y: appearance.flip_y,
         draw: appearance.draw,
         draw_order: Some(appearance.order),
@@ -1830,6 +1832,7 @@ pub(super) fn spawn_feature_look(
                 name: name.to_owned(),
                 size: render,
                 draw: PropDraw::Structure,
+                flip_x: false,
                 flip_y: false,
             },
             super::primitives::PropTint(Color::WHITE),
@@ -1838,7 +1841,7 @@ pub(super) fn spawn_feature_look(
     );
     match assets.and_then(|a| a.characters.prop_asset_for_kind(look)) {
         Some(asset) => {
-            entity.insert(prop_sprite_bundle(PropDraw::Structure, false, asset, render));
+            entity.insert(prop_sprite_bundle(PropDraw::Structure, [false; 2], asset, render));
         }
         None => {
             let fallback = feature_color(kind, false, false);
@@ -2166,7 +2169,7 @@ pub fn sync_lock_wall_visuals(
         });
         let look = look_kind.and_then(|kind| assets.as_deref()?.characters.prop_asset_for_kind(kind));
         if let Some(asset) = look {
-            let (raster, anchor, animator) = prop_sprite_bundle(PropDraw::Structure, false, asset, render);
+            let (raster, anchor, animator) = prop_sprite_bundle(PropDraw::Structure, [false; 2], asset, render);
             let mut wall = commands.spawn_session_scoped(
                 session_scope.in_room(Some(room)),
                 (
@@ -2674,7 +2677,7 @@ mod lock_wall_visual_tests {
             resolved_tier: Default::default(),
             rigged: None,
         };
-        let (raster, anchor, animator) = prop_sprite_bundle(PropDraw::Structure, false, &asset, Vec2::new(48.0, 96.0));
+        let (raster, anchor, animator) = prop_sprite_bundle(PropDraw::Structure, [false; 2], &asset, Vec2::new(48.0, 96.0));
         let mut app = App::new();
         app.init_resource::<Time>()
             .insert_resource(CardViewSettings::for_game(CardViewMode::SideOn))
@@ -3035,7 +3038,7 @@ mod prop_geometry_tests {
         let authored = BVec2::new(64.0, 32.0);
         // `(top, bottom)` of the drawn art about the middle of its box, +y up.
         let drawn = |flip_y: bool| {
-            let (mut sprite, mut anchor, mut animator) = prop_sprite_bundle(PropDraw::Enclosure, flip_y, &asset, authored);
+            let (mut sprite, mut anchor, mut animator) = prop_sprite_bundle(PropDraw::Enclosure, [false, flip_y], &asset, authored);
             assert_eq!(sprite.flip_y, flip_y);
             let built_anchor = anchor;
             super::super::actors::draw_held_frame(&mut sprite, &mut animator, &mut anchor, false);
@@ -3088,7 +3091,7 @@ mod prop_geometry_tests {
         ] {
             let asset = asset(target);
             for draw in [PropDraw::Structure, PropDraw::Enclosure] {
-                let (sprite, _, animator) = prop_sprite_bundle(draw, false, &asset, authored);
+                let (sprite, _, animator) = prop_sprite_bundle(draw, [false; 2], &asset, authored);
                 assert!(animator.samples_inside_frame, "{target} as {draw:?}");
                 assert_eq!(
                     sprite.rect,
@@ -3097,7 +3100,7 @@ mod prop_geometry_tests {
                 );
             }
             // Scenery is sized like a character and touches nothing.
-            let (sprite, _, animator) = prop_sprite_bundle(PropDraw::Decoration, false, &asset, authored);
+            let (sprite, _, animator) = prop_sprite_bundle(PropDraw::Decoration, [false; 2], &asset, authored);
             assert!(!animator.samples_inside_frame && sprite.rect.is_none(), "{target} as scenery");
         }
     }
@@ -3152,7 +3155,7 @@ mod prop_geometry_tests {
             BVec2::new(8.0, 700.0),
             BVec2::new(16.0, 320.0),
         ] {
-            let (sprite, anchor, _) = prop_sprite_bundle(PropDraw::Decoration, false, &asset, authored);
+            let (sprite, anchor, _) = prop_sprite_bundle(PropDraw::Decoration, [false; 2], &asset, authored);
             let (top, bottom) = drawn_span(&sprite, &anchor);
             assert!(
                 (top - authored.y * 0.5).abs() < 0.01 && (bottom + authored.y * 0.5).abs() < 0.01,
@@ -3190,7 +3193,7 @@ mod prop_geometry_tests {
             // A box that holds the cap, the end and less than two tiles.
             (BVec2::new(8.0, 40.0), 1),
         ] {
-            let (sprite, _, animator) = prop_sprite_bundle(PropDraw::Decoration, false, &asset, authored);
+            let (sprite, _, animator) = prop_sprite_bundle(PropDraw::Decoration, [false; 2], &asset, authored);
             assert!(animator.keeps_its_quad, "a frame may size the rope's quad again");
             let SpriteImageMode::Sliced(slicer) = &sprite.image_mode else {
                 panic!("the rope is not drawn in slices: {:?}", sprite.image_mode);
@@ -3266,7 +3269,7 @@ mod prop_geometry_tests {
         let asset = baked_prop_asset(&sprite_content, "cut_rope_rope");
         assert!(asset.spec.column_slices().is_some(), "{PUBLISH_THE_ROPE}");
         let authored = BVec2::new(8.0, 160.0);
-        let (mut sprite, mut anchor, mut animator) = prop_sprite_bundle(PropDraw::Decoration, false, &asset, authored);
+        let (mut sprite, mut anchor, mut animator) = prop_sprite_bundle(PropDraw::Decoration, [false; 2], &asset, authored);
         // What `animate_props` does with a prop each frame.
         crate::rendering::actors::draw_held_frame(&mut sprite, &mut animator, &mut anchor, false);
         assert_eq!(
@@ -3314,7 +3317,7 @@ mod prop_geometry_tests {
         for target in ["cut_rope_anvil", "super_mary_o_pipe_top"] {
             let asset = baked_prop_asset(&sprite_content, target);
             assert_eq!(asset.spec.column_slices(), None, "{target}");
-            let (sprite, _, animator) = prop_sprite_bundle(PropDraw::Decoration, false, &asset, BVec2::new(64.0, 32.0));
+            let (sprite, _, animator) = prop_sprite_bundle(PropDraw::Decoration, [false; 2], &asset, BVec2::new(64.0, 32.0));
             assert!(
                 matches!(sprite.image_mode, bevy::sprite::SpriteImageMode::Auto) && !animator.keeps_its_quad,
                 "{target} is drawn in slices"

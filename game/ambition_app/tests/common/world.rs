@@ -219,6 +219,21 @@ pub(crate) fn choose(app: &mut App, label: &str) {
     }
 }
 
+/// Take the choice the dialogue tags `#route` (story mechanics SM22): the
+/// intended story choice, read from the Yarn data. Returns its label.
+#[allow(dead_code)]
+pub(crate) fn choose_route(app: &mut App) -> String {
+    let offered = the_choices(app);
+    let route = app
+        .world()
+        .resource::<ambition_platformer2d::dialog::DialogState>()
+        .route_option()
+        .unwrap_or_else(|| panic!("no offered choice is tagged #route; it offers {offered:?}"));
+    let label = offered[route].clone();
+    choose(app, &label);
+    label
+}
+
 pub(crate) fn quest_completed(app: &App, id: &str) -> bool {
     app.world()
         .resource::<ambition_content::quest::QuestRegistry>()

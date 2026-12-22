@@ -481,6 +481,12 @@ impl DialogState {
         &self.current_options[..visible]
     }
 
+    /// The index of the offered option tagged `#route`, if one is
+    /// ([`crate::content::DialogChoice::route`]).
+    pub fn route_option(&self) -> Option<usize> {
+        self.current_options.iter().position(|choice| choice.route)
+    }
+
     pub fn selected_option(&self) -> usize {
         self.selected_option
     }

@@ -339,3 +339,44 @@ fn authored_logic_stops_and_starts_the_freight() {
     sim.step_n(AgentAction::default(), 30);
     assert!(!stopped(&sim), "the train runs when its section reopens");
 }
+
+/// SM9: a body that faces the player near it is alarmed, and once it is
+/// hostile the player is not unobserved.
+#[test]
+fn a_watcher_that_sees_the_player_is_alarmed() {
+    use ambition_platformer2d::characters::actor::{ActorFaction, CharacterForm};
+    use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
+    use bevy::prelude::Entity;
+    fn ask(sim: &Platformer2dSimHarness, domain: &str, verb: &str, args: &[&str]) -> bool {
+        let args: Vec<AuthoredArg> = args.iter().map(|arg| AuthoredArg::Name((*arg).into())).collect();
+        let catalog = sim.world().resource::<ConditionCatalog>();
+        match catalog.evaluate(sim.world(), &ConditionId::new(domain, verb), &args, &AuthoredAsk::new("test", verb)) {
+            ConditionOutcome::Satisfied => true,
+            ConditionOutcome::NotSatisfied(_) => false,
+            ConditionOutcome::Unanswerable(why) => panic!("`{domain}.{verb}` is unanswerable: {why}"),
+        }
+    }
+    let mut sim = Platformer2dSimHarness::build(
+        crate::common::sandbox_options().with_required_start_room("hall_of_characters"),
+        |app, options| ambition_app::rl_sim::ambition_sim_composition(app, options),
+    )
+    .expect("the hall builds");
+    sim.step_n(AgentAction::default(), 10);
+    let (body, id) = {
+        let world = sim.world_mut();
+        let mut forms = world.query_filtered::<(Entity, &CharacterForm), bevy::prelude::Without<ambition_platformer2d::characters::control::DrivingParticipant>>();
+        let mut found: Vec<(Entity, String)> = forms.iter(world).map(|(entity, form)| (entity, form.id().to_owned())).collect();
+        found.sort();
+        found.into_iter().next().expect("the hall stages characters")
+    };
+    // Stand in front of it, close.
+    for _ in 0..3 {
+        let kinematics = *sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(body).expect("the watcher has a body");
+        sim.teleport_player((kinematics.pos.x + kinematics.facing.signum() * 120.0, kinematics.pos.y));
+        sim.step(AgentAction::default());
+    }
+    assert!(ask(&sim, "watch", "alert", &[&id, "alarmed"]), "`{id}` sees the player in front of it");
+    assert!(ask(&sim, "watch", "alert", &[&id, "suspicious"]), "alarmed is at least suspicious");
+    sim.world_mut().entity_mut(body).insert(ActorFaction::Enemy);
+    assert!(!ask(&sim, "watch", "unobserved", &[]), "a hostile body sees the player");
+}

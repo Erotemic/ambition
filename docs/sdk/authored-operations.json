@@ -2617,6 +2617,24 @@
       "summary": "true while the player's wallet holds at least the named price"
     },
     {
+      "id": "watch.alert",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "watcher",
+          "summary": "the character id whose bodies watch"
+        },
+        {
+          "kind": "Name",
+          "name": "level",
+          "summary": "calm, suspicious or alarmed; true at this level or a higher one"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/watch.rs",
+      "summary": "true while a body of the character is at least this alert: alarmed sees a player, suspicious remembers a foe"
+    },
+    {
       "id": "watch.sees",
       "kind": "condition",
       "params": [
@@ -2628,6 +2646,13 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/watch.rs",
       "summary": "true while a live body of the character sees a player's body: near, facing it, nothing solid between"
+    },
+    {
+      "id": "watch.unobserved",
+      "kind": "condition",
+      "params": [],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/watch.rs",
+      "summary": "true while no hostile body (enemy, boss or hostile brain) sees a player's body"
     },
     {
       "id": "world.count_at_least",
@@ -2753,7 +2778,7 @@
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "f4e90e833cdcac4f",
     "crates/ambition_platformer2d_actor/src/body/knowledge.rs": "61f5dc02f37503de",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "4c553f9293ecc524",
-    "crates/ambition_platformer2d_actor/src/body/watch.rs": "4d4774c9c859ece8",
+    "crates/ambition_platformer2d_actor/src/body/watch.rs": "711d96ce1702d502",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "bc7e90adeb257cb8",

@@ -32,7 +32,7 @@ pub use ambition_ui_nav::DialogChoiceSlot;
     unused_imports,
     reason = "DialogChoice surfaces in the UI's choice-row layout"
 )]
-pub use content::DialogChoice;
+pub use content::{tagged_route, DialogChoice, ROUTE_TAG};
 pub use context::{DialogueContext, DialogueNodeIndex, SELF_NODE_SUFFIX};
 pub use continuity::DialogueBreak;
 pub use runtime::{DialogSpeechStyle, DialogState};

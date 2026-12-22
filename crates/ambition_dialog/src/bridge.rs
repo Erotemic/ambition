@@ -457,6 +457,7 @@ fn on_present_options(event: On<PresentOptions>, mut dialogs: RunnerDialogs) {
             next_node: None,
             note: None,
             close_after: false,
+            route: crate::content::tagged_route(&option.line.metadata),
         });
         state.yarn_option_ids.push(option.id);
     }

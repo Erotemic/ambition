@@ -266,3 +266,16 @@ fn shout_markup_takes_typewriter_priority_over_whisper() {
         DialogSpeechStyle::Shout,
     );
 }
+
+#[test]
+fn the_route_option_is_the_one_tagged_route() {
+    assert!(crate::content::tagged_route(&["line:1a2b".to_string(), "route".to_string()]));
+    assert!(crate::content::tagged_route(&["#route".to_string()]));
+    assert!(!crate::content::tagged_route(&["routes".to_string()]));
+    let mut s = DialogState::default();
+    s.current_options = vec![
+        DialogChoice { label: "Stay".to_string(), ..Default::default() },
+        DialogChoice { label: "Go".to_string(), route: true, ..Default::default() },
+    ];
+    assert_eq!(s.route_option(), Some(1));
+}

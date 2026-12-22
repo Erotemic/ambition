@@ -947,11 +947,23 @@ true while the player's wallet holds at least the named price
 
 - `<price>` (Number): the cost in coins, as the authored shop line spells it
 
+### `watch.alert <watcher> <level>`
+
+true while a body of the character is at least this alert: alarmed sees a player, suspicious remembers a foe
+
+- `<watcher>` (Name): the character id whose bodies watch
+- `<level>` (Name): calm, suspicious or alarmed; true at this level or a higher one
+
 ### `watch.sees <watcher>`
 
 true while a live body of the character sees a player's body: near, facing it, nothing solid between
 
 - `<watcher>` (Name): the character id whose bodies watch
+
+### `watch.unobserved `
+
+true while no hostile body (enemy, boss or hostile brain) sees a player's body
+
 
 ### `world.count_at_least <key> <at_least>`
 

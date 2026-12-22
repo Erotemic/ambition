@@ -17403,8 +17403,8 @@
             ),
             hall_dialogue_id: Some("hall_npc_will_force"),
         ),
-        // Quine, the house band of QED-TV (`docs/planning/game/quine.md`), and
-        // their drum technician. They play the evening set at QED Studios
+        // Quine, the house band of QED-TV (`docs/planning/game/quine.md`).
+        // They play the evening set at QED Studios
         // (`npc_lives.ron`).
         "npc_quine_freddy": (
             display_name: "Freddy",
@@ -17477,24 +17477,6 @@
                 hall: ["I leave at the speed of light. I arrive on the beat.", "From my frame, you are all late."],
             ),
             hall_dialogue_id: Some("hall_npc_quine_john_beacon"),
-        ),
-        "npc_quine_maclaurin": (
-            display_name: "Maclaurin",
-            manifest: "sprites/full/quine_maclaurin_spritesheet.ron",
-            tier: MainHall,
-            body_kind: Standard,
-            standing_height: Some(64.2),
-            composition: None,
-            max_health: Some(4),
-            default_brain: "stand_still",
-            default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
-            tags: ["eureka", "quine", "musician", "peaceful", "drum_technician"],
-            barks: (
-                idle: ["Centre of the kit: zero. Good."],
-                hall: ["Same work as Roger's. I just do mine at zero.", "He calls me a special case. He is correct. It still hurts."],
-            ),
-            hall_dialogue_id: Some("hall_npc_quine_maclaurin"),
         ),
         "npc_eureka_petra_dish": (
             display_name: "Petra Dish",

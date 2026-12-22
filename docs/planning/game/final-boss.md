@@ -51,10 +51,11 @@ goes directly to the boss dimension."*
     spelling is the concept sheets' (the catalog had no row for him; the
     Boss's bark said "Gepetto" and now says "Geppetto"; the endgame
     brainstorm still spells it with one p).
-  - **Clause** (`npc_clause`, the Claude parody), the Analyst: orange eyes, a
-    crown of orange petal fins round the back of his head, a cream poncho cut
-    on a slant with orange edges and his starburst on the breast, over a dark
-    chassis.
+  - **Clause** (`npc_clause`, the Claude parody), the Analyst: a cream
+    mask with two almond orange eyes, a crown of broad orange petals, a high
+    collar with a section-sign clasp, a cream half-cape with his starburst on
+    the shoulder and a crack mended in gold, a long coat, and plates over a
+    violet chassis (`_clause_gear.py`). The coat is hidden while he drums.
   - **Wren** (`npc_wren`, the Qwen parody), the Generalist: golden eyes, a
     purple hood (the sheet's Field Agent) and a short purple cape with a gold
     edge, an open cream robe, a purple scarf, and a big wrench (the sheet's

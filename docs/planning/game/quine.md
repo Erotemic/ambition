@@ -10,7 +10,9 @@ chalkboard behind the drums has a Python program that does this.
 | Brian Maybe | Guitar | An astrophysicist who does not commit to an answer. The guitar was a brick fireplace. |
 | Roger Tailor Series | Drums | A tailor. Each fill adds a term and fits a little closer. |
 | John Beacon | Bass | A stage spotlight for a head, and relativity jokes. |
-| Maclaurin | Drum technician | The same work as Roger, only at zero. Roger calls him a special case. |
+
+The drums are Maclaurins: the maker's name and a zero are on the bass drum. The
+art has writing, so do not mirror the prop.
 
 The parody is puns and physics. No melody, words or likeness comes from a
 real band.

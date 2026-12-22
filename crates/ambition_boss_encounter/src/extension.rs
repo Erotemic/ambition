@@ -170,7 +170,15 @@ pub fn install_conduct(app: &mut App) {
     );
     // What the boss drew this tick, for its conductor's next trigger: after
     // every request of the phase, every tick.
-    app.install_extension_lowering_maintenance(BOSS_CONDUCT, crate::conduct::record_drawn_points);
+    app.install_extension_lowering_maintenance(
+        BOSS_CONDUCT,
+        (
+            // It conducts nothing: a yielded boss keeps its rest moving.
+            crate::yielding::play_rest_of_yielded_bosses.run_if(any_with_component::<crate::BossEncounter>),
+            crate::conduct::record_drawn_points,
+        )
+            .chain(),
+    );
     // The held strike reads the pose and row that the earlier adapters set.
     app.install_extension_submitted_request::<ambition_combat_port::HeldArtStrikePort, _>(
         BOSS_CONDUCT,

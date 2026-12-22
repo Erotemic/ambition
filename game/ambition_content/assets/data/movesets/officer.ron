@@ -54,7 +54,7 @@
                                 // Stop the fall while the car arrives.
                                 (at_s: 0.0, kind: Impulse(local: (170.0, 0.0), mode: Set)),
                                 (at_s: 0.12, kind: Vfx(effect: "skid_puff", at: (-32.0, 28.0), scale: 0.85, sfx: None)),
-                                (at_s: 0.12, kind: Sfx(cue: "player.dash")),
+                                (at_s: 0.12, kind: Sfx(cue: "officer.siren")),
                                 (at_s: 0.12, kind: Effect((
                                     key: "smash.summon_ride",
                                     params: ({
@@ -215,7 +215,7 @@
                             duration_s: 0.42,
                             windows: [(start_s: 0.0, end_s: 0.42, tag: Startup, motion_scale: 0.4)],
                             events: [
-                                (at_s: 0.0, kind: Sfx(cue: "oiler.power_up")),
+                                (at_s: 0.30, kind: Sfx(cue: "officer.shirt_rip")),
                                 (at_s: 0.4, kind: Effect((key: "smash.change_form", params: ({"into": "officer_buff", "cpu_at_damage": 45})))),
                             ],
                         ),

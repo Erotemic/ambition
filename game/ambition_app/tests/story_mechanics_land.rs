@@ -380,3 +380,43 @@ fn a_watcher_that_sees_the_player_is_alarmed() {
     sim.world_mut().entity_mut(body).insert(ActorFaction::Enemy);
     assert!(!ask(&sim, "watch", "unobserved", &[]), "a hostile body sees the player");
 }
+
+/// SM21: an empty Mana pool withholds the glide and flight, and a full one
+/// gives them back.
+#[test]
+fn an_empty_pool_grounds_the_player() {
+    use ambition_platformer2d::engine_core::{AbilityContribution, AbilityContributions, BodyAbilities};
+    use ambition_platformer2d::engine_core::resources::ActorResources;
+    use ambition_platformer2d::abilities::mana::{flight::FLIGHT_FUEL, MANA};
+    use bevy::prelude::With;
+    use ambition_platformer2d::characters::control::DrivingParticipant;
+    fn set_mana(sim: &mut Platformer2dSimHarness, to: f32) {
+        let world = sim.world_mut();
+        let mut banks = world.query_filtered::<&mut ActorResources, With<DrivingParticipant>>();
+        let mut bank = banks.single_mut(world).expect("one controlled body");
+        bank.level_of_mut(&MANA).expect("the player holds Mana").current = to;
+    }
+    fn fuel_term(sim: &mut Platformer2dSimHarness) -> (Option<AbilityContribution>, bool) {
+        let world = sim.world_mut();
+        let mut bodies = world.query_filtered::<(&AbilityContributions, &BodyAbilities), With<DrivingParticipant>>();
+        let (contributions, abilities) = bodies.single(world).expect("one controlled body");
+        (contributions.get(FLIGHT_FUEL), abilities.abilities.glide)
+    }
+    let mut sim = hub();
+    sim.step_n(AgentAction::default(), 10);
+    if let Some(mut mask) = sim
+        .world_mut()
+        .get_resource_mut::<ambition_platformer2d::dev_tools::dev_tools::ActiveEditableAbilityMask>()
+    {
+        mask.unlock_all_abilities = false;
+    }
+    assert!(sim.world().contains_resource::<ambition_platformer2d::abilities::mana::FlightFuel>(), "Ambition states a flight fuel rate");
+    set_mana(&mut sim, 0.0);
+    sim.step(AgentAction::default());
+    let (term, glide) = fuel_term(&mut sim);
+    assert!(matches!(term, Some(AbilityContribution::AccessCeiling(set)) if !set.glide && !set.fly), "an empty pool withholds flight: {term:?}");
+    assert!(!glide, "no glide on an empty pool");
+    set_mana(&mut sim, 100.0);
+    sim.step_n(AgentAction::default(), 2);
+    assert!(fuel_term(&mut sim).0.is_none(), "a full pool gives flight back");
+}

@@ -36,6 +36,13 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
             ambition_platformer2d_items::unlocks::withhold_unowned_item_verbs
                 .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),
         );
+        // Flight fuel: gliding and flying pay Mana, and an empty pool
+        // withholds them (SM21). Inert without a `FlightFuel` rate.
+        app.add_systems(
+            sim,
+            ambition_abilities::mana::burn_flight_fuel
+                .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),
+        );
         app.configure_sets(
             sim,
             ambition_combat::banner::GameplayBannerSet.in_set(

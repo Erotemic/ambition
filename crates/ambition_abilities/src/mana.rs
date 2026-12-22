@@ -19,6 +19,9 @@ pub struct ManaRegen(pub f32);
 mod regeneration;
 pub use regeneration::regenerate_driven_mana;
 
+pub mod flight;
+pub use flight::{burn_flight_fuel, FlightFuel};
+
 /// Pay `amount` Mana from `bank`; `false`, and nothing paid, when the body
 /// holds no Mana or not enough of it.
 pub fn spend(bank: Option<&mut ActorResources>, amount: f32) -> bool {

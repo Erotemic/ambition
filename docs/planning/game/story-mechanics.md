@@ -96,6 +96,7 @@ unit test beside its code.
 | SM18 | the design spike: [continuous space travel](../engine/continuous-space-travel-spike.md) | — | the spike itself |
 | SM19 | `actor.delight WHO`: the `confetti_burst` effect over one character | `actor.delight npc_oiler` | metal detecting, playable instruments, a rhythm encounter |
 | SM20 | item `value`, two valuables (Gem, Gold Nugget), `<<sell_valuables>>` for a pawn shop or jeweller | `value: 25` in `items.ron` | a pawn shop's dialogue |
+| SM21 | flight fuel: gliding and free flight pay Mana (`FlightFuel`, from `ambition_rules.ron` `flight_fuel`), and below the reserve an access limit withholds both (All Abilities and Full Mana override it); strandbeests are mounts (`class: "strandbeest"`) and the robot may pilot them | `flight_fuel: Some((glide_per_sec: 24.0, fly_per_sec: 36.0, reserve: 5.0))`; a catalog row's `mount: Some((class: Some("strandbeest")))` | a riding bear needs its own art first |
 | SM22 | the Yarn `#route` tag on an option marks the intended choice; `DialogChoice::route`, `DialogState::route_option`, and the test helper `choose_route` read it | `-> Okay. #route` | move the Act Zero playthrough's label constants to `#route` tags (its lane); the narrator is an authored speaker on off-route options |
 
 ## Gap summary
@@ -155,12 +156,13 @@ These block the next story slice after Act Zero.
   | Ability or possession not learned yet | unlock all abilities (exists) | SM3 |
   | Lantern not in the bag | Light (exists) | SM0 |
   | Prepared `LockWall` condition false | Locked Doors opens gated walls too (exists) | SM0 |
-  | Map not revealed, no map item | the map page's F key (exists) | SM0, SM16 |
+  | Map not revealed, no map item, no map writer | the map page's F key (exists) | SM0, SM16 |
   | Gate address unknown, no dial authority | Gate Addresses: know and dial every address (exists) | SM0, SM8 |
   | Station locked before the lesson | station always works | Act Zero, SM6 |
   | Form not earned | put on any form | SM12 |
   | Field refills used up | refills stay full | SM15 |
-  | Flight fuel | fuel stays full | SM21 |
+  | Flight fuel empty | Full Mana keeps the pool full; All Abilities lifts the limit (exists) | SM21 |
+  | Train stopped, rail section closed | none needed: a train is a ride, not a gate; the foot route stays | SM1, SM17 |
 
 - **Done when.** A story new game has no map, no addresses, no dash, no
   lantern and no possession; the sandbox still has all of them. With

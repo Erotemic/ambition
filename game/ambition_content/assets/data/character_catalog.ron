@@ -3511,7 +3511,7 @@
             attack_vfx: Some("robot_slash"),
             // It can commandeer a riderless shark: Interact beside one boards it,
             // Interact while riding gets off (`ambition_mount::commandeer_mounts`).
-            mount: Some((pilotable_classes: ["shark"])),
+            mount: Some((pilotable_classes: ["shark", "strandbeest"])),
             tags: ["player"],
             // The robot's body, the same in every incarnation. Morph Ball is not
             // the robot's: the Ambition experience grants it to its home body,
@@ -24477,6 +24477,8 @@
             default_brain: "stand_still",
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
+            // A rider sits on its top (story mechanics SM21).
+            mount: Some((class: Some("strandbeest"))),
             cast: (importance: Background),
             tags: ["mechanical"],
             max_health: Some(6),
@@ -24496,6 +24498,7 @@
             default_brain: "stand_still",
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
+            mount: Some((class: Some("strandbeest"))),
             cast: (importance: Background),
             tags: ["mechanical"],
             max_health: Some(6),
@@ -24515,6 +24518,7 @@
             default_brain: "stand_still",
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
+            mount: Some((class: Some("strandbeest"))),
             cast: (importance: Background),
             tags: ["mechanical"],
             max_health: Some(8),

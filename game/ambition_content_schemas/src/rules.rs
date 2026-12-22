@@ -39,6 +39,22 @@ pub struct AmbitionRules {
     /// no row (a robot) is not affected. Story mechanics SM8.
     #[serde(default)]
     pub gate_sickness: std::collections::BTreeMap<String, f32>,
+    /// What gliding and free flight cost in Mana (story mechanics SM21).
+    /// Absent: flight is free.
+    #[serde(default)]
+    pub flight_fuel: Option<FlightFuelRule>,
+}
+
+/// The Mana that flight costs a player's body.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FlightFuelRule {
+    /// Mana a second while gliding.
+    pub glide_per_sec: f32,
+    /// Mana a second while toggled free flight is on.
+    pub fly_per_sec: f32,
+    /// Below this much Mana the body cannot glide or fly.
+    pub reserve: f32,
 }
 
 /// The strength of Fia's live Void quads for each form.
@@ -695,6 +711,7 @@ mod tests {
     fn rules() -> AmbitionRules {
         AmbitionRules {
             gate_sickness: Default::default(),
+            flight_fuel: None,
             boss_idle_bark: IdleBark { base_seconds: 7.0, jitter_seconds: 3.0 },
             gnu_ton_duel: GnuTonDuelRules {
                 heavy_damage: 12,

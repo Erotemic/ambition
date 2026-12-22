@@ -50,9 +50,30 @@ pub fn sicken_gate_travelers(
     }
 }
 
-/// Install gate sickness in the simulation.
+/// Keep the engine's flight fuel rate equal to `ambition_rules.ron`'s
+/// `flight_fuel` (story mechanics SM21), and follow a content reload.
+pub fn hold_flight_fuel(
+    tuning: Option<Res<crate::tuning::AmbitionTuning>>,
+    fuel: Option<Res<ambition_platformer2d::abilities::mana::FlightFuel>>,
+    mut commands: Commands,
+) {
+    use ambition_platformer2d::abilities::mana::FlightFuel;
+    let wanted = tuning.and_then(|tuning| tuning.0.flight_fuel).map(|rule| FlightFuel {
+        glide_per_sec: rule.glide_per_sec,
+        fly_per_sec: rule.fly_per_sec,
+        reserve: rule.reserve,
+    });
+    match (wanted, fuel.as_deref()) {
+        (Some(wanted), Some(fuel)) if *fuel == wanted => {}
+        (Some(wanted), _) => commands.insert_resource(wanted),
+        (None, Some(_)) => commands.remove_resource::<FlightFuel>(),
+        (None, None) => {}
+    }
+}
+
+/// Install gate sickness and the flight fuel rate in the simulation.
 pub(crate) fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
     let sim = app.sim_schedule();
-    app.add_systems(sim, sicken_gate_travelers);
+    app.add_systems(sim, (sicken_gate_travelers, hold_flight_fuel));
 }

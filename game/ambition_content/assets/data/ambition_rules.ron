@@ -136,6 +136,11 @@
         "npc_alice": 60.0,
         "npc_bob": 60.0,
     },
+    // Flight fuel (story mechanics SM21): gliding and free flight pay Mana,
+    // and below the reserve the body cannot do either. The pool refills at
+    // 14 a second (`ambition_entity_catalog::mana`), so a glide drains 10 a
+    // second net (ten seconds from full) and flight drains 22.
+    flight_fuel: Some((glide_per_sec: 24.0, fly_per_sec: 36.0, reserve: 5.0)),
     day: (
         length_seconds: 1440.0,
         morning_at: 5.0,

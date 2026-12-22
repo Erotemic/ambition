@@ -286,6 +286,47 @@ fn the_protagonist_commandeers_a_riderless_shark_and_gets_off() {
     assert!(sim.world_mut().get::<RidingOn>(home).is_none(), "Interact while riding gets off");
 }
 
+/// Story mechanics SM21: the protagonist rides a strandbeest, a walking
+/// mount, as it rides a shark.
+#[test]
+fn the_protagonist_boards_a_strandbeest() {
+    let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()))
+        .expect("sandbox sim builds");
+    let home = home_entity(sim.world_mut());
+    let p = pos_of(sim.world_mut(), home);
+    sim.spawn_enemy_character_at(
+        MOUNT_ID,
+        "Strandbeest",
+        (p.x + 60.0, p.y - 40.0),
+        (100.0, 112.0),
+        CharacterBrain::Custom("stand_still".to_string()),
+        "strandbeest",
+    );
+    let mount = entity_by_feature_id(sim.world_mut(), MOUNT_ID);
+    sim.world_mut().entity_mut(mount).insert(Brain::stand_still());
+    for _ in 0..30 {
+        sim.step(AgentAction::default());
+    }
+    // It may settle on a lower floor: stand beside it where it stands.
+    let there = pos_of(sim.world_mut(), mount);
+    sim.teleport_player((there.x - 40.0, there.y));
+    for _ in 0..20 {
+        sim.step(AgentAction::default());
+    }
+    let pilots = sim.world_mut().get::<ambition_platformer2d::mount::CanPilot>(home).map(|can| can.classes.clone());
+    let class = sim.world_mut().get::<ambition_platformer2d::mount::Mountable>(mount).map(|m| m.class.clone());
+    let (at, there) = (pos_of(sim.world_mut(), home), pos_of(sim.world_mut(), mount));
+    sim.step(AgentAction { interact: true, ..AgentAction::default() });
+    for _ in 0..3 {
+        sim.step(AgentAction::default());
+    }
+    assert_eq!(
+        sim.world_mut().get::<RidingOn>(home).map(|riding| riding.mount),
+        Some(mount),
+        "Interact beside a strandbeest boards it: pilots {pilots:?}, mount class {class:?}, rider at {at:?}, mount at {there:?}",
+    );
+}
+
 /// The dismount brain rebuild survives the schedule, not just the builder.
 ///
 /// ⛔ WHY THIS ARM EXISTS AT THE APP LEVEL. The rebuild used to be a direct call

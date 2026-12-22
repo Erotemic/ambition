@@ -14,6 +14,10 @@ use bevy::prelude::*;
 
 const BREAK_ON_STAND_SECONDS: f32 = 0.85;
 
+/// The look of a buried find (story mechanics SM19): a breakable that is not
+/// drawn. A metal detector finds it, and a hit where it sings digs it up.
+pub const BURIED_LOOK: &str = "buried";
+
 /// ECS-native breakable payload. Its volumes are published by this domain
 /// (`refresh_breakable_damageable_volumes`), not by the bodies' pass.
 #[derive(Component, Clone, Debug, PartialEq)]

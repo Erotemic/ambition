@@ -597,3 +597,42 @@ fn a_rider_crosses_into_the_next_room_on_its_car() {
     let (rode, carried) = (after.player_pos.0 - before.player_pos.0, car_after.0 - car_before.0);
     assert!(carried > 50.0 && (rode - carried).abs() < 24.0, "the rider rides on with the car: body {rode}, car {carried}");
 }
+
+/// SM19: a buried find (a breakable with the look `buried`) is not drawn,
+/// and a low hit where it lies digs it up (the sandbox's metal detector lab).
+#[test]
+fn a_buried_find_is_dug_up_where_the_detector_sings() {
+    use ambition_platformer2d::breakables::BreakableFeature;
+    use ambition_platformer2d::combat::components::FeatureId;
+    const FIND: &str = "metal_detector_lab_ring";
+    fn broken(sim: &mut Platformer2dSimHarness) -> Option<bool> {
+        let world = sim.world_mut();
+        let mut finds = world.query::<(&FeatureId, &BreakableFeature)>();
+        finds.iter(world).find(|(id, _)| id.as_str() == FIND).map(|(_, find)| find.broken())
+    }
+    let mut sim = Platformer2dSimHarness::build(
+        crate::common::sandbox_options().with_required_start_room("metal_detector_lab"),
+        |app, options| ambition_app::rl_sim::ambition_sim_composition(app, options),
+    )
+    .expect("the metal detector lab builds");
+    sim.step_n(AgentAction::default(), 10);
+    assert_eq!(broken(&mut sim), Some(false), "the find lies in the floor");
+    {
+        let world = sim.world_mut();
+        let mut finds = world.query::<(&FeatureId, &BreakableFeature)>();
+        let (_, find) = finds.iter(world).find(|(id, _)| id.as_str() == FIND).unwrap();
+        assert_eq!(find.look(), Some(ambition_platformer2d::breakables::BURIED_LOOK));
+    }
+    // Stand just west of it, facing it, and strike low.
+    sim.teleport_player((660.0, 380.0));
+    sim.step_n(AgentAction::default(), 20);
+    sim.step(AgentAction { move_x: 1.0, ..AgentAction::default() });
+    for _ in 0..8 {
+        sim.step(AgentAction { move_y: 1.0, attack: true, ..AgentAction::default() });
+        sim.step_n(AgentAction { move_y: 1.0, ..AgentAction::default() }, 24);
+        if broken(&mut sim) == Some(true) {
+            break;
+        }
+    }
+    assert_eq!(broken(&mut sim), Some(true), "a low hit dug up the find");
+}

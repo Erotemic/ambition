@@ -1961,14 +1961,6 @@ fn start_the_battle_when_asked(
         decided.local_channel_plan(),
     ));
     commands.insert_resource(decided);
-    // The Smash pad layout, declared for this experience and released on the
-    // way out; `insert_gamepad_bindings` is unchanged (A=Jump stays right for
-    // Ambition). The layout permutes the fully assigned default pad, which is
-    // the only way gamepad Special gets a button.
-    commands.insert_resource(ambition_platformer2d::input::DeclaredBindingLayout::new(
-        SMASH_EXPERIENCE,
-        crate::input_bindings::layout(),
-    ));
     shell.write(ambition_platformer2d::game_shell::ShellCommand::GoTo(
         ambition_platformer2d::game_shell::ShellRouteId::new(SMASH_GAMEPLAY_ROUTE),
     ));
@@ -2033,6 +2025,9 @@ impl bevy::prelude::Plugin for SmashExperiencePlugin {
         let selected_generation = crate::smash_pack::PACK.selected_in(app.world());
         let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
         install_smash_content(app);
+        ambition_platformer2d::input::DeclareGameControls::declare_game_controls(
+            app, SMASH_EXPERIENCE, crate::input_bindings::controls(),
+        );
         // Before the authoring below: it advertises the select screen as the
         // entry and refuses an unregistered route.
         app.add_plugins(SmashSelectPlugin);
@@ -2124,12 +2119,6 @@ impl bevy::prelude::Plugin for SmashExperiencePlugin {
                 .releasing_owned::<
                     ambition_platformer2d::versus_match::PreparedMatch,
                 >(|plan, owner| plan.is_published_by(owner.as_str()))
-                // The pad layout goes back too: it is a layer inside
-                // `BindingRecipe::build`, so the next rebuild returns every seat
-                // to the base preset.
-                .releasing_owned::<
-                    ambition_platformer2d::input::DeclaredBindingLayout,
-                >(|layout, owner| layout.is_declared_by(owner.as_str()))
                 // Reset in place: systems take them as `ResMut`, but they must
                 // not keep the previous match's state.
                 .resetting::<select::SmashSelect>()

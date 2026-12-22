@@ -143,9 +143,9 @@ could disagree with what actually fired.
 - The per-slot dispatch matrix: `resolve_control_slots` unit tests assert absent /
   `Move` / `Technique` for Attack, Projectile, and Special, plus rejection of a
   technique on a non-combat slot — `ambition_characters::action_scheme`.
-- The Bubble Shield production-schedule test: `AgentAction{special}` through the
-  full sim raises `BodyShieldState.active` on the press tick — `player_bubble_shield`
-  (app_it). And the menu Equip/Use provider is verified through its real
+- The robot has no special in Ambition (the Bubble Shield is on its Smash
+  facet): `AgentAction{special}` through the full sim starts nothing —
+  `the_robot_has_no_special_at_home` (app_it). And the menu Equip/Use provider is verified through its real
   sim-schedule registration (`install_menu_confirm_provider`), not a hand-chained
   pair — `kaleidoscope_app` tests.
 - A plain melee edge is no longer the spin-dash content API (both directions) —

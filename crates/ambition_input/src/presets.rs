@@ -304,7 +304,7 @@ mod tests {
              Special onto a button that already means something"
         );
 
-        let smash_pad = crate::BindingRecipe::gamepad_only().with_layout(crate::fixture_catalog::fixture_layout()).build();
+        let smash_pad = crate::BindingRecipe::gamepad_only().with_controls(crate::fixture_catalog::fixture_layout()).build();
         assert_eq!(
             ActionBindings::from_map(&smash_pad)
                 .controls(&InputAction::Special),

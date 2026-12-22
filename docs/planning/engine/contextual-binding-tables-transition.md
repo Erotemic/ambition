@@ -13,7 +13,7 @@ A participant's binding recipe composes the catalog, game overrides, and persist
 - `crates/ambition_input/src/table.rs`: effective button and axis declarations, composition, contextual projections, direction-edge generation.
 - `crates/ambition_input/src/axis.rs`: physical axis sources and acquisition adapters. Digital movement derives from the same resolved directional button rows as press edges. Analog movement generates threshold edges for the selected physical stick. A paired burst trigger is removed when its owning button binding is replaced; a separately specified axis can be remapped independently.
 - `crates/ambition_input/src/contextual.rs`: contextual button routing and physical press history. No action-combination inference.
-- `crates/ambition_input/src/bindings.rs`, `layout.rs`, `settings.rs`: participant recipes, dynamic layout/catalog rebuilds and persisted button/axis overrides.
+- `crates/ambition_input/src/bindings.rs`, `game_controls.rs`, `settings.rs`: participant recipes, per-game verbs and rows (`GameControls`), dynamic rebuilds and persisted button/axis overrides.
 - `crates/ambition_input/src/touch_state.rs`, `touch_device.rs`: raw virtual touch controls, independent of touch presentation or game policy.
 - `crates/ambition_touch_input/src/bevy_plugin.rs`: touch presentation, hit testing, and gesture acquisition; uses the current primary participant table and context rather than a parallel default action assignment.
 - `crates/ambition_platformer2d_runtime/src/input.rs`: routed control frames and published effective binding information. Recipe-backed participants do not fall back to raw menu actions when their table is absent. Raw-map-only injection remains available for explicit fixtures and existing integrations.

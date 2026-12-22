@@ -18,7 +18,7 @@ fn bound(
 }
 
 /// The verbs a driver presses: the authored `possessed_verbs` where the boss
-/// authors them, its primary strike and signature special where it does not,
+/// authors them, its primary strike and signature special (Up and Attack) where it does not,
 /// and never a verb whose move the moveset lacks.
 #[test]
 fn possessed_verbs_bind_authored_moves_then_the_fixed_mapping() {
@@ -31,10 +31,10 @@ fn possessed_verbs_bind_authored_moves_then_the_fixed_mapping() {
             .map(|key| (BossAttackProfile::Special(key.to_string()), 1.0))
             .to_vec(),
     };
-    // `attack_up` names `pendulum`, which this repertoire does not hold.
+    // `attack_forward` names `pendulum`, which this repertoire does not hold.
     assert_eq!(
         bound(&rider, &rider_cap),
-        [("attack", "demonstrate"), ("attack_down", "stomp"), ("special", "apple_rain")]
+        [("attack", "demonstrate"), ("attack_down", "stomp"), ("attack_up", "apple_rain")]
             .map(|(verb, id)| (verb.to_string(), id.to_string()))
             .to_vec()
     );
@@ -49,7 +49,7 @@ fn possessed_verbs_bind_authored_moves_then_the_fixed_mapping() {
     };
     assert_eq!(
         bound(&warden, &warden_cap),
-        [("attack", "floor_slam"), ("special", "overfit_volley")]
+        [("attack", "floor_slam"), ("attack_up", "overfit_volley")]
             .map(|(verb, id)| (verb.to_string(), id.to_string()))
             .to_vec()
     );

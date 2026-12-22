@@ -453,6 +453,12 @@ fn the_participant_survives_sessions_and_feeds_gameplay_raw_axes() {
         "participant device state survives session teardown"
     );
 
+    // The game's controls leave with it: the map is rebuilt, and that frame
+    // takes no press (`swallow_the_rebinds_own_edges`).
+    for _ in 0..3 {
+        app.update();
+    }
+
     // The SAME participant produces gameplay input again on a fresh session.
     tap_key(&mut app, KeyCode::Enter);
     let mut gameplay_again = false;

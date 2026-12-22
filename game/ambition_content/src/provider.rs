@@ -132,6 +132,16 @@ impl AmbitionExperiencePlugin {
     }
 }
 
+/// The controls of this game. There is no Special: a weapon or a tool is held and is on Attack.
+pub fn controls() -> ambition_platformer2d::input::GameControls {
+    use ambition_platformer2d::input::InputAction as Verb;
+    ambition_platformer2d::input::GameControls::speaking([
+        Verb::Jump, Verb::ShortHop, Verb::Attack, Verb::Burst, Verb::Blink, Verb::Shield,
+        Verb::Grab, Verb::Taunt, Verb::Interact, Verb::Modifier, Verb::Utility, Verb::Pogo,
+        Verb::Projectile, Verb::TrailToggle,
+    ])
+}
+
 impl Plugin for AmbitionExperiencePlugin {
     fn build(&self, app: &mut App) {
         // Ambition's game is installed by its provider, as Mary-O's is by
@@ -150,6 +160,7 @@ impl Plugin for AmbitionExperiencePlugin {
                 .before(ambition_platformer2d::provider::PlatformerPreparationSet),
         );
         install_ambition_game(app);
+        ambition_platformer2d::input::DeclareGameControls::declare_game_controls(app, AMBITION_EXPERIENCE, controls());
         let text = ambition_content_schemas::text::lowered_ambition_text(&crate::pack::select(app.world_mut()))
             .expect("Ambition's pack states its launcher row (`data/ambition_text.ron`)");
         PlatformerExperienceAuthoring::new(

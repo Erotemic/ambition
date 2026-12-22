@@ -340,6 +340,9 @@ pub fn rebuild_control_prompt(
         ambition_characters::action_scheme::DrivenTechniques,
     >,
     mut last_driven: Local<Option<ambition_characters::action_scheme::DrivenTechniques>>,
+    // The words of the game on screen: a slot whose verb the game does not
+    // speak is not a control there, whatever the driven body could do with it.
+    controls: Option<Res<ambition_input::GameControls>>,
     mut prompt: ResMut<ControlPrompt>,
     // (last subject, authority-presence bits, resource-presence bits) from the
     // previous rebuild. `None` = never rebuilt, so the first frame always
@@ -396,6 +399,7 @@ pub fn rebuild_control_prompt(
         || active_context.as_ref().is_some_and(|r| r.is_changed())
         || controlled.as_ref().is_some_and(|r| r.is_changed())
         || cues.as_ref().is_some_and(|r| r.is_changed())
+        || controls.as_ref().is_some_and(|r| r.is_changed())
         // A REBIND MUST INVALIDATE THE PROMPT. Without this line the entries
         // keep the glyph they were built with and the player is told to press
         // the old key — which is the precise staleness the binding projection
@@ -503,8 +507,13 @@ pub fn rebuild_control_prompt(
         action_set.as_deref(),
         &techniques,
     );
+    let speaks = |slot| {
+        ambition_input::action_for_slot(slot)
+            .is_none_or(|action| controls.as_deref().is_none_or(|controls| controls.speaks(action)))
+    };
     let entries = scheme
         .iter()
+        .filter(|action| speaks(action.slot))
         .map(|action| PromptEntry {
             // Every slot is drawn ready here; `project_prompt_readiness` is the
             // one writer that says otherwise.

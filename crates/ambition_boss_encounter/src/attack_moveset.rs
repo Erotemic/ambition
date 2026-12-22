@@ -205,7 +205,9 @@ pub fn boss_attack_moveset(
 /// The profile's authored `possessed_verbs` come first: aim picks among them by
 /// the shared directional chain (`attack_down` falls back to `attack`). A boss
 /// that authors no `attack` binds its primary strike (`slot(0)`), and one that
-/// authors no `special` binds its signature content special, else `slot(1)`.
+/// authors no `attack_up` binds its signature content special there, else
+/// `slot(1)`: Up and Attack, because a game with bosses need not have a Special
+/// button (Jon, 2026-12-22).
 /// A verb whose move the moveset does not hold is not bound, so a press of it
 /// is a verb the body does not own rather than a press that starts nothing.
 ///
@@ -216,7 +218,7 @@ pub fn bind_possessed_verbs(
     behavior: &BossBehaviorProfile,
     capability: &ambition_characters::brain::BossCapability,
 ) {
-    use ambition_entity_catalog::{ATTACK_VERB, SPECIAL_VERB};
+    use ambition_entity_catalog::{directional_verb_chain, AttackDir, ATTACK_VERB};
     let mut verbs: std::collections::BTreeMap<String, String> = behavior
         .possessed_verbs
         .iter()
@@ -225,8 +227,9 @@ pub fn bind_possessed_verbs(
     if let Some((primary, _)) = capability.slot(0) {
         verbs.entry(ATTACK_VERB.to_string()).or_insert_with(|| primary.move_id());
     }
-    if let Some((special, _)) = capability.signature_special().or_else(|| capability.slot(1)) {
-        verbs.entry(SPECIAL_VERB.to_string()).or_insert_with(|| special.move_id());
+    if let Some((signature, _)) = capability.signature_special().or_else(|| capability.slot(1)) {
+        let up_attack = directional_verb_chain(ATTACK_VERB, AttackDir::Up, true).swap_remove(0);
+        verbs.entry(up_attack).or_insert_with(|| signature.move_id());
     }
     verbs.retain(|_, move_id| moveset.0.move_by_id(move_id).is_some());
     moveset.0.verbs = verbs;

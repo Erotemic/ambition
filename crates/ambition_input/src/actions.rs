@@ -122,6 +122,56 @@ pub enum InputAction {
     AimStick,
 }
 
+impl InputAction {
+    /// Whether a game chooses to have this action ([`crate::GameControls`]):
+    /// a verb of a body. Movement, the pause and menu buttons and the shift
+    /// layer are of every game.
+    ///
+    /// The match is exhaustive so each new action must choose a side.
+    pub fn is_game_verb(self) -> bool {
+        match self {
+            Self::Jump
+            | Self::ShortHop
+            | Self::Attack
+            | Self::StrongAttack
+            | Self::Burst
+            | Self::BurstAnalog
+            | Self::Blink
+            | Self::Special
+            | Self::Shield
+            | Self::Grab
+            | Self::Taunt
+            | Self::Interact
+            | Self::Modifier
+            | Self::Utility
+            | Self::Pogo
+            | Self::Projectile
+            | Self::TrailToggle => true,
+            Self::Move
+            | Self::MoveLeft
+            | Self::MoveRight
+            | Self::MoveUp
+            | Self::MoveDown
+            | Self::ShiftLayer
+            | Self::Map
+            | Self::Inventory
+            | Self::Reset
+            | Self::PartyReturn
+            | Self::Start
+            | Self::MenuNavigateUp
+            | Self::MenuNavigateDown
+            | Self::MenuNavigateLeft
+            | Self::MenuNavigateRight
+            | Self::MenuSelect
+            | Self::MenuBack
+            | Self::MenuPageLeft
+            | Self::MenuPageRight
+            | Self::MenuStick
+            | Self::AimStick => false,
+        }
+    }
+}
+
 #[cfg(feature = "input")]
 impl InputAction {
     /// Returns true if only a menu surface reads this action.
@@ -129,7 +179,7 @@ impl InputAction {
     /// The pad shares buttons between gameplay and menus (`MenuSelect` on
     /// South with Jump, `MenuBack` on East with Blink, page turns on the
     /// bumpers). This is safe because a menu reads them only while open.
-    /// A [`crate::BindingLayout`] rearranges gameplay along this line, so it
+    /// A game's changes ([`crate::GameControls`]) rearrange gameplay along this line, so it
     /// can move Jump off South and keep confirm there.
     ///
     /// The match is exhaustive so each new action must choose a side.

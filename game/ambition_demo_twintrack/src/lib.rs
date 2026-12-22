@@ -464,9 +464,18 @@ fn doppler_feedback_sfx(frequency: f64, accepted: bool) -> &'static str {
 
 pub struct TwinTrackExperiencePlugin;
 
+/// The controls of this game. The traveler flies and talks; Modifier shows the spacetime minimap.
+pub fn controls() -> ambition_platformer2d::input::GameControls {
+    use ambition_platformer2d::input::InputAction as Verb;
+    ambition_platformer2d::input::GameControls::speaking([
+        Verb::Jump, Verb::Interact, Verb::Modifier,
+    ])
+}
+
 impl Plugin for TwinTrackExperiencePlugin {
     fn build(&self, app: &mut App) {
         install_twintrack_content(app);
+        ambition_platformer2d::input::DeclareGameControls::declare_game_controls(app, TWINTRACK_EXPERIENCE, controls());
         if !app.is_plugin_added::<Relativity2dPlugin>() {
             app.add_plugins(Relativity2dPlugin);
             ambition_platformer2d::engine::declare_domain_rows::<Relativity2dPlugin>(app);

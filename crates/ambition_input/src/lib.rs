@@ -35,7 +35,7 @@ pub mod cues;
 #[cfg(feature = "input")]
 mod glyphs;
 #[cfg(feature = "input")]
-pub mod layout;
+pub mod game_controls;
 #[cfg(feature = "input")]
 mod local_seats;
 #[cfg(feature = "input")]
@@ -127,7 +127,7 @@ pub use bindings::{
 };
 pub use cues::{ActiveUiCues, UiCue};
 #[cfg(feature = "input")]
-pub use layout::{BindingLayout, DeclaredBindingLayout};
+pub use game_controls::{DeclareGameControls, GameControls, GameControlsCatalog};
 #[cfg(feature = "input")]
 pub use table::{bind, unbind, Binding, BindingDefaults, BindingScheme, BindingTable, AxisBinding, ResolvedButton};
 pub use menu::{

@@ -4057,8 +4057,8 @@ fn move_started_while_holding(
 /// The default pad is fully assigned, so `presets.rs` deliberately declined to double-bind one and
 /// left it to a remap pass that never came. A pad player could not throw a special at all.
 ///
-/// A game's `BindingLayout` is what makes it possible without a remap, because a
-/// layout PERMUTES an assigned pad rather than adding to it: X was Attack, Attack
+/// A game's `GameControls` are what make it possible without a remap, because
+/// they PERMUTE an assigned pad rather than adding to it: X was Attack, Attack
 /// moved to A, and X is free for Special.
 ///
 /// non-vacuity is the `authored_specials_of` set, not a literal id. If the
@@ -4236,7 +4236,7 @@ fn on_the_smash_pad_b_jumps_and_a_attacks() {
 ///
 /// This is the behavioural half of that claim; the pure half
 /// (`installing_the_smash_layout_does_not_move_the_generic_preset`, in
-/// `ambition_input::layout`) says the shared preset function is untouched. Here
+/// `ambition_input::game_controls`) says the shared preset function is untouched. Here
 /// the same host that just played a smash match is asked what its seat's pad
 /// says afterwards, through the live `InputMap` the router actually reads.
 #[test]
@@ -4307,6 +4307,58 @@ fn quitting_a_smash_match_gives_the_pad_back() {
          default pad is fully assigned and declines to double-bind one; only a \
          layout may claim one, and only for as long as it is declared"
     );
+}
+
+/// Special is a word of Smash and of no other game (Jon, 2026-12-22): every
+/// game in the host declares its controls, and only Smash's name it. Ambition's
+/// map then binds it to no control of any device.
+#[test]
+fn only_smash_speaks_special_and_ambition_binds_no_control_to_it() {
+    use ambition_platformer2d::input::{ActionBindings, GameControls, GameControlsCatalog, InputAction};
+    use ambition_platformer2d::game_shell::ShellExperienceRegistry;
+    use leafwing_input_manager::prelude::InputMap;
+
+    let (mut app, _pad, _body) = a_pad_player_fighting_as(OTHER_PREPARED_FIGHTER);
+    let world = app.world();
+    assert!(world.resource::<GameControls>().speaks(InputAction::Special), "a smash match has lost Special");
+    let catalog = world.resource::<GameControlsCatalog>();
+    let undeclared: Vec<_> = world
+        .resource::<ShellExperienceRegistry>()
+        .iter()
+        .map(|experience| experience.id.as_str())
+        .filter(|experience| catalog.get(experience).is_none())
+        .collect();
+    assert!(undeclared.is_empty(), "these games never said what their controls are: {undeclared:?}");
+    let special: Vec<_> = catalog
+        .iter()
+        .filter(|(_, controls)| controls.speaks(InputAction::Special))
+        .map(|(experience, _)| experience)
+        .collect();
+    assert_eq!(special, [ambition_demo_smash::SMASH_EXPERIENCE]);
+
+    app.world_mut().write_message(ShellCommand::QuitToHome);
+    settle(&mut app);
+    app.world_mut().write_message(ShellCommand::GoTo(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into()));
+    for _ in 0..600 {
+        if active_route(&app).as_deref() == Some(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE) {
+            break;
+        }
+        app.update();
+    }
+    assert_eq!(active_route(&app).as_deref(), Some(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE), "Ambition never started");
+    for _ in 0..10 {
+        app.update();
+    }
+    let world = app.world_mut();
+    let mut maps = world.query_filtered::<&InputMap<InputAction>, With<ambition_platformer2d::input::InputParticipant>>();
+    let mut seats = 0;
+    for map in maps.iter(world) {
+        seats += 1;
+        let bindings = ActionBindings::from_map(map);
+        assert!(bindings.controls(&InputAction::Special).is_empty(), "Ambition binds Special");
+        assert!(!bindings.controls(&InputAction::Attack).is_empty(), "Ambition lost Attack");
+    }
+    assert!(seats > 0, "no seat was looked at");
 }
 
 
@@ -4709,7 +4761,7 @@ fn the_winner_card_does_not_show_a_speculative_verdict() {
 ///
 /// ```text
 /// f0 select=true   smash_gameplay      <- the real confirm on "Quit to Title"
-/// f2 select=false  ambition_launcher   <- Smash's BindingLayout retracted, map
+/// f2 select=false  ambition_launcher   <- Smash's controls retracted, map
 ///                                        rebuilt, ActionState reset: NOT pressed
 /// f3 select=true   ambition_launcher   <- a key nobody touched reads as a NEW press
 /// f5 -             ambition_gameplay   <- the launcher launched row 0

@@ -227,20 +227,28 @@ fn set_axis(axes: &mut Vec<AxisBinding>, row: AxisBinding) {
 
 impl BindingScheme {
     pub fn resolve(&self, sources: BindingSources, changes: &[Binding], overrides: &[BindingOverride]) -> (InputMap<Action>, BindingTable) {
-        self.resolve_devices(sources, false, changes, overrides, None)
+        self.resolve_devices(sources, false, &crate::GameControls::whole_catalog(changes.iter().copied()), overrides)
     }
 
-    pub fn resolve_devices(&self, sources: BindingSources, touch: bool, changes: &[Binding], overrides: &[BindingOverride], game_axes: Option<&[AxisBinding]>) -> (InputMap<Action>, BindingTable) {
+    pub fn resolve_devices(&self, sources: BindingSources, touch: bool, controls: &crate::GameControls, overrides: &[BindingOverride]) -> (InputMap<Action>, BindingTable) {
         let mut table = BindingTable::default();
-        for row in self.buttons.iter().chain(changes) { table.apply_devices(*row, sources, touch); }
-        for over in overrides { table.apply_button_override(over, sources, touch); }
+        for row in self.buttons.iter().chain(&controls.changes) {
+            // A verb the game does not speak has no row in it.
+            if row.action.is_some_and(|action| !controls.speaks(action)) { continue; }
+            table.apply_devices(*row, sources, touch);
+        }
+        // The player's remaps are of every game they play; a game takes those
+        // of its own verbs.
+        let overrides = || overrides.iter().filter(|over| action_named(&over.action).is_none_or(|action| controls.speaks(action)));
+        for over in overrides() { table.apply_button_override(over, sources, touch); }
         let mut axes = Vec::new();
-        for row in game_axes.unwrap_or(&self.axes) {
+        for row in controls.axes.as_deref().unwrap_or(&self.axes) {
+            if !controls.speaks(row.action) { continue; }
             if !admitted(sources, touch, row.source.device_class()) { continue; }
             if row.requires_button.is_some_and(|(control, action)| table.action_for(InputProfile::Gameplay, &physical(control)) != Some(action)) { continue; }
             set_axis(&mut axes, *row);
         }
-        for over in overrides {
+        for over in overrides() {
             let OverrideControl::Axis(source) = over.control else { continue; };
             if !admitted(sources, touch, source.device_class()) { continue; }
             let Some(action) = action_named(&over.action) else { continue; };

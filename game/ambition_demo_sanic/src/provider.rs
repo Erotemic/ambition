@@ -113,9 +113,18 @@ pub fn sanic_authored_catalogs() -> AuthoredCatalogFragments {
 
 pub struct SanicExperiencePlugin;
 
+/// The controls of this game. Run and jump. The spin dash is on Attack, and the change of form on Utility.
+pub fn controls() -> ambition_platformer2d::input::GameControls {
+    use ambition_platformer2d::input::InputAction as Verb;
+    ambition_platformer2d::input::GameControls::speaking([
+        Verb::Jump, Verb::ShortHop, Verb::Attack, Verb::Utility, Verb::Interact,
+    ])
+}
+
 impl Plugin for SanicExperiencePlugin {
     fn build(&self, app: &mut App) {
         crate::install_sanic_content(app);
+        ambition_platformer2d::input::DeclareGameControls::declare_game_controls(app, SANIC_EXPERIENCE, controls());
         crate::select::install(app);
         // A development build reads the three acts off disk, so the
         // developer's world reload reads them again into the running session.

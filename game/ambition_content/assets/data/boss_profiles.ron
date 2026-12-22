@@ -339,8 +339,8 @@
         possessed_verbs: [
             ("attack", "demonstrate"),
             ("attack_down", "stomp"),
-            ("attack_up", "pendulum"),
-            ("special", "apple_rain"),
+            ("attack_forward", "pendulum"),
+            ("attack_up", "apple_rain"),
         ],
         movement: StationaryGiant(
             sway_amplitude: 0.0,
@@ -1497,8 +1497,8 @@
         ],
         possessed_verbs: [
             ("attack", "reaper_graph_cut"),
-            ("attack_up", "reaper_projection"),
-            ("special", "reaper_edge_volley"),
+            ("attack_down", "reaper_projection"),
+            ("attack_up", "reaper_edge_volley"),
         ],
         attack_cooldown: 1.2,
         attack_windup: 0.5,

@@ -1,7 +1,7 @@
 //! End-to-end boss possession through the real headless simulation.
 //!
 //! Possession redirects a driving participant onto the boss; the boss keeps its
-//! authored faction and `BossCapability`. Human attack/special input chooses from
+//! authored faction and `BossCapability`. Human attack input and its aim choose from
 //! that body-owned repertoire, while emitted attacks use the possessor's
 //! effective combat faction. Releasing possession restores the autonomous boss
 //! brain.
@@ -216,18 +216,18 @@ fn possessed_boss_commands_its_authored_specials_and_release_restores_the_patter
     // requires now that a possessed geometry strike actually occupies the body (R1.4).
     wait_out_strike(&mut sim, boss);
 
-    // Special (the DEDICATED `InputAction::Special` slot — the
-    // `special_pressed = blink_pressed` alias is retired, so blink no longer
-    // fires it) → the boss's SIGNATURE content special fires (emitting an
-    // `ActorActionMessage::Special` its content technique consumes).
+    // Up and Attack → the boss's SIGNATURE content special fires (emitting an
+    // `ActorActionMessage::Special` its content technique consumes). Ambition
+    // has no Special button.
     sim.step(AgentAction {
-        special: true,
+        move_y: -1.0,
+        attack: true,
         ..AgentAction::default()
     });
     assert_eq!(
         active_profile(sim.world_mut(), boss),
         Some(signature),
-        "Special input fires the boss's signature content special"
+        "Up and Attack fires the boss's signature content special"
     );
 
     // Release: a fresh Down+Interact press restores the boss's autonomous brain.
@@ -247,23 +247,19 @@ fn possessed_boss_commands_its_authored_specials_and_release_restores_the_patter
     );
 }
 
-/// A possessed boss's prompt names the Attack and Special it fires.
+/// A possessed boss's prompt names the Attack it fires, and offers no Special.
 ///
-/// The assembly binds the boss moveset's `attack` and `special` verbs
-/// (`bind_possessed_verbs`), so its scheme derives both slots like any body's.
-/// The labels are the moves the presses resolve to: slot 0 for Attack, the
-/// signature special for Special.
+/// The assembly binds the boss moveset's `attack` verbs
+/// (`bind_possessed_verbs`), so its scheme derives the slot like any body's.
+/// The signature move is Up and Attack: the same button.
 #[test]
-fn a_possessed_boss_prompt_shows_the_attack_and_special_it_fires() {
+fn a_possessed_boss_prompt_shows_the_attack_it_fires_and_no_special() {
     use ambition_platformer2d::entity_catalog::action_scheme::ControlSlot;
     use ambition_platformer2d::sim_view::ControlPrompt;
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()))
         .expect("sandbox sim builds");
     let boss = spawn_and_possess_boss(&mut sim);
-    let (primary, signature) = {
-        let cap = sim.world_mut().get::<BossCapability>(boss).expect("capability");
-        (cap.slot(0).unwrap().0.clone(), cap.signature_special().unwrap().0.clone())
-    };
+    let primary = sim.world_mut().get::<BossCapability>(boss).expect("capability").slot(0).unwrap().0.clone();
     sim.step(AgentAction::default());
     let prompt = sim.world_mut().resource::<ControlPrompt>().clone();
     let labels: Vec<_> = prompt
@@ -278,7 +274,7 @@ fn a_possessed_boss_prompt_shows_the_attack_and_special_it_fires() {
     );
     assert_eq!(
         prompt.label_for(ControlSlot::Special),
-        Some(move_label(&signature).as_str()),
-        "the Special button names the signature special: {labels:?}"
+        None,
+        "a boss has no Special button: {labels:?}"
     );
 }

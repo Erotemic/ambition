@@ -335,8 +335,8 @@ pub fn wasd_uipo() -> KeyboardPreset {
 
 // Synthetic layout for the engine's unit tests; not a game dependency.
 #[cfg(test)]
-pub fn fixture_layout() -> ambition_input::BindingLayout {
-    ambition_input::BindingLayout::new([
+pub fn fixture_layout() -> ambition_input::GameControls {
+    ambition_input::GameControls::whole_catalog([
         pad(Context::Gameplay, Pad::South, Action::Attack),
         pad(Context::Gameplay, Pad::West, Action::Special),
     ])

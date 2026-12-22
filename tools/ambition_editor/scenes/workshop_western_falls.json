@@ -390,6 +390,19 @@
       "opacity": 0.84
     },
     {
+      "id": "east-shore",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "target": "fantasy_upland_valley_shoulder",
+      "pos": [
+        1370,
+        -168,
+        -150
+      ],
+      "scale": 0.74,
+      "band": "hills"
+    },
+    {
       "id": "falls-spillway",
       "target": "fantasy_cave_spillway",
       "module": "fantasy_cave_landforms",

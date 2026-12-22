@@ -888,10 +888,12 @@
   },
   {
    "room": "intro_hobford_lane",
+   "joins": [{"room": "intro_wake_room", "until": 700}],
    "drop_play_plane": true,
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_approach_layered",
    "fit": {
+    "floor": 672,
     "follow_floor": true
    },
    "backdrop": {

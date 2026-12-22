@@ -141,6 +141,7 @@ scripts/regen/scenery.sh plan --room ROOM    # what the room receives, why a car
 scripts/regen/scenery.sh apply --room ROOM   # replace the room's saved cards
 scripts/regen/scenery.sh check               # rooms whose cards are not what apply writes now, and which cards differ (exit 1)
 scripts/regen/scenery.sh audit               # cards whose foot shows in the air, or that cover a feature (exit 1)
+scripts/regen/scenery.sh seams               # side edges where two rooms draw different landscapes (exit 1; --out DIR for pictures)
 scripts/regen/scenery.sh ledges              # near ground drawn as a ledge where the room has no walk (a census)
 scripts/checks/prop_support.sh                # props whose foot rests on nothing (exit 1)
 scripts/checks/play_cover.sh                  # features under a prop drawn over the cast (exit 1)
@@ -152,6 +153,20 @@ a view `--view-height` tall, 22 degrees), with collision and features over
 it, and says how much of the room's open view no card covers. Judge a
 scenery change with it before a capture; a capture needs a binary as new
 as the content.
+
+**A path that crosses a room edge crosses one landscape.** `seams` looks at
+each side edge that two rooms share by a pair of `EdgeExit`s from one world
+camera on the edge, once with each room's cards, and names the edges where
+the two pictures differ. To repair one, give a room's row
+`"joins": [{"room": NEIGHBOUR, "until": X}]`: it carries the neighbour's
+cards at their places in the world up to its own x `X`, and leaves out its
+own cards on that side. Keep the better-composed room as it is and join the
+other to it; close what the neighbour's composition cuts off past its own
+view (a lake's end) with a card of the neighbour's. Two rooms that are meant
+to look unlike each other (a cave mouth) go in the left room's `seams_ok`
+(`{"right room": "why"}`). The ground is not part of it: rooms with
+different biomes change their terrain skin at the edge
+(`fantasy_workshop_yard_ground` lays the lane's ground in the workshop's yard).
 
 **The art must not lie about the play.** The renderer draws every feature
 (hazards, hazard cells, breakables, pickups, chests, switches, spawns) over

@@ -9,7 +9,8 @@ centre by `eye / (eye - depth)`, farthest first. A card's repeats, clip,
 mirror, tint, opacity, haze and skirt are drawn; its light and the room's
 backdrop are not. What no card covers is MAGENTA, so a gap or a cut edge
 in the scenery is plain; the room's collision is drawn over it, outlined,
-and its features as boxes, so what the art does to the play shows.
+its props stand in it, and its features are boxes, so what the art does to
+the play shows.
 
 It needs no game build: it reads the card file and the published art. Use it
 to judge a scenery change (`apply`) at the play camera before a capture, and
@@ -112,15 +113,46 @@ def _card_patch(card: dict, read, rect, screen):
     return Image.merge("RGBA", (r, g, b, a)), (ox, oy)
 
 
-def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_height: float, read):
+def frames(assets):
+    """A reader of the published art, `(kind, frame) -> RGBA image` or None."""
+    cache: dict = {}
+
+    def read(kind: str, frame: int):
+        if (kind, frame) not in cache:
+            try:
+                cache[(kind, frame)] = assets.read_target(kind, None, "props", "idle", frame).image.convert("RGBA")
+            except Exception:
+                cache[(kind, frame)] = None
+        return cache[(kind, frame)]
+
+    return read
+
+
+def _props(level: dict) -> list[dict]:
+    """The room's placed props as cards on the play plane, each at its
+    sheet's aspect, fitted on the bottom of its box, as the game stands it."""
+    out = []
+    for layer in level.get("layerInstances") or []:
+        for e in layer.get("entityInstances") or []:
+            if e["__identifier"] == "Prop":
+                f = {i["__identifier"]: i.get("__value") for i in e.get("fieldInstances") or []}
+                out.append({"px": e["px"], "size": [e["width"], e["height"]], "_prop": True, "fields": {
+                    "kind": f.get("kind"), "depth": float(f.get("scenery_depth") or 0.0)}})
+    # The array holds the topmost first in no layer order: the big stand behind.
+    return sorted(out, key=lambda c: -c["size"][0] * c["size"][1])
+
+
+def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_height: float, read, pixels: float = PIXELS):
     """The picture of `cards` from a camera at room point `at`."""
     from PIL import Image, ImageDraw
 
     view_width = view_height * 16 / 9
     eye = eye_distance(view_height)
-    width, height = round(view_width * PIXELS), round(view_height * PIXELS)
+    width, height = round(view_width * pixels), round(view_height * pixels)
     left, top = at[0] - view_width / 2, at[1] - view_height / 2
     picture = Image.new("RGBA", (width, height), MAGENTA)
+    if level is not None:
+        cards = [*cards, *_props(level)]
     upright = [(i, c) for i, c in enumerate(cards) if c["fields"].get("plane", "xy") == "xy"]
     upright.sort(key=lambda item: (float(item[1]["fields"]["depth"]), int(item[1]["fields"].get("paint", 0)), item[0]))
     for _, card in upright:
@@ -129,8 +161,15 @@ def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_
             continue
         scale = eye / (eye - z)
         (x, y), (w, h) = card["px"], card["size"]
+        if card.get("_prop"):
+            frame = read(card["fields"]["kind"], 0)
+            if frame is None:
+                continue
+            fit = min(w / frame.width, h / frame.height)
+            x, y = x + (w - frame.width * fit) / 2, y + h - frame.height * fit
+            w, h = frame.width * fit, frame.height * fit
         sx, sy = at[0] + (x - at[0]) * scale, at[1] + (y - at[1]) * scale
-        drawn = _card_patch(card, read, ((sx - left) * PIXELS, (sy - top) * PIXELS, w * scale * PIXELS, h * scale * PIXELS),
+        drawn = _card_patch(card, read, ((sx - left) * pixels, (sy - top) * pixels, w * scale * pixels, h * scale * pixels),
                             (width, height))
         if drawn is not None:
             image, (px, py) = drawn
@@ -143,14 +182,14 @@ def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_
                 for i, value in enumerate(csv):
                     if value:
                         cx, cy = (i % cw) * g, (i // cw) * g
-                        box = [(cx - left) * PIXELS, (cy - top) * PIXELS, (cx + g - left) * PIXELS, (cy + g - top) * PIXELS]
+                        box = [(cx - left) * pixels, (cy - top) * pixels, (cx + g - left) * pixels, (cy + g - top) * pixels]
                         colour = {1: (20, 20, 20, 110), 2: (40, 120, 255, 120), 5: (255, 40, 40, 160)}.get(value, (90, 90, 90, 110))
                         draw.rectangle(box, fill=colour)
             for e in layer.get("entityInstances") or []:
                 if e["__identifier"] in ("CameraZone", "DebugLabel", "Prop", "SceneryCard"):
                     continue
                 (ex, ey), ew, eh = e["px"], e["width"], e["height"]
-                draw.rectangle([(ex - left) * PIXELS, (ey - top) * PIXELS, (ex + ew - left) * PIXELS, (ey + eh - top) * PIXELS],
+                draw.rectangle([(ex - left) * pixels, (ey - top) * pixels, (ex + ew - left) * pixels, (ey + eh - top) * pixels],
                                outline=(255, 255, 0, 230), width=2)
     return picture
 
@@ -159,16 +198,7 @@ def main(room: str, world: Path, level: dict | None, at, view_height: float, out
     from ambition_ldtk_tools.ldtk.scenery_file import read as read_cards
 
     cards = read_cards(world).get(room) or []
-    cache: dict = {}
-
-    def read(kind: str, frame: int):
-        if (kind, frame) not in cache:
-            try:
-                cache[(kind, frame)] = assets.read_target(kind, None, "props", "idle", frame).image.convert("RGBA")
-            except Exception:
-                cache[(kind, frame)] = None
-        return cache[(kind, frame)]
-
+    read = frames(assets)
     if at is None:
         at = (level["pxWid"] / 2, level["pxHei"] / 2) if level else (0.0, 0.0)
     bare = render(cards, None, at, view_height, read)

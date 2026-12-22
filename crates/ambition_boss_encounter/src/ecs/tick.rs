@@ -23,6 +23,9 @@ use crate::clusters::ConductedSequence;
 /// possessor's effective faction.
 pub fn trigger_boss_attack_moves(
     mut commands: Commands,
+    world_time: Res<WorldTime>,
+    // At each boss's own room's pace (ISL-1b).
+    freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
     // A separate query, not a column in `bosses` (like
     // `trigger_moveset_moves`): `MoveOccurrence` is in no other query here, so
     // a read-only lookup cannot alias, and `bosses` is near the engine's tuple
@@ -56,6 +59,12 @@ pub fn trigger_boss_attack_moves(
 ) {
     use ambition_characters::brain::BossAttackProfile;
     for (entity, attack_intent, moveset, (kin, unmirrored), playback) in &mut bosses {
+        // A held clock (a hit's freeze) decides nothing: the brain states no
+        // intent on such a tick, which is not a windup given up. Read as one,
+        // each hit that landed in a tell started the tell again.
+        if world_time.sim_dt() * freeze.scale_of(entity) <= 0.0 {
+            continue;
+        }
         // This frame's intent, written by the boss pattern before the combat
         // phase. A Telegraph step starts the move at its windup (`t0 = 0`). A
         // Strike step with no telegraph starts at the strike (`t0 = tel`).

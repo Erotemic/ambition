@@ -15,7 +15,9 @@ use bevy::prelude::*;
 
 #[derive(Clone, Debug)]
 pub enum Instrument {
-    /// The prop supplies the seat, floor, and playing contacts.
+    /// The prop supplies the seat, floor, and playing contacts. If it also
+    /// supplies `contact:hands`, the player slides along the seat until the
+    /// near hand is over that point.
     Seated { row: String, prop_row: Option<String> },
     /// The actor takes the item at its named station.
     Portable { item: String, row: String },
@@ -27,7 +29,7 @@ pub(crate) fn seated_place(contacts: &PropContacts, room: &RoomSpec, slot: &str)
     let contact = prop.point("contact:seat")?;
     let focus = prop.point("contact:play")?;
     (contact.y < floor.y && (focus.x - floor.x).abs() > 1.0)
-        .then_some(FurniturePlace { floor, contact, focus })
+        .then_some(FurniturePlace { floor, contact, focus, hands: prop.point("contact:hands") })
 }
 
 /// The occurrence in the actor's hand, and the station that owns its claim.

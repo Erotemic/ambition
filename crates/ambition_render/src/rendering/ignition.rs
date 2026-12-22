@@ -1,6 +1,7 @@
 //! Fire on the current body appearance.
 
-use ambition_persistence::settings::ResolvedVisualQuality;
+use ambition_persistence::settings::{ActorGlowQuality, ResolvedVisualQuality};
+use ambition_platformer2d_shared_tangle::gameplay_presentation::CastsLight;
 use ambition_platformer2d_core::sim_random::sim_salt_for_name;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     InRoomInstance, LiveRoomInstance, PresentationOf, RoomFreeze, SessionScopedEntity, SessionSpawnScope,
@@ -12,7 +13,7 @@ use ambition_sprite_sheet::character::rigged::{
     ComposedBodyDemand, ComposedBodyDemandSet,
 };
 use ambition_vfx::{
-    ignition::{FlameDirection, FlamePalette, IgnitionLook},
+    ignition::{FlameDirection, FlameForm, FlamePalette, IgnitionLook},
     ignition_art::{FireBed, FireDepth, IgnitionRegions},
     ignition_leases::IgnitionLeases,
 };
@@ -25,6 +26,7 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
 };
 
+use super::actor_glow::ActorGlowMaterial;
 use super::actors::rigged::{RiggedLocalSample, RiggedPresentation, RiggedPresentedBy};
 use super::body_image::{BodyImageSource, BodySurfaceOverlay, WithBodyImageSource};
 use super::ignition_crop::{composed_body_bounds, crop};
@@ -33,6 +35,16 @@ use super::ignition_projection::{project, DesiredIgnition, IgnitionProjection};
 use super::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
 
 const BODY_RIM_DEPTH: f32 = 0.7;
+/// How long coals take to heat and to cool, in seconds.
+const COALS_HEAT_S: f32 = 1.2;
+const COALS_COOL_S: f32 = 8.0;
+/// How long a new fire takes to catch across its bed.
+const CATCH_S: f32 = 1.1;
+/// How far smoke rises, against the height of the authored flames.
+const SMOKE_RISE: f32 = 1.7;
+/// The depth of the light a fire throws on its room: over the bodies in it.
+const FIRELIGHT_Z: f32 = ambition_platformer2d_core::config::WORLD_Z_PLAYER + 5.0;
+const FIRELIGHT_STRENGTH: f32 = 0.12;
 /// Over the fire's own prop, under the next one in the room.
 const OWN_DEPTH: f32 = super::world::SCENERY_Z_STEP * 0.5;
 /// A bed's thickness against the height of its flames: the shader finds the
@@ -81,6 +93,16 @@ pub(super) fn install(app: &mut App) {
             .in_set(super::BodyOwnedDrawableSync)
             .in_set(Platformer2dSimulationPhase::PresentationVisualSync)
             .run_if(ignition_is_wanted.or_else(any_with_component::<IgnitionOverlay>)),
+    );
+    app.add_systems(
+        Update,
+        sync_firelight
+            .after(sync_ignition)
+            .in_set(Platformer2dSimulationPhase::PresentationVisualSync)
+            .run_if(
+                resource_exists::<Assets<ActorGlowMaterial>>
+                    .and_then(any_with_component::<IgnitionOverlay>.or_else(any_with_component::<Firelight>)),
+            ),
     );
 }
 
@@ -136,8 +158,11 @@ struct IgnitionMaterial {
     #[texture(10)]
     #[sampler(11)]
     flame_sprites: Handle<Image>,
+    /// The tongue's width and the crown, then for a bed: how far the fire has
+    /// caught, and its form; the heat of its coals, its smoke, the height of
+    /// its authored flames (0: not a bed), and its level.
     #[uniform(12)]
-    shape: Vec4,
+    shape: [Vec4; 2],
 }
 
 impl Material2d for IgnitionMaterial {
@@ -182,6 +207,42 @@ struct IgnitionOverlay {
     regions: IgnitionRegions,
     gravity: Option<Vec2>,
     relative_air: Vec2,
+    coals: Coals,
+}
+
+/// The parts of a bed's fire that outlast its flames or run before them.
+#[derive(Clone, Copy, Default)]
+struct Coals {
+    heat: f32,
+    smoke: f32,
+    /// How far from the middle of its bed the fire has caught, 0 to 1.
+    caught: f32,
+}
+
+impl Coals {
+    /// A fire that burned at `intensity` before anyone came in.
+    fn settled(intensity: f32) -> Self {
+        let on = if intensity > 0.0 { 1.0 } else { 0.0 };
+        Self { heat: intensity.min(1.0), smoke: 0.0, caught: on }
+    }
+
+    fn advance(&mut self, wanted: f32, intensity: f32, dt: f32) {
+        let step = if intensity > self.heat { dt / COALS_HEAT_S } else { dt / COALS_COOL_S };
+        self.heat += (intensity.min(1.0) - self.heat).clamp(-step, step);
+        let smoke = if wanted > 0.0 { 0.0 } else { self.heat * (1.0 - intensity.min(1.0)) };
+        self.smoke += (smoke - self.smoke) * (1.0 - (-2.5 * dt).exp());
+        self.caught = if wanted > 0.0 {
+            (self.caught + dt / CATCH_S).min(1.0)
+        } else {
+            self.caught.min(intensity * 1.4)
+        };
+    }
+}
+
+/// The height of a bed's flames at `level`, against the authored height. A
+/// low fire keeps enough height to read, and a roaring one stays in its hearth.
+fn level_height(level: f32) -> f32 {
+    if level <= 1.0 { level.max(0.0).powf(0.8) } else { 1.0 + (level - 1.0) * 0.65 }
 }
 
 impl IgnitionOverlay {
@@ -199,7 +260,30 @@ impl IgnitionOverlay {
             regions,
             gravity: None,
             relative_air: Vec2::ZERO,
+            coals: Coals::default(),
         }
+    }
+
+    /// Start as a fire that has burned for a time.
+    fn settle(&mut self, intensity: f32) {
+        self.intensity = intensity;
+        self.coals = Coals::settled(intensity);
+    }
+
+    fn is_bed(&self) -> bool {
+        matches!(self.regions, IgnitionRegions::Beds(_))
+    }
+
+    /// Whether anything of it shows: flames, or the coals and smoke of a bed.
+    fn shows(&self) -> bool {
+        self.intensity > 0.001 || (self.is_bed() && self.coals.heat > 0.01)
+    }
+
+    /// How the light of the fire wavers now, about 1.
+    fn flicker(&self) -> f32 {
+        let t = self.time;
+        let depth = if self.look.form == FlameForm::Candle { 0.45 } else { 1.0 };
+        1.0 + depth * (0.09 * (t * 7.3).sin() + 0.07 * (t * 12.7 + 1.3).sin() + 0.06 * (t * 3.1 + 0.4).sin())
     }
 
     fn advance(&mut self, desired: Option<&DesiredIgnition>, dt: f32) {
@@ -229,7 +313,10 @@ impl IgnitionOverlay {
             middle: mix_palette(self.palette.middle, self.look.palette.middle),
             core: mix_palette(self.palette.core, self.look.palette.core),
         };
-        self.time = (self.time + dt * self.look.flow_speed).rem_euclid(3600.0);
+        self.coals.advance(intensity, self.intensity, dt);
+        // A fire turned up runs faster, and a low one is lazy.
+        let pace = if self.is_bed() { 0.6 + 0.4 * self.intensity } else { 1.0 };
+        self.time = (self.time + dt * self.look.flow_speed * pace).rem_euclid(3600.0);
     }
 }
 
@@ -468,12 +555,20 @@ fn sample_sprite(
         * source.transform.scale.truncate().signum() * Vec2::new(1.0, -1.0);
     let lean = (flames.look.lean + (local_air.dot(right) / 330.0).clamp(-0.95, 0.95)).clamp(-1.5, 1.5);
     let height = bed_height.or(flames.look.height);
-    let reach = height.map_or(flames.look.reach, |height| height / physical.y) * flames.intensity;
+    let full = height.map_or(flames.look.reach, |height| height / physical.y);
+    let reach = full * if bed_height.is_some() { level_height(flames.intensity) } else { flames.intensity };
     // A bed is not art: nothing of it shows, so it has no lit edge or glow.
     let surface = if bed_height.is_some() { 0.0 } else { flames.intensity.min(1.0) };
     let square_to_sprite = Vec2::new(1.0 / aspect, 1.0);
-    let displaced = (-down + right * lean) * reach * square_to_sprite;
-    let margin = right.abs() * (0.092 * square_to_sprite);
+    // A bed's picture also holds the sparks and the smoke over its flames.
+    let (rise, side) = if bed_height.is_some() {
+        let smoke = if flames.coals.smoke > 0.01 { full * SMOKE_RISE } else { 0.0 };
+        ((reach * 1.45).max(smoke).max(full * 0.2), full * 0.4)
+    } else {
+        (reach, 0.092)
+    };
+    let displaced = (-down + right * lean) * rise * square_to_sprite;
+    let margin = right.abs() * (side * square_to_sprite);
     let lo = displaced.min(Vec2::ZERO) - margin;
     let hi = Vec2::ONE + displaced.max(Vec2::ZERO) + margin;
     let span = hi - lo;
@@ -510,7 +605,20 @@ fn sample_sprite(
             image: source.image,
             sampling: Vec4::new(f32::from(steps), source.mask_opacity.max(0.01), sense, embers * flames.look.embers),
             flame_sprites: atlas.tongues.clone(),
-            shape: Vec4::new(flames.look.tongue, flames.look.crown, 0.0, 0.0),
+            shape: [
+                Vec4::new(
+                    flames.look.tongue,
+                    flames.look.crown,
+                    flames.coals.caught,
+                    if flames.look.form == FlameForm::Candle { 1.0 } else { 0.0 },
+                ),
+                Vec4::new(
+                    flames.coals.heat,
+                    flames.coals.smoke,
+                    if bed_height.is_some() { full } else { 0.0 },
+                    flames.intensity,
+                ),
+            ],
         },
         IgnitionDraw {
             sample: source.sample,
@@ -628,15 +736,15 @@ fn sync_ignition(
                 initial_time(body.sim_id, tick.0),
                 serial,
             );
-            flames.intensity = intensity;
+            flames.settle(intensity);
         }
         flames.advance(wanted, dt * room_scale(owner.0));
-        if wanted.is_none() && flames.intensity < 0.001 {
+        if wanted.is_none() && !flames.shows() {
             materials.remove(draw.material.id());
             commands.entity(entity).despawn();
             continue;
         }
-        let sample = (flames.intensity > 0.001)
+        let sample = flames.shows()
             .then(|| sample_sprite(&body, &flames, steps, embers, &atlas, &layouts, &images, &rigs))
             .flatten();
         if let Some((placed, material, info)) = sample {
@@ -671,7 +779,7 @@ fn sync_ignition(
             );
             if matches!(wanted.regions, IgnitionRegions::Beds(_)) {
                 // A hearth was burning before anyone came into the room.
-                flames.intensity = intent.intensity;
+                flames.settle(intent.intensity);
             }
             flames.advance(Some(wanted), dt * room_scale(entity));
             let Some((transform, material, info)) =
@@ -681,10 +789,12 @@ fn sync_ignition(
             };
             let scope = SessionSpawnScope::new(body.owner.map(|owner| owner.0))
                 .in_room(body.room.map(|room| room.0));
+            // A fire laid but not lit waits, hidden, for a scene to light it.
+            let visibility = if flames.shows() { Visibility::Inherited } else { Visibility::Hidden };
             let drawable = (
                 quad.prepare(materials.add(material)),
                 transform,
-                Visibility::Inherited,
+                visibility,
                 flames,
                 info,
                 BodySurfaceOverlay::for_body(entity),
@@ -694,6 +804,102 @@ fn sync_ignition(
             commands.spawn_session_scoped(scope, drawable);
         }
     }
+}
+
+/// The light that one fire bed throws on its room, drawn over the bodies in
+/// it. The overlay casts the same light into a dark room ([`CastsLight`]).
+#[derive(Component)]
+struct Firelight {
+    fire: Entity,
+}
+
+fn sync_firelight(
+    mut commands: Commands,
+    fires: Query<(Entity, &PresentationOf, &IgnitionOverlay, &Transform, &Visibility, Option<&CastsLight>)>,
+    owners: Query<(Option<&SessionScopedEntity>, Option<&InRoomInstance>)>,
+    mut lights: Query<
+        (Entity, &Firelight, &PreparedPlanarMesh<ActorGlowMaterial>, &mut Transform, &mut Visibility),
+        Without<IgnitionOverlay>,
+    >,
+    quality: Option<Res<ResolvedVisualQuality>>,
+    quad: Res<PlanarUnitQuad>,
+    mut materials: ResMut<Assets<ActorGlowMaterial>>,
+    mut lit: Local<bevy::platform::collections::HashSet<Entity>>,
+) {
+    let glows = quality.is_none_or(|quality| quality.budget.glow.actor_glow != ActorGlowQuality::Off);
+    let light_of = |flames: &IgnitionOverlay, at: &Transform, shown: &Visibility| {
+        let IgnitionRegions::Beds(beds) = &flames.regions else { return None };
+        let height = flames.look.height.unwrap_or(at.scale.y.abs() * 0.5) * beds.get(flames.bed)?.size;
+        let strength = flames.look.light * flames.intensity.powf(0.7) * flames.flicker();
+        let palette = flames.palette;
+        let color: [f32; 3] = std::array::from_fn(|i| palette.middle[i] * 0.75 + palette.edge[i] * 0.25);
+        let radius = height * (2.6 + 1.1 * flames.intensity.min(1.6));
+        (*shown != Visibility::Hidden && strength > 0.005).then_some((radius, strength, color))
+    };
+    lit.clear();
+    for (entity, light, draw, mut transform, mut visibility) in &mut lights {
+        let fire = fires.get(light.fire).ok().filter(|_| glows);
+        let Some((_, _, flames, at, shown, _)) = fire else {
+            materials.remove(draw.material.id());
+            commands.entity(entity).despawn();
+            continue;
+        };
+        lit.insert(light.fire);
+        let Some((radius, strength, color)) = light_of(flames, at, shown) else {
+            visibility.set_if_neq(Visibility::Hidden);
+            continue;
+        };
+        visibility.set_if_neq(Visibility::Inherited);
+        transform.set_if_neq(firelight_place(at, radius));
+        if let Some(mut material) = materials.get_mut(&draw.material) {
+            material.colour = Vec3::from_array(color).extend(strength * FIRELIGHT_STRENGTH);
+        }
+    }
+    for (fire, owner, flames, at, shown, cast) in &fires {
+        if !flames.is_bed() {
+            continue;
+        }
+        let light = light_of(flames, at, shown);
+        match light {
+            Some((radius, strength, color)) => {
+                let srgb = Color::linear_rgb(color[0], color[1], color[2]).to_srgba();
+                commands.entity(fire).try_insert(CastsLight {
+                    radius: radius * 1.6,
+                    intensity: strength.min(1.0),
+                    color: [srgb.red, srgb.green, srgb.blue],
+                });
+            }
+            None if cast.is_some() => {
+                commands.entity(fire).try_remove::<CastsLight>();
+            }
+            None => {}
+        }
+        if !glows || lit.contains(&fire) {
+            continue;
+        }
+        let Some((radius, strength, color)) = light else { continue };
+        let (session, room) = owners.get(owner.0).unwrap_or((None, None));
+        let scope = SessionSpawnScope::new(session.map(|owner| owner.0)).in_room(room.map(|room| room.0));
+        commands.spawn_session_scoped(
+            scope,
+            (
+                quad.prepare(materials.add(ActorGlowMaterial {
+                    colour: Vec3::from_array(color).extend(strength * FIRELIGHT_STRENGTH),
+                    look: Vec4::X,
+                })),
+                firelight_place(at, radius),
+                Visibility::Inherited,
+                Firelight { fire },
+                BodySurfaceOverlay::for_body(owner.0),
+                super::RoomVisual,
+                Name::new("Firelight"),
+            ),
+        );
+    }
+}
+
+fn firelight_place(fire: &Transform, radius: f32) -> Transform {
+    Transform::from_translation(fire.translation.truncate().extend(FIRELIGHT_Z)).with_scale(Vec3::new(radius * 2.0, radius * 2.0, 1.0))
 }
 
 /// How many fires these regions burn with.

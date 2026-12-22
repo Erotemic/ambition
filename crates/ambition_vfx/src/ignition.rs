@@ -48,6 +48,16 @@ pub enum FlameDirection {
     BodyUp,
 }
 
+/// What burns on a fire bed.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+pub enum FlameForm {
+    /// Many tongues over coals.
+    #[default]
+    Fire,
+    /// One still flame on a wick.
+    Candle,
+}
+
 /// Shape and timing of the flames on one visible occurrence.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
@@ -64,6 +74,9 @@ pub struct IgnitionLook {
     /// 1 a cone.
     pub crown: f32,
     pub embers: f32,
+    pub form: FlameForm,
+    /// How much a fire bed lights the room round it.
+    pub light: f32,
     pub lean: f32,
     pub flow_speed: f32,
     pub rim_strength: f32,
@@ -81,6 +94,8 @@ impl IgnitionLook {
         tongue: 0.74,
         crown: 0.0,
         embers: 1.0,
+        form: FlameForm::Fire,
+        light: 1.0,
         lean: 0.0,
         flow_speed: 1.0,
         rim_strength: 1.0,
@@ -104,6 +119,7 @@ impl IgnitionLook {
             ("tongue", self.tongue, 0.2..=2.0),
             ("crown", self.crown, 0.0..=1.0),
             ("embers", self.embers, 0.0..=2.0),
+            ("light", self.light, 0.0..=2.0),
             ("lean", self.lean, -1.5..=1.5),
             ("flow_speed", self.flow_speed, 0.0..=4.0),
             ("rim_strength", self.rim_strength, 0.0..=2.0),
@@ -144,6 +160,11 @@ pub struct IgnitionLooks {
 }
 
 impl IgnitionLooks {
+    /// How one placement of a prop burns: its own binding, or its kind's.
+    pub fn prop_binding(&self, id: &str, kind: &str) -> Option<&IgnitionBinding> {
+        self.prop_placements.get(id).or_else(|| self.props.get(kind))
+    }
+
     pub fn resolve(&self, name: Option<&str>) -> Option<IgnitionLook> {
         let name = name.or(self.default.as_deref()).unwrap_or(DEFAULT_LOOK);
         self.looks.get(name).copied().or_else(|| match name {
@@ -163,6 +184,9 @@ pub struct IgnitionBinding {
     /// Beds burn at the depth of their own art unless this says otherwise;
     /// other fire is drawn in front.
     pub depth: Option<FireDepth>,
+    /// The prop's fire is laid but not lit until a scene lights it
+    /// (`fire.light`).
+    pub unlit: bool,
 }
 
 impl IgnitionBinding {
@@ -181,6 +205,7 @@ impl Default for IgnitionBinding {
             intensity: 1.0,
             regions: IgnitionRegions::Generic,
             depth: None,
+            unlit: false,
         }
     }
 }
@@ -280,6 +305,9 @@ pub fn problems(looks: &IgnitionLooks) -> Vec<String> {
     for (character, binding) in &looks.characters {
         if matches!(binding.regions, IgnitionRegions::Beds(_)) {
             problems.push(format!("Character '{character}' moves in its picture, so it has no fire beds."));
+        }
+        if binding.unlit {
+            problems.push(format!("Character '{character}' cannot be 'unlit': only a prop's fire is lit by a scene."));
         }
     }
     for (prop, binding) in looks.props.iter().chain(&looks.prop_placements) {

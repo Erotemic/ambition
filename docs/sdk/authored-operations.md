@@ -475,6 +475,48 @@ start an outing when the party is together and available
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<expedition>` (Name): the authored expedition
 
+### `fire.flare <name> <level> <seconds>`
+
+make the room's fires of a name leap, then settle at the level they had
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<name>` (Name): the name of the room's props that burn together
+- `<level>` (Number): the level it leaps to, 0 to 2
+- `<seconds>` (Number): how long it takes, in seconds of the room
+
+### `fire.light <name> <seconds>`
+
+light the room's fires of a name; a fire that burns goes to its authored level
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<name>` (Name): the name of the room's props that burn together
+- `<seconds>` (Number): how long it takes, in seconds of the room
+
+### `fire.look <name> <look>`
+
+change the colour and shape of the room's fires of a name
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<name>` (Name): the name of the room's props that burn together
+- `<look>` (Name): an ignition look, or `authored` for the prop's own
+
+### `fire.put_out <name> <seconds>`
+
+put out the room's fires of a name; the coals glow and smoke for a time
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<name>` (Name): the name of the room's props that burn together
+- `<seconds>` (Number): how long it takes, in seconds of the room
+
+### `fire.set <name> <level> <seconds>`
+
+turn the room's fires of a name up or down
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<name>` (Name): the name of the room's props that burn together
+- `<level>` (Number): 0 is out, 1 is the authored fire, 2 roars
+- `<seconds>` (Number): how long it takes, in seconds of the room
+
 ### `look.cycle <room>`
 
 move a two-state room to its next state: balanced, corrupt, pure
@@ -947,6 +989,12 @@ the party ended the outing because its route failed
 the party ended the outing before it completed the objective
 
 - `<expedition>` (Name): the authored expedition
+
+### `fire.is_lit <name>`
+
+true while a fire of the name burns, or is catching, in the room
+
+- `<name>` (Name): the name of the room's props that burn together
 
 ### `inventory.holds <item>`
 

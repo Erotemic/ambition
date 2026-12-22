@@ -126,6 +126,9 @@ OPTIONS:
                         on TICK and held after it. Repeat for a sequence; the
                         last hold that started applies
     --input-stream PATH replay the primary seat's 60 Hz recording at its ticks
+    --command 'COMMAND LINE@TICK'
+        run one authored command in the room at a tick, as its script would
+        (repeatable): --command 'fire.set pond_cottage_hearth 2 1.5@200'
     --ignition TARGET:LOOK:INTENSITY[@TICK]
                         preview fire on a body ID, prop kind, or player
     --fracture TICK:LOOK:X,Y,W,H:SEED[:STYLE]

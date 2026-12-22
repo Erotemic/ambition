@@ -1,8 +1,7 @@
 //! The metal detector (story mechanics SM19): while the bag holds it, a
-//! driven body hears a beep that quickens as it nears a breakable that still
-//! holds a reward in its room. A buried find is authored as such a
-//! breakable (a mound of earth with an `OnBreak` reward); digging is
-//! breaking it. Presentation only: the beep changes nothing in the
+//! driven body hears a beep that quickens as it nears a buried find in its
+//! room. A buried find is a breakable with the look `buried` and an
+//! `OnBreak` reward; digging is breaking it. Other breakables are silent. Presentation only: the beep changes nothing in the
 //! simulation.
 
 use bevy::prelude::*;
@@ -61,7 +60,7 @@ fn sweep_the_detector(
             let room = rooms.of(player);
             finds
                 .iter()
-                .filter(move |(find, _, feature)| feature.holds_reward() && rooms.of(*find) == room)
+                .filter(move |(find, _, feature)| feature.holds_buried_reward() && rooms.of(*find) == room)
                 .map(move |(_, bounds, _)| ((bounds.center - at.pos).length(), at.pos))
         })
         .min_by(|a, b| a.0.total_cmp(&b.0));

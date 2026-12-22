@@ -69,11 +69,11 @@ along the passage, and end in the final hall (x 0 to 1600).
 
 ### Causes
 
-Read from the code. The end-to-end run's baseline is at the end of this page.
+Read from the code. The [baseline](#baseline) run confirms the first two.
 
 | Report | Cause |
 |---|---|
-| Rubber band | `chase::Pursuit::advance` sets the head's speed to the player's pace plus a correction toward `RUN_GAP` (220 px). Run well or badly and the distance is the same, so nothing the player does matters |
+| Rubber band | `chase::Pursuit::advance` sets the head's speed to the player's pace plus a correction toward `RUN_GAP` (220 px). Run well or badly and the distance is the same, so nothing the player does matters. After a bite it can also come to rest ON a player who stands still |
 | No danger, then an unfair one | It stops at its gap and body contact does nothing, so a player who stands still is not caught. The one bite, every second beat of 2.4 s, hits with the whole head box, about 465 x 560 px in a passage that it fills |
 | Camera | Nothing frames the head: no module asks for `FrameAlongside` here. Each zone has a fixed offset of 220 px toward the head. At the 800 x 450 view and zoom 1.6 the runner sees about 420 px ahead and 860 px behind, under a second of warning |
 | Stuck, then no collision | It was a free body steered at the player through a built level, and any such steering fails at a sill or a shaft. `BossIntangible` made it a ghost in the run, which took its weight |
@@ -236,5 +236,26 @@ whose wings must stay clear.
 
 ## Baseline
 
-Not recorded yet. Run `inugami_e2e` before the first change, and keep its
-times and the head's distance through the chase to compare with.
+`inugami_e2e -- --every 30`, 2026-12-22, debug build. It passed: all 19
+steps in 79.8 s. The robot FLIES this route at a steady 760 px/s with endless
+health, so this measures the head, not how a player on foot does.
+
+| Step | Time |
+|---|---|
+| Wolfenstein wakes, falls | 11.8 s, 27.3 s |
+| The head fights in its first form | 38.8 s to 39.7 s (the assist hurries it) |
+| Ward kindles, crash, hunt begins | 39.7 s, 41.4 s, 42.1 s |
+| It comes into the final hall | 69.8 s: 27.7 s of chase |
+| Morinu comes, ward breaks, last blow | 70.9 s, 72.2 s, 76.2 s |
+
+What the samples show, every half second:
+
+- **The rubber band is exact.** From 56 s to 68.5 s the head's face is 220 px
+  behind the robot in 22 of 26 samples, at the robot's own speed. The other
+  four are 224, 235, 302 and 349 px.
+- **It sits on a player who stands still.** The robot waited in the arena
+  from 42.5 s to 52.5 s. After its first bite the 469 x 560 head stopped with
+  its middle 65 px from the robot's, over it, and stayed until the next bite
+  moved it: about 7 s in all. `advance` closes a gap and never opens one, so
+  a bite that lands past the gap leaves it there.
+- It never stalled in the chase.

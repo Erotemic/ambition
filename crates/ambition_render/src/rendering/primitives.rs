@@ -5,7 +5,7 @@ use ambition_platformer2d_core as ae;
 use bevy::prelude::*;
 
 use ambition_platformer2d_core::config::{
-    world_to_bevy, WORLD_Z_BLOCK, WORLD_Z_DUMMY, WORLD_Z_PLAYER,
+    world_to_bevy, WORLD_Z_DUMMY, WORLD_Z_PLAYER,
 };
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::{SessionSpawnScope, SpawnSessionScopedExt};
@@ -184,10 +184,16 @@ pub fn switch_on_color() -> Color {
     Color::srgba(0.20, 0.90, 0.30, 1.0)
 }
 
+/// Where a feature of `kind` draws. Every kind draws over the room's
+/// scenery (`world::SCENERY_Z_FRONT`), its doors and its climbables: room art
+/// drawn across the play hid the scullery's rolling pin, and would hide a
+/// breakable wall, which is collision (Jon, 2026-12-21). A hazard or a
+/// breakable still draws under the switches, chests, pickups and actors.
 pub(super) const fn feature_z(kind: FeatureVisualKind) -> f32 {
     match kind {
-        FeatureVisualKind::Hazard => WORLD_Z_BLOCK + 8.0,
-        FeatureVisualKind::Breakable => WORLD_Z_BLOCK + 5.0,
+        FeatureVisualKind::Hazard => WORLD_Z_DUMMY + 1.5,
+        // Its debris draws 0.2 under it, still over the scenery.
+        FeatureVisualKind::Breakable => WORLD_Z_DUMMY + 1.25,
         FeatureVisualKind::Pickup => WORLD_Z_DUMMY + 4.0,
         FeatureVisualKind::Chest => WORLD_Z_DUMMY + 3.0,
         FeatureVisualKind::Switch => WORLD_Z_DUMMY + 2.0,
@@ -348,10 +354,8 @@ mod actor_band_tests {
 
     /// Every feature kind stays inside the z band its offset names.
     ///
-    /// `feature_z` adds an offset to a datum: `WORLD_Z_BLOCK + 8.0` for a hazard,
-    /// `WORLD_Z_DUMMY + 4.0` for a pickup. The tightest margin is `Hazard` (8.0
-    /// against a 10.0 gap to `WORLD_Z_DUMMY`), so a kind at `WORLD_Z_BLOCK + 11.0`
-    /// would draw above the whole actor band.
+    /// `feature_z` adds an offset to a datum: `WORLD_Z_DUMMY + 4.0` for a
+    /// pickup. An offset of 10.0 or more would draw above the whole actor band.
     ///
     /// This also pins `WORLD_Z_DUMMY < actor`. `ambition_portal2d_presentation`
     /// pins `portal band <= WORLD_Z_DUMMY` in its own default build, so together
@@ -362,7 +366,6 @@ mod actor_band_tests {
     /// compile here (E0004) until someone places it in a band.
     #[test]
     fn every_feature_kind_stays_inside_the_band_its_offset_names() {
-        let block = ambition_platformer2d_core::config::WORLD_Z_BLOCK;
         let dummy = ambition_platformer2d_core::config::WORLD_Z_DUMMY;
         let player = ambition_platformer2d_core::config::WORLD_Z_PLAYER;
 
@@ -376,10 +379,9 @@ mod actor_band_tests {
         ] {
             // No `_` arm: a new kind is a compile error until it is placed.
             let (band_name, floor, ceiling) = match kind {
-                FeatureVisualKind::Hazard | FeatureVisualKind::Breakable => {
-                    ("the BLOCK band", block, dummy)
-                }
-                FeatureVisualKind::Actor
+                FeatureVisualKind::Hazard
+                | FeatureVisualKind::Breakable
+                | FeatureVisualKind::Actor
                 | FeatureVisualKind::Chest
                 | FeatureVisualKind::Pickup
                 | FeatureVisualKind::Switch => ("the DUMMY band", dummy, player),
@@ -392,6 +394,27 @@ mod actor_band_tests {
                  where it draws over things it should sit behind — and the line \
                  that does it looks as reasonable as every other arm of `feature_z`."
             );
+        }
+    }
+
+    /// A feature is play: the room's art never hides it. Scenery drawn across
+    /// the play hid the scullery's rolling pin (2026-12-21), and a breakable
+    /// under it is collision nobody can see. Every kind, and the debris a
+    /// breakable throws (0.2 under it), draws over the scenery, its doors,
+    /// its climbables and its door locks.
+    #[test]
+    fn every_feature_kind_draws_over_the_rooms_scenery() {
+        let lock = crate::rendering::door_lock_visuals::DOOR_LOCK_Z;
+        for kind in [
+            FeatureVisualKind::Actor,
+            FeatureVisualKind::Hazard,
+            FeatureVisualKind::Breakable,
+            FeatureVisualKind::Chest,
+            FeatureVisualKind::Pickup,
+            FeatureVisualKind::Switch,
+        ] {
+            let z = feature_z(kind);
+            assert!(z - 0.2 > lock, "{kind:?} draws at {z}: the room's scenery (to {lock}) hides it");
         }
     }
 

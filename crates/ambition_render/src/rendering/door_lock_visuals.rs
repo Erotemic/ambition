@@ -25,7 +25,7 @@ use bevy::prelude::*;
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 /// In front of the door's own picture.
-const DOOR_LOCK_Z: f32 = super::world::SCENERY_Z_FRONT + 0.03;
+pub(super) const DOOR_LOCK_Z: f32 = super::world::SCENERY_Z_FRONT + 0.03;
 /// The gap between two bars, and a bar's width, in world units.
 const BAR_PITCH: f32 = 14.0;
 const BAR_WIDTH: f32 = 4.0;

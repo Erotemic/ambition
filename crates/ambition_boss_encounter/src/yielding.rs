@@ -70,6 +70,41 @@ pub fn yield_boss(commands: &mut Commands, boss: Entity, character_id: &str, dia
     });
 }
 
+/// The authored rate of a sim tick, as each row that runs on the tick reads it.
+const SIM_TICK_SECONDS: f32 = 1.0 / 60.0;
+
+/// Keep the rest of each yielded boss alive: the looping rows its conductor
+/// left on it, on the body it conducts and on that body's limbs run on
+/// [`SimTick`](ambition_time::SimTick). Nothing conducts a yielded boss, so no
+/// request moves those rows, and each of them would hold one frame.
+///
+/// ⛔ The time is a function of the tick, not a sum: a pin is not snapshot
+/// state, so a sum would count the ticks of a rewind two times.
+pub fn play_rest_of_yielded_bosses(
+    tick: Option<Res<ambition_time::SimTick>>,
+    bosses: Query<(Entity, &ActorAggression), With<crate::BossConfig>>,
+    hosts: crate::conduct::ConductedHosts,
+    rigs: Query<&ambition_characters::actor::LimbRig>,
+    mut rows: Query<&mut ambition_sprite_sheet::character::PinnedRow>,
+) {
+    let Some(tick) = tick else { return; };
+    let clock = tick.get() as f32 * SIM_TICK_SECONDS;
+    for (boss, aggression) in &bosses {
+        if !has_yielded(Some(aggression)) {
+            continue;
+        }
+        let host = hosts.of(boss);
+        let limbs = host.and_then(|host| rigs.get(host).ok()).into_iter().flat_map(|rig| rig.limbs.values().copied());
+        for part in [Some(boss), host].into_iter().flatten().chain(limbs) {
+            if let Ok(mut row) = rows.get_mut(part) {
+                if row.is_pinned() && row.looping && !row.phase {
+                    row.elapsed = clock;
+                }
+            }
+        }
+    }
+}
+
 /// The `ambition.boss.yield` requests of this tick, for [`yield_bosses`].
 pub fn drain_boss_yields(
     mut outbox: ResMut<ambition_extension_host::ExtensionOutbox>,

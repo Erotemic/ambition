@@ -107,7 +107,7 @@ pub fn sync_portal_visuals(
         // color: purple↔yellow, teal↔red, …). The color name IS the identifier.
         let n = portal.normal.normalize_or_zero();
         let label_pos = portal.pos + n * 24.0;
-        let label_translation = placement.frame.to_render(label_pos, crate::PORTAL_FRAME_Z + 0.05);
+        let label_translation = placement.frame.to_render(label_pos, crate::PORTAL_FRAME_Z + crate::PORTAL_LABEL_STEP);
         wanted.push((
             PortalVisualDrawn { source, room: placement.room, look: PortalVisualLook::Label(portal.channel) },
             Transform::from_translation(label_translation),

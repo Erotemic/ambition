@@ -422,6 +422,9 @@ mod host_adapter {
                     None => continue,
                 };
                 let Some((straddling, _)) = c.within else {
+                    // Where its limb is: the twin's picture is prepared as the
+                    // limb comes near an opening (`portal_body_demand`).
+                    commands.entity(twin).try_insert(c.view);
                     if let Ok((_, mut visibility, in_transit, _)) = twins.get_mut(twin) {
                         visibility.set_if_neq(Visibility::Hidden);
                         if in_transit {

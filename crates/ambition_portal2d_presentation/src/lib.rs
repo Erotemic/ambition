@@ -112,13 +112,21 @@ pub const PORTAL_WINDOW_Z: f32 = ae::config::WORLD_Z_FX + 9.0;
 /// The lower edge of the exit-slice depth band, which ends at
 /// [`PORTAL_EXIT_COPY_TOP`]. Carried families keep their source depth order
 /// inside it.
-pub const PORTAL_EXIT_COPY_Z: f32 = 9.4;
-/// The top of the exit-slice band. A drawable drawn at or under it is the
-/// room's ground (blocks, a portal's frame) or a carried copy: the carry never
-/// carries it.
-pub const PORTAL_EXIT_COPY_TOP: f32 = 9.5;
+pub const PORTAL_EXIT_COPY_Z: f32 = PORTAL_FRAME_Z + 0.05;
+/// The top of the exit-slice band.
+pub const PORTAL_EXIT_COPY_TOP: f32 = PORTAL_FRAME_Z + 0.15;
+/// The highest z of the room's ground (its blocks and their shadows): the
+/// carry never carries a drawable at or under it. It is not the place of the
+/// portal band, which is over room art that a portal can carry (an item on
+/// the ground). The carry excludes a portal's own parts by their components.
+pub const PORTAL_GROUND_TOP: f32 = 9.5;
 /// The z of a portal's frame, which is its line of light (`glow`) and its
-/// label: under the exit slice and under the window.
+/// label: over the room's art, under the exit slice and under the window.
+///
+/// The band is over all the scenery of a room, its doors, climbables, locks
+/// and breakables, so no room's art hides a portal. It is under the hazards,
+/// switches, chests, pickups and the cast. `ambition_render` has the
+/// compile-time checks against those layers (`rendering::primitives`).
 ///
 /// A body is drawn over the light on each side of a seam. On the near side
 /// the body is at its own z, far above. On the far side the body is the exit
@@ -126,7 +134,9 @@ pub const PORTAL_EXIT_COPY_TOP: f32 = 9.5;
 /// window covers the half of the near line that is behind its face, and the
 /// capture shows the far portal's line in that place, so the seam is one line
 /// of two halves.
-pub const PORTAL_FRAME_Z: f32 = 9.3;
+pub const PORTAL_FRAME_Z: f32 = ae::config::WORLD_Z_DUMMY + 1.3;
+/// How far a portal's label is over its line.
+pub const PORTAL_LABEL_STEP: f32 = 0.02;
 
 // Compile-time checks of the z stack that the doc comments above describe, so
 // editing one number cannot reorder it. `band_tests` places the band against
@@ -136,8 +146,8 @@ const _: () = assert!(
     "the exit-side body slice draws BELOW the through-portal composite"
 );
 const _: () = assert!(
-    PORTAL_FRAME_Z + 0.05 < PORTAL_EXIT_COPY_Z,
-    "the frame (its line, and its label 0.05 above) draws BELOW the exit-side \
+    PORTAL_FRAME_Z + PORTAL_LABEL_STEP < PORTAL_EXIT_COPY_Z,
+    "the frame (its line, and its label above it) draws BELOW the exit-side \
      body slice, so a body is over the light on the far side of a seam too"
 );
 
@@ -390,14 +400,6 @@ mod band_tests {
             band_top < WORLD_Z_FX + 10.0,
             "the windows reach {band_top}, over the front motes (WORLD_Z_FX + 10 and up)"
         );
-    }
-
-    /// The frame and the exit slice stay under the cast: a body is drawn over
-    /// a portal's line on both sides of a seam.
-    #[test]
-    fn the_frame_and_the_exit_slice_stay_under_the_cast() {
-        assert!(crate::PORTAL_EXIT_COPY_TOP <= ambition_platformer2d_core::config::WORLD_Z_DUMMY);
-        assert!(crate::PORTAL_FRAME_Z < crate::PORTAL_EXIT_COPY_Z);
     }
 }
 

@@ -251,6 +251,22 @@ impl ItemCatalog {
         self.meta(item)?.wears.as_ref()
     }
 
+    /// Whether `owned` licenses `verb`: no catalog item unlocks it (so it is
+    /// free), or an owned item does. A verb that is no ability field, such
+    /// as [`POSSESSION_VERB`], is read here by the system that runs it.
+    pub fn licenses(&self, owned: &OwnedItems, verb: &str) -> bool {
+        let mut needed = false;
+        for (item, verbs) in self.unlocking() {
+            if verbs.iter().any(|named| named == verb) {
+                if owned.has(item) {
+                    return true;
+                }
+                needed = true;
+            }
+        }
+        !needed
+    }
+
     /// Every item that unlocks a verb, with the verbs it names
     /// ([`ItemMeta::unlocks`]).
     pub fn unlocking(&self) -> impl Iterator<Item = (Item, &[String])> {
@@ -386,6 +402,10 @@ pub fn test_item_catalog() -> &'static ItemCatalog {
 pub fn test_item(id: &str) -> Item {
     test_item_catalog().item(id).unwrap_or_else(|| panic!("the shipped catalog has no item `{id}`"))
 }
+
+/// The unlock verb that licenses possession (story mechanics SM3). It is no
+/// ability field: the possession trigger asks [`ItemCatalog::licenses`].
+pub const POSSESSION_VERB: &str = "possession";
 
 /// The item catalog a system reads: the App's, or a catalog that names no item
 /// when the composition installs none.

@@ -709,3 +709,42 @@ fn possession_handoffs_do_not_advance_a_free_body_twice() {
         }
     }
 }
+
+/// Story mechanics SM3: without the Neural Link in the bag the gesture
+/// possesses nothing; god mode's Every Item lifts that.
+#[test]
+fn possession_needs_the_neural_link() {
+    let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()))
+        .expect("sandbox sim builds");
+    {
+        let world = sim.world_mut();
+        let catalog = world.resource::<ambition_platformer2d::items::ItemCatalog>().clone();
+        let link = catalog.item("neurallink").expect("the shipped catalog has the neural link");
+        let mut bag = world.resource_mut::<ambition_platformer2d::items::OwnedItems>();
+        assert!(bag.has(link), "the development start holds the neural link");
+        let count = bag.count(link);
+        bag.take(link, count);
+    }
+    let p = player_pos(sim.world_mut());
+    sim.spawn_enemy_character_at(
+        ACTOR_ID,
+        "Perfect Cellular Automaton",
+        (p.x + 60.0, p.y),
+        (14.0, 23.0),
+        CharacterBrain::Custom("cellular_automaton_fighter".to_string()),
+        "perfect_cellular_automaton",
+    );
+    for i in 0..300 {
+        sim.step(down_interact(i == 0));
+    }
+    assert_eq!(possessed(&mut sim), None, "no neural link, no possession");
+    sim.world_mut()
+        .insert_resource(ambition_platformer2d::engine_core::DeveloperPowers { every_item: true, ..Default::default() });
+    for i in 0..900 {
+        sim.step(down_interact(i == 0));
+        if possessed(&mut sim).is_some() {
+            break;
+        }
+    }
+    assert!(possessed(&mut sim).is_some(), "Every Item lifts the need for the link");
+}

@@ -187,6 +187,29 @@ pub fn holding_ascend(
         < -POSSESS_DOWN_THRESHOLD
 }
 
+/// Whether a seat may begin a possession: the bag licenses it
+/// ([`ambition_items::POSSESSION_VERB`], story mechanics SM3), or god
+/// mode's Every Item reads the bag as holding every item. A release is
+/// never refused.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct PossessionLicense<'w> {
+    owned: Option<Res<'w, ambition_items::OwnedItems>>,
+    items: ambition_items::ItemCatalogRead<'w>,
+    powers: Option<Res<'w, ambition_platformer2d_core::DeveloperPowers>>,
+}
+
+impl PossessionLicense<'_> {
+    pub fn licensed(&self) -> bool {
+        if self.powers.as_deref().is_some_and(|powers| powers.every_item) {
+            return true;
+        }
+        match self.owned.as_deref() {
+            Some(owned) => self.items.get().licenses(owned, ambition_items::POSSESSION_VERB),
+            None => true,
+        }
+    }
+}
+
 /// Hold Down + Interact to possess a nearby body; press it again to release.
 /// Each seat uses its driven body's frame and its own replayed input policy.
 /// The hold uses wall time, including during slow motion.
@@ -228,7 +251,9 @@ pub fn possession_trigger_system(
     >,
     actor_aabbs: Query<&CenteredAabb>,
     elsewhere: Option<Res<PossessionDecidedElsewhere>>,
+    license: PossessionLicense,
 ) {
+    let licensed = license.licensed();
     let occupied: std::collections::BTreeSet<Entity> = states
         .iter()
         .filter_map(|(_, record)| record.possessed)
@@ -287,7 +312,7 @@ pub fn possession_trigger_system(
             }
             continue;
         }
-        if !down_interact {
+        if !down_interact || !licensed {
             record.hold_timer = 0.0;
             continue;
         }

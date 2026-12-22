@@ -218,7 +218,7 @@ fn declare(facet: &FacetSource<'_>, rows: &[ItemMeta], out: &mut FacetOutcome) {
 
         for (index, verb) in row.unlocks.iter().enumerate() {
             let mut probe = ambition_platformer2d_core::AbilitySet::NONE;
-            if probe.verb_mut(verb).is_none() {
+            if probe.verb_mut(verb).is_none() && verb != crate::POSSESSION_VERB {
                 out.report(
                     facet
                         .diagnostic(
@@ -227,7 +227,7 @@ fn declare(facet: &FacetSource<'_>, rows: &[ItemMeta], out: &mut FacetOutcome) {
                         )
                         .about(id.clone())
                         .at_field(format!("unlocks[{index}]"))
-                        .fix("name an `AbilitySet` field, such as `dash` or `double_jump`"),
+                        .fix("name an `AbilitySet` field, such as `dash` or `double_jump`, or `possession`"),
                 );
             }
         }

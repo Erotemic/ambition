@@ -444,6 +444,17 @@
         held_item_id: None,
     ),
     (
+        // Story mechanics SM3: possession needs the neural link. The
+        // development start holds one; a story game learns it.
+        id: "neurallink",
+        display_name: "Neural Link",
+        description: "A link that lets you drive another body. Hold Down and Interact beside one.",
+        category: KeyItem,
+        held_item_id: None,
+        starting: 1,
+        unlocks: ["possession"],
+    ),
+    (
         id: "mappingkit",
         display_name: "Mapping Kit",
         description: "A plane table, a compass and a pencil. The rooms you explore go onto your map.",

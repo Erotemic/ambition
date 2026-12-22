@@ -147,11 +147,11 @@ const STEPS: &[Step] = &[
 fn row(tick: u64, s: &State) -> String {
     let c = s.c();
     format!(
-        "t={:>6.2}s player=({:>7.1},{:>7.1}) wolf[{:?} hp {}/{}] head[{:?} hp {}/{} at ({:>7.1},{:>7.1}) size ({:>5.0},{:>5.0}) guard={}] \
+        "t={:>6.2}s player=({:>7.1},{:>7.1}) wolf[{:?} hp {}/{} at ({:>7.1},{:>7.1})] head[{:?} hp {}/{} at ({:>7.1},{:>7.1}) size ({:>5.0},{:>5.0}) guard={}] \
          pilot={} c[woke={} warded={} run={:?} crashed={} arrived={} appear={:?} ally={} binding={:?} finish={:?} exposed={} scale={:.2} route={:.0}/{:.0}] morinu={:?}",
         tick as f32 / 60.0,
         s.player.x, s.player.y,
-        s.wolf.phase, s.wolf.hp, s.wolf.max,
+        s.wolf.phase, s.wolf.hp, s.wolf.max, s.wolf.pos.x, s.wolf.pos.y,
         s.head.phase, s.head.hp, s.head.max, s.head.pos.x, s.head.pos.y, s.head.size.x, s.head.size.y, s.head.guarded,
         s.pilot,
         c.is_some_and(|c| c.woke()), c.is_some_and(|c| c.warded()), c.and_then(|c| c.run), c.is_some_and(|c| c.crashed),

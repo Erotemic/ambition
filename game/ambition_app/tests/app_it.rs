@@ -230,6 +230,7 @@ mod tallow_runs_the_inn;
 mod hobford_table_gathering;
 mod hobford_band;
 mod the_inugami_chase;
+mod the_wolfs_leaps;
 mod hobford_goose_visit;
 mod hobford_expedition;
 mod hobford_kit_repairs;

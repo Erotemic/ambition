@@ -16,7 +16,8 @@
 //!   three from the transition on (the last one high).
 //! - The hammer: both fists down; a shock runs the floor both ways. His fists
 //!   stick in the floor after it.
-//! - The lunge: he drops low, then bites across most of the room. He skids.
+//! - The lunge: he drops low, then leaps and bites. He skids, and holds the
+//!   landing.
 //! - The bound (from the transition on): a lunge into the wall behind you, a
 //!   kick off it, and a lunge back. He lands winded.
 //! - The howl: a ring that pushes you off him. From the transition on it
@@ -233,7 +234,7 @@ const STAB_KNOCKBACK: f32 = 1.4;
 /// He steps in at most this far (authored body) as the arm goes out, to put
 /// the claws on you; less when you are nearer.
 const STAB_STEP: f32 = 70.0;
-/// The step is over by this part of the strike; the claws are live from
+/// The step is over by this part of the strike (later when he is grown); the claws are live from
 /// `STAB_LIVE.0` to `STAB_LIVE.1` of it.
 const STAB_STEP_U: f32 = 0.35;
 const STAB_LIVE: (f32, f32) = (0.18, 0.62);
@@ -243,27 +244,57 @@ const LUNGE_DAMAGE: i32 = 2;
 const LUNGE_KNOCKBACK: f32 = 1.5;
 /// He bites across this much of the room at most, and stops short of the wall.
 /// It was 620, in a slide along the floor at up to 2400 px/s: too far, too
-/// fast, and it looked unnatural (Jon, 2026-10-21). Now a leap: he crouches
-/// for `LUNGE_CROUCH_U` of the strike, then goes in a low arc `LUNGE_HOP` high.
+/// fast, and it looked unnatural (Jon, 2026-10-21). Now a leap ([`Leap`]).
 const LUNGE_REACH: f32 = 420.0;
-const LUNGE_CROUCH_U: f32 = 0.15;
-const LUNGE_HOP: f32 = 34.0;
+/// How long it flies: longer the farther he goes, inside these.
+const LUNGE_AIR_S: (f32, f32) = (0.36, 0.62);
+/// Every leap crosses the floor at this speed (px/s) and falls at this rate
+/// (px/s²), whoever he is after: his weight. "Jumping around too fast" (Jon,
+/// 2026-12-22) was an eased curve that peaked at 2800 px/s and never fell.
+const LEAP_SPEED: f32 = 800.0;
+const LEAP_GRAVITY: f32 = 1300.0;
 const WALL_GAP: f32 = 12.0;
 /// He slides on this far after the strike, over this long.
 const SKID: f32 = 44.0;
 const SKID_S: f32 = 0.4;
+/// He holds the landing this long, the slide in it, before he can move.
+const LANDED_S: f32 = 0.7;
 
 /// The bound: up into the wall behind you (to this high over the floor), a
-/// moment on the wall, then the lunge back to the floor this far from the
-/// wall. Fractions of the strike.
+/// hold on the wall, then a leap back to the floor this far from the wall.
+/// The two leaps take the time they need; the hold is what is left of the
+/// strike, so he lands on the same beat from any distance.
 const BOUND_HIGH: f32 = 130.0;
 const BOUND_BACK: f32 = 360.0;
 /// A wall farther than this (world px) is out of his reach: he leaps past
-/// you to the floor and springs back from it instead of crossing the room in
-/// a third of a second.
+/// you to the floor and springs back from it.
 const BOUND_REACH: f32 = 560.0;
-const BOUND_ON_WALL: f32 = 0.36;
-const BOUND_OFF_WALL: f32 = 0.5;
+const BOUND_AIR_S: (f32, f32) = (0.42, 0.72);
+const BOUND_BACK_S: f32 = 0.5;
+
+/// A leap from one place to another in a set time: level across, and up and
+/// down under one gravity.
+#[derive(Clone, Copy, Debug)]
+struct Leap {
+    from: Vec2,
+    to: Vec2,
+    air: f32,
+}
+
+impl Leap {
+    /// In the air as long as [`LEAP_SPEED`] takes, inside `(least, most)`.
+    fn new(from: Vec2, to: Vec2, (least, most): (f32, f32)) -> Self {
+        Self { from, to, air: ((to.x - from.x).abs() / LEAP_SPEED).clamp(least, most) }
+    }
+
+    fn at(self, t: f32) -> Vec2 {
+        let t = t.clamp(0.0, self.air);
+        let k = t / self.air;
+        let straight = self.from + (self.to - self.from) * k;
+        straight - Vec2::Y * (0.5 * LEAP_GRAVITY * t * (self.air - t))
+    }
+}
+
 /// He lands winded: the window after the bound, until his next tell.
 const WINDED_S: f32 = 1.6;
 
@@ -558,6 +589,22 @@ impl Conductor {
 
     fn marks(&self) -> [f32; 3] {
         [self.mark0, self.mark1, self.mark2]
+    }
+
+    /// The lunge's leap, and when in its strike he leaves the floor: he
+    /// crouches until then, and lands as it ends.
+    fn lunge_leap(&self, stand_y: f32, dur: f32) -> (Leap, f32) {
+        let leap = Leap::new(Vec2::new(self.step_from, stand_y), Vec2::new(self.lunge_to, stand_y), LUNGE_AIR_S);
+        (leap, (dur - leap.air).max(0.0))
+    }
+
+    /// The bound's leap to its wall (or to the floor past you, when `perch_y`
+    /// is the floor's), its leap back, and when in its strike that one starts.
+    fn bound_leaps(&self, perch_y: f32, stand_y: f32, dur: f32) -> (Leap, Leap, f32) {
+        let perch = Vec2::new(self.wall_x, perch_y);
+        let out = Leap::new(Vec2::new(self.step_from, self.bound_from_y), perch, BOUND_AIR_S);
+        let back = Leap { from: perch, to: Vec2::new(self.bound_back_x, stand_y), air: BOUND_BACK_S };
+        (out, back, (dur - BOUND_BACK_S).max(out.air))
     }
 
     /// He stands still in a window or a story beat: no walk, no move of his own.
@@ -898,6 +945,18 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         burst(inv, neck(at, side), 14, 220.0, ARC, "spark")?;
                     }
                     side = face(at.x);
+                    if mv == Move::Bound {
+                        // The wall behind you, and back the other way; or,
+                        // when that wall is out of his reach, the floor past
+                        // you. Chosen as he tells it, and shown.
+                        let wall = if side > 0.0 {
+                            hall.right - b.body_half() - WALL_GAP
+                        } else {
+                            hall.left + b.body_half() + WALL_GAP
+                        };
+                        c.wall_x = if (wall - at.x).abs() > BOUND_REACH { clamp_x(at.x + side * BOUND_REACH) } else { wall };
+                        c.bound_back_x = clamp_x(c.wall_x - side * BOUND_BACK);
+                    }
                     if mv == Move::Galvanize {
                         // One mark under you, one each side of it.
                         let x = target.x.clamp(hall.left + 40.0, hall.right - 40.0);
@@ -920,19 +979,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                             let step = ((target.x - at.x).abs() - ahead).clamp(0.0, b.len(STAB_STEP));
                             c.lunge_to = clamp_x(at.x + side * step);
                         }
-                        Move::Bound => {
-                            // The wall behind you, and back the other way;
-                            // or, when that wall is out of his reach, the floor
-                            // past you.
-                            let wall = if side > 0.0 {
-                                hall.right - b.body_half() - WALL_GAP
-                            } else {
-                                hall.left + b.body_half() + WALL_GAP
-                            };
-                            c.wall_x = if (wall - at.x).abs() > BOUND_REACH { clamp_x(at.x + side * BOUND_REACH) } else { wall };
-                            c.bound_back_x = clamp_x(c.wall_x - side * BOUND_BACK);
-                            c.bound_from_y = at.y;
-                        }
+                        Move::Bound => c.bound_from_y = at.y,
                         _ => {}
                     }
                 }
@@ -947,7 +994,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if let (Some(prev), None | Some(Part { striking: false, .. })) = (prev, part) {
         if prev.striking {
             match prev.mv {
-                Move::Lunge => c.skid = Some(0.0),
+                Move::Lunge => {
+                    c.skid = Some(0.0);
+                    let feet = Vec2::new(at.x, hall.floor - 4.0);
+                    play(inv, SFX_LAND, feet)?;
+                    shake(inv, SHAKE_LANDING)?;
+                    burst(inv, feet, 16, 240.0, DUST, "dust")?;
+                }
                 Move::Hammer => c.stuck = Some(0.0),
                 Move::Bound => {
                     c.winded = Some(0.0);
@@ -1071,6 +1124,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     }
 
     // ── Where he goes ──
+    // The bound's far end: up on its wall, or the floor when the wall was out
+    // of his reach.
+    let on_wall = [hall.right - b.body_half() - WALL_GAP, hall.left + b.body_half() + WALL_GAP].iter().any(|x| (c.wall_x - x).abs() < 1.0);
+    let perch_y = if on_wall { stand_y - b.len(BOUND_HIGH) } else { stand_y };
     let mut walking = false;
     let pos = match part {
         Some(Part { mv: Move::Rake | Move::RakeThrice, striking: true, t, .. }) => {
@@ -1080,55 +1137,31 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             Vec2::new(clamp_x(x), stand_y)
         }
         Some(Part { mv: Move::Lunge, striking: true, t, dur }) => {
-            let k = ((t / dur - LUNGE_CROUCH_U) / (1.0 - LUNGE_CROUCH_U)).clamp(0.0, 1.0);
-            let hop = b.len(LUNGE_HOP) * 4.0 * k * (1.0 - k);
-            Vec2::new(c.step_from + (c.lunge_to - c.step_from) * ease(k), stand_y - hop)
+            let (leap, off) = c.lunge_leap(stand_y, dur);
+            leap.at(t - off)
         }
         Some(Part { mv: Move::Stab, striking: true, t, dur }) => {
-            let k = (t / dur / STAB_STEP_U).min(1.0);
+            // Fast out and slow in: it starts at twice its mean speed, which
+            // is his top speed at most, however far he has grown to step.
+            let step_s = (dur * STAB_STEP_U).max(2.0 * (c.lunge_to - c.step_from).abs() / LEAP_SPEED);
+            let k = (t / step_s).min(1.0);
             Vec2::new(c.step_from + (c.lunge_to - c.step_from) * ease_out(k), stand_y)
         }
         Some(Part { mv: Move::Bound, striking: true, t, dur }) => {
-            let u = t / dur;
-            // A wall out of his reach is the floor past you: the arcs land
-            // there, and he crouches on the floor for the moment between.
-            let on_wall = (c.wall_x - (hall.right - b.body_half() - WALL_GAP)).abs() < 1.0
-                || (c.wall_x - (hall.left + b.body_half() + WALL_GAP)).abs() < 1.0;
-            if !on_wall {
-                let leg = |k: f32| b.len(BOUND_HIGH) * 0.7 * 4.0 * k * (1.0 - k);
-                if u < BOUND_ON_WALL {
-                    let k = u / BOUND_ON_WALL;
-                    Vec2::new(c.step_from + (c.wall_x - c.step_from) * ease(k), stand_y - leg(k))
-                } else if u < BOUND_OFF_WALL {
-                    side = if c.wall_x > c.bound_back_x { -1.0 } else { 1.0 };
-                    Vec2::new(c.wall_x, stand_y)
-                } else {
-                    side = if c.wall_x > c.bound_back_x { -1.0 } else { 1.0 };
-                    let k = (u - BOUND_OFF_WALL) / (1.0 - BOUND_OFF_WALL);
-                    Vec2::new(c.wall_x + (c.bound_back_x - c.wall_x) * ease(k), stand_y - leg(k))
-                }
-            } else if u < BOUND_ON_WALL {
-                // Up into the wall behind you: an arc through where you are.
-                let k = u / BOUND_ON_WALL;
-                let x = c.step_from + (c.wall_x - c.step_from) * ease_out(k);
-                let y = c.bound_from_y + (stand_y - b.len(BOUND_HIGH) - c.bound_from_y) * (k * (2.0 - k));
-                Vec2::new(x, y)
-            } else if u < BOUND_OFF_WALL {
-                // On the wall, turned to come back.
-                side = if c.wall_x > c.bound_back_x { -1.0 } else { 1.0 };
-                Vec2::new(c.wall_x, stand_y - b.len(BOUND_HIGH))
+            let (out, back, off) = c.bound_leaps(perch_y, stand_y, dur);
+            if t < out.air {
+                out.at(t)
             } else {
+                // On the wall, turned to come back; then back.
                 side = if c.wall_x > c.bound_back_x { -1.0 } else { 1.0 };
-                let k = (u - BOUND_OFF_WALL) / (1.0 - BOUND_OFF_WALL);
-                let x = c.wall_x + (c.bound_back_x - c.wall_x) * ease_out(k);
-                Vec2::new(x, stand_y - b.len(BOUND_HIGH) * (1.0 - k * k))
+                back.at(t - off)
             }
         }
         // Telling and the other strikes, he holds his ground.
         Some(_) => Vec2::new(at.x, stand_y),
         None if c.skid.is_some() => {
             let t = c.skid.unwrap_or(0.0);
-            let x = clamp_x(c.lunge_to + side * b.len(SKID) * ease_out(t / SKID_S));
+            let x = clamp_x(c.lunge_to + side * b.len(SKID) * ease_out((t / SKID_S).min(1.0)));
             Vec2::new(x, stand_y)
         }
         None if c.holding_still() => Vec2::new(at.x, stand_y),
@@ -1190,7 +1223,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 burst(inv, fists, 30, 340.0, DUST, "dust")?;
                 burst(inv, fists, 10, 260.0, DUST, "shard")?;
             }
-            Move::Lunge | Move::Bound | Move::Stab if onset => {
+            Move::Bound | Move::Stab if onset => {
                 play(inv, SFX_LUNGE, pos)?;
             }
             Move::Howl if onset => {
@@ -1230,21 +1263,38 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
             _ => {}
         }
-        // The bites ride the body while it flies.
+        // The bites ride the body while it flies; crouched, or on the wall, he
+        // has not struck yet.
+        let crossed = |at: f32| part.t >= at && part.t - dt < at;
         let flying = match part.mv {
-            Move::Lunge => part.t < part.dur * 0.85,
+            Move::Lunge => {
+                let (_, off) = c.lunge_leap(stand_y, part.dur);
+                if crossed(off) {
+                    let feet = Vec2::new(pos.x, hall.floor - 4.0);
+                    play(inv, SFX_LUNGE, pos)?;
+                    play(inv, SFX_BITE, pos + Vec2::new(side * b.body_half() * 3.0, 0.0))?;
+                    burst(inv, feet, 14, 240.0, DUST, "dust")?;
+                }
+                part.t >= off
+            }
             Move::Bound => {
-                let u = part.t / part.dur;
-                u < BOUND_ON_WALL || u >= BOUND_OFF_WALL
+                let (out, _, off) = c.bound_leaps(perch_y, stand_y, part.dur);
+                if crossed(out.air) {
+                    // He hits the wall, and holds it.
+                    play(inv, SFX_LAND, pos)?;
+                    shake(inv, SHAKE_LANDING)?;
+                    burst(inv, pos - Vec2::X * side * b.body_half(), 18, 240.0, DUST, "dust")?;
+                }
+                if crossed(off) {
+                    play(inv, SFX_LUNGE, pos)?;
+                }
+                part.t < out.air || part.t >= off
             }
             _ => false,
         };
         if flying && c.ticks % 4 == 0 {
             riding(inv, b.lunge_box(), side, LUNGE_DAMAGE, LUNGE_KNOCKBACK, 0.1, "wolf_lunge")?;
             burst(inv, Vec2::new(pos.x, hall.floor - 6.0), 3, 120.0, DUST, "dust")?;
-        }
-        if part.mv == Move::Lunge && part.t >= part.dur * 0.2 && part.t - dt < part.dur * 0.2 {
-            play(inv, SFX_BITE, pos + Vec2::new(side * b.body_half() * 3.0, 0.0))?;
         }
         // The stab: the knife hand's claws, while the arm is going out.
         let u = part.t / part.dur;
@@ -1255,6 +1305,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             if (STAB_LIVE.0..STAB_LIVE.1).contains(&u) && c.ticks % 4 == 0 {
                 riding(inv, b.stab_box(), side, STAB_DAMAGE, STAB_KNOCKBACK, 0.1, "wolf_stab")?;
             }
+        }
+    }
+    // ── The bound shows where he is going: stone comes off his wall ──
+    if let Some(Part { mv: Move::Bound, striking: false, .. }) = part {
+        if c.ticks % 4 == 0 {
+            let at = Vec2::new(c.wall_x + side * (b.body_half() + WALL_GAP), perch_y);
+            burst(inv, if on_wall { at } else { Vec2::new(c.wall_x, hall.floor - 4.0) }, 4, 110.0, DUST, "dust")?;
         }
     }
     // ── The galvanize: the sparks on its marks, then the lightning ──
@@ -1378,7 +1435,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // ── The windows run out ──
     for (state, length) in
         [
-            (&mut c.skid, SKID_S),
+            (&mut c.skid, LANDED_S),
             (&mut c.stuck, STUCK_S + PULL_S),
             (&mut c.winded, WINDED_S),
             (&mut c.recover, RECOVER_S),
@@ -1490,15 +1547,20 @@ fn drawn_row(c: &Conductor, part: Option<Part>, walking: bool) -> (&'static str,
         Some(p @ Part { mv: Move::Hammer, striking: false, .. }) => tell("hammer_tell", 14.0, 0.07, u(p)),
         Some(p @ Part { mv: Move::Hammer, .. }) => span("hammer_slam", 0.0, 6.0, 0.05, u(p)),
         Some(p @ Part { mv: Move::Lunge | Move::Bound, striking: false, .. }) => tell("lunge_tell", 12.0, 0.06, u(p)),
-        Some(Part { mv: Move::Lunge, t, .. }) => ("lunge", t, true),
+        // Crouched to the end of his tell's row until he leaves the floor.
+        Some(Part { mv: Move::Lunge, t, dur, .. }) => match t - c.lunge_leap(0.0, dur).1 {
+            into if into < 0.0 => at("lunge_tell", 11.0, 0.06),
+            into => ("lunge", into, true),
+        },
         Some(p @ Part { mv: Move::Bound, t, .. }) => {
-            let u = u(p);
-            if u < BOUND_ON_WALL {
-                span("bound_rise", 0.0, 6.0, 0.06, u / BOUND_ON_WALL)
-            } else if u < BOUND_OFF_WALL {
-                span("bound_wall", 0.0, 4.0, 0.07, (u - BOUND_ON_WALL) / (BOUND_OFF_WALL - BOUND_ON_WALL))
+            // The rows go by time across, which no height changes.
+            let (out, _, off) = c.bound_leaps(0.0, 0.0, p.dur);
+            if t < out.air {
+                span("bound_rise", 0.0, 6.0, 0.06, t / out.air)
+            } else if t < off {
+                span("bound_wall", 0.0, 4.0, 0.07, (t - out.air) / (off - out.air))
             } else {
-                ("bound_dive", t, true)
+                ("bound_dive", t - off, true)
             }
         }
         Some(p @ Part { mv: Move::Howl, striking: false, .. }) => tell("howl_tell", 8.0, 0.1, u(p)),
@@ -1518,7 +1580,7 @@ fn drawn_row(c: &Conductor, part: Option<Part>, walking: bool) -> (&'static str,
         Some(p @ Part { mv: Move::Stab, .. }) => span("stab", 0.0, 6.0, 0.06, u(p)),
         None => {
             if let Some(t) = c.skid {
-                span("lunge_skid", 0.0, 12.0, 0.035, t / SKID_S)
+                span("lunge_skid", 0.0, 12.0, 0.035, t / LANDED_S)
             } else if let Some(t) = c.stuck {
                 if t < STUCK_S {
                     ("hammer_stuck", t, true)
@@ -1912,6 +1974,19 @@ pub fn death_stage_at(t: f32) -> BossStage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// No leap of his crosses the floor faster than 900 px/s, from any
+    /// distance he can go.
+    #[test]
+    fn his_leaps_have_a_top_speed() {
+        for (reach, air) in [(LUNGE_REACH, LUNGE_AIR_S), (BOUND_REACH, BOUND_AIR_S)] {
+            for part in 1..=8 {
+                let leap = Leap::new(Vec2::ZERO, Vec2::new(reach * part as f32 / 8.0, 0.0), air);
+                assert!(leap.to.x / leap.air <= 900.0, "{leap:?}");
+            }
+        }
+        assert!(BOUND_BACK / BOUND_BACK_S <= 900.0);
+    }
 
     /// A standing robot: 48 units tall, its soles on the floor.
     fn robot_at(x: f32) -> (Vec2, Vec2) {

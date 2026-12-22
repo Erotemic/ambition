@@ -81,6 +81,12 @@ its art names those tracks and the fire regions are separate. The generated
 fire uses the sampled frame and pivot of `head`. The animation still selects
 and draws `tail_fire`.
 
+Fire goes round the body and its clothes. It leaves alone what the body holds,
+its wings and the effects in its art. The renderer reads this from the words
+of each track's name (`TrackKind`, `blade_far`, `near_wing`, `hit_sparks`). If
+a name does not tell, start it with the kind: `held:lantern`, `body:ring`,
+`worn:`, `wing:` or `effect:`.
+
 ## Put a fire in a hearth
 
 Draw the hearth with its logs but no flames. Then bind the prop kind to a

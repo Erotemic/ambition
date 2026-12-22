@@ -1500,3 +1500,29 @@ fn a_blend_into_a_turn_draws_the_turns_own_pose() {
     flipbook.blend_from(from, 0.5, &mut blended);
     assert_ne!(blended, to, "walk into idle still slides");
 }
+
+/// An aura goes round the body and its clothes, and leaves the rest alone.
+#[test]
+fn a_track_name_says_what_the_part_is_to_the_body() {
+    use TrackKind::*;
+    for (name, kind) in [
+        ("near_arm_u", Body),
+        ("brain_jar", Body),
+        ("near_arm_u__top", Body),
+        ("neck_ring", Body),
+        ("scarf_tail_0", Worn),
+        ("overlay:crown", Worn),
+        ("blade_far", Held),
+        ("overlay:far_wing", Wing),
+        ("arc_hand_1", Effect),
+        ("overlay:ring_back", Effect),
+        ("aerial_blade_trail", Effect),
+        // One picture of a body and its wing is of the body.
+        ("front_left_wing+front_torso", Body),
+        // A name that would tell wrongly states it.
+        ("body:ring", Body),
+        ("held:lantern", Held),
+    ] {
+        assert_eq!(TrackKind::of(name), kind, "{name}");
+    }
+}

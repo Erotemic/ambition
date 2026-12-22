@@ -255,10 +255,16 @@ pub fn retire_rigged_presentation(
     presentations: Query<(&RiggedPresentation, &RiggedPresentationOf)>,
     atlas: Option<ResMut<RiggedImpostorAtlas>>,
     mut answers: Query<&mut PartSetDraws>,
+    mut commands: Commands,
 ) {
     let Ok((presentation, of)) = presentations.get(removed.entity) else { return; };
-    if let (Some(impostor), Some(mut atlas)) = (presentation.impostor.as_ref(), atlas) {
-        atlas.give(impostor);
+    if let Some(outline) = &presentation.outline {
+        commands.entity(outline.owner).try_despawn();
+    }
+    if let Some(mut atlas) = atlas {
+        for impostor in presentation.impostor.iter().chain(presentation.outline.as_ref().map(|outline| &outline.impostor)) {
+            atlas.give(impostor);
+        }
     }
     if let Ok(mut answer) = answers.get_mut(of.0) {
         part_set::retire(&mut answer, removed.entity);
@@ -678,6 +684,11 @@ pub struct RiggedPresentation {
     /// `None`: its parts are drawn directly in world space.
     pub impostor: Option<Impostor>,
     composed_frame: Option<(BakedFrame, FrameInSprite)>,
+    /// The image of its outline alone, while something reads it and its frame
+    /// has parts that are not of it.
+    outline: Option<outline::Outline>,
+    /// Frames its outline stays wanted with no new demand.
+    outline_hold: u16,
     /// Frames the body stays composited with no new demand
     /// ([`COMPOSED_HOLD_FRAMES`] after the last).
     pub composed_hold: u16,
@@ -759,6 +770,16 @@ impl RiggedPresentation {
 
     pub(in crate::rendering) fn composed_image(&self) -> Option<&(BakedFrame, FrameInSprite)> {
         self.composed_frame.as_ref()
+    }
+
+    /// The composed image of the body and what it wears, without what it
+    /// holds, its wings and its effects. The whole image, when all of the
+    /// frame is of the body.
+    pub(in crate::rendering) fn outline_image(&self) -> Option<&(BakedFrame, FrameInSprite)> {
+        match &self.outline {
+            Some(outline) => outline.frame.as_ref(),
+            None => self.composed_image(),
+        }
     }
 
     /// Get the position and generation of the last draw to the atlas.
@@ -1378,6 +1399,8 @@ fn spawn_presentation(
         slot_hold: 0,
         impostor: None,
         composed_frame: None,
+        outline: None,
+        outline_hold: 0,
         composed_hold: 0,
         overflow_hold: 0,
         layers: RenderLayers::default(),
@@ -1465,8 +1488,14 @@ fn prepare_rigged_demand(
             } else {
                 presentation.composed_hold.saturating_sub(1)
             };
+            presentation.outline_hold = if demand.as_ref().is_some_and(|demand| demand.outline_is_declared(root)) {
+                COMPOSED_HOLD_FRAMES
+            } else {
+                presentation.outline_hold.saturating_sub(1)
+            };
         } else {
             presentation.composed_hold = 0;
+            presentation.outline_hold = 0;
         }
         if presentation.direct || presentation.composed_hold > 0 {
             presentation.slot_hold = SLOT_HOLD_FRAMES;
@@ -1881,6 +1910,7 @@ fn drive_rigged_presentations(
     let mut fresh_pages: Vec<(usize, usize)> = Vec::new();
     for (_, &RiggedPresentationOf(root), mut presentation, _, _, sample) in &mut owners {
         if !presentation.sampling {
+            outline::drop(&mut commands, &mut impostors.atlas, &mut presentation);
             if let Some(impostor) = presentation.impostor.take() {
                 impostors.atlas.give(&impostor);
                 presentation.shown = None;
@@ -1943,6 +1973,7 @@ fn drive_rigged_presentations(
             }
             _ => {}
         }
+        outline::keep(&mut commands, &mut impostors, &mut presentation, sample, &mut fresh_pages);
         // ⛔ A DIRECT BODY'S PARTS DRAW IN THE ROOT'S OWN LAYERS: a room that
         // is not live, a local view's layer. The impostor's root quad carried
         // them by being the root; loose parts must be told.
@@ -2014,6 +2045,9 @@ fn drive_rigged_presentations(
     let mut drawn_into: Vec<(Entity, usize, usize)> = Vec::new();
     for (owner, &RiggedPresentationOf(root), mut presentation, mut owner_visibility, mut owner_transform, sample) in &mut owners {
         presentation.composed_frame = None;
+        if let Some(outline) = &mut presentation.outline {
+            outline.frame = None;
+        }
         let Ok((
             animator,
             mut root_sprite,
@@ -2102,8 +2136,9 @@ fn drive_rigged_presentations(
         let frame = frames[class][page].as_mut().expect("a frame for each page");
         frame.drawing = true;
         let source_image_changed = presentation.pages.pages.iter().any(|image| changed_images.contains(&image.id()));
-        frame.images_pending |= gpu.is_some() && gpu_images.as_deref().is_none_or(|ready|
+        let images_pending = gpu.is_some() && gpu_images.as_deref().is_none_or(|ready|
             presentation.pages.pages.iter().any(|image| !ready.is_prepared(image.id().untyped())));
+        frame.images_pending |= images_pending;
         // The body's warp and how far through it this frame is.
         match preview.or_else(|| body_warp(animator, &flipbook, row, performed)) {
             // The warp fades its slivers itself: the row's own fade, which a
@@ -2153,8 +2188,8 @@ fn drive_rigged_presentations(
             min: Vec2::splat(margin) / atlas.cell_size(),
             max: (Vec2::splat(margin) + flipbook.frame_size.as_vec2()) / atlas.cell_size(),
         };
-        presentation.composed_frame = texture_atlas.as_ref().and_then(|cell| {
-            let rect = layouts.as_deref()?.get(&cell.layout)?.textures.get(cell.index)?.as_rect();
+        let cell_image = |atlas: &ImpostorAtlas, cell: u32| {
+            let rect = layouts.as_deref()?.get(atlas.layout.as_ref()?)?.textures.get(cell as usize)?.as_rect();
             Some((BakedFrame {
                 image: atlas.image.clone(),
                 rect,
@@ -2163,7 +2198,8 @@ fn drive_rigged_presentations(
                 flip_x: quad.flips[0],
                 flip_y: quad.flips[1],
             }, frame))
-        });
+        };
+        presentation.composed_frame = cell_image(atlas, impostor.cell);
         if let Some(mut sprite) = root_sprite {
             if sprite.image != atlas.image {
                 sprite.image = atlas.image.clone();
@@ -2208,6 +2244,23 @@ fn drive_rigged_presentations(
         if slots_changed || source_image_changed {
             let atlas = atlases.0[class][page].as_mut().expect("the body has a page");
             include_region(&mut atlas.source_changes, cell_region(impostor.cell, atlas.side));
+        }
+        // Its outline, in a cell of its own: the same draws at the same
+        // place, less the parts that are not of the body. The mask is not
+        // warped or faded: what reads it draws round the body as it is.
+        let ready = presentation.outline.as_ref().map(|outline| outline.impostor)
+            .filter(|cell| !fresh_pages.contains(&(cell.class, cell.page)));
+        if let Some(cell) = ready {
+            let Some(atlas) = atlases.0[cell.class][cell.page].as_mut() else { continue };
+            let page = frames[cell.class][cell.page].as_mut().expect("a frame for each page");
+            page.drawing = true;
+            page.images_pending |= images_pending;
+            let image = cell_image(atlas, cell.cell);
+            let place = atlas.cell_feet(cell.cell, cell.feet).extend(0.0);
+            let changed = outline::draw(&mut commands, &mut presentation, draws, place, image, &mut slots);
+            if changed || source_image_changed {
+                include_region(&mut atlas.source_changes, cell_region(cell.cell, atlas.side));
+            }
         }
     }
     let mut materials = materials.map(|materials| materials.into_inner());
@@ -2379,7 +2432,12 @@ fn frame_draws<'a>(
 /// Write `draws` onto a presentation's slots, in draw order, each slot's
 /// colour from `color_of`. Slots past the last draw are hidden.
 fn write_slots(presentation: &RiggedPresentation, draws: &[PartDraw], slots: &mut Slots, color_of: impl Fn(&PartDraw) -> Color) {
-    for (index, slot) in presentation.slots.iter().enumerate() {
+    write_slots_of(presentation, &presentation.slots, draws, slots, color_of);
+}
+
+/// [`write_slots`] onto other slots than the body's own.
+fn write_slots_of(presentation: &RiggedPresentation, on: &[Entity], draws: &[PartDraw], slots: &mut Slots, color_of: impl Fn(&PartDraw) -> Color) {
+    for (index, slot) in on.iter().enumerate() {
         let Ok((mut sprite, mut slot_anchor, mut transform, mut visibility, _)) = slots.get_mut(*slot) else {
             continue;
         };
@@ -2590,6 +2648,7 @@ fn stance_squash(animator: &CharacterAnimator, root: &Sprite, unflipped_anchor_y
 mod part_set;
 pub use part_set::{ask_for_parts, forget_parts, PartSetDraws, PartSetRequest, PlacedPart};
 mod limb_twin;
+mod outline;
 pub use limb_twin::{follow_limb_twins, limb_tracks_drawn, LimbTwin, LimbTwins, RiggedTrackMask, TrackLayer};
 
 #[cfg(test)]

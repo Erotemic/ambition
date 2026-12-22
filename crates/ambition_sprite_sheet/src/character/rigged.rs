@@ -280,22 +280,121 @@ fn is_head_pivot_track(name: &str) -> bool {
     name.split(['_', ':', '~']).next() == Some("head")
 }
 
+/// What a track is to the body that draws it. An aura follows the body and
+/// what it wears; it leaves alone what the body holds, its wings and the
+/// effects in its art.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrackKind {
+    Body,
+    Worn,
+    Held,
+    Wing,
+    Effect,
+}
+
+impl TrackKind {
+    /// By the words of the track's name; the body, when none of them tells. A name that does not tell, or tells
+    /// wrongly, states it as a first word of its own: `held:lantern`,
+    /// `body:ring`.
+    pub fn of(name: &str) -> Self {
+        let stated = match name.split_once(':').map(|(first, _)| first) {
+            Some("body") => Some(Self::Body),
+            Some("worn") => Some(Self::Worn),
+            Some("held") => Some(Self::Held),
+            Some("wing") => Some(Self::Wing),
+            Some("effect") => Some(Self::Effect),
+            _ => None,
+        };
+        if let Some(kind) = stated {
+            return kind;
+        }
+        // Parts drawn as one picture are of the body if any of them is.
+        if name.contains('+') {
+            let mut parts = name.split('+').map(Self::of);
+            let first = parts.next().unwrap_or(Self::Body);
+            return std::iter::once(first).chain(parts).find(|kind| kind.is_outline()).unwrap_or(first);
+        }
+        let words = || name.split(|c: char| !c.is_ascii_alphabetic());
+        let has = |list: &[&str]| words().any(|word| list.contains(&word));
+        // What crackles over a limb is named for it (`arc_hand`).
+        let first = words().find(|word| !word.is_empty() && *word != "overlay");
+        if has(EFFECT_WORDS) || first.is_some_and(|word| MARK_WORDS.contains(&word)) {
+            Self::Effect
+        } else if has(&["wing", "wings", "membrane", "primaries", "coverts", "elytron"]) {
+            Self::Wing
+        } else if has(WORN_WORDS) {
+            Self::Worn
+        } else if has(FLESH_WORDS) {
+            Self::Body
+        } else if has(HELD_WORDS) {
+            Self::Held
+        } else if has(MARK_WORDS) {
+            Self::Effect
+        } else {
+            Self::Body
+        }
+    }
+
+    /// Is it inside the outline an aura follows?
+    pub fn is_outline(self) -> bool {
+        matches!(self, Self::Body | Self::Worn)
+    }
+}
+
+/// Words of what is drawn of a move, a blow or a power, and not of a body.
+const EFFECT_WORDS: &[&str] = &[
+    "fx", "dust", "spark", "sparks", "sparkle", "sparkles", "trail", "smear", "slash", "swoosh", "swipe", "streak",
+    "streaks", "burst", "flash", "glow", "glint", "notice", "halo", "aura", "fire", "flame", "hellfire", "lick", "ember",
+    "ether", "smoke", "steam", "ghost", "shock", "impact", "speed", "ripple", "bubble", "bubbles", "orb", "portal",
+    "sliver", "ssj", "spirit", "mote", "wisp", "blast", "swirl", "exhaust", "wake", "thud", "blur", "bloom",
+    "ward", "howl", "leash", "struck",
+];
+
+/// Words that are an effect's unless the name is of a part of the body
+/// (`neck_ring`).
+const MARK_WORDS: &[&str] = &[
+    "arc", "ring", "line", "lines", "star", "stars", "catch", "catches", "breaks", "field", "wash", "kindle", "surge",
+    "swing", "dirt", "grit", "hit", "cuts",
+];
+
+const WORN_WORDS: &[&str] = &[
+    "belt", "skirt", "outer", "legwear", "footwear", "hat", "scarf", "cap", "glasses", "collar", "necklace", "cuff",
+    "helmet", "coat", "mantle", "sleeve", "crown", "visor", "cape", "vest", "armor", "pauldron", "hood", "cloak", "sash",
+    "suspenders", "armband", "headscarf", "beret", "apron", "waistcoat", "bracer", "robe", "goggles", "poncho", "shawl",
+    "jacket", "cardigan", "gown", "tabard", "scabbard", "holster", "quiver", "satchel", "pouch",
+];
+
+/// A part named for the body it is on is of the body, whatever else the name
+/// says (`hand_grip`, `shoulder_blade`).
+const FLESH_WORDS: &[&str] = &[
+    "head", "face", "neck", "torso", "body", "pelvis", "arm", "forearm", "hand", "leg", "thigh", "shin", "foot", "tail",
+    "ear", "eye", "eyes", "hair", "horn", "jaw", "skull", "paw", "hoof", "claw", "shoulder", "chest",
+];
+
+const HELD_WORDS: &[&str] = &[
+    "weapon", "sword", "blade", "saber", "shield", "staff", "kanabo", "wrench", "club", "guitar", "keytar", "bass", "baton",
+    "pistol", "gun", "nozzle", "muzzle", "arrow", "nocked", "axe", "spear", "lance", "stick", "cane", "whip",
+    "cleaver", "trumpet", "book", "held", "offhand", "hilt", "prop", "tool", "bat", "hammer", "scythe",
+];
+
 /// What a track's name says it is, for the sampling operators that join or
 /// move draws by role ([`RiggedSpriteAsset::legs_under`],
 /// [`RiggedSpriteAsset::face_as`], [`RiggedSpriteAsset::layer_over`],
 /// [`RiggedSpriteAsset::head_turned_as`]). Each bit is one of the name
 /// predicates above, applied once to the name.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-struct TrackRoles(u8);
+struct TrackRoles(u16);
 
 impl TrackRoles {
-    const LOWER_BODY: u8 = 1 << 0;
-    const HIP: u8 = 1 << 1;
-    const EXPRESSION: u8 = 1 << 2;
-    const LAYER_ANCHOR: u8 = 1 << 3;
-    const BEHIND: u8 = 1 << 4;
-    const HEAD: u8 = 1 << 5;
-    const HEAD_PIVOT: u8 = 1 << 6;
+    const LOWER_BODY: u16 = 1 << 0;
+    const HIP: u16 = 1 << 1;
+    const EXPRESSION: u16 = 1 << 2;
+    const LAYER_ANCHOR: u16 = 1 << 3;
+    const BEHIND: u16 = 1 << 4;
+    const HEAD: u16 = 1 << 5;
+    const HEAD_PIVOT: u16 = 1 << 6;
+    /// Not of the body: see [`TrackKind`].
+    const LOOSE: u16 = 1 << 7;
 
     fn of(name: &str) -> Self {
         let mut bits = 0;
@@ -307,6 +406,7 @@ impl TrackRoles {
             (Self::BEHIND, name.split(['_', ':', '~']).any(|word| word == "behind")),
             (Self::HEAD, is_head_track(name)),
             (Self::HEAD_PIVOT, is_head_pivot_track(name)),
+            (Self::LOOSE, !TrackKind::of(name).is_outline()),
         ] {
             if holds {
                 bits |= role;
@@ -1248,10 +1348,17 @@ impl RiggedSpriteAsset {
     }
 
     /// Is `draw` on a track whose name has `role`?
-    fn draw_is(&self, draw: &PartDraw, role: u8) -> bool {
+    fn draw_is(&self, draw: &PartDraw, role: u16) -> bool {
         draw.track
             .and_then(|track| self.track_roles.get(usize::from(track)))
             .is_some_and(|roles| roles.0 & role != 0)
+    }
+
+    /// Is `draw` inside the outline an aura follows: the body and what it
+    /// wears ([`TrackKind::is_outline`])? A sheet with no track names is all
+    /// outline.
+    pub fn in_outline(&self, draw: &PartDraw) -> bool {
+        !self.draw_is(draw, TrackRoles::LOOSE)
     }
 
     /// How far, in sheet pixels, `draws` reach past this flipbook's frame on
@@ -1403,7 +1510,7 @@ impl FrameInSprite {
 /// Until the image arrives (the frame after the first declaration) the reader
 /// draws nothing.
 #[derive(Resource, Default, Debug)]
-pub struct ComposedBodyDemand(bevy::platform::collections::HashSet<Entity>);
+pub struct ComposedBodyDemand(bevy::platform::collections::HashSet<Entity>, bevy::platform::collections::HashSet<Entity>);
 
 impl ComposedBodyDemand {
     /// `root` is read as one image this frame.
@@ -1415,9 +1522,21 @@ impl ComposedBodyDemand {
         self.0.contains(&root)
     }
 
+    /// The outline of `root` is read too this frame: an image of its body
+    /// alone, without what it holds ([`RiggedSpriteAsset::in_outline`]).
+    pub fn declare_outline(&mut self, root: Entity) {
+        self.declare(root);
+        self.1.insert(root);
+    }
+
+    pub fn outline_is_declared(&self, root: Entity) -> bool {
+        self.1.contains(&root)
+    }
+
     /// Forget every declaration: the driver read them.
     pub fn clear(&mut self) {
         self.0.clear();
+        self.1.clear();
     }
 }
 

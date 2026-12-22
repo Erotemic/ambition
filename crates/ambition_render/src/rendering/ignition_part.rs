@@ -17,7 +17,10 @@ pub(super) fn one_part(
     let (draw, image, _) = sample
         .parts()?
         .iter()
-        .filter(|draw| track.is_none_or(|track| draw.track.map(usize::from) == Some(track)))
+        .filter(|draw| match track {
+            Some(track) => draw.track.map(usize::from) == Some(track),
+            None => rig.pages.flipbook.in_outline(draw),
+        })
         .filter_map(|draw| {
             let image = rig.part_image(draw)?;
             let size = image.size * draw.scale.abs();

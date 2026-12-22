@@ -42,7 +42,7 @@ fn grid_app() -> App {
 
     app.insert_resource(ambition_platformer2d::items::test_item_catalog().clone());
 
-    app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
+    app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::flat_grid()));
     app.init_resource::<OwnedItems>();
     app.init_resource::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>();
     app.init_resource::<ambition_platformer2d::dev_tools::DeveloperRuntimeState>();
@@ -243,7 +243,7 @@ fn selecting_an_item_dispatches_equip() {
     app.update();
     assert_eq!(active_tab(&app), MenuPage::Items);
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
-        .mark_keyboard(MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")));
+        .mark_keyboard(MenuFocus::Item(crate::menu::model::flat_cell("gunsword")));
     set_frame(&mut app, |f| f.select = true);
     app.update();
     assert_eq!(
@@ -272,7 +272,7 @@ fn a_keyboard_select_publishes_the_same_activation_a_tap_does() {
     set_frame(&mut app, |f| f.inventory = true);
     app.update();
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
-        .mark_keyboard(MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")));
+        .mark_keyboard(MenuFocus::Item(crate::menu::model::flat_cell("gunsword")));
     set_frame(&mut app, |f| f.select = true);
     app.update();
 
@@ -284,7 +284,7 @@ fn a_keyboard_select_publishes_the_same_activation_a_tap_does() {
         .collect();
     assert_eq!(
         published,
-        vec![MenuPageAction::Equip(crate::menu::model::shipped_cell("gunsword"), gun_sword)],
+        vec![MenuPageAction::Equip(crate::menu::model::flat_cell("gunsword"), gun_sword)],
         "the keyboard route announced the choice instead of acting on it privately"
     );
 }
@@ -437,21 +437,21 @@ fn cursor_focus_key_matches_a_rendered_control() {
     let settings = UserSettings::default();
     let pages = build_inventory_pages(
         &ambition_platformer2d::items::Inventory::new(&owned, None),
-        ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(),
+        ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::flat_cells(),
         &ambition_platformer2d::items::EquippedItems::default(),
-        MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")),
+        MenuFocus::Item(crate::menu::model::flat_cell("gunsword")),
         &settings,
         &Default::default(),
         &Default::default(),
         0,
         None,
-     crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
+     crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::flat_cells()));
     let items = pages.iter().find(|p| p.id == MenuPage::Items).unwrap();
     let model = SystemMenuModel::build(&settings, &Default::default(), &Default::default());
     let key = cursor_focus_key(
         items,
         MenuPage::Items,
-        MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")),
+        MenuFocus::Item(crate::menu::model::flat_cell("gunsword")),
         &model,
         None,
         None,
@@ -462,7 +462,7 @@ fn cursor_focus_key_matches_a_rendered_control() {
     let rows = system_rows_with_quality_prompt(&model, None, None);
     let matching = items.nodes.iter().any(|n| {
         matches!(n, MenuNode::Control { rect, action: Some(a), .. }
-            if focus_for_action(*a, MenuPage::Items, &rows) == MenuFocus::Item(crate::menu::model::shipped_cell("gunsword"))
+            if focus_for_action(*a, MenuPage::Items, &rows) == MenuFocus::Item(crate::menu::model::flat_cell("gunsword"))
                 && focus_key_for(*rect) == key)
     });
     assert!(
@@ -715,7 +715,7 @@ fn select_forces_republish_so_view_refreshes_immediately() {
     // system clears `last_key` so the republish is forced even though the cursor
     // did not move.
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
-        .mark_keyboard(MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")));
+        .mark_keyboard(MenuFocus::Item(crate::menu::model::flat_cell("gunsword")));
     set_frame(&mut app, |f| f.select = true);
     app.update();
     assert_eq!(
@@ -953,7 +953,7 @@ fn a_hover_over_a_grid_row_leaves_the_cursor_and_a_press_still_activates_it() {
     };
     assert_ne!(
         parked,
-        MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")),
+        MenuFocus::Item(crate::menu::model::flat_cell("gunsword")),
         "premise: the hover is over another row"
     );
 
@@ -1452,7 +1452,7 @@ fn portrait_navigation_follows_the_published_columns_after_resize() {
     let catalog = ambition_platformer2d::items::test_item_catalog();
     let page = crate::menu::model::build_items_page(
         &ambition_platformer2d::items::Inventory::new(&owned, None), catalog,
-        &crate::menu::model::shipped_cells(), &Default::default(), layout.for_cells(&crate::menu::model::shipped_cells()));
+        &crate::menu::model::flat_cells(), &Default::default(), layout.for_cells(&crate::menu::model::flat_cells()));
     let cell = |index| page.nodes.iter().find_map(|node| match node {
         MenuNode::Control { rect, action: Some(MenuPageAction::Use(_, item)), .. }
             if item.index() == index => Some(*rect),

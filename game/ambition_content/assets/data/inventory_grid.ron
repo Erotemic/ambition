@@ -7,24 +7,53 @@
 // An item this grid does not list is still an item.
 //
 // A cell can name a group of `groups` instead: one box that opens into a page
-// of the items the player chooses between. The box shows the one that is on.
+// of items. Items that replace each other (the stances, the dashes) or that
+// work together (the powers) share a box, so the page has one box for each
+// thing the player chooses. The box shows what is on in it.
 (
-    columns: 6,
+    columns: 4,
     cells: [
-        // Combat abilities: the projectile, then the stance.
-        Some("fireball"), Some("eyelaser"), Some("lightning"),
-        Some("swordstance"), Some("lungestance"), Some("crescentstance"),
-        // Movement abilities, then a movement gauntlet.
-        Some("precisionblink"), Some("contextualblink"), Some("dash"),
-        Some("dashtwo"), Some("dashthree"), Some("markrecall"),
-        // Held weapons and tools.
-        Some("portalgun"), Some("grapple"), Some("gunsword"),
-        Some("puppysluggun"), Some("bomb"), Some("portaledge"),
-        // Consumables, the costumes and the lantern.
-        Some("healthcell"), Some("manacell"), Some("costumes"),
-        Some("lantern"), Some("doublejump"), Some("aura"),
+        Some("projectiles"), Some("stances"), Some("blinks"), Some("dashes"),
+        Some("powers"), Some("weapons"), Some("costumes"), Some("lantern"),
+        Some("healthcell"), Some("manacell"), Some("fieldcharge"), None,
     ],
     groups: {
+        "projectiles": (
+            title: "Projectile",
+            description: "What Scout shoots. One at a time.",
+            icon: Some("sprites/full/props/ability_fireball.png"),
+            items: ["fireball", "eyelaser", "lightning"],
+        ),
+        "stances": (
+            title: "Stance",
+            description: "How Scout fights up close. One at a time.",
+            icon: Some("sprites/full/props/inventory_stance_edge.png"),
+            items: ["swordstance", "lungestance", "crescentstance", "ocarina"],
+        ),
+        "blinks": (
+            title: "Blink",
+            description: "Where a blink takes Scout. One at a time.",
+            icon: Some("sprites/full/props/inventory_precision_blink.png"),
+            items: ["precisionblink", "contextualblink"],
+        ),
+        "dashes": (
+            title: "Dash",
+            description: "How Scout bursts forward. One at a time.",
+            icon: Some("sprites/full/props/inventory_dash.png"),
+            items: ["dash", "dashtwo", "dashthree"],
+        ),
+        "powers": (
+            title: "Powers",
+            description: "Powers that work together. Wear all of them.",
+            icon: Some("sprites/full/props/inventory_stance_lunge.png"),
+            items: ["doublejump", "aura", "portaledge"],
+        ),
+        "weapons": (
+            title: "Weapon",
+            description: "What Scout holds. One at a time.",
+            icon: Some("sprites/full/props/inventory_gun_sword.png"),
+            items: ["gunsword", "portalgun", "grapple", "puppysluggun", "bomb", "markrecall"],
+        ),
         "costumes": (
             title: "Costume",
             description: "What Scout wears. It changes nothing but the look.",

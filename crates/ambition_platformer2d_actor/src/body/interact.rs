@@ -621,6 +621,10 @@ pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str) -> Result<(
         if drivers.contains(talker) {
             return Err("a seat drives the talker; talk to a body no seat drives".into());
         }
+        // With no dialogue loaded, nothing would present the talk or end it.
+        if !dialogue.nodes.contains(node) {
+            return Err(format!("no dialogue has a node `{node}`"));
+        }
         let room = dialogue.rooms.of(talker);
         let mut seats: Vec<_> = drivers.iter().map(|(_, _, driver)| driver.0).collect();
         seats.sort_unstable();

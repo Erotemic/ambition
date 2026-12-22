@@ -15,7 +15,7 @@ every command with its argument types in the command catalog
 | The participants' bag | `OwnedItems` (the player's stock) | the player's five bombs |
 | A physical object | a `GroundItem` with an identity, lying in a room or in a hand | the bomb a raider holds |
 | What a hand holds | `HeldItem` and its `HeldSource` | an object, a bag quantity, the body's own equipment, a move's prop |
-| A menu's layout | `data/inventory_grid.ron` | the 6 x 4 equipment page |
+| A menu's layout | `data/inventory_grid.ron` | the equipment page: its columns, cells and boxes |
 
 An item does not need a place in any menu. Add a row to `items.ron` and a
 body can carry it and a scene can give it. A hand can hold it when the row

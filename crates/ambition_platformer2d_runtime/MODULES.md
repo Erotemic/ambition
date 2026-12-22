@@ -56,6 +56,7 @@
 | [`projectile_schedule`](src/projectile_schedule.rs) | Projectile schedule seams owned by the runtime composition tier. |
 | [`quest`](src/quest.rs) | Gameplay-core adapter for the generic quest runtime. |
 | [`record_seeds`](src/record_seeds.rs) | Script-authored initial records for a body that a native constructor creates. |
+| [`removal`](src/removal.rs) | Removal volumes (story mechanics SM7): a stationary Void that consumes what enters it. |
 | [`rollback`](src/rollback/mod.rs) | Backend-neutral rollback schema composition. |
 | [`room_departure`](src/room_departure.rs) | Leaving a room because the level in it is done: the one road for "go on". |
 | [`room_schedule`](src/room_schedule.rs) | Room-transition schedule anchors. |
@@ -81,7 +82,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_74 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_75 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

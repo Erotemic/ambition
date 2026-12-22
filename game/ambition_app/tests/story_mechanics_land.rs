@@ -687,3 +687,42 @@ fn erasable_terrain_opens_and_returns() {
     let again = walk_east(&mut sim);
     assert!(again < 1400.0, "the restored boulder stands again: walked to {again}");
 }
+
+/// SM7: a removal volume (a stationary Void) removes a body that enters
+/// it, and leaves the player alone (the metal detector lab's Void).
+#[test]
+fn a_removal_volume_consumes_what_enters_it() {
+    use ambition_platformer2d::combat::components::FeatureId;
+    fn present(sim: &mut Platformer2dSimHarness, id: &str) -> bool {
+        let world = sim.world_mut();
+        let mut features = world.query::<&FeatureId>();
+        features.iter(world).any(|feature| feature.as_str() == id)
+    }
+    let mut sim = Platformer2dSimHarness::build(
+        crate::common::sandbox_options().with_required_start_room("metal_detector_lab"),
+        |app, options| ambition_app::rl_sim::ambition_sim_composition(app, options),
+    )
+    .expect("the metal detector lab builds");
+    sim.step_n(AgentAction::default(), 10);
+    sim.spawn_enemy_character_at(
+        "sample",
+        "Strandbeest",
+        (1008.0, 330.0),
+        (100.0, 112.0),
+        ambition_platformer2d::entity_catalog::placements::CharacterBrain::Custom("stand_still".to_string()),
+        "strandbeest",
+    );
+    sim.step(AgentAction::default());
+    let mut consumed = false;
+    for _ in 0..30 {
+        sim.step(AgentAction::default());
+        if !present(&mut sim, "sample") {
+            consumed = true;
+            break;
+        }
+    }
+    assert!(consumed, "the Void removed the body thrown into it");
+    sim.teleport_player((1008.0, 380.0));
+    sim.step_n(AgentAction::default(), 20);
+    assert!(sim.observation().player_pos.0 > 900.0, "the player is not removed");
+}

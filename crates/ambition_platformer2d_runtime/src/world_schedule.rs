@@ -186,6 +186,12 @@ impl bevy::prelude::Plugin for FeatureCollectionSchedulePlugin {
                 .after(PickupCollect)
                 .in_set(Platformer2dSimulationPhase::FeatureCollection),
         );
+        // A removal volume (a stationary Void) consumes what enters it
+        // (story mechanics SM7).
+        app.add_systems(
+            sim,
+            crate::removal::consume_in_removal_volumes.in_set(Platformer2dSimulationPhase::FeatureCollection),
+        );
     }
 }
 

@@ -22,7 +22,8 @@ use crate::the_gate_network::{room_with, save};
 const MOOR: &str = "intro_moor";
 const INN: &str = "hobford_plough";
 const LANE: &str = "intro_hobford_lane";
-const WOODS: &str = "intro_woods";
+/// The raised forest: the mine lets out on its crag.
+const FOREST: &str = "hobford_ga_viaduct";
 const MINE: &str = "intro_salt_run";
 
 fn set_hour(world: &mut World, hour: f32) {
@@ -180,7 +181,7 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     until(&mut sim, 1500, |world| {
         party.iter().any(|id| {
             matches!(world.resource::<AuthoredOccurrences>().whereabouts(id),
-                Some(OccurrenceWhereabouts::Placed { room, .. }) if room == WOODS)
+                Some(OccurrenceWhereabouts::Placed { room, .. }) if room == FOREST)
         })
     });
     until(&mut sim, 1800, |world| {
@@ -277,12 +278,12 @@ fn a_request_sends_the_party_to_the_arch() {
 }
 
 #[test]
-fn the_mine_adit_and_hatch_work_in_both_directions() {
+fn the_mine_opens_at_the_cliff_and_lets_out_in_the_forest() {
     use crate::common::walk::{pass_through, Pad};
     let mut sim = fixed_60hz_room_sim(LANE);
     sim.step_n(base(), 5);
     let mut pad = Pad::new(&mut sim);
-    for room in ["intro_salt_adit", MINE, WOODS, MINE, "intro_salt_adit", LANE] {
+    for room in ["intro_salt_adit", MINE, "intro_salt_adit", MINE, FOREST, LANE] {
         pass_through(&mut pad, room).unwrap();
     }
 }

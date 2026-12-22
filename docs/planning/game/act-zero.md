@@ -155,7 +155,7 @@ already beside Alice, a blocked approach and Scout walking away and back.
 | Scout's controls | Remove the Smash Special action from Scout in Ambition. Check input dispatch, bound keys, gamepad, touch buttons, prompts and remapping. A hidden button must not leave a working attack. Keep ordinary Ambition moves and the Smash demo's Special. |
 | Crow | Give `crow` a simple routine with the shared animal behaviors. Let it perch, watch, move to another safe perch and react to a nearby disturbance. Check idle behavior, obstruction and return after Scout leaves. |
 | Western Falls | Review `hobford_western_falls` in motion from both directions. Move, resize or remove intrusive foreground cards in Scene Composer. Keep the cascade, Scout, bank edges and next landing clear throughout the camera move. Check the saved room after reload. |
-| Salt mine | Make the interior substantially darker. Let daylight fall away at the adit. Use pools of light at lamps and work sites. Check the first rat's attack, ledges, return loop and hatch at normal brightness and lower graphics tiers. Keep the way out readable. |
+| Salt mine | Make the interior substantially darker. Let daylight fall away at the adit. Use pools of light at lamps and work sites. Check the first rat's attack, ledges, return loop and far door at normal brightness and lower graphics tiers. Keep the way out readable. |
 | Meadow conversation | Replace the kitchen and moved-house exchange in `meadow_survey` in `data/overheard.ron`. Let Widdershins point out a real local change that Bob can use. Give Bob a response that shows how he works. Keep the mayor's separate cartography joke. Join on each line and check the transition into `intro.yarn` and the history. |
 | Canyon | Deepen the actual river beneath the bridge substantially. In `make_specs.py`, `fell()` gives the water only 72 pixels. Lower the bed, extend the water and rock faces, and give the deep channel a visible contrast with the shallows. Keep exits, divers' store, clam rock, pearl and dry salvage shelf usable. Drop in, swim, climb out on each side and return along the upper road. |
 | River otter | Give the otters at the gorge and clam banks a response Scout can discover. For example, let one follow a curious approach, dive for a shell, surface and offer a brief interaction. Let it disengage and resume its routine. Check the interaction from land and water without blocking a route. |
@@ -539,13 +539,14 @@ workshop  ──────────► upper landing ──► Pine Ridge
                        ledges
                          ▼
 mine interior ◄── mouth ◄── lower landing ──► woods
-      ╰───────── deeper return loop ────────► hollow oak
+      ╰───────── deeper return loop ────────► crag in Pine Ridge
 ```
 
 The lower west edge now enters `intro_salt_adit`. The mine mouth and
-the first gallery use side exits (`2510895887`, `6c9c59bf6b`). The oak
-hatch still needs Interact. Run `the_mine_adit_and_hatch_work_in_both_directions`
-with `AMBITION_WALK_EVERY_ROOM=1` to walk the six crossings.
+the first gallery use side exits (`2510895887`, `6c9c59bf6b`). The far
+end is a door on the raised forest's crag. With one jump it is only a way
+out. Run `the_mine_opens_at_the_cliff_and_lets_out_in_the_forest` with
+`AMBITION_WALK_EVERY_ROOM=1` to walk the six crossings.
 
 Route the first gallery left, then down and back toward the woods. Check
 world coordinates and map endpoints. Reposition the five rally stops
@@ -558,10 +559,10 @@ Compare semantic changes and walk the geometry in both directions.
 **Proof.** From a fresh start, complete the descent and walk into the
 mine by holding left without Interact. Turn back right through the same
 opening, climb to the workshop, and take the public road separately.
-Try jumping across the seam, stopping on it, returning from the hatch,
+Try jumping across the seam, stopping on it, coming out on the crag,
 and following a party through in both orders. No hidden door prompt,
 turnaround, drop through solids, bounce back or early group entry.
-Walk from the lane into the adit and out through the oak. Reverse the trip.
+Walk from the lane into the adit and out on the crag in the forest.
 
 #### ACT0-RAT — ordinary danger and real mortality
 

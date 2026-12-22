@@ -218,11 +218,9 @@
   {
    "room": "intro_millstream",
    "world": "fantasy.ldtk",
-   "recipe": "fantasy_meadow_layered",
-   "fit": true,
-   "backdrop": {
-    "base": "hobford"
-   }
+   "recipe": "hobford_mill_canyon",
+   "origin": [0, 512],
+   "backdrop": {"base": "hobford"}
   },
   {
    "room": "intro_woods",
@@ -843,7 +841,7 @@
   },
   {
    "room": "intro_high_meadow",
-   "joins": [{"room": "intro_woods", "until": 450, "keep_behind": -730}],
+   "joins": [{"room": "intro_woods", "until": 450, "keep_behind": -730}, {"room": "hobford_ga_viaduct", "until": -60, "above": 460, "keep_behind": -700}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
    "fit": {
@@ -892,7 +890,7 @@
   },
   {
    "room": "intro_hobford_lane",
-   "joins": [{"room": "intro_wake_room", "until": 700}, {"room": "intro_woods", "until": 2650, "keep_behind": -600}],
+   "joins": [{"room": "intro_wake_room", "until": 700}, {"room": "intro_woods", "until": 2650, "keep_behind": -600}, {"room": "hobford_ga_viaduct", "until": 3388, "above": 460, "keep_behind": -700}],
    "drop_play_plane": true,
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_approach_layered",
@@ -910,12 +908,14 @@
   },
   {
    "room": "hobford_ga_viaduct",
-   "joins": [{"room": "intro_hobford_lane", "until": 560}, {"room": "intro_high_meadow", "until": 1500}],
+   "joins": [{"room": "intro_hobford_lane", "until": 60}, {"room": "intro_high_meadow", "until": 2340}],
    "world": "fantasy.ldtk",
-   "recipe": "fantasy_valley_approach_layered",
-   "fit": {"floor": 672},
-   "backdrop": {"base": "hobford"},
-   "drop_play_plane": true
+   "recipe": "fantasy_deep_forest_layered",
+   "exclude_ids": ["high-canopy"],
+   "fit": {"floor": 1184},
+   "drop_play_plane": true,
+   "foreground_below": -105,
+   "backdrop": {"base": "hobford"}
   },
   {
    "room": "hobford_lower_meadow",

@@ -388,7 +388,7 @@ links to.
 ### Engine: presentation, UI and multiplayer
 
 - [`engine/note-highway.md`](engine/note-highway.md) —
-  a generic 3D rhythm track for Bevy, for the final boss fight and a tavern minigame.
+  a generic 3D rhythm track for Bevy, for a standalone rhythm game, the final boss fight and a tavern minigame.
 - [`engine/minigame-activities.md`](engine/minigame-activities.md) —
   minigames that players enter from the world or a launcher route: seats,
   per-seat input and glyph prompts, one presentation for each viewer, open

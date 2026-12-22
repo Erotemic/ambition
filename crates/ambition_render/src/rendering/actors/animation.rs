@@ -519,7 +519,8 @@ pub fn animate_props(
             false,
             false,
             dt,
-            1.0,
+            // The authored mirror, as a facing: this tick writes the flip.
+            if prop.flip_x { -1.0 } else { 1.0 },
             tint.map_or(Color::WHITE, |tint| tint.0),
             // Props don't crouch — full standing height.
             StanceSquash::NONE,

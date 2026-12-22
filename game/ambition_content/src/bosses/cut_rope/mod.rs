@@ -331,7 +331,7 @@ mod tests {
             name: anvil.name.clone(),
             size: bevy::prelude::Vec2::new(anvil.size.x, anvil.size.y),
             draw: anvil.draw,
-            flip_y: anvil.flip_y,
+            flip_x: anvil.flip_x, flip_y: anvil.flip_y,
         };
         assert!(
             arena::is_heavy_object(&visual, &anvil),
@@ -361,7 +361,7 @@ mod tests {
             pos: ae::Vec2::new(0.0, 0.0),
             size: ae::Vec2::new(16.0, 16.0),
             rotation_radians: 0.0,
-            flip_y: false,
+            flip_x: false, flip_y: false,
             draw: Default::default(),
             draw_order: None,
             scenery_depth: None,

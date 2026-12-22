@@ -850,7 +850,7 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
                 pos: min + ae::Vec2::new(T - size.x * 0.5, T - size.y * 0.5),
                 size: ae::Vec2::splat(1.5 * T),
                 rotation_radians: 0.0,
-                flip_y: false,
+                flip_x: false, flip_y: false,
                 draw: Default::default(),
                 draw_order: None,
                 scenery_depth: None,

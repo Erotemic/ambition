@@ -24,6 +24,7 @@
   },
   {
    "room": "intro_moor",
+   "joins": [{"room": "intro_barrow_cairnfield", "until": 2800}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_barrow_entrance_layered",
    "origin": [
@@ -42,6 +43,7 @@
   },
   {
    "room": "intro_barrow_cairnfield",
+   "joins": [{"room": "intro_moor", "until": 0}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_barrow_cairnfield_layered",
    "origin": [
@@ -841,9 +843,11 @@
   },
   {
    "room": "intro_high_meadow",
+   "joins": [{"room": "intro_woods", "until": 450, "keep_behind": -730}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
    "fit": {
+    "floor": 672,
     "follow_floor": true
    },
    "backdrop": {
@@ -888,10 +892,12 @@
   },
   {
    "room": "intro_hobford_lane",
+   "joins": [{"room": "intro_wake_room", "until": 700}, {"room": "intro_woods", "until": 2650, "keep_behind": -600}],
    "drop_play_plane": true,
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_approach_layered",
    "fit": {
+    "floor": 672,
     "follow_floor": true
    },
    "backdrop": {
@@ -903,7 +909,33 @@
    ]
   },
   {
+   "room": "hobford_ga_viaduct",
+   "joins": [{"room": "intro_hobford_lane", "until": 560}, {"room": "intro_high_meadow", "until": 1500}],
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_valley_approach_layered",
+   "fit": {"floor": 672},
+   "backdrop": {"base": "hobford"},
+   "drop_play_plane": true
+  },
+  {
+   "room": "hobford_lower_meadow",
+   "joins": [{"room": "intro_high_meadow", "until": 300}, {"room": "intro_hobford", "until": 2950}],
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_valley_meadow_layered",
+   "fit": {"follow_floor": true},
+   "backdrop": {"base": "hobford"}
+  },
+  {
+   "room": "hobford_east_farm",
+   "joins": [{"room": "intro_fell", "until": 2000}],
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_valley_meadow_layered",
+   "fit": {"follow_floor": true},
+   "backdrop": {"base": "hobford"}
+  },
+  {
    "room": "intro_gate_clearing",
+   "joins": [{"room": "intro_high_meadow", "until": 350}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_meadow_edge_layered",
    "fit": {
@@ -915,6 +947,7 @@
   },
   {
    "room": "intro_fell",
+   "joins": [{"room": "intro_moor", "until": 1900}],
    "exclude_ids": [
     "right-foreground-bank",
     "right-front-plants",
@@ -923,6 +956,7 @@
    "world": "fantasy.ldtk",
    "recipe": "fantasy_foothills_layered",
    "fit": {
+    "floor": 512,
     "follow_floor": true
    },
    "backdrop": {
@@ -931,6 +965,7 @@
   },
   {
    "room": "intro_freight_yard",
+   "joins": [{"room": "intro_barrow_cairnfield", "until": 350}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
    "fit": true,

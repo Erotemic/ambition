@@ -559,6 +559,22 @@ def main_floor(columns) -> float | None:
     return max(usable)[1]
 
 
+def ground_tops(level: dict, floor: float) -> list[float]:
+    """The top of the solid ground in each column of the room, looking down
+    from a walk at `floor`: `floor` itself where solid ground carries it, the
+    ground below where only a ledge or a deck does."""
+    cell, cw, ch, cells = collision_cells(level)
+    out = []
+    for x in range(cw):
+        y = min(ch - 1, int(floor // cell))
+        while y < ch and cells[y * cw + x] != 1:
+            y += 1
+        while 0 < y < ch and cells[(y - 1) * cw + x] == 1:
+            y -= 1
+        out.append(float(y * cell))
+    return out
+
+
 def _scout(doc: dict):
     """The composition's reference actor on the play plane: `(x, feet y)`."""
     for card in doc.get("cards", []):
@@ -577,7 +593,9 @@ def fit_row(row: dict, doc: dict, level: dict, room) -> dict:
     `fit.follow_floor` each card stands on the lowest floor under its own
     width (a slope), so its foot is never above the ground in front of it;
     the slope lifts the near ground, so a card's lift fades to none at
-    `follow_depth` behind the play plane and the distance stays put.
+    `follow_depth` behind the play plane and the distance stays put. With
+    `fit.floor` too, the floor followed is the surface of the ground at that
+    height (`ground_tops`), not a mine or a passage under it.
     The play-plane art recedes behind the play (`recede_play_plane`, 40) and
     no foreground rises above the walk line (`foreground_below`), unless the
     row says otherwise."""
@@ -608,6 +626,8 @@ def fit_row(row: dict, doc: dict, level: dict, room) -> dict:
     if fit.get("follow_floor"):
         # Each card follows the floor under it in `resolve`.
         out["follow_floor_y"] = floor
+        if fit.get("floor") is not None:
+            out["follow_tops"] = ground_tops(level, floor)
         out.setdefault("follow_depth", FOLLOW_DEPTH)
     out.setdefault("copies", [[round(c[0]), *c[1:]] for c in copies])
     if "drop_play_plane" not in out:
@@ -831,7 +851,9 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
                 cell, columns = floors
                 first = max(0, int(px[0] // cell))
                 last = min(len(columns), int((px[0] + box[2]) // cell) + 1)
-                under = [span[1] for span in columns[first:last] if span is not None]
+                tops = row.get("follow_tops")
+                under = (tops[first:last] if tops else
+                         [span[1] for span in columns[first:last] if span is not None])
                 if under:
                     lift = float(row["follow_floor_y"]) - max(under)
                     shift = lift * max(0.0, 1.0 + z / float(follow))
@@ -1381,6 +1403,138 @@ def ground_the_floating(entities: list[dict], room, room_size, crowns, feet, wal
     return left
 
 
+def _side_offset(level: dict, other: dict) -> tuple[float, float, int] | None:
+    """Where room `other`'s origin is in `level`'s units, and the side (-1
+    left, 1 right) on which the two rooms' edges meet in the world; None
+    when they share no side edge."""
+    dx, dy = other["worldX"] - level["worldX"], other["worldY"] - level["worldY"]
+    if dy >= level["pxHei"] or dy + other["pxHei"] <= 0:
+        return None
+    if dx + other["pxWid"] == 0:
+        return dx, dy, -1
+    if dx == level["pxWid"]:
+        return dx, dy, 1
+    return None
+
+
+def join_neighbour(entities: list[dict], carried: list[dict], offset, until: float, room: str, room_size,
+                   keep_behind: float | None = None) -> list[tuple[str, str]]:
+    """Carry a neighbour's cards into the room, each at its place in the
+    world, up to the room's x `until`; the room's own cards whose middle is
+    on the neighbour's side of `until` are left out. `offset` is
+    `_side_offset`. The two rooms then draw one landscape at their shared
+    edge (`seams` measures it). `keep_behind` keeps the room's own cards
+    deeper than it, and the neighbour's deeper ones out: at an edge that
+    only one road of a two-level room crosses, the other road keeps its
+    view over the neighbour."""
+    dx, dy, side = offset
+    def near(e, ox=0.0):
+        behind = keep_behind is not None and float(e["fields"]["depth"]) < keep_behind
+        return not behind and (e["px"][0] + ox + e["size"][0] / 2 - until) * side > 0
+    left_out = [(e["fields"]["id"], f"the scenery of {room} continues here") for e in entities if near(e)]
+    entities[:] = [e for e in entities if not near(e)]
+    for e in carried:
+        if not near(e, dx):
+            continue
+        z = float(e["fields"]["depth"])
+        grow = max(1.0, (LENS_EYE - z) / LENS_EYE)
+        mx, my = COVER_VIEW[0] / 2 * grow, COVER_VIEW[1] / 2 * grow
+        (x, y), (w, h) = (e["px"][0] + dx, e["px"][1] + dy), e["size"]
+        if not (x < room_size[0] + mx and x + w > -mx and y < room_size[1] + my and y + h > -my):
+            continue
+        fields = dict(e["fields"], id=f"{room}/{e['fields']['id']}")
+        if fields.get("skirt"):
+            # Down past this room's foot too.
+            fields["skirt"] = round(fields["skirt"] + room_size[1] * grow)
+        entities.append(dict(e, px=[round(x, 2), round(y, 2)], fields=fields))
+    return left_out
+
+
+#: Two rooms' pictures from one camera on their shared edge differ by more
+#: than this share when the landscape does not go on across the edge.
+SEAM_SHARE = 0.25
+
+
+def shared_edges(project: dict) -> list[dict]:
+    """Each side edge two rooms of a world share by a pair of `EdgeExit`s:
+    `{left, right, x, floor}`, with the edge and the path's floor in world
+    units. A path through a room boundary goes on into the next room
+    (`docs/concepts/level-connections.md`), so its landscape should too."""
+    levels = {level["identifier"]: level for level in project["levels"]}
+    exits = {}
+    for room, level in levels.items():
+        for layer in level.get("layerInstances") or []:
+            for e in layer.get("entityInstances") or []:
+                f = {i["__identifier"]: i.get("__value") for i in e.get("fieldInstances") or []}
+                if e["__identifier"] == "LoadingZone" and f.get("activation") == "EdgeExit" and e["height"] > e["width"]:
+                    exits[(room, f.get("id"))] = (e, f)
+    out = []
+    for (room, _), (e, f) in exits.items():
+        level, target = levels[room], f.get("target_room")
+        if target not in levels or (target, f.get("target_zone")) not in exits:
+            continue
+        offset = _side_offset(level, levels[target])
+        if offset is None or offset[2] != 1 or e["px"][0] < level["pxWid"] / 2:
+            continue
+        out.append({"left": room, "right": target, "x": level["worldX"] + level["pxWid"],
+                    "floor": level["worldY"] + e["px"][1] + e["height"]})
+    return out
+
+
+def seam_share(cards: list[list[dict]], levels: list[dict], edge: dict, read, view_height: float = 360.0):
+    """`(share, pictures)`: how much of the view over the path differs
+    between two rooms' cards, both seen from one world camera on their
+    shared edge."""
+    from PIL import ImageChops
+
+    from . import scenery_view
+
+    pictures = []
+    for own, level in zip(cards, levels):
+        at = (edge["x"] - level["worldX"], edge["floor"] - level["worldY"] - view_height * 0.3)
+        picture = scenery_view.render(own, None, at, view_height, read, pixels=1.0).convert("RGB")
+        pictures.append(picture.crop((0, 0, picture.width, round(view_height * 0.8))))
+    bands = ImageChops.difference(*pictures).split()
+    worst = ImageChops.lighter(ImageChops.lighter(bands[0], bands[1]), bands[2])
+    counts = worst.histogram()
+    return sum(counts[25:]) / sum(counts), pictures
+
+
+def compose(row: dict, project: dict, art: dict, *, joins: bool = True) -> tuple[dict, list[dict], list[tuple[str, str]]]:
+    """`(fitted row, entities, left_out)`: every card the row puts in its
+    room of `project`. `art` holds the readers of the published art
+    (`sizes`, `crowns`, `cores`, `covers`, `feet`, `heads`)."""
+    level = _level(project, row["room"])
+    size = (level["pxWid"], level["pxHei"])
+    floors = open_columns(level)
+    crowns, feet = art["crowns"], art["feet"]
+    row = fit_row(row, json.loads((SCENES / f"{row['recipe']}.json").read_text()), level, floors)
+    lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
+    entities, left_out = resolve(row, art["sizes"], floors=floors, crowns=crowns, cores=art["cores"], covers=art["covers"],
+                                 feet=feet, lit=lit, room_size=size)
+    for join in row.get("joins", ()) if joins else ():
+        other = next((r for r in load_table() if r["room"] == join["room"]), None)
+        offset = _side_offset(level, _level(project, join["room"])) if other and other["world"] == row["world"] else None
+        if offset is None:
+            raise SystemExit(f"{row['room']}: joins {join['room']!r}, which is not a dressed room at its side in {row['world']}")
+        _, carried, _ = compose(other, project, art, joins=False)
+        left_out += join_neighbour(entities, carried, offset, float(join["until"]), join["room"], size,
+                                   join.get("keep_behind"))
+    if row.get("ground_floating", True):
+        # `ground_in_play: false`: a card is left out rather than given
+        # ground that draws a ledge in the play (`false_ground`).
+        guard = None if row.get("ground_in_play", True) else walk_tops(level)
+        left_out += ground_the_floating(entities, floors, size, crowns, feet, guard)
+    if row.get("crown", True):
+        crown_the_cut(entities, size, art["heads"], feet)
+    # A card in front that covers a feature is left out, as one that hides
+    # the play is (`front_over_play`).
+    for cid, why in dict(front_over_play(entities, level, crowns)).items():
+        entities[:] = [e for e in entities if e["fields"]["id"] != cid]
+        left_out.append((cid, why))
+    return row, entities, left_out
+
+
 def backdrop_name(row: dict) -> str:
     return f"scenery_{row['room']}"
 
@@ -1518,6 +1672,44 @@ def apply(row: dict, entities: list[dict], project: dict) -> str:
     return f"{row['room']}: {removed} SceneryCards replaced by {len(entities)}{note}{light}"
 
 
+def seams(rows: list[dict], only: list[str] | None, out: str | None) -> int:
+    """Report each shared side edge whose landscape does not go on across it."""
+    from PIL import Image
+
+    from . import scenery_view
+    from .ldtk.io import load_project
+    from .ldtk.scenery_file import read as read_cards
+
+    dressed = {row["room"]: row for row in load_table()}
+    assets, broken, looked = scenery_view.frames(Crowns()._assets), [], 0
+    for world in sorted({row["world"] for row in rows}):
+        project, cards = load_project(WORLDS / world), read_cards(WORLDS / world)
+        levels = {level["identifier"]: level for level in project["levels"]}
+        for edge in shared_edges(project):
+            pair = (edge["left"], edge["right"])
+            if only and not set(only) & set(pair) or not any(room in dressed for room in pair):
+                continue
+            looked += 1
+            why = [f"{room} has no scenery row" for room in pair if room not in dressed]
+            bases = [(dressed[room].get("backdrop") or {}).get("base") for room in pair if room in dressed]
+            if len(set(bases)) > 1:
+                why.append(f"skies {' and '.join(map(str, bases))}")
+            share, pictures = seam_share([cards.get(room) or [] for room in pair], [levels[room] for room in pair], edge, assets)
+            if share <= SEAM_SHARE or edge["right"] in (dressed.get(edge["left"], {}).get("seams_ok") or {}):
+                continue
+            broken.append(pair)
+            print(f"{share:5.0%}  {pair[0]} | {pair[1]}" + (f"  ({'; '.join(why)})" if why else ""))
+            if out:
+                folder = REPO / out
+                folder.mkdir(parents=True, exist_ok=True)
+                sheet = Image.new("RGB", (pictures[0].width, pictures[0].height * 2 + 4))
+                sheet.paste(pictures[0], (0, 0))
+                sheet.paste(pictures[1], (0, pictures[0].height + 4))
+                sheet.save(folder / f"{pair[0]}__{pair[1]}.png")
+    print(f"{looked - len(broken)} of {looked} shared edges carry one landscape across")
+    return 1 if broken else 0
+
+
 def _rows(args) -> list[dict]:
     rows = load_table()
     if args.room:
@@ -1531,13 +1723,15 @@ def _rows(args) -> list[dict]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="scenery", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("list", "plan", "check", "audit", "ledges", "apply", "view"):
+    for name in ("list", "plan", "check", "audit", "ledges", "seams", "apply", "view"):
         sp = sub.add_parser(name)
         sp.add_argument("--room", action="append", help="limit to this room (repeat for more)")
         if name == "view":
             sp.add_argument("--at", action="append", help="camera centre X,Y in room units (repeat; default the room's centre)")
             sp.add_argument("--view-height", type=float, default=360.0, help="the view's height at the play plane")
             sp.add_argument("--out", default=".agent/scenery_view", help="directory for the pictures")
+        if name == "seams":
+            sp.add_argument("--out", help="directory for each failing edge's two views, left room over right")
         if name == "apply":
             sp.add_argument("--dry-run", action="store_true")
         if name == "plan":
@@ -1560,12 +1754,15 @@ def main(argv=None) -> int:
                 scenery_view.main(row["room"], WORLDS / row["world"], level, point, args.view_height,
                                   REPO / args.out / f"{row['room']}-{n}.png", crowns._assets)
         return 0
+    if args.action == "seams":
+        return seams(rows, args.room, args.out)
     sizes = Sizes()
     crowns = Crowns()
     cores = Cores(crowns)
     covers = Covers(crowns)
     feet = Feet(crowns)
     heads = Heads(crowns)
+    art = {"sizes": sizes, "crowns": crowns, "cores": cores, "covers": covers, "feet": feet, "heads": heads}
     from ambition_ldtk_tools.ldtk.io import load_project
     projects: dict[str, dict] = {}
     touched: set[str] = set()
@@ -1581,24 +1778,8 @@ def main(argv=None) -> int:
         if row["world"] not in projects:
             projects[row["world"]] = load_project(WORLDS / row["world"])
         level = _level(projects[row["world"]], row["room"])
-        floors = open_columns(level)
-        row = fit_row(row, json.loads((SCENES / f"{row['recipe']}.json").read_text()), level, floors)
-        lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
-        entities, left_out = resolve(row, sizes, floors=floors, crowns=crowns, cores=cores, covers=covers, feet=feet, lit=lit,
-                                     room_size=(level["pxWid"], level["pxHei"]))
-        walks = walk_tops(level)
-        if row.get("ground_floating", True):
-            # `ground_in_play: false`: a card is left out rather than given
-            # ground that draws a ledge in the play (`false_ground`).
-            guard = None if row.get("ground_in_play", True) else walks
-            left_out += ground_the_floating(entities, floors, (level["pxWid"], level["pxHei"]), crowns, feet, guard)
-        if row.get("crown", True):
-            crown_the_cut(entities, (level["pxWid"], level["pxHei"]), heads, feet)
-        # A card in front that covers a feature is left out, as one that
-        # hides the play is (`front_over_play`).
-        for cid, why in dict(front_over_play(entities, level, crowns)).items():
-            entities[:] = [e for e in entities if e["fields"]["id"] != cid]
-            left_out.append((cid, why))
+        floors, walks = open_columns(level), walk_tops(level)
+        row, entities, left_out = compose(row, projects[row["world"]], art)
         report.append({"room": row["room"], "recipe": row["recipe"], "cards": len(entities),
                        "origin": row["origin"], "copies": row.get("copies"),
                        "cost": room_cost(entities, (level["pxWid"], level["pxHei"])),

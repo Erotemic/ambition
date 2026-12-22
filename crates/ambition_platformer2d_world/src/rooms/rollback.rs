@@ -73,6 +73,8 @@ where
     // What scenes did to a live room's props: a panel raised, a bulb
     // blinking. On the room root, so the room rewinds it alone.
     registrar.rollback_component_clone_probed::<super::RoomSetPieces>(OWNER, "room.set_pieces", |pieces| pieces.probe());
+    // How strongly each fire a scene changed burns, on the room root too.
+    registrar.rollback_component_clone_probed::<super::RoomFires>(OWNER, "room.fires", |fires| fires.probe());
     // A scripted lift's occurrence: GGRS must reproduce the ENTITY, as it does
     // a shrine's, so a rewind across its creation or retirement brings back
     // the object a caller names. Its one field is written at construction,

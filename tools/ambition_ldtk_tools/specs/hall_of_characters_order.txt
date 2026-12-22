@@ -346,6 +346,11 @@ npc_eureka_hum
 npc_eureka_quark
 npc_will_force
 npc_eureka_petra_dish
+npc_quine_freddy
+npc_quine_brian_maybe
+npc_quine_roger_tailor
+npc_quine_john_beacon
+npc_quine_maclaurin
 npc_eureka_avery_gadro
 npc_eureka_barry_metric
 npc_science_nikobolt

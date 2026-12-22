@@ -198,7 +198,9 @@ pub fn body_landmarks(content: &crate::SpriteContent, target: &str) -> Option<Ar
     let parts = crate::baked_sheet_rons::current(&content).part_tables();
     let target = parts.canonical_key(target);
     let tables = &parts.landmarks().0;
-    let index = tables.binary_search_by(|(name, _)| (*name).cmp(target)).ok()?;
+    let Ok(index) = tables.binary_search_by(|(name, _)| (*name).cmp(target)) else {
+        return sheet_points(content, target).map(Arc::new);
+    };
     let decoded = parts.decoded_landmarks();
     Some(
         decoded[index]
@@ -215,6 +217,37 @@ pub fn body_landmarks(content: &crate::SpriteContent, target: &str) -> Option<Ar
             })
             .clone(),
     )
+}
+
+/// The landmark table of a sheet that is drawn whole and has no part flipbook:
+/// the named points of its rows ([`crate::AnimationMetrics::points`]). `None`
+/// when no row names a landmark. The points are in the sheet's own content
+/// identity (`sheet_mechanics`), so they need no digest here.
+fn sheet_points(content: &crate::SpriteContent, target: &str) -> Option<BodyLandmarkTable> {
+    let record = crate::character::sheets::record_for_sheet_key(content, target)?;
+    let metrics = record.body_metrics.as_ref()?;
+    let feet = metrics.feet_pixel.as_ref()?;
+    let clips: std::collections::BTreeMap<_, _> = record
+        .rows
+        .iter()
+        .filter_map(|row| {
+            let points = &metrics.animations.rows.get(&row.animation)?.points;
+            let mut frames = vec![LandmarkFrame::default(); row.frame_count as usize];
+            let mut any = false;
+            for landmark in Landmark::ALL {
+                let Some(point) = points.get(landmark.attachment()) else { continue };
+                for (frame, (x, y)) in frames.iter_mut().zip(&point.frames) {
+                    frame[landmark.slot()] = Some(Vec2::new(x - feet.x, y - feet.y));
+                    any = true;
+                }
+            }
+            any.then(|| {
+                let looping = row.looping.unwrap_or_else(|| crate::character::row_loops(&row.animation));
+                (row.animation.clone(), LandmarkClip { looping, frame_duration_s: row.duration_secs, gait_cycle_px: None, frames })
+            })
+        })
+        .collect();
+    (!clips.is_empty()).then(|| BodyLandmarkTable { frame_height: record.frame_height as f32, boxes: Default::default(), clips })
 }
 
 /// Every target that publishes a landmark table.

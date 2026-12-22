@@ -1814,9 +1814,9 @@
    }
   },
   {
-   "room": "magical_toadstool_dell",
+   "room": "magical_lilypad_dell",
    "world": "magical.ldtk",
-   "recipe": "magical_toadstool_dell_layered",
+   "recipe": "magical_lilypad_dell_layered",
    "origin": [
     0,
     0

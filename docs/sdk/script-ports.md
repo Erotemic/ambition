@@ -74,7 +74,7 @@ Port `ambition.boss.special_cast@4`, trigger: read as `this.trigger`.
 
 ## `boss_conduct`
 
-Port `ambition.boss.conduct@12`, trigger: read as `this.trigger`.
+Port `ambition.boss.conduct@13`, trigger: read as `this.trigger`.
 
 | field | value | meaning |
 |---|---|---|
@@ -101,6 +101,7 @@ Port `ambition.boss.conduct@12`, trigger: read as `this.trigger`.
 | `predecessor` | { position: [x, y], size: [x, y], side: number, alive: bool, hall: { floor: number, left: number, right: number } or () } or () | The predecessor boss in this live room, when available. |
 | `reach` | list of number or () | Free movement distances [left, right, up, down], each capped at REACH_CAP. |
 | `points` | list of { name: text, at: [x, y] } | Named points of the drawn body, where the last drawn frame puts them. |
+| `route` | list of [x, y] | Points of the room's path that has this boss's behaviour id. |
 
 ## `conducted_pose`
 

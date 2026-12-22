@@ -178,6 +178,12 @@ pub fn queue_boss_conducts(
                     crate::hall::measure_reach(&geometry.0, kin.pos, kin.size() * 0.5, ambition_boss_special_port::REACH_CAP)
                 }),
                 points: drawn.get(boss).map(|points| points.0.clone()).unwrap_or_default(),
+                route: specs
+                    .as_ref()
+                    .and_then(|specs| specs.spec_of(boss))
+                    .and_then(|room| room.kinematic_paths.iter().find(|path| path.matches_id(&config.behavior.id)))
+                    .map(|path| path.path.points.iter().map(|p| [p.x, p.y]).collect())
+                    .unwrap_or_default(),
             },
         );
     }

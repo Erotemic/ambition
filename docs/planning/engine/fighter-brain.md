@@ -18,6 +18,11 @@ data. The controller sends the same input as a human.
 - For a strike, publish the contact regions and timing. For a projectile,
   describe its travel and damage in the hazard data. Count the hit on the
   projectile when it arrives. The animation can end before contact.
+  If the shot reads the caster’s stick, supply `ShotGuidance` from the
+  launch event. The accepted move gives the CPU the release time, even
+  between decisions. The CPU estimates flight from the muzzle and aims
+  at the delayed target. Movement takes control when the move ends.
+  A homing shot does not need stick input.
 - For an effect on the user, publish the benefit in `MoveSpec::frame_data`.
   A direct positive vitality event can restore health. A cost or a response
   to a successful counter does not offer a free heal. A transformation

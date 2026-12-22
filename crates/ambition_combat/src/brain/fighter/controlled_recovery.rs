@@ -505,6 +505,7 @@ mod tests {
         assert!(aboard.velocity_target.vec().x < 0.0, "the carrier left a clear route");
 
         snapshot.own_move = Some(OwnMoveFact {
+            guided_shot: None,
             instance: 8,
             spec: std::sync::Arc::new(MoveSpec {
                 id: "call_a_ride".into(),

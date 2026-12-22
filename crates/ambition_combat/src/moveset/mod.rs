@@ -311,6 +311,8 @@ pub struct MovePlayback {
     empty_windows: Vec<usize>,
     /// Which timed events already fired (parallel to `spec.events`).
     fired: Vec<bool>,
+    /// Index and flight data for each shot that takes stick input.
+    guided_shots: Vec<(usize, ambition_entity_catalog::hazard::ShotGuidance)>,
     pub hit_targets: Vec<String>,
     /// The DIRECTION the gesture that started this move asked for.
     ///
@@ -702,6 +704,14 @@ fn is_strike_window(window: &MoveWindow) -> bool {
 }
 
 impl MovePlayback {
+    /// Use the last released shot, including on ticks between CPU decisions.
+    pub fn guided_shot(&self) -> Option<(ambition_entity_catalog::hazard::ShotGuidance, f32)> {
+        self.guided_shots.iter().filter_map(|&(index, shot)| {
+            let age = self.t - self.spec.events[index].at_s;
+            (self.fired[index] && (0.0..shot.lifetime_s).contains(&age)).then_some((shot, age))
+        }).min_by(|a, b| a.1.total_cmp(&b.1))
+    }
+
     /// Return the reflection regions in canonical body axes at the current time.
     pub fn reflection_regions(&self) -> impl Iterator<Item = (ae::CombatVolume, f32)> + '_ {
         self.spec.tagged_windows_covering(self.t).filter_map(|tag| match tag {
@@ -854,7 +864,11 @@ impl MovePlayback {
         // quiet. An event exactly AT the seek target is one you seeked TO, so it
         // should still fire.
         let fired: Vec<bool> = spec.events.iter().map(|ev| ev.at_s < t0).collect();
+        let guided_shots = spec.events.iter().enumerate()
+            .filter_map(|(i, event)| event.shot_guidance().map(|shot| (i, shot)))
+            .collect();
         Self {
+            guided_shots,
             spec,
             facing,
             // "No airborne observation yet" — see the field's doc for why the
@@ -4692,7 +4706,9 @@ pub fn apply_special_turn_flicks(
         // and bullet time all scale, so the player got more chances at the
         // B-reverse the slower the match ran.
         gesture.special_turn_ticks -= 1;
-        if !flicked {
+        // Only a back flick asks for a reversal. Forward input can
+        // resume after a neutral press while the window is still open.
+        if !flicked || sign * kin.facing >= 0.0 {
             continue;
         }
         gesture.special_turn_ticks = 0;

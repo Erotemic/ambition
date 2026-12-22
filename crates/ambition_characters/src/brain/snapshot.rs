@@ -348,6 +348,8 @@ pub struct GuardFact {
 /// One use of a move by this body, as the combat authority records it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OwnMoveFact {
+    /// Flight data and time since release on the move clock.
+    pub guided_shot: Option<(ambition_entity_catalog::hazard::ShotGuidance, f32)>,
     /// Which use of a move this is on this body: it changes at each start,
     /// also when a move is started again over itself.
     pub instance: u32,

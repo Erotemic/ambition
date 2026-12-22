@@ -323,6 +323,12 @@ pub fn tick_fighter_owned(
     if let Some(view) = state.perception.perceive() {
         if let Some(stick) = super::reeling::survival_stick(view) {
             frame.locomotion = stick;
+        } else if pressed_binding.is_none() && state.pending_press.is_none()
+            && !frame.jump_pressed && !frame.burst_pressed && !frame.shield_held
+        {
+            if let Some(aim) = guide_shot(snapshot, &view) {
+                frame.locomotion = aim;
+            }
         }
         // The tech is on the same reflex clock and for the same reason: the
         // window is twenty frames wide and the decision cadence is five, so a
@@ -333,6 +339,33 @@ pub fn tick_fighter_owned(
         }
     }
     *out = frame;
+}
+
+/// Guide a shot only while the launch move owns the body. After that,
+/// the same stick must be free for the next step or attack.
+fn guide_shot(
+    snapshot: &BrainSnapshot,
+    view: &ambition_characters::perception::Perceived<'_>,
+) -> Option<ae::LocalAxes> {
+    use ambition_characters::brain::fighter::options::predicted_actor_offset;
+
+    let (shot, age) = snapshot.own_move.as_ref()?.guided_shot?;
+    if snapshot.execution_withheld || shot.speed <= 0.0 {
+        return None;
+    }
+
+    // Estimate travel from the muzzle. Use the delayed target observation
+    // and stop steering when the shot has passed the target.
+    let target = view.fighter_target()?;
+    let front = shot.offset.0 + age * shot.speed;
+    let (x, _) = predicted_actor_offset(view, target, 0.0);
+    let gap = x - front - shot.radius - target.half_extent.x;
+    if gap <= 0.0 {
+        return None;
+    }
+    let (x, y) = predicted_actor_offset(view, target, gap / shot.speed);
+    let facing = if view.self_view.facing < 0.0 { -1.0 } else { 1.0 };
+    Some(ae::LocalAxes::new(facing * (x - front).max(shot.radius), y - shot.offset.1).normalize_or_zero())
 }
 
 /// Learn whether this body's own last attack hit, and decline a binding that

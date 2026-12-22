@@ -1069,6 +1069,40 @@ fn a_pending_attack_matures_into_the_press_that_reaches_its_move() {
 }
 
 #[test]
+fn a_guided_shot_uses_the_stick_only_between_release_and_the_next_action() {
+    let shot = ambition_entity_catalog::hazard::ShotGuidance {
+        speed: 300.0,
+        offset: (18.0, -10.0),
+        radius: 8.0,
+        lifetime_s: 2.0,
+    };
+    for facing in [-1.0, 1.0] {
+        let mut snapshot = armed_snapshot();
+        snapshot.attack_kit.clear();
+        let mut view = scene(300.0, 300.0 + facing * 140.0);
+        view.self_view.facing = facing;
+        view.actors[0].pos.y -= 70.0;
+        let (cfg, mut state) = rig(immediate_profile());
+        state.ticks_until_decision = 12;
+        let mut out = ActorControlFrame::neutral();
+        for guiding in [false, true, false] {
+            snapshot.own_move = Some(OwnMoveFact {
+                instance: 1,
+                guided_shot: guiding.then_some((shot, 0.05)),
+                spec: played("guided"),
+                contact: Default::default(),
+            });
+            tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+            if guiding {
+                assert!(out.locomotion.x * facing > 0.0 && out.locomotion.y < 0.0);
+            } else {
+                assert_eq!(out.locomotion, ae::LocalAxes::ZERO);
+            }
+        }
+    }
+}
+
+#[test]
 fn a_new_decision_does_not_reaim_a_pending_attack() {
     let snapshot = armed_snapshot();
     let view = scene(300.0, 340.0);
@@ -2202,6 +2236,7 @@ fn drive(
     let mut started = None::<(u32, std::sync::Arc<ambition_entity_catalog::MoveSpec>)>;
     for tick in 0..ticks {
         snapshot.own_move = started.as_ref().filter(|(at, _)| tick - *at < move_ticks).map(|(at, spec)| OwnMoveFact {
+            guided_shot: None,
             instance,
             spec: spec.clone(),
             contact: ambition_entity_catalog::MoveContact {
@@ -2357,6 +2392,7 @@ fn native_move_replacement_ends_the_selected_charge_on_the_same_tick() {
     state.charge_hold_ticks = 12;
     state.ticks_until_decision = 30;
     snapshot.own_move = Some(OwnMoveFact {
+        guided_shot: None,
         instance: 1,
         spec: played("fallback"),
         contact: Default::default(),
@@ -2378,7 +2414,7 @@ fn the_move_playing_at_the_press_is_not_the_pressed_move() {
     let (snapshot, jab, _) = jab_and_poke();
     let (cfg, mut state) = rig(immediate_profile());
     let touched = ambition_entity_catalog::MoveContact { overlapped: true, connected: true, blocked: false };
-    let playing = |instance: u32, contact| Some(OwnMoveFact { instance, spec: played("jab"), contact });
+    let playing = |instance: u32, contact| Some(OwnMoveFact { instance, guided_shot: None, spec: played("jab"), contact });
     state.own_attack = Some(OwnAttack {
         binding: jab,
         move_id: "jab".into(),

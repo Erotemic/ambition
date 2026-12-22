@@ -12,6 +12,35 @@
 
 use crate::EffectRef;
 
+/// The movement stick controls this shot after release. The offset
+/// starts at the muzzle in the facing frame of the move.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShotGuidance {
+    pub speed: f32,
+    pub offset: (f32, f32),
+    pub radius: f32,
+    pub lifetime_s: f32,
+}
+
+impl crate::MoveEvent {
+    /// Only effects that read the caster's stick offer this control.
+    pub fn shot_guidance(&self) -> Option<ShotGuidance> {
+        let crate::MoveEventKind::Effect(effect) = &self.kind else { return None };
+        match effect.key.as_str() {
+            crate::smash_bolt::STEERED_BOLT => {
+                let shot = effect.params.hydrate::<crate::smash_bolt::SteeredBoltParams>().ok()?;
+                Some(ShotGuidance {
+                    speed: shot.speed,
+                    offset: shot.offset,
+                    radius: shot.radius,
+                    lifetime_s: shot.lifetime_s,
+                })
+            }
+            _ => None,
+        }
+    }
+}
+
 /// What an unjoined reader gets for a move that pulls the owner's own ranged
 /// trigger.
 ///

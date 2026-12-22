@@ -8852,6 +8852,12 @@ fn the_special_turn_techniques_are_chosen_by_the_input_order() {
          it to — the drift half is a FLICK's to buy now"
     );
 
+    assert_eq!(
+        outcome(true, 0.0, Some(1.0)),
+        (1.0, 200.0),
+        "a forward step after a neutral special must keep the launch direction"
+    );
+
     // B-REVERSE: press forward, flick back. Facing turns AND drift reverses.
     assert_eq!(
         outcome(true, 1.0, Some(-1.0)),

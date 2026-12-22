@@ -103,21 +103,55 @@ release build and a sync-test session across the handover.
 pieces with scripted crossings, this table's second row, are rejected: they
 are the loading zones the story asks to avoid.
 
-## Second pass: a flat-ground prototype
+## The design (Jon, 2026-12-22)
 
-Only walking round a planet failed, and the voyages do not need it. The
-prototype keeps each planet's ground flat with an ordinary vertical down.
+> "I think space should be fairly large and open, and the different worlds
+> should be their own LDTK files [...] anywhere where there's like a ceiling
+> opening could be somewhere where you could potentially land. It's basically
+> a transition from the sky of one world into space, and then from space into
+> the sky of another world. [...] the camera can rotate pretty much freely
+> when you're in space, and then it aligns to whatever gravity field of the
+> world that you're in. So we would just really need to build the seamless
+> transition between the sky and the space, and then the other sky."
 
-1. **Two planets** and the space between them, as rooms joined by
-   continuous edges.
-2. **One vessel** a body boards on the ground, flies up and steers with no
-   change of control, then lands and leaves on the other planet.
-3. **The view** changes with height: the sky thins to space, the planet
-   below becomes a body with an edge, and the destination grows from a point.
+- **Space is a world of its own:** one large, open level file. The time
+  between worlds is part of the trip, and there are things to find in it.
+- **Each world keeps its own level file and its flat ground.** A room whose
+  sky is open can be left upward and entered from above.
+- **A planet in space is a round body.** Its rim stands for the world's flat
+  map: a place along the ground is a place round the rim. So where you come
+  down picks where you land, and where you leave is where you come out.
+- **The camera** turns freely in space and turns to the planet's down as the
+  ship enters its pull. By the time the sky begins, down is the room's down,
+  so no room has tilted gravity and nobody walks on a curve. CV3 and CV4 do
+  not block this. `CameraReferenceFrame::SubjectFrame` already turns a view
+  to its subject's down; start there.
+- **Warp** shortens the long legs. The screen can not show where a fast ship
+  is going, so (proposed) the player picks a destination first, the ship
+  stands at the trailing side of a wide view, and warp ends by itself at the
+  planet's pull.
+
+## Second pass: the seam
+
+Prove sky to space to another sky before anything else.
+
+1. **One small space world** with two planets, one existing outdoor room of
+   Science with an open sky, and one new small world with a flat landing.
+2. **One plain vessel** the player boards, flies and leaves.
+3. **The seam:** at the top of the open sky the room gives way to the rim of
+   its planet, with the same place, speed, heading and screen angle on both
+   sides. As the ship climbs, the view pulls back, the sky thins to stars and
+   the ground's far edges bend down, so that the last picture of the sky and
+   the first of space agree. Coming down is the same in reverse.
+
+Rooms can already join with no fade (`LoadingZonePresentation::Continuous`),
+and more than one room can be live. Not known: whether two rooms of
+different worlds can be drawn at once over the seam, or whether one matching
+picture is enough. Find that first; it decides the build.
 
 It passes when a player boards, crosses and lands with no cut, no loss of
-control and no hitch at the room edges, a sync-test session with a rewind
-across an edge stays identical, and the cost holds in a release build. Open:
-how the ground becomes a round planet seen from space, and how the pull
-turns when the destination is not below. Round planets to walk on (CV3, CV4)
-can follow and do not block this.
+control and no hitch, from either side of a planet; a sync-test session with
+a rewind across the seam stays identical; and the cost holds in a release
+build. Film it, and let Jon fly it, before any voyage content.
+
+After it: warp, things to find in space, more worlds with open skies.

@@ -663,6 +663,7 @@ resource.switch_activation_queue	component-clone-custom-checksum	SwitchActivatio
 resource.travel_outcomes	resource-clone-custom-checksum	TravelOutcomes	bevy_ggrs clone snapshot + the outcome of each ticketed travel request, and the requests that wait for the lifecycle slot
 resource.versus_match	resource-clone-custom-checksum	VersusMatch	bevy_ggrs clone snapshot + a checksum over the round, the phase and the per-team wins
 resource.world_time	resource-canonical	WorldTime	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+room.fires	component-clone	RoomFires	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 room.presence	component-clone	RoomPresence	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 room.scene_hold	component-clone	SceneHold	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 room.set_pieces	component-clone	RoomSetPieces	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum

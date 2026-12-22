@@ -33,6 +33,8 @@ pub struct PropAppearance {
     #[serde(default)]
     pub center_offset: [f32; 2],
     #[serde(default)]
+    pub flip_x: bool,
+    #[serde(default)]
     pub flip_y: bool,
     #[serde(default)]
     pub draw: PropDraw,

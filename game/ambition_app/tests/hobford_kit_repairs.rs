@@ -52,7 +52,7 @@ fn contacts(world: &World, kit: Entity) -> (Vec2, Vec2, Vec2) {
     let point = |name| {
         bench.pos
             + Vec2::from_angle(bench.rotation_radians)
-                .rotate(frame.point(name, bench.flip_y).unwrap())
+                .rotate(frame.point(name, [bench.flip_x, bench.flip_y]).unwrap())
     };
     let pickup = place_named(room, "kit_repair_pickup", Vec2::ZERO).unwrap();
     (point("contact:approach"), point("contact:work"), pickup)

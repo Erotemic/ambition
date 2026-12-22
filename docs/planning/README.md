@@ -117,6 +117,8 @@ links to.
   skins, foregrounds and motes for each biome; the rules of the art lane.
 - [`game/collision-guided-environmental-composition.md`](game/collision-guided-environmental-composition.md) — making platforms read as branches, ledges and masonry: art beyond clean collision (the spectral-wing pilot).
 - [`game/bosses.md`](game/bosses.md) — boss design language and specific bosses.
+- [`game/wolfenstein-fight-and-aura.md`](game/wolfenstein-fight-and-aura.md) —
+  handoff: the Inugami chase, Wolfenstein's phase, and the shared body aura.
 - [`game/monty-car-boss.md`](game/monty-car-boss.md) — Monty Hall prize encounter, A NEW CAR.
 - [`game/monty-show-exhibition.md`](game/monty-show-exhibition.md) — the Monty show staged in Rhai: composed scenes, set pieces, live presence.
 - [`game/boss-cinematics-gnu2-and-motion.md`](game/boss-cinematics-gnu2-and-motion.md) — roster-wide cinematic intros, real GNU2 portal finale and measured GNU mount/part-motion repair.

@@ -114,13 +114,27 @@ are the loading zones the story asks to avoid.
 > world that you're in. So we would just really need to build the seamless
 > transition between the sky and the space, and then the other sky."
 
-- **Space is a world of its own:** one large, open level file. The time
-  between worlds is part of the trip, and there are things to find in it.
-- **Each world keeps its own level file and its flat ground.** A room whose
-  sky is open can be left upward and entered from above.
-- **A planet in space is a round body.** Its rim stands for the world's flat
-  map: a place along the ground is a place round the rim. So where you come
-  down picks where you land, and where you leave is where you come out.
+- **Space is large and mostly procedural.** It has its own authoring format:
+  not drawn level geometry, but a chart. The chart states the planets, the
+  stations and other placed things by position, and names fields (debris,
+  asteroids, dust, stars) with a density and a seed. The rest is generated in
+  cells as the ship nears them. A cell is a room with an address, resolved
+  through the `RoomSource` that Hylbert's Hotel uses
+  ([addressable worlds](addressable-worlds-and-procedural-generation.md)), so
+  the same address always gives the same cell, on every peer and after a
+  rewind.
+- **Each world keeps its own level file and its flat ground,** and its
+  surface is a **ring**: walk far enough one way and you come back to where
+  you began. That is the side view of a round planet, whose rim is a circle.
+  The ring is made of rooms: the last one joins the first by an ordinary edge
+  exit, so no room has to wrap round on itself.
+- **You land where you come down.** The angle of approach round the planet
+  maps to a place along the ring, and leaving maps back the same way. There
+  are no landing spots: anywhere with a sky will do.
+- **A band of sky** lies over the whole ring, so that every angle has a way
+  in. Rooms with an open top join it from below. A roof, a mountain or a
+  closed room is something you come down ON or beside, never a dead angle.
+  Underground rooms and interiors are not on the ring.
 - **The camera** turns freely in space and turns to the planet's down as the
   ship enters its pull. By the time the sky begins, down is the room's down,
   so no room has tilted gravity and nobody walks on a curve. CV3 and CV4 do
@@ -131,12 +145,35 @@ are the loading zones the story asks to avoid.
   stands at the trailing side of a wide view, and warp ends by itself at the
   planet's pull.
 
-## Second pass: the seam
+## Is it worth it?
+
+Not decided. Jon, 2026-12-22: "I'm not even sure if this makes it into the
+game. It might be too complicated, but we can certainly plan it out." So the
+work is in steps that each give the game something and can each be the last:
+
+| Step | Gives | Risk |
+|---|---|---|
+| **S1. A ring world** | A planet you can walk all the way round. Good without any ship | Low: joins between rooms exist. The map screen and "which way is shorter" routes must know the ring |
+| **S2. The band of sky** | Flight over a whole world, and dropping in anywhere | Medium: long flights over many rooms at speed, with no hitch |
+| **S3. The seam** | Sky to space to another sky | **High: decide here whether to go on** |
+| **S4. Space from a chart** | A large place to fly in | Medium: the generator exists, the format and the content do not |
+| **S5. Warp and voyages** | The Society's expeditions | Content |
+
+A first ring: Science's surface is nearly one already. Mine yard, test range,
+gate court, quad and elevator station run west to east (x -4672 to 6272);
+its two ends are open. A tiny new planet of three or four rooms is the other
+candidate, and is the better place to try S1 to S3.
+
+Open: how a world wider than its planet looks on the rim (the scale of the
+map from ring to rim), and what stands in the sky over a place whose rooms
+are tall.
+
+## S3, the second pass: the seam
 
 Prove sky to space to another sky before anything else.
 
-1. **One small space world** with two planets, one existing outdoor room of
-   Science with an open sky, and one new small world with a flat landing.
+1. **One small stretch of space** with two tiny ring worlds, or one of them
+   and Science once its ring is closed. Drawn by hand: S4 comes later.
 2. **One plain vessel** the player boards, flies and leaves.
 3. **The seam:** at the top of the open sky the room gives way to the rim of
    its planet, with the same place, speed, heading and screen angle on both
@@ -154,4 +191,3 @@ control and no hitch, from either side of a planet; a sync-test session with
 a rewind across the seam stays identical; and the cost holds in a release
 build. Film it, and let Jon fly it, before any voyage content.
 
-After it: warp, things to find in space, more worlds with open skies.

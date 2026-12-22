@@ -65,6 +65,7 @@ pub mod smash_limit;
 pub mod smash_mark;
 pub mod smash_recoil;
 pub mod smash_mine;
+pub mod portal_cut;
 pub mod smash_portal;
 pub mod smash_repertoire;
 pub mod smash_ride;

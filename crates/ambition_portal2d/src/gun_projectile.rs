@@ -181,8 +181,9 @@ pub fn step_portal_shot<W: SolidWorldQuery + ?Sized>(
     }
 }
 
-/// A shot's decision to open a portal ([`PortalShotStep::Place`]), held until
-/// every shot of the tick has decided.
+/// A decision to open one end of a generator's pair: a shot's
+/// ([`PortalShotStep::Place`]), held until every shot of the tick has
+/// decided, or a cut's.
 #[derive(Clone, Debug)]
 pub struct GunPlacement {
     pub channel: PortalChannel,
@@ -193,6 +194,8 @@ pub struct GunPlacement {
     /// The shot's distance covered before this tick. Speed is constant, so a
     /// smaller value is a more recently fired shot.
     pub traveled: f32,
+    /// Half the length of the opening.
+    pub half_length: f32,
     /// The live room of the shot, which the portal it opens is in.
     pub room: crate::PortalRoom,
 }
@@ -251,7 +254,7 @@ pub fn open_gun_portals(
             continue;
         }
         opened.push((winner.room, winner.channel));
-        let Ok(opening) = crate::PlacedPortal::fixed(winner.channel, winner.pos, winner.normal, crate::PORTAL_OPENING_HALF) else {
+        let Ok(opening) = crate::PlacedPortal::fixed(winner.channel, winner.pos, winner.normal, winner.half_length) else {
             outcomes.push(GunPortalOutcome::Refused { hit: winner.hit });
             continue;
         };

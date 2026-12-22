@@ -29,9 +29,6 @@ fn params(lifetime_s: f32) -> PortalPairParams {
         aim_tilt_degrees: 0.0,
         lean_degrees: 0.0,
         channel_index: 8,
-        mana: None,
-        direction: None,
-        reach: 0.0,
     }
 }
 

@@ -464,12 +464,13 @@
         held_item_id: None,
     ),
     (
-        // Story mechanics SM14: a teacher's portal technique. While worn it
-        // binds the forward, up and down specials to the Portal Slashes;
-        // each opens a portal pair across its cut (`smash.portal_pair`).
+        // Story mechanics SM14: a teacher's portal technique. Its wearer is a
+        // portal generator that opens its ends by cutting: the forward, up
+        // and down specials open the selected end where they cut, and
+        // Interact selects the other end (`portal.cut`).
         id: "portaledge",
         display_name: "Portal Edge",
-        description: "A cut that opens a way: Special with a direction opens a portal pair along the cut. Ahead, up or down.",
+        description: "Special with a direction cuts one end of a portal. Interact switches ends: cut again elsewhere to open the way.",
         category: Ability,
         held_item_id: None,
         wears: Some((

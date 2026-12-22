@@ -2,8 +2,7 @@
 //! The body falls toward the entrance while the pair opens.
 
 use ambition_combat_port::{
-    AimedStickPort, FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, SpendMana,
-    SpendManaPort, StatusTickPort,
+    AimedStickPort, FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, StatusTickPort,
 };
 use ambition_extension_sdk::{
     phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
@@ -49,10 +48,6 @@ record! {
     13 cast: Option<u32>,
     14 exit: [f32; 2],
     15 match_cast: bool,
-    /// The cut's direction, a unit vector, for a pair cut along a slash;
-    /// zero for the recovery shaft. The mouths lie across it: a side cut
-    /// opens upright mouths, an up or down cut level ones.
-    16 axis: [f32; 2],
 }
 
 pub fn module() -> ModuleDescriptor {
@@ -66,12 +61,12 @@ pub fn module() -> ModuleDescriptor {
         reads,
         writes: vec![Pair::KEY],
         requests: if name == PORTAL_PAIR {
-            vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY, SetVelocityPort::KEY, SpendManaPort::KEY]
+            vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY, SetVelocityPort::KEY]
         } else {
             vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY]
         },
         after,
-        limits: Limits { max_requests: 4 },
+        limits: Limits { max_requests: 3 },
         on_idle: IdlePolicy::Invoke,
         run: EntryCode::Native(run),
     };
@@ -108,28 +103,6 @@ pub fn pair_of(special: &FighterSpecial, aim_x: f32, previous: &Pair, tick: u64)
         + aim_x.clamp(-1.0, 1.0) * angle("aim_tilt_degrees")).to_radians();
     let rise = number("rise")?;
     let [x, y] = special.position;
-    if let Some(axis) = cut_axis(special) {
-        // A cut: the entrance `reach` from the body along the cut, the exit
-        // `rise` beyond it (`clear_exit` may bring it nearer), so a body that moves on along the cut goes through.
-        let reach = special.number("reach").unwrap_or(0.0);
-        let entrance = [x + axis[0] * reach, y + axis[1] * reach];
-        return Ok(Pair {
-            open: true,
-            slot: previous.slot.wrapping_add(1),
-            opened_tick: tick,
-            remaining_s: number("lifetime_s")? + angle("opening_s"),
-            entrance,
-            rise,
-            half_length: number("half_extent[0]")?,
-            half_thickness: number("half_extent[1]")?,
-            look: number("channel_index")? as u32,
-            closes_on_use: special.flag("close_on_transit").ok_or(Fault::Module("close_on_transit".into()))?,
-            opening_s: angle("opening_s"),
-            exit: [entrance[0] + axis[0] * rise, entrance[1] + axis[1] * rise],
-            axis,
-            ..Pair::default()
-        });
-    }
     Ok(Pair {
         open: true,
         slot: previous.slot.wrapping_add(1),
@@ -147,19 +120,8 @@ pub fn pair_of(special: &FighterSpecial, aim_x: f32, previous: &Pair, tick: u64)
     })
 }
 
-/// The direction of a cut, if the move states one: `direction` is ahead
-/// (+x is the way the body faces) and down (+y), made a unit vector.
-fn cut_axis(special: &FighterSpecial) -> Option<[f32; 2]> {
-    let ahead = special.number("direction[0]")?;
-    let down = special.number("direction[1]")?;
-    let facing = if special.facing < 0.0 { -1.0 } else { 1.0 };
-    let length = (ahead * ahead + down * down).sqrt();
-    (length > 1e-3).then(|| [facing * ahead / length, down / length])
-}
-
-/// The held pair `pair` asks for. The recovery shaft: the entrance facing
-/// up, the exit up the shaft facing down, both level. A cut: the entrance
-/// faces back toward the body and the exit faces on along the cut.
+/// The held pair `pair` asks for: the entrance facing up, the exit up the
+/// shaft facing down, both level.
 pub fn held(pair: &Pair) -> HeldPortalPair {
     let end = |at: [f32; 2], normal: [f32; 2]| PortalEnd {
         at,
@@ -170,12 +132,7 @@ pub fn held(pair: &Pair) -> HeldPortalPair {
     let look = pair.look as u8;
     HeldPortalPair {
         slot: pair.slot,
-        ends: if pair.axis == [0.0, 0.0] {
-            [end(pair.entrance, [0.0, -1.0]), end(pair.exit, [0.0, 1.0])]
-        } else {
-            let [ax, ay] = pair.axis;
-            [end(pair.entrance, [-ax, -ay]), end(pair.exit, [ax, ay])]
-        },
+        ends: [end(pair.entrance, [0.0, -1.0]), end(pair.exit, [0.0, 1.0])],
         looks: [look, look ^ 1],
         closes_on_use: pair.closes_on_use,
         opening_s: pair.opening_s, frame_cast: pair.match_cast, guide_rims: pair.match_cast,
@@ -194,53 +151,6 @@ pub fn age(pair: &Pair, tick: u64, dt: f32) -> Option<Pair> {
 
 fn status(held: bool) -> HoldStatus {
     HoldStatus { kind: OPEN.into(), held }
-}
-
-/// A body that rests on a floor touches it by up to this much; that is not
-/// an obstacle to a cut along the floor.
-const TOUCH: f32 = 2.0;
-
-/// Where a cut's entrance opens for a body at `position`: its place, or the
-/// face of the first solid the body meets before it. A portal opens only
-/// the surface it lies on, so a mouth behind that face could not be entered.
-fn seated_entrance(pair: &Pair, position: [f32; 2], space: &RecoverySpace) -> [f32; 2] {
-    // The direction the cut mostly goes; a solid's face across it.
-    let along = usize::from(pair.axis[1].abs() > pair.axis[0].abs());
-    let across = 1 - along;
-    let sign = pair.axis[along].signum();
-    let reach = (pair.entrance[along] - position[along]) * sign;
-    let near = space.solids.iter().filter(|solid| {
-        solid[across] < position[across] + space.half[across] - TOUCH
-            && solid[across + 2] > position[across] - space.half[across] + TOUCH
-    }).map(|solid| (if sign > 0.0 { solid[along] } else { solid[along + 2] } - position[along]) * sign)
-        .filter(|distance| *distance >= space.half[along] - TOUCH)
-        .fold(reach, f32::min);
-    let scale = near / pair.axis[along].abs();
-    [position[0] + pair.axis[0] * scale, position[1] + pair.axis[1] * scale]
-}
-
-/// Where a cut's exit opens: the farthest place along the cut, `rise` from
-/// the entrance at most, where the body fits past it inside the room. It may
-/// be on the far side of a wall. `None` if the body fits nowhere far enough
-/// from the entrance to be out of it.
-fn clear_exit(pair: &Pair, space: &RecoverySpace) -> Option<[f32; 2]> {
-    const STEP: f32 = 4.0;
-    let [ax, ay] = pair.axis;
-    let [half_x, half_y] = space.half;
-    let along = ax.abs() * half_x + ay.abs() * half_y;
-    let fits = |distance: f32| {
-        let at = |axis: f32, from: f32| from + axis * (distance + along + TOUCH);
-        let (x, y) = (at(ax, pair.entrance[0]), at(ay, pair.entrance[1]));
-        let (left, right) = (x - half_x + TOUCH, x + half_x - TOUCH);
-        let (top, bottom) = (y - half_y + TOUCH, y + half_y - TOUCH);
-        left >= 0.0 && right <= space.size[0] && top >= 0.0 && bottom <= space.size[1]
-            && space.solids.iter().all(|&[l, t, r, b]| right <= l || left >= r || bottom <= t || top >= b)
-    };
-    let least = 2.0 * along + 8.0;
-    std::iter::successors(Some(pair.rise), |distance| Some(distance - STEP))
-        .take_while(|distance| *distance >= least)
-        .find(|distance| fits(*distance))
-        .map(|distance| [pair.entrance[0] + ax * distance, pair.entrance[1] + ay * distance])
 }
 
 /// Select a clear landing column. Use the stage spawn column if the local
@@ -336,20 +246,9 @@ fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let special = inv.trigger::<FighterSpecialPort>()?.clone();
     let aim_x = inv.observe::<AimedStickPort>()?.stick.map_or(0.0, |[x, _]| x);
     let mut pair = pair_of(&special, aim_x, &Pair::load(inv)?, inv.tick().expect("a simulation entry"))?;
-    let recovery = pair.axis == [0.0, 0.0];
-    if !recovery {
-        if let Ok(space) = inv.observe::<RecoverySpacePort>() {
-            // No room past the cut: it opens nothing and costs nothing.
-            pair.entrance = seated_entrance(&pair, special.position, space);
-            let Some(exit) = clear_exit(&pair, space) else { return Ok(()) };
-            pair.exit = exit;
-        }
-    }
     if pair.opening_s > 0.0 {
         pair.cast = inv.occurrence();
-        // Only the recovery shaft plans an exit and draws the body into its
-        // entrance; a cut's entrance stays where it was cut.
-        if let Some(space) = inv.observe::<RecoverySpacePort>().ok().filter(|_| recovery) {
+        if let Ok(space) = inv.observe::<RecoverySpacePort>() {
             pair.match_cast = space.match_cast;
             if pair.match_cast || special.flag("land_on_support") == Some(true) {
                 pair.exit = plan_exit(&pair, aim_x, special.facing, space, pair.match_cast);
@@ -359,24 +258,9 @@ fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             inv.submit::<SetVelocityPort>(SetVelocity { velocity: [0.0, velocity_y] })?;
         }
     }
-    // A pair may cost Mana by the distance between its mouths (story
-    // mechanics SM14); a body that cannot pay opens nothing, as the cost
-    // settlement refuses the rest of this invocation.
-    if let Some(cost) = mana_cost(&special, &pair) {
-        inv.submit::<SpendManaPort>(SpendMana { amount: cost })?;
-    }
     pair.store(inv)?;
     inv.submit::<HoldStatusPort>(status(true))?;
     inv.submit::<HeldPortalPairPort>(held(&pair))
-}
-
-/// The Mana the move's cost curve (`mana`) asks for `pair`, if it states one.
-pub fn mana_cost(special: &FighterSpecial, pair: &Pair) -> Option<f32> {
-    let at_sweet_spot = special.number("mana.at_sweet_spot")?;
-    let sweet_spot = special.number("mana.sweet_spot").unwrap_or(0.0);
-    let per_px = special.number("mana.per_px").unwrap_or(0.0);
-    let separation = ((pair.exit[0] - pair.entrance[0]).powi(2) + (pair.exit[1] - pair.entrance[1]).powi(2)).sqrt();
-    Some((at_sweet_spot + per_px * (separation - sweet_spot).abs()).max(0.0))
 }
 
 fn hold(inv: &mut Invocation<'_>) -> Result<(), Fault> {
@@ -476,74 +360,6 @@ mod tests {
         let leaned = held(&pair_of(&special(true), 1.0, &Pair::default(), 9).unwrap());
         assert!((leaned.ends[1].at[0] - (100.0 + 150.0 * 30f32.to_radians().sin())).abs() < 1e-3, "{leaned:?}");
         assert!(leaned.closes_on_use);
-    }
-
-    /// A cut lays its mouths across its direction: ahead of the body,
-    /// facing back at it, and the exit `rise` on, facing on. A side cut
-    /// is upright whichever way she faces; a down cut is level.
-    #[test]
-    fn a_cut_opens_its_mouths_across_the_cut() {
-        let cut = |ahead: f32, down: f32, facing: f32| {
-            let mut special = special(true);
-            special.facing = facing;
-            special.params.push(("reach".into(), SpecialParam::Number(30.0)));
-            special.params.push(("direction[0]".into(), SpecialParam::Number(ahead)));
-            special.params.push(("direction[1]".into(), SpecialParam::Number(down)));
-            held(&pair_of(&special, 0.0, &Pair::default(), 9).unwrap())
-        };
-        let side = cut(1.0, 0.0, -1.0);
-        assert_eq!((side.ends[0].at, side.ends[0].normal), ([70.0, 200.0], [1.0, -0.0]));
-        assert_eq!((side.ends[1].at, side.ends[1].normal), ([-80.0, 200.0], [-1.0, 0.0]));
-        let down = cut(0.0, 1.0, 1.0);
-        assert_eq!((down.ends[0].at, down.ends[0].normal), ([100.0, 230.0], [-0.0, -1.0]));
-        assert_eq!((down.ends[1].at, down.ends[1].normal), ([100.0, 380.0], [0.0, 1.0]));
-        let up = cut(0.0, -1.0, 1.0);
-        assert_eq!((up.ends[0].at, up.ends[0].normal), ([100.0, 170.0], [-0.0, 1.0]));
-        assert_eq!((up.ends[1].at, up.ends[1].normal), ([100.0, 20.0], [0.0, -1.0]));
-    }
-
-    /// The exit is never in a solid: it stops short of a wall it cannot
-    /// pass, passes one with room behind it, and a cut into deep ground
-    /// opens nothing.
-    #[test]
-    fn a_cut_opens_its_exit_only_where_the_body_fits() {
-        let cut = |axis: [f32; 2], solids: Vec<[f32; 4]>| {
-            let pair = Pair { entrance: [130.0, 374.0], rise: 220.0, axis, ..Pair::default() };
-            let space = RecoverySpace {
-                half: [18.0, 26.0], size: [640.0, 700.0], spawn: [320.0, 374.0], fall_limit: 740.0,
-                gravity: 1100.0, terminal_speed: 500.0, match_cast: false, solids,
-            };
-            clear_exit(&pair, &space)
-        };
-        let floor = [0.0, 400.0, 640.0, 700.0];
-        let (side, down) = ([1.0, 0.0], [0.0, 1.0]);
-        assert_eq!(cut(side, vec![floor]), Some([350.0, 374.0]), "open ground: the whole way");
-        let [x, _] = cut(side, vec![floor, [300.0, 0.0, 640.0, 400.0]]).expect("room before the wall");
-        assert!(x < 300.0 - 36.0 && x > 240.0, "short of the wall: {x}");
-        assert_eq!(cut(side, vec![floor, [200.0, 0.0, 232.0, 400.0]]), Some([350.0, 374.0]), "past a thin wall");
-        assert_eq!(cut(side, vec![floor, [150.0, 0.0, 640.0, 400.0]]), None, "a thick wall at hand");
-        assert_eq!(cut(down, vec![floor]), None, "deep ground");
-        assert_eq!(cut(down, vec![[0.0, 400.0, 640.0, 416.0]]), Some([130.0, 594.0]), "through a platform");
-    }
-
-    /// The entrance lies on the first face the body meets, so it opens that
-    /// surface; with nothing in the way it stays where the cut put it.
-    #[test]
-    fn a_cut_opens_its_entrance_on_the_surface_it_meets() {
-        let seat = |axis: [f32; 2], solids: Vec<[f32; 4]>| {
-            let pair = Pair { entrance: [100.0 + axis[0] * 40.0, 374.0 + axis[1] * 40.0], axis, ..Pair::default() };
-            let space = RecoverySpace {
-                half: [18.0, 26.0], size: [640.0, 700.0], spawn: [320.0, 374.0], fall_limit: 740.0,
-                gravity: 1100.0, terminal_speed: 500.0, match_cast: false, solids,
-            };
-            seated_entrance(&pair, [100.0, 374.0], &space)
-        };
-        let floor = [0.0, 400.0, 640.0, 416.0];
-        assert_eq!(seat([0.0, 1.0], vec![floor]), [100.0, 400.0], "on the platform underfoot");
-        assert_eq!(seat([1.0, 0.0], vec![floor]), [140.0, 374.0], "along the floor: where it was cut");
-        assert_eq!(seat([1.0, 0.0], vec![floor, [125.0, 0.0, 157.0, 400.0]]), [125.0, 374.0], "on the wall");
-        assert_eq!(seat([-1.0, 0.0], vec![floor, [40.0, 0.0, 75.0, 400.0]]), [75.0, 374.0], "on the wall behind");
-        assert_eq!(seat([0.0, -1.0], vec![floor, [0.0, 300.0, 640.0, 340.0]]), [100.0, 340.0], "on the ceiling");
     }
 
     /// The clock runs from the tick after the opening, and the pair closes

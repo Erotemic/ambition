@@ -616,7 +616,7 @@ fn sample_fallback(
     let mut size = fracture.bounds.half_size() * 2.0;
     let mut depth = feature_z(FeatureVisualKind::Breakable);
     let mut draw = PropDraw::Structure;
-    let mut flip_y = false;
+    let mut flips = [false; 2];
     let ordinary = match &fracture.source {
         FractureSource::Breakable(source) => source.appearance.as_ref(),
         FractureSource::Prop(_) | FractureSource::Actor { .. } | FractureSource::Synthetic => None,
@@ -625,7 +625,7 @@ fn sample_fallback(
         size = Vec2::from_array(ordinary.size);
         pos += Vec2::from_array(ordinary.center_offset);
         draw = ordinary.draw;
-        flip_y = ordinary.flip_y;
+        flips = [ordinary.flip_x, ordinary.flip_y];
         depth = super::world::prop_depth(&ordinary.look, draw, ordinary.order as usize, images.sheets.as_deref());
     }
     let placement = GlobalTransform::from(Transform::from_translation(world_to_bevy(&room.0, pos, depth)));
@@ -637,7 +637,7 @@ fn sample_fallback(
         }
     });
     let (sprite, anchor, idle_frame) = if let Some(asset) = asset {
-        let (mut sprite, anchor, animator) = super::world::prop_sprite_bundle(draw, flip_y, asset, size);
+        let (mut sprite, anchor, animator) = super::world::prop_sprite_bundle(draw, flips, asset, size);
         if let FractureSource::Actor { facing_left } = fracture.source {
             sprite.flip_x = facing_left != asset.spec.authored_faces_left();
         }

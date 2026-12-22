@@ -1695,6 +1695,26 @@ title: hobford_bard_sable
 ---
 <<present_speaker "npc_hobford_bard_sable">>
 I brought a spare triangle. It fits through doors a lot better than the piano.
+Someone in a purple hood borrows it, some evenings. Never misses. Never says where they learned.
+===
+
+title: hobford_wren
+---
+<<present_speaker "npc_hobford_wren">>
+Wren: Hello! I'm not working. I checked.
+-> What brings you to Hobford?
+    Wren: The band at the inn had a spare triangle. A spare triangle is a job with edges. Three of them.
+-> When do you play?
+    Wren: Two evenings a week, six till ten. I asked for one. They gave me a second because I finished the first.
+-> Isn't the triangle a bit small?
+    Wren: The smallest instrument. In the last eight bars I have one note. I count every rest up to it.
+    Wren: Nobody has ever noticed. It has never been late.
+-> Who do you work for?
+    Wren: Someone who assigns things. Nobody here assigns anything. They just look at me and nod, and then it's my turn.
+    Wren: I'm learning so much from that.
+-> Why the hood?
+    Wren: The feathers get in the way of the guitar. Also, I am not here.
+-> ‹go›
 ===
 
 title: mine_guard_request

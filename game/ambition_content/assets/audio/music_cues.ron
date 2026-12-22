@@ -270,7 +270,7 @@
                         (layer_id: "bed", path: "playback/town/town.bed.ogg"),
                         (layer_id: "bass", path: "playback/town/town.bass.ogg"),
                         (layer_id: "tune", path: "playback/town/town.tune.ogg"),
-                        (layer_id: "harp", path: "playback/town/town.harp.ogg"),
+                        (layer_id: "triangle", path: "playback/town/town.triangle.ogg"),
                         (layer_id: "groove", path: "playback/town/town.groove.ogg"),
                         (layer_id: "comp", path: "playback/town/town.comp.ogg"),
                     ]),
@@ -278,11 +278,12 @@
             ),
             relative_volume: 1.0,
             layers: [
-                // Electric piano, strings.
+                // Electric piano, strings, harp.
                 (id: "bed", slot: 0),
                 // The tune: piano and clarinet.
                 (id: "tune", slot: 1),
-                (id: "harp", slot: 2),
+                // Wren's, on the evenings they sit in.
+                (id: "triangle", slot: 2),
                 // A soft swung drum groove and a quiet hi-hat.
                 (id: "groove", slot: 3),
                 // An acoustic guitar on the off-beats.
@@ -291,13 +292,18 @@
                 (id: "bass", slot: 5),
             ],
             states: [
+                (id: "inn_quartet_triangle", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "comp", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "triangle", gain: 1.0)]),
                 (id: "inn_quartet", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "comp", gain: 1.0), (layer_id: "bass", gain: 1.0)]),
+                (id: "inn_piano_drums_bass_triangle", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "triangle", gain: 1.0)]),
                 (id: "inn_piano_drums_bass", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "bass", gain: 1.0)]),
+                (id: "inn_trio_triangle", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "comp", gain: 1.0), (layer_id: "triangle", gain: 1.0)]),
                 (id: "inn_trio", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "comp", gain: 1.0)]),
+                (id: "inn_duet_triangle", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "triangle", gain: 1.0)]),
                 (id: "inn_duet", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0)]),
+                (id: "inn_piano_triangle", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "triangle", gain: 1.0)]),
                 (id: "inn_piano", section_id: "town", gains: [(layer_id: "tune", gain: 1.0)]),
-                (id: "terraces", section_id: "town", gains: [(layer_id: "bed", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "tune", gain: 1.0), (layer_id: "harp", gain: 1.0)]),
-                (id: "gate_square", section_id: "town", gains: [(layer_id: "bed", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "tune", gain: 1.0), (layer_id: "harp", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "comp", gain: 1.0)]),
+                (id: "terraces", section_id: "town", gains: [(layer_id: "bed", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "tune", gain: 1.0)]),
+                (id: "gate_square", section_id: "town", gains: [(layer_id: "bed", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "comp", gain: 1.0)]),
             ],
         ),
         (

@@ -21,6 +21,86 @@ owns the execution order and feature status. The
 owns the fight-quality workflow, reference cast and acceptance. It does
 not reopen S0 or copy the engine work queues.
 
+## Next combat review
+
+**Start with CPU decisions in a four-player free-for-all.** This is the
+proposed order for the next passes. The questions below need play review.
+Reproduce a problem on the current build before you change the rules or art.
+
+### First match
+
+1. Use the [four-way setup](#four-way-fight-with-the-easter-egg-cast).
+   Record a full match with four level 8 CPUs, one team per fighter.
+   Save the revision, stage, seed, seats and inputs. Watch at Medium with
+   sound and no overlays. Then inspect the decisions for selected exchanges.
+2. Compare a duel with the same pair in the crowd. Check who each fighter
+   targets, when they switch, and why. Can a third fighter interrupt a grab,
+   punish a miss or escape a crowd? Look for repeated reversals, idle waits,
+   attacks into protection and pursuit that leaves a better target behind.
+3. Trace an approach, a defensive reply, a follow-up and a recovery.
+   Record what the CPU saw, the action it selected, the accepted input and
+   the outcome. Check whether a player can bait an attack and punish it.
+   Check spacing, braking, shield use, parries, grabs, throws, dodges, tech
+   direction and combos. Check if the CPU uses and counters each special
+   when it has an opportunity.
+4. Start recoveries on both sides at different heights with and without an
+   air jump. Follow each attempt to stable support, a ledge option or a KO.
+   Include steering, early release, jump-off, interruption and repeat use
+   of the car, chicken and shark. Count successful returns per attempt.
+5. Play each seat against the other three. Repeat selected situations at
+   lower and higher CPU levels. Compare reaction, choice, execution and
+   available counterplay. Use the [fighter brain plan](../engine/fighter-brain.md)
+   to review the difficulty ladder. Repeat a failed exchange with the same
+   inputs after a fix, then change opponents or stage.
+
+The two ignored checks for CPU engagement and move variety passed in a
+manual run at `b6df610e65`. Review their assumptions before changing their
+status. Neither check measures decision quality in a crowd.
+
+### Follow-up passes
+
+| Order | Work | What to check in play |
+| --- | --- | --- |
+| 2 | Shared motion and reactions | Check planted feet during short dashes, pivots, braking and reversals. Check shield impact, parry, shield break, spot dodge, both rolls, directional hits, tumble, wall and floor contact, techs, getups and aerial landings. The pose must show when control returns. Compare keyboard and physical stick input. |
+| 3 | Distinct fighter kits | Use the fighter table below. Review standing and running grabs, tether and command grabs, holds, pummels and all throw directions. Check the attacker's grip and the defender's pose together. Give each move a readable start, useful range and a way to answer it. |
+| 4 | Sound and visual effects | Compare a miss, block, light hit and finishing hit. Match trails and flashes to active contact. Check repeated cues, speech, effects and camera framing at four-seat scale. Keep the next threat visible and audible. |
+| 5 | Rest of the roster | Apply the same review to Fia, Scout, Mary-O, the Polygons, Oiler, Roo Badely (Pirate Admiral), GNU-ton and George, then the remaining fighters. Check the [protected moves](moveset-reviews.md#1-current-design-constraints) before replacing a move. |
+| 6 | Transfer to Ambition | Repeat the [room and group trials](../game/smash-fighters-in-ambition.md#play-review) with allies and enemies. Check the workshop raid, Void fights, GNU-ton's shoulder duel and the Director boss encounter. Verify peaceful travel, intervention, partner safety, defeat and return to peace. |
+
+### Fighter priorities
+
+| Fighter | Next review |
+| --- | --- |
+| Alice | Check polearm reach, aerial transitions, portal entry and exit, and replies after guard. Repeat the room trial where she held shield for about a third of the sample without dealing damage. Keep the current resident defaults during the comparison. |
+| Bob | Check wrench weight and recoil, the final rivet pulse, approach and follow-up timing. Repeat the rescue from both sides. In one trial he prevented the fourth hit on Alice only from the left. |
+| Officer | Check steering, landings, crashes and jump-offs in both forms. Measure when the CPU finds space to tear the shirt and whether the stronger hits justify slower travel. |
+| Medic | Check wing motion, the grip and the release cue on repeated rides. Check the needle, sleep and wake-up cues. Can the CPU exploit sleep and can an opponent interrupt the lift? |
+| Performer | Check the wire and ledge grip on both sides, both beats of Monologue, The Line on hit and miss, and the Trapdoor exit into guard. |
+| Director | Check pen motion, seeker, train and Revision in a crowd. Repeat the shared poses on the Ambition boss with the microphone and keyboard. |
+
+The patrol car used to turn toward the nearest edge after dismount.
+`eb97475267` gives it a persistent heading, launch, gravity and frontal
+impact damage. `d2b2febab8` uses the actor's parts for debris.
+`a_patrol_car_keeps_its_course_and_lands_after_the_driver_jumps` checks
+the unoccupied car. Verify that ordinary landings and falls off the edge
+do not break it. Check a hard impact and damage to the car separately.
+
+### Reuse and later work
+
+- Share movement and reaction poses across rigs. Parameterize timing,
+  contact points and limb placement. Compose specials from mount,
+  transformation, projectile and status effects for both humans and CPUs.
+- Use the [moveset inspector](../moveset-inspector.md) to assemble a
+  repeatable review with pose sheets, hitbox comparisons, sound previews
+  and CPU match reports. Automate the counts of opportunities, replies,
+  distinct moves and recovery outcomes. Keep subjective feel in play review.
+- Extend the [sprite resolution review](#sprite-resolution) to the rest
+  of the character catalog, props and backgrounds. Compare quality tiers
+  at the same world size and camera scale. Preserve gameplay geometry.
+- After the combat passes, revisit moving platforms, stage variety, items,
+  match presentation, victory animations, training tools and match rules
+  in the [product plan](super-smash-siblings.md#product-checkpoints).
+
 ## Playtest follow-up
 
 ### Four-way fight with the Easter egg cast

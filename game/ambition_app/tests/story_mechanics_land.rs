@@ -517,6 +517,86 @@ fn the_portal_slash_opens_a_pair() {
     assert!(spent >= 15.0, "opening the pair cost Mana by its curve: spent {spent} of {before}");
 }
 
+/// A robot that wears the Portal Edge, put at `at` in `room`, and its body.
+fn robot_with_portal_edge(room: &str, at: (f32, f32)) -> (Platformer2dSimHarness, bevy::prelude::Entity) {
+    use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
+    let mut sim = Platformer2dSimHarness::build(
+        crate::common::sandbox_options().with_required_start_room(room),
+        |app, options| ambition_app::rl_sim::ambition_sim_composition(app, options),
+    )
+    .expect("the room builds");
+    sim.step_n(AgentAction::default(), 10);
+    let world = sim.world_mut();
+    let catalog = world.resource::<ambition_platformer2d::items::ItemCatalog>().clone();
+    let edge = catalog.item("portaledge").expect("the shipped catalog has the Portal Edge");
+    world.resource_mut::<ambition_platformer2d::items::OwnedItems>().grant(&catalog, edge, 1);
+    world.write_message(ambition_platformer2d::items::ItemEquipRequested { participant: PlayerSlot::PRIMARY, item: edge });
+    sim.teleport_player(at);
+    sim.step_n(AgentAction::default(), 40);
+    let world = sim.world_mut();
+    let mut drivers = world.query_filtered::<bevy::prelude::Entity, bevy::prelude::With<DrivingParticipant>>();
+    let body = drivers.single(world).expect("one controlled body");
+    (sim, body)
+}
+
+/// Cut toward `stick` (ahead, down) and hold it for two seconds. Returns
+/// whether a pair opened and the largest move in one tick.
+fn cut(sim: &mut Platformer2dSimHarness, body: bevy::prelude::Entity, stick: (f32, f32)) -> (bool, (f32, f32)) {
+    use ambition_platformer2d::portal::extension::HeldPortalPairs;
+    let (mut opened, mut jump) = (false, (0.0f32, 0.0f32));
+    let mut before = sim.observation().player_pos;
+    for frame in 0..120 {
+        let press = AgentAction { move_x: stick.0, move_y: stick.1, special: frame == 0, special_held: frame < 4, ..AgentAction::default() };
+        sim.step(press);
+        opened |= sim.world().get::<HeldPortalPairs>(body).is_some_and(|pairs| !pairs.0.is_empty());
+        let now = sim.observation().player_pos;
+        jump = (jump.0.max(now.0 - before.0), jump.1.max(now.1 - before.1));
+        before = now;
+    }
+    (opened, jump)
+}
+
+/// SM14: a side cut opens an upright pair ahead of the robot, and a robot
+/// that walks on along the cut goes in and comes out `rise` further on.
+#[test]
+fn a_side_portal_slash_carries_the_robot_ahead() {
+    let (mut sim, body) = robot_with_portal_edge("metal_detector_lab", (200.0, 380.0));
+    let (opened, jump) = cut(&mut sim, body, (1.0, 0.0));
+    assert!(opened, "the side cut opened a pair");
+    assert!(jump.0 > 150.0, "the robot came out ahead of the entrance: {jump:?}");
+}
+
+/// SM14: a down cut on a platform opens a level pair underfoot and drops
+/// the robot out below the platform, above the floor.
+#[test]
+fn a_down_portal_slash_drops_the_robot_through_a_platform() {
+    let (mut sim, body) = robot_with_portal_edge("magical_toadstool_house", (928.0, 262.0));
+    let start = sim.observation().player_pos;
+    assert!(start.1 < 296.0, "the robot stands on the platform: {start:?}");
+    let (opened, jump) = cut(&mut sim, body, (0.0, 1.0));
+    let end = sim.observation().player_pos;
+    assert!(opened, "the down cut opened a pair");
+    assert!(jump.1 > 60.0, "the portal carried the robot: {jump:?}");
+    assert!(end.1 > 312.0 && end.1 < 448.0, "it stands on the floor below: {end:?}");
+}
+
+/// SM14: a down cut into deep ground has nowhere to come out: it opens
+/// nothing, costs no Mana and leaves the robot on the ground.
+#[test]
+fn a_portal_slash_into_deep_ground_opens_nothing() {
+    use ambition_platformer2d::abilities::mana::MANA;
+    use ambition_platformer2d::engine_core::resources::ActorResources;
+    let (mut sim, body) = robot_with_portal_edge("metal_detector_lab", (200.0, 380.0));
+    let mana = |sim: &Platformer2dSimHarness| {
+        sim.world().get::<ActorResources>(body).and_then(|bank| bank.level_of(&MANA)).map(|level| level.current)
+    };
+    let (start, before) = (sim.observation().player_pos, mana(&sim));
+    let (opened, _) = cut(&mut sim, body, (0.0, 1.0));
+    assert!(!opened, "no pair opened into the ground");
+    assert!(mana(&sim) >= before, "no Mana was spent: {before:?} to {:?}", mana(&sim));
+    assert!((sim.observation().player_pos.1 - start.1).abs() < 24.0, "the robot is still on the ground");
+}
+
 /// SM15: the Wireless Receiver's Use plays its call scene and keeps the
 /// receiver in the bag.
 #[test]

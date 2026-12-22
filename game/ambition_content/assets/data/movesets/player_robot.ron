@@ -7864,11 +7864,12 @@
                             equips: None,
                             flow: None,
                         ),
-                        // Story mechanics SM14: the Portal Slash, which a teacher grants
-                        // through the Portal Edge item (it binds `special_forward` while
-                        // worn). The slash opens a portal pair: the entrance under the
-                        // robot, the exit up and ahead of it; the stick turns the exit.
-                        // The portal crate carries the body across.
+                        // Story mechanics SM14: the Portal Slashes, which a teacher grants
+                        // through the Portal Edge item (it binds the forward, up and down
+                        // specials while worn). Each cut opens a portal pair across its
+                        // own direction: a side cut an upright pair ahead, an up cut a
+                        // level pair overhead, a down cut a level pair underfoot. The
+                        // portal crate carries the body across.
                         (
                             id: "portal_slash",
                             display_name: Some("Portal Slash"),
@@ -7888,11 +7889,13 @@
                                 (at_s: 0.16, kind: Effect((
                                     key: "smash.portal_pair",
                                     params: ({
-                                        "aim_tilt_degrees": 30.0,
                                         "channel_index": 12,
                                         "close_on_transit": true,
+                                        // Ahead, down: the cut's way. The mouths lie
+                                        // across it, the entrance `reach` from the body
+                                        // and the exit `rise` beyond.
+                                        "direction": Some([1.0, 0.0]),
                                         "half_extent": [34.0, 6.0],
-                                        "lean_degrees": 55.0,
                                         "lifetime_s": 4.0,
                                         // Least at 220 px apart; each pixel away from it
                                         // costs a tenth of a point more.
@@ -7902,8 +7905,92 @@
                                             "per_px": 0.1,
                                         }),
                                         "opening_s": 0.2,
+                                        "reach": 30.0,
                                         "rise": 220.0,
-                                        "tilt_degrees": 0.0,
+                                    }),
+                                ))),
+                            ],
+                        ),
+                        // The up cut: a level pair, the entrance overhead.
+                        (
+                            id: "portal_slash_up",
+                            display_name: Some("Portal Slash Up"),
+                            clip: (clip: "attack_up", fallbacks: ["attack", "slash", "idle"]),
+                            duration_s: 0.62,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.16, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.16, end_s: 0.26, tag: Active, motion_scale: 0.4, volumes: [(
+                                    shape: Rect(offset: (8.0, -32.0), half_extents: (21.0, 23.0)),
+                                    damage: 2, knockback: 70.0, knockback_growth: Some(1.1),
+                                    vfx: Some("slash_rise"), hit_sfx: Some("player.robot.slash.impact"),
+                                )]),
+                                (start_s: 0.26, end_s: 0.62, tag: Recovery, motion_scale: 0.6),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.16, kind: Effect((
+                                    key: "smash.portal_pair",
+                                    params: ({
+                                        "channel_index": 12,
+                                        "close_on_transit": true,
+                                        // Ahead, down: the cut's way. The mouths lie
+                                        // across it, the entrance `reach` from the body
+                                        // and the exit `rise` beyond.
+                                        "direction": Some([0.0, -1.0]),
+                                        "half_extent": [34.0, 6.0],
+                                        "lifetime_s": 4.0,
+                                        // Least at 220 px apart; each pixel away from it
+                                        // costs a tenth of a point more.
+                                        "mana": Some({
+                                            "at_sweet_spot": 20.0,
+                                            "sweet_spot": 220.0,
+                                            "per_px": 0.1,
+                                        }),
+                                        "opening_s": 0.2,
+                                        "reach": 40.0,
+                                        "rise": 220.0,
+                                    }),
+                                ))),
+                            ],
+                        ),
+                        // The down cut: a level pair, the entrance underfoot.
+                        (
+                            id: "portal_slash_down",
+                            display_name: Some("Portal Slash Down"),
+                            clip: (clip: "attack_down", fallbacks: ["attack", "slash", "idle"]),
+                            duration_s: 0.62,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.16, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.16, end_s: 0.26, tag: Active, motion_scale: 0.4, volumes: [(
+                                    shape: Rect(offset: (18.0, 4.0), half_extents: (17.0, 7.0)),
+                                    damage: 2, knockback: 70.0, knockback_growth: Some(1.1),
+                                    vfx: Some("slash_poke"), hit_sfx: Some("player.robot.slash.impact"),
+                                )]),
+                                (start_s: 0.26, end_s: 0.62, tag: Recovery, motion_scale: 0.6),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.16, kind: Effect((
+                                    key: "smash.portal_pair",
+                                    params: ({
+                                        "channel_index": 12,
+                                        "close_on_transit": true,
+                                        // Ahead, down: the cut's way. The mouths lie
+                                        // across it, the entrance `reach` from the body
+                                        // and the exit `rise` beyond.
+                                        "direction": Some([0.0, 1.0]),
+                                        "half_extent": [34.0, 6.0],
+                                        "lifetime_s": 4.0,
+                                        // Least at 220 px apart; each pixel away from it
+                                        // costs a tenth of a point more.
+                                        "mana": Some({
+                                            "at_sweet_spot": 20.0,
+                                            "sweet_spot": 220.0,
+                                            "per_px": 0.1,
+                                        }),
+                                        "opening_s": 0.2,
+                                        "reach": 28.0,
+                                        "rise": 220.0,
                                     }),
                                 ))),
                             ],

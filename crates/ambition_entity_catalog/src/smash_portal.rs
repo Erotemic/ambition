@@ -45,6 +45,22 @@ pub struct PortalPairParams {
     /// mouths (story mechanics SM14). Absent: the pair is free.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mana: Option<PortalManaCost>,
+    /// A cut (story mechanics SM14): the pair lies across this direction,
+    /// (ahead, down), where ahead is the way the fighter faces. The
+    /// entrance is `reach` from the fighter along it and faces back at
+    /// her; the exit is up to `rise` beyond, where she fits, and faces on.
+    /// A cut with no room past it opens nothing. Absent: the recovery
+    /// shaft, the exit above the entrance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<(f32, f32)>,
+    /// How far along a cut's `direction` its entrance opens, in world
+    /// pixels. Read only with `direction`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub reach: f32,
+}
+
+fn is_zero(value: &f32) -> bool {
+    *value == 0.0
 }
 
 /// A cost curve over the distance between a pair's mouths, with a sweet
@@ -140,6 +156,8 @@ mod tests {
             lean_degrees: 0.0,
             channel_index: 8,
             mana: None,
+            direction: None,
+            reach: 0.0,
         }
     }
 

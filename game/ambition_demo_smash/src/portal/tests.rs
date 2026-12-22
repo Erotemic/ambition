@@ -30,6 +30,8 @@ fn params(lifetime_s: f32) -> PortalPairParams {
         lean_degrees: 0.0,
         channel_index: 8,
         mana: None,
+        direction: None,
+        reach: 0.0,
     }
 }
 

@@ -69,6 +69,7 @@ pub struct FeatureView {
     pub wire_anchor: Option<ae::Vec2>,
     /// Grip and tip of the tether in world space.
     pub grab_reach: Option<ambition_characters::actor::body::GrabLine>,
+    pub capture_roll: f32,
     /// A POINT THIS BODY IS LINED TO, in world space — a ledge tether's latched
     /// anchor today. The twin of `BodyPoseView::line_anchor`, here for the same
     /// reason `grab_reach` above it is: a match fighter takes THIS road, and a
@@ -401,6 +402,7 @@ pub fn rebuild_feature_view_index(
                 submerged: false,
                 wire_anchor: None,
                 grab_reach: None,
+                capture_roll: 0.0,
             line_anchor: None,
             limb_host: None,
             depth_plane: Default::default(),
@@ -530,6 +532,7 @@ pub fn rebuild_feature_view_index(
                 }),
                 depth_plane: depth_plane.copied().unwrap_or_default(),
                 grab_reach: anim_facts.and_then(|f| f.tether),
+                capture_roll: anim_facts.map_or(0.0, |f| f.capture_roll),
                 flash,
                 breakable_state: None,
                 chest_opened: false,
@@ -602,6 +605,7 @@ pub fn rebuild_feature_view_index(
                 submerged: false,
                 wire_anchor: None,
                 grab_reach: None,
+                capture_roll: 0.0,
             line_anchor: None,
             limb_host: None,
             depth_plane: Default::default(),
@@ -1145,6 +1149,7 @@ mod view_index_tests {
             submerged: false,
             wire_anchor: None,
             grab_reach: None,
+            capture_roll: 0.0,
             line_anchor: None,
             limb_host: None,
             depth_plane: Default::default(),

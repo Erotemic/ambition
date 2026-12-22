@@ -9,6 +9,7 @@
     // Ball); his hall kit keeps `cellular_pulse`.
     verbs: {
         "special": "pca_shadow_ball",
+        "special_down": "singular_value_decomposition",
     },
     // A fast dash, a floaty jump, a very high second jump, quick air drift.
     // Shaped like Ultimate's Mewtwo at 0.80 strength: each number is Smash's

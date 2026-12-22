@@ -266,6 +266,7 @@ pub struct GrabsParried {
 /// hold, this one changes its terms.
 #[derive(Message, Clone, Copy, Debug, PartialEq)]
 pub struct CaptureCarryRequested {
+    pub roll_degrees: f32,
     pub captor: Entity,
     /// Where the captive rides from now on, captor-body-local.
     pub hold_offset: ae::Vec2,

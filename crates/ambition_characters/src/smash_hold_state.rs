@@ -93,6 +93,8 @@ pub struct SmashHoldState {
     /// ordinary grab pins its captor, which is the genre's rule and was this
     /// engine's only behaviour before the carry existed.
     pub carrying: bool,
+    /// Local turn of the captive sprite. This does not turn the collision body.
+    pub roll_degrees: f32,
 }
 
 impl SmashHoldState {

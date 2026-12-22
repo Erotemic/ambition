@@ -932,6 +932,7 @@ fn lower_body_holds(
                     continue;
                 };
                 carries.write(crate::capture::CaptureCarryRequested {
+                    roll_degrees: 0.0,
                     captor,
                     hold_offset: ae::Vec2::from(hold_offset),
                     hold_point,

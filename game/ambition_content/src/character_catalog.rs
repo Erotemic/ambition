@@ -608,12 +608,7 @@ mod tests {
     /// The weapons leave the body where they are drawn, and look like
     /// themselves. Asked of the prepared kit, the form a body fires.
     ///
-    /// The Officer's gun is DRAWN, so his shot is born at his hand: the default
-    /// `BodyOrigin` spawn is a vertical offset only, so the round would appear
-    /// at his middle while the gun and flare are drawn at his hand, however the
-    /// velocity is signed. His round carries its own art: an absent visual
-    /// resolves to the engine's generic quad, which is symmetric enough to hide
-    /// a flip error.
+    /// The pistol barrel scales with the fighter. Check both forms.
     ///
     /// The Projectile Polygon fires from a head-mounted cannon: the muzzle is
     /// forward of and above the body origin (up is negative, as `BodyOrigin`'s
@@ -635,15 +630,15 @@ mod tests {
                 .unwrap_or_else(|| panic!("`{id}` states a ranged action"))
         };
 
-        let pistol = ranged("officer");
-        let discharge = pistol.discharge.expect("his sidearm states a discharge");
-        assert!(
-            matches!(discharge.muzzle, Muzzle::Hand { .. }),
-            "the Officer's shot is born at {:?}, not at the hand his `shoot` clip \
-             puts the gun in",
-            discharge.muzzle
-        );
-        assert_eq!(pistol.visual.as_deref(), Some(PISTOL_ROUND_VISUAL), "his round's own art");
+        for form in ["officer", "officer_buff"] {
+            let pistol = ranged(form);
+            let muzzle = pistol.discharge.expect("sidearm discharge").muzzle;
+            let Muzzle::Offset { x, y } = muzzle else {
+                panic!("{form} needs a barrel offset in body units, got {muzzle:?}");
+            };
+            assert!(x > 0.0 && x <= 1.0 && y < 0.0 && y >= -1.0, "{form} barrel at ({x}, {y})");
+            assert_eq!(pistol.visual.as_deref(), Some(PISTOL_ROUND_VISUAL));
+        }
 
         let cannon = ranged("projectile_polygon");
         assert!(cannon.charge.is_some(), "the charge shot is the character");

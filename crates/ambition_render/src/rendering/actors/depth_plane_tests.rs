@@ -24,6 +24,7 @@ pub(super) fn view_at(pos: ae::Vec2, depth_plane: ae::DepthPlane) -> ambition_si
         submerged: false,
         wire_anchor: None,
         grab_reach: None,
+        capture_roll: 0.0,
         line_anchor: None,
         limb_host: None,
         depth_plane,

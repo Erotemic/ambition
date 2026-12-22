@@ -503,6 +503,9 @@ pub fn author_pummel(mut spec: MoveSpec, at_s: f32, params: CapturePummelParams)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CaptureCarryParams {
+    /// Turn the captive up and back in the direction opposite to the grip.
+    #[serde(default)]
+    pub roll_degrees: f32,
     /// Where the captive rides once carried, in the captor's body-local frame.
     ///
     /// A carry moves the captive. The grab's `hold_offset` is in front at

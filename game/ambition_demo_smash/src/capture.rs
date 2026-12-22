@@ -39,6 +39,7 @@ use ambition_platformer2d::engine_core as ae;
         let mut app = App::new();
         app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
         app.add_message::<MoveEventMessage>();
+        app.add_message::<ambition_platformer2d::combat::HitEvent>();
         app.add_message::<ambition_platformer2d::vfx::vfx::VfxInRoom>();
         app.add_message::<ambition_platformer2d::vfx::FxRequest>();
         app.add_message::<ambition_platformer2d::characters::brain::ActorActionMessage>();
@@ -445,6 +446,7 @@ use ambition_platformer2d::engine_core as ae;
                 ),
                 params: ambition_platformer2d::entity_catalog::ParamValue::from_typed(
                     &CaptureCarryParams {
+                        roll_degrees: 90.0,
                         hold_offset: (6.0, -18.0),
                     },
                 )
@@ -459,6 +461,7 @@ use ambition_platformer2d::engine_core as ae;
         assert_eq!(out.len(), 1, "the carry key produced no request");
         assert_eq!(out[0].captor, captor);
         assert_eq!(out[0].hold_offset, ae::Vec2::new(6.0, -18.0));
+        assert_eq!(out[0].roll_degrees, 90.0);
         // And it is not a throw: the wrong arm would end the hold.
         let throws = app.world().resource::<Messages<CaptureThrowRequested>>();
         assert_eq!(throws.get_cursor().read(throws).count(), 0);

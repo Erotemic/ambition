@@ -39,6 +39,7 @@ fn actor_view(
         submerged: false,
         wire_anchor: None,
         grab_reach: grab_reach.map(|tip| GrabLine { grip: AT, tip, phase: GrabLinePhase::Open }),
+        capture_roll: 0.0,
         line_anchor: None,
         limb_host: None,
         depth_plane: Default::default(),
@@ -231,6 +232,7 @@ fn body_attachments_follow_room_identity_and_retire_with_their_owners() {
                 pos: AT,
                 size: ambition_platformer2d_core::Vec2::new(30.0, 48.0),
                 grab_reach: Some(GrabLine { grip: AT, tip: REACH, phase: GrabLinePhase::Open }),
+                capture_roll: 0.0,
                 wire_anchor: Some(AT),
                 submerged: true,
                 ..Default::default()

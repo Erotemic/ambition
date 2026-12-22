@@ -316,7 +316,7 @@ impl ReactionHold {
     pub fn of(combat: &ambition_characters::actor::BodyCombat) -> Self {
         if combat.is_frozen() {
             Self::Frozen
-        } else if combat.is_paralyzed() {
+        } else if combat.is_paralyzed() && !combat.is_asleep() {
             Self::Paralyzed
         } else if combat.is_buried() {
             Self::Buried
@@ -478,6 +478,7 @@ pub struct BodyPoseView {
     pub wire_anchor: Option<ambition_platformer2d_core::Vec2>,
     /// Grip and tip of the tether in world space.
     pub grab_reach: Option<ambition_characters::actor::body::GrabLine>,
+    pub capture_roll: f32,
     pub captive: bool,
     /// A POINT THIS BODY IS LINED TO, in world space — a ledge tether's latched
     /// anchor today, and `None` for a body lined to nothing.
@@ -630,6 +631,7 @@ impl Default for BodyPoseView {
             taken_by_death_look: false,
             wire_anchor: None,
             grab_reach: None,
+            capture_roll: 0.0,
             captive: false,
             line_anchor: None,
             charge_tier: None,
@@ -1291,6 +1293,7 @@ pub(crate) fn rebuild_body_pose_views(
             // own event offsets rather than publishing body-local ones.
             line_anchor: line_anchor.map(|anchor| anchor.0),
             grab_reach: anim_facts.and_then(|f| f.tether),
+            capture_roll: anim_facts.map_or(0.0, |f| f.capture_roll),
             captive: anim_facts.is_some_and(|facts| facts.held),
             charge_tier,
             charge_offset,

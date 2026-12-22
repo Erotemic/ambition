@@ -891,6 +891,8 @@ pub struct BodyAnimFacts {
     /// Whether this body is currently held, re-derived each frame from the capture relation.
     /// The sim publishes this fact so presentation does not query combat relations directly.
     pub held: bool,
+    /// Turn of the captive sprite in radians.
+    pub capture_roll: f32,
     /// Whether this body currently holds another body.
     pub holding: bool,
     /// World positions of the grip and the end of the line.
@@ -988,6 +990,7 @@ impl BodyAnimFacts {
             petted: _,
             rolling: _,
             held: _,
+            capture_roll: _,
             holding: _,
             tether: _,
             capture_reaction,

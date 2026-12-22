@@ -15,7 +15,7 @@
         "officer_buff_air_forward": [13],
         "officer_buff_air_down": [13],
         "officer_buff_jab": [6],
-        "officer_buff_smash_forward": [20],
+        "officer_smash_forward": [20],
         "officer_buff_smash_up": [18],
         "officer_buff_dash_attack": [11],
     },
@@ -28,7 +28,7 @@
         "officer_buff_air_down": (hit_s: 0.1500, last_s: 0.2500, total_s: 0.5167, swing: Some("swing.heavy")),
         "officer_buff_jab": (hit_s: 0.0833, last_s: 0.1333, total_s: 0.3833, swing: Some("swing.heavy")),
         "officer_buff_dash_attack": (hit_s: 0.1833, last_s: 0.3000, total_s: 0.7333, swing: Some("swing.heavy")),
-        "officer_buff_smash_forward": (hit_s: 0.3333, last_s: 0.4333, total_s: 0.9000, swing: Some("swing.heavy")),
+        "officer_smash_forward": (hit_s: 0.3333, last_s: 0.4333, total_s: 0.9000, swing: Some("swing.heavy")),
         "officer_buff_smash_up": (hit_s: 0.2667, last_s: 0.3667, total_s: 0.8167, swing: Some("swing.heavy")),
     },
 )

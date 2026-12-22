@@ -210,7 +210,7 @@
                                             knockback: 12.0,
                                             knockback_growth: Some(0.0),
                                             geometry: Sprite,
-                                            status: Some((kind: Sleep, duration_s: 1.25)),
+                                            status: Some((kind: Sleep, duration_s: 1.0)),
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("four_point_glint"),

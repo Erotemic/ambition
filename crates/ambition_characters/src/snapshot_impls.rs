@@ -45,6 +45,7 @@ snapshot_pod!(crate::smash_hold_state::SmashHoldState {
     // has to rewind: a restore without it gives the resimulated captor a hold
     // they can no longer walk with.
     carrying: bool,
+    roll_degrees: f32,
 });
 
 snapshot_pod!(crate::actor::body::BodyCombat {

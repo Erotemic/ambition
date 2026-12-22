@@ -79,6 +79,7 @@ fn state_boss_views(
                 submerged: false,
                 wire_anchor: None,
                 grab_reach: None,
+                capture_roll: 0.0,
             line_anchor: None,
             limb_host: None,
             // A boss that waits behind a stage door is in the backdrop plane.

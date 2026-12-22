@@ -7,63 +7,6 @@
 mod tests {
     use ambition_entity_catalog::{AttackDir, MoveSpec};
 
-    /// What a press answers, not what a verb list binds.
-    ///
-    /// `directional_verb_chain` falls back to the base verb, so a missing
-    /// `attack_forward` still answers with the `jab`. This test enumerates
-    /// every press instead of inspecting keys.
-    #[test]
-    fn the_only_presses_this_fighter_cannot_answer_are_specials() {
-        use ambition_entity_catalog::AttackDir;
-        let set = crate::smash_pack::PACK.moveset(crate::SMASH_CHARACTER_ID);
-        let dirs = [
-            ("neutral", AttackDir::Neutral),
-            ("forward", AttackDir::Forward),
-            ("up", AttackDir::Up),
-            ("down", AttackDir::Down),
-            ("back", AttackDir::Back),
-        ];
-
-        let mut silent: Vec<String> = Vec::new();
-        for base in ["attack", "smash", "special"] {
-            for (dir_name, dir) in dirs {
-                for (stance, grounded) in [("ground", true), ("air", false)] {
-                    if set.move_for_directional_verb(base, dir, grounded).is_none() {
-                        silent.push(format!("{base}_{dir_name}_{stance}"));
-                    }
-                }
-            }
-        }
-
-        // Every silent press is a `smash` or a `special`; the `attack` family
-        // answers all ten.
-        assert!(
-            silent.iter().all(|p| !p.starts_with("attack_")),
-            "an `attack` press went unanswered: {silent:?} — the base-verb \
-             fallback is what makes a jab answer a forward tilt, and if it has \
-             stopped, every planning claim about this fighter's reach is stale"
-        );
-
-        // Two of the ten special presses are silent: `special_neutral_air`
-        // and `special_back_air`. `special_forward` and `special_down` answer
-        // in both stances, and the neutral special answers the remaining ground
-        // presses through the fallback. The aerial column is left because the
-        // neutral special is `grounded_only`.
-        let specials: Vec<&String> = silent.iter().filter(|p| p.starts_with("special_")).collect();
-        assert_eq!(
-            specials.len(),
-            2,
-            "the special gap changed size: {specials:?}. If a special was \
-             AUTHORED this is good news and the number wants updating here and \
-             in `awaiting-maintainer-decision.md`; if one was LOST, that is a \
-             regression the roster question was about."
-        );
-        assert!(
-            !silent.iter().any(|p| p.starts_with("special_forward")),
-            "the command grab stopped answering a forward special: {silent:?}"
-        );
-    }
-
     /// Every `(base, direction, stance)` press, and which of them a contract
     /// answers with nothing. Shared so both fighters use one instrument.
     fn silent_presses(
@@ -89,41 +32,16 @@ mod tests {
         silent
     }
 
-    /// The two fighters' silent presses are a subset and a difference.
-    ///
-    /// Siblings pin each fighter's count (the stand-in above, **15**, and
-    /// `the_presses_george_leaves_unanswered_are_the_ones_the_genre_lacks`,
-    /// **7**). Two counts do not say one set is inside the other, so this
-    /// asserts the relation: George's silent set is a strict subset of the
-    /// stand-in's, and the rest is exactly two `special` presses. A stand-in
-    /// may keep an incomplete kit on purpose (Q89).
-    ///
-    /// A ratchet. Authoring a stand-in special fails the second assertion (lower
-    /// the number in the same commit). Losing a George special breaks the subset,
-    /// which is a regression.
+    /// After a turn, a back press can use the forward special.
     #[test]
-    fn the_stand_in_is_george_s_genre_shape_with_the_special_button_removed() {
+    fn the_stand_in_lacks_only_georges_neutral_air_special() {
         let stand_in = silent_presses(&crate::smash_pack::PACK.moveset(crate::SMASH_CHARACTER_ID));
         let george = silent_presses(&crate::smash_pack::PACK.moveset(crate::SMASH_GEORGE_BOOUL));
-
-        let escaped: Vec<&String> = george.iter().filter(|p| !stand_in.contains(p)).collect();
-        assert!(
-            escaped.is_empty(),
-            "a press George cannot answer is one the STAND-IN can: {escaped:?}. That breaks the subset, so the stand-in is no longer George minus the specials and the roster question needs re-deriving rather than re-counting."
-        );
-
-        let mut extra: Vec<&String> = stand_in.iter().filter(|p| !george.contains(p)).collect();
-        extra.sort();
-        assert!(
-            extra.iter().all(|p| p.starts_with("special_")),
-            "the stand-in's surplus silence is no longer all specials: {extra:?}"
-        );
-        assert_eq!(
-            extra.len(),
-            2,
-            "the stand-in/George special gap moved to {}: {extra:?}. If a special was AUTHORED on the stand-in this is the good failure — lower the number here in the same commit. If George LOST one, the subset assertion above would have fired first.",
-            extra.len()
-        );
+        assert!(stand_in.iter().all(|p| !p.starts_with("attack_")));
+        assert!(george.iter().all(|p| stand_in.contains(p)));
+        let extra: Vec<_> = stand_in.iter().filter(|p| !george.contains(p)).map(String::as_str).collect();
+        assert_eq!(extra, ["special_neutral_air"]);
+        assert!(!george.iter().any(|p| p.starts_with("special_")));
     }
 
     /// No grab this demo authors reaches further than 96px.

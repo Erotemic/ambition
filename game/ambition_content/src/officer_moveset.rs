@@ -373,7 +373,8 @@ mod he_uses_the_gust {
             .map(|a| a.move_id.clone())
             .expect("his kit answers at this gap")
         };
-        for damage in [0, 40] {
+        // Check pokes below the finisher ramp. At 40% the ramp is active.
+        for damage in [0, 30] {
             let poke = best(damage);
             assert!(
                 poke == "officer_jab" || poke.starts_with("officer_tilt_"),

@@ -1753,6 +1753,30 @@
                             flow: None,
                         ),
                         // (`let down_b = strike(Strike {`)
+                        // The stage fighter holds the field between the two turns.
+                        // The sprite supplies the contact polygon for each frame.
+                        (
+                            id: "singular_value_decomposition",
+                            display_name: Some("Singular Value Decomposition"),
+                            clip: (clip: "svd", fallbacks: ["special"]),
+                            duration_s: 1.25,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.25, tag: Startup),
+                                (start_s: 0.25, end_s: 1.0, tag: Active, volumes: [(
+                                    shape: Rect(offset: (39.0, 0.0), half_extents: (24.0, 13.0)),
+                                    geometry: Sprite,
+                                    damage: 11, knockback: 128.0, knockback_growth: Some(2.3),
+                                    launch_dir: Some((0.6, -1.0)),
+                                    vfx: Some("four_point_glint"), hit_sfx: Some("player.hit"),
+                                )]),
+                                (start_s: 1.0, end_s: 1.25, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.08, kind: Sfx(cue: "pca.cellular_pulse")),
+                                (at_s: 0.39, kind: Sfx(cue: "swing.heavy")),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
                         // Down: `generation_collapse`. It runs the rule backwards: the cone closes,
                         // and everything inside it arrives at the same cell. No displacement, its
                         // longest tail, grounded-only.

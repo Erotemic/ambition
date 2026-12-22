@@ -867,6 +867,7 @@ pub fn tick_capture_holds(
 /// controlled road and the actor road alike — reads the same one.
 pub fn mirror_capture_into_anim_facts(
     targets: CaptureTargets,
+    positions: Query<&ae::BodyKinematics>,
     holds: Query<(
         &CapturedBy,
         Option<&ambition_characters::smash_hold_state::SmashHoldState>,
@@ -922,6 +923,14 @@ pub fn mirror_capture_into_anim_facts(
         });
         if anim.tether != tether {
             anim.tether = tether;
+        }
+        let roll = held.and_then(|hold| {
+            let (_, state, _) = holds.get(entity).ok()?;
+            let captor = positions.get(hold.captor).ok()?;
+            Some(state?.roll_degrees.to_radians() * captor.facing)
+        }).unwrap_or_default();
+        if anim.capture_roll != roll {
+            anim.capture_roll = roll;
         }
         let now = held.is_some();
         //  `is_changed()` writes must be idempotent under rollback, so only
@@ -2204,6 +2213,20 @@ mod tests {
             !held.special_pressed && !held.shield_held && !held.grab_pressed,
             "a carry handed back more than locomotion"
         );
+
+        // The back input must not turn a rooted throw during the lift.
+        let mut spec = ambition_characters::moveset_prefabs::simple_melee(&Default::default());
+        spec.gates.roots_steering = true;
+        frame.facing = -1.0;
+        frame.locomotion = ae::LocalAxes::new(-1.0, 0.0);
+        app.world_mut().entity_mut(captor).insert((
+            ambition_characters::control::ActorControl(frame),
+            crate::moveset::MovePlayback::new(std::sync::Arc::new(spec), 1.0),
+        ));
+        app.update();
+        let held = &app.world().get::<ambition_characters::control::ActorControl>(captor).unwrap().0;
+        assert_eq!(held.locomotion, ae::LocalAxes::ZERO);
+        assert_eq!(held.facing, 0.0);
     }
 
     /// ⛔ A HOLD WITH NO RULESET ROW PINS ITS CAPTOR, unchanged. `carrying` lives
@@ -2259,6 +2282,7 @@ mod tests {
         ));
         app.world_mut()
             .write_message(crate::capture::CaptureCarryRequested {
+                roll_degrees: 90.0,
                 captor,
                 hold_offset: ae::Vec2::new(6.0, -18.0),
                 hold_point: None,
@@ -2269,13 +2293,11 @@ mod tests {
             .get::<CapturedBy>(victim)
             .expect("the carry must NOT release the captive");
         assert_eq!(held.hold_offset_local, ae::Vec2::new(6.0, -18.0), "hoisted");
-        assert!(
-            app.world()
-                .get::<ambition_characters::smash_hold_state::SmashHoldState>(victim)
-                .unwrap()
-                .carrying,
-            "the hold did not become a carry"
-        );
+        let hold = app.world()
+            .get::<ambition_characters::smash_hold_state::SmashHoldState>(victim)
+            .unwrap();
+        assert!(hold.carrying, "the hold did not become a carry");
+        assert_eq!(hold.roll_degrees, 90.0);
     }
 
     /// A HIT ON EITHER BODY ENDS THE HOLD, AND LEAVES ITS GRAVITY AS AUTHORED.
@@ -3514,6 +3536,7 @@ pub fn apply_capture_carries(
             held.hold_offset_local = request.hold_offset;
             held.hold_point = request.hold_point;
             hold.carrying = true;
+            hold.roll_degrees = request.roll_degrees;
         }
     }
 }
@@ -3523,7 +3546,7 @@ pub fn restrict_captor_control(
         &CapturedBy,
         Option<&ambition_characters::smash_hold_state::SmashHoldState>,
     )>,
-    mut captors: Query<(Entity, &mut ambition_characters::control::ActorControl)>,
+    mut captors: Query<(Entity, &mut ambition_characters::control::ActorControl, Option<&crate::moveset::MovePlayback>)>,
 ) {
     // ⭐⭐ TWO SETS, NOT ONE, because a carry is a hold that restricts LESS. The
     // generic relation says nothing about locomotion; the ruleset's half does,
@@ -3540,7 +3563,7 @@ pub fn restrict_captor_control(
     if holding.is_empty() {
         return;
     }
-    for (entity, mut control) in &mut captors {
+    for (entity, mut control, playback) in &mut captors {
         if !holding.contains(&entity) {
             continue;
         }
@@ -3551,7 +3574,7 @@ pub fn restrict_captor_control(
         // stage is therefore a WALK to the ledge and not a leap, which keeps the
         // move a repositioning tool rather than an instant KO, and turning the
         // jump back on later is one line here rather than a redesign.
-        if !carrying.contains(&entity) {
+        if !carrying.contains(&entity) || playback.is_some_and(|p| p.motion_scale_now() == 0.0) {
             // A back throw uses the direction opposite the grip. A turn
             // would move the captive across the body before release.
             frame.facing = 0.0;
@@ -4144,6 +4167,7 @@ pub fn translate_authored_capture_effects(
             ambition_entity_catalog::smash_capture::CAPTURE_CARRY => match params.hydrate::<ambition_entity_catalog::smash_capture::CaptureCarryParams>() {
                 Ok(p) => {
                     carries.write(super::CaptureCarryRequested {
+                        roll_degrees: p.roll_degrees,
                         captor: message.actor,
                         hold_offset: ambition_platformer2d_core::Vec2::new(p.hold_offset.0, p.hold_offset.1),
                         // A fighter's carry authors its hold from its position.

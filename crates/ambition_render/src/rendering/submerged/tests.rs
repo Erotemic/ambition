@@ -127,6 +127,7 @@ fn actor_view(submerged: bool) -> ambition_sim_view::FeatureView {
         submerged,
         wire_anchor: None,
         grab_reach: None,
+        capture_roll: 0.0,
         line_anchor: None,
         limb_host: None,
         depth_plane: Default::default(),

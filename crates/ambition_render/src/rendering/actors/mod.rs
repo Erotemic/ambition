@@ -412,7 +412,7 @@ pub fn sync_visuals(
         // The material of the same sample as the position: a body drawn
         // before its crossing keeps the turn, scale and parity it had there.
         let material = presented.map_or(pose.material, |presented| presented.material(pose.material));
-        transform.rotation = Quat::from_rotation_z(material.render_angle());
+        transform.rotation = Quat::from_rotation_z(material.render_angle() + pose.capture_roll);
         let scale = material.scale();
         transform.scale = Vec3::new(if material.reflected() { -scale } else { scale }, scale, 1.0);
         let is_rectangle = |sprite: &Sprite| sprite.texture_atlas.is_none() && sprite.image == Handle::default();
@@ -682,7 +682,7 @@ pub fn sync_visuals(
         // aligned (rotation_rad = 0).
         // The material of the drawn sample, as the position is (portal R6).
         let material = presented_features.material(&visual.id, view.room, view.material);
-        placed.rotation = Quat::from_rotation_z(material.render_angle());
+        placed.rotation = Quat::from_rotation_z(material.render_angle() + view.capture_roll);
         let scale = material.scale();
         placed.scale = Vec3::new(if material.reflected() { -scale } else { scale }, scale, 1.0);
         transform.set_if_neq(placed);

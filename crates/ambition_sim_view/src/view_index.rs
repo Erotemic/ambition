@@ -1048,6 +1048,8 @@ pub fn rebuild_nameplate_index(
             bevy::prelude::Has<ambition_characters::control::DrivingParticipant>,
             Option<&ambition_characters::actor::CharacterForm>,
             Option<&ae::DepthPlane>,
+            Option<&ae::BodyBaseSize>,
+            Option<&ae::BodyModeState>,
         ),
         With<FeatureSimEntity>,
     >,
@@ -1074,7 +1076,7 @@ pub fn rebuild_nameplate_index(
     // policy wants the second.
 
     index.begin_rebuild();
-    for (entity, feature_id, identity, aabb, health, boss_phase, driven, worn, plane) in &actors {
+    for (entity, feature_id, identity, aabb, health, boss_phase, driven, worn, plane, base, mode) in &actors {
         // A body behind the playable plane is scenery: no plate. A prize
         // that waits behind a stage door would show its name through it.
         if plane.is_some_and(|plane| !plane.is_playable()) {
@@ -1107,8 +1109,15 @@ pub fn rebuild_nameplate_index(
         if !visible {
             continue;
         }
-        // A rider can hang below the mount. Keep the label above both bodies.
         let mut extent = size;
+        // A move can use a standing pose while the body crouches. Keep the
+        // label above the standing head, measured from the same feet.
+        if mode.is_some_and(|m| m.body_mode == ae::BodyMode::Crouching) {
+            if let Some(base) = base {
+                extent.y = extent.y.max(2.0 * base.base_size.y - size.y);
+            }
+        }
+        // A rider can hang below the mount. Keep the label above both bodies.
         if let Some(carrier) = rides.mount_of(entity).and_then(|mount| mounts.get(mount).ok()) {
             let top = carrier.center.y - carrier.size().y * 0.5;
             extent.y = extent.y.max((center.y - top) * 2.0);

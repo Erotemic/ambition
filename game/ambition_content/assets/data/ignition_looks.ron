@@ -9,6 +9,23 @@
             body_glow: 0.0,
             rim_strength: 0.45,
         ),
+        // Fires that stand on a bed (`regions: Beds`), by what they burn in.
+        // Heights are room units.
+        "hearth": (height: Some(60.0), tongue: 0.6, crown: 0.6, flow_speed: 0.8, embers: 0.7),
+        // Low and wide, under a brick roof.
+        "oven": (height: Some(30.0), tongue: 0.9, crown: 0.35, flow_speed: 0.7, embers: 0.3),
+        // A few sticks under a kettle.
+        "cookfire": (height: Some(17.0), tongue: 0.7, crown: 0.7, embers: 0.8),
+    },
+    props: {
+        "pond_cottage_hearth": (look: Some("hearth"), regions: Beds([(at: (0.5, 0.923), width: 0.40)])),
+        "fantasy_cottage_hearth": (look: Some("hearth"), regions: Beds([(at: (0.503, 0.865), width: 0.42)])),
+        "bakery_brick_oven": (look: Some("oven"), regions: Beds([(at: (0.496, 0.915), width: 0.34)])),
+        // The kiln's mouth, and the fire under the kettle.
+        "forest_kiln_camp": (look: Some("cookfire"), regions: Beds([
+            (at: (0.137, 0.985), width: 0.07, size: 1.3),
+            (at: (0.691, 0.985), width: 0.036, size: 0.7),
+        ])),
     },
     room_air_velocity: {
         "flame_lab_wind": (170.0, 0.0),

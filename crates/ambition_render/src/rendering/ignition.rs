@@ -13,7 +13,7 @@ use ambition_sprite_sheet::character::rigged::{
 };
 use ambition_vfx::{
     ignition::{FlameDirection, FlamePalette, IgnitionLook},
-    ignition_art::IgnitionRegions,
+    ignition_art::{FireBed, FireDepth, IgnitionRegions},
     ignition_leases::IgnitionLeases,
 };
 use bevy::{
@@ -33,6 +33,11 @@ use super::ignition_projection::{project, DesiredIgnition, IgnitionProjection};
 use super::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
 
 const BODY_RIM_DEPTH: f32 = 0.7;
+/// Over the fire's own prop, under the next one in the room.
+const OWN_DEPTH: f32 = super::world::SCENERY_Z_STEP * 0.5;
+/// A bed's thickness against the height of its flames: the shader finds the
+/// bed by steps of the reach, and its fewest are five.
+const BED_DEPTH: f32 = 0.25;
 const FULL_ALPHA_STEPS: u8 = 18;
 const MAX_COMPOSED_IGNITIONS: usize = 4;
 const _: () = assert!(BODY_RIM_DEPTH < super::hit_flash::FLASH_OVERLAY_Z_BIAS);
@@ -44,7 +49,8 @@ pub(super) fn install(app: &mut App) {
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     bevy::asset::embedded_asset!(app, "ignition.wgsl");
     let atlas = flame_tongues(app);
-    app.insert_resource(FlameAtlas(atlas));
+    let solid = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
+    app.insert_resource(FlameAtlas { tongues: atlas, solid });
     app.add_plugins(Material2dPlugin::<IgnitionMaterial>::default());
     install_planar_mesh_2d::<IgnitionMaterial>(app);
     #[cfg(feature = "card_view")]
@@ -79,7 +85,11 @@ pub(super) fn install(app: &mut App) {
 }
 
 #[derive(Resource)]
-struct FlameAtlas(Handle<Image>);
+struct FlameAtlas {
+    tongues: Handle<Image>,
+    /// One opaque texel: the body a fire bed burns on.
+    solid: Handle<Image>,
+}
 
 /// The authored flame tongues (`targets/props/flame_tongues.py` in the sprite
 /// renderer): 16 frames x 3 shapes, the whole flame, its middle and its core
@@ -126,6 +136,8 @@ struct IgnitionMaterial {
     #[texture(10)]
     #[sampler(11)]
     flame_sprites: Handle<Image>,
+    #[uniform(12)]
+    shape: Vec4,
 }
 
 impl Material2d for IgnitionMaterial {
@@ -160,6 +172,9 @@ pub struct IgnitionDraw {
 #[derive(Component)]
 struct IgnitionOverlay {
     serial: u64,
+    /// The place in [`IgnitionRegions::Beds`]; 0 for a fire on the outline.
+    bed: usize,
+    depth: FireDepth,
     time: f32,
     intensity: f32,
     palette: FlamePalette,
@@ -170,10 +185,14 @@ struct IgnitionOverlay {
 }
 
 impl IgnitionOverlay {
-    fn new(look: IgnitionLook, regions: IgnitionRegions, seed: f32, serial: u64) -> Self {
+    fn new(look: IgnitionLook, wanted: (IgnitionRegions, FireDepth), bed: usize, seed: f32, serial: u64) -> Self {
+        let (regions, depth) = wanted;
         Self {
             serial,
-            time: seed,
+            bed,
+            depth,
+            // Fires side by side do not beat together.
+            time: seed + bed as f32 * 1.7,
             intensity: 0.0,
             palette: look.palette,
             look,
@@ -298,6 +317,22 @@ fn declare_ignition_demand(
     }
 }
 
+/// The part of a frame a fire bed covers, as a body of its own: a solid strip
+/// under the flames. Returns it with the height of its flames.
+fn bed_frame(frame: SourceFrame, bed: FireBed, look: &IgnitionLook, solid: &Handle<Image>) -> Option<(SourceFrame, f32)> {
+    let picture = frame.basis.size.y * frame.transform.scale.y.abs();
+    let height = look.height.unwrap_or(look.reach * picture) * bed.size;
+    let depth = height * BED_DEPTH / picture;
+    if !depth.is_finite() || depth <= 0.0 {
+        return None;
+    }
+    let left = bed.at[0] - bed.width * 0.5;
+    let rect = Rect::new(left, bed.at[1], left + bed.width, bed.at[1] + depth);
+    let (mut basis, anchor) = crop(frame.basis, frame.anchor, [frame.flip_x, frame.flip_y], rect);
+    basis.uv_rect = Vec4::new(0.0, 0.0, 1.0, 1.0);
+    Some((SourceFrame { basis, anchor, image: solid.clone(), ..frame }, height))
+}
+
 pub(super) struct SourceFrame {
     pub sample: IgnitionSample,
     pub basis: SpriteFrameBasis,
@@ -396,12 +431,19 @@ fn sample_sprite(
     flames: &IgnitionOverlay,
     steps: u8,
     embers: f32,
-    atlas: &Handle<Image>,
+    atlas: &FlameAtlas,
     layouts: &Assets<TextureAtlasLayout>,
     images: &Assets<Image>,
     rigs: &Query<(&RiggedLocalSample, &RiggedPresentation)>,
 ) -> Option<(Transform, IgnitionMaterial, IgnitionDraw)> {
-    let source = source_frame(body, &flames.regions, steps, layouts, images, rigs)?;
+    let frame = source_frame(body, &flames.regions, steps, layouts, images, rigs)?;
+    let (source, bed_height) = match &flames.regions {
+        IgnitionRegions::Beds(beds) => {
+            let (source, height) = bed_frame(frame, *beds.get(flames.bed)?, &flames.look, &atlas.solid)?;
+            (source, Some(height))
+        }
+        _ => (frame, None),
+    };
     let physical = source.basis.size * source.transform.scale.truncate().abs();
     if !physical.is_finite() || physical.min_element() <= 0.0001 || source.opacity <= 0.0 {
         return None;
@@ -425,7 +467,10 @@ fn sample_sprite(
     let local_air = (source.transform.rotation.inverse() * air).truncate()
         * source.transform.scale.truncate().signum() * Vec2::new(1.0, -1.0);
     let lean = (flames.look.lean + (local_air.dot(right) / 330.0).clamp(-0.95, 0.95)).clamp(-1.5, 1.5);
-    let reach = flames.look.reach * flames.intensity;
+    let height = bed_height.or(flames.look.height);
+    let reach = height.map_or(flames.look.reach, |height| height / physical.y) * flames.intensity;
+    // A bed is not art: nothing of it shows, so it has no lit edge or glow.
+    let surface = if bed_height.is_some() { 0.0 } else { flames.intensity.min(1.0) };
     let square_to_sprite = Vec2::new(1.0 / aspect, 1.0);
     let displaced = (-down + right * lean) * reach * square_to_sprite;
     let margin = right.abs() * (0.092 * square_to_sprite);
@@ -438,7 +483,11 @@ fn sample_sprite(
         (source.anchor - center) / span,
         source.basis.size * span,
     );
-    transform.translation.z = body.image.transform.translation.z + BODY_RIM_DEPTH;
+    transform.translation.z = body.image.transform.translation.z
+        + match flames.depth {
+            FireDepth::Front => BODY_RIM_DEPTH,
+            FireDepth::Own => OWN_DEPTH,
+        };
 
     let palette = flames.palette;
     Some((
@@ -455,12 +504,13 @@ fn sample_sprite(
             flow: Vec4::new(down.x, down.y, reach, flames.time),
             edge: Vec3::from_array(palette.edge).extend(lean),
             middle: Vec3::from_array(palette.middle)
-                .extend(flames.look.rim_strength * flames.intensity.min(1.0)),
+                .extend(flames.look.rim_strength * surface),
             core: Vec3::from_array(palette.core)
-                .extend(flames.look.body_glow * flames.intensity.min(1.0)),
+                .extend(flames.look.body_glow * surface),
             image: source.image,
-            sampling: Vec4::new(f32::from(steps), source.mask_opacity.max(0.01), sense, embers),
-            flame_sprites: atlas.clone(),
+            sampling: Vec4::new(f32::from(steps), source.mask_opacity.max(0.01), sense, embers * flames.look.embers),
+            flame_sprites: atlas.tongues.clone(),
+            shape: Vec4::new(flames.look.tongue, flames.look.crown, 0.0, 0.0),
         },
         IgnitionDraw {
             sample: source.sample,
@@ -493,7 +543,7 @@ fn sync_ignition(
     (images, atlas): (Res<Assets<Image>>, Res<FlameAtlas>),
     quad: Res<PlanarUnitQuad>,
     mut materials: ResMut<Assets<IgnitionMaterial>>,
-    mut drawn: Local<bevy::platform::collections::HashSet<Entity>>,
+    mut drawn: Local<bevy::platform::collections::HashSet<(Entity, usize)>>,
     mut missing: Local<bevy::platform::collections::HashSet<(Entity, String, String)>>,
 ) {
     drawn.clear();
@@ -553,10 +603,10 @@ fn sync_ignition(
             commands.entity(entity).despawn();
             continue;
         };
-        drawn.insert(owner.0);
+        drawn.insert((owner.0, flames.bed));
         let wanted = projected.0.get(&owner.0);
         if let Some(wanted) = wanted {
-            if wanted.regions == IgnitionRegions::AuthoredOnly {
+            if flames.bed >= fires(&wanted.regions) {
                 materials.remove(draw.material.id());
                 commands.entity(entity).despawn();
                 continue;
@@ -564,6 +614,7 @@ fn sync_ignition(
             if flames.regions != wanted.regions {
                 flames.regions = wanted.regions.clone();
             }
+            flames.depth = wanted.depth;
         }
         let serial = serial_of(owner.0);
         if serial != flames.serial {
@@ -572,7 +623,8 @@ fn sync_ignition(
             });
             *flames = IgnitionOverlay::new(
                 look,
-                flames.regions.clone(),
+                (flames.regions.clone(), flames.depth),
+                flames.bed,
                 initial_time(body.sim_id, tick.0),
                 serial,
             );
@@ -585,7 +637,7 @@ fn sync_ignition(
             continue;
         }
         let sample = (flames.intensity > 0.001)
-            .then(|| sample_sprite(&body, &flames, steps, embers, &atlas.0, &layouts, &images, &rigs))
+            .then(|| sample_sprite(&body, &flames, steps, embers, &atlas, &layouts, &images, &rigs))
             .flatten();
         if let Some((placed, material, info)) = sample {
             diagnostic.set_if_neq(info);
@@ -601,38 +653,55 @@ fn sync_ignition(
         }
     }
     for (&entity, wanted) in &projected.0 {
-        if drawn.contains(&entity) || wanted.regions == IgnitionRegions::AuthoredOnly {
+        let count = fires(&wanted.regions);
+        if (0..count).all(|bed| drawn.contains(&(entity, bed))) {
             continue;
         }
         let Ok(body) = bodies.get(entity) else {
             continue;
         };
         let intent = wanted.intent;
-        let mut flames = IgnitionOverlay::new(
-            intent.look,
-            wanted.regions.clone(),
-            initial_time(body.sim_id, tick.0),
-            serial_of(entity),
-        );
-        flames.advance(Some(wanted), dt * room_scale(entity));
-        let Some((transform, material, info)) =
-            sample_sprite(&body, &flames, steps, embers, &atlas.0, &layouts, &images, &rigs)
-        else {
-            continue;
-        };
-        let scope = SessionSpawnScope::new(body.owner.map(|owner| owner.0))
-            .in_room(body.room.map(|room| room.0));
-        let drawable = (
-            quad.prepare(materials.add(material)),
-            transform,
-            Visibility::Inherited,
-            flames,
-            info,
-            BodySurfaceOverlay::for_body(entity),
-            super::RoomVisual,
-            Name::new(format!("Ignition: {}", wanted.name)),
-        );
-        commands.spawn_session_scoped(scope, drawable);
+        for bed in (0..count).filter(|&bed| !drawn.contains(&(entity, bed))) {
+            let mut flames = IgnitionOverlay::new(
+                intent.look,
+                (wanted.regions.clone(), wanted.depth),
+                bed,
+                initial_time(body.sim_id, tick.0),
+                serial_of(entity),
+            );
+            if matches!(wanted.regions, IgnitionRegions::Beds(_)) {
+                // A hearth was burning before anyone came into the room.
+                flames.intensity = intent.intensity;
+            }
+            flames.advance(Some(wanted), dt * room_scale(entity));
+            let Some((transform, material, info)) =
+                sample_sprite(&body, &flames, steps, embers, &atlas, &layouts, &images, &rigs)
+            else {
+                continue;
+            };
+            let scope = SessionSpawnScope::new(body.owner.map(|owner| owner.0))
+                .in_room(body.room.map(|room| room.0));
+            let drawable = (
+                quad.prepare(materials.add(material)),
+                transform,
+                Visibility::Inherited,
+                flames,
+                info,
+                BodySurfaceOverlay::for_body(entity),
+                super::RoomVisual,
+                Name::new(format!("Ignition: {}", wanted.name)),
+            );
+            commands.spawn_session_scoped(scope, drawable);
+        }
+    }
+}
+
+/// How many fires these regions burn with.
+fn fires(regions: &IgnitionRegions) -> usize {
+    match regions {
+        IgnitionRegions::AuthoredOnly => 0,
+        IgnitionRegions::Beds(beds) => beds.len(),
+        IgnitionRegions::Generic | IgnitionRegions::Mixed { .. } => 1,
     }
 }
 
@@ -666,6 +735,7 @@ mod tests {
                     name: "fire".into(),
                     intent: IgnitionIntent { look: IgnitionLook::FIRE, intensity: 1.0 },
                     regions: IgnitionRegions::Generic,
+                    depth: FireDepth::Front,
                     gravity: None,
                     relative_air: Vec2::ZERO,
                 });

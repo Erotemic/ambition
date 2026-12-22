@@ -110,6 +110,7 @@ pub struct FurnitureUse {
     pub(crate) posture: Posture,
     floor: ae::Vec2,
     contact: ae::Vec2,
+    hands: Option<ae::Vec2>,
     elapsed: f32,
     remaining: Option<f32>,
     routine: bool,
@@ -163,11 +164,32 @@ impl FurnitureUse {
         self.gesture = Some(SeatedGesture { row: row.to_owned(), elapsed: 0.0, length });
     }
 
-    pub(crate) fn align(&self, body_contact: ae::Vec2) -> ae::Vec2 {
+    /// How far along the seat the body sits so that its near hand reaches
+    /// the furniture's hand contact in the playing row. The seat keeps its
+    /// height, and the body stays on the bench.
+    pub(crate) fn slide(
+        &self, landmarks: &ambition_combat::body_landmarks::BodyLandmarks, body: Entity, kin: &ae::BodyKinematics,
+    ) -> f32 {
+        const BENCH_REACH: f32 = 14.0;
+        let measured = || {
+            let (hands, row) = (self.hands?, self.performance_row.as_deref()?);
+            let hand = landmarks.in_rig_space(
+                body, ambition_characters::actor::Landmark::HandNear,
+                ambition_combat::body_landmarks::LandmarkPose::Row { chain: &[row], elapsed_s: 0.0, looping: true },
+            )?;
+            let hand = landmarks.place_rig_point(body, hand, kin).ok()?;
+            let seat = landmarks.place_rig_point(body, self.posture.contact(landmarks, body, row)?, kin).ok()?;
+            Some((hands.x - hand.x) - (self.contact.x - seat.x))
+        };
+        measured().unwrap_or(0.0).clamp(-BENCH_REACH, BENCH_REACH)
+    }
+
+    /// The offset that puts `body_contact` on the seat, `slide` along it.
+    pub(crate) fn align(&self, body_contact: ae::Vec2, slide: f32) -> ae::Vec2 {
         let entry = (self.elapsed / self.posture.start().1).min(1.0);
         let exit = self.remaining.map_or(1.0, |left| (left / self.posture.end().1).min(1.0));
         let weight = entry.min(exit);
-        (self.contact - body_contact) * (weight * weight * (3.0 - 2.0 * weight))
+        (self.contact + ae::Vec2::new(slide, 0.0) - body_contact) * (weight * weight * (3.0 - 2.0 * weight))
     }
 
     pub(crate) fn probe(&self) -> u64 {
@@ -179,13 +201,15 @@ pub(crate) struct FurniturePlace {
     pub(crate) floor: ae::Vec2,
     pub(crate) contact: ae::Vec2,
     pub(crate) focus: ae::Vec2,
+    /// Where the near hand works, if the furniture says.
+    pub(crate) hands: Option<ae::Vec2>,
 }
 
 pub(crate) fn seat_place(contacts: &PropContacts, room: &RoomSpec, slot: &str, focus: &str) -> Option<FurniturePlace> {
     let prop = contacts.named(room, slot)?;
     let floor = prop.point("contact:approach")?;
     let contact = prop.point("contact:seat")?;
-    (contact.y < floor.y).then_some(FurniturePlace { floor, contact, focus: place_named(room, focus, floor)? })
+    (contact.y < floor.y).then_some(FurniturePlace { floor, contact, focus: place_named(room, focus, floor)?, hands: None })
 }
 
 pub(crate) fn bed_place(contacts: &PropContacts, room: &RoomSpec, slot: &str) -> Option<FurniturePlace> {
@@ -194,16 +218,16 @@ pub(crate) fn bed_place(contacts: &PropContacts, room: &RoomSpec, slot: &str) ->
     let contact = prop.point("contact:pillow")?;
     let focus = prop.point("contact:foot")?;
     (contact.y < floor.y && (focus.x - floor.x).abs() > 1.0)
-        .then_some(FurniturePlace { floor, contact, focus })
+        .then_some(FurniturePlace { floor, contact, focus, hands: None })
 }
 
 pub(crate) fn begin(
     commands: &mut Commands, body: Entity, room: LiveRoomInstance, slot: &str,
-    posture: Posture, FurniturePlace { floor, contact, focus }: FurniturePlace, duration: Option<f32>,
+    posture: Posture, FurniturePlace { floor, contact, focus, hands }: FurniturePlace, duration: Option<f32>,
     performance_row: Option<String>,
 ) {
     let chair = FurnitureUse {
-        room, slot: slot.to_owned(), posture, floor, contact, elapsed: 0.0,
+        room, slot: slot.to_owned(), posture, floor, contact, hands, elapsed: 0.0,
         remaining: duration.map(|duration| duration.max(posture.start().1 + posture.end().1)),
         routine: duration.is_some(),
         gesture: None,

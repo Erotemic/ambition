@@ -181,6 +181,27 @@ fn declare(facet: &FacetSource<'_>, rows: &[ItemMeta], out: &mut FacetOutcome) {
 
         declare_wears(facet, row, index, item_id, &id, &mut worn_owners, out);
 
+        // A costume is only its looks, and only a costume has them.
+        let is_costume = row.category == crate::ItemCategory::Costume;
+        let empty_look = row.looks.iter().any(|(character, look)| character.trim().is_empty() || look.trim().is_empty());
+        if is_costume == row.looks.is_empty() || empty_look {
+            out.report(
+                facet
+                    .diagnostic(
+                        DiagnosticCode::MalformedProviderBinding,
+                        if empty_look {
+                            format!("item `{item_id}` has an empty name in `looks`")
+                        } else if is_costume {
+                            format!("costume `{item_id}` names no `looks`, so wearing it changes nothing")
+                        } else {
+                            format!("item `{item_id}` is not a Costume, and it names `looks`")
+                        },
+                    )
+                    .about(id.clone())
+                    .at_field("looks")
+                    .fix("a Costume gives each character that can wear it a look: `looks: {\"player\": \"player_pirate\"}`"),
+            );
+        }
         if row.use_effect.is_some() && row.category != crate::ItemCategory::Consumable {
             out.report(
                 facet

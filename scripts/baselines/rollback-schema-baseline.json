@@ -125,6 +125,7 @@
       "interaction.activation\tcomponent-canonical\tActivationState",
       "item.bag_uses_in_rooms\tresource-clone-custom-checksum\tBagUsesInRooms\tbevy_ggrs clone snapshot + the cells bodies used from the shared bag, and what a room's conversation added to it or sold from it, within the rewind horizon, with the room and tick of each, which a room rewind takes back (ISL-2d)",
       "item.held_material_basis\tcomponent-canonical\tHeldMaterialBasis",
+      "item.participant_costumes\tresource-clone-custom-checksum\tParticipantCostumes\tbevy_ggrs clone snapshot + the costume each participant wears, by seat and item id",
       "objects.occurrence\tcomponent-canonical\tObjectOccurrence",
       "objects.occurrence_sequence\tcomponent-canonical\tObjectOccurrenceSequence",
       "objects.scope_owner\tcomponent-canonical\tObjectScopeOwner",

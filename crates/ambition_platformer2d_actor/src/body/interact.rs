@@ -647,6 +647,7 @@ pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str) -> Result<(
         if !dialogue.open_between(initiator, talker, node, &identity.name, &speaker_id, &listener_id, input_owner) {
             return Err(format!("`{node}` opens no conversation between these two now"));
         }
+        dialogue.mark_staged(initiator);
         if dialogue.rooms.count() <= 1 && seats.len() <= 1 {
             if let Some(mut next_mode) = next_mode {
                 ambition_platformer2d_shared_tangle::world_log::note_game_mode_request(

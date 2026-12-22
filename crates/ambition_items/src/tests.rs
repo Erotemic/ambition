@@ -323,7 +323,7 @@ fn a_catalog_is_its_rows_and_an_index_it_does_not_name_is_no_item() {
 fn one_variant_of_a_slot_is_in_effect() {
     use ambition_characters::equipment::WornEquipment;
     let catalog = shipped();
-    let fresh = EquippedItems::of(catalog, None, None);
+    let fresh = EquippedItems::of(catalog, None, None, None);
     assert!(fresh.contains(crate::test_item("fireball")), "the body's own projectile is in effect");
     assert!(!fresh.contains(crate::test_item("eyelaser")));
     assert!(fresh.contains(crate::test_item("swordstance")) && fresh.contains(crate::test_item("dash")) && fresh.contains(crate::test_item("precisionblink")));
@@ -331,14 +331,14 @@ fn one_variant_of_a_slot_is_in_effect() {
 
     let mut worn = WornEquipment::default();
     worn.equip(catalog.wears(crate::test_item("eyelaser")).unwrap().clone());
-    let lasing = EquippedItems::of(catalog, None, Some(&worn));
+    let lasing = EquippedItems::of(catalog, None, Some(&worn), None);
     assert!(lasing.contains(crate::test_item("eyelaser")));
     assert!(!lasing.contains(crate::test_item("fireball")), "the laser took the projectile slot");
     assert!(lasing.contains(crate::test_item("swordstance")), "another slot is not touched");
 
     worn.equip(catalog.wears(crate::test_item("fireball")).unwrap().clone());
     assert_eq!(worn.rows.len(), 1, "equipping the fireball replaced the laser in its slot");
-    let back = EquippedItems::of(catalog, Some(crate::test_item("gunsword")), Some(&worn));
+    let back = EquippedItems::of(catalog, Some(crate::test_item("gunsword")), Some(&worn), None);
     assert!(back.contains(crate::test_item("fireball")) && !back.contains(crate::test_item("eyelaser")));
     assert!(back.contains(crate::test_item("gunsword")), "the hand is equipped too");
 }

@@ -353,7 +353,8 @@ pub fn apply_item_equips(
     for request in requests.read() {
         // A held item goes into the hand, which is
         // `ambition_held_items::apply_hand_requests`'s.
-        if items.get().held_item_id(request.item).is_some() {
+        // A costume is `costumes::apply_costume_requests`'s.
+        if items.get().held_item_id(request.item).is_some() || items.get().is_costume(request.item) {
             continue;
         }
         let Some(body) = driven_body(request.participant, &drivers) else { continue; };

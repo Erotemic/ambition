@@ -10,6 +10,7 @@
 
 use ambition_content_pack::{lowered_rules, rules_schema, PreparedContentPack, SchemaRegistration};
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 /// The authored FILE kind.
 pub const INVENTORY_GRID_SCHEMA: &str = "inventory_grid";
@@ -21,8 +22,26 @@ pub struct InventoryGrid {
     /// Cells in a row of the landscape page.
     pub columns: usize,
     /// The cells, row by row: an item id, or `None` for an empty place the
-    /// cursor can still pass.
+    /// cursor can still pass. A cell can name a group of [`Self::groups`]
+    /// instead of an item.
     pub cells: Vec<Option<String>>,
+    /// Boxes that open into a page of their own, by id: items that the player
+    /// chooses between (the costumes).
+    #[serde(default)]
+    pub groups: BTreeMap<String, InventoryGroup>,
+}
+
+/// One box of the grid that opens into a page of items.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InventoryGroup {
+    pub title: String,
+    pub description: String,
+    /// The box's picture while none of its items is equipped.
+    #[serde(default)]
+    pub icon: Option<String>,
+    /// The item ids it opens to, in order.
+    pub items: Vec<String>,
 }
 
 impl InventoryGrid {
@@ -52,6 +71,23 @@ fn problems(grid: &InventoryGrid) -> Vec<String> {
         }
         if grid.cells[..index].iter().any(|earlier| earlier.as_deref() == Some(id.as_str())) {
             problems.push(format!("cell {index} shows `{id}` a second time"));
+        }
+    }
+    for (id, group) in &grid.groups {
+        if grid.cell_of(id).is_none() {
+            problems.push(format!("no cell shows the group `{id}`"));
+        }
+        if group.title.trim().is_empty() || group.items.is_empty() {
+            problems.push(format!("group `{id}` needs a `title` and one item or more"));
+        }
+        // One place of the page is the way back.
+        if group.items.len() >= grid.cells.len() {
+            problems.push(format!("group `{id}` has {} items; its page holds {}", group.items.len(), grid.cells.len().saturating_sub(1)));
+        }
+        for item in &group.items {
+            if grid.cell_of(item).is_some() || grid.groups.contains_key(item) {
+                problems.push(format!("group `{id}` holds `{item}`, which has a cell of its own"));
+            }
         }
     }
     problems

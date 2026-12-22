@@ -243,7 +243,7 @@ fn selecting_an_item_dispatches_equip() {
     app.update();
     assert_eq!(active_tab(&app), MenuPage::Items);
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
-        .mark_keyboard(MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()));
+        .mark_keyboard(MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")));
     set_frame(&mut app, |f| f.select = true);
     app.update();
     assert_eq!(
@@ -272,7 +272,7 @@ fn a_keyboard_select_publishes_the_same_activation_a_tap_does() {
     set_frame(&mut app, |f| f.inventory = true);
     app.update();
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
-        .mark_keyboard(MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()));
+        .mark_keyboard(MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")));
     set_frame(&mut app, |f| f.select = true);
     app.update();
 
@@ -284,7 +284,7 @@ fn a_keyboard_select_publishes_the_same_activation_a_tap_does() {
         .collect();
     assert_eq!(
         published,
-        vec![MenuPageAction::Equip(gun_sword.index(), gun_sword)],
+        vec![MenuPageAction::Equip(crate::menu::model::shipped_cell("gunsword"), gun_sword)],
         "the keyboard route announced the choice instead of acting on it privately"
     );
 }
@@ -439,7 +439,7 @@ fn cursor_focus_key_matches_a_rendered_control() {
         &ambition_platformer2d::items::Inventory::new(&owned, None),
         ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(),
         &ambition_platformer2d::items::EquippedItems::default(),
-        MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()),
+        MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")),
         &settings,
         &Default::default(),
         &Default::default(),
@@ -451,7 +451,7 @@ fn cursor_focus_key_matches_a_rendered_control() {
     let key = cursor_focus_key(
         items,
         MenuPage::Items,
-        MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()),
+        MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")),
         &model,
         None,
         None,
@@ -462,7 +462,7 @@ fn cursor_focus_key_matches_a_rendered_control() {
     let rows = system_rows_with_quality_prompt(&model, None, None);
     let matching = items.nodes.iter().any(|n| {
         matches!(n, MenuNode::Control { rect, action: Some(a), .. }
-            if focus_for_action(*a, MenuPage::Items, &rows) == MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index())
+            if focus_for_action(*a, MenuPage::Items, &rows) == MenuFocus::Item(crate::menu::model::shipped_cell("gunsword"))
                 && focus_key_for(*rect) == key)
     });
     assert!(
@@ -715,7 +715,7 @@ fn select_forces_republish_so_view_refreshes_immediately() {
     // system clears `last_key` so the republish is forced even though the cursor
     // did not move.
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
-        .mark_keyboard(MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()));
+        .mark_keyboard(MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")));
     set_frame(&mut app, |f| f.select = true);
     app.update();
     assert_eq!(
@@ -953,7 +953,7 @@ fn a_hover_over_a_grid_row_leaves_the_cursor_and_a_press_still_activates_it() {
     };
     assert_ne!(
         parked,
-        MenuFocus::Item(gun_sword.index()),
+        MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")),
         "premise: the hover is over another row"
     );
 
@@ -1370,7 +1370,7 @@ fn wheel_scrolls_only_the_visible_menu_under_the_mouse() {
         InventoryMenu { owner: ParticipantId::SECONDARY },
         InventoryUiState { visible: true, ..default() },
         ActiveMenuPages::<MenuPage, MenuPageAction> { active: Some(MenuPage::System), ..default() },
-        KaleidoscopeSystemNav { open_entry: Some(SystemMenuEntryId::Developer) },
+        KaleidoscopeSystemNav { open_entry: Some(SystemMenuEntryId::Developer), ..default() },
         cursor,
         MenuRegion(Some(Rect::from_corners(Vec2::new(640.0, 0.0), Vec2::new(1280.0, 720.0)))),
     )).id();
@@ -1406,7 +1406,7 @@ fn each_menu_publishes_and_refreshes_its_owners_rebind_rows() {
         InventoryMenu { owner: ParticipantId::SECONDARY },
         InventoryUiState { visible: true, ..default() },
         ActiveMenuPages::<MenuPage, MenuPageAction> { active: Some(MenuPage::System), ..default() },
-        KaleidoscopeSystemNav { open_entry: Some(SystemMenuEntryId::Rebind) },
+        KaleidoscopeSystemNav { open_entry: Some(SystemMenuEntryId::Rebind), ..default() },
     )).id();
     crate::menu::test_support::spawn_binding_participant(&mut app, ParticipantId::PRIMARY,
         ambition_input_opinions::recipe(ambition_platformer2d::input::PresetId::ArrowsZxc).with_sources(BindingSources::KeyboardOnly));

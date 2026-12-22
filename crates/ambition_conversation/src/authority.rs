@@ -40,6 +40,9 @@ pub struct LiveConversation {
     /// (`break_dialogue_on_hit_or_separation`). Not part of the instance
     /// identity: a body joining does not restart the narrative.
     pub joined: Vec<Entity>,
+    /// A scene or a script opened it (`actor.talk_to`), so the pair is linked
+    /// by earshot: nobody walked up into talk reach.
+    pub staged: bool,
     /// Input ownership. This is rollback state but not conversation identity;
     /// changing the driver does not restart the narrative instance.
     pub input_owner: InputOwner,
@@ -75,6 +78,7 @@ impl LiveConversation {
             initiator,
             talker,
             joined: Vec::new(),
+            staged: false,
             input_owner,
             speaker_name: String::new(),
         }

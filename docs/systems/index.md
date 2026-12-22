@@ -44,7 +44,7 @@ presenting their findings as current architecture.
 | Safe arrivals | [Transition validation](transition-spawn-validation.md) |
 | NPC navigation | [NPC navigation](npc-navigation.md) |
 | Bosses | [Boss profiles](boss-behavior-profiles.md), [Encounter architecture](boss-encounter-architecture.md) |
-| Wearables | [Worn gear](worn-gear.md) |
+| Wearables | [Worn gear](worn-gear.md), [Costumes](costumes.md) |
 | Factions | [Factions](factions.md) |
 | Card games | [Saloon poker](poker.md) |
 | Death and survival | [Mortality and death styles](mortality-and-death-styles.md) |

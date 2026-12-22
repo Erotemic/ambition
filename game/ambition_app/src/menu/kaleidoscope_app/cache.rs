@@ -41,7 +41,7 @@ pub(crate) fn republish_kaleidoscope_pages(
             Some(body) => body.inventory(&owned),
             None => ambition_platformer2d::items::Inventory::new(&owned, None),
         };
-        let cells = body_source.cells();
+        let cells = body_source.cells(system_nav.open_items);
         let open = ui_state.visible;
         let just_opened = open && !*was_open;
         *was_open = open;
@@ -73,6 +73,7 @@ pub(crate) fn republish_kaleidoscope_pages(
             window_start,
             active: pages.active,
             open_entry: system_nav.open_entry,
+            open_items: system_nav.open_items,
             owned_counts: body_source.items().items().map(|item| (item, inventory.count(item))).collect(),
             equipped: body.as_ref().map(|body| body.equipped.clone()).unwrap_or_default(),
             settings: settings.clone(),
@@ -164,6 +165,7 @@ pub(crate) struct RebuildKey {
     window_start: usize,
     active: Option<MenuPage>,
     open_entry: Option<SystemMenuEntryId>,
+    open_items: Option<usize>,
     /// Complete inventory value snapshot: each catalog item's count, in
     /// catalog order, through the bag's public API.
     owned_counts: Vec<(ambition_platformer2d::items::Item, u32)>,
@@ -194,6 +196,9 @@ impl RebuildKey {
         }
         if self.open_entry != next.open_entry {
             changed.push("system_open_entry");
+        }
+        if self.open_items != next.open_items {
+            changed.push("open_item_group");
         }
         if self.owned_counts != next.owned_counts {
             changed.push("owned_counts");

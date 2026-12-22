@@ -5,6 +5,9 @@
 // item id, or is `None`: an empty place the cursor can still pass. A key item
 // is not equipment, so its place is empty here and the QUEST page lists it.
 // An item this grid does not list is still an item.
+//
+// A cell can name a group of `groups` instead: one box that opens into a page
+// of the items the player chooses between. The box shows the one that is on.
 (
     columns: 6,
     cells: [
@@ -17,8 +20,16 @@
         // Held weapons and tools.
         Some("portalgun"), Some("grapple"), Some("gunsword"),
         Some("puppysluggun"), Some("bomb"), Some("portaledge"),
-        // Consumables and the lantern.
-        Some("healthcell"), Some("manacell"), None,
+        // Consumables, the costumes and the lantern.
+        Some("healthcell"), Some("manacell"), Some("costumes"),
         Some("lantern"), Some("doublejump"), Some("aura"),
     ],
+    groups: {
+        "costumes": (
+            title: "Costume",
+            description: "What Scout wears. It changes nothing but the look.",
+            icon: Some("sprites/full/props/inventory_costume.png"),
+            items: ["scoutbow", "piratecostume", "ninjacostume"],
+        ),
+    },
 )

@@ -1664,8 +1664,8 @@ fn bug2_item_equip_click_survives_a_hover_republish() {
     // Hover Axe (moves focus → old rebuild), then click Blink (was despawned).
     hover_then_click(
         &mut app,
-        MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword").index(), ambition_platformer2d::items::test_item("gunsword")),
-        MenuPageAction::Equip(ambition_platformer2d::items::test_item("grapple").index(), ambition_platformer2d::items::test_item("grapple")),
+        MenuPageAction::Equip(crate::menu::model::shipped_cell("gunsword"), ambition_platformer2d::items::test_item("gunsword")),
+        MenuPageAction::Equip(crate::menu::model::shipped_cell("grapple"), ambition_platformer2d::items::test_item("grapple")),
     );
     assert!(
         crate::menu::effects::hand_of_primary_player(app.world_mut()) == Some(ambition_platformer2d::items::test_item("grapple")),
@@ -2066,7 +2066,7 @@ fn release_dispatch_survives_a_control_rebuild_between_press_and_release() {
     );
 
     // 1. Arm a press on the Blink control.
-    let pressed = arm_press(&mut app, MenuPageAction::Equip(ambition_platformer2d::items::test_item("grapple").index(), ambition_platformer2d::items::test_item("grapple")));
+    let pressed = arm_press(&mut app, MenuPageAction::Equip(crate::menu::model::shipped_cell("grapple"), ambition_platformer2d::items::test_item("grapple")));
 
     // 2. Simulate a face rebuild: despawn EVERY control (incl. the pressed one)
     //    and respawn a fresh one with a NEW entity id, exactly like the cube does
@@ -2083,7 +2083,7 @@ fn release_dispatch_survives_a_control_rebuild_between_press_and_release() {
         app.world_mut()
             .spawn(AmbitionMenuControl::<MenuPageAction> {
                 kind: ambition_platformer2d::menu::MenuControlKind::OptionToggle,
-                action: Some(MenuPageAction::Equip(ambition_platformer2d::items::test_item("grapple").index(), ambition_platformer2d::items::test_item("grapple"))),
+                action: Some(MenuPageAction::Equip(crate::menu::model::shipped_cell("grapple"), ambition_platformer2d::items::test_item("grapple"))),
                 focus: ambition_platformer2d::menu::MenuFocusKey::default(),
             });
     }
@@ -2113,7 +2113,7 @@ fn press_then_release_equips_an_item() {
     crate::menu::test_support::active_pages_mut(app.world_mut())
         .active = Some(MenuPage::Items);
     app.update();
-    let entity = arm_press(&mut app, MenuPageAction::Equip(ambition_platformer2d::items::test_item("grapple").index(), ambition_platformer2d::items::test_item("grapple")));
+    let entity = arm_press(&mut app, MenuPageAction::Equip(crate::menu::model::shipped_cell("grapple"), ambition_platformer2d::items::test_item("grapple")));
     fire_release(&mut app, entity);
     assert!(
         crate::menu::effects::hand_of_primary_player(app.world_mut()) == Some(ambition_platformer2d::items::test_item("grapple")),
@@ -3079,7 +3079,7 @@ fn each_menu_caches_and_publishes_its_own_system_page_without_idle_churn() {
             },
             pages,
             KaleidoscopeSystemNav {
-                open_entry: Some(SystemMenuEntryId::Audio),
+                open_entry: Some(SystemMenuEntryId::Audio), ..default()
             },
         ))
         .id();
@@ -3463,7 +3463,7 @@ fn wheel_scrolls_only_the_visible_menu_under_the_mouse() {
         InventoryMenu { owner: ParticipantId::SECONDARY },
         InventoryUiState { visible: true, ..default() },
         ActiveMenuPages::<MenuPage, MenuPageAction> { active: Some(MenuPage::System), ..default() },
-        KaleidoscopeSystemNav { open_entry: Some(SystemMenuEntryId::Developer) },
+        KaleidoscopeSystemNav { open_entry: Some(SystemMenuEntryId::Developer), ..default() },
         cursor,
         MenuRegion(Some(Rect::from_corners(Vec2::new(640.0, 0.0), Vec2::new(1280.0, 720.0)))),
     )).id();
@@ -3506,7 +3506,7 @@ fn each_menu_publishes_and_refreshes_its_owners_rebind_rows() {
         InventoryMenu { owner: ParticipantId::SECONDARY },
         InventoryUiState { visible: true, ..default() },
         ActiveMenuPages::<MenuPage, MenuPageAction> { active: Some(MenuPage::System), ..default() },
-        KaleidoscopeSystemNav { open_entry: Some(SystemMenuEntryId::Rebind) },
+        KaleidoscopeSystemNav { open_entry: Some(SystemMenuEntryId::Rebind), ..default() },
     )).id();
     crate::menu::test_support::spawn_binding_participant(&mut app, ParticipantId::PRIMARY,
         ambition_input_opinions::recipe(ambition_platformer2d::input::PresetId::ArrowsZxc).with_sources(BindingSources::KeyboardOnly));

@@ -4,6 +4,7 @@
 //! pressed pickup belongs to `ambition_held_items`.
 
 pub mod conditions;
+pub mod costumes;
 pub mod goods;
 pub mod match_spawn;
 pub mod committed_bag;
@@ -49,6 +50,7 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for PickupsDomain {
     /// restore will put back is pinned when it is accepted.
     fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
         session
+            .reset_with_each_session::<costumes::ParticipantCostumes>()
             .reset_with_each_session::<pickups::ConsumedSinceCheckpoint>()
             .reset_with_each_session::<pickup::minted_horizon::RewardGrantsSinceCheckpoint>()
             .reset_with_each_session::<pickup::minted_horizon::BagChangesSinceCheckpoint>()

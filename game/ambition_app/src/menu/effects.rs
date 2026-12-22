@@ -21,6 +21,8 @@ pub enum MenuAction {
     Equip(Item),
     /// Stow the held item in the hand.
     Unequip(Item),
+    /// Take the worn costume off.
+    TakeOff(Item),
     /// Consume one of a usable consumable (health / mana cell today).
     UseConsumable(Item),
     /// Change a carried item's local display setting.
@@ -45,7 +47,8 @@ pub fn decide(items: &ItemCatalog, item: Item, owned: &Inventory<'_>, equipped: 
     };
     match category {
         ItemCategory::Held if equipped.contains(item) => MenuAction::Unequip(item),
-        ItemCategory::Held => MenuAction::Equip(item),
+        ItemCategory::Costume if equipped.contains(item) => MenuAction::TakeOff(item),
+        ItemCategory::Held | ItemCategory::Costume => MenuAction::Equip(item),
         // An ability in effect stays: one variant of a slot is always the
         // body's, so to change it is to equip another one.
         ItemCategory::Ability if items.equips(item) && !equipped.contains(item) => MenuAction::Equip(item),
@@ -69,6 +72,7 @@ pub fn status_for(items: &ItemCatalog, action: MenuAction) -> String {
     match action {
         MenuAction::Equip(i) => format!("Equipped {}", name(i)),
         MenuAction::Unequip(i) => format!("Stowed {}", name(i)),
+        MenuAction::TakeOff(i) => format!("Took off {}", name(i)),
         MenuAction::UseConsumable(i) => format!("Used {}", name(i)),
         MenuAction::TogglePresentation(i) => format!("Toggled {}", name(i)),
         MenuAction::Inspect(i) => name(i).to_string(),
@@ -90,6 +94,7 @@ pub(crate) struct MenuBodySource<'w, 's> {
     drivers: Query<'w, 's, (Entity, &'static DrivingParticipant)>,
     held: Query<'w, 's, Option<&'static HeldItem>>,
     worn: Query<'w, 's, Option<&'static ambition_platformer2d::characters::equipment::WornEquipment>>,
+    costumes: Option<Res<'w, ambition_platformer2d::items::costumes::ParticipantCostumes>>,
     /// God mode's Every Item: the menu equips what the bag does not hold.
     powers: Option<Res<'w, ambition_platformer2d::engine_core::DeveloperPowers>>,
 }
@@ -138,9 +143,10 @@ impl MenuBodySource<'_, '_> {
         let held = self.held.get(entity).ok().flatten();
         let in_hand = item_in_hand(self.items.get(), held);
         let hand_is_stored = held.is_some_and(|held| held.source.is_stored());
+        let costume = self.costumes.as_deref().and_then(|costumes| self.items().item(costumes.worn_by(participant)?));
         Some(MenuBodyFacts {
             entity, participant, in_hand, hand_is_stored,
-            equipped: EquippedItems::of(self.items(), in_hand, self.worn.get(entity).ok().flatten()),
+            equipped: EquippedItems::of(self.items(), in_hand, self.worn.get(entity).ok().flatten(), costume),
         })
     }
 
@@ -149,9 +155,10 @@ impl MenuBodySource<'_, '_> {
         self.items.is_changed() || self.grid.as_ref().is_some_and(|grid| grid.is_changed())
     }
 
-    /// The equipment page's cells: the game's grid against its catalog.
-    pub(crate) fn cells(&self) -> crate::menu::model::ItemCells {
-        crate::menu::model::ItemCells::of(self.items(), self.grid.as_deref().map(|grid| &grid.0))
+    /// The equipment page's cells: the game's grid against its catalog, with
+    /// the group `open` opened.
+    pub(crate) fn cells(&self, open: Option<usize>) -> crate::menu::model::ItemCells {
+        crate::menu::model::ItemCells::of(self.items(), self.grid.as_deref().map(|grid| &grid.0)).opened(open)
     }
 }
 
@@ -267,7 +274,10 @@ pub(crate) fn apply_menu_action(participant: PlayerSlot, action: MenuAction, req
             requests.equips.write(ambition_platformer2d::items::ItemEquipRequested { participant, item });
         }
         MenuAction::Unequip(_item) => {
-            requests.stows.write(ambition_platformer2d::items::ItemStowRequested { participant });
+            requests.stows.write(ambition_platformer2d::items::ItemStowRequested { participant, what: ambition_platformer2d::items::Stowed::Hand });
+        }
+        MenuAction::TakeOff(_item) => {
+            requests.stows.write(ambition_platformer2d::items::ItemStowRequested { participant, what: ambition_platformer2d::items::Stowed::Costume });
         }
         MenuAction::UseConsumable(item) => {
             requests.uses.write(ambition_platformer2d::items::ItemUseRequested { participant, item });
@@ -287,7 +297,7 @@ mod tests {
 
     /// What confirming `item` does for a body with `hand` in its hand, wearing `worn`.
     fn decide_for(item: Item, owned: &OwnedItems, hand: Option<Item>, worn: Option<&WornEquipment>) -> MenuAction {
-        decide(catalog(), item, &Inventory::new(owned, hand), &EquippedItems::of(catalog(), hand, worn))
+        decide(catalog(), item, &Inventory::new(owned, hand), &EquippedItems::of(catalog(), hand, worn, None))
     }
 
     /// THE MENU ASKS; IT DOES NOT TAKE. An equip and a stow from the menu are

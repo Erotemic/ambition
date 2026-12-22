@@ -442,10 +442,13 @@ impl KaleidoscopeCursor {
     }
 }
 
-/// The System entry open on this menu. No entry means the category list.
+/// What is drilled into on this menu: the open System entry (none: the
+/// category list) and the open group of the equipment page (none: its grid).
 #[derive(Component, Default)]
 pub(crate) struct KaleidoscopeSystemNav {
     pub(crate) open_entry: Option<SystemMenuEntryId>,
+    /// An index into `ItemCells::groups`.
+    pub(crate) open_items: Option<usize>,
 }
 
 pub(crate) use ambition_platformer2d::input::RebindCapture;
@@ -1119,7 +1122,7 @@ fn kaleidoscope_focus_nav(
         }
 
         if dx != 0 || dy != 0 {
-            let cells = body_source.cells();
+            let cells = body_source.cells(system_nav.open_items);
             match move_spatial(cursor.focus, dx, dy, crate::menu::model::InventoryLayout::for_region(regions.get(menu_entity).ok()).for_cells(&cells)) {
                 SpatialMove::Focus(next) => cursor.mark_keyboard(next),
                 SpatialMove::TurnLeft => {
@@ -1138,7 +1141,7 @@ fn kaleidoscope_focus_nav(
         if menu.back {
             activated.write(MenuActionActivated {
                 menu: menu_entity,
-                action: MenuPageAction::CloseMenu,
+                action: if system_nav.open_items.is_some() { MenuPageAction::CloseItemGroup } else { MenuPageAction::CloseMenu },
             });
             continue;
         }
@@ -1157,7 +1160,7 @@ fn kaleidoscope_focus_nav(
                         None => ambition_platformer2d::items::Inventory::new(&owned, None),
                     },
                     body_source.items(),
-                    &body_source.cells(),
+                    &body_source.cells(system_nav.open_items),
                     idx,
                 ),
                 // System focus is handled by the System branch above; never reached here.
@@ -1509,6 +1512,12 @@ pub(crate) fn owned_item_action(
     cells: &crate::menu::model::ItemCells,
     cell: usize,
 ) -> Option<MenuPageAction> {
+    if cells.is_back(cell) {
+        return Some(MenuPageAction::CloseItemGroup);
+    }
+    if let Some((group, _)) = cells.group(cell) {
+        return Some(MenuPageAction::OpenItemGroup(cell, group));
+    }
     let item = cells.item(cell)?;
     if !owned.has(item) {
         return None;
@@ -1557,6 +1566,8 @@ pub(crate) fn menu_confirm_label(
                 .line("menu.items.use")
                 .to_owned(),
         ),
+        MenuPageAction::OpenItemGroup(..) => Some(crate::menu::model::line("menu.items.open")),
+        MenuPageAction::CloseItemGroup => Some(crate::menu::model::line("menu.items.back")),
         _ => None,
     }
 }
@@ -1568,20 +1579,21 @@ fn publish_menu_confirm_prompt(
         &ambition_platformer2d::inventory_ui::InventoryMenu,
         &ambition_platformer2d::inventory_ui::InventoryUiState,
         &KaleidoscopeCursor,
+        &KaleidoscopeSystemNav,
     )>,
     owned: Option<Res<OwnedItems>>,
     body_source: MenuBodySource,
     mut cues: ResMut<ambition_platformer2d::input::ActiveUiCues>,
 ) {
     let label = menus.iter()
-        .find(|(menu, _, _)| menu.owner == ambition_platformer2d::input::ParticipantId::PRIMARY)
-        .and_then(|(menu, state, cursor)| {
+        .find(|(menu, ..)| menu.owner == ambition_platformer2d::input::ParticipantId::PRIMARY)
+        .and_then(|(menu, state, cursor, nav)| {
             let body = body_source.read(menu.owner);
             let inventory = owned.as_deref().map(|bag| match body.as_ref() {
                 Some(body) => body.inventory(bag),
                 None => ambition_platformer2d::items::Inventory::new(bag, None),
             });
-            menu_confirm_label(state.visible, cursor.focus(), inventory.as_ref(), body_source.items(), &body_source.cells())
+            menu_confirm_label(state.visible, cursor.focus(), inventory.as_ref(), body_source.items(), &body_source.cells(nav.open_items))
         });
     let active = label.is_some();
     let cue = ambition_platformer2d::input::UiCue {
@@ -1749,9 +1761,11 @@ pub(crate) fn focus_without_system_model(
     active_page: MenuPage,
 ) -> Option<MenuFocus> {
     match action {
-        MenuPageAction::Equip(cell, _) | MenuPageAction::Use(cell, _) | MenuPageAction::Cell(cell) => {
-            Some(MenuFocus::Item(cell))
-        }
+        MenuPageAction::Equip(cell, _)
+        | MenuPageAction::Use(cell, _)
+        | MenuPageAction::Cell(cell)
+        | MenuPageAction::OpenItemGroup(cell, _) => Some(MenuFocus::Item(cell)),
+        MenuPageAction::CloseItemGroup => Some(MenuFocus::Item(0)),
         MenuPageAction::ChangePage(target) => Some(if target == active_page.on_viewer_left() {
             MenuFocus::EdgeLeft
         } else {
@@ -1809,7 +1823,8 @@ pub(crate) fn focus_for_action(
         // These three returned above. Repeating their mapping here would make a
         // second authority on the same question; the exhaustive match in
         // `focus_without_system_model` is the one that decides.
-        MenuPageAction::Equip(..) | MenuPageAction::Use(..) | MenuPageAction::Cell(_) | MenuPageAction::ChangePage(_) => {
+        MenuPageAction::Equip(..) | MenuPageAction::Use(..) | MenuPageAction::Cell(_) | MenuPageAction::OpenItemGroup(..)
+        | MenuPageAction::CloseItemGroup | MenuPageAction::ChangePage(_) => {
             unreachable!("focus_without_system_model already answered for {action:?}")
         }
         MenuPageAction::System(option) => system_row(SystemRow::Setting(option)),
@@ -1996,6 +2011,7 @@ fn sync_menu_detail_text(
         &ActiveMenuPages<MenuPage, MenuPageAction>,
         &KaleidoscopeCursor,
         &crate::menu::system_cache::CachedSystemMenu,
+        &KaleidoscopeSystemNav,
     )>,
     mut texts: Query<(
         &ambition_platformer2d::menu::MenuSurface,
@@ -2006,7 +2022,7 @@ fn sync_menu_detail_text(
     let Some(owned) = owned else {
         return;
     };
-    for (menu, menu_owner, pages, cursor, cache) in &menus {
+    for (menu, menu_owner, pages, cursor, cache, nav) in &menus {
         let body = body_source.read(menu_owner.owner);
         let inventory = match body.as_ref() {
             Some(body) => body.inventory(&owned),
@@ -2019,7 +2035,7 @@ fn sync_menu_detail_text(
         // active page carries dynamic-text slots, so a single map covers the panel.
         let slot_text: Vec<(u32, String)> = match active_page {
             MenuPage::Items => {
-                let cells = body_source.cells();
+                let cells = body_source.cells(nav.open_items);
                 items_detail_slot_text(
                     &inventory,
                     body_source.items(),

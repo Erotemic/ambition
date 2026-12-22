@@ -572,4 +572,40 @@
         category: KeyItem,
         held_item_id: None,
     ),
+    // Costumes: clothes that change only how the wearer looks. `looks` gives
+    // each character that can wear one its look (a catalog row). The menu's
+    // Costume box opens to them (`inventory_grid.ron`).
+    (
+        // Garrett gives it when Scout first wakes, on or in the box
+        // (`creator_intro__first_questions`).
+        id: "scoutbow",
+        display_name: "Bow",
+        description: "A big bow. Garrett had it ready before he had finished the legs.",
+        category: Costume,
+        held_item_id: None,
+        looks: {"player_robot_v3": "player_robot_v3_bow"},
+        icon: Some("sprites/full/props/inventory_costume_bow.png"),
+    ),
+    (
+        id: "piratecostume",
+        display_name: "Pirate Costume",
+        description: "A hat, a coat and a patch for an eye that works perfectly well.",
+        category: Costume,
+        held_item_id: None,
+        looks: {"player_robot_v3": "player_robot_v3_pirate"},
+        icon: Some("sprites/full/props/inventory_costume_pirate.png"),
+        // Dev mode: in the starting bag until the story places it.
+        starting: 1,
+    ),
+    (
+        id: "ninjacostume",
+        display_name: "Ninja Costume",
+        description: "Dark cloth and a red headband. The antenna still sticks out.",
+        category: Costume,
+        held_item_id: None,
+        looks: {"player_robot_v3": "player_robot_v3_ninja"},
+        icon: Some("sprites/full/props/inventory_costume_ninja.png"),
+        // Dev mode: in the starting bag until the story places it.
+        starting: 1,
+    ),
 ]

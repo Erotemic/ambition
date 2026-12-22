@@ -52,6 +52,10 @@ file unless a specific item is directed.
 
 - **I1.** The game opens on the line **"Hey you, you're finally awake,"** delivered
   straight, never winked at. ‹verbatim›
+- **I2.** Garrett's first question after it is whether Scout is a boy or a girl.
+  Scout answers "boy", "girl" or "I'm a robot". His second is whether they want a
+  bow. The game keeps the answer for very small changes of a line, and otherwise
+  writes Scout as "they". ‹Jon, 2026-12-22›
 
 
 ## F — Factions

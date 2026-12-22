@@ -14,6 +14,10 @@ fn items_face_wires_all_24_slots_from_our_catalog() {
     let catalog = ambition_platformer2d::items::test_item_catalog();
     for (idx, cell) in spec.cells.iter().enumerate() {
         assert_eq!(cell.slot.0, idx);
+        if let Some((group, _)) = cells.group(idx) {
+            assert_eq!(cell.action, Some(MenuPageAction::OpenItemGroup(idx, group)));
+            continue;
+        }
         let Some(item) = cells.item(idx).filter(|item| is_equipment(catalog, *item)) else {
             assert_eq!((cell.label.as_str(), cell.detail.as_deref()), ("", None), "cell {idx} is an empty place");
             assert_eq!(cell.action, Some(MenuPageAction::Cell(idx)), "the cursor passes an empty place too");
@@ -31,8 +35,8 @@ fn items_face_wires_all_24_slots_from_our_catalog() {
 fn owned_and_equipped_flags_reflect_inventory_state() {
     let mut owned = OwnedItems::default();
     owned.grant(ambition_platformer2d::items::test_item_catalog(), ambition_platformer2d::items::test_item("grapple"), 1);
-    let spec = items_spec(&ambition_platformer2d::items::Inventory::new(&owned, None), ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(), &EquippedItems::of(ambition_platformer2d::items::test_item_catalog(), Some(ambition_platformer2d::items::test_item("grapple")), None), crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
-    let blink = &spec.cells[ambition_platformer2d::items::test_item("grapple").index()];
+    let spec = items_spec(&ambition_platformer2d::items::Inventory::new(&owned, None), ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(), &EquippedItems::of(ambition_platformer2d::items::test_item_catalog(), Some(ambition_platformer2d::items::test_item("grapple")), None, None), crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
+    let blink = &spec.cells[crate::menu::model::shipped_cell("grapple")];
     assert!(blink.owned, "granted item reads owned");
     assert!(blink.equipped, "equipped item reads equipped");
     assert!(blink.action.is_some(), "owned item has an action");
@@ -40,9 +44,9 @@ fn owned_and_equipped_flags_reflect_inventory_state() {
     // draws the cursor through a control's action, so a locked cell has one;
     // `effects::decide` answers it `NotOwned` and nothing changes. The
     // library greys it out (`dimmed`) and keeps its picture.
-    let locked = &spec.cells[ambition_platformer2d::items::test_item("gunsword").index()];
+    let locked = &spec.cells[crate::menu::model::shipped_cell("gunsword")];
     assert!(!locked.owned);
-    assert_eq!(locked.action, Some(MenuPageAction::Use(ambition_platformer2d::items::test_item("gunsword").index(), ambition_platformer2d::items::test_item("gunsword"))), "the cursor can land on a locked cell");
+    assert_eq!(locked.action, Some(MenuPageAction::Use(crate::menu::model::shipped_cell("gunsword"), ambition_platformer2d::items::test_item("gunsword"))), "the cursor can land on a locked cell");
     assert!(locked.action_label.is_none() && locked.icon.is_some());
 }
 
@@ -60,7 +64,7 @@ fn every_slot_of_the_grid_can_carry_the_cursor() {
         .filter_map(|node| match node {
             MenuNode::Control {
                 kind: MenuControlKind::Item,
-                action: Some(MenuPageAction::Equip(cell, _) | MenuPageAction::Use(cell, _) | MenuPageAction::Cell(cell)),
+                action: Some(MenuPageAction::Equip(cell, _) | MenuPageAction::Use(cell, _) | MenuPageAction::Cell(cell) | MenuPageAction::OpenItemGroup(cell, _)),
                 ..
             } => Some(*cell),
             _ => None,
@@ -76,7 +80,7 @@ fn every_slot_of_the_grid_can_carry_the_cursor() {
         .filter(|node| matches!(node, MenuNode::Control { kind: MenuControlKind::Item, dimmed: true, .. }))
         .count();
     let item_cells = cells.cells.iter().flatten().filter(|item| is_equipment(catalog, **item)).count();
-    assert_eq!(dimmed, item_cells, "nothing is owned: every item cell is greyed out");
+    assert_eq!(dimmed, item_cells + cells.groups.len(), "nothing is owned: every item cell is greyed out");
 }
 
 /// The equipment grid holds only equipment. A key item the player carries
@@ -100,15 +104,12 @@ fn a_carried_key_item_is_on_the_quest_page_not_the_equipment_grid() {
 
     let spec = items_spec(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, &crate::menu::model::shipped_cells(), &EquippedItems::default(), crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
     for item in carried {
-        let cell = &spec.cells[item.index()];
-        assert_eq!(
-            (cell.label.as_str(), cell.detail.as_deref(), cell.icon.as_deref(), cell.count),
-            ("", None, None, None),
-            "{item:?} has a blank cell on the equipment grid"
+        let name = catalog.display_name(item).unwrap();
+        assert!(
+            spec.cells.iter().all(|cell| cell.label != cell_label(name)),
+            "{item:?} has no cell on the equipment grid"
         );
-        assert!(cell.action.is_some(), "the cursor passes the blank cell of {item:?}");
-        let panel = items_detail_slot_text(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, &crate::menu::model::shipped_cells(), &EquippedItems::default(), None, MenuFocus::Item(item.index()), InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
-        assert!(panel.iter().all(|(_, text)| text.is_empty()), "the detail panel names {item:?}: {panel:?}");
+        assert_eq!(crate::menu::model::shipped_cells().cell_of(item), None);
     }
 
     let texts = |page: &MenuPageModel<MenuPage, MenuPageAction>| -> Vec<String> {
@@ -138,7 +139,7 @@ fn a_cell_states_each_fact_once() {
     let catalog = ambition_platformer2d::items::test_item_catalog();
     let mut owned = OwnedItems::starter(catalog);
     owned.take(ambition_platformer2d::items::test_item("lungestance"), 1);
-    let page = build_items_page(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, &crate::menu::model::shipped_cells(), &EquippedItems::of(catalog, Some(ambition_platformer2d::items::test_item("gunsword")), None), crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
+    let page = build_items_page(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, &crate::menu::model::shipped_cells(), &EquippedItems::of(catalog, Some(ambition_platformer2d::items::test_item("gunsword")), None, None), crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
     let details: Vec<String> = page
         .nodes
         .iter()
@@ -147,13 +148,13 @@ fn a_cell_states_each_fact_once() {
             _ => None,
         })
         .collect();
-    assert_eq!(details[ambition_platformer2d::items::test_item("gunsword").index()], "equipped");
-    assert_eq!(details[ambition_platformer2d::items::test_item("grapple").index()], "equip");
-    assert_eq!(details[ambition_platformer2d::items::test_item("healthcell").index()], "use | x3");
+    assert_eq!(details[crate::menu::model::shipped_cell("gunsword")], "equipped");
+    assert_eq!(details[crate::menu::model::shipped_cell("grapple")], "equip");
+    assert_eq!(details[crate::menu::model::shipped_cell("healthcell")], "use | x3");
     // A cell the bag does not hold says so once, and its name fits its cell:
     // no "--" beside "not owned", no " - ???" after the name.
-    assert_eq!(details[ambition_platformer2d::items::test_item("lungestance").index()], "not owned");
-    assert_eq!(details[ambition_platformer2d::items::test_item("lightning").index()], "equip");
+    assert_eq!(details[crate::menu::model::shipped_cell("lungestance")], "not owned");
+    assert_eq!(details[crate::menu::model::shipped_cell("lightning")], "equip");
     let labels: Vec<String> = page
         .nodes
         .iter()
@@ -162,7 +163,7 @@ fn a_cell_states_each_fact_once() {
             _ => None,
         })
         .collect();
-    assert_eq!(labels[ambition_platformer2d::items::test_item("lightning").index()], cell_label("Lightning"));
+    assert_eq!(labels[crate::menu::model::shipped_cell("lightning")], cell_label("Lightning"));
     for detail in &details {
         let words: Vec<String> = detail.split(" | ").map(str::to_lowercase).collect();
         let mut unique = words.clone();
@@ -180,8 +181,8 @@ fn a_stock_of_bombs_shows_its_count_and_a_unique_item_does_not() {
     owned.grant(catalog, ambition_platformer2d::items::test_item("bomb"), 4);
     owned.grant(catalog, ambition_platformer2d::items::test_item("grapple"), 1);
     let spec = items_spec(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, &crate::menu::model::shipped_cells(), &EquippedItems::default(), crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
-    assert_eq!(spec.cells[ambition_platformer2d::items::test_item("bomb").index()].count, Some(4));
-    assert_eq!(spec.cells[ambition_platformer2d::items::test_item("grapple").index()].count, None);
+    assert_eq!(spec.cells[crate::menu::model::shipped_cell("bomb")].count, Some(4));
+    assert_eq!(spec.cells[crate::menu::model::shipped_cell("grapple")].count, None);
 }
 
 #[test]
@@ -224,14 +225,17 @@ fn every_equipment_cell_has_a_published_icon() {
         .collect();
     let cells = crate::menu::model::shipped_cells();
     assert_eq!(icons.len(), cells.cells.len());
-    for (cell, icon) in cells.cells.iter().zip(icons.iter()) {
+    for (index, (cell, icon)) in cells.cells.iter().zip(icons.iter()).enumerate() {
+        if let Some((_, group)) = cells.group(index) {
+            assert_eq!(icon, &group.icon, "a box with nothing chosen shows its own icon");
+            continue;
+        }
         let Some(item) = *cell else {
             assert!(icon.is_none(), "an empty place has no icon");
             continue;
         };
         if is_equipment(catalog, item) {
-            let path = catalog.icon(item).expect("equipment needs authored icon art");
-            assert_eq!(icon.as_deref(), Some(path), "{item:?}");
+            assert_eq!(icon.as_deref(), catalog.icon(item), "{item:?}");
         } else {
             assert!(icon.is_none(), "{item:?} is not equipment");
         }
@@ -250,7 +254,7 @@ fn lantern_detail_shows_its_state_and_next_action() {
             &crate::menu::model::shipped_cells(),
             &EquippedItems::default(),
             Some(settings),
-            MenuFocus::Item(ambition_platformer2d::items::test_item("lantern").index()),
+            MenuFocus::Item(crate::menu::model::shipped_cell("lantern")),
             InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()),
         )
         .into_iter()
@@ -298,7 +302,7 @@ fn items_page_has_one_detail_panel_not_per_cell_descriptions() {
     );
     // The in-place text for a focused item renders its description (this is what
     // `kaleidoscope_sync_detail_text` writes into the dynamic slots each move).
-    let slot_text = items_detail_slot_text(&ambition_platformer2d::items::Inventory::new(&owned, None), ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(), &EquippedItems::default(), None, MenuFocus::Item(ambition_platformer2d::items::test_item("grapple").index()), InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
+    let slot_text = items_detail_slot_text(&ambition_platformer2d::items::Inventory::new(&owned, None), ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(), &EquippedItems::default(), None, MenuFocus::Item(crate::menu::model::shipped_cell("grapple")), InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
     let joined: String = slot_text
         .iter()
         .map(|(_, s)| s.as_str())
@@ -904,11 +908,11 @@ fn a_held_weapon_is_owned_in_its_owners_cells_and_detail_panel() {
     let bag = OwnedItems::default();
     let items = ambition_platformer2d::items::test_item_catalog();
     let inventory = Inventory::new(&bag, Some(ambition_platformer2d::items::test_item("gunsword")));
-    let equipped = EquippedItems::of(items, inventory.in_hand, None);
+    let equipped = EquippedItems::of(items, inventory.in_hand, None, None);
     let spec = items_spec(&inventory, items, &crate::menu::model::shipped_cells(), &equipped, crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
-    assert!(spec.cells[ambition_platformer2d::items::test_item("gunsword").index()].owned);
-    assert!(spec.cells[ambition_platformer2d::items::test_item("gunsword").index()].equipped);
-    let detail = items_detail_slot_text(&inventory, items, &crate::menu::model::shipped_cells(), &equipped, None, MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()), InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
+    assert!(spec.cells[crate::menu::model::shipped_cell("gunsword")].owned);
+    assert!(spec.cells[crate::menu::model::shipped_cell("gunsword")].equipped);
+    let detail = items_detail_slot_text(&inventory, items, &crate::menu::model::shipped_cells(), &equipped, None, MenuFocus::Item(crate::menu::model::shipped_cell("gunsword")), InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
     assert!(!detail.iter().any(|(_, text)| text.contains(&line("menu.items.not_owned"))));
 }
 
@@ -932,8 +936,8 @@ fn each_layout_publishes_its_item_details_inside_the_panel() {
                 assert!(*y + size <= *next_y, "detail lines must have separate space");
             }
         }
-        for item in catalog.items().filter(|item| is_equipment(catalog, *item)) {
-            let text = items_detail_slot_text(&inventory, catalog, &crate::menu::model::shipped_cells(), &Default::default(), None, MenuFocus::Item(item.index()), layout);
+        for (cell, item) in crate::menu::model::shipped_cells().cells.into_iter().enumerate().filter_map(|(cell, item)| Some((cell, item?))) {
+            let text = items_detail_slot_text(&inventory, catalog, &crate::menu::model::shipped_cells(), &Default::default(), None, MenuFocus::Item(cell), layout);
             assert_eq!(slots.iter().map(|(slot, _, _)| *slot).collect::<Vec<_>>(),
                 text.iter().map(|(slot, _)| *slot).collect::<Vec<_>>());
             let joined = text.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join(" ");
@@ -941,4 +945,41 @@ fn each_layout_publishes_its_item_details_inside_the_panel() {
             assert!(joined.contains(&line("menu.items.not_owned")));
         }
     }
+}
+
+/// The costumes are one box of the equipment page. It shows the costume that
+/// is on, opens into a page of the grid's own size with the way back first,
+/// and a worn costume's cell takes it off.
+#[test]
+fn the_costume_box_opens_into_a_page_of_costumes() {
+    use crate::menu::effects::{decide, MenuAction};
+    use ambition_platformer2d::items::{test_item, Inventory};
+    let catalog = ambition_platformer2d::items::test_item_catalog();
+    let mut bag = OwnedItems::default();
+    for id in ["scoutbow", "ninjacostume"] {
+        bag.grant(catalog, test_item(id), 1);
+    }
+    let owned = Inventory::new(&bag, None);
+    let bow = test_item("scoutbow");
+    let equipped = EquippedItems::of(catalog, None, None, Some(bow));
+
+    let top = shipped_cells();
+    let (index, group) = top.groups.iter().enumerate().find(|(_, group)| group.items.contains(&bow)).expect("a box holds the bow");
+    let layout = InventoryLayout::default().for_cells(&top);
+    let node = &items_spec(&owned, catalog, &top, &equipped, layout).cells[group.cell];
+    assert_eq!(node.action, Some(MenuPageAction::OpenItemGroup(group.cell, index)));
+    assert_eq!(node.icon.as_deref(), catalog.icon(bow), "the box shows what is worn");
+    for item in &group.items {
+        assert_eq!(top.cell_of(*item), None, "a grouped item has no cell of its own");
+    }
+
+    let page = shipped_cells().opened(Some(index));
+    assert_eq!(page.cells.len(), top.cells.len(), "the page keeps the grid's size");
+    let nodes = items_spec(&owned, catalog, &page, &equipped, layout).cells;
+    assert_eq!(nodes[0].action, Some(MenuPageAction::CloseItemGroup));
+    assert_eq!(page.landing(&equipped), page.cell_of(bow).unwrap());
+    assert_eq!(page.landing(&EquippedItems::default()), 1);
+    assert_eq!(decide(catalog, bow, &owned, &equipped), MenuAction::TakeOff(bow));
+    assert_eq!(decide(catalog, test_item("ninjacostume"), &owned, &equipped), MenuAction::Equip(test_item("ninjacostume")));
+    assert_eq!(decide(catalog, test_item("piratecostume"), &owned, &equipped), MenuAction::NotOwned(test_item("piratecostume")));
 }

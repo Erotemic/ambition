@@ -1607,6 +1607,27 @@ pub fn one_way_sign(way: ZoneWay) -> Option<(&'static str, Color)> {
     }
 }
 
+/// The side of one cell of the mark of a way out, in world units: one cell
+/// of the collision grid, and the usual depth of an edge exit.
+pub const EXIT_CELL_UNITS: f32 = 16.0;
+/// The width of the published `edge_exit.png`, until the image is here to say
+/// its size ([`fit_tiled_block_tiles`]).
+const EXIT_CELL_PX: u32 = 128;
+
+/// The turn that points the exit cell (drawn pointing right) out of the room,
+/// and the size the turned mark is laid at: its first axis goes out through
+/// the opening and its second goes along it. A tall zone is a way out to the
+/// left or the right, a wide one is a way up or down, each to the nearer side.
+pub fn exit_mark(zone: ae::Aabb, room: ae::Vec2) -> (f32, BVec2) {
+    use std::f32::consts::{FRAC_PI_2, PI};
+    let (size, center) = (zone.half_size() * 2.0, zone.center());
+    if size.y >= size.x {
+        (if center.x * 2.0 < room.x { PI } else { 0.0 }, BVec2::new(size.x, size.y))
+    } else {
+        (if center.y * 2.0 < room.y { FRAC_PI_2 } else { -FRAC_PI_2 }, BVec2::new(size.y, size.x))
+    }
+}
+
 /// A zone drawn as a way that cannot be gone through both ways
 /// ([`one_way_sign`]).
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
@@ -1633,8 +1654,10 @@ pub fn spawn_loading_zone(
     };
     // A `Door` is a standing prop: a bottom-centre anchor plants its feet on
     // the floor face of the trigger box, and it keeps its authored aspect.
-    // Edge-exit and walk zones stay box-filling tints anchored at the centre.
+    // An edge-exit or walk zone is an opening of any length: one cell of its
+    // mark is repeated over the box and turned to the way out ([`exit_mark`]).
     let grounded = matches!(zone.activation, LoadingZoneActivation::Door);
+    let (turn, laid) = exit_mark(zone.aabb, world.size);
     let (render, sprite_pos, anchor) = if grounded {
         let height = size.y;
         let width = height * DOOR_SPRITE_ASPECT;
@@ -1642,11 +1665,7 @@ pub fn spawn_loading_zone(
         let foot = zone.aabb.center() + ae::Vec2::new(0.0, zone.aabb.half_size().y);
         (BVec2::new(width, height), foot, Anchor::BOTTOM_CENTER)
     } else {
-        (
-            BVec2::new(size.x, size.y),
-            zone.aabb.center(),
-            Anchor::CENTER,
-        )
+        (laid, zone.aabb.center(), Anchor::CENTER)
     };
     let sprite_key = game_assets::loading_zone_sprite(zone.activation);
     let mut sprite = match assets {
@@ -1657,11 +1676,23 @@ pub fn spawn_loading_zone(
     if let Some((_, tint)) = one_way {
         sprite.color = tint;
     }
+    let cell = TiledBlockTile { tile_units: EXIT_CELL_UNITS };
+    let mut transform = Transform::from_translation(world_to_bevy(world, sprite_pos, DOOR_Z));
+    if !grounded {
+        transform.rotation = Quat::from_rotation_z(turn);
+        if sprite.image != Handle::default() {
+            sprite.image_mode = bevy::sprite::SpriteImageMode::Tiled {
+                tile_x: true,
+                tile_y: true,
+                stretch_value: cell.stretch_for(EXIT_CELL_PX),
+            };
+        }
+    }
     let mut visual = commands.spawn_session_scoped(
         session_scope,
         (
             PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
-            Transform::from_translation(world_to_bevy(world, sprite_pos, DOOR_Z)),
+            transform,
             Name::new(format!("Loading zone: {}", zone.name)),
             WorldSprite,
             crate::rendering::primitives::LoadingZoneVisual {
@@ -1671,6 +1702,9 @@ pub fn spawn_loading_zone(
             BoundEntitySprite::new(sprite_key),
         ),
     );
+    if !grounded {
+        visual.insert(cell);
+    }
     let theme = zone.door_skin().and_then(game_assets::ParallaxTheme::from_key).or(theme);
     if let (LoadingZoneActivation::Door, Some(theme)) = (zone.activation, theme) {
         visual.insert(super::terrain_skin::ThemedDoor(theme));
@@ -3397,6 +3431,24 @@ mod zone_presentation_tests {
     use super::*;
     use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
     use ambition_platformer2d_world::rooms::LoadingZonePresentation;
+
+    /// An opening of any length is drawn with whole cells that point out of
+    /// the room, never one picture pulled over the box.
+    #[test]
+    fn the_mark_of_a_way_out_points_out_and_lies_along_the_opening() {
+        let room = ae::Vec2::new(640.0, 480.0);
+        let mark = |x: f32, y: f32, w: f32, h: f32| {
+            let zone = ae::Aabb::new(ae::Vec2::new(x + w / 2.0, y + h / 2.0), ae::Vec2::new(w / 2.0, h / 2.0));
+            let (turn, laid) = exit_mark(zone, room);
+            // Bevy's y goes up: a way up is (0, 1).
+            let out = Quat::from_rotation_z(turn) * Vec3::X;
+            ((out.x.round(), out.y.round()), (laid.x, laid.y))
+        };
+        assert_eq!(mark(624.0, 0.0, 16.0, 352.0), ((1.0, 0.0), (16.0, 352.0)));
+        assert_eq!(mark(0.0, 0.0, 16.0, 352.0), ((-1.0, 0.0), (16.0, 352.0)));
+        assert_eq!(mark(200.0, 0.0, 160.0, 16.0), ((0.0, 1.0), (16.0, 160.0)));
+        assert_eq!(mark(200.0, 464.0, 160.0, 16.0), ((0.0, -1.0), (16.0, 160.0)));
+    }
 
     #[test]
     fn equal_zone_ids_in_different_rooms_keep_their_authored_presentation() {

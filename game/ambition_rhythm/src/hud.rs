@@ -150,6 +150,15 @@ pub(crate) struct LaneKey(usize);
 #[derive(Component)]
 pub(crate) struct LaneKeyWord(usize);
 
+/// The most rows of a menu that the message box shows. A longer menu moves
+/// with the row that the player is on.
+const ROWS_SHOWN: usize = 7;
+
+/// The first row of a menu that is shown, with the player's row near the middle.
+fn first_row(rows: usize, row: usize) -> usize {
+    row.saturating_sub(ROWS_SHOWN / 2).min(rows.saturating_sub(ROWS_SHOWN))
+}
+
 /// The size of a lane's key, in hundredths of the window's height.
 const LANE_KEY: f32 = 6.0;
 
@@ -236,7 +245,7 @@ pub(crate) fn show(
     };
     let (song, chart) = &songs.0[shown];
     match (&show.stage, track) {
-        (Stage::Choosing, _) => lines.push("CHOOSE A SONG".to_string()),
+        (Stage::Choosing, _) => lines.push(format!("CHOOSE A SONG  ({} of {})", (show.row + 1).min(songs.0.len()), songs.0.len())),
         (Stage::Loading(_), _) => lines.push("Tuning up".to_string()),
         (Stage::Done, Some((highway, _))) => {
             let run = &highway.run;
@@ -247,7 +256,7 @@ pub(crate) fn show(
         (Stage::Playing, _) if show.paused => lines.push("PAUSED".to_string()),
         _ => {}
     }
-    lines.extend(rows.iter().enumerate().map(|(row, words)| {
+    lines.extend(rows.iter().enumerate().skip(first_row(rows.len(), show.row)).take(ROWS_SHOWN).map(|(row, words)| {
         let words = words.words(&choices, &songs);
         if row == show.row { format!("> {words} <") } else { words }
     }));
@@ -347,6 +356,22 @@ pub(crate) fn show(
     for mut node in &mut trough {
         if node.display != display {
             node.display = display;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_menu_always_shows_the_row_that_the_player_is_on() {
+        for rows in 1..30 {
+            for row in 0..rows {
+                let first = first_row(rows, row);
+                assert!((first..first + ROWS_SHOWN).contains(&row), "row {row} of {rows} starts at {first}");
+                assert!(first + ROWS_SHOWN <= rows.max(ROWS_SHOWN), "{rows} rows leave a gap at row {row}");
+            }
         }
     }
 }

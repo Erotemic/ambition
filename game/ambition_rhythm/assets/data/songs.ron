@@ -56,6 +56,53 @@
         mistakes: [(37.5, 38.6), (111.0, 112.2)],
     ),
     (
+        // Mantelpiece, the EP of Quine: this song and the three after it.
+        cue: "velvet_thunder",
+        band: "Quine",
+        sections: [("song", 0.0)],
+        part: ["guitar"],
+        backing: ["vocals", "bass", "drums"],
+        gain: 0.72,
+        mistakes: [(48.6, 49.8), (112.0, 113.2)],
+    ),
+    (
+        cue: "champagne_alibi",
+        band: "Quine",
+        sections: [("song", 0.0)],
+        part: ["guitar"],
+        backing: ["vocals", "bass", "drums"],
+        gain: 0.65,
+        mistakes: [(43.0, 44.2), (100.0, 101.2)],
+    ),
+    (
+        cue: "nobody_leaves_the_floor",
+        band: "Quine",
+        sections: [("song", 0.0)],
+        part: ["guitar"],
+        backing: ["vocals", "bass", "drums"],
+        gain: 0.64,
+        mistakes: [(53.0, 54.2), (118.0, 119.2)],
+    ),
+    (
+        cue: "every_light_in_the_house",
+        band: "Quine",
+        sections: [("song", 0.0)],
+        part: ["guitar"],
+        backing: ["vocals", "bass", "drums"],
+        gain: 0.58,
+        mistakes: [(52.0, 53.5), (124.0, 125.5)],
+    ),
+    (
+        // Room 8675309 of Hylbert's Hotel loops it.
+        cue: "jenny_moved_up_one",
+        band: "The Twin Primes",
+        sections: [("song", 0.0)],
+        part: ["guitar"],
+        backing: ["bass", "drums"],
+        gain: 0.54,
+        mistakes: [(41.0, 42.0), (103.0, 104.2)],
+    ),
+    (
         // The version of the fight: its intro, its loop one time, and its outro. The
         // ring of each part goes on under the next.
         cue: "standing_on_shoulders_v2_adaptive",

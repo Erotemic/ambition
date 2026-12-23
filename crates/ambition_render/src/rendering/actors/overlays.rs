@@ -1,16 +1,11 @@
 //! Post-sync visual overlays / dev sprite overrides: hide-sprites & placeholder
-//! art toggles plus the gradient-lane debug visual.
+//! art toggles.
 
 use bevy::math::Vec2 as BVec2;
 use bevy::prelude::*;
 
 use crate::rendering::primitives::{feature_color, FeatureVisual, PlayerVisual};
-use ambition_platformer2d_core as ae;
-use ambition_platformer2d_core::config::world_to_bevy;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
-use ambition_platformer2d_shared_tangle::lifecycle::{
-    ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt,
-};
 use ambition_sim_view::FeatureViewIndex;
 
 /// When `DeveloperTools::hide_sprites` is on, force every `Sprite` entity to
@@ -58,94 +53,6 @@ fn effective_hide_sprites(developer_tools: &ambition_dev_tools::dev_tools::Devel
     // Placeholder art is a visible debug-art mode. If a persisted or
     // inspector state has both flags on, keep placeholders visible.
     developer_tools.hide_sprites && !developer_tools.placeholder_sprites
-}
-
-// =================================================================
-// Gradient Sentinel: HazardColumn vertical-column visual
-// =================================================================
-//
-// The HazardColumn boss attack is a tall hazard column at the boss x.
-// `volumes_for_profile` gives the damage AABB; this system draws a visible
-// rectangle so the player can see the column during telegraph (yellow,
-// pulsing) and strike (red, solid).
-//
-// A `GradientLaneVisual` marker holds the owner boss. The manager spawns one
-// when the boss enters HazardColumn telegraph or active, updates its
-// transform and colour each frame, and despawns it when the boss leaves.
-
-/// Marker for the HazardColumn column visual. Holds the owner boss's feature
-/// id (the stable view identity, never a sim `Entity`) so the manager can
-/// find or remove the matching visual.
-#[derive(Component, Clone, Debug)]
-#[require(crate::rendering::AnimatedWorldSpriteTint)]
-pub struct GradientLaneVisual {
-    pub owner_id: String,
-}
-
-const GRADIENT_LANE_TELEGRAPH_COLOR: Color = Color::srgba(1.0, 0.85, 0.20, 0.45);
-const GRADIENT_LANE_STRIKE_COLOR: Color = Color::srgba(1.0, 0.32, 0.20, 0.75);
-/// Z layer for the lane visual: behind feature sprites
-/// (`feature_z(Boss) = 11.0`), in front of background tiles.
-const GRADIENT_LANE_VISUAL_Z: f32 = 10.5;
-
-/// Spawn/update/despawn a vertical column visual for every boss currently telegraphing or striking
-/// `HazardColumn`.
-/// Run condition of [`manage_gradient_lane_visual`]: a boss frame holds a
-/// hazard lane, or a lane visual is still drawn (its own early return).
-pub fn a_gradient_lane_is_owed(
-    boss_frames: Res<ambition_sim_view::BossFrameIndex>,
-    visuals: Query<(), With<GradientLaneVisual>>,
-) -> bool {
-    !visuals.is_empty() || boss_frames.iter().any(|(_, frame)| frame.hazard_lane.is_some())
-}
-
-pub fn manage_gradient_lane_visual(
-    mut commands: Commands,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ae::RoomGeometry>,
-    active_session: Option<Res<ActiveSessionScope>>,
-    boss_frames: Res<ambition_sim_view::BossFrameIndex>,
-    mut visuals: Query<(
-        Entity, &GradientLaneVisual, &ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance,
-        &mut Transform, super::super::sprite_frame::WorldSpriteRaster,
-    )>,
-) {
-    let Some(session_scope) =
-        SessionSpawnScope::for_optional_active_session(active_session.as_deref())
-    else {
-        return;
-    };
-    let mut active: std::collections::HashMap<_, _> = boss_frames.iter()
-        .filter_map(|(id, frame)| {
-            let room = frame.room?;
-            let lane = frame.hazard_lane?;
-            let world = &rooms.in_room(room)?.0;
-            let at = world_to_bevy(world, lane.center, GRADIENT_LANE_VISUAL_Z);
-            let color = if lane.striking { GRADIENT_LANE_STRIKE_COLOR } else { GRADIENT_LANE_TELEGRAPH_COLOR };
-            Some(((room, id), (at, lane.size, color)))
-        })
-        .collect();
-
-    for (entity, visual, room, mut transform, mut art) in &mut visuals {
-        if let Some((at, size, color)) = active.remove(&(room.0, visual.owner_id.as_str())) {
-            transform.translation = at;
-            art.set_size_and_color(size, color);
-        } else {
-            commands.entity(entity).despawn();
-        }
-    }
-
-    for ((room, owner_id), (at, size, color)) in active {
-        commands.spawn_session_scoped(
-            session_scope.in_room(Some(room)),
-            (
-                super::super::sprite_frame::PreparedSpriteFrame::colored(color, size).with_plane(),
-                Transform::from_translation(at),
-                super::super::primitives::RoomVisual,
-                GradientLaneVisual { owner_id: owner_id.to_owned() },
-                Name::new("Gradient Lane visual"),
-            ),
-        );
-    }
 }
 
 /// Cached sprite state from before placeholder mode, so turning

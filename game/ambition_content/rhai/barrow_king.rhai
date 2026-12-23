@@ -126,7 +126,7 @@ fn perform() {
             let side = if cast.boxes.len() > 0 && cast.boxes[0].center[0] < boss.position[0] { -1.0 } else { 1.0 };
             let in_order = beat.key == "barrow_sentence" || beat.key == "barrow_aftershock";
             let boxes = beats::boxes_with(frame, cast.boxes, in_order, animation[4], 0.67,
-                                          look(beat.key, side));
+                                          look(beat.key, side), [0.22, 0.95, 0.5, 1.0]);
             requests += boxes.requests;
             if boxes.fired != () {
                 let box = cast.boxes[boxes.fired];

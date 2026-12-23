@@ -153,16 +153,18 @@ A fourth test dies in the hunt and hunts again from the break-out.
 
 ### F6. What each attack is about to hit: built
 
-`game/ambition_content_modules/src/danger.rs` draws it for the man and the
-head, from the volumes the moves hit with: an orange box where a blow lands
-(its bar is full when it does), two orange lines round the way a body, a shock
-or a bolt sweeps, and an orange ring for a circle. Orange is danger and nothing
-else. The marks are the engine's `attack_mark` and the lightning look
-`warning`, which keep their colour at every quality level.
+`game/ambition_content_modules/src/danger.rs` asks for it for the man and the
+head, from the volumes the moves hit with. It is the engine's `attack_mark`,
+which every boss shares: light, with no outline and no meter (Jon, 2026-12-23:
+the orange boxes looked like debug views). It wells up from the floor where a
+blow lands, lies along a sweep or a beam, and stands as a halo round a circle.
+Each boss has its own color; theirs is ember.
 
 - An aim that follows you (the lunge, the stab, the lash, the head's bite)
-  moves its marks with you until the strike holds it. The lash shows a third
-  line when its aim holds.
+  moves its light with you until the strike holds it. The lash draws in to a
+  line as its aim holds.
+- A leap shows only where it lands, and the chase shows no mark for the jaws:
+  the body is its own warning.
 - The bolts that hurt are drawn with `true_strike`, which stays in the band
   they hit.
 - The man's current goes out in each window, and his bolts sputter: hit him

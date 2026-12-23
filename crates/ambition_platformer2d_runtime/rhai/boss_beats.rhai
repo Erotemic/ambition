@@ -83,10 +83,17 @@ fn box_between(left, top, right, bottom) {
 }
 
 fn show_box(slot, box, progress, active) {
-    request("attack_mark", #{
+    show_box(slot, box, progress, active, ())
+}
+
+// Light where the blow lands, in the boss's own `color` (linear RGBA).
+fn show_box(slot, box, progress, active, color) {
+    let mark = #{
         slot: slot, center: box.center, half_extent: box.half,
         progress: progress, active: active,
-    })
+    };
+    if color != () { mark.color = color; }
+    request("attack_mark", mark)
 }
 
 fn strike_box(slot, box, generation, damage, knockback) {
@@ -173,6 +180,11 @@ fn layers_for(look, field, i) {
 // layers where it strikes; the marks are kept, so the fight still states
 // where a strike is live.
 fn boxes_with(frame, regions, in_order, damage, knockback, look) {
+    boxes_with(frame, regions, in_order, damage, knockback, look, ())
+}
+
+// The same, with the warning light in the boss's own `color`.
+fn boxes_with(frame, regions, in_order, damage, knockback, look, color) {
     let requests = [];
     let fired = ();
     let count = regions.len();
@@ -191,7 +203,7 @@ fn boxes_with(frame, regions, in_order, damage, knockback, look) {
             max(0.0, min(1.0, count.to_float() * frame.progress - i.to_float()))
         } else { frame.progress };
         if !active || live || (in_order && i > slice) {
-            requests.push(show_box(i, box, progress, live));
+            requests.push(show_box(i, box, progress, live, color));
         }
         if live {
             requests.push(strike_box(i, box, frame.beat.generation, damage, knockback));

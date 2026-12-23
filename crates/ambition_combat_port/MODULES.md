@@ -7,7 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`attachments`](src/attachments.rs) | The named points of a body's rig: a jaw, a saddle, a grip, a muzzle, a hand. |
-| [`attack_mark`](src/attack_mark.rs) | The attack-mark port: a module shows a warning or strike rectangle in its body's room. |
+| [`attack_mark`](src/attack_mark.rs) | The attack-mark port: a module shows where a blow will land, as light in its body's room. |
 | [`blast`](src/blast.rs) | A blast: damage where a body is, credited to another body. |
 | [`body_query`](src/body_query.rs) | Bounded body queries publish identified facts at a declared read cut. |
 | [`contact`](src/contact.rs) | Physical contact facts and responses for a body's bound rules. |

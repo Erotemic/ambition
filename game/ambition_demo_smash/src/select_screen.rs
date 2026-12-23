@@ -762,9 +762,10 @@ pub fn spawn_select_screen(
                     if let Some((handle, rect)) = picture {
                         let mut image = ImageNode::new(handle).with_mode(NodeImageMode::Stretch);
                         image.rect = rect;
-                        cell.spawn((image, over()));
+                        // Over the name, not under it.
+                        cell.spawn((image, Node { bottom: Val::Percent(layout::NAME_STRIP * 100.0), ..over() }));
                     }
-                    // The name, over the foot of the picture.
+                    // The name, at the foot of the cell.
                     let [r, g, b] = look.panel;
                     cell.spawn((
                         Node {
@@ -772,11 +773,13 @@ pub fn spawn_select_screen(
                             left: Val::Px(0.0),
                             right: Val::Px(0.0),
                             bottom: Val::Px(0.0),
-                            padding: UiRect::axes(Val::Px(2.0), Val::Px(1.0)),
+                            min_height: Val::Percent(layout::NAME_STRIP * 100.0),
+                            padding: UiRect::horizontal(Val::Px(1.0)),
                             justify_content: JustifyContent::Center,
+                            align_items: AlignItems::Center,
                             ..default()
                         },
-                        BackgroundColor(Color::srgba(r, g, b, 0.78)),
+                        BackgroundColor(Color::srgb(r, g, b)),
                     ))
                     .with_children(|strip| {
                         strip.spawn((

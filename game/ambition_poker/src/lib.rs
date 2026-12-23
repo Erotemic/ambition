@@ -56,7 +56,7 @@ impl Plugin for AmbitionPokerPlugin {
             );
         }
         {
-            // The table reads its own keys and has no verb of a platformer.
+            // The table has its own bindings (`controls`), also in Ambition's world.
             use ambition_platformer2d::input::{DeclareGameControls as _, GameControls};
             for experience in [POKER_EXPERIENCE, showcase::SHOWCASE_EXPERIENCE] {
                 app.declare_game_controls(experience, GameControls::speaking([]));

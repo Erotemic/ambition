@@ -47,6 +47,13 @@ movement, pause and menus. The platformer's verbs are in
 `ambition_input::verbs`. A game declares a new one in its own crate with a
 number from `ControlButton::game`.
 
+A game with no body declares its verbs the same way and reads them with
+`VerbReader` (the rhythm game's lanes, `game/ambition_rhythm/src/controls.rs`).
+The poker table does not: `bevy_poker` has no engine dependency, one of its
+buttons has a different meaning at each moment, and it is also played inside
+Ambition, whose controls are then in force. It takes only the seat's devices
+and the names of the controls from here.
+
 The seat's `ControlFrame` carries the numbered buttons (pressed, held,
 released) and no verb, so a new verb changes neither rollback, the peer format
 nor a recording. The player brain (`tick_player_brain_from_control`) is where

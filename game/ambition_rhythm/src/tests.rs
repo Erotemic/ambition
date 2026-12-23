@@ -1,16 +1,38 @@
-//! The show, played from the keyboard with no device and no renderer.
+//! The show, played from the keyboard with no audio device and no renderer.
+//! The keys go through the shared controls, as in the game.
 
 use super::*;
+use ambition_platformer2d::input::{BindingTable, ButtonRoute, ContextualButtonHistory, InputProfile, MenuShortcutPages, PresetId, SeatBindings};
+use leafwing_input_manager::plugin::{InputManagerPlugin, InputManagerSystem};
+use leafwing_input_manager::prelude::{ActionState, InputMap};
+use leafwing_input_manager::user_input::updating::CentralInputStore;
 use bevy_note_highway::core::{Level, Run};
 
 const FRAME: f32 = 1.0 / 60.0;
 
+/// The menu frame of the one seat, as the host's router fills it.
+fn route_the_menu(
+    mut history: Local<ContextualButtonHistory>,
+    store: Res<CentralInputStore>,
+    seats: Query<(Entity, &ActionState<InputAction>, &BindingTable, &ParticipantContexts)>,
+    mut frame: ResMut<MenuControlFrame>,
+) {
+    let (seat, actions, table, contexts) = seats.single().unwrap();
+    history.sample(table, actions, &store, seat, None, ButtonRoute::from_contexts(Some(contexts)), false, true, MenuShortcutPages::default(), &mut frame);
+}
+
 fn app() -> App {
     let mut app = App::new();
-    app.add_plugins((MinimalPlugins, NoteHighwayPlugin))
+    let (map, table): (InputMap<InputAction>, _) = ambition_input_opinions::recipe(PresetId::WasdJkl).with_controls(controls::controls()).resolve();
+    let mut contexts = ParticipantContexts::default();
+    contexts.declare(ContextClaim::capturing(RHYTHM_CONTEXT, 0));
+    app.world_mut().spawn((InputParticipant { id: controls::PLAYER }, map, table, ActionState::<InputAction>::default(), contexts));
+    app.add_plugins((MinimalPlugins, bevy::input::InputPlugin, InputManagerPlugin::<InputAction>::default(), NoteHighwayPlugin))
+        .configure_sets(PreUpdate, InputManagerSystem::Tick.before(InputManagerSystem::Unify))
+        .init_resource::<MenuControlFrame>()
+        .add_systems(PreUpdate, route_the_menu.after(InputManagerSystem::Update))
         .add_message::<ShellCommand>()
         .add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>()
-        .init_resource::<ButtonInput<KeyCode>>()
         .insert_resource(Recording { step: Some(FRAME), ..default() })
         .insert_resource(HighwayStep(Some(FRAME)))
         .insert_resource(Choices { level: Level::Easy, ..default() })
@@ -24,7 +46,6 @@ fn app() -> App {
             row: 0,
             begin: None,
             player: Player::Script,
-            on_pad: false,
             tape: None,
             record: false,
             shake: 0.0,
@@ -44,7 +65,6 @@ fn app() -> App {
 /// One frame, with `keys` down.
 fn frame(app: &mut App, keys: &[KeyCode]) {
     let mut input = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
-    input.clear();
     let old: Vec<_> = input.get_pressed().copied().filter(|key| !keys.contains(key)).collect();
     old.into_iter().for_each(|key| input.release(key));
     keys.iter().for_each(|key| input.press(*key));
@@ -95,12 +115,6 @@ fn a_song_is_played_paused_and_played_on_from_the_keyboard() {
     frame(&mut app, &[]);
     assert_eq!(track(&mut app).0, stopped);
 
-    // The engine's menu frame tells of the same key a frame late. It is not a
-    // second press.
-    app.insert_resource(ambition_platformer2d::input::MenuControlFrame { back: true, start: true, ..default() });
-    frame(&mut app, &[]);
-    assert!(app.world().resource::<Show>().paused);
-
     // The press that chooses "Play on" is not a note, and the song goes on.
     frame(&mut app, &[KeyCode::Space]);
     assert!(!app.world().resource::<Show>().paused);
@@ -141,5 +155,24 @@ fn each_song_is_chosen_from_the_menu_and_starts() {
         frame(&mut app, &[]);
         frame(&mut app, &[KeyCode::Enter]);
         assert!(matches!(app.world().resource::<Show>().stage, Stage::Choosing), "{}", song.cue);
+    }
+}
+
+/// Each keyboard preset names the lanes by the fingers' keys, and a pad by its
+/// own buttons. No key of the preset stays on a lane.
+#[test]
+fn the_lanes_are_named_for_the_device() {
+    use ambition_platformer2d::input::{publish_seat_bindings, ActiveDevice, GamepadStyle};
+    for preset in [PresetId::ArrowsZxc, PresetId::WasdJkl, PresetId::ArrowsQwer, PresetId::WasdUipo] {
+        let mut app = App::new();
+        let (map, table) = ambition_input_opinions::recipe(preset).with_controls(controls::controls()).resolve();
+        app.init_resource::<SeatBindings>().add_systems(Update, publish_seat_bindings);
+        app.world_mut().spawn((InputParticipant { id: controls::PLAYER }, map, table));
+        app.update();
+        let bindings = app.world().resource::<SeatBindings>().for_profile(controls::PLAYER.slot(), InputProfile::Gameplay);
+        let names = |device| controls::LANES.map(|lane| bindings.label_for(&lane, device).unwrap());
+        assert_eq!(names(ActiveDevice::Keyboard), ["A", "S", "J", "K", "L"], "{preset:?}");
+        assert_eq!(names(ActiveDevice::Gamepad(GamepadStyle::PlayStation))[4], "Cross", "{preset:?}");
+        assert_eq!(bindings.label_for(&controls::STAR, ActiveDevice::Keyboard).unwrap(), "Space");
     }
 }

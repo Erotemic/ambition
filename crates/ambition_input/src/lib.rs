@@ -126,7 +126,7 @@ pub use bindings::{
 };
 pub use cues::{ActiveUiCues, UiCue};
 #[cfg(feature = "input")]
-pub use game_controls::{DeclareGameControls, GameControls, GameControlsCatalog};
+pub use game_controls::{DeclareGameControls, GameControls, GameControlsCatalog, VerbReader};
 #[cfg(feature = "input")]
 pub use table::{bind, unbind, Binding, BindingDefaults, BindingScheme, BindingTable, AxisBinding, ResolvedButton};
 pub use menu::{

@@ -1,107 +1,60 @@
-//! What the players press: the lanes, the star power, and the menus' rows.
-//!
-//! The show reads the keyboard and the pads directly. A lane needs the frame
-//! of the press and the held state of each button. The menus read the same
-//! devices, so that one press has one meaning, and the shell's menu frame
-//! only from a touch screen. That frame can tell of a key a frame late, so a
-//! show that reads both opens its pause and closes it with one press.
+//! The verbs of the rhythm game: a lane for each finger, the star power, and
+//! the fumble. The menus read the shared menu frame.
 
-use ambition_platformer2d::input::{ActiveDevice, MenuControlFrame, ParticipantId, SeatActiveDevices};
-use bevy::ecs::system::SystemParam;
+use ambition_platformer2d::input::{bind, GameControls, InputAction, InputProfile, OverrideControl, ParticipantId, VerbReader};
+use bevy::input::keyboard::NativeKeyCode;
 use bevy::prelude::*;
 
-/// The keys of each lane, from the left: one for each finger, and a number.
-const LANE_KEYS: [[KeyCode; 2]; 5] = [
-    [KeyCode::KeyA, KeyCode::Digit1],
-    [KeyCode::KeyS, KeyCode::Digit2],
-    [KeyCode::KeyJ, KeyCode::Digit3],
-    [KeyCode::KeyK, KeyCode::Digit4],
-    [KeyCode::KeyL, KeyCode::Digit5],
+/// The lanes, from the left.
+pub(crate) const LANES: [InputAction; 5] = [
+    InputAction::device_verb("Lane1"),
+    InputAction::device_verb("Lane2"),
+    InputAction::device_verb("Lane3"),
+    InputAction::device_verb("Lane4"),
+    InputAction::device_verb("Lane5"),
 ];
-const LANE_BUTTONS: [GamepadButton; 5] =
-    [GamepadButton::LeftTrigger2, GamepadButton::LeftTrigger, GamepadButton::RightTrigger, GamepadButton::RightTrigger2, GamepadButton::South];
-/// The names of the lanes' buttons, for the keyboard and for a pad.
-pub(crate) const LANE_NAMES: [[&str; 5]; 2] = [["A", "S", "J", "K", "L"], ["L2", "L1", "R1", "R2", "A"]];
+pub(crate) const STAR: InputAction = InputAction::device_verb("StarPower");
+/// Make the scripted player miss, as a blow to the final boss will.
+pub(crate) const FUMBLE: InputAction = InputAction::device_verb("Fumble");
 
-/// One step in a menu.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct MenuPress {
-    pub up: bool,
-    pub down: bool,
-    pub left: bool,
-    pub right: bool,
-    pub select: bool,
-    pub back: bool,
-    /// The pause button, which plays no note: Escape, or Start on a pad.
-    pub pause: bool,
+/// The one who plays.
+pub(crate) const PLAYER: ParticipantId = ParticipantId::PRIMARY;
+
+/// The keys of a lane are one for each finger, and a number. The first is the
+/// one that the track names.
+pub(crate) fn controls() -> GameControls {
+    use GamepadButton as Pad;
+    use KeyCode as Key;
+    let key = |key, verb| bind(InputProfile::Gameplay, OverrideControl::Key(key), verb);
+    let pad = |button, verb| bind(InputProfile::Gameplay, OverrideControl::Button(button), verb);
+    let [one, two, three, four, five] = LANES;
+    GameControls::speaking(LANES.into_iter().chain([STAR, FUMBLE])).with_changes([
+        key(Key::KeyA, one),
+        key(Key::KeyS, two),
+        key(Key::KeyJ, three),
+        key(Key::KeyK, four),
+        key(Key::KeyL, five),
+        key(Key::Digit1, one),
+        key(Key::Digit2, two),
+        key(Key::Digit3, three),
+        key(Key::Digit4, four),
+        key(Key::Digit5, five),
+        key(Key::Space, STAR),
+        key(Key::KeyM, FUMBLE),
+        // Android's back button pauses a song.
+        key(Key::Unidentified(NativeKeyCode::Android(4)), InputAction::Start),
+        pad(Pad::LeftTrigger2, one),
+        pad(Pad::LeftTrigger, two),
+        pad(Pad::RightTrigger, three),
+        pad(Pad::RightTrigger2, four),
+        pad(Pad::South, five),
+        pad(Pad::North, STAR),
+        pad(Pad::West, FUMBLE),
+    ])
 }
 
-#[derive(SystemParam)]
-pub(crate) struct Controls<'w, 's> {
-    keys: Option<Res<'w, ButtonInput<KeyCode>>>,
-    pads: Query<'w, 's, &'static Gamepad>,
-    frame: Option<Res<'w, MenuControlFrame>>,
-    devices: Option<Res<'w, SeatActiveDevices>>,
-}
-
-impl Controls<'_, '_> {
-    fn key(&self, wanted: &[KeyCode]) -> bool {
-        self.keys.as_ref().is_some_and(|keys| keys.any_just_pressed(wanted.iter().copied()))
-    }
-
-    fn button(&self, wanted: GamepadButton) -> bool {
-        self.pads.iter().any(|pad| pad.just_pressed(wanted))
-    }
-
-    /// The lanes whose buttons went down in this frame, and those that are down.
-    pub fn lanes(&self) -> (u8, u8) {
-        let mut lanes = (0, 0);
-        for lane in 0..5 {
-            let down = self.keys.as_ref().is_some_and(|keys| keys.any_pressed(LANE_KEYS[lane])) || self.pads.iter().any(|pad| pad.pressed(LANE_BUTTONS[lane]));
-            lanes.0 |= u8::from(self.key(&LANE_KEYS[lane]) || self.button(LANE_BUTTONS[lane])) << lane;
-            lanes.1 |= u8::from(down) << lane;
-        }
-        lanes
-    }
-
-    pub fn star(&self) -> bool {
-        self.key(&[KeyCode::Space]) || self.button(GamepadButton::North)
-    }
-
-    /// Make the scripted player miss, as a blow to the final boss will.
-    pub fn fumble(&self) -> bool {
-        self.key(&[KeyCode::KeyM]) || self.button(GamepadButton::West)
-    }
-
-    /// Whether the last press was on a pad. `None` when nothing was pressed.
-    pub fn on_pad(&self) -> Option<bool> {
-        if self.pads.iter().any(|pad| pad.get_just_pressed().next().is_some()) {
-            return Some(true);
-        }
-        self.keys.as_ref().filter(|keys| keys.get_just_pressed().next().is_some()).map(|_| false)
-    }
-
-    pub fn menu(&self) -> MenuPress {
-        let touch = self.devices.as_ref().is_some_and(|devices| devices.for_seat(ParticipantId::PRIMARY.slot()) == ActiveDevice::Touch);
-        match &self.frame {
-            Some(frame) if touch => MenuPress {
-                up: frame.up,
-                down: frame.down,
-                left: frame.left,
-                right: frame.right,
-                select: frame.select,
-                back: frame.back,
-                pause: frame.start || frame.back,
-            },
-            _ => MenuPress {
-                up: self.key(&[KeyCode::ArrowUp, KeyCode::KeyW]) || self.button(GamepadButton::DPadUp),
-                down: self.key(&[KeyCode::ArrowDown, KeyCode::KeyS]) || self.button(GamepadButton::DPadDown),
-                left: self.key(&[KeyCode::ArrowLeft, KeyCode::KeyA]) || self.button(GamepadButton::DPadLeft),
-                right: self.key(&[KeyCode::ArrowRight, KeyCode::KeyD]) || self.button(GamepadButton::DPadRight),
-                select: self.key(&[KeyCode::Enter, KeyCode::NumpadEnter, KeyCode::Space]) || self.button(GamepadButton::South),
-                back: self.key(&[KeyCode::Escape, KeyCode::Backspace]) || self.button(GamepadButton::East) || self.button(GamepadButton::Start),
-                pause: self.key(&[KeyCode::Escape]) || self.button(GamepadButton::Start),
-            },
-        }
-    }
+/// The lanes whose buttons went down in this frame, and those that are down.
+pub(crate) fn lanes(verbs: &VerbReader) -> (u8, u8) {
+    let bits = |down: &dyn Fn(InputAction) -> bool| LANES.iter().enumerate().fold(0, |bits, (lane, verb)| bits | u8::from(down(*verb)) << lane);
+    (bits(&|verb| verbs.just_pressed(PLAYER, verb)), bits(&|verb| verbs.pressed(PLAYER, verb)))
 }

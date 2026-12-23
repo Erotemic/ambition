@@ -2,10 +2,11 @@
 //! the left, the crowd at the right, and the song above it.
 
 use ambition_platformer2d::render::ui_fonts::{UiFontWeight, UiFonts};
+use ambition_platformer2d::input::VerbReader;
 use bevy::prelude::*;
 use bevy_note_highway::{Highway, HighwayClock};
 
-use crate::controls::LANE_NAMES;
+use crate::controls::{LANES, PLAYER, STAR as STAR_POWER};
 use crate::menu::{Choices, Row};
 use crate::songs::Songs;
 use crate::stage::StageCamera;
@@ -112,7 +113,7 @@ pub(crate) fn build(commands: &mut Commands, camera: Entity, fonts: Option<&UiFo
                     top.spawn(word(Word::Band, 2.6, QUIET));
                     top.spawn(word(Word::Section, 2.6, EDGE));
                 });
-            for lane in 0..LANE_NAMES[0].len() {
+            for lane in 0..LANES.len() {
                 root.spawn((LaneKey(lane), Node { position_type: PositionType::Absolute, width: vh(LANE_KEY), height: vh(LANE_KEY), justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..default() }, Visibility::Hidden))
                     .with_child((LaneKeyWord(lane), Text::default(), font(3.2), TextColor(Color::WHITE)));
             }
@@ -159,6 +160,7 @@ pub(crate) fn name_the_lanes(
     highways: Query<&Highway>,
     mut keys: Query<(&LaneKey, &mut Node, &mut Visibility)>,
     mut words: Query<(&LaneKeyWord, &mut Text)>,
+    verbs: VerbReader,
 ) {
     let playing = show.player == Player::Hands && matches!(show.stage, Stage::Playing) && !show.paused;
     let place = cameras.single().ok().zip(highways.single().ok()).filter(|_| playing);
@@ -174,9 +176,9 @@ pub(crate) fn name_the_lanes(
         }
     }
     for (word, mut text) in &mut words {
-        let name = LANE_NAMES[usize::from(show.on_pad)][word.0];
+        let name = verbs.name(PLAYER, LANES[word.0]);
         if text.0 != name {
-            text.0 = name.into();
+            text.0 = name;
         }
     }
 }
@@ -214,6 +216,7 @@ pub(crate) fn show(
     mut bars: Query<(&Bar, &mut Node), (Without<LoadingTrough>, Without<MessageBox>)>,
     mut messages: Query<&mut Node, (With<MessageBox>, Without<LoadingTrough>)>,
     mut trough: Query<&mut Node, With<LoadingTrough>>,
+    verbs: VerbReader,
 ) {
     let track = highways.single().ok();
     let loading = match &show.stage {
@@ -255,7 +258,7 @@ pub(crate) fn show(
             lines.push(choices.best(&song.cue).map_or_else(|| format!("No score on {level} yet"), |best| format!("Best on {level}: {}", grouped(best))));
         }
         (Stage::Ready, _) => {
-            let (names, star) = (LANE_NAMES[usize::from(show.on_pad)].join("  "), if show.on_pad { "Y" } else { "Space" });
+            let (names, star) = (LANES.map(|lane| verbs.name(PLAYER, lane)).join("  "), verbs.name(PLAYER, STAR_POWER));
             lines.push(format!("{names}  play the lanes, {star} is star power"));
         }
         (_, Some(late)) if !rows.is_empty() => {

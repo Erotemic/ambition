@@ -7,6 +7,7 @@
 //! plan, so the full content identities never cross per frame (they are
 //! agreed once, at session handshake, by the content identity).
 
+#[cfg(test)]
 use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};

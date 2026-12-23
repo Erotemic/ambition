@@ -1,5 +1,6 @@
 //! GGRS session/input bridge shared by the harness and future network hosts.
 
+#[cfg(test)]
 use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 use bevy_ggrs::ggrs::{self, PlayerType, SessionBuilder};

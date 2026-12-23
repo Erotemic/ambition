@@ -1996,10 +1996,12 @@ dependencies = [
 name = "ambition_rhythm"
 version = "0.1.0"
 dependencies = [
+ "ambition_input_opinions",
  "ambition_platformer2d",
  "bevy",
  "bevy_kira_audio",
  "bevy_note_highway",
+ "leafwing-input-manager",
  "ron 0.11.0",
  "serde",
 ]

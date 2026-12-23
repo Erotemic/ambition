@@ -167,6 +167,7 @@ picture whose straight side is its real shape (a wall, a tablet) goes in
 `tools/ambition_editor/scenes/art_edges.json`, once for every room; a cut that
 someone looked at and kept goes in the row's `edges_ok`
 (`{"card id side": why}`). It reads the cards, not the light or the backdrop.
+Background: the [calibration](../planning/game/scenery-edge-visibility-audit.md).
 
 **A path that crosses a room edge crosses one landscape.** `seams` looks at
 each side edge that two rooms share by a pair of `EdgeExit`s from one world

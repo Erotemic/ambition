@@ -433,3 +433,44 @@ fn down_jump_on_ladder_falls_off_without_regrabbing() {
         scratch.kinematics.vel.y
     );
 }
+
+#[test]
+fn down_jump_leaves_both_the_ladder_and_its_one_way_hatch() {
+    let mut world = test_world();
+    world.blocks.push(Block::one_way(
+        "hatch", Vec2::new(480.0, 640.0), Vec2::new(64.0, 16.0),
+    ));
+    world.climbable_regions.push(ClimbableRegion::new(
+        Aabb::new(Vec2::new(512.0, 640.0), Vec2::new(32.0, 140.0)),
+        ClimbableKind::Ladder,
+        ClimbableSpec::default(),
+    ));
+    let down = InputState {
+        axes: crate::LocalAxes::new(0.0, 1.0),
+        control_dt: 1.0 / 60.0,
+        ..Default::default()
+    };
+    let press = |action| {
+        let mut input = down;
+        input.movement.set_pressed(action, true);
+        input
+    };
+    for fly in [true, false] {
+        let mut body = scratch_at(Vec2::new(512.0, 510.0));
+        step_scratch(&world, &mut body, press(crate::MovementAction::FlyToggle));
+        for _ in 0..60 {
+            step_scratch(&world, &mut body, down);
+        }
+        if !fly {
+            step_scratch(&world, &mut body, press(crate::MovementAction::FlyToggle));
+        }
+        assert_eq!(body.flight.fly_enabled, fly);
+        assert!(body.ground.on_ground && body.env_contact.climbable.is_some());
+        step_scratch(&world, &mut body, press(crate::MovementAction::Jump));
+        for _ in 0..10 {
+            step_scratch(&world, &mut body, down);
+        }
+        assert!(body.jump.ladder_drop_through_hold_lock);
+        assert!(body.kinematics.aabb().max.y > 656.0, "flight {fly}: {:?}", body.kinematics);
+    }
+}

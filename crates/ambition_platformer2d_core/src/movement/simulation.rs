@@ -214,9 +214,11 @@ pub fn handle_jump_buffer_clusters(
 
     let on_ladder = env_contact.climbable.is_some();
 
-    if super::integration::wants_drop_through(input.local_axis().y, input.jump_pressed())
-        && on_ladder
-    {
+    // A ladder can cross a one-way hatch. Release the ladder and let
+    // the same press start the platform drop before we consume it.
+    let release_ladder = on_ladder
+        && super::integration::wants_drop_through(input.local_axis().y, input.jump_pressed());
+    if release_ladder {
         jump_state.ladder_drop_through_timer = ONE_WAY_DROP_THROUGH_GRACE;
         jump_state.ladder_drop_through_hold_lock = true;
         jump_state.ladder_jump_boost = 0.0;
@@ -224,12 +226,7 @@ pub fn handle_jump_buffer_clusters(
         if descend < 0.0 {
             kinematics.vel -= basis.down * descend;
         }
-        state.buffer_jump = 0.0;
-        state.coyote_timer = 0.0;
-        return;
-    }
-
-    if body_mode == BodyMode::Climbing && on_ladder {
+    } else if body_mode == BodyMode::Climbing && on_ladder {
         // "Press away from the feet + jump" boosts off the ladder (gravity- +
         // input-mode-relative via the resolved descend).
         if abilities.abilities.jump && input.local_axis().y < -0.1 {
@@ -258,6 +255,12 @@ pub fn handle_jump_buffer_clusters(
             begin_drop_through(state, ground);
             return;
         }
+    }
+
+    if release_ladder {
+        state.buffer_jump = 0.0;
+        state.coyote_timer = 0.0;
+        return;
     }
 
     if abilities.abilities.wall_jump && wall.on_wall && !ground.on_ground {

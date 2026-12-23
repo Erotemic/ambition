@@ -10,8 +10,8 @@
 //!
 //! For a recording, `AMBITION_RHYTHM_START` is the second of the song to
 //! start at, with the scripted band, and `AMBITION_RHYTHM_STEP` is the seconds each frame stands for,
-//! without sound. `AMBITION_RHYTHM_SONG` is the cue of the song. `AMBITION_RHYTHM_STAR` is the second at which the star power
-//! starts, with a full meter.
+//! without sound. `AMBITION_RHYTHM_SONG` is the cue of the song. `AMBITION_RHYTHM_STAR` is the second at which the quasar power
+//! starts, with a full meter. `AMBITION_RHYTHM_LOOK` is `Prism` or `Classic`.
 
 mod controls;
 pub mod deck;
@@ -41,7 +41,7 @@ use bevy_note_highway::{Highway, HighwayClock, HighwayEvent, HighwayHands, Highw
 
 use deck::{Deck, Tape, LEAD_IN};
 use loading::SongLoad;
-use menu::{Choices, Row};
+use menu::{Choices, Look, Row};
 use songs::Songs;
 
 /// The launcher route of the game.
@@ -97,9 +97,9 @@ pub(crate) struct Show {
     record: bool,
     /// What is left of a miss's shake, from 1 to 0.
     shake: f32,
-    /// What is left of the star power's start, from 1 to 0.
+    /// What is left of the quasar power's start, from 1 to 0.
     surge: f32,
-    /// The star power, which comes and goes in a moment: 0 is off, 1 is on.
+    /// The quasar power, which comes and goes in a moment: 0 is off, 1 is on.
     power: f32,
 }
 
@@ -109,6 +109,7 @@ struct Recording {
     start: Option<f64>,
     step: Option<f32>,
     star: Option<f64>,
+    look: Option<Look>,
 }
 
 impl Recording {
@@ -116,7 +117,12 @@ impl Recording {
         fn read<T: std::str::FromStr>(name: &str) -> Option<T> {
             std::env::var(name).ok()?.trim().parse().ok()
         }
-        Self { start: read("AMBITION_RHYTHM_START"), step: read("AMBITION_RHYTHM_STEP"), star: read("AMBITION_RHYTHM_STAR") }
+        Self {
+            start: read("AMBITION_RHYTHM_START"),
+            step: read("AMBITION_RHYTHM_STEP"),
+            star: read("AMBITION_RHYTHM_STAR"),
+            look: std::env::var("AMBITION_RHYTHM_LOOK").ok().and_then(|name| ron::from_str(&name).ok()),
+        }
     }
 }
 
@@ -272,7 +278,7 @@ fn start_the_run(
         Player::Hands => Arc::new(chart.at_level(choices.level)),
         Player::Script => chart.clone(),
     };
-    let mut highway = commands.spawn((RhythmOwned, Name::new("note highway"), Highway::starting_at(chart, from), HighwayClock(from), stage::layer()));
+    let mut highway = commands.spawn((RhythmOwned, Name::new("note highway"), Highway::starting_at(chart, from), HighwayClock(from), recording.look.unwrap_or(choices.look).highway(), stage::layer()));
     match player {
         Player::Hands => highway.insert(HighwayHands::default()),
         Player::Script => highway.insert(HighwayPerformer(Performer::with_mistakes(song.mistakes.iter().map(|&(from, to)| from..to)))),
@@ -350,7 +356,7 @@ fn drive_the_menu(
             Row::Watch => show.begin = Some(Player::Script),
             Row::Again => show.begin = Some(show.player),
             Row::Resume => show.paused = false,
-            Row::Level | Row::Timing => {
+            Row::Level | Row::Look | Row::Timing => {
                 choices.step(chosen, 1);
                 choices.save();
             }

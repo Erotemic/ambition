@@ -1,4 +1,4 @@
-//! The verbs of the rhythm game: a lane for each finger, the star power, and
+//! The verbs of the rhythm game: a lane for each finger, the quasar power, and
 //! the fumble. The menus read the shared menu frame.
 
 use ambition_platformer2d::input::{bind, GameControls, InputAction, InputProfile, OverrideControl, ParticipantId, VerbReader};
@@ -13,7 +13,7 @@ pub(crate) const LANES: [InputAction; 5] = [
     InputAction::device_verb("Lane4"),
     InputAction::device_verb("Lane5"),
 ];
-pub(crate) const STAR: InputAction = InputAction::device_verb("StarPower");
+pub(crate) const STAR: InputAction = InputAction::device_verb("QuasarPower");
 /// Make the scripted player miss, as a blow to the final boss will.
 pub(crate) const FUMBLE: InputAction = InputAction::device_verb("Fumble");
 

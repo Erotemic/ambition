@@ -103,7 +103,36 @@ pub(crate) fn board() -> Image {
     })
 }
 
-/// Streaks of light that run along the track: the star power's current. They
+/// Dark glass over a lattice of triangles, with a few of them lit.
+pub(crate) fn lattice() -> Image {
+    image(512, 1024, true, |u, v| {
+        // Triangles whose rows and columns fit the picture's edges.
+        let (x, y) = (u * 5.0, v * 12.0);
+        let lines = [y, x + y * 0.5, x - y * 0.5].map(|along| {
+            let off = (along - along.round()).abs();
+            1.0 - smooth(0.010, 0.030, off)
+        });
+        let line = lines[0].max(lines[1]).max(lines[2]);
+        let cell = |along: f32| along.floor().rem_euclid(60.0);
+        let pick = (cell(y) * 0.618 + cell(x + y * 0.5).rem_euclid(5.0) * 0.377 + cell(x - y * 0.5).rem_euclid(5.0) * 0.731).fract();
+        let depth = cloud(u, v, 6, 3);
+        let base = 0.045 + 0.03 * depth + 0.045 * smooth(0.72, 1.0, pick);
+        let edge = 1.0 - 0.4 * smooth(0.34, 0.5, (u - 0.5).abs());
+        let shade = base * edge;
+        [shade * 0.75 + line * 0.055, shade * 0.95 + line * 0.075, shade * 1.75 + line * 0.15]
+    })
+}
+
+/// A blade of light: bright at its foot and along its middle.
+pub(crate) fn blade() -> Image {
+    image(64, 192, false, |u, v| {
+        let up = 1.0 - v;
+        let across = (1.0 - (u - 0.5).abs() * 2.0 / (1.0 - 0.75 * up)).max(0.0);
+        [across.powi(2) * (1.0 - up).powf(1.3) * 1.3 * smooth(0.0, 0.03, up); 3]
+    })
+}
+
+/// Streaks of light that run along the track: the quasar power's current. They
 /// are strong at the edges and weak in the middle, where the notes are.
 pub(crate) fn current() -> Image {
     image(256, 512, true, |u, v| {

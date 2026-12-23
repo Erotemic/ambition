@@ -6,7 +6,7 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
-| [`controls`](src/controls.rs) | The verbs of the rhythm game: a lane for each finger, the star power, and the fumble. |
+| [`controls`](src/controls.rs) | What the players press: the lanes, the quasar power, and the menus' rows. |
 | [`deck`](src/deck.rs) | The deck: the song as a record that a hand can stop, turn back and let go. |
 | [`hud`](src/hud.rs) | What the run is worth, beside the track: the multiplier and the score at the left, the crowd at the right, and the song above it. |
 | [`loading`](src/loading.rs) | Reading a song's rendered layers onto a tape. |

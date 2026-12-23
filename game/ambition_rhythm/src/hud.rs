@@ -21,7 +21,7 @@ pub(crate) enum Word {
     Band,
     Section,
     Message,
-    /// The star power's name, as it starts.
+    /// The quasar power's name, as it starts.
     Star,
 }
 
@@ -42,7 +42,7 @@ const QUIET: Color = Color::srgb(0.72, 0.72, 0.85);
 /// The colour of each multiplier, from 1.
 const MULTIPLIERS: [Color; 4] = [Color::srgb(0.75, 0.75, 0.85), Color::srgb(1.0, 0.82, 0.2), Color::srgb(0.3, 0.95, 0.4), Color::srgb(0.95, 0.35, 1.0)];
 
-/// A panel whose edge takes the star power's colour.
+/// A panel whose edge takes the quasar power's colour.
 #[derive(Component)]
 pub(crate) struct Framed;
 
@@ -103,7 +103,7 @@ pub(crate) fn build(commands: &mut Commands, camera: Entity, fonts: Option<&UiFo
                         BackgroundColor(Color::WHITE),
                     ));
                 });
-                panel.spawn(label("STAR POWER", 2.4));
+                panel.spawn(label("QUASAR POWER", 2.4));
                 panel.spawn((track(1.8), trough)).with_child(fill(Bar::Star, STAR));
             });
             root.spawn(Node { position_type: PositionType::Absolute, top: vh(3), right: vw(3), align_items: AlignItems::End, flex_direction: FlexDirection::Column, padding: UiRect::axes(vh(1.6), vh(0.8)), border_radius: BorderRadius::all(vh(1.4)), ..default() })
@@ -259,7 +259,7 @@ pub(crate) fn show(
         }
         (Stage::Ready, _) => {
             let (names, star) = (LANES.map(|lane| verbs.name(PLAYER, lane)).join("  "), verbs.name(PLAYER, STAR_POWER));
-            lines.push(format!("{names}  play the lanes, {star} is star power"));
+            lines.push(format!("{names}  play the lanes, {star} is quasar power"));
         }
         (_, Some(late)) if !rows.is_empty() => {
             let ms = (late * 1000.0).round() as i32;
@@ -286,7 +286,7 @@ pub(crate) fn show(
         border.set_if_neq(edge);
     }
     for (word, mut text, mut color, mut place) in &mut words {
-        // The star power's name lands from a larger size.
+        // The quasar power's name lands from a larger size.
         let scale = match word {
             Word::Multiplier => 1.0 + 0.25 * pop.1 * pop.1,
             Word::Star => 1.0 + 0.7 * ((show.surge - 0.88) / 0.12).clamp(0.0, 1.0).powi(2),
@@ -305,7 +305,7 @@ pub(crate) fn show(
                 // White as it comes, and gone before the notes need the view.
                 let left = ((show.surge - 0.25) / 0.35).clamp(0.0, 1.0);
                 color.set_if_neq(TextColor(Color::WHITE.mix(&STAR, 1.0 - show.surge.powi(4)).with_alpha(left)));
-                if left > 0.0 { "STAR POWER".into() } else { String::new() }
+                if left > 0.0 { "QUASAR POWER".into() } else { String::new() }
             }
             (Word::Title, _) => chart.title.clone(),
             (Word::Band, _) => song.band.clone(),

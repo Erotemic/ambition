@@ -28,7 +28,7 @@ use bevy::prelude::*;
 pub use bevy_note_highway_core as core;
 use bevy_note_highway_core::{Chart, Performer, Run, RunEvent};
 
-pub use look::HighwayLook;
+pub use look::{HighwayLook, NoteStyle};
 
 /// A track, and the run on it.
 #[derive(Component)]

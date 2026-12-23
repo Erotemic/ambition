@@ -2,9 +2,21 @@
 
 use bevy::prelude::*;
 
+/// The shapes of the notes, their targets and their fires.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum NoteStyle {
+    /// Cut crystals. Each lane has its own outline, which fits its target, and
+    /// a crystal breaks when it is hit.
+    #[default]
+    Prism,
+    /// Round buttons with a white cap, and flames.
+    Classic,
+}
+
 /// The look of one track. Read when the track is built, except `speed`.
 #[derive(Component, Clone, Debug)]
 pub struct HighwayLook {
+    pub style: NoteStyle,
     /// Lane colours, from the left.
     pub lanes: Vec<Color>,
     /// Lengths of a lane's width that the notes travel in a second.
@@ -27,13 +39,15 @@ pub struct HighwayLook {
 impl Default for HighwayLook {
     fn default() -> Self {
         Self {
+            style: NoteStyle::Prism,
+            // The order of a spectrum.
             lanes: vec![
-                Color::srgb(0.10, 0.85, 0.25),
-                Color::srgb(0.95, 0.13, 0.15),
-                Color::srgb(1.00, 0.82, 0.08),
-                Color::srgb(0.12, 0.45, 1.00),
-                Color::srgb(1.00, 0.48, 0.05),
-                Color::srgb(0.70, 0.25, 0.95),
+                Color::srgb(1.00, 0.16, 0.45),
+                Color::srgb(1.00, 0.60, 0.06),
+                Color::srgb(0.60, 0.95, 0.12),
+                Color::srgb(0.10, 0.42, 1.00),
+                Color::srgb(0.66, 0.20, 1.00),
+                Color::srgb(0.95, 0.95, 1.00),
             ],
             speed: 13.0,
             length: 34.0,
@@ -43,6 +57,23 @@ impl Default for HighwayLook {
             board_repeat: 10.4,
             multipliers: [Color::srgb(0.30, 0.32, 0.55), Color::srgb(1.0, 0.72, 0.1), Color::srgb(0.15, 0.95, 0.35), Color::srgb(0.85, 0.2, 1.0)],
             hit_lights: true,
+        }
+    }
+}
+
+impl HighwayLook {
+    pub fn classic() -> Self {
+        Self {
+            style: NoteStyle::Classic,
+            lanes: vec![
+                Color::srgb(0.10, 0.85, 0.25),
+                Color::srgb(0.95, 0.13, 0.15),
+                Color::srgb(1.00, 0.82, 0.08),
+                Color::srgb(0.12, 0.45, 1.00),
+                Color::srgb(1.00, 0.48, 0.05),
+                Color::srgb(0.70, 0.25, 0.95),
+            ],
+            ..Self::default()
         }
     }
 }

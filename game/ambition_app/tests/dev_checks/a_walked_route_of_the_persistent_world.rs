@@ -398,3 +398,25 @@ fn the_road_goes_east_to_the_pass_and_back() {
         eprintln!("WALKED to `{room}` in {steps} steps");
     }
 }
+
+/// The old iron mine is reached from the meadow's low road, its flooded stope
+/// is crossed to the pay box with one jump at a time, and the way back up is
+/// climbed, with the opening's kit.
+#[test]
+#[ignore = "dev check: change the iron mine or the meadow's low road"]
+fn the_iron_mine_is_crossed_and_left_with_one_jump() {
+    use crate::common::walk::walk_to;
+    use ambition_platformer2d::engine_core as ae;
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_high_meadow"))
+        .expect("the meadow boots");
+    sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
+    walk_through(&mut Pad::new(&mut sim), "hobford_iron_mine").unwrap_or_else(|why| panic!("down the shaft: {why}"));
+    for (place, at) in [("the pay box", ae::Vec2::new(1840.0, 424.0)), ("the stope's bed", ae::Vec2::new(1640.0, 536.0)),
+        ("the walk", ae::Vec2::new(1120.0, 424.0)), ("the landing", ae::Vec2::new(900.0, 360.0)),
+        ("the spur", ae::Vec2::new(120.0, 424.0))] {
+        walk_to(&mut Pad::new(&mut sim), at).unwrap_or_else(|why| panic!("to {place}: {why}"));
+    }
+    walk_through(&mut Pad::new(&mut sim), "intro_high_meadow").unwrap_or_else(|why| panic!("back up: {why}"));
+    walk_through(&mut Pad::new(&mut sim), "hobford_lower_meadow").unwrap_or_else(|why| panic!("on over the grate: {why}"));
+}

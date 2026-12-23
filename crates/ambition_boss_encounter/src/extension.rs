@@ -237,6 +237,8 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::lower_attack_marks::<InTechniqueExecution>,
     );
+    app.install_extension_lowering_maintenance(BOSS_CONDUCT, crate::conduct::expire_attack_marks::<InBossConduct>);
+    app.install_extension_lowering_maintenance(TECHNIQUE_EXECUTION, crate::conduct::expire_attack_marks::<InTechniqueExecution>);
     app.add_message::<ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest>();
     app.install_extension_submitted_request::<ambition_combat_port::CameraShakePort, _>(
         BOSS_CONDUCT,

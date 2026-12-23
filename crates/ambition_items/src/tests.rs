@@ -367,7 +367,7 @@ fn the_starter_bag_unlocks_every_real_item() {
     assert!(!owned.has(crate::test_item("sparebattery")), "the battery is a quest reward");
     // The dev bag starts with the lantern; drop its `starting` row in
     // items.ron to require the salt-run find again.
-    assert_eq!(catalog.category(crate::test_item("lantern")), Some(ItemCategory::PresentationToggle));
+    assert_eq!(catalog.category(crate::test_item("lantern")), Some(ItemCategory::PresentationToggle { initial: ToggleState::On }));
     assert!(owned.has(crate::test_item("lantern")), "the dev bag starts with the lantern");
     for key in [crate::test_item("barrowwardkey"), crate::test_item("barrowcrownkey")] {
         assert_eq!(catalog.category(key), Some(ItemCategory::KeyItem));

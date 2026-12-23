@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 
 use ambition_items::{ItemCatalogRead, OwnedItems};
-use ambition_platformer2d::persistence::settings::UserSettings;
+use ambition_platformer2d::persistence::settings::{ToggleState, UserSettings};
 use ambition_platformer2d::presentation::PlayerLight;
 use ambition_characters::control::DrivingParticipant;
 use ambition_characters::actor::CharacterForm;
@@ -62,9 +62,7 @@ fn carry_the_lantern(
     let lantern = items.get().item(LANTERN);
     let enabled = lantern.is_some_and(|lantern| {
         owned.is_some_and(|owned| owned.has(lantern))
-            && settings
-                .as_deref()
-                .is_none_or(|settings| settings.presentation_item_enabled(LANTERN, items.get().starts_on(lantern)))
+            && items.get().toggle_state(lantern, settings.as_deref()).is_some_and(ToggleState::is_on)
     });
     let enabled = enabled
         || near_a_light_bearer(&players, &bearers, &rooms)
@@ -97,11 +95,11 @@ mod tests {
         let light = *app.world().resource::<PlayerLight>();
         assert_eq!(light.radius, LANTERN_RADIUS);
         assert_eq!(light.color, Some(LANTERN_COLOR));
-        app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item("lantern", true);
+        app.world_mut().resource_mut::<UserSettings>().choose_presentation_item("lantern", ToggleState::Off);
         app.update();
         assert!(!app.world().contains_resource::<PlayerLight>());
         assert!(app.world().resource::<OwnedItems>().has(ambition_platformer2d::items::test_item("lantern")));
-        app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item("lantern", true);
+        app.world_mut().resource_mut::<UserSettings>().choose_presentation_item("lantern", ToggleState::On);
         app.update();
         assert_eq!(app.world().resource::<PlayerLight>().radius, LANTERN_RADIUS);
         app.insert_resource(OwnedItems::default());

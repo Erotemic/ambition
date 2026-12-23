@@ -47,23 +47,43 @@ pub struct UserSettings {
     pub controls: ControlSettings,
     #[serde(default)]
     pub gameplay: GameplaySettings,
-    /// The on/off choices made for presentation items, by catalog ID. An item
-    /// with no entry has its authored state.
+    /// What the player chose for each presentation item, by catalog ID. An
+    /// item with no entry has its authored initial state.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    presentation_items: BTreeMap<String, bool>,
+    presentation_item_choices: BTreeMap<String, ToggleState>,
+}
+
+/// The state of a thing the player turns on and off.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ToggleState {
+    On,
+    Off,
+}
+
+impl ToggleState {
+    pub fn is_on(self) -> bool {
+        self == Self::On
+    }
+
+    /// The other state.
+    pub fn flipped(self) -> Self {
+        match self {
+            Self::On => Self::Off,
+            Self::Off => Self::On,
+        }
+    }
 }
 
 impl UserSettings {
-    /// Whether a presentation item is on. `starts_on` is its authored state,
-    /// which applies until the player makes a choice.
-    pub fn presentation_item_enabled(&self, id: &str, starts_on: bool) -> bool {
-        self.presentation_items.get(id).copied().unwrap_or(starts_on)
+    /// The state the player chose for a presentation item, if they chose one.
+    /// The item catalog's `toggle_state` gives the state in effect.
+    pub fn presentation_item_choice(&self, id: &str) -> Option<ToggleState> {
+        self.presentation_item_choices.get(id).copied()
     }
 
-    /// Turn a presentation item on or off.
-    pub fn toggle_presentation_item(&mut self, id: &str, starts_on: bool) {
-        let on = self.presentation_item_enabled(id, starts_on);
-        self.presentation_items.insert(id.to_owned(), !on);
+    /// Record the state the player chose for a presentation item.
+    pub fn choose_presentation_item(&mut self, id: &str, state: ToggleState) {
+        self.presentation_item_choices.insert(id.to_owned(), state);
     }
 
     /// Re-clamp every value into its valid range. Useful right after
@@ -85,16 +105,15 @@ mod tests {
         let mut s = UserSettings::default();
         let old_settings = serde_json::to_string(&s).expect("serialize");
         let defaults: UserSettings = serde_json::from_str(&old_settings).expect("deserialize");
-        assert!(defaults.presentation_item_enabled("lantern", true));
-        assert!(!defaults.presentation_item_enabled("metaldetector", false));
+        assert_eq!(defaults.presentation_item_choice("lantern"), None);
 
-        s.toggle_presentation_item("lantern", true);
-        s.toggle_presentation_item("metaldetector", false);
+        s.choose_presentation_item("lantern", ToggleState::Off);
+        s.choose_presentation_item("metaldetector", ToggleState::On);
         let serialized = serde_json::to_string(&s).expect("serialize");
         let restored: UserSettings = serde_json::from_str(&serialized).expect("deserialize");
         assert_eq!(s, restored);
-        assert!(!restored.presentation_item_enabled("lantern", true));
-        assert!(restored.presentation_item_enabled("metaldetector", false));
+        assert_eq!(restored.presentation_item_choice("lantern"), Some(ToggleState::Off));
+        assert_eq!(restored.presentation_item_choice("metaldetector"), Some(ToggleState::On));
     }
 
     #[test]

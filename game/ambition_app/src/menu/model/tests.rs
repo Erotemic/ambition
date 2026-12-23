@@ -263,7 +263,7 @@ fn lantern_detail_shows_its_state_and_next_action() {
     };
     let mut settings = UserSettings::default();
     assert!(detail(&settings).contains("On · Disable"));
-    settings.toggle_presentation_item("lantern", true);
+    settings.choose_presentation_item("lantern", ambition_platformer2d::persistence::settings::ToggleState::Off);
     assert!(detail(&settings).contains("Off · Enable"));
 }
 

@@ -4978,13 +4978,14 @@
             manifest: "sprites/full/bossofthegame_boss_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
+            // 190 cm.
+            standing_height: Some(73.5),
             // He sits where he stopped: his body stays after his death row.
             death_traits: Some((corpse: Some(Stay))),
             composition: None,
             default_action_set: "peaceful",
             // A body of his own, standing: the green room's dais and the hall
-            // build it. The fight's body is the boss encounter's
-            // (`boss_encounters/bossofthegame.ron`, whose voice is this row).
+            // build it. The fight's body has the same size.
             locomotion: Some((run_speed: 112.0, move_style: Walk)),
             autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
             tags: ["boss", "story"],
@@ -5082,7 +5083,7 @@
         "npc_wren": (
             display_name: "Wren",
             cast: (importance: Primary),
-            // The Qwen parody, the Generalist (hood and wrench). Not
+            // The Qwen parody, the Generalist (feathers and wrench). Not
             // `npc_port_wren`, the innkeeper Lark.
             manifest: "sprites/full/wren_spritesheet.ron",
             tier: MainHall,
@@ -5126,6 +5127,7 @@
             tier: MainHall,
             body_kind: Standard,
             form_of: Some("npc_wren"),
+            tags: ["smash_skin"],
             generation: Some((lineage: "npc_wren", era: "costume_hood")),
         ),
 
@@ -8634,7 +8636,10 @@
         // smash grid because that is where a hidden fighter is FOUND, and
         // nothing in the game depends on either being selected.
         "director": (
+            // The bossofthegame, with his pen: one person, and this is the side
+            // of him that fights by himself. Smash calls him the Director.
             display_name: "The Director",
+            form_of: Some("npc_bossofthegame"),
             tumbles: true,
             manifest: "sprites/full/director_spritesheet.ron",
             tier: MainHall,
@@ -8667,7 +8672,6 @@
                 on_hit: ["Noted.", "That is going in."],
                 provoked: ["Fine. Revisions."],
             ),
-            hall_dialogue_id: Some("hall_director"),
         ),
         "officer": (
             mount: Some((pilotable_classes: ["patrol"])),

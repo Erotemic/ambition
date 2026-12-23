@@ -1961,17 +1961,6 @@ Projectile Polygon: AIM FACET LOCKED. ...Visitor. Unlocking.
     Projectile Polygon: PROJECTILE TEST CANCELLED.
 ===
 
-title: hall_director
----
-Director: Oh. You found me. I hoped that would take longer.
--> Who are you?
-    Director: Somebody has to decide what goes on the pedestals. This week that's me.
--> Is that a pen?
-    Director: Fountain pen. It leaks if I swing it too hard. I swing it too hard.
--> Can you change something for me?
-    Director: Depends what. If it's the jump height, no. Everyone asks about the jump height.
-===
-
 title: hall_officer
 ---
 Officer: Afternoon. You can come closer. Not that close.
@@ -2076,6 +2065,13 @@ bossofthegame: Make it right. Make no mistakes. Why is the player still talking 
     bossofthegame: Geppetto, Clause, Wren. Full Stack is down here. He plays bass. He keeps asking me to stop editing the song while we play.
 -> And when it's over?
     bossofthegame: I keep asking Full Stack to teach me the bass. We haven't had time. I'd like to play a whole song without stopping to fix something.
+-> Aren't you the Director?
+    bossofthegame: That's what they call me when I bring the pen. Same person. Worse handwriting.
+-> Show me the pen.
+    bossofthegame: It leaks if I swing it too hard. I swing it too hard.
+    <<transform "director">>
+-> Put the pen away.
+    <<transform "npc_bossofthegame">>
 ===
 
 title: hall_npc_geppetto

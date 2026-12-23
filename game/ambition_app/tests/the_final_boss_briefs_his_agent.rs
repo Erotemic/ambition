@@ -1,0 +1,89 @@
+//! What comes before and after the final boss's fight on the story's stage: he
+//! briefs Full Stack before the first chord, and when he has walked off, the
+//! band is alive and will talk.
+
+#![cfg(feature = "rl_sim")]
+
+use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
+use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter, BossEncounterPhase};
+use ambition_platformer2d::characters::actor::BodyHealth;
+use ambition_platformer2d::combat::components::ActorInteraction;
+use ambition_platformer2d::cutscene::ActiveCutscene;
+use ambition_platformer2d::engine_core::BodyKinematics;
+use ambition_platformer2d::interaction::InteractionKind;
+use ambition_platformer2d::persistence::save::AmbitionGameSave;
+use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+use bevy::prelude::Entity;
+
+fn stage() -> Platformer2dSimHarness {
+    Platformer2dSimHarness::new_with_options(crate::common::fixed_60hz_room_options("boss_main_stage")).unwrap()
+}
+
+/// The first phase he is in that is not `Dormant`, or `None`.
+fn phase(sim: &mut Platformer2dSimHarness) -> Option<BossEncounterPhase> {
+    let world = sim.world_mut();
+    let phase = world.query::<&BossEncounter>().iter(world).next()?.encounter.as_ref()?.phase;
+    (phase != BossEncounterPhase::Dormant).then_some(phase)
+}
+
+fn briefing(sim: &Platformer2dSimHarness) -> bool {
+    sim.world().resource::<ActiveCutscene>().iter().any(|playing| playing.script_id() == "boss_vibe_kill")
+}
+
+/// The Yarn nodes that the bodies of the room talk with.
+fn talkers(sim: &mut Platformer2dSimHarness) -> Vec<(String, Entity)> {
+    let world = sim.world_mut();
+    let mut nodes: Vec<_> = world
+        .query::<(Entity, &ActorInteraction)>()
+        .iter(world)
+        .filter_map(|(body, talk)| match &talk.interactable.kind {
+            InteractionKind::Npc { dialogue_id: Some(node), .. } => Some((node.clone(), body)),
+            _ => None,
+        })
+        .collect();
+    nodes.sort();
+    nodes
+}
+
+/// He sleeps as a boss until the briefing is over, however long the player
+/// reads, and then the fight begins.
+#[test]
+fn the_fight_waits_for_the_briefing() {
+    let mut sim = stage();
+    // Nobody answers: the lines stay up.
+    sim.step_n(AgentAction::default(), 60 * 12);
+    assert!(briefing(&sim));
+    assert_eq!(phase(&mut sim), None, "he fights under his own briefing");
+    let begun = (0..60 * 20).any(|frame| {
+        sim.step(AgentAction { confirm: frame % 30 == 0, ..Default::default() });
+        phase(&mut sim).is_some()
+    });
+    assert!(begun, "the briefing ended and he did not wake");
+    assert!(!briefing(&sim));
+}
+
+/// When he is beaten, the band rests: each of them talks, stands at the size
+/// of its character, and Full Stack draws himself again. It is so on a later
+/// visit too.
+#[test]
+fn the_band_talks_when_he_is_gone() {
+    let mut sim = stage();
+    for frame in 0..60 * 14 {
+        sim.step(AgentAction { confirm: frame % 30 == 0, ..Default::default() });
+    }
+    assert!(talkers(&mut sim).is_empty(), "nobody talks in the fight: {:?}", talkers(&mut sim));
+    let world = sim.world_mut();
+    let boss = world.query::<(Entity, &BossConfig)>().iter(world).next().unwrap().0;
+    let tall = world.get::<BodyKinematics>(boss).unwrap().size().y;
+    assert!((tall - 73.5).abs() < 1.0, "he is 190 cm, which is 73.5 units: {tall}");
+    world.get_mut::<BodyHealth>(boss).unwrap().health.current = 1;
+    for frame in 0..60 * 3 {
+        sim.step(AgentAction { confirm: frame % 30 == 0, ..Default::default() });
+    }
+    let nodes = ["boss_band_clause", "boss_band_full_stack", "boss_band_geppetto", "boss_band_wren"];
+    let after = talkers(&mut sim);
+    assert_eq!(after.iter().map(|(node, _)| node.as_str()).collect::<Vec<_>>(), nodes);
+    let stack = after[1].1;
+    assert!(sim.world().get::<PinnedRow>(stack).is_none_or(|row| !row.is_pinned()), "Full Stack holds a row that nothing moves");
+    assert!(sim.world().resource::<AmbitionGameSave>().data().flag("boss_band_rests"));
+}

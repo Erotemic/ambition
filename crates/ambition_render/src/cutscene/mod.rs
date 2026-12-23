@@ -12,6 +12,7 @@
 //! `DialogView` and drawn by the game's one dialogue box.
 
 use ambition_cutscene::ActiveCutscene;
+use ambition_platformer2d_shared_tangle::schedule::GameMode;
 use bevy::prelude::*;
 
 // ─────────────────────────────────────────────────────────────────────
@@ -91,6 +92,9 @@ pub struct OverlayRegion {
 ///   cards.
 /// - Skip-hold progress: thin bar near the bottom-right, only while
 ///   the answering seat holds back.
+///
+/// While the pause menu is open nothing is drawn, because UI draws in front of
+/// the cube menu. The overlay is back when the menu closes.
 pub fn sync_cutscene_ui(
     mut commands: Commands,
     active: Res<ActiveCutscene>,
@@ -105,8 +109,10 @@ pub fn sync_cutscene_ui(
         Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
         ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     ),
+    mode: Option<Res<State<GameMode>>>,
     mut drawn: Local<Vec<(DrawnCutscene, Option<OverlayRegion>)>>,
 ) {
+    let covered = mode.is_some_and(|mode| *mode.get() == GameMode::Paused);
     let region = |cutscene: &ambition_cutscene::PlayingCutscene| {
         cutscene.room?;
         if surface.view_count() < 2 {
@@ -124,6 +130,7 @@ pub fn sync_cutscene_ui(
     // rebuild lays out and measures the whole overlay again.
     let showing: Vec<(DrawnCutscene, Option<OverlayRegion>)> = active
         .iter()
+        .filter(|_| !covered)
         .map(|cutscene| (DrawnCutscene::of(&cutscene.presentation, cutscene.skip_progress()), region(cutscene)))
         .collect();
     let restyled = ui_fonts.as_ref().is_some_and(|fonts| fonts.is_changed())
@@ -396,5 +403,28 @@ mod tests {
         app.update();
         let second = roots(&mut app);
         assert!(!second.is_empty() && second != first, "a new banner draws a new overlay");
+    }
+
+    /// UI draws in front of the cube menu, so a scene under the pause menu
+    /// draws nothing, and it is back when the menu closes.
+    #[test]
+    fn the_overlay_is_not_drawn_under_the_pause_menu() {
+        let script = CutsceneScript::new(
+            "banner",
+            vec![CutsceneBeat::Banner { text: "Chapter one".to_string(), seconds: 2.0 }],
+        );
+        let mut app = App::new();
+        app.insert_resource(ActiveCutscene::playing(CutsceneRuntime::new(script), None))
+            .insert_resource(State::new(GameMode::Cutscene))
+            .add_systems(Update, sync_cutscene_ui);
+        let mut drawn_in = |mode: GameMode| {
+            app.insert_resource(State::new(mode));
+            app.update();
+            let world = app.world_mut();
+            world.query_filtered::<(), With<CutsceneOverlayRoot>>().iter(world).count()
+        };
+        assert!(drawn_in(GameMode::Cutscene) > 0);
+        assert_eq!(drawn_in(GameMode::Paused), 0);
+        assert!(drawn_in(GameMode::Cutscene) > 0);
     }
 }

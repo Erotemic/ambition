@@ -242,14 +242,26 @@ fn entry_arc(pair: &Pair, space: &RecoverySpace, dt: f32) -> (f32, f32) {
     (y + travel, warm_start - gravity * dt * 0.5)
 }
 
+/// Adjacent indexed pairs are about 42 degrees apart on a half wheel.
+/// Give each seat three consecutive pairs. The fighter selects the first
+/// pair in that group. Keep the low bit for the direction of travel.
+fn match_look(seat: u32, slot: u32, authored: u32) -> u32 {
+    let shade = (slot.wrapping_sub(1) % 3 + (authored / 2) % 3) % 3;
+    2 * (3 * seat + shade) + (authored & 1)
+}
+
 fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let special = inv.trigger::<FighterSpecialPort>()?.clone();
     let aim_x = inv.observe::<AimedStickPort>()?.stick.map_or(0.0, |[x, _]| x);
     let mut pair = pair_of(&special, aim_x, &Pair::load(inv)?, inv.tick().expect("a simulation entry"))?;
+    let space = inv.observe::<RecoverySpacePort>().ok();
+    if let Some(seat) = space.and_then(|space| space.match_seat) {
+        pair.look = match_look(seat, pair.slot, pair.look);
+    }
     if pair.opening_s > 0.0 {
         pair.cast = inv.occurrence();
-        if let Ok(space) = inv.observe::<RecoverySpacePort>() {
-            pair.match_cast = space.match_cast;
+        if let Some(space) = space {
+            pair.match_cast = space.match_seat.is_some();
             if pair.match_cast || special.flag("land_on_support") == Some(true) {
                 pair.exit = plan_exit(&pair, aim_x, special.facing, space, pair.match_cast);
             }
@@ -301,7 +313,7 @@ mod tests {
         };
         let space = RecoverySpace {
             half: [18.0, 26.0], size: [640.0, 700.0], spawn: [320.0, 600.0],
-            fall_limit: 740.0, gravity: 1100.0, terminal_speed: 500.0, match_cast: false,
+            fall_limit: 740.0, gravity: 1100.0, terminal_speed: 500.0, match_seat: None,
             solids: vec![[0.0, 610.0, 640.0, 700.0], [180.0, 400.0, 420.0, 401.0]],
         };
         let [x, y] = plan_exit(&pair, 0.0, 1.0, &space, false);
@@ -319,7 +331,7 @@ mod tests {
         };
         let space = RecoverySpace {
             half: [18.0, 32.0], size: [640.0, 480.0], spawn: [320.0, 204.0],
-            fall_limit: 720.0, gravity: 1100.0, terminal_speed: 320.0, match_cast: true,
+            fall_limit: 720.0, gravity: 1100.0, terminal_speed: 320.0, match_seat: Some(0),
             solids: vec![[303.0, 300.0, 337.0, 332.0], [302.0, 112.0, 338.0, 128.0]],
         };
         let [x, y] = plan_exit(&pair, 1.0, 1.0, &space, false);
@@ -343,6 +355,20 @@ mod tests {
         .chain(std::iter::once(("close_on_transit".to_string(), SpecialParam::Flag(close_on_transit))))
         .collect();
         FighterSpecial { position: [100.0, 200.0], facing: -1.0, params }
+    }
+
+    #[test]
+    fn casts_cycle_without_sharing_a_colour_with_another_seat() {
+        let mut used = std::collections::HashSet::new();
+        for seat in 0..4 {
+            for slot in 1..=3 {
+                let look = match_look(seat, slot, 8);
+                let [a, b] = held(&Pair { look, ..Pair::default() }).looks;
+                assert_eq!(b, a ^ 1);
+                assert!(used.insert(a) && used.insert(b));
+                assert_eq!(match_look(seat, slot + 3, 8), look);
+            }
+        }
     }
 
     /// The entrance is at her facing up and the exit `rise` above facing

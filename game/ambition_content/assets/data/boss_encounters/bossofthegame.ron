@@ -27,7 +27,4 @@
     music_phase1: "",
     music_phase2: "",
     music_enrage: "",
-    // His character stands 48 tall, the size he is everywhere else; on his
-    // own stage he is the boss of the game, 128 tall.
-    scale: 2.67,
 )

@@ -70,6 +70,10 @@ pub struct BossBehaviorProfile {
     /// A scene that takes control after a nonlethal defeat.
     #[serde(default)]
     pub retreat_scene: Option<String>,
+    /// The Yarn node of a conversation with the mount of a boss that has
+    /// retreated ([`Self::retreat_scene`]). `None`: the mount does not talk.
+    #[serde(default)]
+    pub mount_talks: Option<String>,
     /// Sprite-registry target. `None` uses this profile's `id`.
     #[serde(default)]
     pub sprite_target: Option<String>,

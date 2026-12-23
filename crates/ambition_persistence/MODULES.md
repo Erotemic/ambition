@@ -15,8 +15,9 @@
 | [`save_data`](src/save_data.rs) | Pure save-game data shapes (`AmbitionGameSaveData`, `PersistedEncounter`, `PersistedSwitch`, ability/quest flags) — the vocabulary the save format is built from. |
 | [`settings`](src/settings/mod.rs) | User-facing persisted settings data. |
 | [`store`](src/store.rs) | Where a persisted file's bytes go, per platform. |
+| [`story`](src/story.rs) | Story milestones: the named points of a story, as data. |
 
-_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

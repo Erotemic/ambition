@@ -106,11 +106,6 @@ pub(crate) fn dev_snapshot(ctx: DevToggleRead<'_>) -> DevSnapshot {
         D::ShowHitboxes,
         dev.debug_hitboxes_enabled(),
     ));
-    values.push(DevSnapshot::toggle(D::HideSprites, dev.hide_sprites));
-    values.push(DevSnapshot::toggle(
-        D::PlaceholderSprites,
-        dev.placeholder_sprites,
-    ));
     values.push(DevSnapshot::toggle(D::FillDebugBoxes, dev.fill_debug_boxes));
     values.push(DevSnapshot::toggle(D::MicroGrid, dev.show_micro_grid));
     values.push(DevSnapshot::toggle(D::CameraFrame, dev.show_camera_frame));
@@ -207,8 +202,6 @@ pub(crate) fn apply_dev_toggle(ctx: DevToggleWrite<'_>, id: DevToggleId, dir: i3
         D::Gizmos => dev.gizmos_enabled = !dev.gizmos_enabled,
         D::ShowHud => dev.show_hud = !dev.show_hud,
         D::ShowHitboxes => dev.set_debug_hitboxes(!dev.debug_hitboxes_enabled()),
-        D::HideSprites => dev.hide_sprites = !dev.hide_sprites,
-        D::PlaceholderSprites => dev.placeholder_sprites = !dev.placeholder_sprites,
         D::FillDebugBoxes => { dev.mark_debug_view_custom(); dev.fill_debug_boxes = !dev.fill_debug_boxes; },
         D::MicroGrid => { dev.mark_debug_view_custom(); dev.show_micro_grid = !dev.show_micro_grid; },
         D::CameraFrame => { dev.mark_debug_view_custom(); dev.show_camera_frame = !dev.show_camera_frame; },
@@ -224,8 +217,7 @@ pub(crate) fn apply_dev_toggle(ctx: DevToggleWrite<'_>, id: DevToggleId, dir: i3
             dev.apply_debug_view_mode(mode, true);
         }
         D::DebugArtMode => {
-            let mode = if dir < 0 { dev.debug_art_mode.prev() } else { dev.debug_art_mode.next() };
-            dev.apply_debug_art_mode(mode);
+            dev.debug_art_mode = if dir < 0 { dev.debug_art_mode.prev() } else { dev.debug_art_mode.next() };
         }
         D::PlayerBodyProfile => {
             dev.player_body_profile = if dir < 0 {

@@ -45,8 +45,6 @@ pub enum DevToggleId {
     // Debug visuals.
     ShowHud,
     ShowHitboxes,
-    HideSprites,
-    PlaceholderSprites,
     FillDebugBoxes,
     MicroGrid,
     CameraFrame,
@@ -93,7 +91,7 @@ impl DevToggleId {
     /// (DebugOverlay/SlowMotion) and the trailing LdtkAutoApply are sourced from
     /// `DeveloperRuntimeState` / `WorldSourceHotReload` (not `DeveloperTools`). Physical
     /// keyboard chords are owned by the central developer-hotkey registry.
-    pub const ALL: [Self; 38] = [
+    pub const ALL: [Self; 36] = [
         // Pinned FIRST so it lands under the cursor the instant you drill into
         // Developer — the menu-frontend toggle is the one developers flip most.
         Self::MenuBackend,
@@ -115,8 +113,6 @@ impl DevToggleId {
         Self::Gizmos,
         Self::ShowHud,
         Self::ShowHitboxes,
-        Self::HideSprites,
-        Self::PlaceholderSprites,
         Self::FillDebugBoxes,
         Self::MicroGrid,
         Self::CameraFrame,
@@ -176,8 +172,6 @@ impl DevToggleId {
             Self::Gizmos => "Gizmos",
             Self::ShowHud => "Debug HUD",
             Self::ShowHitboxes => "Hitboxes",
-            Self::HideSprites => "Hide Sprites",
-            Self::PlaceholderSprites => "Placeholder Art",
             Self::FillDebugBoxes => "Fill Debug Boxes",
             Self::MicroGrid => "Micro Grid",
             Self::CameraFrame => "Camera Frame",
@@ -219,8 +213,6 @@ impl DevToggleId {
             Self::Gizmos => "Master switch for Bevy gizmo overlays.",
             Self::ShowHud => "Toggle the debug HUD overlay.",
             Self::ShowHitboxes => "Draw body, hurt, and attack volumes.",
-            Self::HideSprites => "Suppress sprite rendering so only gizmos show.",
-            Self::PlaceholderSprites => "Replace textured sprites with sized rectangles.",
             Self::FillDebugBoxes => "Fill gizmo AABBs with a translucent tint.",
             Self::MicroGrid => "Draw an 8px subdivision grid over the tile grid.",
             Self::CameraFrame => "Draw the requested/actual camera frame rectangles.",

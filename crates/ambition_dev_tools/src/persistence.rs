@@ -48,7 +48,7 @@ fn load_existing_developer(path: &Path) -> Option<DeveloperTools> {
     };
     match ron::from_str::<DeveloperTools>(&bytes) {
         Ok(mut developer) => {
-            developer.normalize_debug_modes();
+            developer.normalize_debug_view();
             Some(developer)
         }
         Err(error) => {
@@ -195,25 +195,6 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
     }
 
-    #[test]
-    fn developer_load_normalizes_legacy_art_toggles() {
-        let root = temp_root("legacy_art");
-        let path = root.join("developer.ron");
-        let mut developer = DeveloperTools::default();
-        developer.debug_art_mode = crate::dev_tools::DebugArtMode::Normal;
-        developer.hide_sprites = true;
-        developer.placeholder_sprites = true;
-        save_developer(&path, &developer).unwrap();
-
-        let restored = load_developer(&path);
-        assert_eq!(
-            restored.debug_art_mode,
-            crate::dev_tools::DebugArtMode::Placeholder
-        );
-        assert!(restored.placeholder_sprites);
-        assert!(!restored.hide_sprites);
-        let _ = fs::remove_dir_all(&root);
-    }
     #[test]
     fn god_blink_survives_restart_and_still_requires_mechanical_admission() {
         use crate::dev_tools::{ActiveEditableAbilityMask, EditableAbilitySet};

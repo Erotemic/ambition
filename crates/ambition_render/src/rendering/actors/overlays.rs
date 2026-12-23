@@ -11,9 +11,10 @@ use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt,
 };
+use ambition_dev_tools::dev_tools::DebugArtMode;
 use ambition_sim_view::FeatureViewIndex;
 
-/// When `DeveloperTools::hide_sprites` is on, force every `Sprite` entity to
+/// In `DebugArtMode::Hidden`, force every `Sprite` entity to
 /// `Hidden` so only gizmo outlines show. This includes prepared sprites with
 /// no plane binding. When it turns off, restore visibility once.
 /// Writing `Inherited` every
@@ -25,7 +26,7 @@ pub fn apply_hide_sprites_override(
     mut prev_active: Local<bool>,
     mut sprites: Query<&mut Visibility, Or<(With<Sprite>, With<super::super::PreparedSpriteFrame>)>>,
 ) {
-    let active = effective_hide_sprites(&developer_tools);
+    let active = developer_tools.debug_art_mode == DebugArtMode::Hidden;
     if active {
         for mut vis in sprites.iter_mut() {
             if *vis != Visibility::Hidden {
@@ -48,16 +49,10 @@ pub fn hide_sprites_is_on_or_was(
     developer_tools: Res<ambition_dev_tools::dev_tools::DeveloperTools>,
     mut was: Local<bool>,
 ) -> bool {
-    let now = effective_hide_sprites(&developer_tools);
+    let now = developer_tools.debug_art_mode == DebugArtMode::Hidden;
     let run = now || *was;
     *was = now;
     run
-}
-
-fn effective_hide_sprites(developer_tools: &ambition_dev_tools::dev_tools::DeveloperTools) -> bool {
-    // Placeholder art is a visible debug-art mode. If a persisted or
-    // inspector state has both flags on, keep placeholders visible.
-    developer_tools.hide_sprites && !developer_tools.placeholder_sprites
 }
 
 // =================================================================
@@ -148,8 +143,8 @@ pub fn manage_gradient_lane_visual(
     }
 }
 
-/// Cached sprite state from before placeholder mode, so turning
-/// `placeholder_sprites` off can restore the textured sprite. Stored the first
+/// Cached sprite state from before placeholder mode, so leaving the mode
+/// can restore the textured sprite. Stored the first
 /// time a sprite becomes a coloured rectangle.
 #[derive(Component, Clone)]
 pub struct SpriteOriginalState {
@@ -160,7 +155,7 @@ pub struct SpriteOriginalState {
     pub image_mode: bevy::sprite::SpriteImageMode,
 }
 
-/// When `DeveloperTools::placeholder_sprites` is on, replace every textured
+/// In `DebugArtMode::Placeholder`, replace every textured
 /// sprite with a coloured rectangle of the collision/debug size. When it
 /// turns off, restore the original texture, atlas, tint, size, and image mode.
 ///
@@ -173,7 +168,7 @@ pub fn placeholders_are_on_or_kept(
     developer_tools: Res<ambition_dev_tools::dev_tools::DeveloperTools>,
     kept: Query<(), With<SpriteOriginalState>>,
 ) -> bool {
-    developer_tools.placeholder_sprites || !kept.is_empty()
+    developer_tools.debug_art_mode == DebugArtMode::Placeholder || !kept.is_empty()
 }
 
 pub fn apply_placeholder_sprites_override(
@@ -192,7 +187,7 @@ pub fn apply_placeholder_sprites_override(
         Option<&ambition_projectiles::ProjectileVisualId>,
     )>,
 ) {
-    if developer_tools.placeholder_sprites {
+    if developer_tools.debug_art_mode == DebugArtMode::Placeholder {
         for (entity, mut sprite, original, feature, player, player_pose, proj_id) in &mut sprites {
             // Record the original state once, to restore on toggle-off.
             if original.is_none() {
@@ -268,22 +263,5 @@ fn pick_placeholder_color(
     match feature {
         Some((kind, fighting)) => feature_color(kind, fighting, false),
         None => Color::srgba(0.70, 0.70, 0.72, 1.0),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::effective_hide_sprites;
-    use ambition_dev_tools::dev_tools::{DebugArtMode, DeveloperTools};
-
-    #[test]
-    fn placeholder_art_wins_over_stale_hide_flag() {
-        let mut tools = DeveloperTools::default();
-        tools.apply_debug_art_mode(DebugArtMode::Hidden);
-        assert!(effective_hide_sprites(&tools));
-
-        tools.hide_sprites = true;
-        tools.placeholder_sprites = true;
-        assert!(!effective_hide_sprites(&tools));
     }
 }

@@ -1905,7 +1905,7 @@ PEER_INPUT_SOURCE = "crates/ambition_platformer2d_rollback_ggrs/src/peer_input.r
 #: `Copy` or small.
 #: The non-primitive types this census FOLLOWS into. A field of any other type
 #: is refused rather than recorded — see `refuse_variable_width`.
-_FOLLOWED_FIELD_TYPES = ("AttackStrengthHint", "crate::ControlButtons", "crate::ControlFrameModes", "InputFrameMode", "crate::party_controls::PartyControlPreference")
+_FOLLOWED_FIELD_TYPES = ("ActivityPress", "AttackStrengthHint", "crate::ControlButtons", "crate::ControlFrameModes", "InputFrameMode", "crate::party_controls::PartyControlPreference")
 #: The same, for the `PeerInput` wrapper and its verdict token.
 _FOLLOWED_PEER_INPUT_TYPES = ("ControlFrame", "PeerVerdictToken")
 
@@ -2087,7 +2087,7 @@ def input_payload_shape(root: Path) -> tuple[str, list[str]]:
     # types they REACH were not, which is the hole the second review poisoned
     # open with `Option<bool>` on this very struct.
     refuse_variable_width("ControlFrameModes", modes_fields, set(_FOLLOWED_FIELD_TYPES))
-    shape += ["PartyControlPreference: u8"]
+    shape += ["PartyControlPreference: u8", "ActivityPress: u32"]
     buttons = (root / "crates/ambition_platformer2d_core/src/control_buttons.rs").read_text()
     buttons_body = buttons.split("pub struct ControlButtons {", 1)[1].split("\n}", 1)[0]
     buttons_fields = re.findall(r"^\s*pub (\w+): ([A-Za-z_0-9:<>]+),", buttons_body, re.MULTILINE)

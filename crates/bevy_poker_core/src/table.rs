@@ -623,6 +623,46 @@ impl Table {
         self.leaving.contains(&seat)
     }
 
+    /// Another player takes `seat` between hands and sits down with `stack`:
+    /// a friend who joins, or the house in the chair of a player who left.
+    /// The chips that were at the seat leave the table with whoever held them.
+    /// A seat that was out of the session is in it again.
+    pub fn reseat(&mut self, seat: Seat, name: impl Into<String>, stack: Chips) -> Result<(), TableError> {
+        if self.phase != TablePhase::BetweenHands {
+            return Err(TableError::WrongPhase("a seat changes hands between hands"));
+        }
+        let name = name.into();
+        let mut snapshot = self.game.get_snapshot();
+        let Some(player) = snapshot.players.iter_mut().find(|player| player.id == seat) else {
+            return Err(TableError::Config(format!("no seat {seat}")));
+        };
+        player.name = name.clone();
+        player.chips = stack;
+        self.game = Game::try_from_snapshot(snapshot).map_err(|e| TableError::Engine(e.to_string()))?;
+        self.config.seats[seat] = SeatConfig { name, stack };
+        self.eliminated.retain(|&out| out != seat);
+        self.leaving.retain(|&left| left != seat);
+        Ok(())
+    }
+
+    /// Name the seats the session is about, as players join and leave it.
+    /// They decide when it ends ([`SessionLimits`]).
+    pub fn set_heroes(&mut self, heroes: Vec<Seat>) {
+        self.config.limits.heroes = heroes;
+    }
+
+    /// A number that differs when what the table will do differs: for a host
+    /// that compares two copies of one table.
+    pub fn fingerprint(&self) -> u64 {
+        // FNV-1a over the state's text: every field that decides a later hand.
+        let text = format!(
+            "{:?}{}{:?}{:?}{:?}{:?}{:?}{}{}{}",
+            self.phase, self.hand, self.stacks(), self.contributed, self.folded, self.history, self.leaving,
+            self.config.seed, self.button(), self.current_bet(),
+        );
+        text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3))
+    }
+
     /// After an engine change: deal what the engine dealt, run the board out
     /// when nobody can act, settle the hand when it ended, and name who acts.
     fn finish_change(

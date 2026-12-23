@@ -23,18 +23,22 @@ use rand_chacha::ChaCha8Rng;
 pub struct TableCharacter {
     /// The catalog character id.
     pub id: &'static str,
-    pub personality: fn() -> Personality,
     pub color: Color,
 }
 
 pub const CHARACTERS: [TableCharacter; 4] = [
-    TableCharacter { id: "npc_galwah", personality: Personality::analytical, color: Color::srgb(0.22, 0.42, 0.32) },
-    TableCharacter { id: "npc_fia", personality: Personality::conservative, color: Color::srgb(0.7, 0.2, 0.16) },
-    TableCharacter { id: "player_robot_v3", personality: Personality::loose, color: Color::srgb(0.56, 0.3, 0.75) },
-    TableCharacter { id: "card_shark", personality: Personality::aggressive, color: Color::srgb(0.3, 0.32, 0.5) },
+    TableCharacter { id: "npc_galwah", color: Color::srgb(0.22, 0.42, 0.32) },
+    TableCharacter { id: "npc_fia", color: Color::srgb(0.7, 0.2, 0.16) },
+    TableCharacter { id: "player_robot_v3", color: Color::srgb(0.56, 0.3, 0.75) },
+    TableCharacter { id: "card_shark", color: Color::srgb(0.3, 0.32, 0.5) },
 ];
 
 impl TableCharacter {
+    /// How the character plays.
+    pub fn personality(&self) -> Personality {
+        ambition_tables::poker::personality(self.id).expect("each of these characters plays cards")
+    }
+
     /// The name the catalog gives the character.
     pub fn name<'a>(&self, catalog: &'a CharacterCatalog) -> &'a str {
         catalog.display_name(self.id).unwrap_or(self.id)
@@ -55,11 +59,10 @@ pub fn session_seed() -> u64 {
 }
 
 /// The player's character when nothing else says: Scout.
-pub const DEFAULT_AVATAR: &str = "player_robot_v3";
+pub const DEFAULT_AVATAR: &str = ambition_tables::poker::DEFAULT_CHARACTER;
 
-/// The player's seat. Ambition seats its player first at every table: the
-/// route's, a story's and the showcase's. The player's viewer is the one
-/// drawn from it.
+/// The player's seat at the route's table and the showcase's. The player's
+/// viewer is the one drawn from it.
 pub const PLAYER_SEAT: Seat = 0;
 
 /// A character of [`CHARACTERS`], by id.
@@ -91,7 +94,7 @@ pub fn avatar(catalog: &CharacterCatalog) -> &'static TableCharacter {
 pub fn demo_table(seed: u64, avatar: &TableCharacter, catalog: &CharacterCatalog) -> PokerSessionSpec {
     let mut seats = vec![avatar.seat(catalog, SeatKind::Human, 1000)];
     for c in opponents(avatar.id) {
-        seats.push(c.seat(catalog, SeatKind::Computer((c.personality)()), 1000));
+        seats.push(c.seat(catalog, SeatKind::Computer(c.personality()), 1000));
     }
     // `AMBITION_POKER_OPPONENTS=n` (1 to 5) sets how many sit across, for
     // looking at the table with each count; strangers without art fill seats
@@ -153,6 +156,41 @@ fn chance(kind: &ReactionKind) -> f32 {
         ReactionKind::Folded | ReactionKind::Lost => 0.12,
         ReactionKind::Considering { deliberation } if *deliberation > 0.8 => 0.12,
         _ => 0.0,
+    }
+}
+
+/// Now and then a character across the table remarks that a player on a shared
+/// screen looks at its cards.
+pub(crate) fn remark_on_a_peek(
+    mut peeks: MessageReader<bevy_poker::PokerPeek>,
+    session: Option<Res<PokerSession>>,
+    catalog: Res<CharacterCatalog>,
+    mut speech: MessageWriter<SeatSpeech>,
+    time: Res<Time<Real>>,
+    mut quiet_until: Local<f32>,
+    mut rng: Local<Option<ChaCha8Rng>>,
+) {
+    let Some(session) = session else {
+        peeks.clear();
+        return;
+    };
+    let rng = rng.get_or_insert_with(|| ChaCha8Rng::seed_from_u64(session.spec.seed ^ 0x9ee_c));
+    for peek in peeks.read().filter(|peek| peek.started) {
+        if session.spec.viewers.len() < 2 || time.elapsed_secs() < *quiet_until || rng.gen::<f32>() >= 0.2 {
+            continue;
+        }
+        let first = rng.gen_range(0..session.spec.seats.len());
+        let rotation = rng.gen::<u32>();
+        let line = (0..session.spec.seats.len()).map(|i| (first + i) % session.spec.seats.len()).find_map(|seat| {
+            let spec = &session.spec.seats[seat];
+            let PresenterSpec::Host(id) = &spec.presenter else { return None };
+            let across = seat != peek.seat && matches!(spec.kind, SeatKind::Computer(_));
+            across.then(|| catalog.occasion_line(id, "poker.seat_peeked", rotation)).flatten().map(|text| (seat, text.to_owned()))
+        });
+        if let Some((seat, text)) = line {
+            speech.write(SeatSpeech { seat, text, seconds: 2.4 });
+            *quiet_until = time.elapsed_secs() + 45.0;
+        }
     }
 }
 

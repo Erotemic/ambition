@@ -228,6 +228,8 @@ ambition_demo_sanic = { path = "../ambition_demo_sanic" }
 ambition_demo_mary_o = { path = "../ambition_demo_mary_o" }
 ambition_demo_smash = { path = "../ambition_demo_smash" }
 ambition_poker = { path = "../ambition_poker", optional = true }
+# The card tables of the world, as simulation: a headless run has them too.
+ambition_tables = { path = "../ambition_tables" }
 ambition_rhythm = { path = "../ambition_rhythm", optional = true }
 # `ldtk_runtime` is not here: the spine indexes entities `bevy_ecs_ldtk`
 # spawns, and only a render app spawns them, so the drawing personas and

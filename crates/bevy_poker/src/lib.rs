@@ -18,6 +18,7 @@ pub mod director;
 pub mod input;
 pub mod layout;
 pub mod motion;
+pub mod peek;
 pub mod prompts;
 pub mod puppet;
 pub mod scene;
@@ -36,6 +37,7 @@ use bevy_poker_core::{Chips, Seat};
 pub use director::{Director, Presented};
 pub use input::{Binding, PokerBindings, PokerInputSource, Press};
 pub use layout::{SeatLayout, TableLayout};
+pub use peek::{HoldToPeek, PokerPeek};
 pub use prompts::{ControlPrompts, HintPicture, Prompt};
 pub use puppet::{Puppet, PuppetFaceDef, PuppetLibrary, PuppetPose, PuppetSheet, PuppetSheetDef, PuppetSheetLoader, SeatHands};
 pub use scene::{SeatPresenter, TableCamera};
@@ -140,6 +142,7 @@ impl Plugin for PokerPlugin {
             .add_message::<PokerAudioCue>()
             .add_message::<PokerReaction>()
             .add_message::<SeatSpeech>()
+            .add_message::<PokerPeek>()
             .add_message::<ControlUsed>()
             .configure_sets(
                 Update,
@@ -161,6 +164,7 @@ impl Plugin for PokerPlugin {
                             resource_exists::<ButtonInput<KeyCode>>
                                 .and_then(resource_exists::<bevy::ecs::message::Messages<bevy::input::mouse::MouseWheel>>),
                         ),
+                        peek::hold_to_peek.run_if(resource_exists::<ButtonInput<KeyCode>>),
                     )
                         .chain()
                         .in_set(PokerSystems::Input),
@@ -175,7 +179,7 @@ impl Plugin for PokerPlugin {
                         scene::show_after,
                         scene::play_delayed_cues,
                         motion::run_motions,
-                        scene::run_flips,
+                        (peek::turn_the_hand, scene::run_flips).chain(),
                         scene::land_chips,
                         scene::draw_piles,
                         motion::run_pulses,

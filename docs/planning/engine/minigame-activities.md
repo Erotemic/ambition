@@ -1,6 +1,7 @@
 # Minigame activities: seats, views, input and online play
 
-**State:** DIRECTION SET (maintainer, 2026-12-17). Work starts with MG0.
+**State:** MG0 to MG4 are built, and MG5 between two peers. Open: a table in
+the hosted world (MG5), MG6 and MG7.
 
 This document owns the design of a minigame that players enter from the
 world or from a launcher route: alone, with other players on the same
@@ -376,21 +377,28 @@ Each step ends committed, with its check. The selected step goes to
   *Check:* an app test where player 2's body moves while player 1 sits; an
   app test where a hit on the seated body folds the hand and stands it up;
   a split-screen capture with the table in one view and the world in the
-  other.
+  other. Met (2026-12-23): `game/ambition_tables/src/claim.rs` owns the claim,
+  and `tables_in_the_world` in the app's tests holds the three checks.
 - **MG3. Two local players at one table.** D4: open hands, the peek, its
   events and the Ambition reactions.
   *Check:* a test that no viewer's `TableView` holds another seat's face-up
   hole cards before the showdown in peek mode, and that no computer player
   reads more than its `Observation`; the intermediate acceptance below.
+  Met (2026-12-23): `bevy_poker/src/peek.rs`. A player on a touch screen has
+  an open hand. One poker table is drawn at a time on one machine.
 - **MG4. The table in the simulation.** D5 and D6: the core's own
   deterministic deal, rollback registration, actions as seat input,
   presentation after the confirmed boundary, the turn clock, departure.
   *Check:* the core tests; a GGRS sync test with a hand in play; a
-  determinism policy run with `bevy_poker_core` as a simulation root.
+  determinism policy run with `bevy_poker_core` as a simulation root. Met
+  (2026-12-23): the tables are rollback state of `ambition_tables`, and a
+  choice is input of the seat (`ActivityPress` on the control frame).
 - **MG5. Online.** The simulated table in a GGRS peer session and in the
   hosted world.
   *Check:* two peers finish a hand with the same checksums; a human session
-  (with HOSTED-PLAY).
+  (with HOSTED-PLAY). The first part is met (2026-12-23), for poker and for
+  War (`two_peers_finish_a_hand_of_poker`, `two_peers_fight_a_war`). Open: the
+  hosted world, and the human session.
 - **MG6. One sprite-to-card crate.** D9. The game's card view and poker both
   use it.
   *Check:* before-and-after captures of the game's card view and of the

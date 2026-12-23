@@ -1,0 +1,17 @@
+[package]
+name = "ambition_tables"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Activities a body sits down to in Ambition's world, as simulation state: the claim on a seat, the poker tables and their stakes, and games of War."
+
+[dependencies]
+bevy_poker_core = { path = "../../crates/bevy_poker_core" }
+bevy_war_core = { path = "../../crates/bevy_war_core" }
+bevy = { version = "0.19.1", default-features = false }
+# Simulation only: no drawing capability is asked for here. `ambition_poker`
+# draws what this crate decides.
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false }
+serde = { workspace = true }
+ron = { workspace = true }

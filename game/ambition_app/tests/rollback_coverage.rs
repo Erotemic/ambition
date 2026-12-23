@@ -1075,18 +1075,23 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "ambition_content::npc_lives::PerformanceScores",
         "the authored performance scores (which cue plays when which instruments sound, from `npc_lives.ron`): prepared content, published beside `SocialBook` at build and by a content reload's publication; only the `Update` music publication reads it, never the simulation.",
     ),
-    // The poker minigame is not part of the platformer simulation. Its
-    // systems run in Update; while a table is open over the game, the game
-    // mode holds the simulation, and the table's outcome reaches the game as
-    // `SetFlagsRequested`, a host intent stamped on a simulation tick that
-    // each simulation of that tick releases again.
+    // The tables of the world are simulation (`ambition_tables`), and their
+    // state is registered. What `ambition_poker` holds is their picture.
     (
-        "ambition_poker::in_world::PokerTables",
-        "the authored poker tables (`assets/data/tables.ron`), loaded once at app build and never written.",
+        "ambition_tables::poker::PokerTables",
+        "the authored poker tables (`assets/data/poker.ron`), loaded once at app build and never written.",
     ),
     (
-        "ambition_poker::in_world::SeatedInWorld",
-        "the table the player sits at over the game and the stack they brought: the poker overlay's state, written in Update by `poker.sit` and by the table's close. While it is set the game mode holds the simulation; the outcome is a stamped host intent.",
+        "ambition_tables::war::WarTables",
+        "the authored War tables (`assets/data/war.ron`), loaded once at app build and never written.",
+    ),
+    (
+        "ambition_characters::control::SeatActivityPresses",
+        "what each seat asks of its table until the device frame takes it: host input that has not reached a tick, as the raw seat frames are. The simulation reads it from the seat's `ControlFrame`.",
+    ),
+    (
+        "ambition_poker::in_world::WatchedTable",
+        "which table the players of this machine are shown, and the next beat to show: presentation, written in Update; the simulation never reads it.",
     ),
     (
         "ambition_poker::RouteTable",

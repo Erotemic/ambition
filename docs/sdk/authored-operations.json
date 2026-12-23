@@ -1675,9 +1675,15 @@
       "id": "poker.leave",
       "kind": "command",
       "outcomes": [],
-      "params": [],
-      "published_at": "game/ambition_poker/src/in_world.rs",
-      "summary": "get the player up from the poker table after this hand"
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "get a player up from its poker table"
     },
     {
       "answers": "at once",
@@ -1687,13 +1693,18 @@
       "outcomes": [],
       "params": [
         {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
           "kind": "Name",
           "name": "table",
           "summary": "the table's id in the poker tables data"
         }
       ],
-      "published_at": "game/ambition_poker/src/in_world.rs",
-      "summary": "sit the player down at a poker table over the game; the flags poker.<table>.won, .lost or .left say how it went"
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "sit a player down at a poker table; `activity.ended poker.<table>` answers won, lost or left, and `poker.<table>.last_hand` who won the last hand"
     },
     {
       "answers": "at once",
@@ -1881,6 +1892,27 @@
       ],
       "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
       "summary": "rotate a room prop about its center"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "war.sit",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the War tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/war.rs",
+      "summary": "sit a player down to a game of War; `activity.ended war.<table>` answers won, lost or left, and `war.<table>.winner` who won"
     },
     {
       "answers": "at once",
@@ -2835,6 +2867,24 @@
       "summary": "true while the player's bag holds at least one of the named item kind"
     },
     {
+      "id": "poker.can_sit",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the poker tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "true while a player has the coins for a seat at a poker table, and the table has a chair for it"
+    },
+    {
       "id": "quest.active",
       "kind": "condition",
       "params": [
@@ -2957,6 +3007,19 @@
       ],
       "published_at": "crates/ambition_platformer2d_items/src/wallet_conditions.rs",
       "summary": "true while the player's wallet holds at least the named price"
+    },
+    {
+      "id": "war.open",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the War tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/war.rs",
+      "summary": "true where a player can sit down to War: the table's room is live, and a pile there has no player"
     },
     {
       "id": "watch.alert",
@@ -3133,6 +3196,7 @@
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "84ead645f06344ca",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",
-    "game/ambition_poker/src/in_world.rs": "758377ecc299e8da"
+    "game/ambition_tables/src/poker.rs": "54bbc80acc8234d5",
+    "game/ambition_tables/src/war.rs": "ebf46f13375d55ed"
   }
 }

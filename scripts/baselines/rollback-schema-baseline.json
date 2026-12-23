@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v611",
+    "version": "ggrs-rollback-schema-v612",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -235,6 +235,7 @@
     "ambition_characters::brain::Footsies",
     "ambition_characters::brain::MeleeTactics",
     "ambition_characters::brain::RangedVolley",
+    "ambition_characters::brain::SmashBase",
     "ambition_characters::brain::VolleyAim",
     "ambition_characters::brain::boss_pattern::BossAttackIntent",
     "ambition_characters::brain::boss_pattern::BossAttackProfile",
@@ -302,6 +303,7 @@
     "ambition_platformer2d_core::BodyMaterial",
     "ambition_platformer2d_core::EnvironmentalProfileRequest",
     "ambition_platformer2d_core::MotionModel",
+    "ambition_platformer2d_core::WallHold",
     "ambition_platformer2d_core::body_clusters::ActorSurfaceState",
     "ambition_platformer2d_core::body_clusters::BodyAbilities",
     "ambition_platformer2d_core::body_clusters::BodyActionBuffer",

@@ -1675,6 +1675,8 @@ snapshot_unit_enum!(crate::brain::dummy::DummyHabit {
     InfluenceOut = 5,
 });
 
+snapshot_unit_enum!(crate::brain::SmashBase { Striker = 0, Heavy = 1, Duelist = 2 });
+
 snapshot_unit_enum!(crate::brain::CounterVerb { Melee = 0, Special = 1 });
 
 fn put_option<T: SnapshotState>(out: &mut Vec<u8>, value: &Option<T>) {
@@ -1802,9 +1804,8 @@ impl SnapshotState for crate::brain::BrainProfile {
             fighter_level,
             raises_guard,
             dummy,
-            smash_heavy,
+            smash_base,
             smash_sprint_to_close,
-            smash_duelist,
             provoke_forced_brute_min_aggro,
             attack_cooldown_s,
             ranged_volley,
@@ -1823,9 +1824,8 @@ impl SnapshotState for crate::brain::BrainProfile {
         put_u8(out, *fighter_level);
         put_bool(out, *raises_guard);
         dummy.encode(out);
-        put_bool(out, *smash_heavy);
+        smash_base.encode(out);
         put_bool(out, *smash_sprint_to_close);
-        put_bool(out, *smash_duelist);
         provoke_forced_brute_min_aggro.encode(out);
         put_f32(out, *attack_cooldown_s);
         put_option(out, ranged_volley);
@@ -1846,9 +1846,8 @@ impl SnapshotState for crate::brain::BrainProfile {
             fighter_level: reader.u8()?,
             raises_guard: reader.bool()?,
             dummy: SnapshotState::decode(reader)?,
-            smash_heavy: reader.bool()?,
+            smash_base: SnapshotState::decode(reader)?,
             smash_sprint_to_close: reader.bool()?,
-            smash_duelist: reader.bool()?,
             provoke_forced_brute_min_aggro: SnapshotState::decode(reader)?,
             attack_cooldown_s: reader.f32()?,
             ranged_volley: read_option(reader)?,

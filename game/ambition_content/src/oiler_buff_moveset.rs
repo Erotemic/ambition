@@ -469,7 +469,7 @@ fn each_special_pays_a_read_in_its_own_way() {
         "his climb ({climb:.0}) is a heavy's, under the caster's ({caster_climb:.0})"
     );
     let shoulder = by_verb(&set, "special_air_forward").expect("an air side-B");
-    assert_eq!(shoulder.gates.grounded, Some(false));
+    assert_eq!(shoulder.gates.stance, ambition_entity_catalog::MoveStance::Airborne);
     assert_eq!(
         shoulder.frame_data().lift_speed,
         0.0,

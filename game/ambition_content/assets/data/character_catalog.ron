@@ -559,7 +559,7 @@
             patrol_effort: 0.5714,
             chase_effort: 1.0,
             smash_sprint_to_close: true,
-            smash_duelist: true,
+            smash_base: Duelist,
         ),
         // Shared fey defense: a flying ranged skirmisher when combat is requested.
         "faerie_skirmisher": (
@@ -604,7 +604,7 @@
             patrol_effort: 0.55,
             chase_effort: 1.0,
             smash_sprint_to_close: true,
-            smash_duelist: true,
+            smash_base: Duelist,
         ),
         //  WHAT A COVE RAIDER BECOMES WHEN YOU HIT IT, lifted off the
         // `pirate_raider` archetype's controller half (2026-08-11, ledger D84).
@@ -4428,7 +4428,7 @@
                 chase_effort: 1.0,
                 smash_sprint_to_close: true,
                 // Footsies and spacing rather than close-and-camp.
-                smash_duelist: true,
+                smash_base: Duelist,
             )),
             // The duel arena's fighters carry a `grudge_against`: they are
             // provoked, not spawned hostile, and a provoked creature takes this
@@ -4475,7 +4475,7 @@
                 patrol_effort: 0.5714,
                 chase_effort: 1.0,
                 smash_sprint_to_close: true,
-                smash_duelist: true,
+                smash_base: Duelist,
             )),
             provoked_profile: Some("cellular_duelist"),
             ranged_vfx: Some("glider"),

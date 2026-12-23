@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{EffectRef, MoveEvent, MoveEventKind, MoveSpec, ParamValue};
+use crate::{EffectRef, MoveEvent, MoveEventKind, MoveSpec, ParamValue, WhileHeld};
 
 /// The authored effect key. Namespaced like every other smash technique so an
 /// unrecognised key falls through other rulesets untouched.
@@ -95,7 +95,7 @@ pub fn author_summon_ride(mut spec: MoveSpec, at_s: f32, params: SummonRideParam
         }),
     });
     // A rider cannot summon another mount while already held.
-    spec.gates.forbidden_while_held = true;
+    spec.gates.while_held = WhileHeld::Refused;
     // The planner models this as sustained movement authority, not as a fabricated launch impulse.
     spec.gates.recovery_route = Some(
         crate::AuthoredRecoveryRoute::SustainedAuthority {

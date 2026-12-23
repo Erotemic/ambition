@@ -592,7 +592,7 @@ fn cross_policy_switches_preserve_shared_state_and_initialize_only_destination_s
         unreachable!();
     };
     axis.state.coyote_timer = 0.1;
-    axis.state.wall_clinging = true;
+    axis.state.wall_hold = crate::WallHold::Clinging;
     axis.state.dash_timer = 0.05;
 
     // Same-variant refresh first: parameters change, maneuver state survives
@@ -604,7 +604,7 @@ fn cross_policy_switches_preserve_shared_state_and_initialize_only_destination_s
         panic!("same-variant refresh changed movement policy");
     };
     assert_eq!(axis.state.coyote_timer, 0.1, "refresh keeps coyote grace");
-    assert!(axis.state.wall_clinging, "refresh keeps wall engagement");
+    assert!(axis.state.wall_hold.is_held(), "refresh keeps wall engagement");
     assert_eq!(axis.state.dash_timer, 0.05, "refresh keeps dash maneuver");
 
     // Axis → surface momentum: shared world state untouched, destination
@@ -651,7 +651,7 @@ fn cross_policy_switches_preserve_shared_state_and_initialize_only_destination_s
         "destination maneuver state is initialized, never imported"
     );
     assert_eq!(axis.state.coyote_timer, 0.0, "no imported coyote grace");
-    assert!(!axis.state.wall_clinging, "no imported wall engagement");
+    assert!(!axis.state.wall_hold.is_held(), "no imported wall engagement");
     assert_eq!(axis.state.dash_timer, 0.0, "no imported dash maneuver");
     assert_eq!(scratch.dash.charges_available, 2, "resources preserved");
     assert_eq!(scratch.jump.air_jumps_available, 1, "resources preserved");

@@ -158,6 +158,7 @@ pub(super) fn platform_drop_requested(
         && super::collision::standing_on_one_way(world, kinematics, frame.down())
 }
 
+use super::abilities::DashStyle;
 use super::dec;
 use super::events::{AirborneArc, FrameEvents};
 use super::input::InputState;
@@ -264,9 +265,8 @@ pub(super) fn integrate_velocity_clusters(
     clusters.wall.on_wall = false;
     let pre_wall_snapshot = clusters.kinematics.vel;
     clusters.wall.wall_normal_x = 0.0;
-    state.wall_climbing = false;
-    let was_clinging = state.wall_clinging;
-    state.wall_clinging = false;
+    let was_clinging = state.wall_hold.is_held();
+    state.wall_hold = crate::WallHold::None;
 
     // The sweeps are still X/Y because the world is axis-aligned, but both the ORDER and the
     // SEMANTICS are local-frame: sweep the controlled body's side axis first (arming wall
@@ -764,8 +764,7 @@ pub(super) fn integrate_velocity_clusters(
         state.blink_grace_timer = 0.0;
         state.fast_falling = false;
         state.gliding = false;
-        state.wall_clinging = false;
-        state.wall_climbing = false;
+        state.wall_hold = crate::WallHold::None;
         state.drop_through_timer = 0.0;
         state.phased_jump.clear();
     } else if events
@@ -805,7 +804,7 @@ pub(super) fn integrate_velocity_clusters(
     // End-of-integration: if the frame settled into airborne free
     // flight, commit the pre-wall snapshot as the most recent valid
     // `pre_wall_vel`.
-    if !clusters.ground.on_ground && !state.wall_clinging {
+    if !clusters.ground.on_ground && !state.wall_hold.is_held() {
         state.pre_wall_vel = pre_wall_snapshot;
         state.pre_wall_vel_age = 0.0;
     }
@@ -867,7 +866,7 @@ pub(super) fn integrate_velocity_clusters(
     let rise = -clusters.kinematics.vel.dot(frame.down());
     events.airborne_arc = if !free_arc
         || clusters.ground.on_ground
-        || state.wall_clinging
+        || state.wall_hold.is_held()
         || state.gliding
         || state.air_dodge_timer > 0.0
         || clusters.env_contact.water.is_some()
@@ -968,7 +967,7 @@ pub(super) fn integrate_normal_clusters(
             crouching: body_mode.body_mode == crate::player_state::BodyMode::Crouching,
             initial_dash_dir,
             running: state.running,
-            keeps_momentum: abilities.abilities.surge_dash,
+            keeps_momentum: DashStyle::of(&abilities.abilities) == DashStyle::Surge,
             // ⛔ A GROUNDED BODY HOLDING SHIELD DOES NOT WALK. Jon, 2026-08-23:
             // *"If the player is holding shield... they should not be let the
             // control move them left or right."* That is the genre's rule and it
@@ -2000,8 +1999,7 @@ pub(super) fn integrate_climb_clusters(
     kinematics.vel = target_vel;
     state.fast_falling = false;
     state.gliding = false;
-    state.wall_clinging = false;
-    state.wall_climbing = false;
+    state.wall_hold = crate::WallHold::None;
     let _ = dt;
 }
 
@@ -2017,8 +2015,7 @@ pub(super) fn integrate_flight_clusters(
     tuning: AxisSweptParams,
 ) {
     state.fast_falling = false;
-    state.wall_clinging = false;
-    state.wall_climbing = false;
+    state.wall_hold = crate::WallHold::None;
     state.flight_phase += dt * tuning.flight.hover_hz * std::f32::consts::TAU;
 
     // Free flight consumes controlled-body-local input. Resolve raw input before
@@ -2165,14 +2162,14 @@ pub(super) fn apply_wall_abilities_clusters(
     if !pressing_into_wall && !held_by_a_climb {
         return;
     }
-    state.wall_clinging = true;
+    state.wall_hold = crate::WallHold::Clinging;
     // The wall normal is in control axes; facing is in canonical material axes.
     let facing = kinematics.material.project_facing(wall.wall_normal_x, frame.side());
     if facing != 0.0 {
         kinematics.facing = facing;
     }
     if abilities.abilities.wall_climb && local_stick.y.abs() > 0.25 {
-        state.wall_climbing = true;
+        state.wall_hold = crate::WallHold::Climbing;
         let along_down = kinematics.vel.dot(basis.down);
         kinematics.vel +=
             basis.down * (local_stick.y * tuning.locomotion.wall_climb_speed - along_down);

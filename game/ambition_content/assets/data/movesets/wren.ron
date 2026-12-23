@@ -40,7 +40,7 @@
                                 (at_s: 0.2667, kind: Sfx(cue: "swing.heavy")),
                                 (at_s: 0.2833, kind: Vfx(effect: "wren_bolts", at: (56.0, 4.0), scale: 0.55, sfx: None)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.6,
                             move_charge: Some((hold_at_s: 0.2, max_hold_s: 1.0)),
                         ),
@@ -110,7 +110,7 @@
                                 (at_s: 0.3, kind: Vfx(effect: "wren_floor_crack", at: (0.0, 14.0), scale: 0.78, sfx: Some("world.rock.hit"))),
                                 (at_s: 0.3, kind: Vfx(effect: "wren_bolts", at: (26.0, 10.0), scale: 0.5, sfx: None)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // A wren is small, and it goes straight up.
                         (
@@ -144,7 +144,7 @@
                             events: [
                                 (at_s: 0.4, kind: Vfx(effect: "wren_bolts", at: (12.0, -40.0), scale: 0.4, sfx: None)),
                             ],
-                            gates: (grounded: Some(true)),
+                            gates: (stance: Grounded),
                         ),
                     ],
                 )),

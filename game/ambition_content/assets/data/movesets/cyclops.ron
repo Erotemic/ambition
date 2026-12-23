@@ -28,7 +28,7 @@
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         (at_s: 0.94, kind: Vfx(effect: "skid_puff", at: (49.0, 62.0), scale: 0.42)),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 )],
             )),
         ),

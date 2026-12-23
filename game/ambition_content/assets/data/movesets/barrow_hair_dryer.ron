@@ -25,7 +25,7 @@
                         (start_s: 1.04, end_s: 1.56, tag: Recovery, volumes: [], motion_scale: 0.0),
                     ],
                     events: [],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 )],
             )),
         ),

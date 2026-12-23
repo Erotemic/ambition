@@ -16,7 +16,7 @@
 // of which sit at or below the destination.
 use crate::brain::action_set::{MeleeActionSpec, RangedActionSpec, RangedStyle, SpecialActionSpec};
 use ambition_entity_catalog::{
-    ClipBinding, EffectRef, HitVolume, MoveEvent, MoveEventKind, MoveSpec, MoveWindow,
+    ClipBinding, EffectRef, HitVolume, MoveEvent, MoveEventKind, MoveSpec, MoveStance, MoveWindow,
     MovesetContract, VolumeShape, WindowTag, ATTACK_VERB, RANGED_VERB, SMASH_VERB, SPECIAL_VERB,
 };
 
@@ -803,7 +803,7 @@ fn directional_attack_variants(base: &MoveSpec) -> Vec<(String, MoveSpec)> {
                 .to_string(),
                 None => clip.to_string(),
             };
-            m.gates.grounded = Some(grounded);
+            m.gates.stance = if grounded { MoveStance::Grounded } else { MoveStance::Airborne };
             for w in &mut m.windows {
                 if !matches!(w.tag, WindowTag::Active) {
                     continue;

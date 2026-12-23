@@ -272,8 +272,7 @@ pub fn handle_jump_buffer_clusters(
         );
         state.phased_jump.clear();
         wall.on_wall = false;
-        state.wall_clinging = false;
-        state.wall_climbing = false;
+        state.wall_hold = crate::WallHold::None;
         state.buffer_jump = 0.0;
         state.coyote_timer = 0.0;
         events.operations.push(MovementOp::WallJump);
@@ -343,8 +342,7 @@ pub fn handle_jump_buffer_clusters(
         }
         ground.on_ground = false;
         wall.on_wall = false;
-        state.wall_clinging = false;
-        state.wall_climbing = false;
+        state.wall_hold = crate::WallHold::None;
         state.buffer_jump = 0.0;
         events.operations.push(MovementOp::Footstool);
     } else if abilities.abilities.double_jump && !flying && jump_state.air_jumps_available > 0 {
@@ -370,8 +368,7 @@ pub fn handle_jump_buffer_clusters(
         }
         ground.on_ground = false;
         wall.on_wall = false;
-        state.wall_clinging = false;
-        state.wall_climbing = false;
+        state.wall_hold = crate::WallHold::None;
         state.buffer_jump = 0.0;
         jump_state.air_jumps_available -= 1;
         events.operations.push(MovementOp::DoubleJump);

@@ -546,8 +546,8 @@ mod recovery_tests {
             .expect("the up-special names a move the contract carries");
 
         assert_eq!(
-            spec.gates.grounded,
-            Some(false),
+            spec.gates.stance,
+            ambition_platformer2d::entity_catalog::MoveStance::Airborne,
             "the recovery is not airborne-only, so it replaces the grounded \
              up-B — which already answers with the neutral special — with a \
              worse move"

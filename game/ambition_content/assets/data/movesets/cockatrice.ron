@@ -27,7 +27,7 @@
                     (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     (at_s: 0.55, kind: Sfx(cue: "swing.light")),
                 ],
-                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
             )],
         ))),
     )],

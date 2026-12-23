@@ -22,7 +22,7 @@
                     (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     (at_s: 0.385, kind: Sfx(cue: "swing.light")),
                 ],
-                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
             ), (
                 id: "guard_drive",
                 display_name: Some("Armored Drive"),
@@ -44,7 +44,7 @@
                     (at_s: 0.3, kind: Sfx(cue: "swing.light")),
                     (at_s: 0.4, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                 ],
-                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
             )],
         ))),
     )],

@@ -23,7 +23,7 @@
                         (at_s: 0.48, kind: Ranged),
                         (at_s: 0.72, kind: Ranged),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 )],
             )),
         ),

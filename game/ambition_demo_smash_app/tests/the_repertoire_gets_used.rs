@@ -108,7 +108,7 @@ fn aerials(table: &MovesetContract) -> BTreeSet<&str> {
     table
         .moves
         .iter()
-        .filter(|m| m.gates.grounded == Some(false))
+        .filter(|m| m.gates.stance == ambition_platformer2d::entity_catalog::MoveStance::Airborne)
         .map(|m| m.id.as_str())
         .collect()
 }

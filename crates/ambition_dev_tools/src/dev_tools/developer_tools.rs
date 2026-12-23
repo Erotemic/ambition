@@ -131,6 +131,8 @@ pub struct DeveloperTools {
     /// Keep the HUD compact now that the inspector exposes detailed live state.
     pub compact_hud: bool,
     pub debug_view_mode: DebugViewMode,
+    /// How sprites are drawn: as art, as rectangles of their debug size, or
+    /// not at all (only the gizmos show).
     pub debug_art_mode: DebugArtMode,
     pub show_room_bounds: bool,
     #[serde(alias = "show_world_blocks")]
@@ -210,15 +212,6 @@ pub struct DeveloperTools {
     pub camera_view_w: f32,
     pub camera_view_h: f32,
 
-    /// When true, sprite/visual rendering is suppressed so only hitbox gizmos
-    /// are visible. Useful for diagnosing spatial mismatches between art and
-    /// collision geometry without sprite occlusion.
-    pub hide_sprites: bool,
-    /// When true, every textured sprite is replaced with a colored rectangle
-    /// sized to the gameplay/debug volume. Owned by `debug_art_mode` together
-    /// with `hide_sprites`; if stale state ever leaves both true, placeholder
-    /// mode wins so the rectangles remain visible.
-    pub placeholder_sprites: bool,
     /// When true, gizmo AABBs are drawn with a translucent fill in addition
     /// to their outline. Makes overlapping volumes and empty regions easier
     /// to read at a glance.
@@ -298,14 +291,11 @@ impl Default for DeveloperTools {
             camera_view_override_enabled: false,
             camera_view_w: 800.0,
             camera_view_h: 450.0,
-            hide_sprites: false,
-            placeholder_sprites: false,
             fill_debug_boxes: false,
             player_body_profile: PlayerBodyProfile::default(),
             movement_profile: MovementProfile::default(),
         };
         tools.apply_debug_view_mode(debug_view_mode, !phone_demo);
-        tools.apply_debug_art_mode(debug_art_mode);
         tools
     }
 }
@@ -497,7 +487,7 @@ impl DeveloperTools {
             DebugViewMode::Custom => {}
         }
         if apply_art_recommendation {
-            self.apply_debug_art_mode(mode.recommended_art_mode());
+            self.debug_art_mode = mode.recommended_art_mode();
         }
     }
 
@@ -542,15 +532,8 @@ impl DeveloperTools {
         self.debug_view_mode = DebugViewMode::Custom;
     }
 
-    pub fn apply_debug_art_mode(&mut self, mode: DebugArtMode) {
-        self.debug_art_mode = mode;
-        self.hide_sprites = matches!(mode, DebugArtMode::Hidden);
-        self.placeholder_sprites = matches!(mode, DebugArtMode::Placeholder);
-    }
-
-    /// Repair stale persisted states from the older independent
-    /// hide/placeholder toggles so `DebugArtMode` remains the sole owner.
-    pub fn normalize_debug_modes(&mut self) {
+    /// Apply the saved debug view preset, so its toggles match it.
+    pub fn normalize_debug_view(&mut self) {
         if self.debug_view_mode != DebugViewMode::Custom {
             let selection = self.observed_geometry_only.take();
             let subject = self.observed_geometry_subject.clone();
@@ -558,16 +541,6 @@ impl DeveloperTools {
             self.observed_geometry_only = selection;
             self.observed_geometry_subject = subject;
         }
-        let mode = match (
-            self.debug_art_mode,
-            self.placeholder_sprites,
-            self.hide_sprites,
-        ) {
-            (_, true, _) => DebugArtMode::Placeholder,
-            (_, false, true) => DebugArtMode::Hidden,
-            (mode, false, false) => mode,
-        };
-        self.apply_debug_art_mode(mode);
     }
 }
 

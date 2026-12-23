@@ -63,7 +63,7 @@ for (const c of bundle.characters ?? []) {
       "landing_lag_s", "autocancel_after_s", "repeat", "windows", "events", "derived",
     ]);
     need(m.gates, `${mAt}.gates`,
-      ["grounded", "recovery", "forbidden_while_held", "roots_steering"]);
+      ["stance", "recovery", "while_held", "roots_steering"]);
     need(m.derived, `${mAt}.derived`, [
       "startup_s", "startup_f", "active_s", "active_f", "endlag_s", "endlag_f",
       "max_damage", "sum_damage", "max_knockback", "reach", "vertical_reach",

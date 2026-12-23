@@ -70,7 +70,7 @@ const SEED: &str = r#"
                             events: [
                                 (at_s: 0.28, kind: Sfx(cue: "swing_light")),
                             ],
-                            gates: (grounded: Some(true)),
+                            gates: (stance: Grounded),
                         ),
                     ],
                 )),
@@ -104,7 +104,7 @@ fn seed_catalog_parses_and_validates() {
 }
 
 /// A bare move (no windows) with the given id and grounded gate.
-fn bare_move(id: &str, grounded: Option<bool>) -> MoveSpec {
+fn bare_move(id: &str, stance: MoveStance) -> MoveSpec {
     MoveSpec {
         display_name: None,
         landing_lag_s: None,
@@ -121,7 +121,7 @@ fn bare_move(id: &str, grounded: Option<bool>) -> MoveSpec {
         windows: vec![],
         events: vec![],
         gates: MoveGates {
-            grounded,
+            stance,
             ..Default::default()
         },
         start_impulse: None,
@@ -186,7 +186,7 @@ fn strike_reach_counts_active_hits_and_captures_but_not_windboxes() {
 
 #[test]
 fn frame_data_derives_startup_active_recovery_cancels_and_reach() {
-    let mut m = bare_move("smash_side", None);
+    let mut m = bare_move("smash_side", MoveStance::Either);
     m.duration_s = 0.60;
     m.windows = vec![
         MoveWindow {
@@ -283,7 +283,7 @@ fn frame_data_derives_startup_active_recovery_cancels_and_reach() {
 #[test]
 fn frame_data_says_a_move_with_an_unblockable_strike_ignores_the_guard() {
     let with = |guard: VolumeGuard| {
-        let mut m = bare_move("smash_side", None);
+        let mut m = bare_move("smash_side", MoveStance::Either);
         m.duration_s = 0.4;
         m.windows = vec![MoveWindow {
             start_s: 0.1,
@@ -349,7 +349,7 @@ fn frame_data_startup_is_the_first_live_hit_not_a_counters_stance() {
         sustain_effect: Some(EffectRef { key: key.to_string(), params: ParamValue::default() }),
         motion_scale: 1.0,
     };
-    let mut third_law = bare_move("third_law", Some(true));
+    let mut third_law = bare_move("third_law", MoveStance::Grounded);
     third_law.duration_s = 0.585;
     third_law.windows = vec![held(crate::smash_counter::COUNTER, 0.18), sweep.clone()];
     let fd = third_law.frame_data();
@@ -361,7 +361,7 @@ fn frame_data_startup_is_the_first_live_hit_not_a_counters_stance() {
     assert_eq!(fd.threat_live_at_s, Some(fd.startup_s));
     assert_eq!(fd.active_spans, vec![(0.0, 0.18), (0.18, 0.297)], "the stance stays an Active span");
 
-    let mut grab = bare_move("grab", Some(true));
+    let mut grab = bare_move("grab", MoveStance::Grounded);
     grab.windows = vec![MoveWindow { start_s: 0.07, ..held(crate::smash_capture::CAPTURE_ATTEMPT, 0.13) }];
     assert!((grab.frame_data().startup_s - 0.07).abs() < 1e-6, "a capture is a live hit");
 }
@@ -370,7 +370,7 @@ fn frame_data_startup_is_the_first_live_hit_not_a_counters_stance() {
 fn frame_data_of_a_hitless_move_is_all_startup_no_reach() {
     // A pure-utility move (no Active window): "startup" spans the whole move,
     // reach is zero, no active spans — the brain reads it as unthreatening.
-    let mut m = bare_move("taunt", None);
+    let mut m = bare_move("taunt", MoveStance::Either);
     m.duration_s = 0.5;
     let fd = m.frame_data();
     assert!(fd.active_spans.is_empty());
@@ -392,8 +392,8 @@ fn smash_verbs_resolve_distinctly_from_tilt_verbs() {
         .into_iter()
         .collect(),
         moves: vec![
-            bare_move("tilt_up_move", Some(true)),
-            bare_move("smash_up_move", Some(true)),
+            bare_move("tilt_up_move", MoveStance::Grounded),
+            bare_move("smash_up_move", MoveStance::Grounded),
         ],
     };
     let tilt = contract
@@ -439,7 +439,7 @@ const R2_FIGHTER: &str = r#"
                         id: "dair",
                         clip: (clip: "dair", fallbacks: ["idle"]),
                         duration_s: 0.28,
-                        gates: (grounded: Some(false)),
+                        gates: (stance: Airborne),
                         windows: [
                             (start_s: 0.03, end_s: 0.14, tag: Active, volumes: [
                                 (shape: Rect(offset: (0.0, 26.0), half_extents: (18.0, 18.0)),
@@ -538,8 +538,8 @@ fn a_running_body_reaches_with_its_running_grab() {
             ("grab_dash".to_string(), "grab_run".to_string()),
         ]),
         moves: vec![
-            bare_move("grab", Some(true)),
-            bare_move("grab_run", Some(true)),
+            bare_move("grab", MoveStance::Grounded),
+            bare_move("grab_run", MoveStance::Grounded),
         ],
     };
     let pick = |grounded, running| {
@@ -558,7 +558,7 @@ fn a_running_body_reaches_with_its_running_grab() {
         "a standing grab became the running one"
     );
     // Nothing, not the standing grab. Both variants here are
-    // `grounded: Some(true)`, the gate the capture kit authors on its whole
+    // `stance: Grounded`, the gate the capture kit authors on its whole
     // vocabulary. An airborne press must not start a grounded-only move.
     assert_eq!(
         pick(false, true),
@@ -576,7 +576,7 @@ fn a_running_body_reaches_with_its_running_grab() {
     // pass if the lookup had stopped resolving `base`.
     let ungated = MovesetContract {
         verbs: BTreeMap::from([("grab".to_string(), "grab".to_string())]),
-        moves: vec![bare_move("grab", None)],
+        moves: vec![bare_move("grab", MoveStance::Either)],
     };
     assert_eq!(
         ungated
@@ -596,7 +596,7 @@ fn a_running_body_reaches_with_its_running_grab() {
     // Positive control: a contract with no running grab is unchanged.
     let without = MovesetContract {
         verbs: BTreeMap::from([("grab".to_string(), "grab".to_string())]),
-        moves: vec![bare_move("grab", Some(true))],
+        moves: vec![bare_move("grab", MoveStance::Grounded)],
     };
     assert_eq!(
         without
@@ -623,9 +623,9 @@ fn a_running_body_gets_its_dash_attack_before_any_direction() {
             ("attack_dash".to_string(), "dash".to_string()),
         ]),
         moves: vec![
-            bare_move("attack", None),
-            bare_move("ftilt", Some(true)),
-            bare_move("dash", Some(true)),
+            bare_move("attack", MoveStance::Either),
+            bare_move("ftilt", MoveStance::Grounded),
+            bare_move("dash", MoveStance::Grounded),
         ],
     };
     let pick = |grounded, running| {
@@ -657,7 +657,7 @@ fn a_running_body_gets_its_dash_attack_before_any_direction() {
             ("attack".to_string(), "attack".to_string()),
             ("attack_forward".to_string(), "ftilt".to_string()),
         ]),
-        moves: vec![bare_move("attack", None), bare_move("ftilt", Some(true))],
+        moves: vec![bare_move("attack", MoveStance::Either), bare_move("ftilt", MoveStance::Grounded)],
     };
     assert_eq!(
         without
@@ -673,7 +673,7 @@ fn directional_resolution_falls_back_and_respects_gates() {
     // Only `attack` authored: every direction resolves to it.
     let base_only = MovesetContract {
         verbs: BTreeMap::from([("attack".to_string(), "attack".to_string())]),
-        moves: vec![bare_move("attack", None)],
+        moves: vec![bare_move("attack", MoveStance::Either)],
     };
     assert_eq!(
         base_only
@@ -690,7 +690,7 @@ fn directional_resolution_falls_back_and_respects_gates() {
             ("attack".to_string(), "attack".to_string()),
             ("attack_air_down".to_string(), "dair".to_string()),
         ]),
-        moves: vec![bare_move("attack", None), bare_move("dair", Some(false))],
+        moves: vec![bare_move("attack", MoveStance::Either), bare_move("dair", MoveStance::Airborne)],
     };
     assert_eq!(
         with_dair
@@ -714,7 +714,7 @@ fn directional_resolution_falls_back_and_respects_gates() {
             ("attack".to_string(), "attack".to_string()),
             ("attack_down".to_string(), "dtilt".to_string()),
         ]),
-        moves: vec![bare_move("attack", None), bare_move("dtilt", Some(true))],
+        moves: vec![bare_move("attack", MoveStance::Either), bare_move("dtilt", MoveStance::Grounded)],
     };
     assert_eq!(
         with_dtilt
@@ -1032,7 +1032,7 @@ fn entity_catalog_parses_and_validates_authored_hurtboxes() {
                             duration_s: 0.8,
                             windows: [],
                             events: [],
-                            gates: (grounded: None),
+                            gates: (stance: Either),
                         ),
                     ],
                 )),
@@ -1096,7 +1096,7 @@ fn catalog_validation_wraps_hurtbox_problems_with_the_entity_id() {
 
 #[test]
 fn move_hurtbox_keyframes_must_fit_inside_the_move_clock() {
-    let mut roll = bare_move("roll", None);
+    let mut roll = bare_move("roll", MoveStance::Either);
     roll.duration_s = 0.2;
     let doc = EntityCatalogDoc {
         schema_version: 1,
@@ -1569,7 +1569,7 @@ fn a_smash_charge_policy_is_derived_from_the_moves_own_windup() {
 /// charge start.
 #[test]
 fn frame_data_reports_the_charge_hold_point_and_only_for_a_charging_move() {
-    let mut m = bare_move("smash", None);
+    let mut m = bare_move("smash", MoveStance::Either);
     m.windows = vec![startup(0.4)];
     assert_eq!(
         m.frame_data().charge_hold_at_s,
@@ -1589,7 +1589,7 @@ fn frame_data_reports_the_charge_hold_point_and_only_for_a_charging_move() {
 #[test]
 fn an_authored_charge_hold_inside_a_live_strike_fails_validation() {
     let make = |hold_at_s: f32| {
-        let mut m = bare_move("smash", None);
+        let mut m = bare_move("smash", MoveStance::Either);
         m.duration_s = 0.5;
         m.charge_mult = 2.0;
         m.windows = vec![
@@ -1700,7 +1700,7 @@ fn a_broad_cancel_rule_resolves_into_the_moves_it_admits() {
     use crate::MovesetContract;
 
     // `bare_move` is this file's own fixture: the smallest real `MoveSpec`.
-    let move_named = |id: &str| bare_move(id, None);
+    let move_named = |id: &str| bare_move(id, MoveStance::Either);
     let contract = MovesetContract {
         verbs: [
             ("attack", "jab"),
@@ -1778,7 +1778,7 @@ fn a_broad_cancel_rule_resolves_into_the_moves_it_admits() {
 /// rename that touched it would unhook every cancel window that names one.
 #[test]
 fn remapping_ids_follows_every_reference_and_leaves_verb_classes_alone() {
-    let mut jab = bare_move("polygon_jab", None);
+    let mut jab = bare_move("polygon_jab", MoveStance::Either);
     jab.windows.push(MoveWindow {
         start_s: 0.0,
         end_s: 0.1,
@@ -1800,14 +1800,14 @@ fn remapping_ids_follows_every_reference_and_leaves_verb_classes_alone() {
     // `polygon -> author`, so a foreign id without "polygon" would be
     // unchanged even if the code renamed blindly. Membership in `by_old` is
     // the real distinction, so the fixture must make the two behaviors differ.
-    let mut stranger = bare_move("polygon_stranger", None);
+    let mut stranger = bare_move("polygon_stranger", MoveStance::Either);
     stranger.gates.when_refused = Some("polygon_ghost".to_string());
     let mut contract = MovesetContract {
         verbs: std::collections::BTreeMap::from([
             ("attack".to_string(), "polygon_jab".to_string()),
             ("attack_up".to_string(), "polygon_tilt_up".to_string()),
         ]),
-        moves: vec![jab, bare_move("polygon_tilt_up", None), stranger],
+        moves: vec![jab, bare_move("polygon_tilt_up", MoveStance::Either), stranger],
     };
 
     contract.remap_move_ids(|id| id.replace("polygon", "director"));
@@ -1866,7 +1866,7 @@ fn remapping_ids_follows_every_reference_and_leaves_verb_classes_alone() {
 #[test]
 fn a_windbox_that_authors_damage_is_rejected_and_a_zero_damage_one_is_not() {
     let catalog = |damage: i32| {
-        let mut gust = bare_move("gust", None);
+        let mut gust = bare_move("gust", MoveStance::Either);
         gust.duration_s = 0.5;
         gust.windows = vec![MoveWindow {
             start_s: 0.1,
@@ -1967,7 +1967,7 @@ mod effect_sites {
     /// A move that names a technique from all four sites, each with its own key
     /// so a walk that finds three cannot pass by finding one twice.
     fn move_naming_every_site() -> MoveSpec {
-        let mut spec = bare_move("kitchen_sink", None);
+        let mut spec = bare_move("kitchen_sink", crate::MoveStance::Either);
         spec.windows = vec![MoveWindow {
             start_s: 0.0,
             end_s: 0.2,
@@ -2062,7 +2062,7 @@ mod effect_sites {
     /// invented a reference would still pass the rows above.
     #[test]
     fn a_move_with_no_technique_reports_none() {
-        assert!(bare_move("plain", None).effect_refs().is_empty());
+        assert!(bare_move("plain", crate::MoveStance::Either).effect_refs().is_empty());
     }
 }
 
@@ -2637,11 +2637,11 @@ fn either_side_selects_the_side_special_unless_the_kit_has_a_back_special() {
             ("attack_forward".into(), "jab".into()),
         ]),
         moves: vec![
-            bare_move("neutral", None),
-            bare_move("drive", None),
-            bare_move("glide", Some(false)),
-            bare_move("reverse", Some(true)),
-            bare_move("jab", None),
+            bare_move("neutral", MoveStance::Either),
+            bare_move("drive", MoveStance::Either),
+            bare_move("glide", MoveStance::Airborne),
+            bare_move("reverse", MoveStance::Grounded),
+            bare_move("jab", MoveStance::Either),
         ],
     };
     let special = |kit: &MovesetContract, dir, ground| {

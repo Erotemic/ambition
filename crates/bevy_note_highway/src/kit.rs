@@ -70,9 +70,9 @@ pub(crate) struct Kit {
     pub dead: Lane,
     pub dead_gems: Vec<Gems>,
     pub targets: Vec<Handle<Mesh>>,
-    pub buttons: Vec<Handle<Mesh>>,
+    pub button: Handle<Mesh>,
     /// The shape of the light that a hit sends out.
-    pub rings: Vec<Handle<Mesh>>,
+    pub ring: Handle<Mesh>,
     /// The disc and jets round a crystal that gives quasar power.
     pub quasar: Handle<Mesh>,
     pub board: Handle<Mesh>,
@@ -140,7 +140,7 @@ impl Kit {
                 .map(|lane| {
                     let (body, band) = colors(look.lanes[lane % look.lanes.len()]);
                     let cut = |shape| match style {
-                        NoteStyle::Prism => geometry::crystal(shape, lane, count, body, band.unwrap_or(body)),
+                        NoteStyle::Prism => geometry::crystal(shape, body, band.unwrap_or(body)),
                         NoteStyle::Classic => geometry::gem(shape, body, band),
                     };
                     GemShape::ALL.into_iter().map(|shape| (shape, meshes.add(cut(shape)))).collect()
@@ -155,25 +155,15 @@ impl Kit {
             .map(|lane| {
                 let color = look.lanes[lane % look.lanes.len()];
                 meshes.add(match style {
-                    NoteStyle::Prism => geometry::crystal_target(lane, count, color),
+                    NoteStyle::Prism => geometry::crystal_target(color),
                     NoteStyle::Classic => geometry::target_ring(color),
                 })
             })
             .collect();
-        let buttons = (0..count)
-            .map(|lane| {
-                meshes.add(match style {
-                    NoteStyle::Prism => geometry::crystal_button(lane, count),
-                    NoteStyle::Classic => geometry::target_button(),
-                })
-            })
-            .collect();
-        let rings = (0..count)
-            .map(|lane| match style {
-                NoteStyle::Prism => meshes.add(geometry::crystal_ring(lane, count)),
-                NoteStyle::Classic => plate.clone(),
-            })
-            .collect();
+        let (button, ring) = match style {
+            NoteStyle::Prism => (meshes.add(geometry::crystal_button()), meshes.add(geometry::crystal_ring())),
+            NoteStyle::Classic => (meshes.add(geometry::target_button()), plate.clone()),
+        };
         let board = match style {
             NoteStyle::Prism => textures::lattice,
             NoteStyle::Classic => textures::board,
@@ -199,8 +189,8 @@ impl Kit {
             dead,
             dead_gems,
             targets,
-            buttons,
-            rings,
+            button,
+            ring,
             quasar: meshes.add(geometry::quasar()),
             board: meshes.add(geometry::board(width, near, far, fade_from)),
             board_material: materials.add(StandardMaterial {

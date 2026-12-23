@@ -52,6 +52,10 @@ pub struct LightningLook {
     /// The radius of the light where a bolt lands (and at an aura's middle).
     /// Zero: none.
     pub contact_glow: f32,
+    /// How loosely an aura goes round the drawn body: 0 wraps it, into every
+    /// dip of the pose (an energy shield); 1 goes straight across them (power
+    /// coming off it). Nothing on a bolt.
+    pub loose: f32,
     /// A tint colours the middle too, not only the halo ([`Self::tinted`]):
     /// a look drawn in one colour, which its tint's alpha fades out whole.
     pub tint_core: bool,
@@ -93,6 +97,7 @@ impl LightningLook {
         flicker_s: 0.045,
         grow_s: 0.05,
         contact_glow: 46.0,
+        loose: 0.0,
         tint_core: false,
         ghost: None,
     };
@@ -109,6 +114,7 @@ impl LightningLook {
         flicker_s: 0.035,
         grow_s: 0.08,
         contact_glow: 26.0,
+        loose: 0.0,
         tint_core: false,
         ghost: None,
     };
@@ -124,6 +130,7 @@ impl LightningLook {
         flicker_s: 0.05,
         grow_s: 0.0,
         contact_glow: 10.0,
+        loose: 0.0,
         tint_core: false,
         ghost: None,
     };
@@ -140,6 +147,7 @@ impl LightningLook {
         flicker_s: 0.07,
         grow_s: 0.0,
         contact_glow: 0.0,
+        loose: 0.4,
         tint_core: false,
         ghost: None,
     };
@@ -156,6 +164,7 @@ impl LightningLook {
         flicker_s: 0.1,
         grow_s: 0.14,
         contact_glow: 8.0,
+        loose: 0.0,
         tint_core: false,
         ghost: None,
     };
@@ -171,6 +180,7 @@ impl LightningLook {
         flicker_s: 0.11,
         grow_s: 0.0,
         contact_glow: 0.0,
+        loose: 0.0,
         tint_core: false,
         ghost: None,
     };
@@ -189,6 +199,7 @@ impl LightningLook {
         flicker_s: 3600.0,
         grow_s: 0.0,
         contact_glow: 0.0,
+        loose: 0.0,
         tint_core: true,
         ghost: Some(GhostMotion {
             sway: 2.5,
@@ -215,6 +226,7 @@ impl LightningLook {
         flicker_s: 3600.0,
         grow_s: 0.9,
         contact_glow: 0.0,
+        loose: 0.0,
         tint_core: true,
         ghost: Some(GhostMotion {
             sway: 3.5,

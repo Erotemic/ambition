@@ -43,6 +43,14 @@ impl LineLook {
         }
     }
 
+    /// How loosely an aura in this look goes round its body.
+    pub fn loose(&self) -> f32 {
+        match self {
+            LineLook::Lightning(look) => look.loose,
+            LineLook::Laser(_) => 0.0,
+        }
+    }
+
     pub fn flicker_s(&self) -> f32 {
         match self {
             LineLook::Lightning(look) => look.flicker_s,

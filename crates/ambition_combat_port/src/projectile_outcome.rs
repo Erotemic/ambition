@@ -23,6 +23,7 @@ ambition_extension_sdk::port_choices! {
 pub struct ProjectileParticipant {
     pub id: Option<String>,
     pub room: Option<u32>,
+    pub token: u64,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProjectileOutcome {
@@ -41,7 +42,13 @@ pub struct ProjectileOutcomes {
     pub truncated: bool,
 }
 ambition_extension_sdk::port_record! {
-    ProjectileParticipant { id: Option<String>, room: Option<u32>, }
+    ProjectileParticipant {
+        id: Option<String>,
+        room: Option<u32>,
+        /// The credit that names this body in a request (`mend`, `recoil`,
+        /// `blast`). Zero names nobody.
+        token: u64,
+    }
 }
 ambition_extension_sdk::port_record! {
     ProjectileOutcome {
@@ -66,7 +73,7 @@ ambition_extension_sdk::port_record! {
 /// observers; game rules bind room observers. Damage has its own result port.
 pub struct ProjectileOutcomesPort;
 impl Port for ProjectileOutcomesPort {
-    const KEY: PortKey = PortKey::new("ambition.combat.projectile_outcomes", 1);
+    const KEY: PortKey = PortKey::new("ambition.combat.projectile_outcomes", 2);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = ProjectileOutcomes;
     fn encode(value: &Self::Value, out: &mut Vec<u8>) {

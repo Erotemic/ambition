@@ -257,22 +257,23 @@ pub fn resolve_clashes(
 
 /// The shots of `shots` that an opposed swing of `swings` touches
 /// ([`ambition_hit_spec::ClashPolicy::Cuttable`]). This is not a contest: the
-/// damage does not count, and the swing goes on.
+/// damage does not count, and the swing goes on. Each with the body whose swing
+/// cut it, the first in the swings' order.
 pub fn cut_shots(
     swings: &[ClashContender<'_>],
     shots: &[ClashContender<'_>],
     rules: crate::rules::ResolvedCombatTuning,
-) -> Vec<ClashAttack> {
+) -> Vec<(ClashAttack, Entity)> {
     shots
         .iter()
-        .filter(|shot| {
-            swings.iter().any(|swing| {
+        .filter_map(|shot| {
+            let cut = swings.iter().find(|swing| {
                 swing.owner != shot.owner
                     && sides_are_opposed(swing, shot, rules)
                     && swing.pieces.iter().any(|a| shot.pieces.iter().any(|b| a.meets(b)))
-            })
+            })?;
+            Some((shot.attack, cut.owner))
         })
-        .map(|shot| shot.attack)
         .collect()
 }
 

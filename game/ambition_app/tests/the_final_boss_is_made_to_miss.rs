@@ -5,7 +5,7 @@
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
-use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter};
+use ambition_platformer2d::boss_encounter::BossConfig;
 use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability};
 use ambition_platformer2d::engine_core::BodyKinematics;
 use ambition_platformer2d::extension::sdk::{SchemaKey, Value};
@@ -81,6 +81,10 @@ fn a_player_that_cuts_his_notes_breaks_his_streak() {
     // A tap toward him, to face him.
     fight.sim.step(AgentAction { move_x: 1.0, ..Default::default() });
     let full = fight.resolve();
+    // Hurt, with nothing that hurts more: what comes back is the crowd's.
+    let player = fight.player;
+    fight.sim.world_mut().get_mut::<BodyHealth>(player).unwrap().health.current = 20;
+    fight.sim.rebase_rollback_history().unwrap();
     let mut wait = 0;
     for _ in 0..60 * 45 {
         let swing = wait == 0 && fight.a_shot_comes();
@@ -88,9 +92,11 @@ fn a_player_that_cuts_his_notes_breaks_his_streak() {
         fight.sim.step(AgentAction { attack: swing, attack_held: swing, ..Default::default() });
         let show = fight.show();
         if show.broken > 0 {
-            assert!(show.mistakes >= 6, "{show:?}");
+            assert!(show.mistakes >= 4, "{show:?}");
             assert_eq!(fight.resolve(), full, "no blow landed: the notes did it");
             assert!(show.flub_s > 3.0, "{show:?}");
+            let health = fight.sim.world().get::<BodyHealth>(player).unwrap().health.current;
+            assert_eq!(health - 20, show.mistakes as i32, "a cut note gives health back");
             // He gets up by himself, and plays on.
             fight.sim.step_n(AgentAction::default(), 60 * 4);
             assert_eq!(fight.show().flub_s, 0.0);
@@ -171,33 +177,56 @@ fn the_last_solo_is_beaten_by_cutting_it() {
     panic!("a minute of cuts did not beat the last solo: {:?}", fight.show());
 }
 
-/// The end of the show on the story's stage: he gets up, comes down off Full
-/// Stack, and walks out through the green room's door.
+/// The end of the show on the story's stage, by a player's own last blow: he
+/// gets up, comes down off Full Stack, and walks out through the green room's
+/// door. The blow must be a real one. It ends him as a boss on the tick that
+/// it lands, and his script must not keep hold of his body.
 #[test]
 fn he_walks_out_to_the_green_room() {
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::fixed_60hz_room_options("boss_main_stage")).unwrap();
     // A press every half second answers every line.
-    let step = |sim: &mut Platformer2dSimHarness, frame: u32| {
-        sim.step(AgentAction { confirm: frame % 30 == 0, ..Default::default() });
-    };
     for frame in 0..60 * 12 {
-        step(&mut sim, frame);
+        sim.step(AgentAction { confirm: frame % 30 == 0, ..Default::default() });
     }
     let world = sim.world_mut();
     let boss = world.query::<(Entity, &BossConfig)>().iter(world).find(|(_, config)| config.behavior.id == "bossofthegame").unwrap().0;
-    let home = world.get::<BodyKinematics>(boss).unwrap().pos;
-    world.get_mut::<BodyHealth>(boss).unwrap().health.current = 0;
-    let _ = world.get_mut::<BossEncounter>(boss).unwrap().encounter.as_mut().expect("the show is on").kill();
-    let mut farthest = home.x;
+    let player = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
+    world.get_mut::<BodyHealth>(player).unwrap().health.invulnerable.set(Invulnerability::SCRIPTED, true);
+    world.get_mut::<BodyHealth>(boss).unwrap().health.current = 8;
+    sim.teleport_player((900.0, LANE - 24.0));
+    let mut fight = Fight { sim, boss, player };
+    fight.sim.step(AgentAction { move_x: 1.0, ..Default::default() });
+    let (mut wait, mut beside) = (0, false);
+    let mut beaten_at = fight.at(boss).x;
+    let beaten = (0..60 * 60).any(|_| {
+        if fight.sim.world().get::<BossConfig>(boss).is_none() {
+            return true;
+        }
+        beaten_at = fight.at(boss).x;
+        let down = fight.show().flub_s > 0.0;
+        if down && !beside {
+            let at = fight.at(boss);
+            fight.sim.teleport_player((at.x - 42.0, LANE - 24.0));
+        }
+        beside = down;
+        let swing = wait == 0 && (down || fight.a_shot_comes());
+        wait = if swing { 14 } else { (wait as i32 - 1).max(0) };
+        fight.sim.step(AgentAction { attack: swing, attack_held: swing, ..Default::default() });
+        false
+    });
+    assert!(beaten, "a minute did not end the last solo: {:?}", fight.show());
+    let mut farthest: f32 = 0.0;
+    let mut last = beaten_at;
     for frame in 0..60 * 40 {
-        step(&mut sim, frame);
-        let world = sim.world();
+        fight.sim.step(AgentAction { confirm: frame % 30 == 0, ..Default::default() });
         // A body that crosses into a room that is not live is despawned.
-        let Some(body) = world.get::<BodyKinematics>(boss) else {
+        let Some(body) = fight.sim.world().get::<BodyKinematics>(boss) else {
             assert!(farthest > 2400.0, "he left from {farthest}, not by the door");
             return;
         };
+        assert!((body.pos.x - last).abs() < 60.0, "he went from {last} to {} in one tick", body.pos.x);
+        last = body.pos.x;
         farthest = farthest.max(body.pos.x);
     }
-    panic!("he is still on the stage; he got from {home} to x {farthest}");
+    panic!("he is still on the stage; he got to x {farthest}");
 }

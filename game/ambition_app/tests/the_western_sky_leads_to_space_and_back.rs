@@ -9,7 +9,7 @@
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::rl_sim::{AmbitionSim as _, Platformer2dSimHarness, TimestepMode};
-use ambition_content::sky::{height, GROUND_Y, PLANETS, SCIENCE, SPACE, WESTERN};
+use ambition_content::sky::{height, Planet, GROUND_Y, PLANETS, SPACE, WESTERN};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::world::rooms::RoomSet;
@@ -128,7 +128,7 @@ fn a_flight_leaves_from_a_town() {
 /// From the Western to the other planet: a quarter of the way round, up out of
 /// the sky, across, and down. Every room on the way, and the largest step of
 /// the body's place in space on one tick.
-fn cross(rewinding: bool) -> Vec<String> {
+fn cross(east: &Planet, rewinding: bool) -> Vec<String> {
     let mut options =
         crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()).with_required_start_room(WESTERN);
     if rewinding {
@@ -136,8 +136,11 @@ fn cross(rewinding: bool) -> Vec<String> {
     }
     let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the sandbox builds over the Western");
     let mut rooms = vec![WESTERN.to_string()];
-    let (west, east) = (&PLANETS[0], &PLANETS[1]);
+    let west = &PLANETS[0];
+    let way = east.at() - west.at();
+    let side = west.home_x() + way.x.atan2(-way.y) * west.radius();
     let mut last: Option<ae::Vec2> = None;
+    let mut in_space = 0;
     let mut act = AgentAction { fly_toggle: true, ..base() };
     for tick in 0..6000 {
         let seen = sim.try_step(act).unwrap_or_else(|refusal| panic!("rewinding {rewinding}: {refusal}"));
@@ -152,26 +155,32 @@ fn cross(rewinding: bool) -> Vec<String> {
         let place = match seen.active_room.as_str() {
             SPACE => pos,
             WESTERN => west.to_space(pos),
-            SCIENCE => east.to_space(pos),
-            _ => return rooms,
+            sky if sky == east.sky => east.to_space(pos),
+            _ => {
+                assert!(in_space < 60 * 20, "{in_space} ticks in space: it did not warp");
+                return rooms;
+            }
         };
+        // Between the planets it warps: much faster than it flies.
+        if seen.active_room == SPACE {
+            in_space += 1;
+        }
         if let Some(last) = last.replace(place) {
-            assert!((place - last).length() < 90.0, "tick {tick} in {}: {last:?} to {place:?}", seen.active_room);
+            assert!((place - last).length() < 150.0, "tick {tick} in {}: {last:?} to {place:?}", seen.active_room);
         }
         let toward = |x: f32, y: f32| AgentAction { move_x: x, move_y: y, ..base() };
         act = match seen.active_room.as_str() {
             // Round to the side that faces the other planet, then up.
-            WESTERN if pos.x < west.home_x() + west.ring * 0.2 => toward(1.0, 0.0),
-            WESTERN if pos.x > west.home_x() + west.ring * 0.3 => toward(-1.0, 0.0),
+            WESTERN if (pos.x - side).abs() > west.ring * 0.05 => toward((side - pos.x).signum(), 0.0),
             WESTERN => toward(0.0, -1.0),
             SPACE => {
                 // The stick is in the body's own frame, as the view is.
                 let pulled = PLANETS.iter().find_map(|planet| {
-                    let inward = ae::Vec2::from(planet.at) - pos;
-                    (inward.length() < planet.radius() + 5000.0).then(|| inward.normalize())
+                    let inward = planet.at() - pos;
+                    (inward.length() < planet.pull()).then(|| inward.normalize())
                 });
                 let down = pulled.unwrap_or(ae::Vec2::Y);
-                let way = (ae::Vec2::from(east.at) - pos).normalize();
+                let way = (east.at() - pos).normalize();
                 toward(way.dot(ae::Vec2::new(down.y, -down.x)), way.dot(down))
             }
             _ => toward(0.0, 1.0),
@@ -182,9 +191,60 @@ fn cross(rewinding: bool) -> Vec<String> {
 
 #[test]
 fn a_flight_crosses_space_to_another_planet() {
-    let rooms = cross(false);
-    assert_eq!(rooms[..3], [WESTERN, SPACE, SCIENCE], "{rooms:?}");
+    let east = &PLANETS[1];
+    let rooms = cross(east, false);
+    assert_eq!(rooms[..3], [WESTERN, SPACE, east.sky], "{rooms:?}");
     assert_eq!(rooms.len(), 4, "{rooms:?}");
     assert!(rooms[3].starts_with("eureka_") || rooms[3].starts_with("science_"), "{rooms:?}");
-    assert_eq!(cross(true), rooms, "the same trip under rewinds goes elsewhere");
+    assert_eq!(cross(east, true), rooms, "the same trip under rewinds goes elsewhere");
+}
+
+#[test]
+fn a_flight_comes_down_among_the_aliens() {
+    let moon = &PLANETS[2];
+    let rooms = cross(moon, false);
+    assert_eq!(rooms[..3], [WESTERN, SPACE, moon.sky], "{rooms:?}");
+    assert!(rooms[3].starts_with("alien_moon_"), "{rooms:?}");
+}
+
+/// A blow breaks a large rock, and its two pieces are there on the next ticks.
+#[test]
+fn a_rock_comes_apart_when_it_is_struck() {
+    use ambition_platformer2d::combat::components::FeatureName;
+    let options = crate::common::sandbox_options()
+        .with_timestep(TimestepMode::fixed_60hz())
+        .with_required_start_room(SPACE);
+    let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the sandbox builds in space");
+    let wells: Vec<_> = PLANETS.iter().map(|planet| (planet.at(), planet.pull())).collect();
+    let rock = ambition_content::sky::chart::chart()
+        .rocks(&wells)
+        .into_iter()
+        .max_by(|a, b| a.width.total_cmp(&b.width))
+        .expect("the chart has rocks");
+    let count = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        let prefix = format!("rock/{}.", rock.id);
+        world.query::<&FeatureName>().iter(world).filter(|name| name.0.starts_with(&prefix)).count()
+    };
+    sim.try_step(AgentAction { fly_toggle: true, ..base() }).expect("a tick");
+    assert_eq!(count(&mut sim), 0);
+    for tick in 0..240 {
+        let world = sim.world_mut();
+        let body = world.query_filtered::<Entity, PrimaryPlayerOnly>().iter(world).next().expect("a primary body");
+        let mut kinematics = world.get_mut::<ae::BodyKinematics>(body).expect("the body lives");
+        kinematics.pos = rock.at - ae::Vec2::new(rock.width * 0.39 + 20.0, 0.0);
+        kinematics.facing = 1.0;
+        sim.try_step(AgentAction { attack: tick % 30 == 10, ..base() }).expect("a tick");
+        if count(&mut sim) == 2 {
+            return;
+        }
+    }
+    let name = format!("rock/{}", rock.id);
+    let world = sim.world_mut();
+    let broken = world
+        .query::<(&FeatureName, &ambition_platformer2d::breakables::BreakableFeature)>()
+        .iter(world)
+        .find(|(own, _)| own.0 == name)
+        .map(|(_, feature)| feature.broken());
+    panic!("the rock `{name}` ({} wide) leaves no pieces; broken: {broken:?}", rock.width);
 }

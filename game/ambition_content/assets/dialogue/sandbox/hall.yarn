@@ -2684,6 +2684,27 @@ Will Force: Good evening. I'm Will Force, and this is the Hall of Characters, st
     Will Force: Seven hundred and forty-six watts. I am the unit, and I am the anchor. Stay curious.
 ===
 
+title: hall_npc_twin_perry_prime
+---
+Perry Prime: You need the other one for the joke to work.
+-> Where do you play?
+    Perry Prime: Hylbert's Hotel, room 8675309. Ask the lift. Don't ask for Jenny.
+===
+
+title: hall_npc_twin_terry_prime
+---
+Terry Prime: I'm the other one.
+-> Which other one?
+    Terry Prime: Two more than Perry. That's how you tell.
+===
+
+title: hall_npc_twin_connie_composite
+---
+Connie Composite: I'm not a twin and I'm not a prime. I'm the one who can count them in.
+-> Count me in?
+    Connie Composite: Two, three, four, six. See? Plenty of ways to divide it.
+===
+
 title: hall_npc_quine_freddy
 ---
 Freddy: Room temperature, darling, and rising.
@@ -5696,6 +5717,15 @@ title: hall_npc_frontier_coal_heaver
 Abel: I fill the bunker. She empties it. It suits both of us.
 -> Is it hard work?
     Abel: It's heavy. It isn't hard.
+===
+
+title: hall_npc_frontier_sheriff
+---
+Crook: Sheriff of the capital. Elected twice. The second time nobody ran against me, so I ran against the filing system.
+-> Is your name really Crook?
+    Crook: It's a shepherd's crook. My people were sheep. They still are.
+-> What does a sheriff do here?
+    Crook: Serves papers, mostly. People think it's horses. I've served a paper to a horse.
 ===
 
 title: hall_npc_frontier_salt_raker

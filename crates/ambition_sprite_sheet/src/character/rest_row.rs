@@ -20,6 +20,11 @@ use bevy::prelude::*;
 /// The length of a tick, for the clock of a rest row (s).
 const TICK_S: f32 = 1.0 / 60.0;
 
+/// The writer of a row that a body holds after its performance is over: the
+/// last frame stays drawn, with no gap, until a scene poses the body, which
+/// takes the pin over.
+pub const HELD_ROW_WRITER: &str = "held_row";
+
 /// The name [`pin_rest_rows`] writes its pins under ([`PinnedRow::pin_as`]).
 pub const REST_ROW_WRITER: &str = "rest_row";
 

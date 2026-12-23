@@ -532,7 +532,7 @@
   },
   {
    "room": "frontier_belt_sage_basin",
-   "carry_on": {"west-rim": {"left": 1}, "horizon-5": {"left": 1}, "horizon-5@1": {"right": 1}, "east-rim": {"right": 1}},
+   "carry_on": {"lower-shore": {"left": 1}, "west-rim": {"left": 1}, "horizon-5": {"left": 1}, "horizon-5@1": {"right": 1}, "east-rim": {"right": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_recessed_oasis_study",
    "fit": true,

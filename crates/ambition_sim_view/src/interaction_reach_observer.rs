@@ -118,12 +118,12 @@ fn reach_of_subject(
                 ObservedShape::aabb(zone.aabb.min.to_array(), zone.aabb.max.to_array()), refused));
         }
     }
-    for (entity, aabb, disposition, aggression, health, out_of_play, plane, requires_facing, has_dialogue) in &actors {
+    for (entity, aabb, disposition, aggression, health, out_of_play, plane, requires_facing, interaction) in &actors {
         if entity == subject || rooms.live().of(entity) != room
-            || (!has_dialogue && !targets.actor_has_response(entity)) {
+            || (interaction.is_none() && !targets.actor_has_response(entity)) {
             continue;
         }
-        let refused = if let Some(reason) = ambition_combat::util::talk_refusal(*disposition, aggression, health, out_of_play, plane) {
+        let refused = if let Some(reason) = ambition_combat::util::talk_refusal(*disposition, aggression, health, out_of_play, plane, interaction.is_some_and(ambition_combat::components::ActorInteraction::has_a_conversation)) {
             Some(reason)
         } else if let Some(reason) = reach.refuses_talk(room, aabb, requires_facing) {
             Some(reason)

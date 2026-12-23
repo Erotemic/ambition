@@ -623,6 +623,9 @@ pub const SMASH_RESULTS_HUD_SLOT: &str = "smash_results";
 /// roster, so a fresh clone can produce it.
 pub const STOCK_ICON_ASSET: &str = "sprites/full/hud_stock_icon.png";
 
+/// The random pick's face, on the select screen (the same renderer target).
+pub const RANDOM_FIGHTER_ASSET: &str = "sprites/full/random_fighter.png";
+
 /// What plays over the character select, in a host whose frontend audio
 /// this demo owns. The pack declares it either way.
 pub const SMASH_SELECT_TRACK: &str = "super_smash_siblings_character_select";

@@ -68,6 +68,8 @@ impl Plugin for AmbitionContentPlugin {
         // The gate network its rings form (`data/gate_network.ron`).
         super::gate_network::register(app);
         super::gate_sickness::install(app);
+        super::sky::warp::install(app);
+        super::sky::rocks::install(app);
         // The gate terminal's local state and its input claim.
         super::gate_terminal::register(app);
         // The hotel lift's panel: the keypad's input claim and drive.

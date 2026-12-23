@@ -463,6 +463,20 @@
         label: "hadouken_super",
         expiry_vfx: None,
     ),
+    // The burning coal Papa Bear throws.
+    "coal_lump": (
+        source: Image(
+            path: "sprites/full/coal_lump.png",
+        ),
+        size: Body(
+            min: 14.0,
+            scale: 1.35,
+        ),
+        rotation: VelocityAligned,
+        debug_tint: (0.2, 0.18, 0.2, 1.0),
+        label: "coal_lump",
+        expiry_vfx: None,
+    ),
     // The Hunny Horror's honey: the globs he spits and the drops his roar
     // shakes from the ceiling. Upright: it falls.
     "honey_glob": (

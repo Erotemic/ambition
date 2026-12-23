@@ -409,7 +409,7 @@ fn rebuilt_room_holds_its_ground_item(relocated: bool) -> bool {
     use ambition_platformer2d::runtime::room_transition::RoomTransitionLoadState;
 
     let mut app = gameplay_after_startup();
-    let (target, elsewhere, item) = {
+    let (target, elsewhere, item, spawn) = {
         let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
             .expect("the session has a live room");
         let room_set = ambition_platformer2d::platformer::lifecycle::session_world_component::<
@@ -426,6 +426,7 @@ fn rebuilt_room_holds_its_ground_item(relocated: bool) -> bool {
             room.id.clone(),
             active,
             SimId::placement(&room.ground_items[0].id),
+            room.world.spawn,
         )
     };
 
@@ -467,7 +468,7 @@ fn rebuilt_room_holds_its_ground_item(relocated: bool) -> bool {
                 initiator: ambition_platformer2d::session::lifecycle_commit::RoomBodyTransfer {
                     requirement: ambition_platformer2d::session::lifecycle_commit::BodyTransferRequirement::InPlay,
                     subject: subject.clone(),
-                    arrival: ambition_platformer2d::session::lifecycle_commit::RoomArrival::At(ambition_platformer2d::engine_core::Vec2::ZERO),
+                    arrival: ambition_platformer2d::session::lifecycle_commit::RoomArrival::At(spawn),
                     participant: None,
                 },
                 companions: Vec::new(),

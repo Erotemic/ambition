@@ -141,6 +141,18 @@ room. Each room has an apple (a durable object). The housekeeper and her
 cart are on one floor in three (`housekept`). A prop drawn in front of
 bodies (the floor in section) keeps the theme's ground decor off it.
 
+**Room 8675309.** Jon, 2026-12-23: *"do something special with room 8675309
+... and have a band playing in the room"*; the number is the joke of a hit of
+1981. The Twin Primes play there at each hour (`npc_lives.ron`,
+`twin_primes_room`): Perry and Terry Prime, twins, on guitar and bass, and
+Connie Composite on drums. Everybody telephones for Jenny. She moved up one, as
+each guest does, so the signs in rooms 8675310 to 8675316 say so
+(`JENNY_WAS_IN`). Their song is *Jenny Moved Up One*
+(`jenny_moved_up_one.music.yaml`, also in the rhythm game); each chorus is a
+half step higher. The bellhop tells the number. The room is a template with one
+address, and an anchor of a template is in the room its source makes
+(`RoomSet::anchor_room`). Test: `hotel_twin_primes`.
+
 **Girdle.** Room 46138310684631787371750: the prime-power Gödel encoding of
 `□∃x G(x)` with □=1, ∃=2, x=3, G=4, (=5, )=6. His apartment has a kitchen from
 the hotel's set and a courtyard door. The courtyard is a walled garden of

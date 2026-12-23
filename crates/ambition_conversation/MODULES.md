@@ -11,7 +11,7 @@
 | [`hold`](src/hold.rs) | Project conversation authority onto participant control. |
 | [`instance`](src/instance.rs) | Deterministic identity for one logical conversation. |
 | [`ledger`](src/ledger.rs) | Bridges narrative inputs from non-rollback dialogue into deterministic simulation ticks. |
-| [`membership`](src/membership.rs) | Authored verbs that change who is in the live conversation: `conversation.join` and `conversation.leave`. |
+| [`membership`](src/membership.rs) | Authored verbs that change who is in the live conversation: `conversation.join` and `conversation.leave`; and the question `conversation.has`. |
 | [`music`](src/music.rs) | Conversation-selected music is presentation state owned by the live room a conversation opened in. |
 | [`opening`](src/opening.rs) | Deciding that a conversation happens, and opening it. |
 | [`plugin`](src/plugin.rs) | Conversation-domain plugin registration and schedule ownership. |

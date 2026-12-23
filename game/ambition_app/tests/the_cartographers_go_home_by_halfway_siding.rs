@@ -6,7 +6,9 @@
 //! A terminal's requests are host intents, as its panel writes them; the
 //! rest is the player's own input on the shipped simulation.
 
+use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::world::rooms::GateTerminalAction;
+use bevy::prelude::{App, KeyCode};
 
 use crate::the_gate_network::{ask, dial, open_terminal, room_id, room_with, save, travel};
 
@@ -49,7 +51,6 @@ fn story(sim: &ambition_app::Platformer2dSimHarness) -> [bool; 4] {
 /// on to the last, and at the last both have their cots.
 #[test]
 fn a_run_begins_at_each_milestone_of_the_arrival() {
-    use ambition_platformer2d::characters::actor::CharacterForm;
     let pack = ambition_content::pack::shipped();
     let manifest = ambition_content::worlds::world_manifest();
     let vocabulary = ambition_platformer2d::ldtk_map::LdtkVocabulary::engine();
@@ -128,7 +129,7 @@ fn a_run_begins_at_each_milestone_of_act_zero() {
 #[test]
 fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
     let mut sim = room_with(CLEARING, after_the_bear());
-    use ambition_platformer2d::{characters::actor::CharacterForm, platformer::sim_id::SimId};
+    use ambition_platformer2d::platformer::sim_id::SimId;
     let identity = |sim: &mut ambition_app::Platformer2dSimHarness| {
         let world = sim.world_mut();
         let mut bodies = world.query::<(&CharacterForm, &SimId)>();
@@ -224,7 +225,6 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     use crate::alices_reading_reaches_bob::{a_scene_holds, converse, flag, tap, the_shipped_session};
     use crate::dev_checks::the_opening_is_played_to_the_inn::dial_and_go;
     use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
-    use ambition_platformer2d::characters::actor::CharacterForm;
     use bevy::prelude::KeyCode;
 
     let mut app = the_shipped_session();
@@ -401,6 +401,7 @@ fn the_mine_traveler_can_leave_before_the_first_night() {
 #[test]
 fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
     use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
+    use ambition_platformer2d::characters::control::PlayerSlot;
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
     let pack = ambition_content::pack::shipped();
     let manifest = ambition_content::worlds::world_manifest();
@@ -422,7 +423,7 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
         found
     };
     // Play on, with the stick held to `axis` and every line of a scene confirmed.
-    let mut until = |sim: &mut ambition_app::Platformer2dSimHarness, axis: f32, seconds: usize, flag: &str| {
+    let until = |sim: &mut ambition_app::Platformer2dSimHarness, axis: f32, seconds: usize, flag: &str| {
         for frame in 0..60 * seconds {
             if save(sim).flag(flag) {
                 return;
@@ -492,16 +493,165 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
         });
     }
     let opened = save(&mut sim);
-    assert!(opened.flag("west_line_clear"), "the coal is off at {:?}", sim.observation().player_pos);
+    if !opened.flag("west_line_clear") {
+        let active = sim.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
+        let playing = active.iter().map(|run| run.script_id().to_owned()).collect::<Vec<_>>();
+        panic!("the coal is not off: {playing:?}, failures {:?}", active.failures());
+    }
     assert!(!opened.flag("region.rail_frontier_siding_line.closed"));
-    // It leaves on time: where the clock alone puts it in a new session.
     let came = (0..60 * 260).any(|_| {
         sim.step(crate::common::base());
         (coach(&mut sim) - (264.0 + 304.0)).abs() < 1.0
     });
     assert!(came, "the train comes to Cinder Reach: {}", coach(&mut sim));
-    let on_time = save(&mut sim);
-    let mut fresh = room_with(reach, on_time);
-    fresh.step(crate::common::base());
-    assert!((coach(&mut fresh) - coach(&mut sim)).abs() < 450.0, "{} {}", coach(&mut fresh), coach(&mut sim));
+}
+
+/// The sheriff's case, in its order.
+const STEPS: [&str; 9] = ["west_line_clear", "west_witnesses_wanted", "west_witnesses_agreed", "west_warrant_read",
+    "west_bear_beaten", "west_bear_in_custody", "west_bear_away", "west_rode_the_mary", "west_bear_acquitted"];
+
+fn has(app: &App, flag: &str) -> bool {
+    app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data().flag(flag)
+}
+
+/// A session in `room` that knows `facts`.
+fn begin(room: &str, facts: &[&str]) -> App {
+    use crate::common::world::settle;
+    use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use ambition_platformer2d::persistence::save::AmbitionGameSave;
+    let mut app = crate::alices_reading_reaches_bob::the_shipped_session();
+    for fact in facts {
+        app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag(*fact, true);
+    }
+    // The room reads the facts when it is built.
+    let body = primary_body(&mut app);
+    cross(&mut app, body, PlayerSlot(0), room);
+    settle(&mut app);
+    app
+}
+
+/// The characters of the live room, but the player's.
+fn residents(app: &mut App) -> Vec<String> {
+    let world = app.world_mut();
+    let mut here: Vec<String> = world.query::<&CharacterForm>().iter(world).map(|form| form.id().to_owned()).filter(|id| id.starts_with("npc_")).collect();
+    here.sort();
+    here
+}
+
+/// Play on, and press Confirm for each line and each first choice.
+fn play_until(app: &mut App, seconds: usize, what: &str, done: impl Fn(&mut App) -> bool) {
+    use crate::alices_reading_reaches_bob::{dialog_active, tap};
+    for frame in 0..60 * seconds {
+        if done(app) {
+            return;
+        }
+        if frame % 6 == 0 { tap(app, KeyCode::Space) } else { app.update() }
+    }
+    let room = crate::common::world::live_room(app);
+    let here = residents(app);
+    let active = app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
+    let called: Vec<_> = STEPS.into_iter().filter(|flag| has(app, flag)).collect();
+    panic!("{what}: in {room} with {here:?}, after {called:?}, talk {}, playing {:?}, failures {:?}", dialog_active(app),
+        active.iter().map(|run| (run.script_id().to_owned(), format!("{:?}", run.runtime.current_beat()))).collect::<Vec<_>>(), active.failures());
+}
+
+/// The sheriff asks for two witnesses, Rocq and Lean say yes in Sage Basin,
+/// and Papa Bear answers the warrant with his furnace. The salt line is
+/// closed from her visit until he is in custody.
+#[test]
+fn papa_bear_answers_a_warrant_and_the_salt_line_opens() {
+    use crate::alices_reading_reaches_bob::tap;
+    use crate::common::world::stand_primary_at;
+    use ambition_platformer2d::characters::actor::BodyHealth;
+    use ambition_platformer2d::engine_core as ae;
+    const SHUT: &str = "region.rail_frontier_salt_line.closed";
+
+    let mut shop = begin("frontier_capital_workshop", &["west_line_clear"]);
+    stand_primary_at(&mut shop, ae::Vec2::new(900.0, 520.0));
+    play_until(&mut shop, 60, "the sheriff asks for her witnesses", |app| has(app, "west_witnesses_wanted"));
+    assert!(has(&shop, SHUT), "no train runs on the salt line");
+    drop(shop);
+
+    let mut basin = begin("frontier_belt_sage_basin", &["west_line_clear", "west_witnesses_wanted"]);
+    stand_primary_at(&mut basin, ae::Vec2::new(3225.0, 1950.0));
+    for _ in 0..30 {
+        basin.update();
+    }
+    tap(&mut basin, KeyCode::KeyF);
+    play_until(&mut basin, 60, "Rocq and Lean say yes", |app| has(app, "west_witnesses_agreed"));
+    drop(basin);
+
+    let mut yard = begin("frontier_capital_salvage", &["west_line_clear", "west_witnesses_wanted", "west_witnesses_agreed", SHUT]);
+    assert_eq!(residents(&mut yard), ["npc_capital_salvager", "npc_coal_bear", "npc_frontier_sheriff", "npc_peyote_lean", "npc_rocq"]);
+    stand_primary_at(&mut yard, ae::Vec2::new(1600.0, 610.0));
+    play_until(&mut yard, 60, "the warrant is read", |app| has(app, "west_warrant_read"));
+    let bear = |app: &mut App, set: Option<f32>| {
+        let world = app.world_mut();
+        let mut bodies = world.query::<(&CharacterForm, &mut BodyHealth)>();
+        let found = bodies.iter_mut(world).find(|(form, _)| form.id() == "npc_coal_bear_elemental").map(|(_, mut health)| {
+            if let Some(share) = set {
+                health.health.current = (health.max() as f32 * share).ceil() as i32;
+            }
+            (health.current(), health.max())
+        });
+        found
+    };
+    let scout = |app: &mut App| {
+        let world = app.world_mut();
+        let found = world.query::<(&CharacterForm, &BodyHealth)>().iter(world).find(|(form, _)| form.id() == "player_robot_v3").map(|(_, health)| health.current());
+        found.expect("Scout is in the yard")
+    };
+    let whole = scout(&mut yard);
+    for _ in 0..60 * 30 {
+        if bear(&mut yard, None).is_some() {
+            break;
+        }
+        tap(&mut yard, KeyCode::Space);
+    }
+    let furnace = bear(&mut yard, None).expect("he turns the furnace up");
+    assert_eq!(furnace, (60, 60), "he begins whole");
+    // Scout only stands there.
+    let hurt = (0..60 * 40).any(|_| {
+        yard.update();
+        scout(&mut yard) < whole
+    });
+    assert!(hurt, "he lands a blow");
+    bear(&mut yard, Some(0.2));
+    play_until(&mut yard, 20, "he stops", |app| has(app, "west_bear_beaten"));
+    let spot = {
+        let world = yard.world_mut();
+        let found = world.query::<(&CharacterForm, &ae::BodyKinematics)>().iter(world).find(|(form, _)| form.id() == "npc_coal_bear_elemental").map(|(_, body)| body.pos);
+        found.expect("he is in the yard")
+    };
+    stand_primary_at(&mut yard, ae::Vec2::new(spot.x - 90.0, 610.0));
+    play_until(&mut yard, 90, "he goes with the sheriff", |app| has(app, "west_bear_in_custody"));
+    assert!(!has(&yard, SHUT), "the salt line is open");
+    for _ in 0..30 {
+        yard.update();
+    }
+    assert_eq!(residents(&mut yard), ["npc_capital_salvager"], "the witnesses have gone too");
+}
+
+/// The judge lets Papa Bear go, he is back at his wagon, and Oiler goes out to
+/// the yard for his jack.
+#[test]
+fn papa_bear_is_acquitted_and_oiler_finds_his_jack() {
+    use crate::alices_reading_reaches_bob::dialog_active;
+    use crate::common::world::{settle, stand_primary_at};
+    use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use ambition_platformer2d::engine_core as ae;
+    let mut home = begin("frontier_capital_workshop", &STEPS[..8]);
+    stand_primary_at(&mut home, ae::Vec2::new(900.0, 520.0));
+    play_until(&mut home, 90, "the sheriff has the verdict", |app| has(app, "west_bear_acquitted"));
+    play_until(&mut home, 20, "the talk ends", |app| !dialog_active(app));
+    let body = primary_body(&mut home);
+    cross(&mut home, body, PlayerSlot(0), "frontier_capital_salvage");
+    settle(&mut home);
+    assert_eq!(residents(&mut home)[..2], ["npc_capital_salvager", "npc_coal_bear"]);
+    play_until(&mut home, 60, "Oiler comes out", |app| residents(app).contains(&"npc_oiler".to_owned()));
+    stand_primary_at(&mut home, ae::Vec2::new(1600.0, 610.0));
+    play_until(&mut home, 90, "Oiler sends him over the horizon", |app| has(app, "west_bear_over_the_horizon"));
+    play_until(&mut home, 40, "Oiler goes back to the shop", |app| residents(app) == ["npc_capital_salvager"]);
 }

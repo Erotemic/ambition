@@ -25,16 +25,24 @@ use ambition_render::rendering::{
 };
 use ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot;
 
+use crate::sky::chart::chart;
 use crate::sky::{height, nearest_turn, smoothstep, Bend, Planet, CHART_WIDTH, GROUND_Y, PLANETS, SPACE};
 
 const STARS_FAR_ART: &str = "backgrounds/sky_parts/mockingbird_stars_far.png";
+/// The gas giant, in space.
+const GIANT_ART: &str = "backgrounds/parallax_layers/full/space_ringed_giant_far_backplate.png";
 const STARS_NEAR_ART: &str = "backgrounds/sky_parts/mockingbird_stars_near.png";
 /// The world side of a star tile on a view of [`STAR_VIEW`] height.
 const STAR_VIEW: f32 = 720.0;
+/// How far the far and the near stars go, in the field's units, for each unit
+/// the body goes in space, and the side of a tile of each.
+const STAR_DRIFT: [f32; 2] = [0.008, 0.022];
+const STAR_TILE: [f32; 2] = [512.0, 768.0];
 
 /// Over the parallax (`-18.0..=-15.0`), under the room.
 const DARK_Z: f32 = -14.4;
 const DAY_Z: f32 = -0.4;
+const GIANT_Z: f32 = -14.17;
 const AIR_Z: f32 = -14.15;
 /// In front of the far country (`-14.0..=-10.5`), behind the props.
 const GROUND_Z: f32 = -10.2;
@@ -49,7 +57,7 @@ struct Look {
 }
 
 /// The look of each of [`PLANETS`], in that order.
-static LOOKS: [Look; 2] = [
+static LOOKS: [Look; 3] = [
     Look {
         day: "backgrounds/parallax_layers/full/frontier_planet_sky_sky.png",
         ground: [
@@ -82,6 +90,24 @@ static LOOKS: [Look; 2] = [
             (60.0, [0.34, 0.62, 0.95, 0.40]),
             (200.0, [0.12, 0.30, 0.72, 0.16]),
             (520.0, [0.03, 0.08, 0.35, 0.0]),
+        ],
+    },
+    Look {
+        day: "backgrounds/parallax_layers/full/space_ringed_giant_sky_sky.png",
+        ground: [
+            (0.0, [0.34, 0.36, 0.34, 1.0]),
+            (0.05, [0.20, 0.21, 0.22, 1.0]),
+            (0.16, [0.10, 0.105, 0.12, 1.0]),
+            (0.38, [0.050, 0.052, 0.066, 1.0]),
+            (0.69, [0.026, 0.026, 0.038, 1.0]),
+            (1.0, [0.014, 0.013, 0.022, 1.0]),
+        ],
+        // Hardly any air: a thin green line.
+        air: [
+            (0.0, [0.50, 1.0, 0.55, 0.50]),
+            (24.0, [0.30, 0.85, 0.45, 0.24]),
+            (80.0, [0.10, 0.40, 0.25, 0.08]),
+            (190.0, [0.02, 0.10, 0.08, 0.0]),
         ],
     },
 ];
@@ -235,6 +261,27 @@ fn hang_the_sky(
                 ),
             );
         }
+        if in_space {
+            let giant = chart().giant;
+            let picture = Sprite {
+                image: asset_server.load(GIANT_ART),
+                custom_size: Some(Vec2::splat(giant.side)),
+                ..default()
+            };
+            commands.spawn_session_scoped(
+                scope,
+                (
+                    Name::new("Sky: the gas giant"),
+                    PreparedSpriteFrame::centered(picture).with_plane(),
+                    Transform::from_translation(world_to_bevy(
+                        &rooms.rooms().spec(definition).world,
+                        giant.at.into(),
+                        GIANT_Z,
+                    )),
+                    RoomVisual,
+                ),
+            );
+        }
         let marks = [(SkyPart::Body, Annulus::new(0.88, 1.0).mesh().resolution(48).build())].into_iter().chain(
             planets.iter().filter(|_| in_space).map(|planet| {
                 let arrow = Triangle2d::new(Vec2::new(0.0, 1.0), Vec2::new(-0.6, -0.5), Vec2::new(0.6, -0.5));
@@ -273,6 +320,14 @@ fn hang_the_sky(
             );
         }
     }
+}
+
+/// How far a field of stars is moved for a body at `at` in the room `id`, in
+/// the field's own units, from its place in space: a sky and space agree.
+fn star_drift(id: &str, at: ambition_platformer2d_core::Vec2, share: f32, tile: f32) -> Vec2 {
+    let place = Planet::with_sky(id).map_or(at, |planet| planet.to_space(at));
+    // One tile over is the same picture. The plane's up is the room's -y.
+    Vec2::new(-place.x * share % tile, place.y * share % tile)
 }
 
 fn clear_material() -> ColorMaterial {
@@ -341,7 +396,9 @@ fn take_the_things(
             // In space each planet's things are on its own chart.
             let x = at.x + spec.world.size.x * 0.5;
             let chart = if in_space { (x / CHART_WIDTH).floor().max(0.0) } else { 0.0 };
-            let Some(planet) = planets.get(chart as usize).copied() else { continue };
+            let planet = if in_space { (chart as usize).checked_sub(1) } else { Some(0) };
+            // A thing of space itself is drawn where it is.
+            let Some(planet) = planet.and_then(|nth| planets.get(nth)).copied() else { continue };
             let stands = Standing {
                 planet,
                 x: x - chart * CHART_WIDTH,
@@ -453,10 +510,17 @@ fn pose_the_sky(
             SkyPart::StarsNear => (0.2, scale, turn, smoothstep(height::STARS, up)),
             SkyPart::Air | SkyPart::Body | SkyPart::Toward(_) => continue,
         };
+        // The near stars go by as the body moves, the far ones more slowly.
+        let drift = match part {
+            SkyPart::StarsFar => star_drift(definition.id(), at, STAR_DRIFT[0], STAR_TILE[0]),
+            SkyPart::StarsNear => star_drift(definition.id(), at, STAR_DRIFT[1], STAR_TILE[1]),
+            _ => Vec2::ZERO,
+        };
+        let drift = Vec2::from_angle(turn).rotate(drift) * scale;
         // The day's picture is square: its top is the top of the view.
         let drop = if *part == SkyPart::Day { (scale - view.y) * 0.5 } else { 0.0 };
         transform.set_if_neq(
-            Transform::from_translation(centre + Vec3::new(0.0, -drop, depth))
+            Transform::from_translation(centre + Vec3::new(drift.x, drift.y - drop, depth))
                 .with_rotation(Quat::from_rotation_z(turn))
                 .with_scale(Vec3::new(scale, scale, 1.0)),
         );
@@ -481,13 +545,14 @@ fn pose_the_sky(
                 transform.set_if_neq(
                     Transform::from_translation(world_to_bevy(world, at, MARK_Z)).with_scale(Vec3::new(scale, scale, 1.0)),
                 );
-                Color::srgba(0.86, 0.80, 1.0, 0.8 * smoothstep(height::STARS, up))
+                let small = smoothstep([2200.0, 3400.0], view.y);
+                Color::srgba(0.86, 0.80, 1.0, 0.8 * small * smoothstep(height::STARS, up))
             }
             SkyPart::Toward(planet) => {
                 let planet_look = &LOOKS[*planet];
                 let planet = &PLANETS[*planet];
                 let middle = world_to_bevy(world, frame.snapshot.center_world, MARK_Z);
-                let away = world_to_bevy(world, planet.at.into(), MARK_Z) - middle;
+                let away = world_to_bevy(world, planet.at(), MARK_Z) - middle;
                 let far = away.truncate().length();
                 let way = away.truncate().normalize_or(Vec2::Y);
                 let scale = view.y * 0.02;

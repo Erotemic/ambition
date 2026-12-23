@@ -175,7 +175,7 @@ impl Default for BarkAnchorSpec {
         Self {
             dx_px: 0.0,
             dy_half_h: -1.0,
-            dy_px: -20.0,
+            dy_px: -34.0,
         }
     }
 }

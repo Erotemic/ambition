@@ -122,9 +122,12 @@ title: frontier_prospector
         <<else>>
             Elias: The back table. Hold'em, ten and twenty. The fellow in the hat deals himself friendly, so watch his hands.
         <<endif>>
-        -> Deal me in.
+        -> Deal me in — 40g <<if condition_pair("poker.can_sit", "@initiator", "wet_whistle")>>
             Elias: Pull up a chair. I'll hold your coat.
-            <<command "poker.sit" "wet_whistle">>
+            <<command "poker.sit" "@initiator" "wet_whistle">>
+        -> Is there a game with no money in it?
+            Elias: Fia and Galwah play for buttons, the two of them. Go easy on the buttons.
+            <<command "poker.sit" "@initiator" "wet_whistle_friendly">>
         -> Another time.
             Elias: The cards'll wait. They always do.
     -> ‹go›
@@ -369,6 +372,185 @@ title: frontier_coal_heaver
 <<endif>>
 ===
 
+title: capital_sheriff_calls
+---
+<<present_speaker "npc_frontier_sheriff">>
+Crook: Five coal trains since spring. The Number 9 was the fifth, and I hear you were on the roof of it.
+-> I fell on it.
+    Crook: Good. That's a witness with no opinion.
+-> ‹say nothing›
+Oiler: The railway has guards for that, Winnie.
+Crook: The railway has guards for the coal. I want to know where it goes. Somebody pays for those robberies, and somebody sells what comes off them.
+Fia: And on Tuesday they chained up the Contrary Mary.
+-> Who is the Contrary Mary?
+    Fia: An engine. Hettie Marsh owns her. She's the only one on the line who'll haul a small mine's coal, and she does it for two-thirds of what Papa Bear charges.
+    Crook: Her certificate was nine days out of date. That's the law. In eleven years, nobody else has been stopped for it.
+    Fia: So there's no train on the salt line until somebody finds the right stamp.
+Crook: Two people met the man with the money, because he paid them. Rocq and Peyote Lean.
+-> You want me to arrest them?
+    Crook: No. I want them as witnesses. I've told them so. I had to shout it, because they were leaving.
+-> Why me?
+    Crook: They run from a star. They've already thrown you off a train, so there's nothing left to be shy about.
+Crook: I can prove there are witnesses. I just can't produce them.
+Crook: There's smoke in Sage Basin, by the cliff on the far side of the thorns. Tell them they're not being charged.
+<<command "world.set_flag" "west_witnesses_wanted" true>>
+===
+
+title: capital_sheriff
+---
+<<present_speaker "npc_frontier_sheriff">>
+<<if verdict("world.flag_set", "west_bear_acquitted") == "satisfied">>
+    Crook: Next time I'll write "whatever he is by then".
+    -> ‹go›
+        <<stop>>
+<<endif>>
+Crook: Sage Basin. Along the line, a stop past the bridge. Look for smoke by the east cliff.
+-> What did they see?
+    Crook: That's what I'm trying to establish.
+-> What about the Contrary Mary?
+    Crook: I signed for her release. Then somebody at the yard found he needed it in blue ink. I went back with blue ink. The office had closed.
+-> ‹go›
+===
+
+title: civic_sheriff
+---
+<<present_speaker "npc_frontier_sheriff">>
+Crook: He's in the good cell. He asked for a chair, a newspaper, and a different newspaper.
+-> What happens now?
+    Crook: A judge reads it, and so do his lawyers. He has four. I've got a filing cabinet and a coyote.
+-> And Rocq and Lean?
+    Crook: They signed what they saw and went out by the window. The door was open. I think it's a habit.
+-> ‹go›
+===
+
+title: basin_outlaws
+---
+<<if verdict("world.flag_set", "west_witnesses_agreed") == "satisfied">>
+    <<present_speaker "npc_rocq">>
+    Rocq: We said we'd come. Take your road and we'll take ours. Ours is quicker, and nobody asks for a ticket.
+<<else>>
+    <<present_speaker "npc_rocq">>
+    Rocq: I threw you off a train.
+    <<present_speaker "npc_peyote_lean">>
+    Lean: You did.
+    <<present_speaker "npc_rocq">>
+    Rocq: Somebody's mended you. That's good work. That knee's new.
+    -> The sheriff wants to see you. #route
+    -> ‹go›
+        <<stop>>
+    Rocq: On what charges?
+    -> You're not being charged. She needs witnesses. #route
+    <<present_speaker "npc_peyote_lean">>
+    Lean: Witnesses to what?
+    -> That's what she's trying to establish. #route
+    <<present_speaker "npc_rocq">>
+    Rocq: Nice try. She shouted the same thing at us across a river.
+    <<present_speaker "npc_peyote_lean">>
+    Lean: There is a man who pays for the coal.
+    <<present_speaker "npc_rocq">>
+    Rocq: Lean.
+    <<present_speaker "npc_peyote_lean">>
+    Lean: I didn't say who. I said there is one.
+    -> Do you owe him anything? #route
+    <<present_speaker "npc_rocq">>
+    Rocq: He owes us. He docked our pay for the wagon at Cinder Reach. Cutting it loose was in the plan. I showed him the plan. He said it was a beautiful plan.
+    <<present_speaker "npc_peyote_lean">>
+    Lean: He was eating coal.
+    <<present_speaker "npc_rocq">>
+    Rocq: We walk in the front, we say it once, and we leave by whichever way I like. That's the deal.
+    <<present_speaker "npc_peyote_lean">>
+    Lean: I'll say what I saw. I won't say what I think.
+    <<command "world.set_flag" "west_witnesses_agreed" true>>
+    <<command "actor.stage_offscreen" "npc_fia" "frontier_capital_salvage" "yard_fia">>
+    <<present_speaker "npc_rocq">>
+    Rocq: The salvage yard, then, in the capital. He'll be standing by his wagon. He counts it.
+<<endif>>
+===
+
+title: capital_warrant
+---
+<<present_speaker "npc_frontier_sheriff">>
+Crook: Papa Bear. I've a warrant for your books. Both sets.
+<<present_speaker "npc_coal_bear">>
+Papa Bear: Both! I've never owned two books in my life. Ask anybody I pay.
+<<present_speaker "npc_frontier_sheriff">>
+Crook: I did. Who paid for the robbery of the Number 9?
+<<present_speaker "npc_peyote_lean">>
+Lean: He did. It was a Thursday. He stood where he is standing. He gave us ninety dollars and he was eating a lump of coal.
+<<present_speaker "npc_coal_bear">>
+Papa Bear: You'd take the word of a train robber?
+<<present_speaker "npc_rocq">>
+Rocq: You did. You said, "I like your word, it's a strong word."
+<<present_speaker "npc_coal_bear">>
+Papa Bear: I've never met these two. I taught them everything they know. And I'll tell you who's behind it: engines without certificates!
+<<present_speaker "npc_fia">>
+Fia: You wrote the Contrary Mary's ticket yourself. You spelled "Mary" with a "B".
+<<present_speaker "npc_coal_bear">>
+Papa Bear: I had a statement. Where's my statement? I can't read this. There are no words on it.
+-> That's the warrant.
+-> ‹wait›
+Papa Bear: Fine. Fine! I'll do it without one.
+<<command "world.set_flag" "west_warrant_read" true>>
+===
+
+title: capital_bear_live
+---
+<<present_speaker "npc_coal_bear">>
+Papa Bear: We'll do it live. WE'LL DO IT LIVE!
+<<transform "npc_coal_bear_elemental">>
+===
+
+title: capital_bear_taken
+---
+<<transform "npc_coal_bear">>
+<<present_speaker "npc_frontier_sheriff">>
+Crook: You're coming to the courthouse. You can bring the hat.
+<<present_speaker "npc_coal_bear">>
+Papa Bear: I'm delighted to help. It was my idea. Write that down: it was his idea to go.
+<<present_speaker "npc_rocq">>
+Rocq: Well, we've witnessed that too. No extra charge.
+===
+
+title: capital_verdict
+---
+<<present_speaker "npc_frontier_sheriff">>
+Crook: He's out. Judge Judy threw it over before lunch.
+<<present_speaker "npc_oiler">>
+Oiler: Two witnesses, and a set of books.
+<<present_speaker "npc_frontier_sheriff">>
+Crook: She believed the witnesses. She read the books twice. Then his lawyers asked what I'd written on the warrant, and I'd written "a bear".
+Crook: At the time of the arrest he was sixty-one parts in a hundred coal. They'd had him weighed.
+-> So he isn't a bear?
+    Crook: In law, he's a mineral. You can't arrest a mineral. You can stake a claim on it.
+    Crook: He'd already staked it. He owns himself outright.
+-> That's not fair.
+    Crook: No. It's spelled correctly, though, and that's what she has to go on.
+Crook: The Contrary Mary keeps her stamp. I wrote that one in blue.
+<<present_speaker "npc_oiler">>
+Oiler: Where is he now?
+<<present_speaker "npc_frontier_sheriff">>
+Crook: By his wagon. Counting it.
+<<present_speaker "npc_oiler">>
+Oiler: I left a jack out in that yard.
+<<command "actor.travel_to" "npc_oiler" "frontier_capital_salvage" "yard_oiler" "keeps_to_its_tasks" "-">>
+<<command "world.set_flag" "west_bear_away" false>>
+<<command "world.set_flag" "west_bear_acquitted" true>>
+===
+
+title: capital_oiler_buff
+---
+<<present_speaker "npc_oiler">>
+Oiler: It's an old boiler, but it holds pressure.
+<<transform "npc_oiler_buff">>
+===
+
+title: capital_oiler_settles
+---
+<<transform "npc_oiler">>
+<<present_speaker "npc_oiler">>
+Oiler: Found the jack.
+===
+
 title: capital_fia_repair
 ---
 <<present_speaker "npc_fia">>
@@ -491,6 +673,8 @@ Nell: Stand clear of the baggage line. I've a crew due back from the cut and a p
     Nell: Only as far as Dry Dock. There's coal all over the line at Cinder Reach. From Dry Dock you'd have to walk it. The road goes under the hill.
 -> Does this train go to Halfway Siding? <<if verdict("world.flag_set", "coal_at_cinder_reach") != "satisfied">>
     Nell: The westbound does. Ask for the Siding when you buy a ticket. If you just say "the station," they'll sell you a seat here and wish you a pleasant wait.
+-> Is there a train to the salt plains? <<if verdict("world.flag_set", "region.rail_frontier_salt_line.closed") == "satisfied">>
+    Nell: Not today. It was the Contrary Mary's run, and there's a chain on her wheels. Nine days late with a certificate. I've got conductors older than that ink.
 -> ‹go›
 ===
 title: capital_vendor
@@ -529,6 +713,9 @@ Oiler: Set it on the bench when you come in. If it still runs, let me hear it fi
 title: capital_fia
 ---
 <<present_speaker "npc_fia">>
+<<if verdict("world.flag_set", "west_bear_in_custody") == "satisfied" && verdict("world.flag_set", "west_rode_the_mary") == "not_satisfied">>
+    Fia: The Contrary Mary's running. Hettie says you ride for nothing, out to the dunes and back. Sit on the left. The right side rattles.
+<<endif>>
 Fia: Give that spool a little room. I want the bearing to run true before I bolt it back in.
 -> Can I help?
     Fia: Keep your hand on the trolley a moment. There. Hear how the knock stopped? It wasn't the bearing after all.

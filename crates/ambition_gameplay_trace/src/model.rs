@@ -79,6 +79,9 @@ pub struct ControlFrameTrace {
     pub return_to_leader_pressed: bool,
     pub party_preference: ambition_platformer2d_core::party_controls::PartyControlPreference,
     pub start_pressed: bool,
+    /// A press at the activity the body sits at, as the frame carries it.
+    #[serde(default)]
+    pub activity: ambition_platformer2d_core::ActivityPress,
 }
 
 impl From<ControlFrame> for ControlFrameTrace {
@@ -112,6 +115,7 @@ impl From<ControlFrame> for ControlFrameTrace {
             return_to_leader_pressed: c.return_to_leader_pressed,
             party_preference: c.party_preference,
             start_pressed: c.start_pressed,
+            activity: c.activity,
         }
     }
 }

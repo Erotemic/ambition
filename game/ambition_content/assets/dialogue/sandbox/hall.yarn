@@ -5747,6 +5747,15 @@ Abel: I fill the bunker. She empties it. It suits both of us.
     Abel: It's heavy. It isn't hard.
 ===
 
+title: hall_npc_frontier_sheriff
+---
+Crook: Sheriff of the capital. Elected twice. The second time nobody ran against me, so I ran against the filing system.
+-> Is your name really Crook?
+    Crook: It's a shepherd's crook. My people were sheep. They still are.
+-> What does a sheriff do here?
+    Crook: Serves papers, mostly. People think it's horses. I've served a paper to a horse.
+===
+
 title: hall_npc_frontier_salt_raker
 ---
 Barnaby: White as far as you can see. Then more.

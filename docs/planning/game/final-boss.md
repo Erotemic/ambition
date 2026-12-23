@@ -208,7 +208,9 @@ takes him to the other.
 Mistakes* (0.4 s). A half beat is 12 ticks, and each note leaves on a line of
 that grid, which starts when he wakes, as the song does. Ticks and music both
 go on through a hit stop. A pause of the game holds the record: the music runs
-down, and goes on from the same place (`MusicHold`).
+down, and goes on from the same place (`MusicHold`). A hand is heard on it: `show.record_stop`
+and `show.record_start`. Each mistake is heard too, in both views: `show.missed_note`,
+and a hole of 0.8 s where his layers were.
 
 | Move | What it does | The answer |
 | --- | --- | --- |
@@ -326,9 +328,11 @@ the size of the fight, and the character road draws him. The door opens on
 result and does not start this scene.
 
 When he is beaten, the show ends for his band too (`mount_talks`, and the flag
-`boss_band_rests`). Full Stack draws himself again and talks. The agents that
-fought leave, and Geppetto, Wren and Clause stand at their instruments and
-talk, on this visit and on later ones (`dialogue/sandbox/final_boss.yarn`).
+`boss_band_rests`). Full Stack rests (`idle`; in the song he plays `groove`)
+and talks from behind the play. The agents get up off their knees
+(`kneel_rise`) and walk back to their instruments while the Boss makes his
+exit. Then the residents take their places (`actor.retire`): Geppetto, Wren and
+Clause stand at their instruments and talk, on this visit and on later ones (`dialogue/sandbox/final_boss.yarn`).
 
 The green room scene marks the end of Early Early Access. The boss still
 holds his title, and the game returns control to the player. The stage and

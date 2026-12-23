@@ -209,6 +209,17 @@ fn held_item_world_aim(
     facing: f32,
     basis: ae::AccelerationFrame,
 ) -> ae::Vec2 {
+    stated_item_aim(control, accepted_aim, basis)
+        .unwrap_or_else(|| basis.to_world(ae::Vec2::new(facing, 0.0)))
+        .normalize_or_zero()
+}
+
+/// The aim the holder's shot or controller states now, if one does.
+fn stated_item_aim(
+    control: Option<&ambition_characters::actor::control::ActorControlFrame>,
+    accepted_aim: Option<ambition_characters::actor::control::ActorFireRequest>,
+    basis: ae::AccelerationFrame,
+) -> Option<ae::Vec2> {
     [control.and_then(|control| control.fire), accepted_aim]
         .into_iter()
         .flatten()
@@ -219,8 +230,6 @@ fn held_item_world_aim(
                 .filter(|aim| aim.length_squared() > 1e-6)
                 .map(|aim| basis.to_world(aim))
         })
-        .unwrap_or_else(|| basis.to_world(ae::Vec2::new(facing, 0.0)))
-        .normalize_or_zero()
 }
 
 fn held_move_aim(
@@ -254,7 +263,8 @@ pub struct HeldItemFact {
     /// domain states the object's in [`DomainFeatureRows`](crate::DomainFeatureRows).
     pub material: ae::frame::BodyMaterial,
     pub ranged: bool,
-    /// The aim of a living holder. A dead holder's item turns with its hand.
+    /// The aim of a living holder. The item turns with the hand of a dead
+    /// holder, and of one that no seat drives while it aims at nothing.
     pub aim: Option<ae::Vec2>,
     /// The swing the holder makes with the item now, when its move is the
     /// swing of an item: the item turns in the hand by it.
@@ -391,6 +401,7 @@ pub fn rebuild_held_item_view(
         Option<&BodyHealth>,
         Option<&ambition_combat::moveset::MovePlayback>,
         Option<&ambition_combat::components::FeatureId>,
+        bevy::prelude::Has<ambition_characters::control::DrivingParticipant>,
         Instrument,
     )>,
     landmarks: ambition_combat::body_landmarks::BodyLandmarks,
@@ -400,11 +411,11 @@ pub fn rebuild_held_item_view(
     // stable SimId to keep drawing order independent of ECS iteration.
     let mut rows: Vec<_> = bodies
         .iter()
-        .filter(|(_, _, _, _, _, _, disposition, health, _, _, instrument)| {
+        .filter(|(_, _, _, _, _, _, disposition, health, .., instrument)| {
             !drawn_by_the_playing_row(*instrument)
                 && drawn_in_the_hand(disposition.copied(), health.map(|health| health.alive()))
         })
-        .filter_map(|(body, kin, held, control, motion_frame, id, _, health, playback, feature, _)| {
+        .filter_map(|(body, kin, held, control, motion_frame, id, _, health, playback, feature, driven, _)| {
             let alive = health.is_none_or(|health| health.alive());
             let basis = motion_frame.map_or_else(
                 || ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR),
@@ -425,9 +436,8 @@ pub fn rebuild_held_item_view(
                     item_id: held.spec.id.clone(),
                     material: kin.material,
                     ranged: held.spec.ranged.is_some(),
-                    aim: alive.then(|| {
-                        held_item_world_aim(Some(&control.0), held_move_aim(playback), kin.facing, basis)
-                    }),
+                    aim: (alive && (driven || stated_item_aim(Some(&control.0), held_move_aim(playback), basis).is_some()))
+                        .then(|| held_item_world_aim(Some(&control.0), held_move_aim(playback), kin.facing, basis)),
                     swing: playback.filter(|_| alive).and_then(ItemSwingFact::of),
                     room: live.of(body),
                     holder: ItemHolder {

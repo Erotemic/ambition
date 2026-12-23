@@ -57,7 +57,7 @@ pub fn showcase_table(catalog: &ambition_platformer2d::characters::actor::charac
     let scout = character(DEFAULT_AVATAR).expect("Scout plays cards");
     let mut seats = vec![scout.seat(catalog, SeatKind::Autopilot(scripted(scripts[0].clone(), Personality::analytical())), 1000)];
     for (i, c) in opponents(DEFAULT_AVATAR).enumerate() {
-        seats.push(c.seat(catalog, SeatKind::Custom(scripted(scripts[i + 1].clone(), (c.personality)())), 1000));
+        seats.push(c.seat(catalog, SeatKind::Custom(scripted(scripts[i + 1].clone(), c.personality())), 1000));
     }
     let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: 10, big_blind: 20 }, 2026);
     spec.first_button = Some(3);

@@ -621,24 +621,43 @@ pub fn layout_world_labels(
         let subjects = controlled_body_boxes(controlled_bodies.as_deref(), room, &world.0);
         let focus_bevy =
             ae::config::world_to_bevy(&world.0, view_state.target_world, 0.0).truncate();
+        // What the view shows. A rolled view's picture is not upright in the
+        // world, so nothing is held inside it.
+        let picture = resolved
+            .and_then(|resolved| resolved.frame())
+            .map(|frame| &frame.snapshot)
+            .filter(|snapshot| snapshot.rotation_radians == 0.0)
+            .map(|snapshot| {
+                Rect::from_center_size(
+                    ae::config::world_to_bevy(&world.0, snapshot.center_world, 0.0).truncate(),
+                    snapshot.visible_view,
+                )
+            });
 
         let mut placements: Vec<LabelPlacement> = Vec::new();
         for (label, text, font, layout, _, _, _, _, key) in &labels {
             if on_hand.drawn_for(key.copied()) != Some(view_entity) {
                 continue;
             }
-            let anchor = label.anchor.truncate();
+            let mut anchor = label.anchor.truncate();
+            let scale = label.family.reading_scale(zoom);
+            let font_px = label_font_px(font);
+            let size = label_size(layout.map(|layout| layout.size), text.as_str(), font_px, &settings) * scale;
+            if label.family == WorldLabelFamily::Speech {
+                // A label is centred on its anchor. A line that wraps grows up
+                // from there, and not down over the face of who says it.
+                let one_line = font_px * settings.fallback_line_ratio * scale;
+                let said_at = anchor;
+                anchor.y += ((size.y - one_line) * 0.5).max(0.0);
+                // Someone at the edge of the picture is still read whole.
+                anchor = bounded_anchor(anchor, size, picture.filter(|picture| picture.contains(said_at)));
+            }
             placements.push(LabelPlacement {
                 owner_id: label.owner_id.clone(),
                 family: label.family,
                 distance_sq: anchor.distance_squared(focus_bevy),
                 anchor,
-                size: label_size(
-                    layout.map(|layout| layout.size),
-                    text.as_str(),
-                    label_font_px(font),
-                    &settings,
-                ) * label.family.reading_scale(zoom),
+                size,
                 bounds: label.bounds,
                 owner_opacity: label.owner_opacity,
                 placed: Some(anchor),

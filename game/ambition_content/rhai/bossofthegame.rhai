@@ -283,16 +283,15 @@ fn conduct() {
         this.requests.push(request("burst", #{ at: cut.at, count: 14, speed: 260.0, color: [1.0, 0.85, 0.98, 1.0], kind: "spark" }));
         this.requests.push(request("effect", #{ at: cut.at, fx: "glass_shatter", scale: 0.8 }));
         this.requests.push(sound("player.parry", cut.at));
-        this.requests.push(sound("show.missed_note", cut.at));
         cut.count = 0;
     }
     show.blow_age_s += this.dt;
     if show.blow_age_s > global::PATIENCE_MEMORY_S { show.blows = 0; }
     let flubs = show.flub_s > 0.0;
     if boss.health < show.health {
+        // You hear each mistake in his playing: the missed note and the hole in
+        // the music follow `mistakes` (`ambition_rhythm::final_boss`).
         if !flubs { mistakes += 1; show.blows += 1; }
-        // You hear the blow in his playing.
-        this.requests.push(sound("show.missed_note", at));
         show.blow_age_s = 0.0;
     }
     show.health = boss.health;
@@ -436,8 +435,9 @@ fn conduct() {
               // It bows its head when he falls.
               else if flubs { "outro" }
               else if warns || strikes {
-                  switch key { "boss_solo" | "boss_last_solo" => "riff", "stack_power_chord" => "strum", "boss_keystroke_rain" => "feedback", _ => "idle" }
-              } else { "idle" };
+                  switch key { "boss_solo" | "boss_last_solo" => "riff", "stack_power_chord" => "strum", "boss_keystroke_rain" => "feedback", _ => "groove" }
+              // It plays the song's groove from the first chord, and rests before it.
+              } else if show.sings { "groove" } else { "idle" };
     this.requests.push(show.stack_row(row, row != "strum", this.dt));
     this.state.show = show;
     this.state.cut = cut;

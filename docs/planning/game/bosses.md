@@ -337,7 +337,8 @@ The coils are part of the fight.
 
 A cycle is chosen, not fixed: each phase is `Select` arms on where you are
 (near: rake or hammer; far: lunge; above: galvanize; behind: howl), and each
-cycle ends in `wolf_flatline`. Body contact hurts only while a move is live.
+cycle ends in `wolf_flatline`. Body contact hurts only while a strike is live: not in
+its tell, and not in the window after it.
 
 **Distinct from the T-rex and the Hunny Horror:** no charge into a wall with a
 daze (T-rex), no pounce from above with a daze (the bear). His window is a

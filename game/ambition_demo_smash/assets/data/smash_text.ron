@@ -42,6 +42,9 @@
     "select.cpu_level": "Lv {level}",
     // A card on no team fights for itself.
     "select.solo": "Solo",
+    // Do teammates hurt each other?
+    "select.team_attack_off": "Team attack: Off",
+    "select.team_attack_on": "Team attack: On",
     // Who sits in a slot.
     "select.not_playing": "NOT PLAYING",
     "select.controller": "CONTROLLER {number}",

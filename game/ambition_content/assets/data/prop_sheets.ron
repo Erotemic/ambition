@@ -1553,6 +1553,11 @@
     "evil_forest_roadside": (),
     // Eureka's Test Range (Science, out of town).
     "eureka_range_rocket": (),
+    // The rocks of the space chart (`src/sky/chart.ron`).
+    "space_asteroid_potato": (),
+    "space_asteroid_shard": (),
+    "space_asteroid_round": (),
+    "space_asteroid_lobed": (),
     "eureka_range_bunker": (),
     "eureka_range_tower": (),
     "eureka_range_field": (),

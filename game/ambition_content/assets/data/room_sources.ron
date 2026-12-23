@@ -3,7 +3,7 @@
 // `ambition_content::hotel` holds the source, and a test holds the two equal.
 (
     // A door may lead to an address in one of these domains.
-    domains: ["hotel/", "shifting_wing/"],
+    domains: ["hotel/", "shifting_wing/", "sky/"],
     // The authored rooms the sources copy to each address. Their zones lead
     // where the source says, so no authored link names them.
     templates: [

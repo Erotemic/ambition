@@ -10,11 +10,11 @@
      "name": "lane",
      "area": [1920, 448, 3328, 1408],
      "between": [2620, 100000],
-     "joins": [{"room": "intro_woods", "until": 2650, "keep_behind": -600}, {"room": "hobford_ga_viaduct", "until": 3388, "above": 460, "keep_behind": -700}],
+     "joins": [{"room": "intro_woods", "until": 2650, "keep_behind": -1600}, {"room": "hobford_ga_viaduct", "until": 3388, "above": 460, "keep_behind": -700}],
      "drop_play_plane": true,
      "recipe": "fantasy_valley_approach_layered",
      "fit": {"floor": 672, "follow_floor": true},
-     "exclude_ids": ["left-front-plants", "left-front-seedheads"]
+     "exclude_ids": ["slope-firs-east", "left-front-plants", "left-front-seedheads"]
     }
    ],
    "joins": [{"room": "fantasy_mountain_ascent", "until": 550, "above": 760, "backdrop_only": true, "exclude_ids": ["path-1", "path-2", "path-3", "rear-detail-7", "landform-0", "landform-0~right1", "path-4", "near-broken-shelf-right", "rear-detail-5", "pass-rubble-right", "path-5"], "keep_ids": ["roof-landform-6", "roof-landform-3"]}],
@@ -987,14 +987,14 @@
   {
    "room": "hobford_ga_viaduct",
    "joins": [
-    {"room": "intro_wake_room", "until": 60, "keep_behind": -700},
+    {"room": "intro_wake_room", "until": 60, "keep_behind": -700, "exclude_ids": ["lane-east-wall@2"]},
     {"room": "intro_high_meadow", "until": 2340, "keep_behind": -700},
     {"room": "intro_wake_room", "until": 1200, "only_behind": -700},
     {"room": "intro_high_meadow", "until": 1200, "only_behind": -700}
    ],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_deep_forest_layered",
-   "exclude_ids": ["high-canopy", "tree-10", "tree-10@2"],
+   "exclude_ids": ["tree-5", "high-canopy", "tree-10", "tree-10@2"],
    "fit": {"floor": 1184},
    "drop_play_plane": true,
    "foreground_below": -105,
@@ -1053,7 +1053,7 @@
   },
   {
    "room": "intro_fell",
-   "joins": [{"room": "intro_moor", "until": 1900, "exclude_ids": ["approach-fg-west-near"]}, {"room": "hobford_east_farm", "until": -100}],
+   "joins": [{"room": "intro_moor", "until": 1800, "exclude_ids": ["approach-fg-west-near"]}, {"room": "hobford_east_farm", "until": -100}],
    "exclude_ids": [
     "landform-8@1",
     "right-foreground-bank",

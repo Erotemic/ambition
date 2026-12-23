@@ -696,6 +696,11 @@ fn hobfords_residents_defend_themselves_when_struck() {
                 break;
             }
             let attack = frame % 24 == 0;
+            // Someone on a round (Anvil, off to the pond) is kept up with.
+            let at = sim.world().get::<BodyKinematics>(body).map(|kin| kin.pos);
+            if let (true, Some(at)) = (attack, at) {
+                sim.teleport_player((at.x - 30.0, at.y));
+            }
             sim.step(AgentAction { move_x: if frame % 24 == 1 { 0.2 } else { 0.0 }, attack, ..base() });
         }
         let mut struck_back = false;

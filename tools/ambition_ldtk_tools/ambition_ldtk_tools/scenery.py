@@ -1426,7 +1426,7 @@ def _side_offset(level: dict, other: dict) -> tuple[float, float, int] | None:
 
 def join_neighbour(entities: list[dict], carried: list[dict], offset, until: float, room: str, room_size,
                    keep_behind: float | None = None, above: float | None = None,
-                   below: float | None = None, keep_ids=()) -> list[tuple[str, str]]:
+                   below: float | None = None, keep_ids=(), backdrop_only: bool = False) -> list[tuple[str, str]]:
     """Carry a neighbour's cards into the room, each at its place in the
     world, up to the room's x `until`; the room's own cards whose middle is
     on the neighbour's side of `until` are left out. `offset` is
@@ -1437,7 +1437,9 @@ def join_neighbour(entities: list[dict], carried: list[dict], offset, until: flo
     view over the neighbour. `above` / `below` (a room y) join only the
     cards whose middle is over / under it: a two-level room has a neighbour
     for each road. `keep_ids` are the room's own cards that stay wherever
-    they stand."""
+    they stand. `backdrop_only` carries no card in front of the play and no
+    skirt: for a neighbour's landscape behind one floor of a tall room, whose
+    foot is that floor and not the room's."""
     dx, dy, side = offset
     def near(e, ox=0.0, oy=0.0):
         middle = e["px"][1] + oy + e["size"][1] / 2
@@ -1452,13 +1454,17 @@ def join_neighbour(entities: list[dict], carried: list[dict], offset, until: flo
         if not near(e, dx, dy):
             continue
         z = float(e["fields"]["depth"])
+        if backdrop_only and z > 0:
+            continue
         grow = max(1.0, (LENS_EYE - z) / LENS_EYE)
         mx, my = COVER_VIEW[0] / 2 * grow, COVER_VIEW[1] / 2 * grow
         (x, y), (w, h) = (e["px"][0] + dx, e["px"][1] + dy), e["size"]
         if not (x < room_size[0] + mx and x + w > -mx and y < room_size[1] + my and y + h > -my):
             continue
         fields = dict(e["fields"], id=f"{room}/{e['fields']['id']}")
-        if fields.get("skirt"):
+        if backdrop_only:
+            fields["skirt"] = 0.0
+        elif fields.get("skirt"):
             # Down past this room's foot too.
             fields["skirt"] = round(fields["skirt"] + room_size[1] * grow)
         entities.append(dict(e, px=[round(x, 2), round(y, 2)], fields=fields))
@@ -1533,8 +1539,9 @@ def compose(row: dict, project: dict, art: dict, *, joins: bool = True) -> tuple
         if offset is None:
             raise SystemExit(f"{row['room']}: joins {join['room']!r}, which is not a dressed room at its side in {row['world']}")
         _, carried, _ = compose(other, project, art, joins=False)
+        carried = [e for e in carried if e["fields"]["id"] not in join.get("exclude_ids", ())]
         left_out += join_neighbour(entities, carried, offset, float(join["until"]), join["room"], size,
-                                   join.get("keep_behind"), join.get("above"), join.get("below"), join.get("keep_ids", ()))
+                                   join.get("keep_behind"), join.get("above"), join.get("below"), join.get("keep_ids", ()), join.get("backdrop_only", False))
     if row.get("ground_floating", True):
         # `ground_in_play: false`: a card is left out rather than given
         # ground that draws a ledge in the play (`false_ground`).
@@ -1800,7 +1807,10 @@ def main(argv=None) -> int:
                        "cost": room_cost(entities, (level["pxWid"], level["pxHei"])),
                        "left_out": [{"id": cid, "reason": why} for cid, why in left_out]})
         if args.action == "audit":
-            floating = floating_feet(entities, floors, (level["pxWid"], level["pxHei"]), crowns, feet)
+            # A card someone looked at in the game and kept is in the row's
+            # `floats_ok`, with why.
+            kept = row.get("floats_ok") or {}
+            floating = [f for f in floating_feet(entities, floors, (level["pxWid"], level["pxHei"]), crowns, feet) if f[0] not in kept]
             hiding = front_over_play(entities, level, crowns)
             audit[row["room"]] = floating + hiding
             marks = [f"{len(floating)} cards float"] * bool(floating) + [f"{len(hiding)} cards hide play"] * bool(hiding)

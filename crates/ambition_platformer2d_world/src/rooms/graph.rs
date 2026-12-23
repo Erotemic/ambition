@@ -421,7 +421,9 @@ impl RoomSet {
                 .collect();
             out.extend(links.iter().filter(|hop| hop.from == room).cloned());
             // Prefer a dial when a door reaches the same room in one hop.
-            out.sort_by(|a, b| (a.to, a.dial.is_none(), &a.zone).cmp(&(b.to, b.dial.is_none(), &b.zone)));
+            // Take a byway only when no other road is as short.
+            let key = |hop: &RoomHop| (hop.zone.starts_with(super::BYWAY_ZONE_PREFIX), hop.to, hop.dial.is_none());
+            out.sort_by(|a, b| key(a).cmp(&key(b)).then_with(|| a.zone.cmp(&b.zone)));
             for hop in out {
                 let target = hop.to;
                 if !seen[target] && can_cross(&hop) {
@@ -1220,6 +1222,35 @@ mod room_identity_tests {
 #[cfg(test)]
 mod zone_way_tests {
     use super::*;
+
+    /// Two roads of the same length: a traveler takes the public one, and
+    /// the byway when it is the only one.
+    #[test]
+    fn a_traveler_takes_a_byway_only_when_no_road_is_as_short() {
+        let room = |id: &str, zones: &[&str]| {
+            let mut room = RoomSpec::new(id, ae::World::new("w".to_string(), ae::Vec2::new(320.0, 240.0), ae::Vec2::new(16.0, 16.0), Vec::new()));
+            room.loading_zones.extend(zones.iter().map(|zone| LoadingZone {
+                id: zone.to_string(),
+                name: zone.to_string(),
+                activation: LoadingZoneActivation::Door,
+                aabb: ae::Aabb::new(ae::Vec2::new(40.0, 40.0), ae::Vec2::new(16.0, 32.0)),
+                presentation: Default::default(),
+            }));
+            room
+        };
+        let link = |from_room: &str, from_zone: &str, to_room: &str, to_zone: &str| RoomLink {
+            from_room: from_room.into(), from_zone: from_zone.into(), to_room: to_room.into(), to_zone: to_zone.into(), bidirectional: true,
+        };
+        let set = RoomSet::from_parts_or_panic(
+            "lane",
+            vec![room("lane", &["byway_up", "down"]), room("forest", &["a", "b"]), room("woods", &["c", "d"]), room("meadow", &["e", "f"])],
+            vec![link("lane", "byway_up", "forest", "a"), link("lane", "down", "woods", "c"),
+                 link("forest", "b", "meadow", "e"), link("woods", "d", "meadow", "f")],
+        );
+        let first = |to: &str| set.route(0, set.room_index_by_id(to).unwrap()).unwrap()[0].zone.clone();
+        assert_eq!(first("meadow"), "down");
+        assert_eq!(first("forest"), "byway_up");
+    }
 
     /// A door whose far side leads back is a door both ways; one whose far
     /// side does not is a way out with no return; a zone that leads nowhere

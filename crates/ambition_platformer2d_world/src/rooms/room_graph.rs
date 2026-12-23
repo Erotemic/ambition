@@ -10,6 +10,10 @@ pub struct RoomSpec {
     pub loading_zones: Vec<LoadingZone>,
     pub metadata: RoomMetadata,
     pub camera_zones: Vec<CameraZoneSpec>,
+    /// Parts of the room whose ground has its own look. Render-only: see
+    /// [`LookZoneSpec`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub look_zones: Vec<LookZoneSpec>,
     /// LDtk-authored path index for platforms, hazards, NPC patrols,
     /// camera rails, and future scripted room beats.
     pub kinematic_paths: Vec<KinematicPathSpec>,
@@ -103,6 +107,7 @@ impl RoomSpec {
             loading_zones: Vec::new(),
             metadata: RoomMetadata::default(),
             camera_zones: Vec::new(),
+            look_zones: Vec::new(),
             kinematic_paths: Vec::new(),
             moving_platforms: Vec::new(),
             props: Vec::new(),

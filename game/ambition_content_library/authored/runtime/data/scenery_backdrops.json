@@ -1,6 +1,6 @@
 {
   "backdrops": {
-    "scenery_intro_wake_room": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, 0.0], "extent": [5679, 2537], "depth": 2800.0}}},
+    "scenery_intro_wake_room": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, -384.0], "extent": [5889, 3421], "depth": 3100.0}}},
     "scenery_intro_hobford": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, 0.0], "extent": [6509, 3691], "depth": 3300.0}}},
     "scenery_intro_moor": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, 0.0], "extent": [6419, 2779], "depth": 2600.0}}},
     "scenery_intro_barrow_cairnfield": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, 0.0], "extent": [6119, 2701], "depth": 2400.0}}},
@@ -43,7 +43,7 @@
     "scenery_frontier_capital_salvage": {"base": "frontier", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none", "sky": "frontier_planet_sky"}, "at_infinity": ["sky"]},
     "scenery_frontier_capital_waterworks": {"base": "frontier", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none", "sky": "frontier_planet_sky"}, "at_infinity": ["sky"]},
     "scenery_frontier_capital_heights": {"base": "frontier", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none", "sky": "frontier_planet_sky"}, "at_infinity": ["sky"]},
-    "scenery_fantasy_mountain_ascent": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, -520.0], "extent": [7969, 3229], "depth": 3100.0}}},
+    "scenery_fantasy_mountain_ascent": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, -520.0], "extent": [6049, 3229], "depth": 3100.0}}},
     "scenery_intro_high_meadow": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, 0.0], "extent": [7073, 3613], "depth": 3100.0}}},
     "scenery_frontier_siding_station": {"base": "frontier_siding", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none", "sky": "frontier_planet_sky"}, "at_infinity": ["sky"]},
     "scenery_noodly_sanctum": {"base": "noodly", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, 0.0], "extent": [4160, 2546], "depth": 2000.0}}},

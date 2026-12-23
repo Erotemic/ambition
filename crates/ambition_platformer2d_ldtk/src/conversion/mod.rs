@@ -201,6 +201,7 @@ impl LdtkProject {
         let mut moving_platforms: Vec<ambition_platformer2d_world::platforms::MovingPlatformSpec> =
             Vec::new();
         let mut camera_zones: Vec<CameraZoneSpec> = Vec::new();
+        let mut look_zones: Vec<ambition_platformer2d_world::rooms::LookZoneSpec> = Vec::new();
         let mut kinematic_paths: Vec<KinematicPathSpec> = Vec::new();
         let mut props: Vec<PropSpec> = Vec::new();
         let mut scenery: Vec<ambition_platformer2d_world::rooms::SceneryCardSpec> = Vec::new();
@@ -327,6 +328,7 @@ impl LdtkProject {
                         water_regions.extend(emission.water_regions);
                         moving_platforms.extend(emission.moving_platforms);
                         camera_zones.extend(emission.camera_zones);
+                        look_zones.extend(emission.look_zones);
                         kinematic_paths.extend(emission.kinematic_paths);
                         scenery.extend(emission.scenery);
                         for mut prop in emission.props {
@@ -569,6 +571,7 @@ impl LdtkProject {
             loading_zones,
             metadata,
             camera_zones,
+            look_zones,
             kinematic_paths,
             moving_platforms: resolved_moving_platforms,
             props,
@@ -638,6 +641,8 @@ pub struct RoomEmission {
     /// LDtk-authored moving platforms. `MovingPlatform` emits one; most emit zero.
     pub moving_platforms: Vec<ambition_platformer2d_world::platforms::MovingPlatformSpec>,
     pub camera_zones: Vec<CameraZoneSpec>,
+    /// A `LookZone`'s rectangle and theme.
+    pub look_zones: Vec<ambition_platformer2d_world::rooms::LookZoneSpec>,
     pub kinematic_paths: Vec<KinematicPathSpec>,
     /// Decorative props. `Prop` emits one; most emit zero. Render-only; see
     /// [`PropSpec`].
@@ -1109,6 +1114,7 @@ fn standard_converters() -> &'static BTreeMap<&'static str, LdtkEntityConverter>
         map.insert("WaterVolume", convert_water_volume);
         map.insert("MovingPlatform", convert_moving_platform);
         map.insert("CameraZone", convert_camera_zone);
+        map.insert("LookZone", convert_look_zone);
         map.insert("Switch", convert_switch);
         map.insert("EncounterTrigger", convert_encounter_trigger);
         map.insert("CutsceneTrigger", convert_cutscene_trigger);

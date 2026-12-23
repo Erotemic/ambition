@@ -66,7 +66,7 @@ confirm=()
 for ((tick=16; tick<=660; tick+=16)); do
     confirm+=(--player-holds "confirm@$tick" --player-holds "none@$((tick+1))")
 done
-shot burst intro_wake_room 1370,240 24 10 --save-flag intro_wake_seen --save-flag intro_started --save-flag intro_nightfall_seen --save-flag intro_raid_ready \
+shot burst intro_wake_room 1370,1008 24 10 --save-flag intro_wake_seen --save-flag intro_started --save-flag intro_nightfall_seen --save-flag intro_raid_ready \
     --save-flag intro_door_barred --save-flag alice_left_workshop "${confirm[@]}"
 shot town intro_hobford player 7 12 --player-holds right@1
 shot gorge intro_fell player 7 12 --player-holds right@1

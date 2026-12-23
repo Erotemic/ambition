@@ -269,7 +269,7 @@ fn the_geometry_lab_observes_a_missed_swing_and_a_hit_on_the_practice_bag() {
     save.set_flag("intro_wake_seen", true);
     let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_wake_room").with_save(save)).unwrap();
     sim.step_n(crate::common::base(), 30);
-    sim.teleport_player((540.0, 328.0));
+    sim.teleport_player((540.0, 1096.0));
     sim.step(AgentAction { move_x: 1.0, ..crate::common::base() });
     let player = {
         let world = sim.world_mut();

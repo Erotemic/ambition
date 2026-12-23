@@ -4,8 +4,10 @@
 of the space travel session; see the
 [Western queue](../queues/western.md#sky-and-space).
 S2 and S3 are built: turn on flight in any outdoor room of
-the Western, go up into space, and come down on the Western or on Eureka, the
-science dimension's planet. S4, space from a chart, is next. An agent judges each step
+the Western, go up into space, and come down on the Western, on Eureka (the
+science dimension's planet) or on the little moon, where the aliens live. S4
+(space from a chart, with rocks to break) and the warp of S5 are built too.
+The voyages of S5 are content and wait for the ship. An agent judges each step
 from traces and captured frames; no step waits for a person to fly it.
 **Jon, 2026-12-23:** a room change at the space boundary is acceptable for
 now, if the parts that can make it seamless later stay in place. A first set of
@@ -169,8 +171,8 @@ work is in steps that each give the game something and can each be the last:
 | **S1. A ring world** | A planet you can walk all the way round. Good without any ship | **Built for Western:** the Iron Road and the desert road wrap at the Outer and West Salt Plains, 64,944 units round ([world composition](../game/world-composition.md#western-capital)). Science is open at both ends |
 | **S2. The band of sky** | Flight over a whole world, and dropping in anywhere | **[Built](#s2-the-sky-over-the-whole-ring)** |
 | **S3. Space and a second planet** | Sky to space to another sky | **[Built](#s3-space-and-a-second-planet)** |
-| **S4. Space from a chart** | A large place to fly in | Medium: the generator exists, the format and the content do not |
-| **S5. Warp and voyages** | The Society's expeditions | Content |
+| **S4. Space from a chart** | A large place to fly in | **[Built](#s4-space-from-a-chart)** |
+| **S5. Warp and voyages** | The Society's expeditions | **[Warp is built](#s5-warp-and-voyages);** the voyages are content |
 
 ### The first slice
 
@@ -270,6 +272,7 @@ Western, flight on, go up. Directly: `--start-room sky/western`.
   puts it (`RoomMetadata::map_origin`). New land needs no edit for the sky. A
   room with another right over it has no opening there: the way up is through
   the upper one. An interior has none.
+- **Only flight goes up.** A jump from a high ledge does not leave the sky.
 - **You land where you are over.** The way down at each place leads to the
   highest open room there. From a lower room you can go up, and you come down
   on the higher one.
@@ -302,7 +305,8 @@ Western, flight on, go up. Directly: `--start-room sky/western`.
 sky/space`.
 
 - **Space is one room,** `sky/space`, in true two dimensions. Each planet is a
-  round body at the size that its sky draws it, 14,000 units apart.
+  round body at the size that its sky draws it, where
+  [the chart](#s4-space-from-a-chart) puts it.
 - **The second planet is Eureka,** the science dimension: the mine yard, the
   test range, the gate court, the quad, the observatory and the elevator
   station. Its land does not close yet, so the sky's ring joins its two ends.
@@ -326,20 +330,58 @@ sky/space`.
 | Not done | Now |
 |---|---|
 | No cut between a sky and space | The room still changes, but the pictures agree, so the change only has to stop showing |
-| Free fall between the planets | With flight off, a body falls to the bottom of the room. A pull of zero between the wells needs a zone that changes the force and not the direction |
 | Speed round a planet | At the top of a sky a sideways flight covers more of space than the same flight does in space (3 times at the Western, 6 at Eureka) |
 | Lands that close | Eureka's two ends still need a road between them on the ground |
 | Cost in a release build | Not measured |
 
 ## S4, space from a chart
 
-The planets are a table in `sky.rs` (`PLANETS`) with places written by hand.
-S4 replaces it with a chart: an authored file that places the planets and
-stations, and names fields of debris, dust and asteroids with a density and a
-seed, made in cells as the body comes near.
+**Built 2026-12-23.** `game/ambition_content/src/sky/chart.ron` places the
+planets and the gas giant, and names the fields of rocks. `sky/chart.rs` makes
+the rocks from it.
+
+- **A field states a middle, a reach, how thick it is, a seed and the shapes
+  of its rocks.** The rocks are made cell by cell, each cell from the seed and
+  its own place, so the same chart gives the same rocks on every peer.
+- **All the rocks are in one room.** The design asked for cells that load as
+  the ship nears them. At this size one room holds them all (its limit is 512
+  breakables at once, pieces included). Cells become rooms when space outgrows
+  that.
+- **The way between two planets is clear.** No rock is within 5,200 units of
+  the line between any two, so a traveler who flies at a planet meets none.
+- **The rocks are a small asteroids game** (Jon, 2026-12-23: "it would be kind
+  of fun if space was basically a little asteroids minigame"). One blow or shot
+  breaks a rock, and a wide one comes apart into two smaller ones, three sizes
+  deep. The view comes near among them. A field is whole again at the next
+  visit. They are ordinary breakables (`sky/rocks.rs`).
+- **The art** is `space_asteroid_*` in the sprite renderer.
+
+Not built: rocks that drift, a score or a reward, and things that shoot back.
+
+### The little moon
+
+Jon, 2026-12-23: "a second moon around the gas giant, and that second moon used
+our little green men and grays aliens, and maybe even our custom aliens. [...]
+it can have effectively no consequences for the game."
+
+- **Two rooms,** `alien_moon_flats` and `alien_moon_shelves`, in their own
+  `alien_moon.ldtk`, from `generators/alien_moon/make_specs.py`. They join at
+  both ends, so a walk goes all the way round.
+- **All fourteen aliens of the catalog live there** and say their Hall lines.
+  Nothing in the story reads the place. It may change when the canon of the
+  aliens is settled.
+- **The way there is the sky only.** No gate has it.
+- **The Western sees it.** Every two and a half minutes a small green-grey moon
+  goes by in the sky of each outdoor room (`presentation/passing_moon.rs`).
 
 ## S5, warp and voyages
 
-Pick a planet, and go fast until its pull begins
-([the design](#the-design-jon-2026-12-22)). The arrows of S3 are where the
-choice can show.
+**Warp is built (2026-12-23),** `sky/warp.rs`. There is no button: a body that
+flies toward a planet, outside every pull, goes faster and faster, up to ten
+times its speed, and is at its own speed again when that planet's pull begins.
+To turn away ends it. The arrow that the player flies at is the destination.
+It is a timed effect on the body (`NumericAttribute::Flight`), so it rewinds.
+Between the planets nothing pulls, so a body whose flight is off drifts.
+
+**Not built: the voyages.** They are the Society's expeditions, which are
+content, and they need the ship ([above](#the-ship)).

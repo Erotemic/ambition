@@ -590,16 +590,27 @@ pub fn interact_ecs_actors_and_switches(
 #[cfg(all(test, feature = "dialogue"))]
 mod tests;
 
+/// What the world does while an authored talk is open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum WorldInTalk {
+    /// It stops, where one player in one room talks (`GameMode::Dialogue`).
+    Waits,
+    /// It goes on: the talk holds only its participants, as a talk does
+    /// beside another player.
+    GoesOn,
+}
+
 /// `actor.talk_to`: the driven body nearest `talker`, in its live room,
 /// talks to it, entering the dialogue node `node`. It is the talk an
 /// Interact press opens, with the node given (a scene that hands the show to
 /// a conversation, or a conversation that goes on after a scene). The
 /// conversation is the player's: the box takes that seat's input, and in
-/// one room with one seat the game enters the dialogue mode.
-pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str) -> Result<(), String> {
+/// one room with one seat the game enters the dialogue mode, unless the
+/// world goes on around the talk (`actor.talk_alongside`).
+pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str, around: WorldInTalk) -> Result<(), String> {
     #[cfg(not(feature = "dialogue"))]
     {
-        let _ = (world, talker, node);
+        let _ = (world, talker, node, around);
         Err("this composition has no dialogue".into())
     }
     #[cfg(feature = "dialogue")]
@@ -656,7 +667,7 @@ pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str) -> Result<(
             return Err(format!("`{node}` opens no conversation between these two now"));
         }
         dialogue.mark_staged(initiator);
-        if dialogue.rooms.count() <= 1 && seats.len() <= 1 {
+        if around == WorldInTalk::Waits && dialogue.rooms.count() <= 1 && seats.len() <= 1 {
             if let Some(mut next_mode) = next_mode {
                 ambition_platformer2d_shared_tangle::world_log::note_game_mode_request(
                     ambition_platformer2d_shared_tangle::schedule::GameMode::Dialogue,

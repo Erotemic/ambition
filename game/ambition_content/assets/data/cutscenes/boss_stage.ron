@@ -56,15 +56,17 @@
     ),
     (
         id: "boss_leaves_the_stage",
-        roles: [("boss", Placement("boss_stage.bossofthegame"))],
+        roles: [
+            ("boss", Placement("boss_stage.bossofthegame")),
+            ("geppetto", Character("npc_geppetto")),
+            ("wren", Character("npc_wren")),
+            ("clause", Character("npc_clause")),
+        ],
         beats: [
             // His resolve is spent, and he is not: he loses his balance, sits
             // down hard on Full Stack's top, and gets his breath. The end is
             // his to call (Q176).
             Command(line: "actor.pose @boss death hold"),
-            // The show is over: his band stops fighting and stands at its
-            // instruments (the stage's `present_when` placements).
-            SetFlag(id: "boss_band_rests", on: true),
             CameraTrack(roles: ["boss"], seconds: 0.35),
             Wait(seconds: 0.9),
             Command(line: "actor.pose @boss sit_slump loop"),
@@ -74,8 +76,21 @@
                 speaker_character_id: "npc_bossofthegame",
                 text: "...Okay. That was a good one.",
             ),
+            // The show is over. His agents get up off their knees with him, and
+            // go back to their instruments while he takes his exit. One that
+            // was not beaten stops playing.
             Command(line: "actor.pose @boss sit_rise hold"),
-            Wait(seconds: 1.76),
+            Branch(condition: "actor.health_at_most @geppetto 0.1", then: [Command(line: "actor.pose @geppetto kneel_rise hold")], otherwise: [Command(line: "actor.pose @geppetto idle loop")]),
+            Branch(condition: "actor.health_at_most @wren 0.1", then: [Command(line: "actor.pose @wren kneel_rise hold")], otherwise: [Command(line: "actor.pose @wren idle loop")]),
+            Branch(condition: "actor.health_at_most @clause 0.1", then: [Command(line: "actor.pose @clause kneel_rise hold")], otherwise: [Command(line: "actor.pose @clause idle loop")]),
+            Wait(seconds: 1.2),
+            Command(line: "actor.release @geppetto"),
+            Command(line: "actor.walk_to @geppetto boss_band_mark_geppetto goes_on_its_way"),
+            Command(line: "actor.release @wren"),
+            Command(line: "actor.walk_to @wren boss_band_mark_wren goes_on_its_way"),
+            Command(line: "actor.release @clause"),
+            Command(line: "actor.walk_to @clause boss_band_mark_clause goes_on_its_way"),
+            Wait(seconds: 0.56),
             Command(line: "actor.release @boss"),
             Dialogue(
                 speaker_character_id: "npc_bossofthegame",
@@ -106,6 +121,13 @@
             // The departure answers at the crossing, or says why it was
             // refused; either way the scene goes on.
             Attempt(line: "actor.leave_through @boss boss_stage_green_door goes_on_its_way", seconds_at_most: 24.0),
+            // The band that stays and talks (the stage's `present_when`
+            // placements) takes the fighters' places.
+            SetFlag(id: "boss_band_rests", on: true),
+            Wait(seconds: 0.1),
+            Command(line: "actor.retire @geppetto"),
+            Command(line: "actor.retire @wren"),
+            Command(line: "actor.retire @clause"),
             CameraRelease(seconds: 0.8),
         ],
         seen_flag: None,

@@ -186,6 +186,7 @@ impl LightningLook {
         flicker_s: 3600.0,
         grow_s: 0.0,
         contact_glow: 0.0,
+        loose: 0.0,
         tint_core: true,
         ghost: None,
     };

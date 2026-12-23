@@ -96,7 +96,8 @@ fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port
             .chain(geometry.carried_support_bounds(ae::Vec2::Y, Some(body.to_bits())))
             .map(|bounds| [bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y])
             .collect();
-        let match_cast = world.get::<ambition_platformer2d_shared_tangle::markers::MatchSeat>(body).is_some();
+        let match_seat = world.get::<ambition_platformer2d_shared_tangle::markers::MatchSeat>(body)
+            .map(|seat| seat.0 as u32);
         let gravity = world.get::<ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>(body)
             .map_or(0.0, |frame| frame.get().acceleration().y);
         let terminal_speed = match world.get::<ae::MotionModel>(body) {
@@ -106,7 +107,7 @@ fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port
         Some(ambition_portal_port::RecoverySpace {
             half: kin.half_extent().into(), size: geometry.size.into(),
             spawn: geometry.spawn.into(),
-            fall_limit: geometry.size.y + geometry.edges.fall, gravity, terminal_speed, match_cast, solids,
+            fall_limit: geometry.size.y + geometry.edges.fall, gravity, terminal_speed, match_seat, solids,
         })
     }).flatten()
 }

@@ -1,6 +1,7 @@
 # Agent 2: story spine
 
-**In hand:** nothing. Item 6 waits for agent 5's item 3.
+**In hand:** item 6. Its tests pass. The recorded run waits for the generated
+art (2026-12-23).
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.

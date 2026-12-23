@@ -149,6 +149,8 @@
     // ============================================================
     "mockingbird": (
         id: "mockingbird",
+        // The sky's camera shows the whole flock.
+        view_reach: 0.0,
         character: "npc_mockingbird_boss",
         signature_gauntlet: Some("volley"),
         movement: AnchorSway(
@@ -330,6 +332,8 @@
     "gnu_ton_rider": (
         bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -18.0),
         id: "gnu_ton_rider",
+        // Its conductor frames the fight.
+        view_reach: 0.0,
         character: "npc_gnu_ton_boss",
         reward_ability: Some("fireball"),
         signature_gauntlet: Some("meteor"),
@@ -542,6 +546,8 @@
     "gnu2": (
         bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -18.0),
         id: "gnu2",
+        // GNU-ton's conductor frames the pair.
+        view_reach: 0.0,
         character: "npc_giant_gnu2",
         reward_ability: None,
         signature_gauntlet: None,
@@ -597,6 +603,7 @@
         title: Some("Until the day he dies… or retires"),
         title_reveal: Some((lead: "Until the day he dies…", seconds_after_wake: 1.7)),
         retreat_scene: Some("boss_leaves_the_stage"),
+        mount_talks: Some("boss_band_full_stack"),
         bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -18.0),
         reward_ability: None,
         signature_gauntlet: None,
@@ -1916,11 +1923,11 @@
             size: (56.0, 56.0),
         ),
     ),
-    // Overflow — an aerial melee dive-bomber (a numerical overflow: it bursts
-    // past its bounds and crashes into you). A high-chase AirSwoop closes the
-    // gap; FullBodyPulse + SideSweep are its contact slams (no projectiles),
-    // with an MemorizedVolley poke when you flee. Distinct from the ranged
-    // Exploding Gradient + summoner Mode Collapse — pure close-range aggression.
+    // Overflow — a counter that cannot stop counting. The conductor
+    // `rhai/overflow.rhai` performs each `Special` and keeps the register: his
+    // attacks and your hits fill it, a fuller register throws more, and past
+    // 255 it goes round to zero and he falls, open. This pattern says which
+    // move and when.
     "overflow_boss": (
         id: "overflow_boss",
         character: "npc_overflow",
@@ -1948,9 +1955,9 @@
             y_radius: 90.0,
             x_frequency: 1.3,
             y_frequency: 1.5,
-            chase_scale: 0.85,
-            chase_limit: 360.0,
-            speed: 440.0,
+            chase_scale: 0.70,
+            chase_limit: 320.0,
+            speed: 400.0,
         )),
         strike_speed_scale: 0.30,
         macro_tuning: (
@@ -1964,12 +1971,7 @@
             retreat_speed_scale: 1.0,
             retreat_distance: 0.0,
         ),
-        attacks: [
-            Strike("full_body_pulse"),
-            Strike("side_sweep"),
-            Special("overfit_volley"),
-            Special("overflow_flood"),
-        ],
+        attacks: [Special("ov_claws"), Special("ov_burst"), Special("ov_shift"), Special("ov_flood")],
         attack_cooldown: 0.85,
         attack_windup: 0.45,
         attack_active: 0.34,
@@ -1978,38 +1980,46 @@
         projectile_origin_offset: (0.0, -34.0),
         attack_pattern: Scripted(
             phase1: (steps: [
-                Telegraph(profile: Strike("side_sweep"), duration: 0.8),
-                Strike(profile: Strike("side_sweep"), duration: 0.4),
-                Rest(duration: 0.9),
-                Telegraph(profile: Strike("full_body_pulse"), duration: 0.9),
-                Strike(profile: Strike("full_body_pulse"), duration: 0.45),
-                Rest(duration: 1.0),
-                Telegraph(profile: Special("overfit_volley"), duration: 1.0),
-                Strike(profile: Special("overfit_volley"), duration: 0.30),
+                Telegraph(profile: Special("ov_shift"), duration: 1.0),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("ov_claws"), duration: 0.9),
+                Strike(profile: Special("ov_claws"), duration: 0.34),
                 Rest(duration: 1.1),
+                Telegraph(profile: Special("ov_shift"), duration: 0.95),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("ov_burst"), duration: 1.1),
+                Strike(profile: Special("ov_burst"), duration: 0.46),
+                Rest(duration: 1.3),
             ]),
             phase2: (steps: [
-                Telegraph(profile: Strike("side_sweep"), duration: 0.7),
-                Strike(profile: Strike("side_sweep"), duration: 0.4),
-                Rest(duration: 0.7),
-                Telegraph(profile: Strike("full_body_pulse"), duration: 0.8),
-                Strike(profile: Strike("full_body_pulse"), duration: 0.45),
-                Rest(duration: 0.8),
-                // The bounds overflow: a wall of values floods down across the
-                // arena, leaving only the lane you held during the telegraph.
-                Telegraph(profile: Special("overflow_flood"), duration: 1.1),
-                Strike(profile: Special("overflow_flood"), duration: 0.4),
-                Rest(duration: 1.0),
+                Telegraph(profile: Special("ov_flood"), duration: 1.3),
+                Strike(profile: Special("ov_flood"), duration: 0.30),
+                Rest(duration: 1.7),
+                Telegraph(profile: Special("ov_shift"), duration: 0.9),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 0.9),
+                Telegraph(profile: Special("ov_claws"), duration: 0.8),
+                Strike(profile: Special("ov_claws"), duration: 0.34),
+                Rest(duration: 0.9),
+                Telegraph(profile: Special("ov_burst"), duration: 1.0),
+                Strike(profile: Special("ov_burst"), duration: 0.46),
+                Rest(duration: 1.1),
             ]),
             enrage: (steps: [
-                Telegraph(profile: Strike("full_body_pulse"), duration: 0.55),
-                Strike(profile: Strike("full_body_pulse"), duration: 0.45),
-                Telegraph(profile: Strike("side_sweep"), duration: 0.5),
-                Strike(profile: Strike("side_sweep"), duration: 0.35),
-                Rest(duration: 0.5),
-                Telegraph(profile: Strike("side_sweep"), duration: 0.5),
-                Strike(profile: Strike("side_sweep"), duration: 0.35),
-                Rest(duration: 0.6),
+                Telegraph(profile: Special("ov_shift"), duration: 0.8),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 0.7),
+                Telegraph(profile: Special("ov_burst"), duration: 0.9),
+                Strike(profile: Special("ov_burst"), duration: 0.46),
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("ov_flood"), duration: 1.2),
+                Strike(profile: Special("ov_flood"), duration: 0.30),
+                Rest(duration: 1.5),
+                Telegraph(profile: Special("ov_claws"), duration: 0.7),
+                Strike(profile: Special("ov_claws"), duration: 0.34),
+                Rest(duration: 0.9),
             ]),
         ),
         reward: DropChest(
@@ -2028,6 +2038,8 @@
     // after it is the flatline: his charge spent, the long punish window.
     "wolfenstein_boss": (
         id: "wolfenstein_boss",
+        // The arena's camera shows the whole stage.
+        view_reach: 0.0,
         character: "npc_wolfenstein_boss",
         title: Some("The Galvanic Wolf"),
         // He does not drift on his own: the conductor walks him.
@@ -2067,7 +2079,7 @@
         attack_windup: 0.6,
         attack_active: 0.4,
         attack_damage: 2,
-        // His body hurts only while a move is live (the conductor's trunk).
+        // His body hurts only while a strike is live (the conductor's trunk).
         body_damage: 0,
         attack_pattern: Scripted(
             // His wake-up is conducted (dead, the jolt, the howl): no move.
@@ -2432,6 +2444,8 @@
     // gutter, its fire spent on the floor: the long punish window.
     "wolfenstein_inugami": (
         id: "wolfenstein_inugami",
+        // Its conductor frames it; on the run the zones show the way ahead.
+        view_reach: 0.0,
         character: "npc_wolfenstein_inugami",
         title: Some("The Wolf Unsewn"),
         // It does not drift on its own: the conductor flies it.
@@ -2932,6 +2946,99 @@
             offset: (0.0, 30.0),
             size: (52.0, 52.0),
         ),
+    ),
+    // ============================================================
+    // ROCQ, on the roof of a box car (`frontier_freight_tail`). The story ends
+    // this fight before he falls (`cutscenes/west.ron`). He has the marshal's
+    // draw, kick and rope (`rhai/marshal_gallus.rhai`), and he keeps to the
+    // 480 px of the roof he is robbing.
+    // ============================================================
+    "rocq": (
+        id: "rocq",
+        character: "npc_rocq",
+        title: Some("The Coal Robbery"),
+        reward_ability: None,
+        signature_gauntlet: None,
+        movement: AnchorSway(
+            x_radius: 50.0,
+            y_bob: 0.0,
+            x_frequency: 0.35,
+            y_frequency: 0.0,
+            chase_scale: 0.3,
+            chase_limit: 65.0,
+            speed: 140.0,
+        ),
+        // He plants his feet to shoot.
+        strike_speed_scale: 0.15,
+        // He does not leave the roof he is robbing.
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Strike("side_sweep"),
+            Special("gallus_quickdraw"),
+            Special("gallus_lasso"),
+        ],
+        attack_cooldown: 1.0,
+        attack_windup: 0.6,
+        attack_active: 0.35,
+        attack_damage: 2,
+        body_damage: 1,
+        projectile_origin_offset: (70.0, -18.0),
+        attack_pattern: Scripted(
+            phase1: (steps: [
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("gallus_quickdraw"), duration: 0.9,
+                    telegraph: Some((pose: Some("quickdraw"), cue: Some("enemy.chicken.tell")))),
+                Strike(profile: Special("gallus_quickdraw"), duration: 0.5),
+                Rest(duration: 1.0),
+                Select(table: [
+                    (weight: 1.2, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Strike("side_sweep"), duration: 0.65,
+                            telegraph: Some((pose: Some("spur_kick"), cue: Some("enemy.chicken.tell")))),
+                        Strike(profile: Strike("side_sweep"), duration: 0.35),
+                        Rest(duration: 1.0),
+                    ]),
+                    // At a distance: the rope, then the kick it hauls you to.
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("gallus_lasso"), duration: 0.9,
+                            telegraph: Some((pose: Some("lasso"), cue: Some("enemy.chicken.tell")))),
+                        Strike(profile: Special("gallus_lasso"), duration: 0.4),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Strike("side_sweep"), duration: 0.55,
+                            telegraph: Some((pose: Some("spur_kick"), cue: None))),
+                        Strike(profile: Strike("side_sweep"), duration: 0.35),
+                        Rest(duration: 1.1),
+                    ]),
+                ]),
+            ]),
+            // Behind on his timetable, he opens with the rope.
+            phase2: (steps: [
+                Telegraph(profile: Special("gallus_lasso"), duration: 0.8,
+                    telegraph: Some((pose: Some("lasso"), cue: Some("enemy.chicken.tell")))),
+                Strike(profile: Special("gallus_lasso"), duration: 0.4),
+                Rest(duration: 0.3),
+                Telegraph(profile: Strike("side_sweep"), duration: 0.5,
+                    telegraph: Some((pose: Some("spur_kick"), cue: None))),
+                Strike(profile: Strike("side_sweep"), duration: 0.35),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("gallus_quickdraw"), duration: 0.75,
+                    telegraph: Some((pose: Some("quickdraw"), cue: Some("enemy.chicken.tell")))),
+                Strike(profile: Special("gallus_quickdraw"), duration: 0.5),
+                Rest(duration: 1.0),
+            ]),
+            // The story ends the fight before this.
+            enrage: (steps: [Rest(duration: 1.0)]),
+        ),
+        reward: None,
     ),
 
     // The Supreme Leader (2026-11-21; `docs/planning/game/bosses.md`, "The

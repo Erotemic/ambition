@@ -1,0 +1,16 @@
+// The tables where a game of War is played (`war.sit <who> <id>`).
+//
+// `room`: where the table stands. `characters`: who plays, by character id, two at the least with the player
+// and four at the most. `battles`: the game ends after this many, and the
+// most cards win. When it ends, the story asks `activity.ended war.<id>` for
+// `won`, `lost` or `left`, and `activity.ended war.<id>.winner` for the
+// winner: `player`, or a character id.
+[
+    (
+        id: "hobford_inn",
+        name: "The long table at the inn",
+        room: "hobford_plough",
+        characters: ["npc_fantasy_knight", "npc_hobford_cricket", "npc_hobford_duckworth"],
+        battles: Some(26),
+    ),
+]

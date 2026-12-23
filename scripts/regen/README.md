@@ -30,14 +30,32 @@ SSH host aliases, users, ports and identity settings. `--only` is repeatable;
 `audio` means music and SFX; backgrounds and variants always travel together.
 
 **A sync updates; it does not replace.** Units that only the destination has
-stay selected. A unit that the source changed is taken. A unit that was rebuilt
-on the destination since the two last shared it stays, if the source still has
-the shared bundle. When both sides changed a unit, the source's is taken and
-the output names it. Each store records the bundles it has sent and received in
-`.sync-shared.json`; before the first sync has written it, the source's bundle
-wins each unit that both have. A derived unit whose parent was kept is held
-back and named; regenerate it on the destination. If a path moved to another
-unit on the source, the unit that owned it is deselected.
+stay selected. When a unit's two bundles differ, the histories decide. Each
+store records in `.sync-shared.json` the bundles that it has had, and that
+history travels with a bundle:
+
+- the source has had the destination's bundle: the source's is newer, and is
+  taken;
+- the destination has had the source's bundle: the destination's is newer, and
+  stays;
+- neither: a conflict. The destination's stays, and the output names every
+  conflict and the inputs that differ. A first sync between two stores has no
+  history, so each unit that differs is a conflict.
+
+Settle a conflict with `--take UNIT` (the source's) or `--keep UNIT` (the
+destination's). Both repeat and accept patterns such as `'target:museum_*'`.
+The answer is recorded and travels with later syncs. A choice is per unit, and
+some units are large: all SFX are one unit, and so are `target:entities` and
+`target:item_props`. When both sides added something to one unit, merge its
+sources in Git and regenerate it.
+
+An incoming unit that needs files of a unit that was not taken is held back and
+named. If a path moved to another unit on the source, the unit that owned it is
+deselected.
+
+To collect the work of several machines, pull each one with `--objects-only`
+first. Then pull each one again and settle its conflicts, and push the result
+to all of them.
 
 `--only` limits this to the requested families and their selected dependencies.
 `--mirror` makes the selection equal the source's instead: it deselects the

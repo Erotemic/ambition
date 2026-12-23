@@ -58,29 +58,58 @@ pub struct Invocation {
     /// (`EngineProfile::omitted_content_capabilities`), so a pack that requires
     /// one is refused here as the game refuses it at composition.
     pub without_capabilities: Vec<String>,
-    /// Skip asset existence checks — explicit, so a pack validated this way is
-    /// visibly not making a claim about its assets.
-    pub skip_asset_check: bool,
-    /// Report a missing asset as a WARNING and still compile. The right default
-    /// for interactive authoring on a checkout whose git-ignored art was never
-    /// generated; `--strict-assets` is the packaging/release answer.
-    pub advisory_assets: bool,
-    pub list_schemas: bool,
-    /// Print only the installed schema set's identity
-    /// (`SchemaRegistry::identity`): the value a runtime built with the same
-    /// schemas reports, so a validator and its runtime can be compared.
-    pub schema_identity_only: bool,
-    /// Print only the fingerprint, for a build script or a cache key.
-    pub fingerprint_only: bool,
-    /// Print only the files a package needs (`PreparedContentPack::package_inputs`).
-    pub package_inputs_only: bool,
-    pub inspect_art: bool,
-    pub inspect_music: bool,
+    pub asset_check: AssetCheck,
+    pub report: Report,
     pub sheet_roots: Vec<PathBuf>,
     /// The schemas the game owns, beside the engine's: what its
     /// `content_pack! { schemas: [..] }` names. A game's check binary passes
     /// them through [`main_with`]; this binary has none.
     pub game_schemas: fn() -> Vec<SchemaRegistration>,
+}
+
+/// What a missing asset does to the pack.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AssetCheck {
+    /// It refuses the pack: the packaging and release answer.
+    #[default]
+    Required,
+    /// It is a warning, and the pack still compiles: for authoring on a
+    /// checkout whose git-ignored art was never generated.
+    Advisory,
+    /// Nothing looks. The prepared pack makes no claim about its assets.
+    Skipped,
+}
+
+/// The one thing an invocation prints.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Report {
+    /// The compiled pack's summary.
+    #[default]
+    Summary,
+    /// Only the fingerprint, for a build script or a cache key.
+    Fingerprint,
+    /// Only the files a package needs (`PreparedContentPack::package_inputs`).
+    PackageInputs,
+    Art,
+    Music,
+    /// The installed schemas. It reads no pack.
+    Schemas,
+    /// Only the installed schema set's identity (`SchemaRegistry::identity`):
+    /// the value a runtime built with the same schemas reports. It reads no
+    /// pack.
+    SchemaIdentity,
+}
+
+/// Set an option that has one value: `flag` asks for `value`, and an earlier
+/// flag that asked for another one is a conflict.
+fn choose<T: Copy + PartialEq>(chosen: &mut Option<(String, T)>, flag: &str, value: T) -> Result<(), ArgError> {
+    match chosen {
+        Some((earlier, other)) if *other != value => Err(ArgError::Conflict(earlier.clone(), flag.to_owned())),
+        _ => {
+            *chosen = Some((flag.to_owned(), value));
+            Ok(())
+        }
+    }
 }
 
 /// No game schemas: the engine's composition only.
@@ -93,6 +122,8 @@ pub enum ArgError {
     MissingPackRoot,
     MissingValue(String),
     Unknown(String),
+    /// Two options that ask for different values of one thing.
+    Conflict(String, String),
     /// A file an option names could not be read: the option, then why.
     Unreadable(String, String),
 }
@@ -103,6 +134,7 @@ impl std::fmt::Display for ArgError {
             Self::MissingPackRoot => f.write_str("no pack directory given"),
             Self::MissingValue(flag) => write!(f, "{flag} needs a value"),
             Self::Unknown(flag) => write!(f, "unknown option {flag}"),
+            Self::Conflict(first, second) => write!(f, "{first} and {second} cannot be used together"),
             Self::Unreadable(path, why) => write!(f, "cannot read {path}: {why}"),
         }
     }
@@ -162,14 +194,8 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Invocation, 
     let mut asset_roots = Vec::new();
     let mut extra_capabilities = Vec::new();
     let mut without_capabilities = Vec::new();
-    let mut skip_asset_check = false;
-    let mut advisory_assets = false;
-    let mut list_schemas = false;
-    let mut schema_identity_only = false;
-    let mut fingerprint_only = false;
-    let mut package_inputs_only = false;
-    let mut inspect_art = false;
-    let mut inspect_music = false;
+    let mut asset_check = None;
+    let mut report = None;
     let mut sheet_roots = Vec::new();
 
     let mut args = args.into_iter();
@@ -186,14 +212,14 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Invocation, 
             "--without" => without_capabilities.push(
                 args.next().ok_or_else(|| ArgError::MissingValue("--without".into()))?,
             ),
-            "--no-asset-check" => skip_asset_check = true,
-            "--advisory-assets" => advisory_assets = true,
-            "--list-schemas" => list_schemas = true,
-            "--schema-identity" => schema_identity_only = true,
-            "--fingerprint" => fingerprint_only = true,
-            "--package-inputs" => package_inputs_only = true,
-            "--inspect-art" => inspect_art = true,
-            "--inspect-music" => inspect_music = true,
+            "--no-asset-check" => choose(&mut asset_check, &arg, AssetCheck::Skipped)?,
+            "--advisory-assets" => choose(&mut asset_check, &arg, AssetCheck::Advisory)?,
+            "--list-schemas" => choose(&mut report, &arg, Report::Schemas)?,
+            "--schema-identity" => choose(&mut report, &arg, Report::SchemaIdentity)?,
+            "--fingerprint" => choose(&mut report, &arg, Report::Fingerprint)?,
+            "--package-inputs" => choose(&mut report, &arg, Report::PackageInputs)?,
+            "--inspect-art" => choose(&mut report, &arg, Report::Art)?,
+            "--inspect-music" => choose(&mut report, &arg, Report::Music)?,
             "--sheet-root" => sheet_roots.push(PathBuf::from(args.next().ok_or_else(|| ArgError::MissingValue("--sheet-root".into()))?)),
             "--sheet-roots-file" => {
                 let file = args.next().ok_or_else(|| ArgError::MissingValue("--sheet-roots-file".into()))?;
@@ -205,39 +231,21 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Invocation, 
         }
     }
 
-    if list_schemas || schema_identity_only {
-        return Ok(Invocation {
-            pack_root,
-            asset_roots,
-            extra_capabilities,
-            without_capabilities,
-            skip_asset_check,
-            advisory_assets,
-            list_schemas,
-            schema_identity_only,
-            fingerprint_only,
-            package_inputs_only,
-            inspect_art,
-            inspect_music,
-            sheet_roots,
-            game_schemas: no_game_schemas,
-        });
-    }
-
-    if pack_root.is_none() && !(inspect_art && !sheet_roots.is_empty()) { return Err(ArgError::MissingPackRoot); }
+    let asset_check = asset_check.map_or_else(AssetCheck::default, |(_, value)| value);
+    let report = report.map_or_else(Report::default, |(_, value)| value);
+    let needs_pack = match report {
+        Report::Schemas | Report::SchemaIdentity => false,
+        Report::Art => sheet_roots.is_empty(),
+        Report::Summary | Report::Fingerprint | Report::PackageInputs | Report::Music => true,
+    };
+    if pack_root.is_none() && needs_pack { return Err(ArgError::MissingPackRoot); }
     Ok(Invocation {
         pack_root,
         asset_roots,
         extra_capabilities,
         without_capabilities,
-        skip_asset_check,
-        advisory_assets,
-        list_schemas,
-        schema_identity_only,
-        fingerprint_only,
-        package_inputs_only,
-        inspect_art,
-        inspect_music,
+        asset_check,
+        report,
         sheet_roots,
         game_schemas: no_game_schemas,
     })
@@ -269,7 +277,7 @@ impl Invocation {
     pub fn run(&self) -> Result<PreparedContentPack, CompileFailure> {
         let registry = self.registry()?;
         let pack_root = self.pack_root.as_ref().expect("pack validation needs a pack root");
-        let mut assets: Box<dyn AssetSource> = if self.skip_asset_check {
+        let mut assets: Box<dyn AssetSource> = if self.asset_check == AssetCheck::Skipped {
             Box::new(AssetsUnchecked)
         } else {
             // No `--asset-root` means the pack's own directory, which is the right default: a
@@ -279,14 +287,14 @@ impl Invocation {
             } else {
                 self.asset_roots.clone()
             };
-            if self.advisory_assets {
+            if self.asset_check == AssetCheck::Advisory {
                 Box::new(AdvisoryAssets::new(roots))
             } else {
                 Box::new(DirectoryAssets::new(roots))
             }
         };
         let draft = ambition_content_pack::ContentPackDraft::read_from_dir(pack_root)?;
-        if !self.skip_asset_check {
+        if self.asset_check != AssetCheck::Skipped {
             let mut libraries = ambition_asset_manager::content_library::ContentLibraries::default();
             let selected = (|| -> Result<(), String> {
                 for path in &draft.manifest.libraries {
@@ -299,9 +307,9 @@ impl Invocation {
                     CompileStage::Parse, error),
             ]);
             selected.map_err(failure)?;
-            assets = Box::new(library_assets::LibraryAssetSource::new(assets, &libraries, self.advisory_assets).map_err(failure)?);
+            assets = Box::new(library_assets::LibraryAssetSource::new(assets, &libraries, self.asset_check == AssetCheck::Advisory).map_err(failure)?);
         }
-        if self.inspect_art {
+        if self.report == Report::Art {
             ambition_content_pack::compile_with_advisory_references(
                 &draft,
                 &registry,
@@ -338,7 +346,7 @@ pub fn main_with_args(raw: Vec<String>, game_schemas: fn() -> Vec<SchemaRegistra
     };
     invocation.game_schemas = game_schemas;
 
-    if invocation.list_schemas || invocation.schema_identity_only {
+    if matches!(invocation.report, Report::Schemas | Report::SchemaIdentity) {
         let registry = match invocation.registry() {
             Ok(registry) => registry,
             Err(failure) => {
@@ -346,7 +354,7 @@ pub fn main_with_args(raw: Vec<String>, game_schemas: fn() -> Vec<SchemaRegistra
                 return std::process::ExitCode::from(1);
             }
         };
-        if invocation.schema_identity_only {
+        if invocation.report == Report::SchemaIdentity {
             println!("{}", registry.identity());
             return std::process::ExitCode::SUCCESS;
         }
@@ -365,30 +373,29 @@ pub fn main_with_args(raw: Vec<String>, game_schemas: fn() -> Vec<SchemaRegistra
         return std::process::ExitCode::SUCCESS;
     }
 
-    if invocation.inspect_art && invocation.pack_root.is_none() {
+    if invocation.report == Report::Art && invocation.pack_root.is_none() {
         println!("{}", art::describe(None, &invocation.sheet_roots));
         return std::process::ExitCode::SUCCESS;
     }
     match invocation.run() {
         Ok(pack) => {
-            if invocation.inspect_art {
-                println!("{}", art::describe(Some(&pack), &invocation.sheet_roots));
-            } else if invocation.inspect_music {
-                let cues = ambition_audio::content_schema::lowered_music_cues(&pack).map(|cues| cues.inspect());
-                let tracks = ambition_audio::content_schema::lowered_music_registry(&pack);
-                println!("{}", serde_json::json!({"programs": cues, "tracks": tracks}));
-            } else if invocation.fingerprint_only {
-                println!("{}", pack.fingerprint);
-            } else if invocation.package_inputs_only {
-                match library_assets::sheet_package_inputs(&pack) {
+            match invocation.report {
+                Report::Art => println!("{}", art::describe(Some(&pack), &invocation.sheet_roots)),
+                Report::Music => {
+                    let cues = ambition_audio::content_schema::lowered_music_cues(&pack).map(|cues| cues.inspect());
+                    let tracks = ambition_audio::content_schema::lowered_music_registry(&pack);
+                    println!("{}", serde_json::json!({"programs": cues, "tracks": tracks}));
+                }
+                Report::Fingerprint => println!("{}", pack.fingerprint),
+                Report::PackageInputs => match library_assets::sheet_package_inputs(&pack) {
                     Ok(sheets) => print!("{}{sheets}", pack.package_inputs()),
                     Err(error) => {
                         eprintln!("{error}");
                         return std::process::ExitCode::FAILURE;
                     }
-                }
-            } else {
-                print!("{}", pack.summary());
+                },
+                Report::Summary => print!("{}", pack.summary()),
+                Report::Schemas | Report::SchemaIdentity => unreachable!("answered before the pack is read"),
             }
             std::process::ExitCode::SUCCESS
         }
@@ -434,7 +441,7 @@ mod tests {
             invocation.extra_capabilities,
             vec![CapabilityId::new("combat")]
         );
-        assert!(!invocation.skip_asset_check && !invocation.advisory_assets);
+        assert_eq!((invocation.asset_check, invocation.report), (AssetCheck::Required, Report::Summary));
     }
 
     #[test]
@@ -450,6 +457,10 @@ mod tests {
         assert_eq!(
             parse_args(args(&["pack", "--verify-everything"])).unwrap_err(),
             ArgError::Unknown("--verify-everything".into())
+        );
+        assert_eq!(
+            parse_args(args(&["pack", "--fingerprint", "--inspect-art"])).unwrap_err(),
+            ArgError::Conflict("--fingerprint".into(), "--inspect-art".into())
         );
         assert!(matches!(
             parse_args(args(&["pack", "--sheet-roots-file", "/no/such/roots.txt"])).unwrap_err(),

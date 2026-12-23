@@ -393,3 +393,115 @@ fn the_mine_traveler_can_leave_before_the_first_night() {
         assert!(!after.flag(flag), "independent travel set {flag}");
     }
 }
+
+/// Bob walks Scout onto the trestle, three railway people stop them, and
+/// Scout goes through the loose planks onto Rocq's robbery. Rocq throws them
+/// off, whoever has the better of the fight, and they wake two days later on
+/// Fia's bench, whole. The search for them is over by then.
+#[test]
+fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
+    use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
+    use ambition_platformer2d::persistence::save::AmbitionGameSave;
+    let pack = ambition_content::pack::shipped();
+    let manifest = ambition_content::worlds::world_manifest();
+    let vocabulary = ambition_platformer2d::ldtk_map::LdtkVocabulary::engine();
+    let (rooms, _) = ambition_platformer2d::ldtk_map::LdtkProject::load_default_for_dev(&manifest).unwrap().to_room_parts(&manifest, &vocabulary).unwrap();
+    let (data, room) = ambition_content::start_profile::milestone_save(pack, &rooms, "west.bob_at_the_trestle").unwrap();
+    let mut sim = room_with(&room, data);
+    let cast = |sim: &mut ambition_app::Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        let mut here: Vec<String> = world.query::<&CharacterForm>().iter(world).map(|form| form.id().to_owned())
+            .filter(|id| id.starts_with("npc_")).collect();
+        here.sort();
+        here
+    };
+    let health = |sim: &mut ambition_app::Platformer2dSimHarness, who: &str| {
+        let world = sim.world_mut();
+        let found = world.query::<(&CharacterForm, &BodyHealth)>().iter(world).find(|(form, _)| form.id() == who)
+            .map(|(_, health)| (health.current(), health.max()));
+        found
+    };
+    // Play on, with the stick held to `axis` and every line of a scene confirmed.
+    let mut until = |sim: &mut ambition_app::Platformer2dSimHarness, axis: f32, seconds: usize, flag: &str| {
+        for frame in 0..60 * seconds {
+            if save(sim).flag(flag) {
+                return;
+            }
+            sim.step(ambition_app::AgentAction { move_x: axis, confirm: frame % 10 == 0, ..crate::common::base() });
+        }
+        let active = sim.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
+        let playing = active.iter().map(|run| run.script_id().to_owned()).collect::<Vec<_>>();
+        let failures = format!("{:?}", active.failures());
+        let seen = sim.observation();
+        panic!("no `{flag}`: {} at {:?}, playing {playing:?}, failures {failures}", seen.active_room, seen.player_pos);
+    };
+    sim.step_n(crate::common::base(), 60);
+    assert_eq!(cast(&mut sim), ["npc_bob", "npc_frontier_coal_heaver", "npc_frontier_engine_driver", "npc_frontier_engine_fireman"]);
+    sim.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag("bridge_outing_accepted", true);
+    until(&mut sim, 1.0, 20, "west_on_the_planks");
+    until(&mut sim, 0.0, 60, "west_fell_from_the_bridge");
+    until(&mut sim, 0.0, 60, "west_rocq_fight");
+    assert_eq!(room_id(&mut sim), "frontier_freight_tail");
+    let rocq = health(&mut sim, "npc_rocq").expect("Rocq is on the roof");
+    // Scout only stands there: his time is up, and no hit is the last one.
+    until(&mut sim, 0.0, 90, "west_rocq_fight_over");
+    assert_eq!(health(&mut sim, "npc_rocq"), Some(rocq));
+    until(&mut sim, 0.0, 90, "west_repaired");
+    until(&mut sim, 0.0, 20, "west_search_over");
+    sim.step_n(crate::common::base(), 30);
+    assert_eq!(room_id(&mut sim), "frontier_capital_workshop");
+    let (now, whole) = health(&mut sim, "player_robot_v3").expect("Scout is up");
+    assert_eq!(now, whole, "Fia repaired them");
+    let after = save(&mut sim);
+    assert_eq!((after.flag("milestone.west.repaired"), after.flag("erased_trestle_loose_planks")), (true, false), "the bridge is mended");
+    drop(sim);
+    // Two of the three are home in their empty bay, and the cartographers have gone.
+    let mut bay = room_with("frontier_siding_rail_station", after.clone());
+    bay.step_n(crate::common::base(), 30);
+    assert_eq!(cast(&mut bay), ["npc_frontier_engine_driver", "npc_frontier_engine_fireman"]);
+    drop(bay);
+    let mut inn = room_with("frontier_lie_down_inn", after.clone());
+    inn.step_n(crate::common::base(), 30);
+    assert_eq!(cast(&mut inn), ["npc_frontier_innkeeper"]);
+    drop(inn);
+
+    // The line is closed: its train stands at Halfway Siding, and Abel stands
+    // to the coal at Cinder Reach. The coal comes off, and the line opens.
+    let reach = "frontier_belt_cinder_reach";
+    let mut sim = room_with(reach, after);
+    let coach = |sim: &mut ambition_app::Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        let x = world.query::<&ambition_platformer2d::world::collision::MovingPlatformSet>().iter(world)
+            .find_map(|set| set.0.iter().find(|car| car.id == "frontier_siding_line_frontier_belt_cinder_reach_coach_1"))
+            .expect("the room has the train").pos.x;
+        x
+    };
+    let at_the_siding = 150.0 + 304.0 - 4096.0;
+    for _ in 0..5 {
+        sim.step_n(crate::common::base(), 60);
+        assert_eq!(coach(&mut sim), at_the_siding, "a closed line's train stands at its first station");
+    }
+    assert!(cast(&mut sim).contains(&"npc_frontier_coal_heaver".to_owned()));
+    for frame in 0..60 * 60 {
+        if save(&mut sim).flag("west_line_clear") {
+            break;
+        }
+        let along = sim.observation().player_pos.0 < 1500.0;
+        sim.step(ambition_app::AgentAction {
+            move_x: if along { 0.6 } else { 0.0 }, attack: frame % 20 == 0, confirm: frame % 10 == 0, ..crate::common::base()
+        });
+    }
+    let opened = save(&mut sim);
+    assert!(opened.flag("west_line_clear"), "the coal is off at {:?}", sim.observation().player_pos);
+    assert!(!opened.flag("region.rail_frontier_siding_line.closed"));
+    // It leaves on time: where the clock alone puts it in a new session.
+    let came = (0..60 * 260).any(|_| {
+        sim.step(crate::common::base());
+        (coach(&mut sim) - (264.0 + 304.0)).abs() < 1.0
+    });
+    assert!(came, "the train comes to Cinder Reach: {}", coach(&mut sim));
+    let on_time = save(&mut sim);
+    let mut fresh = room_with(reach, on_time);
+    fresh.step(crate::common::base());
+    assert!((coach(&mut fresh) - coach(&mut sim)).abs() < 450.0, "{} {}", coach(&mut fresh), coach(&mut sim));
+}

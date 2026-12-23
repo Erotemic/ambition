@@ -216,7 +216,7 @@ fn precise_grab_keeps_momentum_boost_reward() {
     )]);
     let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
     scratch.abilities.abilities.ledge_grab = true;
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.wall_normal_x = -1.0;
     scratch.kinematics.vel = Vec2::new(240.0, -120.0);
     let mut events = crate::movement::FrameEvents::default();
@@ -251,7 +251,7 @@ fn forgiving_grab_latches_but_suppresses_momentum_boost_reward() {
     )]);
     let mut scratch = scratch_at(Vec2::new(86.0, 150.0));
     scratch.abilities.abilities.ledge_grab = true;
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.wall_normal_x = -1.0;
     scratch.kinematics.vel = Vec2::new(240.0, -120.0);
     let mut events = crate::movement::FrameEvents::default();
@@ -469,7 +469,7 @@ fn make_hanging_player_with_momentum(contact: LedgeContact, momentum: Vec2) -> B
         momentum_at_grab: momentum,
         grab_quality: LedgeGrabQuality::Precise,
     });
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.on_wall = true;
     scratch
 }
@@ -1045,7 +1045,7 @@ fn ledge_grab_arms_intangibility_window() {
     )]);
     let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
     scratch.abilities.abilities.ledge_grab = true;
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.wall_normal_x = -1.0;
     let mut events = crate::movement::FrameEvents::default();
     let latched =
@@ -1079,7 +1079,7 @@ fn a_regrab_earns_less_intangibility_than_a_recovery() {
     let earned = |time_off_ledge: f32| {
         let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
         scratch.abilities.abilities.ledge_grab = true;
-        scratch.axis_mut().wall_clinging = true;
+        scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
         scratch.axis_mut().time_off_ledge = time_off_ledge;
         scratch.wall.wall_normal_x = -1.0;
         let mut events = crate::movement::FrameEvents::default();
@@ -1151,7 +1151,7 @@ fn try_start_ledge_grab_captures_incoming_velocity() {
     // Player arriving at the ledge with rightward + upward momentum
     // (i.e. running up against the wall during a jump).
     scratch.kinematics.vel = Vec2::new(180.0, -240.0);
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.wall_normal_x = -1.0;
     let mut events = crate::movement::FrameEvents::default();
     let latched =
@@ -1516,7 +1516,7 @@ fn grab_prefers_pre_wall_vel_when_fresh() {
     scratch.kinematics.vel = Vec2::new(0.0, 50.0);
     scratch.axis_mut().pre_wall_vel = Vec2::new(260.0, -180.0);
     scratch.axis_mut().pre_wall_vel_age = 0.05; // fresh
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.wall_normal_x = -1.0;
     let mut events = crate::movement::FrameEvents::default();
     let latched =
@@ -1545,7 +1545,7 @@ fn grab_falls_back_to_current_vel_when_pre_wall_stale() {
     scratch.kinematics.vel = Vec2::new(0.0, 50.0);
     scratch.axis_mut().pre_wall_vel = Vec2::new(260.0, -180.0);
     scratch.axis_mut().pre_wall_vel_age = LEDGE_REGRAB_COOLDOWN * 4.0; // very stale
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.wall_normal_x = -1.0;
     let mut events = crate::movement::FrameEvents::default();
     let latched =
@@ -1717,7 +1717,7 @@ fn a_ledge_grab_is_intangible_without_reading_as_a_dodge_roll() {
     )]);
     let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
     scratch.abilities.abilities.ledge_grab = true;
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.wall_normal_x = -1.0;
     // Pre-poisoned: a stale spot-dodge flag from an earlier evade. While the two
     // shared a timer this alone drew the grab as a spot dodge.
@@ -1806,7 +1806,7 @@ fn catching_the_ledge_restores_the_air_budget_and_dropping_off_keeps_it() {
     )]);
     let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
     scratch.abilities.abilities.ledge_grab = true;
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.wall_normal_x = -1.0;
     // ⭐ THE GRANTED count, not the authored one: `air_jump_count` returns 0
     // without the ability whatever the tuning says, so reading the tuning number
@@ -2085,7 +2085,7 @@ fn a_carried_body_faces_the_ledge_on_acquisition_and_while_hanging() {
                     let wall_side = if normal < 0.0 { 100.0 } else { 300.0 };
                     scratch.kinematics.pos = Vec2::new(wall_side + normal * half.x, 100.0 + half.y - 10.0);
                     scratch.wall.wall_normal_x = normal;
-                    scratch.axis_mut().wall_clinging = true;
+                    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
                     scratch.kinematics.facing = material.project_facing(normal, Vec2::X);
                     let mut events = crate::movement::FrameEvents::default();
                     assert!(try_start_ledge_grab_scratch(&world, &mut scratch, InputState::default(), &mut events),

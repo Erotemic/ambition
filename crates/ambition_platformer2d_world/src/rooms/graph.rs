@@ -82,6 +82,7 @@ impl RoomSet {
     /// never gets a session in a different room. An empty `rooms` refuses.
     /// Two sources with overlapping domains, or a catalog room inside a
     /// source's domain, refuse: one address has one owner.
+    /// Each source's openings ([`RoomSource::openings`]) join the catalog.
     ///
     /// Each link becomes an exit of its source room. A link whose target is
     /// neither a catalog room nor in a source's domain is kept with a warning:
@@ -89,8 +90,8 @@ impl RoomSet {
     /// resolves nothing.
     pub fn try_from_parts_with_sources(
         start_room: impl AsRef<str>,
-        rooms: Vec<RoomSpec>,
-        links: Vec<RoomLink>,
+        mut rooms: Vec<RoomSpec>,
+        mut links: Vec<RoomLink>,
         sources: RoomSources,
     ) -> Result<Self, RoomSetRefused> {
         // Checked first and separately, because the two diagnoses differ: a set
@@ -122,6 +123,19 @@ impl RoomSet {
                 });
             }
             by_id.insert(room.id.clone(), index);
+        }
+
+        let openings: Vec<_> = sources.iter().flat_map(|source| source.openings(&rooms)).collect();
+        for opening in openings {
+            let Some(room) = by_id.get(&opening.room).map(|&index: &usize| &mut rooms[index]) else { continue };
+            links.push(RoomLink {
+                from_room: opening.room,
+                from_zone: opening.zone.id.clone(),
+                to_room: opening.to_room,
+                to_zone: opening.to_zone,
+                bidirectional: false,
+            });
+            room.loading_zones.push(opening.zone);
         }
 
         // `unresolved_links` is the one judge of which end is unknown. A

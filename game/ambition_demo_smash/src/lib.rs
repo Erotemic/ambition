@@ -316,6 +316,7 @@ pub fn stage_room(stages: &crate::stages::SmashStages, id: &str) -> RoomSpec {
     world.edges.rise = Some(stages.blast.rise);
 
     let mut room = RoomSpec::new(id, world);
+    room.moving_platforms = stage.moving.iter().map(crate::stages::MovingStagePlatform::platform).collect();
     room.metadata.mode = Some(SMASH_MODE.to_string());
     // Label every fighter the same way. The presentation default hides the
     // plate on a driven body, which is right for exploration but singles out
@@ -587,6 +588,13 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
         let remove_the_eliminated = take_eliminated_fighters_out_of_play
             .in_set(ambition_platformer2d::platformer::schedule::CombatSet::Settle)
             .after(ambition_platformer2d::combat::stocks::MatchOutcomeDecided);
+        app.add_systems(
+            sim,
+            sound_the_match
+                .in_set(ambition_platformer2d::platformer::schedule::CombatSet::Settle)
+                .after(ambition_platformer2d::combat::stocks::MatchOutcomeDecided)
+                .run_if(gate.clone()),
+        );
         app.add_systems(sim, placement.run_if(gate.clone()));
         app.add_systems(sim, protection.run_if(gate.clone()));
         app.add_systems(sim, remove_the_eliminated.run_if(gate));
@@ -655,6 +663,8 @@ struct HudFace {
     image: String,
     /// `None` where nothing could crop it — see `HudStanding::portrait_frame`.
     frame: Option<bevy::prelude::Rect>,
+    /// The look's colours — see `HudStanding::portrait_colors`.
+    colors: Option<bevy::prelude::Vec3>,
 }
 
 /// Resolve a worn character's HUD face through the engine's portrait road.
@@ -684,6 +694,10 @@ fn hud_face(
     Some(HudFace {
         image: reference.image,
         frame,
+        colors: catalog
+            .get(character_id)
+            .and_then(|row| row.color_shift)
+            .map(|shift| bevy::prelude::Vec3::new(shift.hue_degrees, shift.saturation, shift.value)),
     })
 }
 
@@ -704,8 +718,10 @@ pub fn publish_smash_hud(
         &bevy::prelude::Name,
         // The character id, for the portrait. `Name` is only a display string.
         Option<&ambition_platformer2d::characters::actor::CharacterForm>,
+        Option<&ambition_platformer2d::characters::actor::WornSkin>,
         // The Limit, drawn as the panel's meter.
         Option<&ambition_platformer2d::engine_core::resources::ActorResources>,
+        Option<&ambition_platformer2d::combat::targeting::MatchTeam>,
     )>,
     // The game resolves the portrait, not the renderer: "which character" is
     // content (see `HudStanding::portrait`).
@@ -719,17 +735,20 @@ pub fn publish_smash_hud(
     content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
     // The running session's frozen cast, or the published one with no session.
     declared: ambition_platformer2d::characters::prepared::SessionCast,
+    packs: ambition_platformer2d::content::SelectedPacks,
     mut readouts: bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadouts>,
 ) {
-    let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32, Option<f32>)> = fighters
+    let selected_generation = packs.of(&crate::smash_pack::PACK);
+    let teams = &crate::rules::smash_rules_in(&selected_generation).teams;
+    let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32, Option<f32>, Option<[f32; 3]>)> = fighters
         .iter()
-        .map(|(seat, health, stocks, combat, name, worn, bank)| {
+        .map(|(seat, health, stocks, combat, name, worn, skin, bank, team)| {
             let face = worn.zip(catalog.as_deref()).and_then(|(worn, catalog)| {
                 hud_face(
                     catalog,
                     Some(ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&content).portraits()),
                     declared.get(),
-                    worn.id(),
+                    skin.map_or(worn.id(), |skin| skin.id()),
                 )
             });
             (
@@ -745,6 +764,8 @@ pub fn publish_smash_hud(
                 }),
                 bank.and_then(|bank| bank.level_of(&ambition_platformer2d::entity_catalog::smash_limit::LIMIT))
                     .map(|limit| limit.fraction()),
+                team.and_then(|team| teams.iter().find(|choice| choice.label == team.as_str()))
+                    .map(|choice| choice.color),
             )
         })
         .collect();
@@ -753,7 +774,7 @@ pub fn publish_smash_hud(
     rows.sort_by_key(|(seat, ..)| *seat);
 
     let mut written = [false; FIGHTER_HUD_SLOTS.len()];
-    for (seat, _name, percent, stocks, face, emphasis, meter) in &rows {
+    for (seat, _name, percent, stocks, face, emphasis, meter, tint) in &rows {
         let Some(slot) = FIGHTER_HUD_SLOTS.get(*seat) else {
             continue;
         };
@@ -771,11 +792,13 @@ pub fn publish_smash_hud(
                 ambition_platformer2d_shared_tangle::gameplay_presentation::HudStanding {
                     portrait: face.as_ref().map(|face| face.image.clone()),
                     portrait_frame: face.as_ref().and_then(|face| face.frame),
+                    portrait_colors: face.as_ref().and_then(|face| face.colors),
                     stock_icon: Some(STOCK_ICON_ASSET.to_string()),
                     remaining,
                     started,
                     emphasis: *emphasis,
                     meter: *meter,
+                    tint: *tint,
                 },
             ),
         );
@@ -981,26 +1004,47 @@ fn hold_the_respawn_platforms(
         ),
         bevy::prelude::With<ambition_platformer2d::actor::RespawnGrace>,
     >,
+    mut sfx: ambition_platformer2d::sfx::SfxWriter,
+    mut vfx: ambition_platformer2d::vfx::vfx::VfxWriter,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
+    use ambition_platformer2d::vfx::vfx::{sfx_space, ParticleKind, VfxMessage};
     let selected_generation = packs.of(&crate::smash_pack::PACK);
     let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
     for (room, mut platforms) in &mut rooms {
-        hold_the_respawn_platforms_of_one_room(selected_pack, 
+        let changes = hold_the_respawn_platforms_of_one_room(selected_pack, 
             &mut platforms,
             protected
                 .iter()
                 .filter(|(body, _, _)| live.of(*body) == Some(*room))
                 .map(|(_, seat, kin)| (seat.0, kin.pos)),
         );
+        // It arrives in a ring of light and goes in a puff, so the end of the
+        // protection is seen.
+        for (centre, placed) in changes {
+            if placed {
+                sfx.in_space(sfx_space(Some(*room))).write(ambition_platformer2d::sfx::SfxMessage::Play {
+                    id: ambition_platformer2d::sfx::ids::PLAYER_RESPAWN,
+                    emitter: centre.into(),
+                });
+            }
+            let (count, speed, color, kind) = if placed {
+                (18, 340.0, [0.75, 0.92, 1.0, 0.95], ParticleKind::Streak)
+            } else {
+                (10, 130.0, [0.75, 0.92, 1.0, 0.7], ParticleKind::Dust)
+            };
+            vfx.write_in(Some(*room), VfxMessage::Burst { pos: centre, count, speed, color, kind });
+        }
     }
 }
 
 /// [`hold_the_respawn_platforms`] for one live room: `protected` is the seat
-/// and the position of each protected body in that room.
+/// and the position of each protected body in that room. Returns the centre of
+/// each platform that came (`true`) or went.
 fn hold_the_respawn_platforms_of_one_room(selected_pack: &ambition_platformer2d::content::PreparedContentPack, platforms: &mut ambition_platformer2d::world::collision::MovingPlatformSet,
     protected: impl Iterator<Item = (usize, Vec2)>,
-) {
+) -> Vec<(Vec2, bool)> {
+    let mut changes = Vec::new();
     let mut wanted: Vec<(String, Vec2)> = Vec::new();
     for (seat, pos) in protected {
         wanted.push((
@@ -1017,14 +1061,19 @@ fn hold_the_respawn_platforms_of_one_room(selected_pack: &ambition_platformer2d:
     // so it vetoes every verb (`D-BRAIN-PLATFORM-FLOOR`). A respawn platform
     // is somewhere you leave.
     platforms.0.retain(|platform| {
-        !is_respawn_platform_id(&platform.id)
-            || wanted.iter().any(|(id, _)| *id == platform.id)
+        let kept = !is_respawn_platform_id(&platform.id)
+            || wanted.iter().any(|(id, _)| *id == platform.id);
+        if !kept {
+            changes.push((platform.pos, false));
+        }
+        kept
     });
     for (id, centre) in wanted {
         // Already placed: leave it where it is.
         if platforms.0.iter().any(|platform| platform.id == id) {
             continue;
         }
+        changes.push((centre, true));
         platforms.0.push(
             ambition_platformer2d::world::platforms::MovingPlatformState::from_sweep(
                 id,
@@ -1034,9 +1083,11 @@ fn hold_the_respawn_platforms_of_one_room(selected_pack: &ambition_platformer2d:
                 // Stationary: a zero-width sweep at zero speed.
                 0.0,
                 0.0,
-            ),
+            )
+            .with_visual(RESPAWN_PLATFORM_SPRITE),
         );
     }
+    changes
 }
 
 /// Attacking gives up the respawn protection (the genre's anti-camping rule).
@@ -1126,6 +1177,10 @@ const RESPAWN_PLATFORM_PREFIX: &str = "respawn_platform_";
 fn is_respawn_platform_id(id: &str) -> bool {
     id.starts_with(RESPAWN_PLATFORM_PREFIX)
 }
+
+/// The sheet a respawn platform is drawn as: a row of the pack's
+/// `prop_sheets.ron` and `platform_looks.ron`.
+const RESPAWN_PLATFORM_SPRITE: &str = "smash_respawn_platform";
 
 /// The platform a returning fighter materialises on (`respawn.platform` in
 /// `smash_stages.ron`).
@@ -1266,6 +1321,66 @@ fn return_to_the_select_screen_when_the_match_ends(
             ambition_platformer2d::game_shell::ShellRouteId::new(SMASH_SELECT_ROUTE),
         ));
     }
+}
+
+/// Sound the count, the release, sudden death and the result.
+///
+/// It runs in the simulation, on the tick of each: a sound asked there waits
+/// for its frame to be confirmed, and a replay does not repeat it.
+fn sound_the_match(
+    active: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::ActiveMatch>>,
+    prepared: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::PreparedMatch>>,
+    tick: Option<bevy::prelude::Res<ambition_platformer2d::time::SimTick>>,
+    mut sudden_death: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<ambition_platformer2d::runtime::stocks_match::SuddenDeathBegan>,
+    mut decided: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<ambition_platformer2d::actor::StocksMatchDecided>,
+    mut sfx: ambition_platformer2d::sfx::SfxWriter,
+    packs: ambition_platformer2d::content::SelectedPacks,
+) {
+    use ambition_platformer2d::actor::MatchVerdict;
+    let selected = packs.of(&crate::smash_pack::PACK);
+    let cues = &crate::rules::smash_rules_in(&selected).cues;
+    let mut play = |cue: &str| {
+        sfx.write(ambition_platformer2d::sfx::SfxMessage::Play {
+            id: ambition_platformer2d::sfx::SfxId::new(cue),
+            emitter: ambition_platformer2d::sfx::SfxEmitter::Global,
+        });
+    };
+    let elapsed = active.zip(tick).and_then(|(active, tick)| active.ticks_since_activation(tick.get()));
+    if let Some((elapsed, prepared)) = elapsed.zip(prepared) {
+        if let Some(cue) = opening_cue(prepared.rules(), elapsed, cues) {
+            play(cue);
+        }
+    }
+    for _ in sudden_death.read() {
+        play(&cues.sudden_death);
+    }
+    for message in decided.read() {
+        match message.outcome {
+            MatchVerdict::Winner(_) => play(&cues.winner),
+            MatchVerdict::Draw => play(&cues.draw),
+            // Jon's call, as for its card: the player who left knows.
+            MatchVerdict::NoContest => {}
+        }
+    }
+}
+
+/// The cue of the opening that starts `elapsed` ticks into a match.
+fn opening_cue<'a>(
+    rules: &ambition_platformer2d::versus_match::MatchRules,
+    elapsed: u64,
+    cues: &'a crate::rules::MatchCues,
+) -> Option<&'a str> {
+    use ambition_platformer2d::versus_match::OpeningPhase;
+    if !rules.opens_suspended || rules.opening_countdown_ticks == 0 {
+        return None;
+    }
+    // The cast is built on tick 0, and the first tick it is seen on is 1.
+    let phase = rules.opening_phase(elapsed);
+    let starts = elapsed == 1 || (elapsed > 1 && phase != rules.opening_phase(elapsed - 1));
+    starts.then_some(match phase {
+        OpeningPhase::Counting { .. } => cues.count.as_str(),
+        OpeningPhase::Live => cues.go.as_str(),
+    })
 }
 
 /// A line per fighter: its knockouts, its falls and the damage it dealt. The
@@ -2066,6 +2181,10 @@ impl bevy::prelude::Plugin for SmashExperiencePlugin {
         let selected_generation = crate::smash_pack::PACK.selected_in(app.world());
         let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
         install_smash_content(app);
+        // The respawn platform's sheet, and how it is laid on the platform.
+        crate::smash_pack::PACK.register_prop_sheets(app, SMASH_EXPERIENCE);
+        #[cfg(feature = "render")]
+        crate::smash_pack::PACK.state_platform_looks(app, SMASH_EXPERIENCE);
         ambition_platformer2d::input::DeclareGameControls::declare_game_controls(
             app, SMASH_EXPERIENCE, crate::input_bindings::controls(),
         );

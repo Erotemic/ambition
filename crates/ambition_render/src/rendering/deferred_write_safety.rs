@@ -252,7 +252,7 @@ mod production_passes {
         app.insert_resource(ambition_dev_tools::dev_tools::DeveloperTools {
             // The branch that writes; otherwise the pass returns early and the test
             // exercises nothing.
-            placeholder_sprites: true,
+            debug_art_mode: ambition_dev_tools::dev_tools::DebugArtMode::Placeholder,
             ..Default::default()
         });
         app.init_resource::<ambition_sim_view::FeatureViewIndex>();
@@ -539,6 +539,7 @@ mod character_sprite_passes {
             name: ACTOR_NAME.to_string(),
             is_sandbag: false,
             render_size: None,
+            skin_fit: None,
             dream_seed: None,
             geometry: ambition_sim_view::PoseGeometry::Settled,
         };

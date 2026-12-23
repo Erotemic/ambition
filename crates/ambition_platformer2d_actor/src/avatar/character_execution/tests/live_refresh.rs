@@ -626,7 +626,7 @@ fn cross_model_rewear_preserves_shared_state_and_initializes_axis_private_state(
         axis.state.coyote_timer, 0.0,
         "the axis destination begins with NO imported coyote grace"
     );
-    assert!(!axis.state.wall_clinging, "no imported wall engagement");
+    assert!(!axis.state.wall_hold.is_held(), "no imported wall engagement");
     assert_eq!(
         app.world()
             .get::<ambition_platformer2d_core::BodyDashState>(entity)

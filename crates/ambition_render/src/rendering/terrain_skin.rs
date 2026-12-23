@@ -189,6 +189,18 @@ impl TerrainKeepOut {
     }
 }
 
+/// Which rooms get the scattered decor when they do not say it themselves
+/// (`RoomVisualProfile::scatter_decor`).
+#[derive(Reflect, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DecorRooms {
+    /// Each room with a theme that has decor: a level looks furnished before
+    /// anyone furnishes it.
+    #[default]
+    Every,
+    /// Only a room that asks for it: the game places its props by hand.
+    Asking,
+}
+
 /// How much decor a room has.
 #[derive(Resource, Reflect, Clone, Copy, Debug, PartialEq)]
 #[reflect(Resource)]
@@ -196,11 +208,20 @@ pub struct TerrainDecorDensity {
     /// The mean distance between two things of the decor on an open top
     /// edge, in world units. 0 or less puts no decor.
     pub spacing: f32,
+    pub rooms: DecorRooms,
 }
 
 impl Default for TerrainDecorDensity {
     fn default() -> Self {
-        Self { spacing: 150.0 }
+        Self { spacing: 150.0, rooms: DecorRooms::Every }
+    }
+}
+
+impl TerrainDecorDensity {
+    /// The spacing in a room that `asks` for the decor, refuses it, or says
+    /// nothing.
+    fn spacing_in(&self, asks: Option<bool>) -> f32 {
+        if asks.unwrap_or(self.rooms == DecorRooms::Every) { self.spacing } else { 0.0 }
     }
 }
 
@@ -1145,6 +1166,8 @@ pub struct RoomTerrain {
     /// The size of the room, which places it in the frame of the room's
     /// visuals.
     pub world_size: Vec2,
+    /// What the room says of the scattered decor.
+    scatter_decor: Option<bool>,
     /// The blocks or the art of the room changed: lay its skin again.
     dirty: bool,
     owners: std::collections::HashSet<Entity>,
@@ -1165,12 +1188,20 @@ impl RoomTerrain {
             theme,
             blocks_of,
             world_size,
+            scatter_decor: None,
             dirty: true,
             owners: Default::default(),
             quads: Vec::new(),
             chunks: Default::default(),
             materials: Default::default(),
         }
+    }
+
+    /// The room's own word on the scattered decor
+    /// (`RoomVisualProfile::scatter_decor`).
+    pub fn scattering(mut self, scatter_decor: Option<bool>) -> Self {
+        self.scatter_decor = scatter_decor;
+        self
     }
 
     /// The quads of the block visual `owner` that the skin of the room has
@@ -1335,7 +1366,7 @@ pub fn lay_room_terrain(
         return;
     };
     let skins = &assets.room_dressing;
-    let spacing = density.map_or(TerrainDecorDensity::default().spacing, |density| density.spacing);
+    let density = density.map(|density| *density).unwrap_or_default();
     for (root, mut terrain, keep_out, at) in &mut rooms {
         let theme = terrain.theme;
         // A part whose picture is another handle now (a reload, a quality
@@ -1392,7 +1423,7 @@ pub fn lay_room_terrain(
         if let Ok(slopes) = slopes.get(root) {
             ground.extend(laid.iter().flat_map(|(_, surface, _)| slopes.beside(surface)).map(|earth| (root, earth, true)));
         }
-        let (block_skins, quads) = lay_room_skin(&ground, Some(&*keep_out), spacing, &parts);
+        let (block_skins, quads) = lay_room_skin(&ground, Some(&*keep_out), density.spacing_in(terrain.scatter_decor), &parts);
         // Each picture the quads show must be loaded: its size places the
         // quads in it. A room whose pictures are not here yet waits.
         let mut sizes: std::collections::HashMap<RoomDressingPart, Vec2> = std::collections::HashMap::new();
@@ -2360,7 +2391,7 @@ mod tests {
         world.insert_resource(images);
         world.init_resource::<Assets<Mesh>>();
         world.init_resource::<Assets<ColorMaterial>>();
-        world.insert_resource(TerrainDecorDensity { spacing: 0.0 });
+        world.insert_resource(TerrainDecorDensity { spacing: 0.0, ..Default::default() });
         world.init_resource::<Messages<AssetEvent<Image>>>();
         let room = world.spawn((RoomTerrain::new(ParallaxTheme::new("cave"), Vec2::new(512.0, 256.0)), TerrainKeepOut::default(), Transform::default())).id();
         let block = |world: &mut World, s: TerrainSurface| world.spawn((s, Sprite::from_color(Color::WHITE, s.size))).id();
@@ -2578,6 +2609,13 @@ mod tests {
         world.run_system(lay).unwrap();
         let decorated = quad_count(&world);
         assert!(decorated > bare, "the decor density written in place ({bare} quads, then {decorated})");
+        world.resource_mut::<TerrainDecorDensity>().rooms = DecorRooms::Asking;
+        world.run_system(lay).unwrap();
+        assert_eq!(quad_count(&world), bare, "a game that places its own props, and a room that does not ask");
+        world.entity_mut(room).get_mut::<RoomTerrain>().unwrap().scatter_decor = Some(true);
+        world.resource_mut::<TerrainDecorDensity>().set_changed();
+        world.run_system(lay).unwrap();
+        assert_eq!(quad_count(&world), decorated, "a room that asks");
         world.entity_mut(room).get_mut::<TerrainKeepOut>().unwrap().0 = vec![(Vec2::new(-1000.0, -1000.0), Vec2::new(2000.0, 2000.0))];
         world.run_system(lay).unwrap();
         assert_eq!(quad_count(&world), bare, "the room's keep-out written in place");

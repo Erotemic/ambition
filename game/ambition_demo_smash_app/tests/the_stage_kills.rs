@@ -530,9 +530,11 @@ fn the_opening_countdown_is_something_a_player_can_see() {
 
     let mut said: Vec<String> = Vec::new();
     let mut cleared_after = false;
+    let (mut sounds, mut ear) = (Vec::new(), Default::default());
     // The ceremony, plus enough afterwards for the GO card to retire.
     for _ in 0..(countdown * 3 + 240) {
         app.update();
+        sounds.extend(heard(&app, &mut ear));
         let shown = app
             .world()
             .get_resource::<ambition_platformer2d::presentation::HudReadouts>()
@@ -562,6 +564,10 @@ fn the_opening_countdown_is_something_a_player_can_see() {
         "the opening card showed {said:?} — a player is counted in with three \
          numbers and then told to go, or the ceremony is invisible"
     );
+    let cues = match_cues();
+    let [count, go] = [&cues.count, &cues.go].map(|cue| ambition_platformer2d::sfx::SfxId::new(cue));
+    sounds.retain(|id| [count, go].contains(id));
+    assert_eq!(sounds, vec![count, count, count, go], "the count did not sound as it reads");
     assert!(
         cleared_after,
         "the GO card never came down, so it sits on top of the match it announced"
@@ -735,8 +741,10 @@ fn a_match_whose_last_loser_is_removed_still_decides() {
     let mut most_seats = 0usize;
     let mut fewest_seats = usize::MAX;
     let mut settled_on = None;
+    let (mut sounds, mut ear) = (Vec::new(), Default::default());
     for tick in 0..5_400 {
         app.update();
+        sounds.extend(heard(&app, &mut ear));
         {
             let world = app.world_mut();
             let mut q = world.query::<(&MatchSeat, &FighterStocks)>();
@@ -771,7 +779,11 @@ fn a_match_whose_last_loser_is_removed_still_decides() {
     // it, and one knockout at most.
     for _ in 0..5 {
         app.update();
+        sounds.extend(heard(&app, &mut ear));
     }
+    let cues = match_cues();
+    let results = [&cues.winner, &cues.draw].map(|cue| ambition_platformer2d::sfx::SfxId::new(cue));
+    assert_eq!(sounds.iter().filter(|id| results.contains(id)).count(), 1, "the result sounds once");
     let lines = app
         .world()
         .resource::<ambition_platformer2d::presentation::HudReadouts>()
@@ -2335,4 +2347,27 @@ fn a_second_match_is_not_ended_by_the_first_matchs_verdict() {
              match's verdict was applied to it"
         );
     }
+}
+
+/// The sounds with no place in the world that were asked for since the last
+/// call: the match's own.
+fn heard(
+    app: &bevy::prelude::App,
+    cursor: &mut bevy::ecs::message::MessageCursor<ambition_platformer2d::sfx::OwnedSfxMessage>,
+) -> Vec<ambition_platformer2d::sfx::SfxId> {
+    use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxEmitter, SfxMessage};
+    let Some(messages) = app.world().get_resource::<bevy::prelude::Messages<OwnedSfxMessage>>() else {
+        return Vec::new();
+    };
+    cursor
+        .read(messages)
+        .filter_map(|message| match message.request {
+            SfxMessage::Play { id, emitter: SfxEmitter::Global } => Some(id),
+            _ => None,
+        })
+        .collect()
+}
+
+fn match_cues() -> ambition_demo_smash::rules::MatchCues {
+    ambition_demo_smash::rules::smash_rules_of(ambition_demo_smash::smash_pack::PACK.prepared()).cues.clone()
 }

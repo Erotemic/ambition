@@ -54,6 +54,12 @@ pub struct PropSpec {
     /// without a depth behave exactly as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenery_depth: Option<f32>,
+    /// The world flags while which it is drawn: a signal at stop, a notice, a
+    /// flag on a pole. It changes the picture only, also while the room is
+    /// live; what a body can stand on, use or hit is a placement, with its own
+    /// condition. `None`: always.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub present_when: Option<crate::placements::PresenceCondition>,
 }
 
 impl PropSpec {
@@ -617,7 +623,8 @@ pub struct GravityZoneSpec {
     pub center: ae::Vec2,
     /// Zone half-extent, taken from the LDtk entity's box size.
     pub half_extent: ae::Vec2,
-    /// Gravity direction inside the zone (e.g. `(0,-1)` = up).
+    /// Gravity direction inside the zone (e.g. `(0,-1)` = up). Zero is a round
+    /// well about the center, half the zone's shorter side in radius.
     pub dir: ae::Vec2,
     /// Horizontal slide amplitude in px; `0` = a static column.
     pub oscillate_amplitude: f32,

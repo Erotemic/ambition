@@ -93,6 +93,8 @@ pub fn tick_player_brain_from_control(
         // Read by the continuation that needs the supply (a pending charge),
         // from the seat's admitted frame; a body verb does not act on it.
         input_interrupted: _,
+        // The activity the body sits at reads it from the seat's frame.
+        activity: _,
     } = c;
 
     // Directional verbs interpret raw input in the controlled body's local

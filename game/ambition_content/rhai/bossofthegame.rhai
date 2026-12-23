@@ -71,10 +71,12 @@ const KEY_X = [0.0, -84.0, 62.0, -36.0, 110.0, 0.0, -66.0, 46.0];
 const KEY_DROP = 320.0;
 
 const AGENTS = [
-    #{ who: "npc_geppetto", row: "band_guitar", x: -500.0, called_by: "boss_call_geppetto", health: 18, height: 118.0 },
-    #{ who: "npc_wren", row: "band_triangle", x: 520.0, called_by: "boss_call_clause_wren", health: 14, height: 108.0 },
-    #{ who: "npc_clause", row: "band_drums", x: 760.0, called_by: "boss_call_clause_wren", health: 16, height: 114.0 },
+    #{ who: "npc_geppetto", row: "band_guitar", x: -500.0, called_by: "boss_call_geppetto", health: 18, yields: "Cut. Cut! ...Take five." },
+    #{ who: "npc_wren", row: "band_triangle", x: 520.0, called_by: "boss_call_clause_wren", health: 14, yields: "Okay. That one I can't fix." },
+    #{ who: "npc_clause", row: "band_drums", x: 760.0, called_by: "boss_call_clause_wren", health: 16, yields: "This is a good place to stop." },
 ];
+// A beaten agent goes down on one knee in this many ticks, and stays there.
+const KNEEL_TICKS = 34;
 
 fn declare() {
     #{ provider: "ambition", key: "bossofthegame",
@@ -106,6 +108,11 @@ fn declare() {
                // The tick the song started on, and whether it has.
                #{ tag: 20, name: "song_from", kind: "u32" },
                #{ tag: 21, name: "sings", kind: "bool" },
+               // The tick each agent was beaten on, or 0. It kneels, out of
+               // the fight, until the show ends.
+               #{ tag: 22, name: "out_0", kind: "u32" },
+               #{ tag: 23, name: "out_1", kind: "u32" },
+               #{ tag: 24, name: "out_2", kind: "u32" },
            ] },
            // The notes that you cut since he last looked.
            #{ key: "bossofthegame.cut", fields: [
@@ -134,10 +141,10 @@ fn declare() {
        entries: [
            #{ key: "conduct", phase: "boss_conduct",
               trigger: #{ port: "boss_conduct", selector: "bossofthegame" },
-              reads: ["mount"],
+              reads: ["mount", "boss_roster"],
               writes: ["bossofthegame.beat", "bossofthegame.show", "bossofthegame.cut"],
               requests: ["conducted_pose", "drawn_row", "lightning", "held_damage_box", "burst", "effect",
-                         "sound", "camera_shake", "speech_bubble", "boss_summon", "perform_summon", "size_summon", "boss_guard"], limit: 48 },
+                         "sound", "camera_shake", "speech_bubble", "boss_summon", "perform_summon", "boss_guard"], limit: 48 },
            #{ key: "solo", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "boss_solo" },
               writes: ["bossofthegame.solo", "bossofthegame.show"],
@@ -218,7 +225,7 @@ fn conduct() {
         show.nerve_left = show.nerve;
         show.flub_s = 0.0;
         show.blast_s = 0.0;
-        this.requests.push(request("speech_bubble", #{ at: [boss.position[0], boss.position[1] - 78.0], text: "Everybody stop. This one is mine." }));
+        this.requests.push(request("speech_bubble", #{ at: [boss.position[0], boss.position[1] - boss.size[1] * 0.5 - 14.0], text: "Everybody stop. This one is mine." }));
         this.requests.push(sound("show.crowd_cheer", boss.position));
     }
     let active = if boss.active != () { boss.active.key } else { "" };
@@ -226,13 +233,21 @@ fn conduct() {
         let agent = global::AGENTS[i];
         let bit = 1 << i;
         if active == agent.called_by && (show.called & bit) == 0 { show.called += bit; }
-        this.requests.push(if (show.called & bit) == 0 || last {
-            request("perform_summon", #{ label: "bossofthegame_agent", serial: [i], row: agent.row })
-        } else {
-            request("perform_summon", #{ label: "bossofthegame_agent", serial: [i] })
-        });
-        // On his stage they are as big as he is.
-        this.requests.push(request("size_summon", #{ label: "bossofthegame_agent", serial: [i], height: agent.height }));
+        let out = "out_" + i;
+        if show[out] == 0 {
+            for body in this.observe.boss_roster.summons {
+                if body.label == "bossofthegame_agent" && body.serial[0] == i && body.health <= 1 {
+                    show[out] = this.tick;
+                    this.requests.push(request("speech_bubble", #{ at: [body.position[0], body.position[1] - 46.0], text: agent.yields }));
+                    this.requests.push(request("burst", #{ at: body.position, count: 12, speed: 180.0, color: [0.8, 0.8, 0.9, 1.0], kind: "spark" }));
+                    this.requests.push(sound("show.missed_note", body.position));
+                }
+            }
+        }
+        let row = if show[out] != 0 { if this.tick - show[out] < global::KNEEL_TICKS { "kneel_down" } else { "kneel_hurt" } }
+                  else if (show.called & bit) == 0 || last { agent.row }
+                  else { () };
+        this.requests.push(request("perform_summon", #{ label: "bossofthegame_agent", serial: [i], row: row, spared: true }));
     }
 
     let frame = beats::advance(this.state.beat, boss, this.dt);
@@ -268,6 +283,7 @@ fn conduct() {
         this.requests.push(request("burst", #{ at: cut.at, count: 14, speed: 260.0, color: [1.0, 0.85, 0.98, 1.0], kind: "spark" }));
         this.requests.push(request("effect", #{ at: cut.at, fx: "glass_shatter", scale: 0.8 }));
         this.requests.push(sound("player.parry", cut.at));
+        this.requests.push(sound("show.missed_note", cut.at));
         cut.count = 0;
     }
     show.blow_age_s += this.dt;
@@ -275,6 +291,8 @@ fn conduct() {
     let flubs = show.flub_s > 0.0;
     if boss.health < show.health {
         if !flubs { mistakes += 1; show.blows += 1; }
+        // You hear the blow in his playing.
+        this.requests.push(sound("show.missed_note", at));
         show.blow_age_s = 0.0;
     }
     show.health = boss.health;
@@ -320,12 +338,12 @@ fn conduct() {
             this.requests.push(request("effect", #{ at: hit_at, fx: "time_shatter", scale: 1.4 }));
             this.requests.push(request("burst", #{ at: hit_at, count: 28, speed: 340.0, color: [0.35, 0.95, 1.0, 1.0], kind: "spark" }));
             let words = ["No. No no no.", "Who is on the soundboard?", "Take it from the top.", "I meant to do that."];
-            this.requests.push(request("speech_bubble", #{ at: [at[0], at[1] - 78.0], text: words[show.streak_broken % words.len()] }));
+            this.requests.push(request("speech_bubble", #{ at: [at[0], at[1] - boss.size[1] * 0.5 - 14.0], text: words[show.streak_broken % words.len()] }));
         } else if show.blows >= global::PATIENCE && show.blast_s <= 0.0 {
             show.blast_s = global::BLAST_WARN_S + global::BLAST_LIVE_S;
             show.blasts += 1;
             show.blows = 0;
-            this.requests.push(request("speech_bubble", #{ at: [at[0], at[1] - 78.0], text: "Off my stage!" }));
+            this.requests.push(request("speech_bubble", #{ at: [at[0], at[1] - boss.size[1] * 0.5 - 14.0], text: "Off my stage!" }));
         }
     }
     flubs = show.flub_s > 0.0;
@@ -334,7 +352,7 @@ fn conduct() {
         show.tries += 1;
         show.nerve = global::LAST_NEED[min(show.tries, global::LAST_NEED.len() - 1)];
         show.nerve_left = show.nerve;
-        this.requests.push(request("speech_bubble", #{ at: [at[0], at[1] - 78.0], text: "Again! From the top!" }));
+        this.requests.push(request("speech_bubble", #{ at: [at[0], at[1] - boss.size[1] * 0.5 - 14.0], text: "Again! From the top!" }));
     }
     this.requests.push(request("boss_guard", #{ guarded: last && !flubs }));
 
@@ -347,11 +365,11 @@ fn conduct() {
             let reach = home + (to - home) * smooth(frame.progress * 1.6);
             let glow = [1.0, 0.62, 0.16, 0.35 + 0.5 * frame.progress];
             this.requests.push(line("boss_slide_floor", [home, lane - 5.0], [reach, lane - 5.0], glow));
-            this.requests.push(line("boss_slide_top", [home, lane - 46.0], [reach, lane - 46.0], glow));
+            this.requests.push(line("boss_slide_top", [home, lane - 52.0], [reach, lane - 52.0], glow));
         } else if strikes {
             x = home + (to - home) * smooth(frame.progress);
-            if frame.entered { this.requests.push(sound("boss.new_car.skid", at)); }
-            this.requests.push(beats::strike_box(0, #{ center: [x, lane - 36.0], half: [44.0, 36.0] }, frame.beat.generation, global::SLIDE_DAMAGE, 1.6));
+            if frame.entered { this.requests.push(sound("show.knee_slide", at)); }
+            this.requests.push(beats::strike_box(0, #{ center: [x, lane - 28.0], half: [32.0, 28.0] }, frame.beat.generation, global::SLIDE_DAMAGE, 1.6));
             this.requests.push(request("effect", #{ at: [x + show.side * 30.0, lane - 12.0], fx: "dash_streak", scale: 0.9 }));
             this.requests.push(request("drawn_row", #{ on: "body", names: ["knee_slide", "side_sweep"], elapsed: frame.beat.age, looping: true }));
         } else if frame.entered {
@@ -393,7 +411,7 @@ fn conduct() {
                   else { #{ names: ["sit_slump", "death"], at: down - global::FALL_S, looping: true } };
         this.requests.push(request("drawn_row", #{ on: "body", names: row.names, elapsed: row.at, looping: row.looping }));
         if (down * 2.5).floor() != ((down - this.dt) * 2.5).floor() {
-            this.requests.push(request("effect", #{ at: [at[0], at[1] - 50.0], fx: "confusion_swirl", scale: 0.8 }));
+            this.requests.push(request("effect", #{ at: [at[0], at[1] - boss.size[1] * 0.5], fx: "confusion_swirl", scale: 0.8 }));
         }
     } else if !(slides && strikes) {
         // The rows of his show. A row that loops is one beat of the song.

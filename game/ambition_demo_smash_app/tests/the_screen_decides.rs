@@ -499,12 +499,14 @@ fn the_stage_button_cycles_the_stage_the_match_will_prepare() {
 
     // It cycles through a full lap, so a stage unreachable from the button
     // fails here.
-    click(&mut app, 0, layout.stage_button());
-    assert_eq!(
-        *app.world().resource::<SmashStageOffer>(),
-        SmashStageOffer::Stage(SmashStageChoice::of(&ambition_demo_smash::smash_pack::PACK.prepared(), ambition_demo_smash::SMASH_NARROW_STAGE_ROOM_ID)),
-        "the third stage is not reachable from the button"
-    );
+    for stage in SmashStageChoice::all(&ambition_demo_smash::smash_pack::PACK.prepared()).into_iter().skip(2) {
+        click(&mut app, 0, layout.stage_button());
+        assert_eq!(
+            *app.world().resource::<SmashStageOffer>(),
+            SmashStageOffer::Stage(stage),
+            "an offered stage is not reachable from the button"
+        );
+    }
     click(&mut app, 0, layout.stage_button());
     assert_eq!(*app.world().resource::<SmashStageOffer>(), SmashStageOffer::Random, "Random follows the last stage");
     assert!(stage_label_text(&mut app).contains("RANDOM"), "the button reads {:?}", stage_label_text(&mut app));
@@ -949,6 +951,61 @@ fn each_card_s_handicap_button_sets_its_seat_s_starting_damage() {
     assert_eq!(roster.rules.health_pool, Some(100), "the percent pool this test's numbers assume");
     let starting: Vec<i32> = roster.participants.iter().map(|seat| seat.starting_damage).collect();
     assert_eq!(starting, vec![50, 100], "the lobby said +50% and +100%");
+}
+
+/// A card's team button puts its fighter on a side: the published seats carry
+/// the teams, and a match with everybody on one team does not start.
+#[test]
+fn each_card_s_team_button_sets_its_seat_s_side() {
+    let mut app = build_demo_app();
+    install_press_port(&mut app);
+    plug_in(&mut app, 0);
+    app.update();
+    let layout = layout(&app);
+    let team = |slot: usize| layout.card_team(slot).expect("a desktop card shows its team button");
+
+    for slot in 0..4 {
+        click(&mut app, 0, layout.role_button(slot));
+    }
+    // Every card starts on Random, so the screen is decided; put all four on
+    // the first team.
+    for slot in 0..4 {
+        click(&mut app, 0, team(slot));
+    }
+    click(&mut app, 0, layout.start_button());
+    assert!(
+        app.world().get_resource::<ambition_platformer2d::actor::MatchParticipantRoster>().is_none(),
+        "a match with one side started"
+    );
+    // The last two go on: one to the second team, one round to none.
+    click(&mut app, 0, team(2));
+    for _ in 0..2 {
+        click(&mut app, 0, team(3));
+    }
+    click(&mut app, 0, layout.team_attack_button().expect("a desktop strip has the team attack button"));
+    click(&mut app, 0, layout.start_button());
+    let roster = app
+        .world()
+        .get_resource::<ambition_platformer2d::actor::MatchParticipantRoster>()
+        .expect("clicking START publishes the roster the screen decided");
+    let sides: Vec<_> = roster.participants.iter().map(|seat| seat.team.as_deref().unwrap_or("")).collect();
+    assert_eq!(sides, ["Red Team", "Red Team", "Blue Team", "seat 4"]);
+    assert_eq!(roster.rules.friendly_fire, Some(true), "the lobby switched team attack on");
+    // And the stage's combat rules take it, over the ruleset's own `false`.
+    let mut on_stage = None;
+    for _ in 0..600 {
+        app.update();
+        let world = app.world_mut();
+        on_stage = world
+            .query::<&ambition_platformer2d::combat::rules::RoomCombatTuning>()
+            .iter(world)
+            .map(|room| room.0.friendly_fire)
+            .next();
+        if on_stage == Some(true) {
+            break;
+        }
+    }
+    assert_eq!(on_stage, Some(true), "the stage does not play with team attack");
 }
 
 /// A CPU card's level button sets the policy level its seat plays at; a

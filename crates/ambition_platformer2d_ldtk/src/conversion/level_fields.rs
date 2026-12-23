@@ -33,6 +33,9 @@ impl LdtkLevel {
         // would put the out-of-bounds line inside the room.
         let take_px = |name: &str| self.field_i32(name).filter(|px| *px >= 0);
         ambition_platformer2d_world::rooms::RoomMetadata {
+            // The area states it, from all of its levels.
+            map_origin: None,
+            view_frame: None,
             camera_policy: take("camera_policy"),
             biome: take("biome"),
             music_track: take("music_track"),
@@ -60,6 +63,7 @@ impl LdtkLevel {
                 darkness_pct: self.field_i32("darkness").filter(|pct| *pct > 0).map(|pct| pct.min(100) as u8),
                 unaided_light_radius: self.field_i32("unaided_light_radius").and_then(|px| u32::try_from(px).ok()),
                 ambient: take("ambient"),
+                scatter_decor: self.field_bool("scatter_decor"),
             },
             nameplate_policy: ambition_platformer2d_world::rooms::RoomNameplatePolicy {
                 full_opacity_count: take_count("nameplate_full_opacity_count"),

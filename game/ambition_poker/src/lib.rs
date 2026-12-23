@@ -17,9 +17,11 @@ pub mod showcase;
 pub mod skin;
 pub mod sounds;
 pub mod tables;
+pub mod war;
 
 use bevy::prelude::*;
-use bevy_poker::{PokerPlugin, PokerSession, PokerSessionFinished};
+pub use bevy_poker::PokerSession;
+use bevy_poker::{PokerPlugin, PokerSessionFinished};
 
 use ambition_platformer2d::game_shell::{
     ExperienceRegistration, ShellCommand, ShellExperienceRegistry, ShellRouteCatalog, ShellRouteSpec, ShellRouter,
@@ -66,7 +68,7 @@ impl Plugin for AmbitionPokerPlugin {
         app.add_systems(PreUpdate, controls::fit_to_safe_area);
         app.init_resource::<RouteTable>();
         app.init_resource::<TableActivation>();
-        in_world::publish(app);
+        app.init_resource::<in_world::WatchedTable>();
         // `AMBITION_POKER_STEP=0.0333`: each frame is that many seconds of the
         // table, whatever it took to draw; for recordings.
         if let Some(step) = std::env::var("AMBITION_POKER_STEP").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
@@ -74,10 +76,10 @@ impl Plugin for AmbitionPokerPlugin {
         }
         music::declare(app);
         app.init_resource::<skin::PendingTable>();
-        app.add_systems(Update, in_world::claim_input.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
+        app.add_systems(Update, controls::claim_the_route.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
         app.add_systems(
             Update,
-            (controls::route_the_seat, controls::name_the_controls)
+            (controls::route_the_seats, controls::name_the_controls)
                 .chain()
                 .after(ambition_platformer2d::input::InputSet::ResolveContext)
                 .before(bevy_poker::PokerSystems::Input),
@@ -88,6 +90,7 @@ impl Plugin for AmbitionPokerPlugin {
                 (
                     close_with_the_route,
                     sit_down_on_arrival,
+                    in_world::watch_the_table,
                     skin::load_saloon_art,
                     skin::settle_saloon_art,
                     skin::open_pending_table,
@@ -97,10 +100,18 @@ impl Plugin for AmbitionPokerPlugin {
                     .chain(),
                 leave_when_closed,
                 tables::speak_reactions,
-                in_world::hold_the_world,
-                in_world::stand_up,
+                tables::remark_on_a_peek,
             )
                 .before(bevy_poker::PokerSystems::Input),
+        );
+        app.add_systems(Update, in_world::press.after(bevy_poker::PokerSystems::Input));
+        app.add_systems(
+            Update,
+            (war::press, war::draw)
+                .chain()
+                .run_if(war::someone_plays)
+                .after(ambition_platformer2d::input::InputSet::ResolveContext)
+                .after(ambition_platformer2d::input::MenuFrameConsume),
         );
         app.add_systems(
             Update,
@@ -190,8 +201,7 @@ fn note_the_table_activation(
 }
 
 /// A table ends with its route activation. Going home, or to another game,
-/// closes it, so that nothing of it stays drawn over the next route; a
-/// story's table records no result, since the game it was in has ended.
+/// closes it, so that nothing of it stays drawn over the next route.
 fn close_with_the_route(world: &mut World) {
     let Some(owner) = world.resource::<TableActivation>().0 else { return };
     let current = world.get_resource::<ShellRouter>().and_then(|router| router.active.as_ref()).map(|active| active.activation_id.0);
@@ -201,13 +211,7 @@ fn close_with_the_route(world: &mut World) {
     world.resource_mut::<TableActivation>().0 = None;
     world.resource_mut::<skin::PendingTable>().0 = None;
     world.resource_mut::<showcase::Showcase>().active = false;
-    // The seat is let go first, so that standing up records nothing; the
-    // world the table held still is given back its play.
-    let seated = std::mem::take(&mut *world.resource_mut::<in_world::SeatedInWorld>());
-    if seated.table.is_some() {
-        if let Some(mut next) = world.get_resource_mut::<NextState<ambition_platformer2d::platformer::schedule::GameMode>>() {
-            next.set(ambition_platformer2d::platformer::schedule::GameMode::Playing);
-        }
-    }
+    // The world the table was in has ended, and its claims with it.
+    *world.resource_mut::<in_world::WatchedTable>() = default();
     bevy_poker::session::close_table(world);
 }

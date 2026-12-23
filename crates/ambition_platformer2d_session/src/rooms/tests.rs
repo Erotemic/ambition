@@ -618,6 +618,7 @@ fn spec_with(meta: RoomMetadata, id: &str) -> RoomSpec {
 #[test]
 fn active_metadata_returns_active_room_metadata() {
     let m1 = RoomMetadata {
+        map_origin: None, view_frame: None,
         camera_policy: None,
         biome: Some("hub".into()),
         music_track: Some("hub_loop".into()),
@@ -643,6 +644,7 @@ fn active_metadata_returns_active_room_metadata() {
         boss_reward_drop: None,
     };
     let m2 = RoomMetadata {
+        map_origin: None, view_frame: None,
         camera_policy: None,
         biome: Some("cave".into()),
         music_track: Some("cave_loop".into()),
@@ -693,6 +695,7 @@ fn room_metadata_is_empty_false_when_any_field_set() {
     assert!(!m.is_empty());
 
     let m = RoomMetadata {
+        map_origin: None, view_frame: None,
         camera_policy: None,
         biome: None,
         music_track: Some("loop".into()),
@@ -742,6 +745,7 @@ fn room_metadata_is_empty_false_when_any_field_set() {
 #[test]
 fn room_metadata_merge_preserves_existing_values() {
     let mut a = RoomMetadata {
+        map_origin: None, view_frame: None,
         camera_policy: None,
         biome: Some("hub".into()),
         music_track: None,
@@ -767,6 +771,7 @@ fn room_metadata_merge_preserves_existing_values() {
         boss_reward_drop: None,
     };
     let b = RoomMetadata {
+        map_origin: None, view_frame: None,
         camera_policy: None,
         biome: Some("CONFLICT".into()),        // ignored — a.biome wins
         music_track: Some("hub_loop".into()),  // takes effect — a.music_track was None
@@ -867,6 +872,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
         darkness_pct: None,
         unaided_light_radius: Some(0),
         ambient: None,
+        scatter_decor: None,
     };
     let b = RoomVisualProfile {
         id: Some("conflict".into()),
@@ -881,6 +887,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
         darkness_pct: Some(70),
         unaided_light_radius: Some(100),
         ambient: None,
+        scatter_decor: Some(true),
     };
     a.backdrop_layers.sky = Some("sky_a".into());
     let mut b = b;
@@ -897,6 +904,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
     assert_eq!(a.foreground_treatment.as_deref(), Some("dust"));
     assert_eq!(a.unaided_light_radius, Some(0));
     assert_eq!(a.sky_scroll_px_s, Some(-600));
+    assert_eq!(a.scatter_decor, Some(true));
 }
 
 #[test]

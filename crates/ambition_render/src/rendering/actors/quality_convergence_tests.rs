@@ -185,6 +185,7 @@ fn an_actor_that_wears_another_character_of_its_size_is_bound_to_that_art() {
                 name: ACTOR_NAME.to_string(),
                 is_sandbag: false,
                 render_size: None,
+                skin_fit: None,
                 dream_seed: None,
                 geometry: ambition_sim_view::PoseGeometry::Settled,
             },
@@ -260,6 +261,7 @@ fn an_actor_body_converges_to_the_new_tier_and_the_old_image_dies() {
             name: ACTOR_NAME.to_string(),
             is_sandbag: false,
             render_size: None,
+            skin_fit: None,
             dream_seed: None,
             geometry: ambition_sim_view::PoseGeometry::Settled,
         },
@@ -440,6 +442,7 @@ fn a_body_binds_again_to_a_new_realization_at_the_same_tier() {
             name: ACTOR_NAME.to_string(),
             is_sandbag: false,
             render_size: None,
+            skin_fit: None,
             dream_seed: None,
             geometry: ambition_sim_view::PoseGeometry::Settled,
         },
@@ -551,6 +554,7 @@ fn an_actor_binds_the_sheet_of_its_character_id_not_its_display_name() {
             name: "A Label Nobody Registered".to_string(),
             is_sandbag: false,
             render_size: None,
+            skin_fit: None,
             dream_seed: None,
             geometry: ambition_sim_view::PoseGeometry::Settled,
         },
@@ -601,6 +605,7 @@ fn an_actor_without_a_character_id_does_not_bind_by_its_display_name() {
             name: ACTOR_NAME.to_string(),
             is_sandbag: false,
             render_size: None,
+            skin_fit: None,
             dream_seed: None,
             geometry: ambition_sim_view::PoseGeometry::Settled,
         },
@@ -643,7 +648,7 @@ fn enabling_a_prop_keeps_its_intact_sheet_and_foreground_order() {
         id: "inert".into(), name: "Fixture".into(), kind: "fixture".into(),
         pos: ae::Vec2::new(120.0, 110.0), size: ae::Vec2::new(37.0, 52.0),
         rotation_radians: 0.0,
-        flip_x: false, flip_y: true, draw: PropDraw::Enclosure, draw_order: Some(4), scenery_depth: None,
+        flip_x: false, flip_y: true, draw: PropDraw::Enclosure, draw_order: Some(4), scenery_depth: None, present_when: None,
     };
     crate::rendering::world::spawn_room_prop(
         &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED, &room, &prop, 0, Some(&assets), None,
@@ -723,7 +728,7 @@ fn a_declared_prop_waits_for_its_sheet_then_binds_on_the_same_entity() {
             id: kind.into(), name: kind.into(), kind: kind.into(),
             pos: ae::Vec2::new(64.0, 64.0), size: ae::Vec2::new(32.0, 64.0),
             rotation_radians: 0.35,
-            flip_x: false, flip_y: false, draw: PropDraw::default(), draw_order: None, scenery_depth: None,
+            flip_x: false, flip_y: false, draw: PropDraw::default(), draw_order: None, scenery_depth: None, present_when: None,
         };
         crate::rendering::world::spawn_room_prop(
             &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED,
@@ -794,7 +799,7 @@ fn adjacent_props_share_a_horizontal_repeat_at_each_quality() {
             id: index.to_string(), name: "paper".into(), kind: "paper".into(),
             pos: ae::Vec2::new((left + right) * 0.5, 90.0), size: ae::Vec2::new(right - left, 120.0),
             rotation_radians: 0.0,
-            flip_x: false, flip_y: false, draw: PropDraw::Decoration, draw_order: None, scenery_depth: None,
+            flip_x: false, flip_y: false, draw: PropDraw::Decoration, draw_order: None, scenery_depth: None, present_when: None,
         };
         crate::rendering::world::spawn_room_prop(
             &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED,
@@ -1114,6 +1119,7 @@ fn an_actor_bind_is_one_shot_so_its_geometry_must_be_complete_before_it() {
             name: ACTOR_NAME.to_string(),
             is_sandbag: false,
             render_size: Some(render_size),
+            skin_fit: None,
             dream_seed: None,
             geometry: ambition_sim_view::PoseGeometry::Settled,
         };
@@ -1316,6 +1322,7 @@ fn both_live_rooms_bind_art_for_the_same_placement_id() {
             name: ACTOR_NAME.to_owned(),
             is_sandbag: false,
             render_size: None,
+            skin_fit: None,
             dream_seed: None,
             geometry: PoseGeometry::Settled,
         })
@@ -1364,6 +1371,7 @@ fn an_actor_waits_for_its_declared_art_rather_than_binding_its_names() {
             name: ACTOR_NAME.to_string(),
             is_sandbag: false,
             render_size: None,
+            skin_fit: None,
             dream_seed: None,
             geometry: ambition_sim_view::PoseGeometry::Settled,
         },
@@ -1427,6 +1435,7 @@ fn an_actor_is_not_bound_its_art_from_a_body_whose_geometry_is_pending() {
                 name: ACTOR_NAME.to_string(),
                 is_sandbag: false,
                 render_size: None,
+                skin_fit: None,
                 dream_seed: None,
                 geometry,
             },

@@ -75,7 +75,7 @@ fn record_the_census(world: &mut World) {
 
 /// What peer B alone does to its own world.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Poison {
+pub(crate) enum Poison {
     None,
     /// Alice's position, from frame 90: a value in the peer checksum.
     Checksummed,
@@ -230,7 +230,7 @@ fn settled(sim: &Platformer2dSimHarness) -> usize {
         .count()
 }
 
-type RowsThatDiffer = BTreeMap<&'static str, (u32, i32)>;
+pub(crate) type RowsThatDiffer = BTreeMap<&'static str, (u32, i32)>;
 
 /// The settled frames that both peers saved, counted by generation, and the
 /// rows whose census differs between the peers, each with the first
@@ -261,15 +261,15 @@ fn compare(alice: &Platformer2dSimHarness, bob: &Platformer2dSimHarness) -> (BTr
     (compared, differing)
 }
 
-struct Outcome {
-    healths: (Result<(), String>, Result<(), String>),
-    rollbacks: u64,
+pub(crate) struct Outcome {
+    pub(crate) healths: (Result<(), String>, Result<(), String>),
+    pub(crate) rollbacks: u64,
     /// What Alice's and Bob's ends sent, and the frames they settled.
     traffic: [ambition_platformer2d::rollback::LinkTraffic; 2],
     frames: usize,
     /// Rows whose census differs between the peers, each with the first
     /// (generation, frame) it differs at.
-    differing: RowsThatDiffer,
+    pub(crate) differing: RowsThatDiffer,
     /// The sessions the walk ran: one, and one more for each lifecycle
     /// operation that committed.
     sessions: usize,
@@ -314,11 +314,24 @@ fn two_peers_with(
     poison: Poison,
     required_frames: i32,
 ) -> Outcome {
+    two_prepared_peers(room, alices, bobs, poison, required_frames, |_| {}).0
+}
+
+/// [`two_peers_with`], with the same `prepare` run on each peer's world before
+/// the session starts, and Alice's peer as the walk left it.
+pub(crate) fn two_prepared_peers(
+    room: &str,
+    alices: fn(i32) -> ControlFrame,
+    bobs: fn(i32) -> ControlFrame,
+    poison: Poison,
+    required_frames: i32,
+    prepare: fn(&mut Platformer2dSimHarness),
+) -> (Outcome, Platformer2dSimHarness) {
     let (a, b) = ("127.0.0.1:7001".parse().unwrap(), "127.0.0.1:7002".parse().unwrap());
     let (to_bob, to_alice) = loopback_transports(a, b, LATENCY);
     let ends = [to_bob.clone(), to_alice.clone()];
-    let (mut alice, sharp) = peer(room, 0, (1, b), to_bob, Poison::None);
-    let (mut bob, _) = peer(room, 1, (0, a), to_alice, poison);
+    let (mut alice, sharp) = peer_prepared_by(room, 0, (1, b), to_bob, Poison::None, prepare);
+    let (mut bob, _) = peer_prepared_by(room, 1, (0, a), to_alice, poison, prepare);
     let mut updates = 0;
     // A lifecycle operation (a replay, a crossing) ends a session and the
     // next one starts at frame zero, so the walk counts settled frames, not
@@ -366,7 +379,7 @@ fn two_peers_with(
     let (compared, differing) = compare(&alice, &bob);
     let probes = alice.world().resource::<RollbackChecksumProbes>();
     let value_probed = &probes.type_names() - &probes.presence_only_type_names();
-    Outcome {
+    let outcome = Outcome {
         traffic: ends.map(|end| end.sent()),
         frames: settled(&alice).min(settled(&bob)),
         sessions: compared.len(),
@@ -376,7 +389,8 @@ fn two_peers_with(
         healths: (alice.rollback_health(), bob.rollback_health()),
         rollbacks,
         differing,
-    }
+    };
+    (outcome, alice)
 }
 
 /// Two peers that run the same inputs from the same world agree at every
@@ -612,7 +626,7 @@ struct TimelineDoorOutcome {
     compared: BTreeMap<u32, usize>,
     applied: [BTreeMap<i32, (i32, Option<LiveRoomInstance>)>; 2],
     progressed_while_pending: [bool; 2],
-    rollbacks: u64,
+    pub(crate) rollbacks: u64,
     rooms: [Vec<(LiveRoomInstance, String)>; 2],
     members: [(Option<LiveRoomInstance>, Option<Option<LiveRoomInstance>>); 2],
     first: LiveRoomInstance,

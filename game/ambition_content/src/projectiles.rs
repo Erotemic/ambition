@@ -48,6 +48,11 @@ pub(super) fn register(app: &mut App) {
         "game/ambition_content/rhai/barrow_king.rhai",
         include_str!("../rhai/barrow_king.rhai"),
     );
+    ambition_platformer2d::extension::add_shipped_script(
+        app,
+        "game/ambition_content/rhai/overflow.rhai",
+        include_str!("../rhai/overflow.rhai"),
+    );
     let pack = crate::pack::select(app.world_mut());
     let looks = ambition_projectiles::content_schema::lowered_projectile_looks(&pack).cloned().unwrap_or_default();
     app.state_projectile_looks(crate::AMBITION_CONTENT_PROVIDER, &looks);

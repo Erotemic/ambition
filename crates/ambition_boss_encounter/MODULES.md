@@ -15,6 +15,7 @@
 | [`clusters`](src/clusters.rs) | Authoritative boss ECS components and `BossMut` / `BossRef` views. |
 | [`conditions`](src/conditions.rs) | Authored boss conditions: "did the player beat this one?" |
 | [`conduct`](src/conduct.rs) | Conducted bosses (fast-iteration I7): the adapters of `ambition.boss.conduct`, `ambition.boss.conducted_pose`, `ambition.presentation.drawn_row` and `ambition.feedback.burst`. |
+| [`curtain`](src/curtain.rs) | The end of a show: what a boss that retreats leaves on its stage. |
 | [`ecs`](src/ecs/mod.rs) | Boss encounter-phase projection, the pattern's situation and fire intent, and body integration systems. |
 | [`encounter_entity`](src/encounter_entity.rs) | The encounter as a first-class, optional entity. |
 | [`encounter_script`](src/encounter_script.rs) | Encounter-script execution and its actor-specific mechanics. |
@@ -40,7 +41,7 @@
 | [`view_rows`](src/view_rows.rs) | The bosses' rows in the core's read models: each boss's feature view, its render identity and its frame. |
 | [`yielding`](src/yielding.rs) | A boss that yields: beaten, it is not dead. |
 
-_33 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_34 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

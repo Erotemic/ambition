@@ -60,6 +60,10 @@ pub struct CameraEaseState {
     /// state. `WorldFixed` views are unaffected because their target roll is
     /// identically zero — which is every camera Ambition currently ships.
     pub live_observer_roll: Option<f32>,
+    /// The box the view holds for the bodies framed beside its subject
+    /// (minimum and maximum corner), eased so that one that joins or leaves
+    /// moves the view and does not cut it. `None` while there is none.
+    pub alongside: Option<[ae::Vec2; 2]>,
 }
 
 /// How fast the presented observer roll follows its reference frame.
@@ -113,6 +117,7 @@ impl Default for CameraEaseState {
             blink_start: None,
             scroll_watermark_x: None,
             live_observer_roll: None,
+            alongside: None,
         }
     }
 }

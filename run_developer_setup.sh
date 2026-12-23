@@ -1,51 +1,57 @@
 #!/usr/bin/env bash
-# Idempotently prepare a fresh checkout for desktop development.
+# Prepare a checkout for desktop development.
 #
-# This is an ORCHESTRATOR. Every phase is a script under `scripts/setup/` that
-# runs on its own, and this file CALLS them rather than carrying a second copy
-# of what they do — so the umbrella and the pieces cannot drift. Run one
-# directly when you are fixing one thing:
+# Usage
+#   ./run_developer_setup.sh [MODE] [OPTIONS]
 #
-#   scripts/setup/audio_libraries.sh --status   # what instruments this box has
-#   scripts/setup/python_tools.sh --verify      # are the tool venvs usable
-#   scripts/setup/generated_content.sh          # just re-render the assets
+# Choose a mode
+#   (default)       Prepare dependencies, update and check assets, refresh
+#                   .agent/ navigation, then build the desktop game.
+#   --only-deps     Prepare dependencies, the linker and Cargo target storage.
+#                   Skip asset generation, navigation and the game build.
+#   --assets-only   Prepare dependencies and update assets and navigation.
+#                   Skip desktop build tools and the game build.
 #
-# See `scripts/setup/README.md` for the phase table and what each needs first.
+# Preview and extras
+#   --plan          Show which phases would run. Do not change anything.
+#   --profile       Add profiling and analysis tools to any mode. This also
+#                   prepares the linker and target storage. --full is an alias.
+#   -h, --help      Show this help.
 #
-# ⭐ A DEFAULT RUN IS THE READY-TO-BUILD STATE, AND NOTHING LESS. The only thing
-# it leaves out is the profiling/analysis toolchain, which measures the game
-# rather than building it:
+# Skip individual phases
+#   --skip-update           Keep the current revision of the main repository.
+#   --skip-submodules       Leave submodules alone, including missing ones.
+#   --skip-system-packages  Skip the baseline host packages. Audio and profiling
+#                           can still install packages.
+#   --skip-rust             Use the existing Rust toolchain.
+#   --skip-tally            Skip the local resource accounting hook.
+#   --skip-python           Use existing Python tool environments.
+#   --skip-audio-libraries  Skip native audio tools and samples (tens of GB).
+#                           Music generation needs these on disk already.
+#   --skip-assets           Skip assets and navigation. Still build the game
+#                           in default mode. Incompatible with --assets-only.
+#   --skip-cargo-build      Skip the game build. Keep linker and target setup
+#                           only with --only-deps or --profile.
+#                           --skip-cargo-check is an alias.
 #
-#   --profile           Tracy, cargo-flamegraph, and the cargo analysis tools
-#                       (llvm-cov, modules, sweep, mark-sweep, nextest). Costs
-#                       ~190 apt packages plus several source builds.
-#   --full              the same thing; kept because it reads better.
+# All modes include audio by default. --audio-libraries restores that phase
+# after --skip-audio-libraries. Skips do not skip later phases automatically.
+# Setup can fast-forward a tracking main. Use both --skip-update and
+# --skip-submodules to keep all current revisions.
 #
-# ⛔ THE SAMPLED INSTRUMENT LIBRARIES ARE NOT OPTIONAL. They were, behind
-# `--audio-libraries`, on the theory that without them "every cue still
-# renders — a quality difference, not a failure". It is a failure: a default
-# clone rendered the ENTIRE catalogue through General MIDI and reported success,
-# and nothing downstream can tell that audio from the real thing. Two cues
-# (`aether_severance`, `blazingly_fast`) set `render.strict_backends` and could
-# not render at all, which is what finally made it visible. Every library is a
-# public download. `--skip-audio-libraries` builds a compile-only machine, and
-# such a machine cannot regenerate music.
+# Incremental development
+#   ./run_developer_setup.sh --plan --only-deps
+#   ./run_developer_setup.sh --only-deps
+#   ./scripts/regen/assets.sh
+#   ./run_game.sh dev
 #
-# Usage:
-#   ./run_developer_setup.sh [--profile] [--full] [--skip-update]
-#       [--skip-system-packages] [--skip-rust] [--skip-submodules]
-#       [--skip-tally] [--skip-python] [--skip-audio-libraries]
-#       [--assets-only] [--skip-assets] [--skip-cargo-build]
+# Environment
+#   AMBITION_SETUP_JOBS       Worker limit (default from CPU and memory)
+#   AMBITION_TOOL_PYTHON      Tool Python version (default 3.12)
+#   UV_EXCLUDE_NEWER          Package cutoff date (YYYY-MM-DD)
+#   AMBITION_AUDIO_TOOLS_ROOT Sample directory (default /data/audio-tools)
 #
-#   --assets-only       prepare the asset tools and update runtime assets
-#                       without building the desktop game
-#   --skip-update       use the current superproject revision
-#
-# Environment:
-#   AMBITION_SETUP_JOBS=1
-#   AMBITION_TOOL_PYTHON=3.12
-#   UV_EXCLUDE_NEWER=YYYY-MM-DD
-#   AMBITION_AUDIO_TOOLS_ROOT=/data/audio-tools
+# See scripts/setup/README.md for the phase table and individual commands.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -67,6 +73,8 @@ skip_audio_libraries=0
 skip_assets=0
 skip_cargo_build=0
 assets_only=0
+only_deps=0
+plan=0
 skip_tally=0
 want_profiling=0
 
@@ -80,19 +88,31 @@ while [ "$#" -gt 0 ]; do
         --skip-audio-libraries) skip_audio_libraries=1 ;;
         --skip-assets) skip_assets=1 ;;
         --skip-cargo-build|--skip-cargo-check) skip_cargo_build=1 ;;
-        --assets-only) assets_only=1; skip_cargo_build=1 ;;
+        --assets-only) assets_only=1 ;;
+        --only-deps) only_deps=1 ;;
+        --plan) plan=1 ;;
         --skip-tally) skip_tally=1 ;;
         --profile|--full) want_profiling=1 ;;
-        # Accepted so an existing invocation does not break; it is the default.
         --audio-libraries) skip_audio_libraries=0 ;;
-        -h|--help) setup_usage "$0"; exit 0 ;;
-        *) fatal "unknown option: $1" ;;
+        -h|--help) setup_usage "$repo_root/run_developer_setup.sh"; exit 0 ;;
+        *) fatal "Unknown option $1. Run ./run_developer_setup.sh --help." ;;
     esac
     shift
 done
-if [ "$assets_only" -eq 1 ] && [ "$skip_assets" -eq 1 ]; then
-    fatal "--assets-only requires asset generation"
+# Apply mode defaults after parsing so the order of the flags does not matter.
+if (( assets_only && only_deps )); then
+    fatal "Choose either --only-deps or --assets-only."
 fi
+if (( assets_only && skip_assets )); then
+    fatal "--assets-only requires asset generation. Remove --skip-assets or use --only-deps."
+fi
+if (( only_deps )); then
+    skip_assets=1
+fi
+if (( only_deps || assets_only )); then
+    skip_cargo_build=1
+fi
+skip_build_tools=$(( skip_cargo_build && !only_deps && !want_profiling ))
 
 update_checkout() {
     local upstream remote before
@@ -113,63 +133,59 @@ update_checkout() {
     fi
 }
 
-if [ "$skip_update" -eq 0 ] && [ "${AMBITION_SETUP_ALREADY_UPDATED:-0}" -eq 0 ]; then
-    update_checkout "${setup_arguments[@]}"
+# Preview and execution use the same phase order and selection.
+phase() {
+    local skip="$1" description="$2"
+    shift 2
+    if (( plan )); then
+        local action=run
+        if (( skip )); then action=skip; fi
+        printf '  %-4s  %-22s %s\n' "$action" "${1##*/}" "$description"
+    elif (( skip )); then
+        log "skipping $description"
+    else
+        "$@"
+    fi
+}
+
+if (( plan )); then
+    echo "Developer setup plan (no changes)"
+fi
+if [ "${AMBITION_SETUP_ALREADY_UPDATED:-0}" -eq 0 ]; then
+    phase "$skip_update" "Fast-forward main if it tracks an upstream" update_checkout "${setup_arguments[@]}"
 fi
 unset AMBITION_SETUP_ALREADY_UPDATED
 setup_limit_jobs
-log "using up to $AMBITION_SETUP_JOBS worker(s) per build phase"
-
-# Run phases in order. apt takes a machine-wide lock, and the asset pipeline
-# uses the available CPU capacity.
-# `scripts/setup/README.md` records the dependency order for anyone assembling
-# a setup by hand.
-phase() {
-    local flag="$1" script="$2"
-    shift 2
-    if [ "$flag" -eq 1 ]; then
-        log "skipping ${script%.sh}"
-        return 0
-    fi
-    "$setup/$script" "$@"
-}
-
-phase "$skip_system_packages" system_packages.sh
-phase "$skip_rust" rust_toolchain.sh
-setup_load_cargo_env
-export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$AMBITION_SETUP_JOBS}"
-if [ "$skip_cargo_build" -eq 0 ] || [ "$want_profiling" -eq 1 ]; then
-    "$setup/native_linker.sh" --install
-    "$setup/target_bindmount.sh"
+if (( !plan )); then
+    log "using up to $AMBITION_SETUP_JOBS worker(s) per build phase"
 fi
-if [ "$want_profiling" -eq 1 ]; then
-    "$setup/profiling_tools.sh"
-else
-    log "profiling toolchain not requested (--profile adds it)"
-fi
-phase "$skip_tally" resource_tally.sh
-phase "$skip_submodules" submodules.sh
-phase "$skip_python" python_tools.sh
-# Before the assets: `scripts/regen/music.sh` sources this phase's `env.sh` to
-# find the instruments, so installing them afterwards would render the fallback.
-phase "$skip_audio_libraries" audio_libraries.sh
-phase "$skip_assets" generated_content.sh
-phase "$skip_cargo_build" desktop_check.sh
 
-echo
-if [ "$skip_assets" -eq 0 ] && [ "$skip_cargo_build" -eq 0 ]; then
-    log "developer setup complete"
-    log "run the desktop build with: ./run_game.sh dev"
-elif [ "$assets_only" -eq 1 ]; then
-    log "runtime assets are current"
-else
-    log "selected developer setup phases complete"
-    log "rerun without skip flags for the zero-to-runnable setup"
+phase "$skip_system_packages" "Baseline host packages" "$setup/system_packages.sh"
+phase "$skip_rust" "Rust toolchain" "$setup/rust_toolchain.sh"
+if (( !plan )); then
+    setup_load_cargo_env
+    export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$AMBITION_SETUP_JOBS}"
 fi
-# Plain `if`s, not `[ ... ] && log`: these are the last statements in the
-# script, and a short-circuit whose test is false would make a successful setup
-# exit non-zero.
-if [ "$want_profiling" -eq 0 ]; then
-    log "not installed (one argument away):"
-    log "   --profile          profiling + cargo analysis toolchain"
+phase "$skip_build_tools" "Desktop linker" "$setup/native_linker.sh" --install
+phase "$skip_build_tools" "Local Cargo target storage" "$setup/target_bindmount.sh"
+phase "$(( !want_profiling ))" "Profiling and analysis tools" "$setup/profiling_tools.sh"
+phase "$skip_tally" "Resource accounting hook" "$setup/resource_tally.sh"
+phase "$skip_submodules" "Authoring tools and content" "$setup/submodules.sh"
+phase "$skip_python" "Python tool environments" "$setup/python_tools.sh"
+phase "$skip_audio_libraries" "Native audio tools and sample libraries" "$setup/audio_libraries.sh"
+phase "$skip_assets" "Runtime assets, checks and navigation" "$setup/generated_content.sh"
+phase "$skip_cargo_build" "Desktop game build" "$setup/desktop_check.sh"
+
+if (( plan )); then
+    echo "Up to $AMBITION_SETUP_JOBS worker(s) per build phase"
+    exit 0
+fi
+log "Selected setup phases complete."
+if (( only_deps )); then
+    log "Generate runtime assets with ./scripts/regen/assets.sh"
+    log "Then build and run the game with ./run_game.sh dev"
+elif (( !skip_cargo_build )); then
+    log "Run the game with ./run_game.sh dev"
+elif (( !skip_assets )); then
+    log "Runtime assets are current."
 fi

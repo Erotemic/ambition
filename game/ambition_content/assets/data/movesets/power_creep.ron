@@ -30,7 +30,7 @@
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
-                        gates: (grounded: Some(true), forbidden_while_held: true,
+                        gates: (stance: Grounded, while_held: Refused,
                                 roots_steering: true, stops_at_ledge: true),
                     ),
                     ],
@@ -60,7 +60,7 @@
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
-                        gates: (grounded: Some(true), forbidden_while_held: true,
+                        gates: (stance: Grounded, while_held: Refused,
                                 roots_steering: true, stops_at_ledge: true),
                     ),
                     (
@@ -82,7 +82,7 @@
                             (at_s: 0.400, kind: HoldVelocity(seconds: 0.240)),
                             (at_s: 0.640, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
-                        gates: (grounded: Some(true), forbidden_while_held: true,
+                        gates: (stance: Grounded, while_held: Refused,
                                 roots_steering: true, stops_at_ledge: true),
                     ),
                     ],
@@ -118,7 +118,7 @@
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
-                        gates: (grounded: Some(true), forbidden_while_held: true,
+                        gates: (stance: Grounded, while_held: Refused,
                                 roots_steering: true, stops_at_ledge: true),
                     ),
                     (
@@ -140,7 +140,7 @@
                             (at_s: 0.540, kind: HoldVelocity(seconds: 0.300)),
                             (at_s: 0.840, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
-                        gates: (grounded: Some(true), forbidden_while_held: true,
+                        gates: (stance: Grounded, while_held: Refused,
                                 roots_steering: true, stops_at_ledge: true),
                     ),
                     ],
@@ -171,7 +171,7 @@
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                             (at_s: 0.80, kind: Sfx(cue: "swing.heavy")),
                         ],
-                        gates: (grounded: Some(true), forbidden_while_held: true,
+                        gates: (stance: Grounded, while_held: Refused,
                                 roots_steering: true, stops_at_ledge: true),
                     ),
                     (
@@ -198,7 +198,7 @@
                             (at_s: 0.630, kind: HoldVelocity(seconds: 0.350)),
                             (at_s: 0.980, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
-                        gates: (grounded: Some(true), forbidden_while_held: true,
+                        gates: (stance: Grounded, while_held: Refused,
                                 roots_steering: true, stops_at_ledge: true),
                     ),
                     ],
@@ -236,7 +236,7 @@
                             (at_s: 1.0, kind: Sfx(cue: "swing.heavy")),
                             (at_s: 1.5, kind: Sfx(cue: "ability.lightning.release")),
                         ],
-                        gates: (grounded: Some(true), forbidden_while_held: true,
+                        gates: (stance: Grounded, while_held: Refused,
                                 roots_steering: true, stops_at_ledge: true),
                     ),
                     (
@@ -263,7 +263,7 @@
                             (at_s: 0.720, kind: HoldVelocity(seconds: 0.400)),
                             (at_s: 1.120, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
-                        gates: (grounded: Some(true), forbidden_while_held: true,
+                        gates: (stance: Grounded, while_held: Refused,
                                 roots_steering: true, stops_at_ledge: true),
                     ),
                     (

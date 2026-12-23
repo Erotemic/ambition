@@ -8,7 +8,7 @@
 |---|---|
 | [`beam`](src/beam.rs) | Focus Beam: Attack while holding the beam fires a short line of damage along the aim, snapped to the body's horizontal or vertical axis. |
 | [`contextual_blink`](src/contextual_blink.rs) | Contextual Blink: a press of the Blink slot puts the body behind the nearest foe in reach, on the foe's footing and facing it. |
-| [`danger`](src/danger.rs) | One picture of danger for Wolfenstein and for his head: what a move is about to hit, drawn from the volumes it hits with. |
+| [`danger`](src/danger.rs) | One picture of danger for Wolfenstein and for his head: where a move is about to hit, as the engine's attack light, from the volumes it hits with. |
 | [`dive`](src/dive.rs) | Overflow Crash: Attack while holding the dive gauntlet lunges the body up to [`LUNGE`] along the aim, snapped to its larger body axis, walls permitting, and hits everything in the corridor it crossed. |
 | [`echo_fan`](src/echo_fan.rs) | The Mockingbird's echo fan: one strike copies a shot across a cone aimed at the boss's target. |
 | [`eye_beam`](src/eye_beam.rs) | The Smirking Behemoth's eye beam: during the telegraph the boss locks where its target is; on the first strike tick it fires a short line of fast bolts from its eye toward that point. |
@@ -40,7 +40,7 @@
 | [`wielded`](src/wielded.rs) | What the wielded abilities share: the descriptor of a stateless entry on the `wielded_use` trigger, and the payment rule. |
 | [`wolfenstein`](src/wolfenstein.rs) | Wolfenstein's conductor: it walks the monster and performs his moves. |
 
-_34 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_33 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

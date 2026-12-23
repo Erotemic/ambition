@@ -24,6 +24,16 @@ pub struct DummyChoice {
     pub label: String,
 }
 
+/// One team the select screen offers.
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TeamChoice {
+    /// What the team is called: its button, and the winner's card.
+    pub label: String,
+    /// Its colour (sRGB): its button, and its fighters' percents.
+    pub color: [f32; 3],
+}
+
 /// The demo's match flow and summon tuning, as its pack states them.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -36,6 +46,8 @@ pub struct SmashRules {
     pub stand_ins: Vec<StandIn>,
     /// How long the results card stays before the select screen, in seconds.
     pub return_to_select_seconds: f32,
+    /// The sounds of the match itself, which no fighter makes.
+    pub cues: MatchCues,
     /// Seconds one press burns off a sleep.
     pub sleep_mash_seconds: f32,
     /// Seconds one press burns off a paralysis.
@@ -53,6 +65,8 @@ pub struct SmashRules {
     /// The handicaps each card's handicap button offers, in percent, in the
     /// order it walks them. Zero (no handicap) is where every card starts.
     pub handicap_choices: Vec<u32>,
+    /// The teams each card's team button offers, after none.
+    pub teams: Vec<TeamChoice>,
     /// The fighter-brain levels each CPU card's level button offers, in the
     /// order it walks them. Each must be a published `duelist_l{level}`
     /// policy (`character_catalog.ron`).
@@ -83,6 +97,22 @@ pub struct SmashRules {
     /// and kit. By fighter id.
     #[serde(default)]
     pub skins: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+/// The sounds of a match, each the id of a cue in the sound bank.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MatchCues {
+    /// Each number of the opening count.
+    pub count: String,
+    /// The release after it.
+    pub go: String,
+    /// The clock ran out on a tie.
+    pub sudden_death: String,
+    /// A side won.
+    pub winner: String,
+    /// Everybody fell.
+    pub draw: String,
 }
 
 /// A copy of a character another pack owns, on this demo's grid.
@@ -160,6 +190,17 @@ impl SmashRules {
                 problems.push(format!("`handicap_choices[{index}]` repeats {percent}; the handicap button would offer it twice"));
             }
         }
+        for (index, team) in self.teams.iter().enumerate() {
+            if team.label.trim().is_empty() {
+                problems.push(format!("`teams[{index}].label` is empty; the team button and the winner's card show it"));
+            }
+            if self.teams[..index].iter().any(|other| other.label == team.label) {
+                problems.push(format!("`teams[{index}]` repeats `{}`; two teams of one name are one side", team.label));
+            }
+            if team.color.iter().any(|channel| !(0.0..=1.0).contains(channel)) {
+                problems.push(format!("`teams[{index}].color` is {:?}; each channel is 0 to 1", team.color));
+            }
+        }
         if !self.cpu_levels.contains(&self.default_cpu_level) {
             problems.push(format!(
                 "`default_cpu_level` is {}, which `cpu_levels` does not offer; a CPU card starts on a level its button can return to",
@@ -216,7 +257,7 @@ pub fn smash_rules_of(generation: ambition_platformer2d::content::PackGeneration
 }
 
 /// [`smash_rules`] in `pack`.
-pub(crate) fn smash_rules_in(pack: &ambition_platformer2d::content::PreparedContentPack) -> &SmashRules {
+pub fn smash_rules_in(pack: &ambition_platformer2d::content::PreparedContentPack) -> &SmashRules {
     lowered_rules::<SmashRules>(pack, SMASH_RULES_SCHEMA)
         .expect("the demo's pack states its rules (`data/smash_rules.ron`)")
 }

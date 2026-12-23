@@ -144,6 +144,7 @@ The LDtk level's fields lower through
 | `unaided_light_radius` | Reveal radius in world pixels without a player light. Zero gives no reveal. If omitted, the radius decreases as darkness increases. |
 | `ambient` | Optional tint of the darkness in `#RRGGBB` |
 | `sky_scroll` | Optional nonzero sky-scroll rate |
+| `scatter_decor` | Whether small things of the theme are scattered along the open ground. If omitted, the game decides (`TerrainDecorDensity::rooms`); Ambition scatters none |
 | `block_color` | Default block colour (`#RRGGBB` or `#RRGGBBAA`); an individual block's `color` overrides it |
 
 Set `darkness` and `unaided_light_radius` on a level to tune its visibility.

@@ -13,7 +13,7 @@ pub struct CrossingAdmission<'w> {
     portal_phases: Option<Res<'w, GatePortalPhases>>,
     locks: Option<Res<'w, DoorLockRegistry>>,
     lock_phases: Option<Res<'w, DoorLockPhases>>,
-    /// God mode's "open locked doors" power.
+    /// God mode's "Bypass Door Locks" power.
     powers: Option<Res<'w, ambition_platformer2d_core::DeveloperPowers>>,
 }
 

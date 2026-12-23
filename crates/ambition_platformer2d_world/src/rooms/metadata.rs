@@ -90,6 +90,11 @@ pub struct RoomVisualProfile {
     /// The colour of the darkness, `#rrggbb` (level field `ambient`); unset,
     /// a deep blue-black.
     pub ambient: Option<String>,
+    /// Whether small things of the theme (a barrel, a crystal) are put along
+    /// the room's open ground by dice (level field `scatter_decor`). Unset,
+    /// the game decides for each of its rooms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scatter_decor: Option<bool>,
 }
 
 impl RoomVisualProfile {
@@ -106,6 +111,7 @@ impl RoomVisualProfile {
             && self.darkness_pct.is_none()
             && self.unaided_light_radius.is_none()
             && self.ambient.is_none()
+            && self.scatter_decor.is_none()
     }
 
     pub fn merge(&mut self, other: RoomVisualProfile) {
@@ -142,6 +148,9 @@ impl RoomVisualProfile {
         }
         if self.ambient.is_none() {
             self.ambient = other.ambient;
+        }
+        if self.scatter_decor.is_none() {
+            self.scatter_decor = other.scatter_decor;
         }
     }
 
@@ -195,6 +204,16 @@ impl RoomNameplatePolicy {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RoomMetadata {
+    /// Where the room's top left corner is on the map of its world file, in
+    /// whole pixels: rooms that touch there are neighbours in the world.
+    /// `None` for a room that no map places.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub map_origin: Option<[i32; 2]>,
+    /// The frame that views and sticks have in this room, over the player's
+    /// own setting: a room where down turns as a body moves is unreadable in
+    /// a fixed one. `None` keeps the setting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view_frame: Option<ambition_platformer2d_core::CameraReferenceFrame>,
     /// Presentation policy entry. No value selects the engine native policy.
     #[serde(default)]
     pub camera_policy: Option<String>,
@@ -421,6 +440,12 @@ impl RoomMetadata {
     /// Two levels that set one field to two values are refused before this
     /// runs ([`Self::conflicts`]).
     pub fn merge(&mut self, other: RoomMetadata) {
+        if self.map_origin.is_none() {
+            self.map_origin = other.map_origin;
+        }
+        if self.view_frame.is_none() {
+            self.view_frame = other.view_frame;
+        }
         if self.biome.is_none() {
             self.biome = other.biome;
         }

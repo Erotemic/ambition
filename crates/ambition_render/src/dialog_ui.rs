@@ -19,6 +19,7 @@ use ambition_sim_view::{DialogView, SlotDialogView};
 #[cfg(test)]
 use ambition_sim_view::{LocalView, LocalViewId, ViewParticipant, ViewPlacement};
 use crate::ui_surface::ParticipantSurface;
+use ambition_platformer2d_shared_tangle::schedule::GameMode;
 use ambition_ui_nav::DialogChoiceSlot;
 
 /// The default box's input hint, naming the answering seat's own controls
@@ -99,14 +100,19 @@ pub fn dialog_owner_label(owner: Option<ambition_input::InputOwner>) -> String {
 }
 
 
+/// Place each box over its seat's view. A box is hidden while it has nothing to
+/// show, and while the pause menu is open: UI draws in front of the cube menu,
+/// and a scene keeps its line up under it.
 fn fit_dialog_surface(
     surface: ParticipantSurface,
     views: DialogViews,
+    mode: Option<Res<State<GameMode>>>,
     mut pointer_region: ResMut<ambition_ui_nav::DialogPointerRegion>,
     mut roots: Query<(&mut Node, &mut Visibility, Option<&DialogBoxSource>), With<DialogOverlayRoot>>,
 ) {
+    let covered = mode.is_some_and(|mode| *mode.get() == GameMode::Paused);
     let rect_of = |source: DialogBoxSource| views.of(source)
-        .filter(|view| view.active)
+        .filter(|view| view.active && !covered)
         .and_then(|view| surface.rect(view.input_owner));
     // The pointer answers the main box.
     let main = rect_of(DialogBoxSource(None));
@@ -507,6 +513,13 @@ mod tests {
         app.update();
         let sources: Vec<_> = roots.iter(app.world()).map(|(_, source)| source.0).collect();
         assert_eq!(sources, vec![None], "the forge's box went with its conversation; the shop's stays");
+        // Under the pause menu the box is not drawn, and then it is back.
+        let mut boxes = app.world_mut().query_filtered::<&Visibility, With<DialogOverlayRoot>>();
+        for (mode, shown) in [(GameMode::Paused, Visibility::Hidden), (GameMode::Cutscene, Visibility::Inherited)] {
+            app.insert_resource(State::new(mode));
+            app.update();
+            assert_eq!(*boxes.single(app.world()).unwrap(), shown);
+        }
     }
 
     #[test]

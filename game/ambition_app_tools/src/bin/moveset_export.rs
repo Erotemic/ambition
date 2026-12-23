@@ -466,6 +466,7 @@ fn event_json(event: &ambition_entity_catalog::MoveEvent) -> serde_json::Value {
         MoveEventKind::HoldVelocity { seconds } => ("hold_velocity", format!("{seconds}s")),
         MoveEventKind::TurnAround => ("turn_around", String::new()),
         MoveEventKind::ReleaseGrip => ("release_grip", String::new()),
+        MoveEventKind::Dissolve { way, seconds } => ("dissolve", format!("{way:?} in {seconds}s")),
     };
     serde_json::json!({
         "at_s": event.at_s,
@@ -495,13 +496,13 @@ fn move_json(
         "duration_s": spec.duration_s,
         "duration_f": frames(spec.duration_s),
         "gates": {
-            "grounded": spec.gates.grounded,
+            "stance": spec.gates.stance,
             "recovery": match spec.gates.recovery {
                 RecoveryUse::None => "none",
                 RecoveryUse::SpendAndFreefall => "spend_and_freefall",
                 RecoveryUse::SpendWithoutFreefall => "spend_without_freefall",
             },
-            "forbidden_while_held": spec.gates.forbidden_while_held,
+            "while_held": spec.gates.while_held,
             "roots_steering": spec.gates.roots_steering,
         },
         "start_impulse": spec.start_impulse.map(|i| vec![i.0, i.1]),

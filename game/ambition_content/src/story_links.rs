@@ -21,7 +21,9 @@ const FACT_FAMILIES: &[&str] = &[
     "erased_",         // `save_data::erased_flag`: a placement taken out of the world
     "gate.known.",     // `gate_network::gate_address_known_flag`: an address that a gate records
     "knows.",          // `body::knowledge::learned_flag`: what a resident has learned
-    "poker.",          // `ambition_poker::in_world`: how a card table ended
+    "poker.",          // `ambition_tables::poker`: how a card table ended
+    "war.",            // `ambition_tables::war`: how a game of War ended
+    "region.",         // `world_facts::region_state_flag`: the state a region is in
 ];
 
 /// The scripts that write facts. A script makes some names from parts, so a
@@ -29,6 +31,7 @@ const FACT_FAMILIES: &[&str] = &[
 /// its end, counts as its writer.
 const SCRIPTS: &[&str] = &[
     include_str!("../rhai/barrow_king.rhai"),
+    include_str!("../rhai/overflow.rhai"),
     include_str!("../rhai/barrow_wheelworks.rhai"),
     include_str!("../rhai/bossofthegame.rhai"),
     include_str!("../rhai/cloud_sheep.rhai"),

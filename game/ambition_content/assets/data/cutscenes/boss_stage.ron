@@ -13,10 +13,17 @@
                 to_alpha: 0.0,
                 seconds: 0.8,
             ),
+            // The player walks out over the crowd while he talks, so the fight
+            // opens within reach of him.
+            Command(line: "actor.walk_players_to boss_stage_opening_mark 190"),
             Banner(
                 text: "THE BOSSOFTHEGAME — FINAL TOUR",
                 seconds: 1.6,
             ),
+            // The camera leaves the player on the catwalk and goes to who
+            // speaks: him on the robot's shoulder, the robot, and him again.
+            // Each stands in the lower half, under the dialogue box.
+            CameraPan(target: (1405.0, 534.0), seconds: 1.1, zoom: Some(0.56)),
             Dialogue(
                 speaker_character_id: "npc_bossofthegame",
                 text: "Okay. Full Stack. Listen carefully.",
@@ -25,18 +32,21 @@
                 speaker_character_id: "npc_bossofthegame",
                 text: "Kill the player. Make it right. Make no mistakes.",
             ),
+            CameraPan(target: (1285.0, 512.0), seconds: 0.55, zoom: Some(0.8)),
             Dialogue(
                 speaker_character_id: "npc_full_stack",
                 text: "Great question! Here is a five-step plan to kill the player:",
             ),
+            CameraPan(target: (1405.0, 534.0), seconds: 0.45, zoom: Some(0.56)),
             Dialogue(
                 speaker_character_id: "npc_bossofthegame",
-                text: "No plan. Just do it. I'm going to walk away for a few minutes.",
+                text: "No plan. Just do it. I'm gonna play a game for a few minutes.",
             ),
             Dialogue(
                 speaker_character_id: "npc_bossofthegame",
-                text: "When I come back the player should be dead. Do not ask me for input.",
+                text: "When I look up, the player should be dead. Do not ask me for input.",
             ),
+            CameraRelease(seconds: 0.7),
             SetFlag(
                 id: "boss_vibe_kill_seen",
                 on: true,
@@ -52,6 +62,9 @@
             // down hard on Full Stack's top, and gets his breath. The end is
             // his to call (Q176).
             Command(line: "actor.pose @boss death hold"),
+            // The show is over: his band stops fighting and stands at its
+            // instruments (the stage's `present_when` placements).
+            SetFlag(id: "boss_band_rests", on: true),
             CameraTrack(roles: ["boss"], seconds: 0.35),
             Wait(seconds: 0.9),
             Command(line: "actor.pose @boss sit_slump loop"),
@@ -62,22 +75,33 @@
                 text: "...Okay. That was a good one.",
             ),
             Command(line: "actor.pose @boss sit_rise hold"),
-            Wait(seconds: 0.95),
+            Wait(seconds: 1.76),
             Command(line: "actor.release @boss"),
             Dialogue(
                 speaker_character_id: "npc_bossofthegame",
                 text: "I'm taking five. Full Stack, leave the lights on.",
             ),
             // Full Stack is a body and not a floor, so no route leads off his
-            // top. The Boss makes an exit of it: a sliding leap across the top
-            // and a second to the east truss, where the way on begins. From
-            // either shoulder the two leaps end on the truss.
+            // top. The Boss makes an exit of it: a leap across the top and a
+            // second to the east truss, where the way on begins. From either
+            // shoulder the two leaps end on the truss.
             Command(line: "actor.face @boss right"),
-            Command(line: "actor.pose @boss knee_slide hold"),
+            Command(line: "actor.pose @boss jump_squat hold"),
+            Wait(seconds: 0.3),
+            Command(line: "actor.pose @boss jump hold"),
             Command(line: "actor.push @boss 1380 -300"),
-            Wait(seconds: 0.75),
+            Wait(seconds: 0.45),
+            Command(line: "actor.pose @boss fall loop"),
+            Wait(seconds: 0.3),
+            Command(line: "actor.pose @boss land_hard hold"),
+            Wait(seconds: 0.16),
+            Command(line: "actor.pose @boss jump hold"),
             Command(line: "actor.push @boss 1200 -380"),
-            Wait(seconds: 0.75),
+            Wait(seconds: 0.45),
+            Command(line: "actor.pose @boss fall loop"),
+            Wait(seconds: 0.3),
+            Command(line: "actor.pose @boss land_hard hold"),
+            Wait(seconds: 0.48),
             Command(line: "actor.release @boss"),
             // The departure answers at the crossing, or says why it was
             // refused; either way the scene goes on.

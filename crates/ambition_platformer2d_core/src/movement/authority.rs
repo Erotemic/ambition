@@ -44,7 +44,7 @@ use crate::{SweepSample, Vec2};
 /// room load and `ambition_platformer2d_runtime`'s lifecycle commit — two crates,
 /// one arrival authority, no shared name. Surfaced by
 /// `engine.velocity-writes-are-authority-only` on its first run.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ArrivalMomentum {
     /// Arrive at rest: a door, a respawn, a scripted placement. The room change
     /// is a new beginning and the body's old speed means nothing in it.
@@ -53,6 +53,10 @@ pub enum ArrivalMomentum {
     /// through a seam, so a player who walked off the right edge at full tilt
     /// keeps walking.
     Preserve,
+    /// Keep the incoming velocity, turned by this angle in radians (positive
+    /// from +x toward +y): the room goes on where the body left the other one,
+    /// and its axes stand at an angle to the other's.
+    Turned(f32),
 }
 
 /// THE room-arrival authority: reset the body for its new room, then apply the
@@ -88,7 +92,12 @@ pub fn arrive_body_in_room(
     } else {
         fly_enabled && abilities.fly
     };
-    if momentum == ArrivalMomentum::Preserve {
+    let kept = match momentum {
+        ArrivalMomentum::Reset => None,
+        ArrivalMomentum::Preserve => Some(incoming),
+        ArrivalMomentum::Turned(turn) => Some(crate::Vec2::from_angle(turn).rotate(incoming)),
+    };
+    if let Some(velocity) = kept {
         //  AND THE RITUAL REGREW INSIDE THE FUNCTION WRITTEN TO KILL IT.
         //
         // `reset_body_clusters` transits at `TransitVelocity:Zero`, and a transit rebuilds the
@@ -100,7 +109,7 @@ pub fn arrive_body_in_room(
         // Reconciling AFTER the momentum policy is what makes the arrival one
         // operation: whatever velocity the body leaves here with is the velocity
         // every derived motion fact was built from.
-        clusters.kinematics.vel = incoming;
+        clusters.kinematics.vel = velocity;
         reconcile_transit(model, clusters);
     }
 }
@@ -199,8 +208,7 @@ pub(crate) fn release_departure(model: &mut MotionModel, clusters: &mut BodyClus
             // Wall engagement and the ledge anchor were facts of the departure
             // point; axis maneuver TIME facts (coyote, buffers, dash timers)
             // are deliberately kept.
-            axis.state.wall_clinging = false;
-            axis.state.wall_climbing = false;
+            axis.state.wall_hold = crate::WallHold::None;
             axis.state.ledge_grab = None;
         }
         MotionModel::SurfaceMomentum(momentum) => {
@@ -961,7 +969,7 @@ mod tests {
         // clear; maneuver TIME facts (coyote window) survive the transit.
         let mut axis_model = MotionModel::axis_swept(crate::AxisSweptParams::default());
         if let MotionModel::AxisSwept(axis) = &mut axis_model {
-            axis.state.wall_clinging = true;
+            axis.state.wall_hold = crate::WallHold::Clinging;
             axis.state.ledge_grab = Some(crate::LedgeGrabState::hanging(crate::LedgeContact {
                 wall_normal_x: 1.0,
                 anchor: Vec2::new(100.0, 100.0),
@@ -978,7 +986,7 @@ mod tests {
         let MotionModel::AxisSwept(axis) = &axis_model else {
             panic!("transit never changes the policy");
         };
-        assert!(!axis.state.wall_clinging && !axis.state.wall_climbing);
+        assert_eq!(axis.state.wall_hold, crate::WallHold::None);
         assert!(axis.state.ledge_grab.is_none(), "the anchor was positional");
         assert_eq!(axis.state.coyote_timer, 0.07, "time facts are kept");
 

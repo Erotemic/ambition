@@ -1,5 +1,5 @@
 // Geppetto uses the same score on both stages. Each beat is 24 ticks at 60 Hz.
-// The game draws 200 effect pixels across 56 world units at scale 1.
+// The game draws 200 design units across 56 world units at scale 1.
 // His right hand conducts. His left hand controls the thread.
 (
     schema_version: 1,
@@ -59,7 +59,7 @@
                         events: [
                             (at_s: 0.0667, kind: Sfx(cue: "fighter.geppetto.root")),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_jab2",
@@ -79,7 +79,7 @@
                         events: [
                             (at_s: 0.0833, kind: Sfx(cue: "fighter.geppetto.third")),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_tilt_forward",
@@ -98,7 +98,7 @@
                         events: [
                             (at_s: 0.1, kind: Sfx(cue: "fighter.geppetto.fifth")),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_tilt_up",
@@ -118,7 +118,7 @@
                             (at_s: 0.1167, kind: Sfx(cue: "fighter.geppetto.third")),
                             (at_s: 0.1167, kind: Vfx(effect: "geppetto_crown", at: (12.0, -36.0), scale: 1.34, sfx: None, follows: true)),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_tilt_down",
@@ -138,7 +138,7 @@
                         events: [
                             (at_s: 0.1, kind: Sfx(cue: "fighter.geppetto.pluck")),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_dash_attack",
@@ -158,7 +158,7 @@
                             (at_s: 0.1, kind: Impulse(local: (360.0, 0.0), mode: Set)),
                             (at_s: 0.1333, kind: Sfx(cue: "fighter.geppetto.reel")),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_smash_forward",
@@ -179,7 +179,7 @@
                             (at_s: 0.25, kind: Sfx(cue: "fighter.geppetto.finale")),
                             (at_s: 0.25, kind: Vfx(effect: "geppetto_downbeat_ring", at: (55.0, -3.0), scale: 1.95, sfx: None)),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         charge_mult: 1.55, move_charge: Some((hold_at_s: 0.1833, max_hold_s: 1.0)),
                     ),
                     (
@@ -201,7 +201,7 @@
                             (at_s: 0.2333, kind: Sfx(cue: "fighter.geppetto.finale")),
                             (at_s: 0.2333, kind: Vfx(effect: "geppetto_crown", at: (2.0, -33.0), scale: 2.1, sfx: None, follows: true)),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         charge_mult: 1.55, move_charge: Some((hold_at_s: 0.1667, max_hold_s: 1.0)),
                     ),
                     (
@@ -223,7 +223,7 @@
                             (at_s: 0.2, kind: Sfx(cue: "fighter.geppetto.finale")),
                             (at_s: 0.2, kind: Vfx(effect: "geppetto_downbeat_ring", at: (0.0, 15.0), scale: 2.41, sfx: None)),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         charge_mult: 1.55, move_charge: Some((hold_at_s: 0.1333, max_hold_s: 1.0)),
                     ),
                     (
@@ -244,7 +244,7 @@
                             (at_s: 0.0833, kind: Sfx(cue: "fighter.geppetto.third")),
                             (at_s: 0.0833, kind: Vfx(effect: "geppetto_orbit", at: (0.0, 0.0), scale: 1.59, sfx: None, follows: true)),
                         ],
-                        gates: (grounded: Some(false)),
+                        gates: (stance: Airborne),
                         landing_lag_s: Some(0.1333), autocancel_after_s: Some(0.4667),
                     ),
                     (
@@ -264,7 +264,7 @@
                         events: [
                             (at_s: 0.1667, kind: Sfx(cue: "fighter.geppetto.fifth")),
                         ],
-                        gates: (grounded: Some(false)),
+                        gates: (stance: Airborne),
                         landing_lag_s: Some(0.1667), autocancel_after_s: Some(0.5167),
                     ),
                     (
@@ -284,7 +284,7 @@
                         events: [
                             (at_s: 0.1333, kind: Sfx(cue: "fighter.geppetto.pluck")),
                         ],
-                        gates: (grounded: Some(false)),
+                        gates: (stance: Airborne),
                         landing_lag_s: Some(0.1667), autocancel_after_s: Some(0.45),
                     ),
                     (
@@ -304,7 +304,7 @@
                         events: [
                             (at_s: 0.1, kind: Sfx(cue: "fighter.geppetto.third")),
                         ],
-                        gates: (grounded: Some(false)),
+                        gates: (stance: Airborne),
                         landing_lag_s: Some(0.1167), autocancel_after_s: Some(0.4),
                     ),
                     (
@@ -325,7 +325,7 @@
                             (at_s: 0.2167, kind: Sfx(cue: "fighter.geppetto.pluck")),
                             (at_s: 0.2167, kind: Vfx(effect: "geppetto_curtain", at: (6.0, 32.0), scale: 1.19, sfx: None, follows: true)),
                         ],
-                        gates: (grounded: Some(false)),
+                        gates: (stance: Airborne),
                         landing_lag_s: Some(0.2333), autocancel_after_s: Some(0.6),
                     ),
                     (
@@ -346,7 +346,7 @@
                             (at_s: 0.1667, kind: Sfx(cue: "fighter.geppetto.reel")),
                             (at_s: 0.1667, kind: Vfx(effect: "geppetto_thread", at: (62.0, -5.0), scale: 1.84, sfx: None, follows: true)),
                         ],
-                        gates: (grounded: Some(false)),
+                        gates: (stance: Airborne),
                         landing_lag_s: Some(0.2), autocancel_after_s: Some(0.5333),
                     ),
                     // E, G and B. The faster upper notes catch the bass at long range.
@@ -417,7 +417,7 @@
                             (at_s: 0.2167, kind: Vfx(effect: "geppetto_music_box", at: (56.0, 28.0), scale: 3.57, sfx: None)),
                             (at_s: 0.2167, kind: Vfx(effect: "geppetto_snap", at: (46.0, 20.0), scale: 1.03, sfx: None)),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     // The string catches him after the dive. The catch cannot restore the height he spent.
                     (
@@ -442,7 +442,7 @@
                             (at_s: 0.35, kind: Impulse(local: (-45.0, -153.0), mode: Set)),
                             (at_s: 0.35, kind: Sfx(cue: "fighter.geppetto.reel")),
                         ],
-                        gates: (grounded: Some(false)),
+                        gates: (stance: Airborne),
                         landing_lag_s: Some(0.25), autocancel_after_s: Some(0.5333),
                     ),
                     // The stick swings the wire. The last part of the ascent is vulnerable.
@@ -481,7 +481,7 @@
                         events: [
                             (at_s: 0.0333, kind: Sfx(cue: "fighter.geppetto.reel")),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_grab_dash",
@@ -497,7 +497,7 @@
                         events: [
                             (at_s: 0.0333, kind: Sfx(cue: "fighter.geppetto.reel")),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_pummel",
@@ -509,7 +509,7 @@
                             (at_s: 0.0667, kind: Sfx(cue: "fighter.geppetto.pluck")),
                             (at_s: 0.0667, kind: Effect((key: "smash.capture_pummel", params: ({"damage": 1})))),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_throw_forward",
@@ -522,7 +522,7 @@
                             (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (32.0, 1.0), scale: 1.01, sfx: None)),
                             (at_s: 0.1167, kind: Effect((key: "smash.capture_throw", params: ({"damage": 2, "knockback": 132.0, "knockback_growth": 2.16, "launch_dir": [1.0, -0.33]})))),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_throw_back",
@@ -535,7 +535,7 @@
                             (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (32.0, 1.0), scale: 1.01, sfx: None)),
                             (at_s: 0.1167, kind: Effect((key: "smash.capture_throw", params: ({"damage": 2, "knockback": 147.0, "knockback_growth": 2.57, "launch_dir": [-1.0, -0.53]})))),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_throw_up",
@@ -548,7 +548,7 @@
                             (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (32.0, 1.0), scale: 1.01, sfx: None)),
                             (at_s: 0.1167, kind: Effect((key: "smash.capture_throw", params: ({"damage": 1, "knockback": 123.0, "knockback_growth": 1.88, "launch_dir": [0.12, -1.0]})))),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_throw_down",
@@ -561,7 +561,7 @@
                             (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (32.0, 1.0), scale: 1.01, sfx: None)),
                             (at_s: 0.1167, kind: Effect((key: "smash.capture_throw", params: ({"damage": 1, "knockback": 94.0, "knockback_growth": 1.42, "launch_dir": [0.46, -1.0]})))),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "npc_geppetto_taunt",
@@ -577,7 +577,7 @@
                             (at_s: 0.45, kind: Sfx(cue: "fighter.geppetto.root")),
                             (at_s: 0.45, kind: Vfx(effect: "geppetto_downbeat_ring", at: (0.0, 26.0), scale: 1.56, sfx: None)),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                 ],
             )),

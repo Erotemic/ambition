@@ -40,6 +40,11 @@
     "select.clock": "Time: {clock}",
     "select.handicap": "+{percent}%",
     "select.cpu_level": "Lv {level}",
+    // A card on no team fights for itself.
+    "select.solo": "Solo",
+    // Do teammates hurt each other?
+    "select.team_attack_off": "Team attack: Off",
+    "select.team_attack_on": "Team attack: On",
     // Who sits in a slot.
     "select.not_playing": "NOT PLAYING",
     "select.controller": "CONTROLLER {number}",
@@ -51,6 +56,7 @@
     // Why the match cannot start yet, under the cards.
     "select.needs_two": "Two fighters needed — click a slot's button to add a controller or a CPU",
     "select.drag_tokens": "Drag each slot's token onto a portrait",
+    "select.one_team": "Everybody is on one team — put a fighter on another",
     "select.refused": "This match cannot start — {refusal}",
     "select.ready": "Ready — click START",
 }

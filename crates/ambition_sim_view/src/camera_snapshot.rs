@@ -206,6 +206,31 @@ impl FrameAlongside {
     }
 }
 
+/// How fast a view takes in a body framed beside its subject, and lets it go.
+const ALONGSIDE_EASE_HZ: f32 = 3.0;
+
+/// The box a view holds for the bodies beside its `subject`: eased from the
+/// `held` one toward `wanted`, or back to the subject when there is none, and
+/// gone once it is the subject's own. The subject is always in it.
+fn ease_alongside(
+    held: Option<[ae::Vec2; 2]>,
+    wanted: Option<ae::Aabb>,
+    subject: ae::Aabb,
+    share: f32,
+) -> Option<[ae::Vec2; 2]> {
+    if held.is_none() && wanted.is_none() {
+        return None;
+    }
+    let corners = |bounds: ae::Aabb| -> [ae::Vec2; 2] { [bounds.min.into(), bounds.max.into()] };
+    let subject = corners(subject);
+    let from = held.unwrap_or(subject);
+    let to = wanted.map_or(subject, corners);
+    let min = from[0].lerp(to[0], share).min(subject[0]);
+    let max = from[1].lerp(to[1], share).max(subject[1]);
+    let over = (subject[0] - min).max(max - subject[1]).max_element();
+    (wanted.is_some() || over > 4.0).then_some([min, max])
+}
+
 /// The body/focus that a follow camera should frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CameraFocus2d {
@@ -555,6 +580,13 @@ pub fn resolve_follow_camera_snapshot(
     let half_view_w = visible_view.x * 0.5;
     let half_view_h = visible_view.y * 0.5;
 
+    // A view that turns to its subject's down turns with it what moves its
+    // target: the framing's bias and its zones' offsets.
+    let offset_down = match input.reference_frame {
+        CameraReferenceFrame::WorldFixed => None,
+        CameraReferenceFrame::SubjectFrame => input.subject_down.and_then(|down| down.try_normalize()),
+    }
+    .unwrap_or(ae::Vec2::Y);
     let desired_target_world = if input.overview_camera {
         input.focus.stable_center()
     } else {
@@ -603,8 +635,7 @@ pub fn resolve_follow_camera_snapshot(
             input
                 .framing
                 .target_offset(target_view_w, target_view_h, input.focus.facing);
-        desired.x += bias_x;
-        desired.y += bias_y;
+        desired += ae::Vec2::new(offset_down.y, -offset_down.x) * bias_x + offset_down * bias_y;
 
         // Zone composition and bounds set the goal before temporal response.
 
@@ -724,7 +755,7 @@ pub fn resolve_follow_camera_snapshot(
         let composed = if input.overview_camera {
             target_world
         } else {
-            compose_zone(target_world, zone)
+            compose_zone(target_world, zone, offset_down)
         };
         let composed = intent.target.map(ae::Vec2::from).unwrap_or(composed);
         let composed = ae::Vec2::new(
@@ -955,15 +986,17 @@ fn smoothstep(u: f32) -> f32 {
 }
 
 /// Where a zone puts the camera's target: at the zone's middle under a
-/// cinematic lock, then moved by the zone's offset.
-fn compose_zone(target_world: ae::Vec2, zone: Option<&CameraZoneSpec>) -> ae::Vec2 {
+/// cinematic lock, then moved by the zone's offset, which is stated for a view
+/// whose down is `down`.
+fn compose_zone(target_world: ae::Vec2, zone: Option<&CameraZoneSpec>, down: ae::Vec2) -> ae::Vec2 {
     match zone {
         Some(zone) => {
             let at = if zone.cinematic_lock {
                 zone.aabb.center()
             } else {
                 target_world
-            } + zone.target_offset;
+            } + ae::Vec2::new(down.y, -down.x) * zone.target_offset.x
+                + down * zone.target_offset.y;
             ae::Vec2::new(
                 zone.composition.target_x.unwrap_or(at.x),
                 zone.composition.target_y.unwrap_or(at.y),
@@ -2295,20 +2328,6 @@ pub fn resolve_camera_observation(
             bounds.min = bounds.min.min(framed_box.min);
             bounds.max = bounds.max.max(framed_box.max);
         }
-        let (base_view, must_frame_world) = if companions {
-            let span: ae::Vec2 = (bounds.max - bounds.min).into();
-            (
-                cast_view_target(
-                    base_view,
-                    span + ae::Vec2::splat(cast_framing_tuning.margin * 2.0),
-                    cast_framing_tuning.min_view_scale,
-                )
-                .max(base_view),
-                Some(bounds),
-            )
-        } else {
-            (base_view, must_frame_world)
-        };
         let active_spec = room_specs.rooms().spec(definition);
         let room_changed = match last_camera_room.iter_mut().find(|(seen, _)| *seen == view) {
             Some((_, last)) if *last == room => false,
@@ -2327,6 +2346,25 @@ pub fn resolve_camera_observation(
             camera_state.ground_subject = Some(framed);
             camera_state.blink_start = None;
         }
+        let subject = must_frame_world.unwrap_or_else(|| ae::Aabb::new(focus.center_world, focus.size * 0.5));
+        let adopt = subject_changed || room_changed || !camera_state.target_initialized;
+        camera_state.alongside = ease_alongside(
+            camera_state.alongside.filter(|_| !adopt),
+            companions.then_some(bounds),
+            subject,
+            if adopt { 1.0 } else { 1.0 - (-ALONGSIDE_EASE_HZ * time.delta_secs().max(0.0)).exp() },
+        );
+        let (base_view, must_frame_world) = match camera_state.alongside {
+            Some([min, max]) => {
+                // The zoom this view already has shows part of that room.
+                let span = (max - min + ae::Vec2::splat(cast_framing_tuning.margin * 2.0)) / camera_state.live_scale.max(1.0);
+                (
+                    cast_view_target(base_view, span, cast_framing_tuning.min_view_scale).max(base_view),
+                    Some(ae::Aabb { min: min.into(), max: max.into() }),
+                )
+            }
+            None => (base_view, must_frame_world),
+        };
         // A cast's frame was eased above at the match's pan rate; the follow
         // resolve adopts it rather than easing the centre a second time.
         let snap_camera = blink_snap || room_changed || frames_the_cast;
@@ -2335,6 +2373,7 @@ pub fn resolve_camera_observation(
             // through unrelated world coordinates. PER VIEW, because each view
             // eases toward its own target.
             camera_state.target_initialized = false;
+            camera_state.live_observer_roll = None;
         }
         // ⛔⛔ A TELEPORT A PORTAL IS ALREADY PRESENTING IS NOT OURS TO SNAP.
         // Portal continuity translates the body and holds it at the SAME SCREEN
@@ -2384,7 +2423,8 @@ pub fn resolve_camera_observation(
             ease_tuning: *ease_tuning,
             screen_framing: Some(*screen_framing),
             // THIS VIEW's frame policy, read off the view that is being resolved.
-            reference_frame: *reference_frame,
+            // The room's own frame, where it has one, is over it.
+            reference_frame: active_spec.metadata.view_frame.unwrap_or(*reference_frame),
             subject_down,
             // Written pre-resolve by the portal adapter, exactly like the
             // extra clamp beside it — so the snapshot states the view's

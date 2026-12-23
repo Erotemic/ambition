@@ -268,7 +268,7 @@ fn wall_cling_does_not_teleport_to_wall_top_on_y_sweep() {
     scratch.ground.on_ground = false;
     scratch.wall.on_wall = true;
     scratch.wall.wall_normal_x = 1.0;
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
 
     let initial_y = scratch.kinematics.pos.y;
     let _ = update_player_simulation_with_tuning_scratch(
@@ -326,7 +326,7 @@ fn a_body_that_clings_to_a_wall_faces_away_from_it() {
                 },
                 1.0 / 60.0, TEST_TUNING,
             );
-            assert!(scratch.axis().wall_clinging, "the body clings at scale {scale}, reflection {reflected}");
+            assert!(scratch.axis().wall_hold.is_held(), "the body clings at scale {scale}, reflection {reflected}");
             let front = material.orthogonal().x_axis * scratch.kinematics.facing;
             assert!(front.x > 0.0, "the physical front points out from the wall");
             assert_eq!(scratch.kinematics.material, material);
@@ -362,7 +362,7 @@ fn partial_wall_cling_overlap_does_not_teleport_upward() {
     scratch.kinematics.vel = Vec2::new(0.0, 15.0); // gravity-decelerated tiny downward
     scratch.ground.on_ground = false;
     scratch.wall.on_wall = true;
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.wall_normal_x = -1.0;
 
     let start_y = scratch.kinematics.pos.y;
@@ -1726,7 +1726,7 @@ fn a_climber_standing_at_a_wall_climbs_it_with_up_held() {
         let mut climbed_off_the_floor = false;
         for _ in 0..30 {
             step_scratch(&world, &mut scratch, up);
-            climbed_off_the_floor |= !scratch.ground.on_ground && scratch.axis().wall_climbing;
+            climbed_off_the_floor |= !scratch.ground.on_ground && scratch.axis().wall_hold == crate::WallHold::Climbing;
         }
         (start - scratch.kinematics.pos.y, climbed_off_the_floor)
     };

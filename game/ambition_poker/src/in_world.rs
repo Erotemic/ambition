@@ -1,217 +1,225 @@
-//! Poker in the world: a story sits the player down at a table, and reads
-//! how it went.
+//! The table in the world, as the players of this machine see it.
 //!
-//! `poker.sit <table>` opens a table of `assets/data/tables.ron` over the
-//! game. While the player sits, the world holds still (a cutscene mode: no
-//! simulation, no gameplay input). When the session is over and the table
-//! closes, the world goes on, and the story's flags say what happened:
-//! `poker.<table>.played`, and one of `poker.<table>.won`, `.lost` or
-//! `.left`. `poker.leave` gets the player up from the table.
+//! The simulation runs the table (`ambition_tables::poker`). While a player
+//! of this machine has a chair there, this module opens the poker plugin's
+//! presentation with a view for each such player, in that player's part of
+//! the screen, and shows what the table did up to the last confirmed tick: a
+//! card that a rollback could take back is not shown. What a player presses
+//! goes to the simulation as input of that player's seat.
 //!
-//! A Yarn line sits the player down with `<<command "poker.sit" "wet_whistle">>`,
-//! a Rhai script with `this.command("poker.sit wet_whistle")`.
-
-use ambition_platformer2d::characters::actor::CharacterForm;
-use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
-use ambition_platformer2d::combat::events::SetFlagsRequested;
-use ambition_platformer2d::input::participant::{context_priority, ContextClaim, InputContextId};
-use ambition_platformer2d::input::{InputParticipant, ParticipantContexts};
-use ambition_platformer2d::platformer::authored_logic::{
-    AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec, PublishCommand,
-};
-use ambition_platformer2d::platformer::schedule::GameMode;
-use bevy::prelude::*;
-use bevy_poker::core::{Seat, SessionEnd, Stakes};
-use bevy_poker::{PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec};
-
-use crate::skin::PendingTable;
-use serde::Deserialize;
+//! The world goes on. Nothing here stops it, and nothing here writes to it.
 
 use ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog;
-use bevy_poker::SeatKind;
+use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot, SeatActivityPresses};
+use ambition_platformer2d::engine_core::{ActivityPress, ConfirmedFrameBoundary};
+use ambition_platformer2d::input::{ActiveDevice, InputOwner, ParticipantId, SeatActiveDevices};
+use ambition_platformer2d::render::ui_surface::ParticipantSurface;
+use ambition_platformer2d::rollback::LocalPlayers;
+use ambition_platformer2d::time::SimTick;
+use ambition_tables::claim::{local_slots, seat_of, AtActivity};
+use ambition_tables::poker::{Ask, PokerGame, PokerGames, PokerTables, Sitter, TableBeat};
+use bevy::prelude::*;
+use bevy_poker::core::{Seat, SeatConfig};
+use bevy_poker::view::Beat;
+use bevy_poker::{Director, PokerCommand, PokerSession, PokerSessionSpec, PokerView, SeatKind, SeatSpec, TableViewer, ViewArea};
 
-use crate::tables::{character, session_seed, DEFAULT_AVATAR, PLAYER_SEAT};
+use crate::skin::PendingTable;
+use crate::tables::{character, DEFAULT_AVATAR};
 
-/// A table a story can open.
-#[derive(Clone, Debug, Deserialize)]
-pub struct TableDef {
-    pub id: String,
-    pub name: String,
-    pub characters: Vec<String>,
-    pub stakes: (u32, u32),
-    pub stack: u32,
-    #[serde(default)]
-    pub max_hands: Option<u32>,
-    #[serde(default)]
-    pub target: Option<u32>,
-}
-
-/// Every table, from `assets/data/tables.ron`.
-#[derive(Resource, Clone, Debug)]
-pub struct PokerTables(pub Vec<TableDef>);
-
-impl PokerTables {
-    pub fn load() -> Self {
-        Self(ron::from_str(include_str!("../assets/data/tables.ron")).expect("tables.ron parses"))
-    }
-
-    pub fn get(&self, id: &str) -> Option<&TableDef> {
-        self.0.iter().find(|t| t.id == id)
-    }
-}
-
-impl TableDef {
-    /// The session: the player, drawn as the character it is playing as
-    /// (`playing_as`; Scout if that one does not play cards), and the table's
-    /// characters without that one: a character does not sit across from
-    /// itself.
-    pub fn spec(&self, seed: u64, playing_as: Option<&str>, catalog: &CharacterCatalog) -> PokerSessionSpec {
-        let avatar = playing_as.and_then(character).or_else(|| character(DEFAULT_AVATAR)).expect("Scout plays cards");
-        let mut seats = vec![avatar.seat(catalog, SeatKind::Human, self.stack)];
-        for id in self.characters.iter().filter(|id| id.as_str() != avatar.id) {
-            let Some(c) = character(id) else {
-                warn!("poker: table {} names {id}, who does not play cards", self.id);
-                continue;
-            };
-            seats.push(c.seat(catalog, SeatKind::Computer((c.personality)()), self.stack));
-        }
-        let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: self.stakes.0, big_blind: self.stakes.1 }, seed);
-        spec.limits.max_hands = self.max_hands;
-        spec.limits.hero_target = self.target;
-        spec
-    }
-}
-
-/// The table a story opened, while it is open, and the player's place at it.
+/// The poker table that players of this machine sit at, as it is shown.
 #[derive(Resource, Default, Debug)]
-pub struct SeatedInWorld {
-    pub table: Option<String>,
-    pub seat: Seat,
-    pub stack: u32,
+pub struct WatchedTable {
+    /// The table's id, the players here and their chairs, and the serial of
+    /// the last change of a chair. When any of it changes, the table is
+    /// drawn again.
+    showing: Option<Showing>,
+    /// The next beat to show.
+    next: u64,
 }
 
-const TABLE: ParamSpec = ParamSpec { name: "table", kind: ParamKind::Name, summary: "the table's id in the poker tables data" };
+#[derive(Clone, Debug, PartialEq)]
+struct Showing {
+    table: String,
+    players: Vec<(PlayerSlot, Seat)>,
+    chairs: Vec<String>,
+}
 
-pub(crate) fn publish(app: &mut App) {
-    use ambition_platformer2d::platformer::host_intents::HostIntentPlugin;
-    // The table closes in Update, outside the rewinding schedule: its flags
-    // enter the simulation on a stamped tick, so a rewind across that tick
-    // sets them again.
-    if !app.is_plugin_added::<HostIntentPlugin<SetFlagsRequested>>() {
-        app.add_plugins(HostIntentPlugin::<SetFlagsRequested>::default());
+impl WatchedTable {
+    /// The player of this machine whose chair is `seat`.
+    pub fn player_at(&self, seat: Seat) -> Option<PlayerSlot> {
+        self.showing.as_ref()?.players.iter().find(|(_, at)| *at == seat).map(|(slot, _)| *slot)
     }
-    app.insert_resource(PokerTables::load());
-    app.init_resource::<SeatedInWorld>();
-    app.publish_command(
-        CommandDescriptor {
-            id: CommandId::new("poker", "sit"),
-            summary: "sit the player down at a poker table over the game; the flags poker.<table>.won, .lost or .left say how it went",
-            params: &[TABLE],
-        },
-        sit,
-    );
-    app.publish_command(
-        CommandDescriptor { id: CommandId::new("poker", "leave"), summary: "get the player up from the poker table after this hand", params: &[] },
-        leave,
-    );
-}
 
-fn sit(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
-    let Some(id) = args[0].as_name() else {
-        return CommandOutcome::refused("`table` must be a name");
-    };
-    let Some(def) = world.resource::<PokerTables>().get(id).cloned() else {
-        let known: Vec<String> = world.resource::<PokerTables>().0.iter().map(|t| t.id.clone()).collect();
-        return CommandOutcome::refused(format!("no poker table `{id}`; the tables are {known:?}"));
-    };
-    if world.contains_resource::<PokerSession>() || world.resource::<SeatedInWorld>().table.is_some() || world.resource::<PendingTable>().0.is_some() {
-        return CommandOutcome::refused("the player is already at a poker table");
+    pub fn is_open(&self) -> bool {
+        self.showing.is_some()
     }
-    let playing_as = player_character(world);
-    let spec = def.spec(session_seed(), playing_as.as_deref(), world.resource::<CharacterCatalog>());
-    world.resource_mut::<PendingTable>().0 = Some(spec);
-    *world.resource_mut::<SeatedInWorld>() = SeatedInWorld { table: Some(def.id.clone()), seat: PLAYER_SEAT, stack: def.stack };
-    CommandOutcome::Done
 }
 
-/// The character the first player's body is.
-fn player_character(world: &mut World) -> Option<String> {
-    let mut bodies = world.query::<(&DrivingParticipant, &CharacterForm)>();
-    bodies.iter(world).find(|(driver, _)| driver.0 == PlayerSlot(0)).map(|(_, form)| form.id().to_owned())
-}
-
-fn leave(world: &mut World, _: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
-    if !world.contains_resource::<PokerSession>() {
-        return CommandOutcome::refused("the player is not at a poker table");
+/// The players of this machine at a poker table. One table is drawn at a
+/// time: that of the first of them.
+fn at_the_table(local: Option<&LocalPlayers>, seated: &Query<(&AtActivity, &DrivingParticipant)>, games: &PokerGames) -> Option<Showing> {
+    let mut found: Option<Showing> = None;
+    for slot in local_slots(local) {
+        let Some(claim) = seat_of(slot, seated) else { continue };
+        let Some(table) = claim.activity.strip_prefix("poker.") else { continue };
+        let Some(game) = games.0.get(table) else { continue };
+        let seat = Seat::from(claim.seat);
+        // A player who waits for the next hand has no cards and no chair yet.
+        if !game.chairs.get(seat).is_some_and(|chair| matches!(chair.sitter, Sitter::Player { .. })) {
+            continue;
+        }
+        let showing = found.get_or_insert_with(|| Showing {
+            table: table.to_owned(),
+            players: Vec::new(),
+            chairs: game.chairs.iter().map(|chair| chair.character.clone()).collect(),
+        });
+        if showing.table == table {
+            showing.players.push((slot, seat));
+        }
     }
-    let seat = world.resource::<SeatedInWorld>().seat;
-    world.write_message(PokerCommand::Leave { seat });
-    CommandOutcome::Done
+    found
 }
 
-/// While the player sits at a story's table, the world holds still. Asked
-/// every frame: a dialogue that ends after it sat the player down sets the
-/// world playing again.
-pub(crate) fn hold_the_world(
-    seated: Res<SeatedInWorld>,
-    mode: Option<Res<State<GameMode>>>,
-    next: Option<ResMut<NextState<GameMode>>>,
+/// The session that shows `game` to `players`.
+fn spec(game: &PokerGame, showing: &Showing, peek: impl Fn(PlayerSlot) -> bool, catalog: &CharacterCatalog, surface: &ParticipantSurface) -> PokerSessionSpec {
+    let config = game.table.config();
+    let seats: Vec<SeatSpec> = game
+        .chairs
+        .iter()
+        .zip(&config.seats)
+        .enumerate()
+        .map(|(seat, (chair, SeatConfig { stack, .. }))| {
+            let drawn = character(&chair.character).or_else(|| character(DEFAULT_AVATAR)).expect("Scout plays cards");
+            let kind = match &chair.sitter {
+                Sitter::House(personality) => SeatKind::Computer(personality.clone()),
+                _ => SeatKind::Human,
+            };
+            let mut spec = drawn.seat(catalog, kind, *stack);
+            spec.name.clone_from(&config.seats[seat].name);
+            spec
+        })
+        .collect();
+    let mut spec = PokerSessionSpec::new(seats, config.stakes, config.seed);
+    spec.followed = true;
+    spec.speed = game.pace as f32 / 4.0;
+    spec.limits = config.limits.clone();
+    spec.viewers = showing
+        .players
+        .iter()
+        .map(|&(slot, seat)| PokerView {
+            seat: Some(seat),
+            area: area_of(slot, surface),
+            input: bevy_poker::PokerInputSource::off(),
+            hold_to_peek: showing.players.len() > 1 && peek(slot),
+            ..default()
+        })
+        .collect();
+    spec
+}
+
+/// The part of the window that `slot`'s own view has.
+fn area_of(slot: PlayerSlot, surface: &ParticipantSurface) -> ViewArea {
+    let display = surface.display_rect();
+    let owner = InputOwner::Participant(ParticipantId(slot.0));
+    let rect = (surface.view_count() > 1).then(|| surface.display_rect_for(Some(owner))).flatten().unwrap_or(display);
+    let size = display.size().max(Vec2::ONE);
+    ViewArea(Rect::from_corners((rect.min - display.min) / size, (rect.max - display.min) / size))
+}
+
+/// Open, close and feed the presentation.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn watch_the_table(
+    mut commands: Commands,
+    (games, tables, devices): (Option<Res<PokerGames>>, Option<Res<PokerTables>>, Option<Res<SeatActiveDevices>>),
+    (local, seated): (Option<Res<LocalPlayers>>, Query<(&AtActivity, &DrivingParticipant)>),
+    (tick, confirmed): (Option<Res<SimTick>>, Option<Res<ConfirmedFrameBoundary>>),
+    catalog: Res<CharacterCatalog>,
+    surface: ParticipantSurface,
+    mut watched: ResMut<WatchedTable>,
+    mut pending: ResMut<PendingTable>,
+    session: Option<ResMut<PokerSession>>,
+    mut director: ResMut<Director>,
+    mut clock: ResMut<bevy_poker::motion::PresentationClock>,
+    mut areas: Query<(&TableViewer, &mut ViewArea)>,
 ) {
-    let (Some(mode), Some(mut next)) = (mode, next) else { return };
-    if seated.table.is_some() && *mode.get() != GameMode::Cutscene {
-        next.set(GameMode::Cutscene);
+    let Some(games) = games else { return };
+    let now = at_the_table(local.as_deref(), &seated, &games);
+    if watched.showing != now {
+        if watched.showing.is_some() {
+            pending.0 = None;
+            commands.queue(bevy_poker::session::close_table);
+        }
+        let game = now.as_ref().and_then(|showing| games.0.get(&showing.table));
+        if let (Some(showing), Some(game)) = (&now, game) {
+            // From the start of the hand in play.
+            watched.next = game.shown.first().map_or(0, |beat| beat.serial);
+            // A finger has nothing to hold: that player's hand is open.
+            let peeks = tables.as_ref().and_then(|tables| tables.get(&showing.table)).is_some_and(|table| table.hold_to_peek);
+            let peek = |slot: PlayerSlot| peeks && devices.as_ref().is_none_or(|devices| devices.for_seat(slot.0) != ActiveDevice::Touch);
+            pending.0 = Some(spec(game, showing, peek, &catalog, &surface));
+        }
+        watched.showing = now;
+        return;
     }
-}
-
-/// The table's input context. While a table is open it owns the local
-/// players' input. Below the pause menu (a seated player pauses as anywhere
-/// else), cutscenes and conversations (a story can speak at the table);
-/// above gameplay.
-pub const POKER_CONTEXT: InputContextId = InputContextId("poker");
-const POKER_PRIORITY: i32 = context_priority::DIALOGUE - 10;
-
-/// Claim the players' input while a table is open; give it back when it closes.
-pub(crate) fn claim_input(session: Option<Res<PokerSession>>, mut participants: Query<&mut ParticipantContexts, With<InputParticipant>>) {
-    let open = session.is_some();
-    for mut contexts in &mut participants {
-        // Touch the component only when the claim moves.
-        if contexts.is_declared(POKER_CONTEXT) != open {
-            contexts.sync(ContextClaim::capturing(POKER_CONTEXT, POKER_PRIORITY), open);
+    let Some(showing) = &watched.showing else { return };
+    let (Some(game), Some(mut session)) = (games.0.get(&showing.table), session) else { return };
+    // Confirmed ticks only.
+    let ahead = confirmed.map_or(0, |boundary| boundary.current.saturating_sub(boundary.confirmed).max(0) as u64);
+    let settled = tick.map_or(u64::MAX, |tick| tick.0.saturating_sub(ahead));
+    let from = watched.next;
+    let fresh: Vec<_> = game.shown.iter().filter(|shown| shown.serial >= from && shown.tick <= settled).collect();
+    if let Some(last) = fresh.last() {
+        let next = last.serial + 1;
+        let beats: Vec<Beat> = fresh
+            .iter()
+            .filter_map(|shown| match &shown.what {
+                TableBeat::Think { seat, decision } => Some(Beat::Think { seat: *seat, decision: *decision }),
+                TableBeat::Event(event) => Some(Beat::Event(event.clone())),
+                TableBeat::Reseated { .. } => None,
+            })
+            .collect();
+        session.follow(&mut director, game.table.clone(), beats);
+        watched.next = next;
+    }
+    let speed = game.pace as f32 / 4.0;
+    if clock.speed != speed {
+        clock.speed = speed;
+    }
+    // The screen can split while the players sit.
+    let showing = watched.showing.as_ref().expect("a table is shown");
+    for (viewer, mut area) in &mut areas {
+        if let Some((slot, _)) = showing.players.iter().find(|(_, seat)| viewer.seat == Some(*seat)) {
+            area.set_if_neq(area_of(*slot, &surface));
         }
     }
 }
 
-/// The table closed: record how it went and let the world go on.
-pub(crate) fn stand_up(
-    mut seated: ResMut<SeatedInWorld>,
-    mut finished: MessageReader<PokerSessionFinished>,
-    mut flags: ambition_platformer2d::platformer::host_intents::HostIntentWriter<SetFlagsRequested>,
-    save: Option<Res<ambition_platformer2d::persistence::save::AmbitionGameSave>>,
-    next: Option<ResMut<NextState<GameMode>>>,
+/// What the players press at the table, as input of their seats.
+pub(crate) fn press(
+    watched: Res<WatchedTable>,
+    director: Res<Director>,
+    mut orders: MessageReader<PokerCommand>,
+    presses: Option<ResMut<SeatActivityPresses>>,
 ) {
-    let mut next = next;
-    for done in finished.read() {
-        let Some(table) = seated.table.take() else { continue };
-        let ending = match &done.outcome {
-            Some(outcome) => {
-                let mine = seated.seat;
-                let stack = outcome.stacks.get(mine).copied().unwrap_or(0);
-                match outcome.end {
-                    SessionEnd::Left { seat } if seat == mine => "left",
-                    SessionEnd::TargetReached { seat } if seat == mine => "won",
-                    SessionEnd::LastStanding { winner } if winner == mine => "won",
-                    _ if stack > seated.stack => "won",
-                    _ => "lost",
-                }
-            }
-            None => "left",
-        };
-        let before = save.as_ref().map(|save| save.data().clone()).unwrap_or_default();
-        let changes = ambition_platformer2d::persistence::story::activity_ended(&before, &format!("poker.{table}"), ending);
-        info!("poker: the player stood up from {table}: {ending}");
-        flags.write(SetFlagsRequested { changes, reply: None, written: None });
-        if let Some(next) = next.as_mut() {
-            next.set(GameMode::Playing);
+    let (true, Some(mut presses)) = (watched.is_open(), presses) else {
+        orders.clear();
+        return;
+    };
+    let players: Vec<(PlayerSlot, Seat)> = watched.showing.as_ref().map(|showing| showing.players.clone()).unwrap_or_default();
+    let mut to = |seat: Option<Seat>, press: ActivityPress| {
+        for (slot, _) in players.iter().filter(|(_, at)| seat.is_none_or(|seat| seat == *at)) {
+            presses.press(*slot, press);
+        }
+    };
+    for order in orders.read() {
+        match *order {
+            // Only at the turn that the player has been shown.
+            PokerCommand::Act { seat, action } if director.turn == Some(seat) => to(Some(seat), Ask::Act(action).press()),
+            PokerCommand::Leave { seat } => to(Some(seat), ActivityPress::LEAVE),
+            PokerCommand::Close => to(None, ActivityPress::LEAVE),
+            PokerCommand::Skip => to(None, Ask::Skip.press()),
+            PokerCommand::SetSpeed(speed) => to(None, Ask::Pace((speed * 4.0).round().max(1.0) as u32).press()),
+            _ => {}
         }
     }
 }

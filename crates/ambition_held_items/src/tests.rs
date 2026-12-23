@@ -10,7 +10,7 @@ use ambition_characters::actor::attack_gesture::{
 };
 use ambition_combat::moveset::{ActorMoveset, MovePlayback};
 use ambition_entity_catalog::{
-    ClipBinding, MoveGates, MoveSpec, MoveWindow, MovesetContract, WindowTag,
+    ClipBinding, MoveGates, MoveSpec, MoveStance, MoveWindow, MovesetContract, WindowTag,
 };
 use ambition_platformer2d_core::{BodyBaseSize, ControlFrame};
 use ambition_platformer2d_shared_tangle::markers::{PlayerEntity, PrimaryPlayer};
@@ -86,7 +86,7 @@ fn set_control(app: &mut App, player: Entity, attack: bool, shield: bool) {
 // ---------------------------------------------------------------------------
 
 /// One timeline named `id`, gated to `grounded` when the gate is authored.
-fn timeline(id: &str, grounded: Option<bool>) -> MoveSpec {
+fn timeline(id: &str, stance: MoveStance) -> MoveSpec {
     MoveSpec {
         display_name: None,
         landing_lag_s: None,
@@ -110,7 +110,7 @@ fn timeline(id: &str, grounded: Option<bool>) -> MoveSpec {
             motion_scale: 1.0,
         }],
         gates: MoveGates {
-            grounded,
+            stance,
             ..Default::default()
         },
         start_impulse: None,
@@ -136,8 +136,8 @@ fn jab_and_air_jab() -> MovesetContract {
             ("attack_air".to_string(), "air_jab".to_string()),
         ]),
         moves: vec![
-            timeline("jab", Some(true)),
-            timeline("air_jab", Some(false)),
+            timeline("jab", MoveStance::Grounded),
+            timeline("air_jab", MoveStance::Airborne),
         ],
     }
 }

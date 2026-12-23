@@ -59,12 +59,18 @@ const LOCAL_OVERLAY_Z_BIAS: f32 = 0.9;
 /// Dev switch for A/B-testing the dream pass against sprite artifacts. Owned
 /// by content (the pass it disables is content); registered for the inspector
 /// so it stays reachable at runtime like the old `DeveloperTools` flag was.
-#[derive(Resource, Reflect, Default, Debug, Clone, Copy)]
+#[derive(Resource, Reflect, Debug, Clone, Copy)]
 #[reflect(Resource)]
 pub struct PuppySlugDreamSettings {
-    /// Hide the sibling overlay material: the slug is drawn as its authored
-    /// art alone.
-    pub disabled: bool,
+    /// Draw the sibling overlay material. Without it the slug is drawn as its
+    /// authored art alone.
+    pub enabled: bool,
+}
+
+impl Default for PuppySlugDreamSettings {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
 }
 
 /// Register the embedded shader, the material pipeline, the dev toggle, and
@@ -122,7 +128,7 @@ fn declare_deep_dream_demand(
     let Some(mut demand) = demand else {
         return;
     };
-    if settings.disabled {
+    if !settings.enabled {
         return;
     }
     for source in &sources {
@@ -287,7 +293,7 @@ pub fn sync_puppy_slug_deep_dream_overlays(
         let Ok((mut transform, mut visibility, draw, overlay)) = overlays.get_mut(source.0) else {
             continue;
         };
-        let image = (!settings.disabled).then(|| images.get(entity)).flatten();
+        let image = settings.enabled.then(|| images.get(entity)).flatten();
         let Some(image) = image else {
             visibility.set_if_neq(Visibility::Hidden);
             continue;

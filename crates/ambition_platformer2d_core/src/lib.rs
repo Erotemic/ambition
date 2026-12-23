@@ -115,7 +115,7 @@ pub use confirmed_frame::{
 pub use content_epoch::{ContentEpoch, PeerContentIdentity};
 pub use control_frame::AttackStrengthHint;
 pub use control_buttons::{ControlButton, ControlButtons};
-pub use control_frame::ControlFrame;
+pub use control_frame::{ActivityPress, ControlFrame};
 /// One seat's frame→tick input latch (netcode N0.1). a VALUE, not a resource:
 /// the table that holds one per seat is `SlotControlLatches`, one layer up where
 /// `PlayerSlot` exists.
@@ -140,7 +140,7 @@ pub use movement::{
     integrate_normal_spine, knock_off_ledge, resolve_burst_maneuver, resolve_shield, step_motion,
     switch_motion_model, ActionEdges, ActionKey, ActiveMovementTuning, AdhesiveCrawlerMotion,
     MechanicalDomain, MechanicalEditAdmission, MechanicalEditSet, PendingMechanicalEdits,
-    ArrivalMomentum, AxisHorizontalLaw, AxisJumpLaw, AxisLocomotion, AxisManeuverState,
+    ArrivalMomentum, AxisHorizontalLaw, AxisJumpLaw, AxisLocomotion, AxisManeuverState, WallHold,
     AxisSweptMotion, AxisSweptParams, Balance, BlinkEvent, BodyContactBlocker, BodyContactField,
     BodyFrameOutput, BodyReset, BodyStepStamp, BodyMotionFacts, BodySpawnShape, BurstManeuver, CrawlAttachment, CrawlerParams, CrawlerState,
     DepthOcclusions, Edge, FlightTuning, FootstoolTuning, FrameEvents, GroundContactTransition,

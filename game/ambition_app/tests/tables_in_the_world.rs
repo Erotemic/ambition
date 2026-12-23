@@ -1,0 +1,329 @@
+//! Card tables in the world, in the shipped composition with real pads.
+//!
+//! A player at a table has given up its own input and nothing else: the world
+//! and the other players go on, and the seated body can be hurt.
+
+use ambition_platformer2d::characters::actor::{BodyCombat, BodyWallet};
+use ambition_platformer2d::characters::control::{PlayerSlot, SeatActivityPresses};
+use ambition_platformer2d::engine_core::{ActivityPress, ControlFrame};
+use ambition_platformer2d::input::participant::SeatInputContexts;
+use ambition_platformer2d::persistence::save::AmbitionGameSave;
+use ambition_tables::claim::{AtActivity, ACTIVITY_CONTEXT};
+use ambition_tables::poker::{rules::PlayerAction, Ask, PokerGame, PokerGames, PokerTables, Sitter};
+use ambition_tables::war::{WarGames, WarTables, TURN_UP};
+use bevy::prelude::*;
+
+use crate::local_play_modes::{pad_left_stick_x, seat_one_bodies, session, tap, the_primary};
+
+const TABLE: &str = "wet_whistle";
+const PURSE: i32 = 100;
+
+/// Two players in the world, each with a pad and a full purse.
+fn two_players() -> (App, Vec<Entity>, [Entity; 2]) {
+    let (mut app, pads) = session(2, true);
+    tap(&mut app, pads[0], GamepadButton::South);
+    tap(&mut app, pads[1], GamepadButton::Start);
+    updates(&mut app, 20);
+    let bodies = [the_primary(&mut app), seat_one_bodies(&mut app)[0]];
+    for body in bodies {
+        app.world_mut().entity_mut(body).insert(BodyWallet { balance: PURSE });
+    }
+    (app, pads, bodies)
+}
+
+fn updates(app: &mut App, count: usize) {
+    for _ in 0..count {
+        app.update();
+    }
+}
+
+fn sit(app: &mut App, body: Entity) -> Result<(), String> {
+    let def = app.world().resource::<PokerTables>().get(TABLE).unwrap().clone();
+    ambition_tables::poker::sit_down(app.world_mut(), body, &def)
+}
+
+fn press(app: &mut App, slot: u8, press: ActivityPress) {
+    app.world_mut().resource_mut::<SeatActivityPresses>().press(PlayerSlot(slot), press);
+    app.update();
+}
+
+fn game(app: &App) -> Option<&PokerGame> {
+    app.world().resource::<PokerGames>().0.get(TABLE).map(|game| &**game)
+}
+
+fn purse(app: &App, body: Entity) -> i32 {
+    app.world().get::<BodyWallet>(body).unwrap().balance
+}
+
+fn ended(app: &App, activity: &str) -> Vec<String> {
+    let prefix = format!("{activity}.");
+    app.world().resource::<AmbitionGameSave>().data().flags().iter()
+        .filter(|flag| flag.on)
+        .filter_map(|flag| flag.id.strip_prefix(&prefix))
+        .filter(|result| *result != "played" && !result.contains('.'))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Update until `done`, for at most `limit` updates.
+fn until(app: &mut App, limit: usize, what: &str, mut done: impl FnMut(&mut App) -> bool) {
+    for _ in 0..limit {
+        if done(app) {
+            return;
+        }
+        app.update();
+    }
+    panic!("in {limit} updates there was no {what}");
+}
+
+fn x(app: &App, body: Entity) -> f32 {
+    app.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(body).unwrap().pos.x
+}
+
+#[test]
+fn a_player_sits_and_the_other_player_goes_on() {
+    let (mut app, pads, [first, second]) = two_players();
+    sit(&mut app, first).unwrap();
+    updates(&mut app, 8);
+    let contexts = app.world().resource::<SeatInputContexts>();
+    assert_eq!(contexts.for_seat(0).owner(), Some(ACTIVITY_CONTEXT));
+    assert_ne!(contexts.for_seat(1).owner(), Some(ACTIVITY_CONTEXT));
+
+    let before = [x(&app, first), x(&app, second)];
+    for pad in &pads {
+        pad_left_stick_x(&mut app, *pad, 1.0);
+    }
+    updates(&mut app, 40);
+    let after = [x(&app, first), x(&app, second)];
+    assert!((after[1] - before[1]).abs() > 20.0, "the other player walks: {before:?} to {after:?}");
+    assert!((after[0] - before[0]).abs() < 1.0, "the seated player's stick is the table's: {before:?} to {after:?}");
+    assert!(app.world().get::<AtActivity>(first).is_some());
+    assert!(game(&app).is_some_and(|game| game.table.hands_dealt() == 1), "the table plays while the world does");
+}
+
+#[test]
+fn a_hit_stands_the_player_up_and_the_house_folds_the_hand() {
+    let (mut app, _, [first, second]) = two_players();
+    sit(&mut app, first).unwrap();
+    sit(&mut app, second).unwrap();
+    until(&mut app, 4000, "second player in a hand", |app| {
+        // The first player folds until the second is dealt in.
+        press(app, 0, Ask::Act(PlayerAction::Fold).press());
+        game(app).unwrap().players().count() == 2
+    });
+    app.world_mut().get_mut::<BodyCombat>(first).unwrap().recoil_lock_timer = 0.3;
+    updates(&mut app, 3);
+    assert!(app.world().get::<AtActivity>(first).is_none(), "the hit ends the claim");
+    assert!(app.world().get::<AtActivity>(second).is_some(), "and that of nobody else");
+    let table = game(&app).expect("the other player's game goes on");
+    assert_eq!(table.chairs[0].sitter, Sitter::Gone);
+    assert_eq!(ended(&app, "poker.wet_whistle"), ["left"]);
+    assert!(purse(&app, first) > 0 && purse(&app, first) <= PURSE, "{}", purse(&app, first));
+}
+
+#[test]
+fn the_chips_a_player_gets_up_with_are_coins() {
+    let (mut app, _, [first, _]) = two_players();
+    app.world_mut().get_mut::<BodyWallet>(first).unwrap().balance = 39;
+    assert!(sit(&mut app, first).is_err(), "a seat costs 40");
+    app.world_mut().get_mut::<BodyWallet>(first).unwrap().balance = PURSE;
+    sit(&mut app, first).unwrap();
+    app.update();
+    press(&mut app, 0, Ask::Pace(64).press());
+    // All in, until the player has all it can win or nothing.
+    until(&mut app, 6000, "end of the game", |app| {
+        press(app, 0, Ask::Act(PlayerAction::AllIn).press());
+        press(app, 0, Ask::Act(PlayerAction::Call).press());
+        !ended(app, "poker.wet_whistle").is_empty()
+    });
+    let result = ended(&app, "poker.wet_whistle");
+    match result[0].as_str() {
+        "lost" => assert_eq!(purse(&app, first), PURSE - 40),
+        "won" => assert!(purse(&app, first) > PURSE),
+        other => panic!("the game ended with {other}"),
+    }
+    assert_eq!(ended(&app, "poker.wet_whistle.last_hand").len(), 1, "a story can ask who won the last hand");
+    press(&mut app, 0, ActivityPress::LEAVE);
+    updates(&mut app, 3);
+    assert!(app.world().get::<AtActivity>(first).is_none());
+    assert!(game(&app).is_none(), "the house does not play on alone");
+    assert_eq!(ended(&app, "poker.wet_whistle"), result, "getting up does not change the result");
+}
+
+#[test]
+fn a_game_of_war_has_a_winner_that_a_story_can_ask_for() {
+    let (mut app, _, [first, second]) = two_players();
+    let def = app.world().resource::<WarTables>().get("hobford_inn").unwrap().clone();
+    for body in [first, second] {
+        ambition_tables::war::sit_down(app.world_mut(), body, &def).unwrap();
+        app.update();
+    }
+    until(&mut app, 20_000, "end of the war", |app| {
+        press(app, 0, TURN_UP);
+        press(app, 1, TURN_UP);
+        !ended(app, "war.hobford_inn.winner").is_empty()
+    });
+    let winner = ended(&app, "war.hobford_inn.winner");
+    let result = ended(&app, "war.hobford_inn");
+    assert_eq!(result, [if winner == ["player"] { "won" } else { "lost" }]);
+    for slot in 0..2 {
+        press(&mut app, slot, ActivityPress::LEAVE);
+    }
+    updates(&mut app, 3);
+    assert!(app.world().resource::<WarGames>().0.is_empty());
+}
+
+#[test]
+fn each_player_at_a_war_table_has_a_table_and_turns_its_own_card() {
+    use ambition_poker::war::WarTableRoot;
+    let (mut app, pads, bodies) = two_players();
+    let def = app.world().resource::<WarTables>().get("hobford_inn").unwrap().clone();
+    for body in bodies {
+        ambition_tables::war::sit_down(app.world_mut(), body, &def).unwrap();
+    }
+    updates(&mut app, 10);
+    let drawn = |app: &mut App| {
+        let world = app.world_mut();
+        world.query::<&WarTableRoot>().iter(world).map(|root| root.0 .0).collect::<std::collections::BTreeSet<_>>()
+    };
+    assert_eq!(drawn(&mut app), [0, 1].into());
+    let battles = |app: &App| app.world().resource::<WarGames>().0["hobford_inn"].war.battles();
+    tap(&mut app, pads[0], GamepadButton::South);
+    updates(&mut app, 10);
+    assert_eq!(battles(&app), 0, "the battle waits for the second player");
+    tap(&mut app, pads[1], GamepadButton::South);
+    updates(&mut app, 10);
+    assert_eq!(battles(&app), 1);
+    tap(&mut app, pads[1], GamepadButton::East);
+    updates(&mut app, 10);
+    assert_eq!(drawn(&mut app), [0].into(), "back gets one player up");
+    assert!(app.world().get::<AtActivity>(bodies[0]).is_some());
+}
+
+/// What two peers do at a table, and what Alice's peer holds after.
+fn at_a_table_of_two_peers(
+    alices: fn(i32) -> ControlFrame,
+    bobs: fn(i32) -> ControlFrame,
+    prepare: fn(&mut ambition_app::Platformer2dSimHarness),
+) -> ambition_app::Platformer2dSimHarness {
+    use crate::two_peers::{two_prepared_peers, Poison};
+    let (mut outcome, alice) = two_prepared_peers(crate::two_players_two_live_rooms::ROOM, alices, bobs, Poison::None, 300, prepare);
+    assert!(outcome.rollbacks > 0, "control: no peer rolled back, so no press was predicted wrong");
+    // Each peer draws the table of its own player, so the two draw different
+    // cards in different places. Where a body is, is a row of its own.
+    for drawn in ["transform::Transform", "global_transform::GlobalTransform"] {
+        outcome.differing.retain(|row, _| !row.ends_with(drawn));
+    }
+    assert_eq!((outcome.healths, outcome.differing), ((Ok(()), Ok(())), Default::default()));
+    alice
+}
+
+/// The two driven bodies of a peer's world, at rest, by their slot.
+fn the_players(sim: &mut ambition_app::Platformer2dSimHarness) -> [Entity; 2] {
+    use ambition_platformer2d::characters::control::DrivingParticipant;
+    sim.step_n(crate::common::base(), 60);
+    let world = sim.world_mut();
+    let mut bodies: Vec<_> = world.query::<(Entity, &DrivingParticipant)>().iter(world).map(|(body, driver)| (driver.0 .0, body)).collect();
+    bodies.sort();
+    [bodies[0].1, bodies[1].1]
+}
+
+fn pressing(press: ActivityPress, now: bool) -> ControlFrame {
+    ControlFrame { activity: if now { press } else { ActivityPress::default() }, ..Default::default() }
+}
+
+/// Two peers play a hand of poker, and agree on every row at every confirmed
+/// frame.
+#[test]
+fn two_peers_finish_a_hand_of_poker() {
+    static SCRIPT: fn(i32, i32) -> ControlFrame = |frame, period| {
+        let ask = if frame % (2 * period) < period { PlayerAction::Call } else { PlayerAction::Check };
+        pressing(Ask::Act(ask).press(), frame % period == 0)
+    };
+    let alice = at_a_table_of_two_peers(
+        |frame| SCRIPT(frame, 5),
+        |frame| SCRIPT(frame, 7),
+        |sim| {
+            let bodies = the_players(sim);
+            let def = sim.world().resource::<PokerTables>().get("wet_whistle_friendly").unwrap().clone();
+            for body in bodies {
+                ambition_tables::poker::sit_down(sim.world_mut(), body, &def).unwrap();
+            }
+            let mut games = sim.world_mut().resource_mut::<PokerGames>();
+            std::sync::Arc::make_mut(games.0.get_mut("wet_whistle_friendly").unwrap()).pace = 64;
+        },
+    );
+    let table = alice.world().resource::<PokerGames>().0.get("wet_whistle_friendly").expect("both players still sit");
+    assert!(table.table.hands_dealt() >= 2, "a hand is over: {}", table.table.hands_dealt());
+    assert_eq!(table.players().count(), 2, "the second player was dealt in");
+}
+
+/// Two peers turn their cards up in a game of War, and agree in the same way.
+#[test]
+fn two_peers_fight_a_war() {
+    let alice = at_a_table_of_two_peers(
+        |frame| pressing(TURN_UP, frame % 17 == 0),
+        |frame| pressing(TURN_UP, frame % 23 == 0),
+        |sim| {
+            let def = sim.world().resource::<WarTables>().get("hobford_inn").unwrap().clone();
+            for body in the_players(sim) {
+                ambition_tables::war::sit_down(sim.world_mut(), body, &def).unwrap();
+            }
+        },
+    );
+    let game = &alice.world().resource::<WarGames>().0["hobford_inn"];
+    assert!(game.war.battles() >= 2, "{} battles", game.war.battles());
+}
+
+/// The capture has the cameras of the activities too.
+pub(crate) fn photograph_the_activities(
+    mut commands: Commands,
+    target: Option<Res<ambition_platformer2d::render::capture::CaptureTarget>>,
+    mut cameras: Query<(Entity, &Camera, &bevy::camera::RenderTarget, &mut Projection)>,
+) {
+    use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_VIEWS};
+    let Some(target) = target else { return };
+    let band = ACTIVITY_CAMERA_ORDER..ACTIVITY_CAMERA_ORDER + 2 * ACTIVITY_VIEWS as isize;
+    for (camera, settings, at, mut projection) in &mut cameras {
+        if !band.contains(&settings.order) {
+            continue;
+        }
+        if matches!(at, bevy::camera::RenderTarget::Image(_)) {
+            // A camera measures a new target when its projection changes.
+            if settings.physical_target_size().is_none() {
+                projection.set_changed();
+            }
+        } else {
+            commands.entity(camera).insert((bevy::camera::RenderTarget::Image(target.image.clone().into()), Msaa::Off));
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs a wgpu adapter; captures a poker table beside the world, and two War tables"]
+fn the_tables_are_drawn_in_their_players_views() {
+    use crate::local_play_modes::{capture_frame, gpu_app, split_session};
+    for (name, war) in [("ambition-poker-beside-the-world.png", false), ("ambition-two-war-tables.png", true)] {
+        let mut host = gpu_app(name);
+        host.add_systems(PostUpdate, photograph_the_activities);
+        let (mut app, _) = split_session(host);
+        updates(&mut app, 20);
+        let bodies = [the_primary(&mut app), seat_one_bodies(&mut app)[0]];
+        if war {
+            let def = app.world().resource::<WarTables>().get("hobford_inn").unwrap().clone();
+            for body in bodies {
+                ambition_tables::war::sit_down(app.world_mut(), body, &def).unwrap();
+            }
+            updates(&mut app, 20);
+            press(&mut app, 0, TURN_UP);
+            press(&mut app, 1, TURN_UP);
+            updates(&mut app, 50);
+        } else {
+            app.world_mut().entity_mut(bodies[0]).insert(BodyWallet { balance: PURSE });
+            sit(&mut app, bodies[0]).unwrap();
+            updates(&mut app, 400);
+            assert!(app.world().resource::<ambition_poker::in_world::WatchedTable>().is_open());
+        }
+        capture_frame(&mut app);
+    }
+}

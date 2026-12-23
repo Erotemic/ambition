@@ -412,7 +412,7 @@ pub fn draw_micro_grid(
     }
 }
 
-/// Coarse grid drawn with gizmos. Used when `hide_sprites` removes the
+/// Coarse grid drawn with gizmos. Used when `DebugArtMode::Hidden` removes the
 /// authored sprite grid, so there is still a spatial reference. Spacing is
 /// [`ambition_platformer2d_core::config::GRID_STEP`], like the sprite grid.
 pub fn draw_world_grid(gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>, world: &ae::World) {
@@ -614,7 +614,7 @@ pub fn draw_world_geometry(
     if developer_tools.show_micro_grid {
         draw_micro_grid(gizmos, world, 8.0, 16.0);
     }
-    if developer_tools.hide_sprites {
+    if developer_tools.debug_art_mode == ambition_dev_tools::dev_tools::DebugArtMode::Hidden {
         draw_world_grid(gizmos, world);
     }
     if developer_tools.show_rebound_vectors {

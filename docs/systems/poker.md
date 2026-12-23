@@ -59,21 +59,22 @@ touch screen (`game/ambition_poker/src/controls.rs`). The table's
 press always agree. `capture_scene --device playstation` photographs a pad's
 prompts.
 
-While a table is open it owns the players' input (the `poker` input
-context), below the pause menu, conversations and cutscenes, and above
-gameplay. The player pauses at a table as anywhere else: Escape or the pad's
-Start opens the menu over the table, and the table waits. The table reads
-only the player's own keyboard and pads, and only while it has the input; a
-key that closes the menu is not a press at the table. The menus keep their
+A table in the world has the input of the players who sit at it, and of no
+other player (the `activity` input context; the launcher's table has the
+`poker` context). Both are below the pause menu, conversations and cutscenes,
+and above gameplay. The player pauses at a table as anywhere else: Escape or
+the pad's Start opens the menu over the table, and the table waits. The table
+reads only the player's own keyboard and pads, and only while it has the
+input; a key that closes the menu is not a press at the table. The menus keep their
 buttons (Start, Escape, I, M and the stick clicks): the table binds none of
 them. The table draws over the game's HUD while the player plays, and under
 the HUD camera, which draws the menus, while a menu has the input
 (`ACTIVITY_CAMERA_ORDER` and `ACTIVITY_UNDER_HUD_CAMERA_ORDER` in the camera
 layer registry).
 
-Ambition seats its player first at every table (`tables::PLAYER_SEAT`), and
-the glue routes the player's devices, prompts and camera order to the viewer
-drawn from that seat. Each view of a table draws on a layer of its own
+The glue routes each player's devices, prompts and camera order to the viewer
+drawn from that player's seat, in that player's part of the screen. The
+launcher's table has its player in the first seat (`tables::PLAYER_SEAT`). Each view of a table draws on a layer of its own
 (`ACTIVITY_RENDER_LAYER + i`, for up to `ACTIVITY_VIEWS` views) at orders of
 its own (`ACTIVITY_CAMERA_ORDER + 2i`).
 
@@ -87,44 +88,67 @@ table views fit inside the area clear of system bars and display cutouts.
 
 ## Tables in the story
 
-`game/ambition_poker/assets/data/tables.ron` lists the tables a story can
-open. Each table has:
+A table in the world is part of the simulation (`game/ambition_tables`). The
+body that sits holds a claim on one seat (`claim::AtActivity`). The world goes
+on around it, and it can be hurt. The claim ends when the player leaves, when
+a hit moves the body, and when the body dies or leaves the place: the house
+then folds that hand, and takes the chair with its own chips at the next hand.
+A second player who sits down is dealt in from the next hand.
+
+A choice at the table is input. It rides the seat's `ControlFrame`
+(`ActivityPress`), so a replay and a peer get it as they get a jump. The table
+is rollback state. The presentation shows the ticks that are confirmed, and it
+decides nothing.
+
+`game/ambition_tables/assets/data/poker.ron` lists the tables. Each has:
 - the characters who sit at it (character ids);
-- the stakes and each player's starting stack;
-- optional `max_hands`;
-- an optional chip `target` for the player.
+- the stakes, and everyone's chips at the start (`stack`);
+- `buy_in`: what a stack costs in coins. The wallet must hold it. When a
+  player gets up, the wallet changes by what the chips gained or lost, at the
+  same rate. Zero is a friendly game;
+- `hold_to_peek`: players who share a screen hold P (pad: left trigger) to see
+  their own cards. Without it, each hand is open in its player's view;
+- `turn_seconds`: the limit of a turn while another player waits;
+- optional `max_hands`, and an optional chip `target` for a player.
 
 The player sits as the character it is playing as. If that character does
 not play cards, the player sits as Scout. That character does not also sit
-across the table: when the player is Scout, the Wet Whistle table seats
-Galwah, Fia and the Card Shark.
+across the table.
 
-| Command | Effect |
+| Command or question | Effect |
 |---|---|
-| `poker.sit <table>` | Open the table over the game. The world holds still (`GameMode::Cutscene`) until the table closes. The command refuses an unknown table, and it refuses when the player is already seated. |
-| `poker.leave` | The player leaves after this hand. |
+| `poker.sit <who> <table>` | Give a player's body a seat. `@initiator` is the body that opened the conversation. It refuses an unknown table, a full table, a body with a seat, and a wallet that is short. |
+| `poker.leave <who>` | Get the player up now. |
+| `poker.can_sit <who> <table>` | True while the player has the coins and the table has a chair. |
 
-Yarn: `<<command "poker.sit" "wet_whistle">>`. Rhai:
-`this.command("poker.sit wet_whistle")`.
+Yarn: `<<command "poker.sit" "@initiator" "wet_whistle">>`.
 
-When the table closes, the player is back in the room, and these flags are
-set:
-- `poker.<table>.played`;
-- exactly one of `poker.<table>.won`, `poker.<table>.lost` or `poker.<table>.left`.
+When a player is done, `activity.ended poker.<table> <result>` answers `won`,
+`lost` or `left`. After each hand, `activity.ended poker.<table>.last_hand
+<who>` answers `player` or the winner's character id. These are save facts
+(`poker.wet_whistle.won`), so a later line can read them after a load. Elias's
+line in `frontier.yarn` does this.
 
-A table ends with the route it opened in. When the player goes home or to
-another game while a table is open (the route's own table or a story's),
-the table closes with nothing left drawn, and a story's table sets no flags:
-the game it was in has ended.
+The player won if they reached the target, were the last player with chips, or
+left a finished table with more chips than they brought. A player who gets up
+from a game that goes on has `left`, and the coins still settle.
 
-The player won if they reached the target or were the last player with chips,
-or if they left the table with more chips than they brought. A later line
-can read a flag, for example
-`verdict("world.flag_set", "poker.wet_whistle.won")`. Elias's line in
-`frontier.yarn` does this.
+A quit during a game costs nothing: the wallet changes only when the player
+gets up.
 
-`docs/sdk/authored-operations.md` lists both commands. Regenerate it after a
+`docs/sdk/authored-operations.md` lists the commands. Regenerate it after a
 change to them.
+
+## War at the inn
+
+War is a second table of the same kind (`ambition_tables::war`, rules in
+`crates/bevy_war_core`, picture in `ambition_poker::war`). Its tables are in
+`game/ambition_tables/assets/data/war.ron`, and each names the room it stands
+in. `war.sit <who> <table>` gives a player a pile, `war.open <table>` asks
+whether one is free there, and nobody decides anything: the one press turns up
+the next card, and a battle waits for each player at the table. It has no
+stakes. `activity.ended war.<table>` answers `won`, `lost` or `left` for the
+players together, and `war.<table>.winner` has `player` or a character id.
 
 ## Characters
 
@@ -332,7 +356,7 @@ and glyph prompts is
   name plates come close to their neighbours.
 - All pots share one pile of chips. The label gives each side pot's amount,
   but not who can win it.
-- The table has no stake in the player's wallet. A win changes only flags.
+- One poker table is drawn on a machine at a time: that of its first player.
 - When the presentation runs on real time, a slow frame moves the table on
   in large steps. Recordings use `AMBITION_POKER_STEP`.
 - No person has listened to the sound cues: their shapes and levels were

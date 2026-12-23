@@ -233,7 +233,7 @@ landed 2026-12-14).
 | Double-jump cancel | ✔ | M | E1 | `BodyMotionFacts::air_jump_rise_owned`. |
 | Fast fall after launch | ✔ | S/M | E1 | |
 | Once-per-airtime recovery | ✔ | S/M | E1 | `recovery_charges` (integer); refunded on landing, ledge, capture, respawn and a flinching hit (Jon). |
-| Post-recovery helpless | ✔ | M | E1 | Derived (`body_is_helpless`). |
+| Post-recovery helpless | ✔ | M | E1 | Derived (`body_is_helpless`). 2026-12-23: the body goes dark and pulses for the whole fall (`ReactionHold::Helpless`); before, it was drawn as a usual fall. No sheet has a row of its own for it. Not playtested yet. |
 | Ledge-trump pop | ✔ | S/M | E1 | Re-measured 2026-11-20: the pop (`ledge_trump_pop`) and the commitment window (`ledge_trump_lockout`, `BodyCombat::ledge_trump_lock_timer`, Q43) both ship as declared rules; Smash's `room_rules.ron` declares 260 and 0.5 s. |
 | Two-frame ledge vulnerability | ✔ | S/M | E1 | |
 | Ledge regrab limit | ✔ | — | E1 | Ultimate's rule (2026-10-08): six grabs per airtime, intangibility ×0.8, ×0.5, then none; landing or a hit resets the count. One grab site scales the airtime-earned window by the count, so the two inputs feed one authority. Superseded the 2026-08-24 "do not add a count" answer, under the Ultimate target in "Ledge occupancy" below. |
@@ -356,7 +356,7 @@ stage beside the others rather than editing one, and keep the shared envelope
 | Stage selection | ◐ | C | — | A stage cycle on the character-select screen (`SmashStageChoice`). A separate screen is a design question. |
 | Stage metadata and thumbnails | ▢ | M | — | |
 | Random stage | ✔ | S | — | 2026-11-21: the stage button walks the offered stages, then Random (`SmashStageOffer`). START resolves Random into `SmashStageChoice` from the agreed match seed, so every reader of the stage still sees one room and peers that agree on the lobby draw the same stage. Guard `a_random_stage_resolves_from_the_agreed_seed_at_start`. |
-| Moving-platform / hazard stage | ▢ | S/M | — | Existing mechanics; author a stage. |
+| Moving-platform / hazard stage | ◐ 2026-12-23 | S/M | — | The moving platform ships: `smash_drift_stage` ("Drift"), a 416 px stage with one drop-through platform that goes 64 px past each ledge and back. A stage states its moving platforms in `moving` (`smash_stages.ron`), so another is data only. A hazard stage is not built. Film it with `capture_scene --route smash_gameplay --character ID --stage Drift`. The backdrop of each stage now covers all that the match camera shows (`camera_reach`): a launch to the side showed a black bar past the edge of the picture. Names and spoken lines keep one size on the screen at each zoom (`WorldLabelFamily::reading_scale`): at the closest view a line was over twice its size and went off the screen. Not playtested yet. |
 | Hazards on/off knob | ▢ | M | E1 | Hazards read match rules. |
 | Standardized stage forms | ▢ | M | — | Authored variants first. |
 | Per-stage blast/respawn/camera tuning | ◐ | M | E1 | Stage-owned facts. Q87 done 2026-12-23: the respawn platforms hang 44 px over the top tier of `smash_platform_stage` (the respawn point rose 40 px on every stage). |
@@ -373,13 +373,13 @@ stage beside the others rather than editing one, and keep the shared envelope
 | Rematch | ✔ | S/M | — | `coming_back_to_the_select_screen_offers_a_fresh_match`. |
 | True Time / stamina / coin modes | ▢ | M | E1 | Match scoring or elimination policy. |
 | Timer selector | ✔ | S | — | 2026-11-21: `SelectTarget::Clock`, left of stocks, walks `clock_choices_seconds` in `smash_rules.ron` (3, 5, 8 min; the default is match_rules.ron's eight). The select road writes it onto the published roster's `time_limit_ticks`; every other road keeps the pack's clock. Guard `the_clock_button_sets_the_clock_the_published_match_runs`. |
-| Teams selector | ▢ | M | — | |
-| Friendly-fire toggle UI | ◐ | S | — | `CombatRules::friendly_fire` exists. |
+| Teams selector | ✔ 2026-12-23 | M | — | A card's team button, right of its role (`SelectTarget::CardTeam`), walks Solo and then `teams` in `smash_rules.ron` (Red Team, Blue Team). The seat takes the team's name as its side, and its percent the team's colour (`HudStanding::tint`). START refuses a match with everybody on one team. A card under 240 px (a phone) has no room for the button. Guard `each_card_s_team_button_sets_its_seat_s_side`. Film it with `capture_scene --route smash_gameplay --character A,B --teams 1,2,1,2`. Not playtested yet. |
+| Friendly-fire toggle UI | ✔ 2026-12-23 | S | — | A "Team attack" button left of the clock (`SelectTarget::TeamAttack`) sets `MatchRules::friendly_fire`; `project_combat_rules` puts it over the ruleset's own answer in the rooms a combat ruleset governs. Off at the start. A window with no room for it (a phone) plays without. Guard `each_card_s_team_button_sets_its_seat_s_side`. Not playtested yet. |
 | Rules presets | ▢ | M | — | |
 | Handicap / starting damage | ✔ | S/M | — | 2026-11-21: `MatchParticipant::starting_damage` is prepared onto the seed's meter (`BodyHealth::set_damage_taken`: a stated meter, not a hit; negative is a seat problem), and `FighterStocks::respawn_damage` brings a stock KO back on it, so the handicap lasts every life (rollback schema 523). Smash: a per-card button right of the fighter walks `handicap_choices` in `smash_rules.ron` (+0/+50/+100%), kept across picks and cleared with the slot; START scales it by the ruleset's `health_pool`. Guards `spawned_seats_start_on_their_own_handicaps`, `a_handicapped_fighter_comes_back_on_its_handicap`, `each_card_s_handicap_button_sets_its_seat_s_starting_damage`. |
 | CPU difficulty selector | ✔ | S/M | — | 2026-11-21: a CPU card shows a level button left of its fighter, mirroring the handicap button. It walks `cpu_levels` in `smash_rules.ron` (1–9). A card starts on `default_cpu_level` (5) when it first seats a CPU and keeps it while it stays one. START asks for `duelist_l{level}`. Guards `the_cpu_level_button_offers_published_levels_starting_on_the_duelist` (every offered level is a published policy at that level; the default is the `duelist` policy's own level) and `a_cpu_card_s_level_button_sets_the_level_its_seat_plays_at`. |
 | Full results screen and stats | ◐ | M | E1 | 2026-12-23: under the winner card, a line per fighter gives its KOs, falls and damage dealt (`ambition_match::MatchTally`, rollback state; the line is `banner.seat` in `smash_text.ron`). A fall credits the last fighter that damaged the victim in the last 10 s. Pummels and throws count (`CaptureDamaged`). Film it with `capture_scene --route smash_gameplay --character ID --stocks 1`. Not built: a separate screen, placings, poses. Not playtested yet. |
-| Victory poses, fanfare, stock cues | ▢ | S/M | — | |
+| Victory poses, fanfare, stock cues | ◐ | S/M | — | 2026-12-23: the opening count, GO, sudden death, a win and a draw each sound (`cues` in `smash_rules.ron`; `sound_the_match`). The knockout beat has its own sound. No victory pose: the match freezes on its last frame under the winner's name (Jon's ruling, `state_the_matchs_pace`). A winner's own fanfare is not built. Not playtested yet. |
 | Meter + authored super | ▢ | C | E1 | No cinematic Final Smash manager first. |
 
 ## 12. Presentation and audio
@@ -394,8 +394,8 @@ acceptance follows those distinctions.
 | Feature | Status | Effort | Engine | Notes |
 |---|---:|---:|---:|---|
 | Dizzy stars | ✔ | — | — | |
-| Shield-break pose sequence | ◐ | M | E1 | Publish one break phase from the break occurrence. |
-| Ledge-grab spark, respawn-platform FX | ▢ | S | — | |
+| Shield-break pose sequence | ✔ 2026-12-05 | M | E1 | Four beats on one clock (`GuardBreakBeat`). Measured 2026-12-23 on the published sheets: 15 of 31 fighters draw the launch or the fall of a break, 22 draw `dizzy` or the collapse, and the rest fall back to `hit`. What is left is art. |
+| Ledge-grab spark, respawn-platform FX | ✔ 2026-12-23 | S | — | A catch sparks at the lip and plays `player.ledge_grab`, which nothing had played (`movement_fx.rs`). The respawn platform has its own art (`smash_respawn_platform`), comes in a ring of light with `player.respawn` and goes in a puff (`hold_the_respawn_platforms`). The parry, tech and smash charge cues are now in the sound bank: a Smash session had no source for them, so they were silent there. Not playtested yet. |
 | Offscreen indicators | ✔ | M | E1 | `ambition_render::rendering::cast_bubble`: a bubble on the edge of the view for a cast member outside it. |
 | Screen/star KO variants | ▢ | M | E1 | Resolve the kind from trajectory; stock authority unchanged. |
 | Directional taunts, voice families, announcer | ▢ | S/M | — | |

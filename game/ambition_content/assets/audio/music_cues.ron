@@ -313,10 +313,10 @@
             id: "prints_itself",
             media: Inline(
                 asset_root: "audio/music/generated/prints_itself",
-                bpm: 116.0,
+                bpm: 128.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "show", duration_beats: 192.0, looped: true, sources: [
+                    (id: "show", duration_beats: 400.0, looped: true, sources: [
                         (layer_id: "vocals", path: "playback/show/show.vocals.ogg"),
                         (layer_id: "guitar", path: "playback/show/show.guitar.ogg"),
                         (layer_id: "bass", path: "playback/show/show.bass.ogg"),
@@ -604,6 +604,17 @@
                 (phase: "Stagger", state: "duel"),
                 (phase: "Enrage", state: "high_noon"),
                 (phase: "Death", state: "sundown"),
+            ],
+        ),
+        (
+            // Rocq borrows the duel; he does not fall, so it has no sundown.
+            boss_id: "rocq",
+            cue_id: "marshal_gallus_showdown",
+            phase_states: [
+                (phase: "Intro", state: "standoff"),
+                (phase: "Phase1", state: "duel"),
+                (phase: "Transition", state: "duel"),
+                (phase: "Phase2", state: "duel"),
             ],
         ),
         (

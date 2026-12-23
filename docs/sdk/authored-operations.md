@@ -206,6 +206,13 @@ a body gives the object in its hand to another body's empty hand
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<recipient>` (Individual): `@role`: the one body that takes it, or a character id with one live body in the room
 
+### `actor.heal <character>`
+
+give each living body of a character in the asking room its full health
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
 ### `actor.join_fight <character> <target>`
 
 join the fighters against a foe without changing control or defeat rules
@@ -391,6 +398,14 @@ walk to a ring and wait for a link to the destination room before crossing
 - `<fact>` (Name): the world flag the arrival sets, or `-` for none
 - `<zone>` (Name): a loading zone of the body's room (an edge or a door)
 
+### `actor.walk_players_to <place> <speed>`
+
+walk each player's body in the asking room to a named place while the scene holds it; the walk ends with the scene, wherever the body is
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<place>` (Name): a name in the body's room: a sign, a placement, a prop or a zone
+- `<speed>` (Number): room pixels per second
+
 ### `actor.walk_to <character> <place> <brain>`
 
 send each body of a character in the asking room to a named place, to stay there; asked for a result (one body), it answers when the walk ends
@@ -542,17 +557,19 @@ move a two-state room to its next state: balanced, corrupt, pure
 - `flags_written` (Applied): the flags are written to the save
 - `<room>` (Name): the id of the room whose state changes
 
-### `poker.leave `
+### `poker.leave <who>`
 
-get the player up from the poker table after this hand
-
-- answers: at once; cancel: nothing to cancel: it is answered when it runs
-
-### `poker.sit <table>`
-
-sit the player down at a poker table over the game; the flags poker.<table>.won, .lost or .left say how it went
+get a player up from its poker table
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives
+
+### `poker.sit <who> <table>`
+
+sit a player down at a poker table; `activity.ended poker.<table>` answers won, lost or left, and `poker.<table>.last_hand` who won the last hand
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives
 - `<table>` (Name): the table's id in the poker tables data
 
 ### `resident.learn <resident> <fact>`
@@ -618,6 +635,14 @@ rotate a room prop about its center
 - `<name>` (Name): the name of the room's props that move together
 - `<angle>` (Number): the clockwise angle from the authored pose, in degrees
 - `<seconds>` (Number): how long it takes, in seconds of the room
+
+### `war.sit <who> <table>`
+
+sit a player down to a game of War; `activity.ended war.<table>` answers won, lost or left, and `war.<table>.winner` who won
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives
+- `<table>` (Name): the table's id in the War tables data
 
 ### `world.advance_clock <phase>`
 
@@ -1026,6 +1051,13 @@ true while the player's bag holds at least one of the named item kind
 
 - `<item>` (Name): the item kind, spelled loosely (`HealthPotion`, `health_potion`, `healthcell`)
 
+### `poker.can_sit <who> <table>`
+
+true while a player has the coins for a seat at a poker table, and the table has a chair for it
+
+- `<who>` (Individual): the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives
+- `<table>` (Name): the table's id in the poker tables data
+
 ### `quest.active <quest>`
 
 true while the named quest is in progress, as the save records it
@@ -1077,6 +1109,12 @@ true from the time the named milestone is reached
 true while the player's wallet holds at least the named price
 
 - `<price>` (Number): the cost in coins, as the authored shop line spells it
+
+### `war.open <table>`
+
+true where a player can sit down to War: the table's room is live, and a pile there has no player
+
+- `<table>` (Name): the table's id in the War tables data
 
 ### `watch.alert <watcher> <level>`
 

@@ -115,7 +115,8 @@ pub fn boss_attack_moveset(
                     let c = aabb.center();
                     let h = aabb.half_size();
                     HitVolume { status: None,
-                        depicted_by_owner: false,
+                        // The hazard lane is this strike's picture.
+                        depicted_by_owner: profile.move_id() == "hazard_column",
                         properties: Default::default(),
                         // An ordinary hit, not a gust.
                         hit_sfx: None,
@@ -128,9 +129,10 @@ pub fn boss_attack_moveset(
                         knockback_growth: None,
                         launch_dir: None,
                         on_hit: None,
-                        // Boss geometry strikes are data-shaped volumes, not
-                        // bladed swings: no slash VFX, no manifest override.
-                        vfx: None,
+                        // A blow to one side of the boss is drawn with its
+                        // character's strike art; one all round it has no
+                        // direction to swing in, and is drawn as a ring.
+                        vfx: (c.x.abs() > h.x * 0.5 || c.y.abs() > h.y * 0.5).then(|| "slash".to_string()),
                         geometry: ambition_entity_catalog::VolumeGeometry::Moveset,
                         reaction: None,
                         guard: Default::default(),

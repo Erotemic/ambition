@@ -122,9 +122,12 @@ title: frontier_prospector
         <<else>>
             Elias: The back table. Hold'em, ten and twenty. The fellow in the hat deals himself friendly, so watch his hands.
         <<endif>>
-        -> Deal me in.
+        -> Deal me in — 40g <<if condition_pair("poker.can_sit", "@initiator", "wet_whistle")>>
             Elias: Pull up a chair. I'll hold your coat.
-            <<command "poker.sit" "wet_whistle">>
+            <<command "poker.sit" "@initiator" "wet_whistle">>
+        -> Is there a game with no money in it?
+            Elias: Fia and Galwah play for buttons, the two of them. Go easy on the buttons.
+            <<command "poker.sit" "@initiator" "wet_whistle_friendly">>
         -> Another time.
             Elias: The cards'll wait. They always do.
     -> ‹go›
@@ -193,7 +196,10 @@ title: frontier_station_agent__topics
     <<command "world.set_flag" "gate.known.LEADENSADDLE" true>>
     Augusta: We get the overflow and the detours.
     <<jump frontier_station_agent__topics>>
--> When's the next train?
+-> When's the passenger train? <<if verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>
+    Augusta: It's at the platform, and it's staying there. There's coal on the line at Cinder Reach. I've sold four tickets and given back four fares.
+    <<jump frontier_station_agent__topics>>
+-> When's the next freight?
     Augusta: The Number 9 goes down the gulch at 9:40. It's freight. It doesn't stop for people.
     <<jump frontier_station_agent__topics>>
 -> Does Hettie get her parts by train?
@@ -210,6 +216,9 @@ title: frontier_innkeeper
         Pearl: Just past the last cot. Mind the buckets.
     -> Where are Alice and Bob? <<if verdict("story.now", "west.at_the_inn") == "satisfied">>
         Pearl: The cots by the window. Try not to open the curtains all at once.
+    -> Where are Alice and Bob? <<if verdict("story.reached", "west.repaired") == "satisfied">>
+        Pearl: Oh, you poor thing. They thought you were at the bottom of the gulch.
+        Pearl: They were out two nights with every lamp I own. Then they went home through the ring to tell somebody. Bob paid for a cot for you, in case.
     -> ‹go›
 <<elseif verdict("world.flag_set", "frontier_innkeeper_met") == "not_satisfied">>
     <<command "world.set_flag" "frontier_innkeeper_met" true>>
@@ -239,6 +248,14 @@ Alice: Just a minute, Scout. I don't feel very well.
 
 title: frontier_station_bob
 ---
+<<if verdict("story.now", "west.bob_at_the_trestle") == "satisfied">>
+    <<jump frontier_trestle_bob>>
+<<elseif verdict("story.now", "west.on_the_bridge") == "satisfied">>
+    <<present_speaker "npc_bob">>
+    Bob: After you. Mind the loose ones in the middle.
+    -> ‹go›
+        <<stop>>
+<<endif>>
 // Bob is one body: once he is at the inn, this is his inn talk.
 <<if verdict("world.flag_set", "intro_bob_at_the_inn") == "satisfied">>
     <<jump frontier_inn_bob>>
@@ -270,6 +287,107 @@ title: frontier_inn_alice
     Alice: Thank you, Scout.
 -> ‹go›
 ===
+title: frontier_trestle_bob
+---
+<<present_speaker "npc_bob">>
+Bob: Oh, there you are. I feel better on my feet.
+Bob: Alice says there's a mechanic over on Sprocket Row. I could walk you across, if you like.
+-> Let's go. #route
+    <<command "world.set_flag" "bridge_outing_accepted" true>>
+    Bob: Good. Mind the loose ones in the middle.
+-> Is Alice all right?
+    Bob: She's asleep. I put the bucket where she can reach it.
+-> Not yet.
+    Bob: That's fine. I'm in no hurry. It's a nice view if you don't look straight down.
+===
+
+title: frontier_engine_driver
+---
+<<present_speaker "npc_frontier_engine_driver">>
+<<if verdict("story.reached", "west.repaired") == "satisfied">>
+    Walt: You're up. I didn't think you would be.
+    Walt: We looked for you. Your surveyors had the lamps, and Nessa and I took the far bank. Two nights.
+    -> Have you found your engine?
+        Walt: She's in the coal yard. I can hear her from here when the wind's right. They're running her too hot.
+    -> You pushed me off a bridge.
+        Walt: Abel did. I was standing there, so I don't say that to get out of it. I'm sorry.
+    -> ‹go›
+<<elseif verdict("story.reached", "west.bob_at_the_trestle") == "satisfied">>
+    Walt: We're waiting for somebody.
+    -> ‹go›
+<<else>>
+    Walt: This is the Twelve's bay. You can see she's not in it.
+    -> Where is she?
+        Walt: Ask the Authority. A boy came with a clipboard and a paper, and drove her off to the coal yard. He'd never driven one before. You could hear it.
+    -> What do you do now?
+        Walt: Come in at four and look at the wall.
+    -> ‹go›
+<<endif>>
+===
+
+title: frontier_engine_fireman
+---
+<<present_speaker "npc_frontier_engine_fireman">>
+<<if verdict("story.reached", "west.repaired") == "satisfied">>
+    Nessa: You've been put back together well. Who did the knees?
+    Nessa: I nailed those planks down myself. They'd been loose since spring, and we all just said "mind the planks".
+    -> ‹go›
+<<elseif verdict("story.reached", "west.bob_at_the_trestle") == "satisfied">>
+    Nessa: Not now.
+    -> ‹go›
+<<else>>
+    Nessa: Mind where you step. I've swept.
+    -> What's under the paint there?
+        Nessa: That's where she stood. Nineteen years of steam. It doesn't come off, and Walt won't let me try.
+    -> ‹go›
+<<endif>>
+===
+
+title: frontier_coal_heaver
+---
+<<present_speaker "npc_frontier_coal_heaver">>
+<<if verdict("world.flag_set", "west_line_clear") == "satisfied">>
+    Abel: They paid me for the coal at Cinder Reach. A day's wage, for a day's work. It's been a while.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>
+    Abel: You're up.
+    Abel: I didn't know those planks would go. I meant you to go home. I didn't mean that.
+    -> What happened here?
+        Abel: The ones who robbed the Number 9 cut her last wagon loose. Nothing can pass until the coal's off the rails.
+        Abel: The line asked who could shift it. I thought, well. It's coal.
+    -> Can I help?
+        Abel: Three heaps. You've got a sword and I've got a shovel. Break them up and I'll put it over the side.
+    -> ‹go›
+<<elseif verdict("story.reached", "west.repaired") == "satisfied">>
+    Abel: I didn't know they'd go.
+    -> The planks?
+        Abel: I meant you to go home. I didn't mean that.
+    -> ‹go›
+<<elseif verdict("story.reached", "west.bob_at_the_trestle") == "satisfied">>
+    Abel: Move along.
+    -> ‹go›
+<<else>>
+    Abel: Eleven ton of coal in the bunker and nothing to put it in.
+    -> ‹go›
+<<endif>>
+===
+
+title: capital_fia_repair
+---
+<<present_speaker "npc_fia">>
+Fia: Don't get up yet. Move the left hand for me. Good. Now the right.
+Fia: I'm Fia. You were in the sorting pit at the wreckers' yard, under a pile of axle boxes. I'd gone for a spring.
+-> How long was I off?
+    Fia: Two days, about. I had to make one of the knees.
+-> There were two surveyors.
+    Fia: Nobody was with you. If they come asking at the yard, Odile will send them here.
+-> What did you change?
+    Fia: Nothing you'd notice. I put back what was broken.
+    Fia: There's a slot behind your chest plate for somebody to tell you what you're for. It was empty when I opened it, and I left it empty.
+Fia: Walk about on it for a while. If anything rattles, come back and tell me what it sounds like.
+-> ‹go›
+===
+
 title: frontier_inn_bob
 ---
 <<present_speaker "npc_bob">>
@@ -372,7 +490,9 @@ title: capital_dispatcher
 Nell: Stand clear of the baggage line. I've a crew due back from the cut and a passenger train due in the other direction.
 -> Where does the raised walk go?
     Nell: Terrace Market. Same place as the street, but you'll miss the handcarts. Take the steps beside the platforms.
--> Does this train go to Halfway Siding?
+-> Does this train go to Halfway Siding? <<if verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>
+    Nell: Only as far as Dry Dock. There's coal all over the line at Cinder Reach. From Dry Dock you'd have to walk it. The road goes under the hill.
+-> Does this train go to Halfway Siding? <<if verdict("world.flag_set", "coal_at_cinder_reach") != "satisfied">>
     Nell: The westbound does. Ask for the Siding when you buy a ticket. If you just say "the station," they'll sell you a seat here and wish you a pleasant wait.
 -> ‹go›
 ===
@@ -432,7 +552,11 @@ Galwah: The railway has put up the freight rates again. I thought I'd add the fi
 title: frontier_piano_tuner
 ---
 <<present_speaker "npc_frontier_piano_tuner">>
-Hester: Sit anywhere you like. Not on the case.
+<<if verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>
+    Hester: Sit anywhere you like. We aren't going anywhere.
+<<else>>
+    Hester: Sit anywhere you like. Not on the case.
+<<endif>>
 -> Where are you headed?
     Hester: Dry Dock. The Wet Whistle has a piano that nobody has loved since spring.
     Hester: I tune it going out and I tune it coming back. The smoke undoes the middle.
@@ -476,6 +600,9 @@ Ike: Afternoon. If you hear a thump up top, that is only the bridge meeting some
 title: frontier_wrecker
 ---
 <<present_speaker "npc_frontier_wrecker">>
+<<if verdict("story.reached", "west.repaired") == "satisfied">>
+    Odile: You were in my pit on Tuesday. I had you down as scrap iron until Fia said you were somebody.
+<<endif>>
 Odile: Morning. Don't lean on the stack.
 -> How do I get through?
     Odile: Up through the hatch in the green one, along the mail car, and down. I keep meaning to clear the road, but the bottom one is flat now and the others are sitting on it.

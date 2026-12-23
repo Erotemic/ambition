@@ -1,0 +1,222 @@
+// The West, from the inn at Halfway Siding to the workshop in the capital,
+// schema `cutscene_library` (see intro.ron for the beat list). Its points are
+// the `west.*` milestones.
+[
+    (
+        // Bob cannot lie still. He walks out to the trestle and waits there, and
+        // three railway people whose engine was taken come to its far end.
+        id: "west_bob_gets_up",
+        starts_in: ["frontier_lie_down_inn"],
+        starts_when: Some("story.now west.at_the_inn and world.flag_set frontier_inn_alice_met"),
+        roles: [("bob", FirstOf("npc_bob"))],
+        holds: Cast,
+        beats: [
+            Command(line: "actor.release @bob"),
+            Say(role: "bob", text: "Lying down isn't helping. I'll try walking."),
+            Command(line: "actor.travel_to @bob frontier_siding_trestle bob_trestle_wait unsteady_walk bob_at_the_trestle"),
+            Command(line: "actor.stage_offscreen npc_frontier_engine_driver frontier_siding_trestle trestle_driver_far"),
+            Command(line: "actor.stage_offscreen npc_frontier_engine_fireman frontier_siding_trestle trestle_fireman_far"),
+            Command(line: "actor.stage_offscreen npc_frontier_coal_heaver frontier_siding_trestle trestle_heaver_far"),
+        ],
+        seen_flag: Some("west_bob_got_up"),
+    ),
+    (
+        // Scout has said yes. Bob follows, and the three come to meet them at the
+        // loose planks. Bob is not bound: a bound body is held, and he walks.
+        id: "west_the_crossing",
+        starts_in: ["frontier_siding_trestle"],
+        starts_when: Some("story.now west.on_the_bridge and not world.flag_set west_on_the_planks"),
+        roles: [("scout", Character("player_robot_v3"))],
+        holds: Cast,
+        beats: [
+            Command(line: "actor.walk_to npc_frontier_engine_driver trestle_driver_near keeps_to_its_tasks"),
+            Command(line: "actor.walk_to npc_frontier_engine_fireman trestle_fireman_near keeps_to_its_tasks"),
+            Command(line: "actor.walk_to npc_frontier_coal_heaver trestle_heaver_near keeps_to_its_tasks"),
+            Branch(condition: "actor.count_is npc_bob 1", then: [
+                Command(line: "actor.follow npc_bob player keeps_to_its_tasks"),
+            ]),
+            WaitUntil(condition: "actor.landed_at @scout planks_west or actor.landed_at @scout planks_middle or actor.landed_at @scout planks_east"),
+            SetFlag(id: "west_on_the_planks", on: true),
+        ],
+    ),
+    (
+        id: "west_the_bridge",
+        starts_in: ["frontier_siding_trestle"],
+        starts_when: Some("story.now west.on_the_bridge and world.flag_set west_on_the_planks"),
+        roles: [
+            ("scout", Character("player_robot_v3")),
+            ("bob", Character("npc_bob")),
+            ("driver", Character("npc_frontier_engine_driver")),
+            ("fireman", Character("npc_frontier_engine_fireman")),
+            ("heaver", Character("npc_frontier_coal_heaver")),
+        ],
+        beats: [
+            // Off the planks, on the west side.
+            Command(line: "actor.walk_to @bob trestle_bob_near keeps_to_its_tasks"),
+            WaitFor(condition: "actor.walk_ended @driver", seconds_at_most: 5.0),
+            Command(line: "actor.face @driver left"),
+            Command(line: "actor.face @fireman left"),
+            Command(line: "actor.face @heaver left"),
+            Dialogue(speaker_character_id: "npc_frontier_engine_driver", text: "That's far enough."),
+            WaitFor(condition: "actor.walk_ended @bob", seconds_at_most: 4.0),
+            Command(line: "actor.face @bob right"),
+            Dialogue(speaker_character_id: "npc_bob", text: "We're only going over to Sprocket Row."),
+            Dialogue(speaker_character_id: "npc_frontier_engine_fireman", text: "He's Authority, Walt. Look at the badge. That's an Authority robot, too."),
+            Dialogue(speaker_character_id: "npc_bob", text: "I'm a surveyor. I draw maps."),
+            Dialogue(speaker_character_id: "npc_frontier_engine_driver",
+                text: "Nineteen years I've driven the Twelve. Last week a boy with a clipboard drove her off to the coal yard. He said she was needed."),
+            Dialogue(speaker_character_id: "npc_bob", text: "I didn't know about that. I'm sorry. I can ask who has her."),
+            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "The boy said that."),
+            Dialogue(speaker_character_id: "npc_bob", text: "Scout had nothing to do with it. Let them by, and I'll stay here and talk."),
+            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "Go back the way you came."),
+            Command(line: "actor.face @heaver @scout"),
+            // He stamps, and the planks were not nailed down. Straight down: at the
+            // side of the hole, Scout catches the edge.
+            SetFlag(id: "west_fell_from_the_bridge", on: true),
+            Sound(cue: "hit.impact.heavy"),
+            Command(line: "actor.push @scout 0 -180"),
+            Wait(seconds: 0.35),
+            Sound(cue: "world.crate.break"),
+            Command(line: "world.erase trestle_loose_planks"),
+            Say(role: "fireman", text: "Abel! The planks!"),
+            Say(role: "bob", text: "Scout!"),
+        ],
+        seen_flag: Some("west_the_bridge_seen"),
+    ),
+    (
+        // Rocq is under the hole in the bridge, in the middle of a robbery.
+        id: "west_rocq_is_landed_on",
+        starts_in: ["frontier_freight_tail"],
+        starts_when: Some("story.now west.on_the_freight"),
+        roles: [("scout", Character("player_robot_v3")), ("rocq", Character("npc_rocq"))],
+        beats: [
+            Wait(seconds: 0.7),
+            Command(line: "actor.face @scout @rocq"),
+            Dialogue(speaker_character_id: "npc_rocq", text: "Mind the hat."),
+            Dialogue(speaker_character_id: "npc_rocq", text: "An Authority robot. On my roof, on my train, in the middle of my robbery."),
+            Dialogue(speaker_character_id: "npc_rocq", text: "It's eleven minutes from the trestle to the grade. I walked it twice with a watch. Nobody was going to get hurt."),
+            Dialogue(speaker_character_id: "npc_rocq", text: "You're not in the plan. Get off my train."),
+        ],
+        seen_flag: Some("west_rocq_fight"),
+    ),
+    (
+        // Rocq is on a timetable: he ends the fight when he is beaten back, or
+        // when his time is up. No hit takes Scout below one health. He is not
+        // bound to a role: a bound body is held.
+        id: "west_rocq_fights",
+        starts_in: ["frontier_freight_tail"],
+        starts_when: Some("story.now west.on_the_freight and world.flag_set west_rocq_fight"),
+        roles: [("scout", Character("player_robot_v3"))],
+        holds: Cast,
+        beats: [
+            AllowDamage(role: "scout", minimum_health: Some(1)),
+            WaitFor(condition: "actor.health_at_most npc_rocq 0.4 or actor.health_at_most @scout 0.1", seconds_at_most: 75.0),
+        ],
+        seen_flag: Some("west_rocq_fight_over"),
+    ),
+    (
+        id: "west_thrown_from_the_freight",
+        starts_in: ["frontier_freight_tail"],
+        starts_when: Some("story.now west.on_the_freight and world.flag_set west_rocq_fight_over"),
+        roles: [("scout", Character("player_robot_v3")), ("rocq", Character("npc_rocq"))],
+        beats: [
+            Wait(seconds: 0.4),
+            Command(line: "actor.face @scout @rocq"),
+            Branch(condition: "actor.health_at_most @rocq 0.4", then: [
+                Dialogue(speaker_character_id: "npc_rocq", text: "That was good. I mean it. You're wasted on those people."),
+                Dialogue(speaker_character_id: "npc_rocq", text: "I'm also four minutes behind."),
+            ], otherwise: [
+                Dialogue(speaker_character_id: "npc_rocq", text: "You're still here. The guards weren't, by now."),
+                Dialogue(speaker_character_id: "npc_rocq", text: "I'm four minutes behind."),
+            ]),
+            Command(line: "actor.knock_back @rocq @scout 900 -700"),
+            Sound(cue: "hit.impact.heavy"),
+            Wait(seconds: 0.35),
+            // A scene belongs to its room: the next room has the next scene, and
+            // the display stays off between them.
+            DisplayPower(on: false, seconds: 0.12),
+            SetFlag(id: "west_thrown_from_the_freight", on: true),
+            // His gang cuts the last coal wagon loose at Cinder Reach. The
+            // line past it is closed, and Scout comes home to a closed line.
+            SetFlag(id: "coal_at_cinder_reach", on: true),
+            Command(line: "world.set_region rail_frontier_siding_line closed"),
+            Command(line: "world.travel_players frontier_capital_rail_cut spawn"),
+        ],
+    ),
+    (
+        // The wreckers' yard, under the line: where Scout stops, and shuts down.
+        id: "west_shuts_down_in_the_yard",
+        starts_in: ["frontier_capital_rail_cut"],
+        starts_when: Some("world.flag_set west_thrown_from_the_freight and not world.flag_set west_shut_down"),
+        roles: [("scout", Character("player_robot_v3"))],
+        beats: [
+            Command(line: "actor.pose @scout prone_face_down scene"),
+            Wait(seconds: 0.5),
+            DisplayPower(on: true, seconds: 0.4),
+            Wait(seconds: 1.8),
+            Sound(cue: "scout.power_off"),
+            DisplayPower(on: false, seconds: 0.9),
+            Wait(seconds: 0.35),
+            Command(line: "world.travel_players frontier_capital_workshop spawn"),
+        ],
+        seen_flag: Some("west_shut_down"),
+    ),
+    (
+        id: "west_wakes_in_the_workshop",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("world.flag_set west_shut_down and not world.flag_set west_repaired"),
+        roles: [("scout", Character("player_robot_v3")), ("fia", Character("npc_fia"))],
+        beats: [
+            Command(line: "actor.pose @scout prone_face_up scene"),
+            Command(line: "world.wait 40"),
+            Command(line: "actor.heal @scout"),
+            Command(line: "actor.face @fia @scout"),
+            Wait(seconds: 0.8),
+            Sound(cue: "scout.power_on"),
+            DisplayPower(on: true, seconds: 1.2),
+            Dialogue(speaker_character_id: "npc_fia", text: "Hey you, you're finally awake."),
+            SetFlag(id: "west_repaired", on: true),
+            Command(line: "actor.talk_to @fia capital_fia_repair"),
+        ],
+    ),
+    (
+        // What happened at the siding while Scout was off. Alice and Bob searched
+        // the gulch and went home. Two of the three went back to their empty
+        // bay, and the coal heaver to where the coal is.
+        id: "west_the_search_ends",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("story.now west.repaired"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.erase npc_alice"),
+            Command(line: "actor.erase npc_bob"),
+            Command(line: "actor.stage_offscreen npc_frontier_engine_driver frontier_siding_rail_station bay_driver"),
+            Command(line: "actor.stage_offscreen npc_frontier_engine_fireman frontier_siding_rail_station bay_fireman"),
+            Command(line: "actor.stage_offscreen npc_frontier_coal_heaver frontier_belt_cinder_reach cinder_heaver"),
+            Command(line: "actor.restore trestle_loose_planks"),
+        ],
+        seen_flag: Some("west_search_over"),
+    ),
+    (
+        // The coal is off the rails at Cinder Reach. Abel wires the Siding, and
+        // the line opens.
+        id: "west_the_line_is_clear",
+        starts_in: ["frontier_belt_cinder_reach"],
+        starts_when: Some("world.flag_set coal_at_cinder_reach and breakable.broken placement:cinder_coal_heap_1 and breakable.broken placement:cinder_coal_heap_2 and breakable.broken placement:cinder_coal_heap_3"),
+        holds: Cast,
+        roles: [("scout", Character("player_robot_v3")), ("abel", Character("npc_frontier_coal_heaver"))],
+        beats: [
+            Wait(seconds: 0.6),
+            Command(line: "actor.face @abel @scout"),
+            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "That's the last of it. The wagon's empty now. I can lift an empty wagon."),
+            SetFlag(id: "coal_at_cinder_reach", on: false),
+            Command(line: "world.set_region rail_frontier_siding_line open"),
+            Sound(cue: "hit.impact.heavy"),
+            Wait(seconds: 0.6),
+            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "I'll wire the Siding. They'll send the train."),
+            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "Thanks. You didn't owe me any help."),
+            Command(line: "actor.travel_to @abel frontier_siding_rail_station bay_heaver keeps_to_its_tasks -"),
+        ],
+        seen_flag: Some("west_line_clear"),
+    ),
+]

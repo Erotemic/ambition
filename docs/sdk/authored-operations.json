@@ -663,6 +663,22 @@
       "summary": "a body gives the object in its hand to another body's empty hand"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.heal",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "give each living body of a character in the asking room its full health"
+    },
+    {
       "answers": "later",
       "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.join_fight",
@@ -1042,27 +1058,6 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
-      "id": "actor.talk_alongside",
-      "kind": "command",
-      "outcomes": [],
-      "params": [
-        {
-          "kind": "Individual",
-          "name": "character",
-          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
-        },
-        {
-          "kind": "Name",
-          "name": "node",
-          "summary": "the dialogue node the conversation enters"
-        }
-      ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
-      "summary": "as `actor.talk_to`, and the world goes on around the two who talk (somebody can walk in meanwhile)"
-    },
-    {
-      "answers": "at once",
-      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.talk_to",
       "kind": "command",
       "outcomes": [],
@@ -1225,6 +1220,27 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "walk to a ring and wait for a link to the destination room before crossing"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.walk_players_to",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        },
+        {
+          "kind": "Number",
+          "name": "speed",
+          "summary": "room pixels per second"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "walk each player's body in the asking room to a named place while the scene holds it; the walk ends with the scene, wherever the body is"
     },
     {
       "answers": "later",
@@ -1659,9 +1675,15 @@
       "id": "poker.leave",
       "kind": "command",
       "outcomes": [],
-      "params": [],
-      "published_at": "game/ambition_poker/src/in_world.rs",
-      "summary": "get the player up from the poker table after this hand"
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "get a player up from its poker table"
     },
     {
       "answers": "at once",
@@ -1671,13 +1693,18 @@
       "outcomes": [],
       "params": [
         {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
           "kind": "Name",
           "name": "table",
           "summary": "the table's id in the poker tables data"
         }
       ],
-      "published_at": "game/ambition_poker/src/in_world.rs",
-      "summary": "sit the player down at a poker table over the game; the flags poker.<table>.won, .lost or .left say how it went"
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "sit a player down at a poker table; `activity.ended poker.<table>` answers won, lost or left, and `poker.<table>.last_hand` who won the last hand"
     },
     {
       "answers": "at once",
@@ -1865,6 +1892,27 @@
       ],
       "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
       "summary": "rotate a room prop about its center"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "war.sit",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the War tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/war.rs",
+      "summary": "sit a player down to a game of War; `activity.ended war.<table>` answers won, lost or left, and `war.<table>.winner` who won"
     },
     {
       "answers": "at once",
@@ -2819,6 +2867,24 @@
       "summary": "true while the player's bag holds at least one of the named item kind"
     },
     {
+      "id": "poker.can_sit",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the poker tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "true while a player has the coins for a seat at a poker table, and the table has a chair for it"
+    },
+    {
       "id": "quest.active",
       "kind": "condition",
       "params": [
@@ -2941,6 +3007,19 @@
       ],
       "published_at": "crates/ambition_platformer2d_items/src/wallet_conditions.rs",
       "summary": "true while the player's wallet holds at least the named price"
+    },
+    {
+      "id": "war.open",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the War tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/war.rs",
+      "summary": "true where a player can sit down to War: the table's room is live, and a pile there has no player"
     },
     {
       "id": "watch.alert",
@@ -3097,9 +3176,9 @@
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "fac0c16cd858b018",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e7754aed6b9e83ba",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "5caef404f1be34de",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "952efbf57d8ed1fc",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
-    "crates/ambition_platformer2d_actor/src/body/erasure.rs": "4bb3479fd41ca5ef",
+    "crates/ambition_platformer2d_actor/src/body/erasure.rs": "4ea3a1ca5210b329",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "f4e90e833cdcac4f",
     "crates/ambition_platformer2d_actor/src/body/instrument.rs": "64ef3151c800b7ba",
@@ -3117,6 +3196,7 @@
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "84ead645f06344ca",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",
-    "game/ambition_poker/src/in_world.rs": "758377ecc299e8da"
+    "game/ambition_tables/src/poker.rs": "54bbc80acc8234d5",
+    "game/ambition_tables/src/war.rs": "ebf46f13375d55ed"
   }
 }

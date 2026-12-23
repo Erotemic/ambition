@@ -7,7 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`asset_census`](src/asset_census.rs) | Text census of texture decoding, in the style of the `[startup]` and `[schedule-census]` loggers in `ambition_dev_tools::profiling`. |
-| [`attack_marks`](src/attack_marks.rs) | Draw the attack marks modules submit, as folded meshes in their rooms. |
+| [`attack_marks`](src/attack_marks.rs) | Draw the attack marks modules submit, as light in their rooms. |
 | [`bubble_shield_fx`](src/bubble_shield_fx.rs) | The live layer of the bubble shield. |
 | [`capture`](src/capture.rs) | Generic offscreen capture plumbing for composed apps. |
 | [`control_glyphs`](src/control_glyphs.rs) | Load published control pictures through the selected sprite content. |

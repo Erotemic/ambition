@@ -647,6 +647,8 @@ pub struct ActorRenderView {
     pub sprite_character_id: Option<String>,
     pub is_sandbag: bool,
     pub render_size: Option<ae::Vec2>,
+    /// Fit a skin to the standing body. A stance changes only the foot anchor.
+    pub skin_fit: Option<ae::Vec2>,
     pub dream_seed: Option<f32>,
     /// Whether the body's box and quad are its worn identity's yet — the rule
     /// `BodyPoseView::geometry` states for a player body, asked of an actor.
@@ -719,6 +721,7 @@ impl ActorRenderIndex {
         sprite_character_id: Option<&str>,
         is_sandbag: bool,
         render_size: Option<ae::Vec2>,
+        skin_fit: Option<ae::Vec2>,
         dream_seed: Option<f32>,
         geometry: crate::PoseGeometry,
     ) {
@@ -730,6 +733,7 @@ impl ActorRenderIndex {
                     && view.sprite_character_id.as_deref() == sprite_character_id
                     && view.is_sandbag == is_sandbag
                     && view.render_size == render_size
+                    && view.skin_fit == skin_fit
                     && view.dream_seed == dream_seed
                     && view.geometry == geometry
             },
@@ -739,6 +743,7 @@ impl ActorRenderIndex {
                 sprite_character_id: sprite_character_id.map(str::to_owned),
                 is_sandbag,
                 render_size,
+                skin_fit,
                 dream_seed,
                 geometry,
             },
@@ -761,6 +766,7 @@ pub fn rebuild_actor_render_index(
             Option<&ambition_characters::actor::CharacterForm>,
             Option<&ambition_characters::actor::WornSkin>,
             Option<&ActorRenderSize>,
+            Option<&ae::BodyBaseSize>,
             Option<&ambition_platformer2d_actor_spawn::ProjectedCharacterKit>,
         ),
         ActorSpriteBody,
@@ -792,7 +798,7 @@ pub fn rebuild_actor_render_index(
         }
         index.encounters.truncate(count);
     }
-    for (entity, id, identity, combat, config, worn, skin, render_size, granted) in &actors {
+    for (entity, id, identity, combat, config, worn, skin, render_size, base, granted) in &actors {
         let fitted_skin = skin.and_then(|skin| registry?.get(skin.id()))
             .is_some_and(|look| look.skin_of.is_some());
         index.upsert(
@@ -805,6 +811,7 @@ pub fn rebuild_actor_render_index(
                 .or_else(|| worn.map(ambition_characters::actor::CharacterForm::id)),
             combat.training_dummy,
             render_size.filter(|_| !fitted_skin).map(|s| s.0),
+            base.filter(|_| fitted_skin).map(|b| b.base_size),
             config.tuning.dream_seed,
             crate::PoseGeometry::of(worn, granted, registry),
         );
@@ -1445,9 +1452,10 @@ mod view_index_tests {
             false,
             Some(ae::Vec2::new(10.0, 20.0)),
             None,
+            None,
             crate::PoseGeometry::Settled,
         );
-        idx.upsert("actor", b, "Dummy", None, true, None, None, crate::PoseGeometry::Settled);
+        idx.upsert("actor", b, "Dummy", None, true, None, None, None, crate::PoseGeometry::Settled);
         idx.end_rebuild();
         assert_eq!(idx.len(), 2);
         assert!(idx.get("actor").is_none());
@@ -1469,6 +1477,7 @@ mod view_index_tests {
             false,
             Some(ae::Vec2::new(10.0, 20.0)),
             None,
+            None,
             crate::PoseGeometry::Settled,
         );
         idx.end_rebuild();
@@ -1484,6 +1493,7 @@ mod view_index_tests {
             None,
             false,
             Some(ae::Vec2::new(30.0, 40.0)),
+            None,
             None,
             crate::PoseGeometry::Settled,
         );

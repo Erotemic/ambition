@@ -25,7 +25,7 @@
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         (at_s: 0.36, kind: Sfx(cue: "swing.light")),
                     ],
-                    gates: (grounded: Some(true), forbidden_while_held: true, roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, while_held: Refused, roots_steering: true, stops_at_ledge: true),
                 ), (
                     id: "goblin_running_cut",
                     display_name: Some("Running Cut"),
@@ -47,7 +47,7 @@
                         (at_s: 0.16, kind: Sfx(cue: "swing.light")),
                         (at_s: 0.24, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
-                    gates: (grounded: Some(true), forbidden_while_held: true, roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, while_held: Refused, roots_steering: true, stops_at_ledge: true),
                 )],
             )),
         ),

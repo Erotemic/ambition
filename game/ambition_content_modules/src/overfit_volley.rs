@@ -4,12 +4,15 @@
 //! from the native system (fast-iteration I4/I7).
 
 use ambition_boss_special_port::{BossCaster, BossSpecialCast};
+use ambition_combat_port::AttackMarkPort;
 use ambition_extension_sdk::{
     phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy,
     Invocation, Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
 };
 use ambition_projectile_spec::{ProjectileSpawn, ProjectileSpawnPort};
 use bevy_math::Vec2;
+
+use crate::danger;
 
 /// The special-action key in `boss_profiles.ron`.
 pub const KEY: &str = "overfit_volley";
@@ -53,7 +56,7 @@ pub fn module() -> ModuleDescriptor {
             },
             reads: Vec::new(),
             writes: vec![Volley::KEY],
-            requests: vec![ProjectileSpawnPort::KEY],
+            requests: vec![ProjectileSpawnPort::KEY, AttackMarkPort::KEY],
             after: Vec::new(),
             limits: Limits {
                 max_requests: SAMPLE_COUNT,
@@ -95,6 +98,14 @@ fn volley(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
     } else {
         s = Volley::default();
+    }
+
+    // Each place it has learned, where a shot will go.
+    if caster.alive && caster.telegraphing {
+        for (slot, at) in s.samples.iter().enumerate() {
+            let spot = (Vec2::from(*at), Vec2::splat(30.0));
+            inv.submit::<AttackMarkPort>(danger::technique(slot as u32, spot, caster.telegraph_progress, "round", false))?;
+        }
     }
 
     s.store(inv)?;

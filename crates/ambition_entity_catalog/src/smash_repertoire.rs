@@ -12,12 +12,12 @@
 //! Smash vocabulary stops here and lowers into the generic [`MovesetContract`];
 //! engine-level move execution does not depend on Smash-specific action names.
 
-use crate::{MoveGates, MoveLedgeCatch, MoveSpec, MovesetContract, RecoveryUse};
+use crate::{MoveGates, MoveLedgeCatch, MoveSpec, MoveStance, MovesetContract, RecoveryUse, WhileHeld};
 
 /// Ground moves are grounded-only, so an airborne body falls through them to
 /// its aerials and does not throw a tilt in mid-air.
 const GROUNDED: MoveGates = MoveGates {
-    grounded: Some(true),
+    stance: MoveStance::Grounded,
     requires_ceiling_grip: false,
     overhead_anchor: None,
     // A posture knows nothing about recoveries. The lowering loop discards
@@ -28,7 +28,7 @@ const GROUNDED: MoveGates = MoveGates {
     costs: Vec::new(),
     // The same for being held: whether a move refuses to start from a saddle
     // is the move's own statement (`call_the_shark` makes it).
-    forbidden_while_held: false,
+    while_held: WhileHeld::Allowed,
     // A grounded attack roots its owner. Otherwise a quick forward smash
     // accelerates the fighter to the full run cap during its own startup, so
     // it dashes first and smashes second. This is the one place posture gates
@@ -49,14 +49,14 @@ const GROUNDED: MoveGates = MoveGates {
 /// Aerials are airborne-only for the mirror reason: a grounded press must not
 /// reach a move whose whole design is that landing costs you.
 const AIRBORNE: MoveGates = MoveGates {
-    grounded: Some(false),
+    stance: MoveStance::Airborne,
     requires_ceiling_grip: false,
     overhead_anchor: None,
     // Move-owned fields: neutral here and discarded on lowering (see
     // `GROUNDED`).
     recovery: RecoveryUse::None,
     costs: Vec::new(),
-    forbidden_while_held: false,
+    while_held: WhileHeld::Allowed,
     // An aerial keeps its drift: the genre trades ground control for air
     // control, and a fighter that could not steer a forward air would lose
     // every edgeguard.
@@ -72,12 +72,12 @@ const AIRBORNE: MoveGates = MoveGates {
 const EITHER: MoveGates = MoveGates {
     requires_ceiling_grip: false,
     overhead_anchor: None,
-    grounded: None,
+    stance: MoveStance::Either,
     // Move-owned fields: neutral here and discarded on lowering (see
     // `GROUNDED`).
     recovery: RecoveryUse::None,
     costs: Vec::new(),
-    forbidden_while_held: false,
+    while_held: WhileHeld::Allowed,
     // A special answers from either stance, so it has no stance rule. A
     // special's effect on its owner's motion is authored on its windows.
     roots_steering: false,
@@ -371,7 +371,7 @@ impl SmashRepertoire {
             // An exhaustive destructure, so a new gate is a compile error here
             // and its author must choose a side.
             let MoveGates {
-                grounded,
+                stance,
                 requires_ceiling_grip: _,
                 overhead_anchor: _,
                 roots_steering,
@@ -381,7 +381,7 @@ impl SmashRepertoire {
                 ledge_catch_window: _,
                 recovery: _,
                 // The move's own, like `recovery`: `call_the_shark` sets it.
-                forbidden_while_held: _,
+                while_held: _,
                 // The move's own: only the move can say it summons a vehicle
                 // or teleports.
                 recovery_route: _,
@@ -390,7 +390,7 @@ impl SmashRepertoire {
                 // The move's own, like the price it answers for.
                 when_refused: _,
             } = gates;
-            spec.gates.grounded = grounded;
+            spec.gates.stance = stance;
             spec.gates.roots_steering = roots_steering;
             spec.gates.stops_at_ledge = stops_at_ledge;
             if let Some(clash) = contract.verbs.iter().find(|(_, id)| **id == spec.id) {
@@ -426,7 +426,7 @@ mod tests {
             events: Vec::new(),
             // Deliberately the wrong gate for every slot: the seam must set it.
             gates: MoveGates {
-                grounded: Some(true),
+                stance: MoveStance::Grounded,
                 requires_ceiling_grip: false,
                 overhead_anchor: None,
                 roots_steering: false,
@@ -437,7 +437,7 @@ mod tests {
                 // Move-owned fields, neutral here (see `GROUNDED`).
                 recovery: RecoveryUse::None,
                 costs: Vec::new(),
-                forbidden_while_held: false,
+                while_held: WhileHeld::Allowed,
                 // A posture names no fallback either: which move answers a
                 // refused press is the move's own statement.
                 when_refused: None,
@@ -655,7 +655,7 @@ mod tests {
 
     /// The posture comes from the slot, not from what the fighter set.
     ///
-    /// The fixture gives every slot `grounded: Some(true)`, which is wrong for
+    /// The fixture gives every slot `stance: MoveStance::Grounded`, which is wrong for
     /// most slots.
     #[test]
     fn the_slot_owns_the_posture_gate() {
@@ -664,13 +664,13 @@ mod tests {
             NeutralSpecial::Authored(spec("nspecial")),
         )
         .into_contract();
-        let gate = |id: &str| set.move_by_id(id).expect("defined").gates.grounded;
-        assert_eq!(gate("jab"), Some(true));
-        assert_eq!(gate("fsmash"), Some(true));
-        assert_eq!(gate("nair"), Some(false));
-        assert_eq!(gate("dair"), Some(false));
-        assert_eq!(gate("nspecial"), None);
-        assert_eq!(gate("dspecial"), None);
+        let gate = |id: &str| set.move_by_id(id).expect("defined").gates.stance;
+        assert_eq!(gate("jab"), MoveStance::Grounded);
+        assert_eq!(gate("fsmash"), MoveStance::Grounded);
+        assert_eq!(gate("nair"), MoveStance::Airborne);
+        assert_eq!(gate("dair"), MoveStance::Airborne);
+        assert_eq!(gate("nspecial"), MoveStance::Either);
+        assert_eq!(gate("dspecial"), MoveStance::Either);
     }
 
     /// An abstaining neutral-B binds nothing, so the body's derived move
@@ -810,7 +810,7 @@ mod taunt_slot_tests {
             .iter()
             .find(|m| &m.id == id)
             .expect("the taunt verb names a move the contract does not carry");
-        assert_eq!(spec.gates.grounded, Some(true));
+        assert_eq!(spec.gates.stance, MoveStance::Grounded);
     }
 
     /// A taunt threatens nobody, and it costs you the floor.

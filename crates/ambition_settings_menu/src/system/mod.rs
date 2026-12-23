@@ -45,8 +45,6 @@ pub enum DevToggleId {
     // Debug visuals.
     ShowHud,
     ShowHitboxes,
-    HideSprites,
-    PlaceholderSprites,
     FillDebugBoxes,
     MicroGrid,
     CameraFrame,
@@ -93,7 +91,7 @@ impl DevToggleId {
     /// (DebugOverlay/SlowMotion) and the trailing LdtkAutoApply are sourced from
     /// `DeveloperRuntimeState` / `WorldSourceHotReload` (not `DeveloperTools`). Physical
     /// keyboard chords are owned by the central developer-hotkey registry.
-    pub const ALL: [Self; 38] = [
+    pub const ALL: [Self; 36] = [
         // Pinned FIRST so it lands under the cursor the instant you drill into
         // Developer — the menu-frontend toggle is the one developers flip most.
         Self::MenuBackend,
@@ -115,8 +113,6 @@ impl DevToggleId {
         Self::Gizmos,
         Self::ShowHud,
         Self::ShowHitboxes,
-        Self::HideSprites,
-        Self::PlaceholderSprites,
         Self::FillDebugBoxes,
         Self::MicroGrid,
         Self::CameraFrame,
@@ -163,7 +159,7 @@ impl DevToggleId {
             Self::GodMode => "God Mode",
             Self::GodBlink => "Blink",
             Self::GodAbilities => "All Abilities",
-            Self::GodDoors => "Locked Doors",
+            Self::GodDoors => "Bypass Door Locks",
             Self::GodAddresses => "Gate Addresses",
             Self::GodLight => "Light",
             Self::GodItems => "Every Item",
@@ -176,8 +172,6 @@ impl DevToggleId {
             Self::Gizmos => "Gizmos",
             Self::ShowHud => "Debug HUD",
             Self::ShowHitboxes => "Hitboxes",
-            Self::HideSprites => "Hide Sprites",
-            Self::PlaceholderSprites => "Placeholder Art",
             Self::FillDebugBoxes => "Fill Debug Boxes",
             Self::MicroGrid => "Micro Grid",
             Self::CameraFrame => "Camera Frame",
@@ -204,9 +198,9 @@ impl DevToggleId {
             Self::DebugOverlay => "Toggle the debug overlay (state, timers, gizmos).",
             Self::SlowMotion => "Toggle slow-motion for inspecting fast motion.",
             Self::GodMode => "Master switch. Off: play as a player does, whatever the powers below say.",
-            Self::GodBlink => "Aim anywhere, including inside walls. Turn off to restore your blink abilities.",
+            Self::GodBlink => "Blink through walls and puzzle gates. Turn off to restore your usual blink abilities.",
             Self::GodAbilities => "Keep all abilities available across rooms while playtesting.",
-            Self::GodDoors => "Use every locked door and gated wall as if it were open. The locks stay as they were.",
+            Self::GodDoors => "Use locked room exits without a key. Puzzle gates still work. Use Blink to pass through them.",
             Self::GodAddresses => "Every gate terminal lists every address. Nothing is learned.",
             Self::GodLight => "See dark rooms as if you carried the lantern.",
             Self::GodItems => "Pass every item check and wear any form, as if you carried every item. The bag does not change.",
@@ -219,8 +213,6 @@ impl DevToggleId {
             Self::Gizmos => "Master switch for Bevy gizmo overlays.",
             Self::ShowHud => "Toggle the debug HUD overlay.",
             Self::ShowHitboxes => "Draw body, hurt, and attack volumes.",
-            Self::HideSprites => "Suppress sprite rendering so only gizmos show.",
-            Self::PlaceholderSprites => "Replace textured sprites with sized rectangles.",
             Self::FillDebugBoxes => "Fill gizmo AABBs with a translucent tint.",
             Self::MicroGrid => "Draw an 8px subdivision grid over the tile grid.",
             Self::CameraFrame => "Draw the requested/actual camera frame rectangles.",

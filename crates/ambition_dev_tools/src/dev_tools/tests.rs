@@ -71,44 +71,6 @@ fn debug_view_presets_drive_overlay_intent() {
     assert_eq!(tools.debug_art_mode, DebugArtMode::Normal);
 }
 
-#[test]
-fn debug_art_mode_is_single_source_for_sprite_overrides() {
-    let mut tools = DeveloperTools::default();
-    tools.apply_debug_art_mode(DebugArtMode::Placeholder);
-    assert!(tools.placeholder_sprites);
-    assert!(!tools.hide_sprites);
-
-    tools.apply_debug_art_mode(DebugArtMode::Hidden);
-    assert!(!tools.placeholder_sprites);
-    assert!(tools.hide_sprites);
-
-    tools.apply_debug_art_mode(DebugArtMode::Normal);
-    assert!(!tools.placeholder_sprites);
-    assert!(!tools.hide_sprites);
-}
-
-#[test]
-fn normalize_debug_modes_repairs_legacy_art_toggles() {
-    let mut tools = DeveloperTools {
-        debug_art_mode: DebugArtMode::Normal,
-        hide_sprites: true,
-        placeholder_sprites: true,
-        ..DeveloperTools::default()
-    };
-    tools.normalize_debug_modes();
-    assert_eq!(tools.debug_art_mode, DebugArtMode::Placeholder);
-    assert!(tools.placeholder_sprites);
-    assert!(!tools.hide_sprites);
-
-    tools.debug_art_mode = DebugArtMode::Hidden;
-    tools.hide_sprites = true;
-    tools.placeholder_sprites = true;
-    tools.normalize_debug_modes();
-    assert_eq!(tools.debug_art_mode, DebugArtMode::Placeholder);
-    assert!(tools.placeholder_sprites);
-    assert!(!tools.hide_sprites);
-}
-
 /// GOBS-4: a debug view preset draws its observers by namespace, so an
 /// observer installed later in that namespace joins it with no edit here; a
 /// single observer chosen from the menu is drawn instead of the preset.

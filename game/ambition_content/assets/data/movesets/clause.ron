@@ -39,9 +39,9 @@
                             ],
                             events: [
                                 (at_s: 0.0667, kind: Sfx(cue: "swing.light")),
-                                (at_s: 0.0833, kind: Vfx(effect: "clause_chop_spark", at: (44.0, -10.0), scale: 0.4, sfx: None)),
+                                (at_s: 0.0833, kind: Vfx(effect: "clause_finger_ring", at: (46.0, -12.0), scale: 0.8, sfx: None)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // The great refusal of the comic: an open palm, and the rings stand in the
                         // air before it. A shot that meets the rings goes back.
@@ -60,9 +60,9 @@
                             ],
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
-                                (at_s: 0.25, kind: Vfx(effect: "clause_ward", at: (34.0, -10.0), scale: 0.62, sfx: Some("vfx.magic.seal_break"))),
+                                (at_s: 0.25, kind: Vfx(effect: "clause_ward", at: (42.0, -12.0), scale: 1.25, sfx: Some("vfx.magic.seal_break"))),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.6,
                             move_charge: Some((hold_at_s: 0.2, max_hold_s: 1.0)),
                         ),
@@ -81,8 +81,7 @@
                             ],
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
-                                (at_s: 0.28, kind: Vfx(effect: "clause_finger_ring", at: (34.0, -8.0), scale: 0.6, sfx: None)),
-                                (at_s: 0.3, kind: Vfx(effect: "clause_finger_ring", at: (70.0, -8.0), scale: 0.42, sfx: Some("vfx.magic.seal_break"))),
+                                (at_s: 0.28, kind: Vfx(effect: "clause_pulse", at: (48.0, -14.0), scale: 1.5, sfx: Some("vfx.magic.seal_break"))),
                             ],
                         ),
                         // He is behind you, and the chop is small. The body that takes it sleeps
@@ -102,12 +101,14 @@
                                 (start_s: 0.2, end_s: 0.3, tag: Invuln, motion_scale: 1.0),
                             ],
                             events: [
-                                (at_s: 0.05, kind: Vfx(effect: "clause_triangle", at: (0.0, -4.0), scale: 0.5, sfx: None)),
-                                (at_s: 0.2, kind: Effect((key: "smash.teleport", params: ({"behind_nearest_foe": true, "behind_gap": 30.0, "distance": 300.0, "ledge_assist": 0.0, "intangible_s": 0.1, "native_blink": false, "depart_vfx": "clause_chop_spark", "arrive_vfx": "clause_finger_ring"})))),
-                                (at_s: 0.2, kind: Sfx(cue: "player.blink")),
-                                (at_s: 0.4333, kind: Vfx(effect: "clause_chop_spark", at: (26.0, -16.0), scale: 0.62, sfx: None)),
+                                (at_s: 0.05, kind: Dissolve(way: Apart, seconds: 0.17)),
+                                (at_s: 0.0833, kind: Vfx(effect: "clause_lines_out", at: (0.0, 0.0), scale: 1.95, sfx: Some("player.blink"))),
+                                (at_s: 0.2, kind: Effect((key: "smash.teleport", params: ({"behind_nearest_foe": true, "behind_gap": 30.0, "distance": 300.0, "ledge_assist": 0.0, "intangible_s": 0.1, "native_blink": false, "depart_vfx": "clause_petals", "arrive_vfx": "clause_petals"})))),
+                                (at_s: 0.2, kind: Dissolve(way: Together, seconds: 0.15)),
+                                (at_s: 0.2167, kind: Vfx(effect: "clause_lines_in", at: (0.0, 0.0), scale: 1.95, sfx: Some("player.blink"))),
+                                (at_s: 0.4333, kind: Vfx(effect: "clause_chop_spark", at: (30.0, -18.0), scale: 1.05, sfx: None)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // He raises one finger. The blow stops at it, and the palm answers.
                         (
@@ -121,9 +122,9 @@
                                 (start_s: 0.3, end_s: 0.62, tag: Recovery, motion_scale: 0.4),
                             ],
                             events: [
-                                (at_s: 0.0667, kind: Vfx(effect: "clause_finger_ring", at: (22.0, -20.0), scale: 0.5, sfx: Some("vfx.magic.seal_break"))),
+                                (at_s: 0.0667, kind: Vfx(effect: "clause_finger_ring", at: (30.0, -20.0), scale: 1.05, sfx: Some("vfx.magic.seal_break"))),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // A triangle opens over his head and he goes through it.
                         (
@@ -139,9 +140,11 @@
                                 (start_s: 0.24, end_s: 0.58, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [
-                                (at_s: 0.05, kind: Vfx(effect: "clause_triangle", at: (0.0, -20.0), scale: 0.72, sfx: None)),
+                                (at_s: 0.05, kind: Vfx(effect: "clause_triangle", at: (0.0, -10.0), scale: 1.7, sfx: None)),
+                                (at_s: 0.0667, kind: Dissolve(way: Apart, seconds: 0.11)),
+                                (at_s: 0.1667, kind: Vfx(effect: "clause_petals", at: (0.0, 6.0), scale: 1.2, sfx: Some("player.blink"))),
                                 (at_s: 0.1667, kind: Impulse(local: (110.0, -800.0), mode: Set)),
-                                (at_s: 0.1667, kind: Sfx(cue: "player.blink")),
+                                (at_s: 0.1833, kind: Dissolve(way: Together, seconds: 0.13)),
                             ],
                             gates: (recovery: SpendAndFreefall),
                         ),
@@ -155,9 +158,9 @@
                                 (start_s: 0.0, end_s: 1.4, tag: Recovery, motion_scale: 0.0),
                             ],
                             events: [
-                                (at_s: 0.3, kind: Vfx(effect: "clause_report_panel", at: (40.0, -30.0), scale: 0.6, sfx: None)),
+                                (at_s: 0.3, kind: Vfx(effect: "clause_report_panel", at: (46.0, -30.0), scale: 1.15, sfx: None)),
                             ],
-                            gates: (grounded: Some(true)),
+                            gates: (stance: Grounded),
                         ),
                     ],
                 )),

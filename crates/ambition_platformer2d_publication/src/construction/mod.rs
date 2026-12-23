@@ -817,6 +817,14 @@ impl RoomFeatureConstructionPlan {
                     if !owed.contains_key(&id) {
                         continue;
                     }
+                    // An erased resident is in no room, its own or another's.
+                    let erased = ambition_platformer2d_construction::erased_flag(record.id.as_str());
+                    let is_erased = flag_set(&erased);
+                    presence.insert(erased, is_erased);
+                    if is_erased {
+                        owed.remove(&id);
+                        continue;
+                    }
                     if let Some(condition) = &record.present_when {
                         for name in condition.flags() {
                             presence.insert(name.to_owned(), flag_set(name));

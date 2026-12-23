@@ -333,7 +333,7 @@ impl DeveloperRuntimeState {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CombatOverlayLayers {
     /// The rendered character art. Off draws the world grid instead, which is
-    /// what `hide_sprites` has always meant.
+    /// what `DebugArtMode::Hidden` means.
     pub art: bool,
     /// The coarse collision envelope and the effective hurtboxes.
     pub hurtboxes: bool,
@@ -394,7 +394,11 @@ pub fn force_combat_overlay(
     tools.show_feature_hitboxes = false;
     tools.show_player_hitbox = layers.hurtboxes;
     tools.show_combat_preview = layers.strikes;
-    tools.hide_sprites = !layers.art;
+    tools.debug_art_mode = match (layers.art, tools.debug_art_mode) {
+        (false, _) => dev_tools::DebugArtMode::Hidden,
+        (true, dev_tools::DebugArtMode::Hidden) => dev_tools::DebugArtMode::Normal,
+        (true, mode) => mode,
+    };
 }
 
 #[cfg(test)]

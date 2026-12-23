@@ -28,7 +28,7 @@
                     (at_s: 0.50, kind: HoldVelocity(seconds: 0.15)),
                     (at_s: 0.50, kind: Sfx(cue: "swing.light")),
                 ],
-                gates: (forbidden_while_held: true),
+                gates: (while_held: Refused),
             )],
         ))),
     )],

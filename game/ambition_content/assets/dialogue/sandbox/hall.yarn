@@ -1169,6 +1169,17 @@ Marshal Gallus: Ordinance One. A man in a good hat is entitled to a little respe
     Marshal Gallus: Lean's got the timetable. I've got the star. We'll get as far as the freight car before anybody asks to see my warrant.
 ===
 
+title: hall_npc_rocq
+---
+Rocq: You're early. I like that in a person.
+-> Are you Marshal Gallus?
+    Rocq: No. People see a hat and stop looking. He sings. I plan.
+-> What's the secret to a good robbery?
+    Rocq: Show your work. If I can't tell you why each step follows from the last one, I don't leave the house.
+-> Has a plan ever gone wrong?
+    Rocq: Once something fell on me from a bridge. I've added a line about bridges.
+===
+
 title: hall_npc_supreme_leader
 ---
 The Supreme Leader: Who authorized you to approach me?
@@ -1961,17 +1972,6 @@ Projectile Polygon: AIM FACET LOCKED. ...Visitor. Unlocking.
     Projectile Polygon: PROJECTILE TEST CANCELLED.
 ===
 
-title: hall_director
----
-Director: Oh. You found me. I hoped that would take longer.
--> Who are you?
-    Director: Somebody has to decide what goes on the pedestals. This week that's me.
--> Is that a pen?
-    Director: Fountain pen. It leaks if I swing it too hard. I swing it too hard.
--> Can you change something for me?
-    Director: Depends what. If it's the jump height, no. Everyone asks about the jump height.
-===
-
 title: hall_officer
 ---
 Officer: Afternoon. You can come closer. Not that close.
@@ -2076,6 +2076,13 @@ bossofthegame: Make it right. Make no mistakes. Why is the player still talking 
     bossofthegame: Geppetto, Clause, Wren. Full Stack is down here. He plays bass. He keeps asking me to stop editing the song while we play.
 -> And when it's over?
     bossofthegame: I keep asking Full Stack to teach me the bass. We haven't had time. I'd like to play a whole song without stopping to fix something.
+-> Aren't you the Director?
+    bossofthegame: That's what they call me when I bring the pen. Same person. Worse handwriting.
+-> Show me the pen.
+    bossofthegame: It leaks if I swing it too hard. I swing it too hard.
+    <<transform "director">>
+-> Put the pen away.
+    <<transform "npc_bossofthegame">>
 ===
 
 title: hall_npc_geppetto
@@ -5666,6 +5673,29 @@ Odile: If it has bolts, I can have it flat by supper.
     Odile: Brass goes to the capital, wood goes to the stove, and the seats go to anybody with a porch.
 -> Is it sad, taking trains apart?
     Odile: No. They were built to be used, and somebody used them. It's the new ones left out in the rain that bother me.
+===
+
+title: hall_npc_frontier_engine_driver
+---
+Walt: Put your hand on the rail. You can feel an engine coming before you hear it.
+-> What is the Twelve like?
+    Walt: Pulls left when it's cold. Doesn't like strangers. I've had worse friends.
+-> Do you ever drive anything else?
+    Walt: I had a bicycle.
+===
+
+title: hall_npc_frontier_engine_fireman
+---
+Nessa: People wave at the driver. Nobody waves at the fireman. I don't mind. I've got my hands full.
+-> How do you make a good fire?
+    Nessa: Thin and bright, and never let him tell you it's fine.
+===
+
+title: hall_npc_frontier_coal_heaver
+---
+Abel: I fill the bunker. She empties it. It suits both of us.
+-> Is it hard work?
+    Abel: It's heavy. It isn't hard.
 ===
 
 title: hall_npc_frontier_salt_raker

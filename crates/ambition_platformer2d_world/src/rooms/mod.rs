@@ -29,7 +29,7 @@ mod zone_routes;
 pub use binding::RoomBindings;
 pub use graph::ZoneWay;
 pub use entries::{note_room_entries, require_room_entries, RoomEntries, RoomEntriesNoted, RoomEntriesRef, RoomEntry};
-pub use definition::{LiveRoomDefinition, ResolvedRoom, RoomExit, RoomRefusal, RoomSource, RoomSources};
+pub use definition::{LiveRoomDefinition, ResolvedRoom, RoomExit, RoomOpening, RoomRefusal, RoomSource, RoomSources};
 pub use admission::{CrossingAdmission, JourneyRouting};
 pub use camera::*;
 pub use door_lock::*;

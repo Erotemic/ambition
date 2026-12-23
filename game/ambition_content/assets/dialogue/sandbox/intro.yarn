@@ -1077,6 +1077,8 @@ title: hobford_duckworth
     <<jump mine_guard_name>>
 -> How did you do today? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Duckworth: Eleven coins. Two each, one in the common purse. Not bad for an afternoon.
+-> Is that a deck of cards? <<if condition("war.open", "hobford_inn")>>
+    <<jump hobford_war_invitation>>
 -> What's the common purse for?
     Duckworth: Oil, bandages, things we all use. Gordon pays for too much of that out of his own pocket.
 -> What do you do in the party?
@@ -1084,6 +1086,23 @@ title: hobford_duckworth
 -> Will you go back to the Barrows?
     Duckworth: I don't think the last trip covered what we spent on repairs. But that's not why we're staying away. It was a close call.
 -> ‹go›
+===
+
+title: hobford_war_invitation
+---
+<<if verdict("world.flag_set", "war.hobford_inn.winner.player") == "satisfied">>
+    Duckworth: It is, and you're ahead. Sir Cumference would like another go at you.
+<<else>>
+    Duckworth: It is. We play War. Highest card takes the lot. Sir Cumference has been working on his strategy.
+<<endif>>
+-> What's the strategy?
+    Duckworth: Nobody's had the heart to ask.
+    <<jump hobford_war_invitation>>
+-> Deal me in.
+    Duckworth: Right. No money on it. That's a rule.
+    <<command "war.sit" "@initiator" "hobford_inn">>
+-> Another time.
+    Duckworth: We'll be here.
 ===
 
 title: hobford_cricket
@@ -1109,6 +1128,16 @@ title: hobford_cricket
     <<jump mine_guard_request>>
 -> Who's on the road? <<if condition("expedition.active", "mine_escort")>>
     <<jump mine_guard_name>>
+-> Who won at cards? <<if verdict("world.flag_set", "war.hobford_inn.winner.played") == "satisfied">>
+    <<if verdict("world.flag_set", "war.hobford_inn.winner.player") == "satisfied">>
+        Cricket: You did! Sir Cumference has asked to see the deck. He's counting it now.
+    <<elseif verdict("world.flag_set", "war.hobford_inn.winner.npc_hobford_cricket") == "satisfied">>
+        Cricket: Me. I'd like to say there was a trick to it.
+    <<elseif verdict("world.flag_set", "war.hobford_inn.winner.npc_hobford_duckworth") == "satisfied">>
+        Cricket: Duckworth. He wrote it down before he'd put the cards away.
+    <<else>>
+        Cricket: Sir Cumference. He's been explaining how he did it. I think you just turn them over.
+    <<endif>>
 -> What kind of magic do you do?
     Cricket: A little fire, a little light. I'm working on a spell to dry my boots. I'd rather not take them off every time we cross a stream.
 -> Do you and Sir Cumference use the same spells?

@@ -214,9 +214,11 @@ pub fn handle_jump_buffer_clusters(
 
     let on_ladder = env_contact.climbable.is_some();
 
-    if super::integration::wants_drop_through(input.local_axis().y, input.jump_pressed())
-        && on_ladder
-    {
+    // A ladder can cross a one-way hatch. Release the ladder and let
+    // the same press start the platform drop before we consume it.
+    let release_ladder = on_ladder
+        && super::integration::wants_drop_through(input.local_axis().y, input.jump_pressed());
+    if release_ladder {
         jump_state.ladder_drop_through_timer = ONE_WAY_DROP_THROUGH_GRACE;
         jump_state.ladder_drop_through_hold_lock = true;
         jump_state.ladder_jump_boost = 0.0;
@@ -224,12 +226,7 @@ pub fn handle_jump_buffer_clusters(
         if descend < 0.0 {
             kinematics.vel -= basis.down * descend;
         }
-        state.buffer_jump = 0.0;
-        state.coyote_timer = 0.0;
-        return;
-    }
-
-    if body_mode == BodyMode::Climbing && on_ladder {
+    } else if body_mode == BodyMode::Climbing && on_ladder {
         // "Press away from the feet + jump" boosts off the ladder (gravity- +
         // input-mode-relative via the resolved descend).
         if abilities.abilities.jump && input.local_axis().y < -0.1 {
@@ -260,6 +257,12 @@ pub fn handle_jump_buffer_clusters(
         }
     }
 
+    if release_ladder {
+        state.buffer_jump = 0.0;
+        state.coyote_timer = 0.0;
+        return;
+    }
+
     if abilities.abilities.wall_jump && wall.on_wall && !ground.on_ground {
         let basis = frame.basis();
         let target_side = wall.wall_normal_x * tuning.locomotion.wall_jump_x;
@@ -272,8 +275,7 @@ pub fn handle_jump_buffer_clusters(
         );
         state.phased_jump.clear();
         wall.on_wall = false;
-        state.wall_clinging = false;
-        state.wall_climbing = false;
+        state.wall_hold = crate::WallHold::None;
         state.buffer_jump = 0.0;
         state.coyote_timer = 0.0;
         events.operations.push(MovementOp::WallJump);
@@ -343,8 +345,7 @@ pub fn handle_jump_buffer_clusters(
         }
         ground.on_ground = false;
         wall.on_wall = false;
-        state.wall_clinging = false;
-        state.wall_climbing = false;
+        state.wall_hold = crate::WallHold::None;
         state.buffer_jump = 0.0;
         events.operations.push(MovementOp::Footstool);
     } else if abilities.abilities.double_jump && !flying && jump_state.air_jumps_available > 0 {
@@ -370,8 +371,7 @@ pub fn handle_jump_buffer_clusters(
         }
         ground.on_ground = false;
         wall.on_wall = false;
-        state.wall_clinging = false;
-        state.wall_climbing = false;
+        state.wall_hold = crate::WallHold::None;
         state.buffer_jump = 0.0;
         jump_state.air_jumps_available -= 1;
         events.operations.push(MovementOp::DoubleJump);

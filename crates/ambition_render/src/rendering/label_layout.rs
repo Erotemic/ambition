@@ -55,6 +55,23 @@ pub enum WorldLabelFamily {
     Speech,
 }
 
+impl WorldLabelFamily {
+    /// The scale of a label of this family in a view that shows `zoom` times
+    /// the height of the shipped default view.
+    ///
+    /// A sign and a door plate are things in the room, so they get larger as
+    /// the view closes on them. A name and a spoken line are there to be read,
+    /// so they keep their size on the screen. A Smash view closes to 45%, and
+    /// a line said there was over twice its size and went off the screen.
+    fn reading_scale(self, zoom: f32) -> f32 {
+        match self {
+            Self::Signage | Self::Fixture => 1.0,
+            // Past these limits (a debug overview) the text goes with the room.
+            Self::Actor | Self::Speech => zoom.clamp(0.4, 1.5),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WorldLabelStroke {
     pub color: Color,
@@ -596,27 +613,51 @@ pub fn layout_world_labels(
         else {
             continue;
         };
+        let zoom = resolved.and_then(|resolved| resolved.frame()).map_or(1.0, |frame| {
+            // A match closes its base view and not its zoom, so measure the
+            // view that they make together, in shipped default views.
+            frame.snapshot.requested_view.y / ambition_sim_view::camera_snapshot::CameraSnapshot2d::default().requested_view.y
+        });
         let subjects = controlled_body_boxes(controlled_bodies.as_deref(), room, &world.0);
         let focus_bevy =
             ae::config::world_to_bevy(&world.0, view_state.target_world, 0.0).truncate();
+        // What the view shows. A rolled view's picture is not upright in the
+        // world, so nothing is held inside it.
+        let picture = resolved
+            .and_then(|resolved| resolved.frame())
+            .map(|frame| &frame.snapshot)
+            .filter(|snapshot| snapshot.rotation_radians == 0.0)
+            .map(|snapshot| {
+                Rect::from_center_size(
+                    ae::config::world_to_bevy(&world.0, snapshot.center_world, 0.0).truncate(),
+                    snapshot.visible_view,
+                )
+            });
 
         let mut placements: Vec<LabelPlacement> = Vec::new();
         for (label, text, font, layout, _, _, _, _, key) in &labels {
             if on_hand.drawn_for(key.copied()) != Some(view_entity) {
                 continue;
             }
-            let anchor = label.anchor.truncate();
+            let mut anchor = label.anchor.truncate();
+            let scale = label.family.reading_scale(zoom);
+            let font_px = label_font_px(font);
+            let size = label_size(layout.map(|layout| layout.size), text.as_str(), font_px, &settings) * scale;
+            if label.family == WorldLabelFamily::Speech {
+                // A label is centred on its anchor. A line that wraps grows up
+                // from there, and not down over the face of who says it.
+                let one_line = font_px * settings.fallback_line_ratio * scale;
+                let said_at = anchor;
+                anchor.y += ((size.y - one_line) * 0.5).max(0.0);
+                // Someone at the edge of the picture is still read whole.
+                anchor = bounded_anchor(anchor, size, picture.filter(|picture| picture.contains(said_at)));
+            }
             placements.push(LabelPlacement {
                 owner_id: label.owner_id.clone(),
                 family: label.family,
                 distance_sq: anchor.distance_squared(focus_bevy),
                 anchor,
-                size: label_size(
-                    layout.map(|layout| layout.size),
-                    text.as_str(),
-                    label_font_px(font),
-                    &settings,
-                ),
+                size,
                 bounds: label.bounds,
                 owner_opacity: label.owner_opacity,
                 placed: Some(anchor),
@@ -640,6 +681,7 @@ pub fn layout_world_labels(
             view_entity,
             &on_hand,
             &resolved,
+            zoom,
             ease,
             &mut labels,
         );
@@ -654,6 +696,7 @@ fn apply_view_layout(
     view_entity: Entity,
     on_hand: &ambition_sim_view::ViewsOnHand,
     resolved: &std::collections::HashMap<&str, &LabelPlacement>,
+    zoom: f32,
     ease: f32,
     labels: &mut Query<(
         &mut WorldLabel,
@@ -686,6 +729,10 @@ fn apply_view_layout(
         let translation = placed.extend(label.anchor.z);
         if transform.translation != translation {
             transform.translation = translation;
+        }
+        let scale = Vec3::splat(label.family.reading_scale(zoom));
+        if transform.scale != scale {
+            transform.scale = scale;
         }
         // Position snaps, opacity eases. A displaced label must be in place this
         // frame (its anchor moves with its actor); only a fade would pop.

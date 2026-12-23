@@ -559,7 +559,7 @@
             patrol_effort: 0.5714,
             chase_effort: 1.0,
             smash_sprint_to_close: true,
-            smash_duelist: true,
+            smash_base: Duelist,
         ),
         // Shared fey defense: a flying ranged skirmisher when combat is requested.
         "faerie_skirmisher": (
@@ -604,7 +604,7 @@
             patrol_effort: 0.55,
             chase_effort: 1.0,
             smash_sprint_to_close: true,
-            smash_duelist: true,
+            smash_base: Duelist,
         ),
         //  WHAT A COVE RAIDER BECOMES WHEN YOU HIT IT, lifted off the
         // `pirate_raider` archetype's controller half (2026-08-11, ledger D84).
@@ -3555,6 +3555,7 @@
                 "poker.faced_big_bet": ["*nervous clicking*"],
                 "poker.strong_reveal": ["*proud beep*"],
                 "poker.eliminated": ["*powers down dramatically*"],
+                "poker.seat_peeked": ["Your hand is bleeding.", "No damage detected."],
             },
         ),
         hall_dialogue_id: Some("hall_player"),
@@ -4428,7 +4429,7 @@
                 chase_effort: 1.0,
                 smash_sprint_to_close: true,
                 // Footsies and spacing rather than close-and-camp.
-                smash_duelist: true,
+                smash_base: Duelist,
             )),
             // The duel arena's fighters carry a `grudge_against`: they are
             // provoked, not spawned hostile, and a provoked creature takes this
@@ -4475,7 +4476,7 @@
                 patrol_effort: 0.5714,
                 chase_effort: 1.0,
                 smash_sprint_to_close: true,
-                smash_duelist: true,
+                smash_base: Duelist,
             )),
             provoked_profile: Some("cellular_duelist"),
             ranged_vfx: Some("glider"),
@@ -4978,13 +4979,14 @@
             manifest: "sprites/full/bossofthegame_boss_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
+            // 190 cm.
+            standing_height: Some(73.5),
             // He sits where he stopped: his body stays after his death row.
             death_traits: Some((corpse: Some(Stay))),
             composition: None,
             default_action_set: "peaceful",
             // A body of his own, standing: the green room's dais and the hall
-            // build it. The fight's body is the boss encounter's
-            // (`boss_encounters/bossofthegame.ron`, whose voice is this row).
+            // build it. The fight's body has the same size.
             locomotion: Some((run_speed: 112.0, move_style: Walk)),
             autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
             tags: ["boss", "story"],
@@ -5082,7 +5084,7 @@
         "npc_wren": (
             display_name: "Wren",
             cast: (importance: Primary),
-            // The Qwen parody, the Generalist (hood and wrench). Not
+            // The Qwen parody, the Generalist (feathers and wrench). Not
             // `npc_port_wren`, the innkeeper Lark.
             manifest: "sprites/full/wren_spritesheet.ron",
             tier: MainHall,
@@ -5126,6 +5128,7 @@
             tier: MainHall,
             body_kind: Standard,
             form_of: Some("npc_wren"),
+            tags: ["smash_skin"],
             generation: Some((lineage: "npc_wren", era: "costume_hood")),
         ),
 
@@ -5970,6 +5973,7 @@
                     "poker.faced_big_bet": ["Hm. That's a lot of pressure on one joint.", "You sure about that?"],
                     "poker.strong_reveal": ["Built it myself."],
                     "poker.eliminated": ["Well. Back to the workshop."],
+                    "poker.seat_peeked": ["I saw nothing. Mostly."],
                     "poker.lost": ["Should have checked my work."],
                 },
             ),
@@ -6446,13 +6450,13 @@
         ),
         hall_dialogue_id: Some("hall_npc_eve"),
         ),
-        // Scout recoloured (Jon, 2026-12-15): his art with its hue turned,
-        // published as art of its own (`recolored_looks.py`), so his match
-        // body and his portrait are both in the new colours. Looks of Scout;
-        // `smash_skin` lets Smash offer them.
+        // Scout recoloured: his own sheet and portrait, their hue turned by the
+        // renderer (`color_shift`). No art of their own (Jon, 2026-12-23).
+        // Looks of Scout; `smash_skin` lets Smash offer them.
         "player_robot_v3_ember": (
             display_name: "Scout (Ember)",
-            manifest: "sprites/full/player_robot_v3_ember_spritesheet.ron",
+            manifest: "sprites/full/player_robot_v3_spritesheet.ron",
+            color_shift: Some((hue_degrees: 120.0)),
             tier: MainHall,
             body_kind: Standard,
             form_of: Some("player_robot_v3"),
@@ -6461,7 +6465,8 @@
         ),
         "player_robot_v3_verdant": (
             display_name: "Scout (Verdant)",
-            manifest: "sprites/full/player_robot_v3_verdant_spritesheet.ron",
+            manifest: "sprites/full/player_robot_v3_spritesheet.ron",
+            color_shift: Some((hue_degrees: 210.0, saturation: 0.9)),
             tier: MainHall,
             body_kind: Standard,
             form_of: Some("player_robot_v3"),
@@ -6673,6 +6678,7 @@
                 "poker.considering": ["Let Galwah think.", "Five unknowns..."],
                 "poker.strong_reveal": ["Behold the structure of it."],
                 "poker.eliminated": ["Galwah has run out of time. Again."],
+                "poker.seat_peeked": ["Galwah looks at the ceiling. Politely."],
                 "poker.lost": ["An error in the third line."],
             },
         ),
@@ -7896,6 +7902,7 @@
             hall_dialogue_id: Some("hall_npc_marshal_gallus"),
             cast: (importance: Secondary, roles: {"story": ["outlaw"], "encounter": ["boss"]}),
             manifest: "sprites/full/marshal_gallus_spritesheet.ron",
+            attack_vfx: Some("marshal_gallus_strike_fx"),
             tier: Basement,
             body_kind: Standard,
             standing_height: Some(168.6),
@@ -7907,10 +7914,30 @@
             hall: ["Shift starts when I crow. You're late, and that's a citation.", "Ordinance One. Respect the hat.", "A marshal’s star will get you onto any train, once."],
         ),
         ),
+        // Rocq: the outlaw who robs the coal train (renderer target `rocq`).
+        // His fight is `boss_profiles.ron`, "rocq".
+        "npc_rocq": (
+            display_name: "Rocq",
+            hall_dialogue_id: Some("hall_npc_rocq"),
+            cast: (importance: Secondary, roles: {"story": ["outlaw"], "encounter": ["boss"]}),
+            manifest: "sprites/full/rocq_spritesheet.ron",
+            attack_vfx: Some("marshal_gallus_strike_fx"),
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(168.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "frontier", "robot", "outlaw"],
+        barks: (
+            hall: ["A good robbery is mostly arithmetic.", "Eleven minutes from the trestle to the grade. I've walked it."],
+        ),
+        ),
         "npc_clockwork_warden": (
             display_name: "Clockwork Warden",
             hall_dialogue_id: Some("hall_npc_clockwork_warden"),
             manifest: "sprites/full/clockwork_warden_boss_spritesheet.ron",
+            attack_vfx: Some("clockwork_warden_strike_fx"),
             tier: Basement,
             body_kind: Wide,
             standing_height: Some(248.0),
@@ -7995,6 +8022,7 @@
             display_name: "Overflow",
             hall_dialogue_id: Some("hall_npc_overflow"),
             manifest: "sprites/full/gradient_sentinel_boss_spritesheet.ron",
+            attack_vfx: Some("overflow_strike_fx"),
             tier: Basement,
             body_kind: Wide,
             standing_height: Some(203.8),
@@ -8634,7 +8662,10 @@
         // smash grid because that is where a hidden fighter is FOUND, and
         // nothing in the game depends on either being selected.
         "director": (
+            // The bossofthegame, with his pen: one person, and this is the side
+            // of him that fights by himself. Smash calls him the Director.
             display_name: "The Director",
+            form_of: Some("npc_bossofthegame"),
             tumbles: true,
             manifest: "sprites/full/director_spritesheet.ron",
             tier: MainHall,
@@ -8667,7 +8698,6 @@
                 on_hit: ["Noted.", "That is going in."],
                 provoked: ["Fine. Revisions."],
             ),
-            hall_dialogue_id: Some("hall_director"),
         ),
         "officer": (
             mount: Some((pilotable_classes: ["patrol"])),
@@ -21782,6 +21812,60 @@
             ),
             hall_dialogue_id: Some("hall_npc_frontier_wrecker"),
         ),
+        "npc_frontier_engine_driver": (
+            display_name: "Walt Cobb",
+            // The driver of the Number 12 at Halfway Siding: a hound.
+            manifest: "sprites/full/frontier_engine_driver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 179 cm.
+            standing_height: Some(69.4),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Nineteen years on that engine.", "She pulls left on a cold morning."],
+                hall: ["I can tell you what is wrong with an engine from the far end of the platform.", "I still wake up at four. There is nothing to do at four."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_engine_driver"),
+        ),
+        "npc_frontier_engine_fireman": (
+            display_name: "Nessa Pike",
+            // The fireman of the Number 12 at Halfway Siding: a cat.
+            manifest: "sprites/full/frontier_engine_fireman_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Quiet in here.", "I swept it twice."],
+                hall: ["Walt drives. I do the work. We have both agreed on that.", "A good fire is thin and bright. Anybody can make a big one."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_engine_fireman"),
+        ),
+        "npc_frontier_coal_heaver": (
+            display_name: "Abel Stroud",
+            // A coal heaver at Halfway Siding: a horse.
+            manifest: "sprites/full/frontier_coal_heaver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 186 cm.
+            standing_height: Some(72.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Coal is here. No engine.", "Mind the shovel."],
+                hall: ["Eleven tons a day, when there is something to put it in.", "I do not talk much. It is dusty work."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_coal_heaver"),
+        ),
         "npc_frontier_salt_raker": (
             display_name: "Barnaby Tull",
             // A passenger on the railway: a walrus, a raker from the salt plains going home with a new rake.
@@ -22990,9 +23074,9 @@
             ),
             hall_dialogue_id: Some("hall_npc_automaton_cafe_keeper"),
         ),
-        // Peyote Lean: a coyote outlaw who rides with Marshal Gallus (concept
+        // Peyote Lean: a coyote outlaw who rides with Rocq (concept
         // art `assets/concept_art/misc/Peyote Lean*.png`; renderer resident
-        // `peyote_lean`). Tall and quiet against the Marshal's noise. He keeps
+        // `peyote_lean`). Tall and quiet, where Rocq explains. He keeps
         // his distance, draws, and fires two shots from his revolver (the held
         // item `frontier_revolver`, not his drawing); close in, he clubs with
         // it. Placement says where he stands and whose side he is on.
@@ -23022,10 +23106,10 @@
             max_health: Some(8),
             tags: ["developed", "outlaw", "frontier", "gunslinger", "enemy"],
             barks: (
-                idle: ["*he watches the cars behind you*", "Gallus does the talking."],
+                idle: ["*he watches the cars behind you*", "Rocq does the talking."],
                 on_hit: ["Hm.", "That's one."],
                 provoked: ["Draw."],
-                hall: ["Gallus talks enough for two. I listen for both of us.", "*the cage on his snout clicks as he turns to look at you*"],
+                hall: ["Rocq talks enough for two. I listen for both of us.", "*the cage on his snout clicks as he turns to look at you*"],
             ),
             hall_dialogue_id: Some("hall_npc_peyote_lean"),
         ),
@@ -24593,6 +24677,7 @@
                     "poker.faced_big_bet": ["Oh, now we're playing.", "Cute."],
                     "poker.strong_reveal": ["Don't look so surprised."],
                     "poker.eliminated": ["This deck is cold. I'm done."],
+                    "poker.seat_peeked": ["Your hand is bleeding.", "Hold it closer, friend."],
                     "poker.lost": ["Lucky river."],
                 },
             ),

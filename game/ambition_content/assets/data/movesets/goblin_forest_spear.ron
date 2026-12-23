@@ -28,7 +28,7 @@
                         (at_s: 0.40, kind: Sfx(cue: "swing.light")),
                         (at_s: 0.52, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 ), (
                     id: "forest_spear_butt",
                     display_name: Some("Haft Jab"),
@@ -48,7 +48,7 @@
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         (at_s: 0.22, kind: Sfx(cue: "swing.light")),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 )],
             )),
         ),

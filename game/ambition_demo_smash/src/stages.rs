@@ -67,6 +67,66 @@ pub struct StageRoom {
     pub label: String,
     /// The first block is the main platform.
     pub blocks: Vec<AuthoredBlock>,
+    /// The platforms that travel over it.
+    #[serde(default)]
+    pub moving: Vec<MovingStagePlatform>,
+}
+
+/// A platform that goes back and forth over a stage. It is drop-through, as
+/// the tiers are, and it carries the fighter that stands on it.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovingStagePlatform {
+    pub name: String,
+    /// Its top left corner where it starts, as a block's.
+    pub at: (f32, f32),
+    pub size: (f32, f32),
+    /// How far it goes before it turns back. The sign is the way it goes first.
+    pub travel: f32,
+    /// World pixels in a second.
+    pub speed: f32,
+    /// The sheet it is drawn as (a row of `platform_looks.ron`).
+    #[serde(default)]
+    pub visual: Option<String>,
+}
+
+impl MovingStagePlatform {
+    /// The platform as the room holds it.
+    pub fn platform(&self) -> ambition_platformer2d::world::platforms::MovingPlatformState {
+        use ambition_platformer2d::engine_core::Vec2;
+        let size = Vec2::new(self.size.0, self.size.1);
+        let mut platform = ambition_platformer2d::world::platforms::MovingPlatformState::from_sweep(
+            self.name.clone(),
+            self.name.clone(),
+            Vec2::new(self.at.0, self.at.1) + size * 0.5,
+            size,
+            self.travel,
+            self.speed,
+        );
+        platform.one_way = true;
+        platform.visual = self.visual.clone();
+        platform
+    }
+
+    /// Each value it cannot be built from.
+    fn problems(&self) -> Vec<String> {
+        let mut problems = Vec::new();
+        if self.name.is_empty() {
+            problems.push("has no `name`".to_string());
+        }
+        if !self.at.0.is_finite() || !self.at.1.is_finite() {
+            problems.push(format!("has an `at` that is not finite: {:?}", self.at));
+        }
+        for (field, value) in [("size.0", self.size.0), ("size.1", self.size.1), ("speed", self.speed)] {
+            if !(value.is_finite() && value > 0.0) {
+                problems.push(format!("has a `{field}` that must be finite and positive, not {value}"));
+            }
+        }
+        if !self.travel.is_finite() || self.travel == 0.0 {
+            problems.push(format!("has a `travel` that must be finite and not zero, not {}", self.travel));
+        }
+        problems
+    }
 }
 
 impl SmashStages {
@@ -137,6 +197,11 @@ impl SmashStages {
             for (index, block) in stage.blocks.iter().enumerate() {
                 for problem in block.problems() {
                     problems.push(format!("`stages.{id}.blocks[{index}]` (`{}`) {problem}", block.name));
+                }
+            }
+            for (index, moving) in stage.moving.iter().enumerate() {
+                for problem in moving.problems() {
+                    problems.push(format!("`stages.{id}.moving[{index}]` (`{}`) {problem}", moving.name));
                 }
             }
         }
@@ -232,7 +297,7 @@ mod tests {
 
         // A new stage is a row and its id in `offered`: it is in the select
         // screen's cycle with its own label, and no Rust names it.
-        let offered = r#"offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage"],"#;
+        let offered = r#"offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "smash_drift_stage"],"#;
         assert_eq!(authored.matches(offered).count(), 1, "the probe edits the offered list");
         // One literal on each line: the repository's line scanners strip a
         // literal only when it closes on its own line.
@@ -244,7 +309,7 @@ mod tests {
         ]
         .join("\n");
         let fourth = authored
-            .replace(offered, r#"offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "probe_stage"],"#)
+            .replace(offered, r#"offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "smash_drift_stage", "probe_stage"],"#)
             .replacen("    stages: {", &probe, 1);
         let more = stages_of(&fourth);
         assert_eq!(more.offered.last().map(String::as_str), Some("probe_stage"));

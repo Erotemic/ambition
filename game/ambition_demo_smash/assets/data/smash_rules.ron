@@ -84,6 +84,14 @@
     // seconds: long enough for the winner and a line per fighter, so the
     // players read it.
     return_to_select_seconds: 6.0,
+    // The sounds of the match, by their ids in the sound bank.
+    cues: (
+        count: "ui.toggle.on",
+        go: "boss.new_car.horn",
+        sudden_death: "show.reveal_crash",
+        winner: "show.crowd_cheer",
+        draw: "show.crowd_aww",
+    ),
     // Seconds one press burns off a sleep (the Performer's song, the Shadow
     // Oni's seal: every sleep shares it). Against a mash of about ten presses
     // a second, a sleep decays at about 1.0 + 10 * 0.05 = 1.5 times the clock,
@@ -118,6 +126,12 @@
     // list. 50% is a light hit from launching range; 100% is where most
     // finishers kill, so the strongest handicap still has to be hit.
     handicap_choices: [0, 50, 100],
+    // The teams each card's team button offers after "Solo": what the team is
+    // called, and the colour of its button and of its fighters' percents.
+    teams: [
+        (label: "Red Team", color: (0.98, 0.36, 0.36)),
+        (label: "Blue Team", color: (0.36, 0.62, 0.99)),
+    ],
     // The fighter-brain levels a CPU card's level button walks: every rung of
     // the ladder, each a published `duelist_l{level}` policy. A CPU card
     // starts on `default_cpu_level`, the level the stage's own `duelist`

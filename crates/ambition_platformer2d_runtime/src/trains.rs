@@ -13,7 +13,8 @@
 //! takes the limit of the longest section whose name starts its id:
 //! `closed` stops it, `degraded` halves it, any other state lets it run.
 //! The state is a save flag, so it outlasts the room, and a train in a room
-//! that loads later obeys it from its first tick.
+//! that loads later obeys it from its first tick. A closed line's train that
+//! no room shows goes back to its line's first station.
 //!
 //! A train on a timetabled path (LDtk `mode: "Timetable"` for a loop, SM1 T4,
 //! or `"Shuttle"` for a line that goes out and back) takes its
@@ -21,7 +22,8 @@
 //! never stopped would be, so a train keeps time while no room shows it, and a
 //! wait moves it on. The day clock's total seconds are its timetable. A train
 //! that something put off its timetable stays off it from room to room
-//! ([`TrainsSeen`]).
+//! ([`TrainsSeen`]), until it stands at its line's first station: it waits
+//! there for the timetable, and leaves on time.
 //!
 //! A station is a waypoint with a wait (`x,y,seconds` in the path's `points`).
 //! Give each car its own copy of the path, moved by the car's place in the
@@ -205,16 +207,22 @@ pub fn timetable_seconds(clock: &ambition_time::DayClock, cycle: &ambition_time:
 pub fn keep_timetables(
     clock: Option<Res<ambition_time::DayClock>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
+    save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
     mut seen: ResMut<TrainsSeen>,
     mut rooms: Query<&mut MovingPlatformSet>,
 ) {
+    let running = clock.is_some() && cycle.is_some();
     let seconds = match (clock, cycle) {
         (Some(clock), Some(cycle)) => timetable_seconds(&clock, &cycle),
         _ => 0.0,
     };
+    let sections = save.map(|save| rail_sections(&save)).unwrap_or_default();
     for mut set in &mut rooms {
         if set.0.iter().any(MovingPlatformState::timetable_due) {
-            seen.place(&mut set.0, seconds);
+            seen.place(&mut set.0, seconds, |car| rail_limit(car, &sections));
+        }
+        if running {
+            seen.rejoin(&mut set.0, seconds);
         }
     }
     seen.see(rooms.iter().flat_map(|set| &set.0), seconds);

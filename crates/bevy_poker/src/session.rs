@@ -127,6 +127,9 @@ pub struct PokerView {
     pub layout: Option<TableLayout>,
     /// The devices the plugin's reader reads for this viewer's seat.
     pub input: crate::input::PokerInputSource,
+    /// The seat's own cards rest face down, and show while its player holds
+    /// the peek control ([`crate::peek`]): for a screen that players share.
+    pub hold_to_peek: bool,
 }
 
 impl Default for PokerView {
@@ -140,6 +143,7 @@ impl Default for PokerView {
             corner: default(),
             layout: None,
             input: default(),
+            hold_to_peek: false,
         }
     }
 }
@@ -160,6 +164,10 @@ pub struct PokerSessionSpec {
     /// Deal each hand when the last has been shown (else wait for
     /// [`PokerCommand::DealNext`]).
     pub auto_deal: bool,
+    /// The host runs the table and this plugin only shows it
+    /// ([`PokerSession::follow`]). The host reads the [`PokerCommand`]s, and
+    /// closes the table.
+    pub followed: bool,
 }
 
 impl PokerSessionSpec {
@@ -178,6 +186,7 @@ impl PokerSessionSpec {
             viewers: Vec::new(),
             speed: 1.0,
             auto_deal: true,
+            followed: false,
         };
         let heroes = spec.heroes();
         let seats: Vec<Option<Seat>> = if heroes.is_empty() { vec![None] } else { heroes.into_iter().map(Some).collect() };
@@ -289,6 +298,28 @@ impl PokerSession {
         self.log.extend(events);
     }
 
+    /// What the host's table did: `table` as it is now, and the beats that
+    /// brought it here, in order. For a followed session.
+    pub fn follow(&mut self, director: &mut Director, table: Table, beats: impl IntoIterator<Item = Beat>) {
+        self.table = table;
+        for beat in beats {
+            if let Beat::Event(event) = &beat {
+                self.log.push(event.clone());
+            }
+            director.queue.push_back(beat);
+        }
+    }
+
+    /// Whether the presentation stops at a turn of `seat` until it is
+    /// answered: a seat of this table's people, or in a followed session one
+    /// that is watched here. Another machine shows its own people's turns.
+    pub(crate) fn asks(&self, seat: Seat) -> bool {
+        if self.spec.followed {
+            return self.spec.viewers.iter().any(|viewer| viewer.seat == Some(seat));
+        }
+        self.players.is_human(seat) && !self.table.leaving(seat)
+    }
+
     /// An observation of a seat, for a host's own uses (a hint, a tutorial).
     pub fn observe(&self, seat: Seat) -> Observation {
         Observation::of(&self.table, seat)
@@ -310,6 +341,16 @@ pub(crate) fn drive(
         return;
     };
     let session = &mut *session;
+    if session.spec.followed {
+        for order in orders.read() {
+            match *order {
+                PokerCommand::Skip => director.skipping = true,
+                PokerCommand::SetSpeed(speed) => clock.speed = speed.clamp(0.1, 16.0),
+                _ => {}
+            }
+        }
+        return;
+    }
     for order in orders.read() {
         match *order {
             PokerCommand::Act { seat, action } => {

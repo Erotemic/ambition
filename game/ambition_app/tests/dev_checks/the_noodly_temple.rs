@@ -95,6 +95,10 @@ fn a_key_that_is_taken_opens_its_doors_and_no_other() {
 #[ignore = "dev check: change the rooms, keys or fight of the Noodly Temple"]
 fn a_wheel_opens_one_gate_and_shuts_another() {
     let mut sim = room("noodly_cistern");
+    // The door power must leave the physical gates under wheel control.
+    use ambition_platformer2d::engine_core::DeveloperPowers;
+    sim.world_mut().insert_resource(DeveloperPowers { open_locked_doors: true, ..Default::default() });
+    sim.step(base());
     let read = |sim: &mut Platformer2dSimHarness| {
         ["noodly_cistern_gate_low", "noodly_cistern_gate_well", "noodly_cistern_gate_lock_a", "noodly_cistern_gate_high",
         ]
@@ -107,6 +111,12 @@ fn a_wheel_opens_one_gate_and_shuts_another() {
     assert_eq!(read(&mut sim), [true, false, false, true], "with wheel I off again: {:?}", standing(&mut sim));
     press(&mut sim, "noodly_wheel_b");
     assert_eq!(read(&mut sim), [true, false, false, false], "wheel II opens the high gate only: {:?}", standing(&mut sim));
+    assert!(stands(&mut sim, "noodly_cistern_gate_lock_b"));
+    press(&mut sim, "noodly_wheel_c");
+    assert!(!stands(&mut sim, "noodly_cistern_gate_lock_b"));
+    press(&mut sim, "noodly_wheel_c");
+    assert!(stands(&mut sim, "noodly_cistern_gate_lock_b"));
+    assert!(sim.world_mut().resource::<DeveloperPowers>().open_locked_doors);
 }
 
 

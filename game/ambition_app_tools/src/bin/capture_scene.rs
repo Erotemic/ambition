@@ -86,7 +86,8 @@ struct SceneCaptureConfig {
     /// moveset). `None` = the default protagonist. Behind `--character <id>`.
     ///
     /// On `--route smash_gameplay` it seats a match instead (two of this
-    /// character), so a smash move is photographed under smash rules.
+    /// character, or each of `a,b,c`), so a smash move is photographed under
+    /// smash rules.
     character: Option<String>,
     /// `--skin`: on `--route smash_gameplay`, the second seat wears this look
     /// of `character` (a Smash skin), as the select screen seats one.
@@ -94,6 +95,12 @@ struct SceneCaptureConfig {
     /// `--stocks N`: the stocks of that match, and a CPU in each seat, so a
     /// capture can reach its result.
     stocks: Option<u32>,
+    /// `--stage LABEL`: the stage of that match, as the select screen's stage
+    /// button names it.
+    stage: Option<String>,
+    /// `--teams 1,1,2,2`: a seat for each number, on that team of Smash's
+    /// rules (0 is none), a CPU in each.
+    teams: Option<Vec<usize>>,
     /// When the focus positional is the literal `player`, center the camera on
     /// the live player entity's position after warmup (no coordinate hunting).
     follow_player: bool,
@@ -328,13 +335,25 @@ struct SceneCaptureTarget {
     image: Handle<Image>,
 }
 
+/// How far the photograph is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum ShotState {
+    /// The scene is not ready for the next shot yet.
+    #[default]
+    Waiting,
+    /// A readback was asked for and has not come back.
+    ReadingBack,
+    /// Every shot is written.
+    Done,
+    /// No more images are written.
+    Failed,
+}
+
 #[derive(Resource, Debug, Default)]
 struct SceneCaptureRuntime {
     frames: u32,
     wait_frames: u32,
-    requested: bool,
-    completed: bool,
-    failed: bool,
+    shot_state: ShotState,
     /// Route mode only: the shell has been told where to go. One request, not
     /// one per frame — a `GoTo` every update would restart the route forever.
     route_requested: bool,
@@ -584,7 +603,7 @@ fn check_capture_rewind(world: &mut World) {
         world.write_message(AppExit::from_code(2));
         return;
     }
-    if !world.resource::<SceneCaptureRuntime>().requested {
+    if world.resource::<SceneCaptureRuntime>().shot_state == ShotState::Waiting {
         return;
     }
     let distance = world.resource::<SceneCaptureConfig>().rewind_distance.expect("sync test capture");
@@ -1585,7 +1604,7 @@ fn pace_the_clock_by_the_shots(
     runtime: Res<SceneCaptureRuntime>,
     mut strategy: ResMut<bevy::time::TimeUpdateStrategy>,
 ) {
-    let step = if runtime.requested && !runtime.completed { std::time::Duration::ZERO } else { one_tick() };
+    let step = if runtime.shot_state == ShotState::ReadingBack { std::time::Duration::ZERO } else { one_tick() };
     *strategy = bevy::time::TimeUpdateStrategy::ManualDuration(step);
 }
 
@@ -2075,6 +2094,8 @@ impl SceneCaptureConfig {
         let mut character: Option<String> = None;
         let mut skin: Option<String> = None;
         let mut stocks: Option<u32> = None;
+        let mut stage: Option<String> = None;
+        let mut teams: Option<Vec<usize>> = None;
         let mut route: Option<String> = None;
         let mut press: Vec<PressStep> = Vec::new();
         let mut press_during: Option<u32> = None;
@@ -2736,6 +2757,16 @@ impl SceneCaptureConfig {
                     stocks = Some(count.ok_or_else(|| "--stocks requires a count".to_string())?);
                     2
                 }
+                "--stage" => {
+                    let label = args.get(i + 1);
+                    stage = Some(label.ok_or_else(|| "--stage requires a stage button's label".to_string())?.clone());
+                    2
+                }
+                "--teams" => {
+                    let list = args.get(i + 1).and_then(|value| value.split(',').map(|team| team.parse().ok()).collect());
+                    teams = Some(list.ok_or_else(|| "--teams requires team numbers, as in 1,1,2,2".to_string())?);
+                    2
+                }
                 "--skin" => {
                     let Some(value) = args.get(i + 1) else {
                         return Err("--skin requires a look's catalog id".to_string());
@@ -2943,6 +2974,8 @@ impl SceneCaptureConfig {
                 character,
                 skin,
                 stocks,
+                stage,
+                teams,
                 follow_player: false,
                 player_beside: None,
                 interact_on_arrival: false,
@@ -3055,6 +3088,8 @@ impl SceneCaptureConfig {
             character,
             skin,
             stocks,
+            stage,
+            teams,
             dev_overlays,
             geometry_overlay,
             geometry_subject,
@@ -3176,7 +3211,7 @@ fn complete_press_sequence_if_spent(
     // The sequence ran out before the named frame. Falling through would
     // write the ordinary post-press image under a `--press-during` path, so
     // fail instead, as a route that adopts no camera does.
-    if config.press_during.is_some() && !runtime.requested {
+    if config.press_during.is_some() && runtime.shot_state == ShotState::Waiting {
         runtime.press_during_missed = true;
         return;
     }
@@ -3431,24 +3466,41 @@ fn go_to_route(
     // and pick by grid cell, not by name.
     if route == ambition_demo_smash::SMASH_GAMEPLAY_ROUTE {
         if let Some(character) = config.character.clone() {
-            eprintln!(
-                "capture_scene: seating '{character}' twice on the smash stage,                  so the route comes up with a match rather than an empty stage"
-            );
-            let mut roster = ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [
-                character.as_str(),
-                character.as_str(),
-            ]);
+            eprintln!("capture_scene: seating '{character}' on the smash stage, so the route comes up with a match");
+            let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+            let named: Vec<&str> = character.split(',').collect();
+            let seats = config.teams.as_ref().map_or(named.len().max(2), Vec::len);
+            let cast: Vec<&str> = named.iter().copied().cycle().take(seats).collect();
+            let mut roster = if config.teams.is_some() {
+                ambition_demo_smash::smash_roster_at_levels(&pack, cast, &vec![7; seats])
+            } else if config.stocks.is_some() {
+                let levels: Vec<u8> = [9, 1].into_iter().cycle().take(seats).collect();
+                ambition_demo_smash::smash_roster_at_levels(&pack, cast, &levels)
+            } else {
+                ambition_demo_smash::smash_roster(&pack, cast)
+            };
             if let Some(stocks) = config.stocks {
-                roster = ambition_demo_smash::smash_roster_at_levels(
-                    &ambition_demo_smash::smash_pack::PACK.prepared(),
-                    [character.as_str(), character.as_str()],
-                    &[9, 1],
-                );
                 roster.rules.stocks = Some(stocks);
             }
+            let teams = &ambition_demo_smash::rules::smash_rules_in(&pack).teams;
+            for (seat, team) in roster.participants.iter_mut().zip(config.teams.iter().flatten()) {
+                if let Some(team) = team.checked_sub(1) {
+                    seat.team = Some(teams.get(team).expect("--teams names a team of smash_rules.ron").label.clone());
+                }
+            }
+            ambition_demo_smash::select::ring_the_teams(&pack, &mut roster);
             if let Some(skin) = config.skin.clone() {
                 eprintln!("capture_scene: the second seat wears the look '{skin}'");
                 roster.participants[1].skin = Some(skin.into());
+            }
+            if let Some(asked) = config.stage.as_deref() {
+                let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+                let offered = ambition_demo_smash::SmashStageChoice::all(&pack);
+                let chosen = offered.iter().find(|stage| stage.label(&pack).eq_ignore_ascii_case(asked)).unwrap_or_else(|| {
+                    let labels: Vec<_> = offered.iter().map(|stage| stage.label(&pack)).collect();
+                    panic!("no stage is labelled '{asked}'; the select screen offers {labels:?}")
+                });
+                commands.insert_resource(*chosen);
             }
             commands.insert_resource(roster);
         } else {
@@ -4400,8 +4452,8 @@ fn request_capture(
     sim_tick: Option<Res<ambition_platformer2d::time::SimTick>>,
     seam: SeamProbe,
 ) {
-    if runtime.requested || runtime.completed {
-        if runtime.requested {
+    if runtime.shot_state != ShotState::Waiting {
+        if runtime.shot_state == ShotState::ReadingBack {
             runtime.wait_frames = runtime.wait_frames.saturating_add(1);
         }
         return;
@@ -4410,8 +4462,7 @@ fn request_capture(
         return;
     }
     if runtime.press_during_missed {
-        runtime.failed = true;
-        runtime.requested = true;
+        runtime.shot_state = ShotState::Failed;
         eprintln!(
             "capture_scene: --press-during {} never arrived. The press sequence was spent after \
              {} driving frame(s){}, so the frame you named does not exist. No image is written: a \
@@ -4494,8 +4545,7 @@ fn request_capture(
             Some(now) if now == wanted => {}
             Some(now) if now > wanted => {
                 eprintln!("capture_scene: missed requested tick {wanted}. Current tick is {now}. No image is written for this shot.");
-                runtime.failed = true;
-                runtime.requested = true;
+                runtime.shot_state = ShotState::Failed;
                 commands.write_message(AppExit::from_code(2));
                 return;
             }
@@ -4539,8 +4589,7 @@ fn request_capture(
         if runtime.frames < config.warmup_frames.max(1) + ROUTE_CAMERA_GRACE_FRAMES {
             return;
         }
-        runtime.failed = true;
-        runtime.requested = true;
+        runtime.shot_state = ShotState::Failed;
         eprintln!(
             "capture_scene: route '{}' adopted NO camera within {} frames. Nothing would \
              have been drawn, so no image is written — a blank PNG reported as success is \
@@ -4571,8 +4620,7 @@ fn request_capture(
     }
     if let Err(why) = write_seam_window(&config, &seam, runtime.shot) {
         eprintln!("capture_scene: --seam: {why}. No image is written.");
-        runtime.failed = true;
-        runtime.requested = true;
+        runtime.shot_state = ShotState::Failed;
         commands.write_message(AppExit::from_code(2));
         return;
     }
@@ -4585,7 +4633,7 @@ fn request_capture(
             world.resource_mut::<PendingArtSnapshot>().0 = Some(path);
         });
     }
-    runtime.requested = true;
+    runtime.shot_state = ShotState::ReadingBack;
     // The sim tick of the shot, so a film lines up with a sim trace.
     eprintln!(
         "capture_scene: shot {} at sim tick {} -> {}",
@@ -4600,7 +4648,7 @@ fn finish_after_capture(
     config: Res<SceneCaptureConfig>,
     runtime: Res<SceneCaptureRuntime>,
 ) {
-    if !runtime.completed || runtime.failed {
+    if runtime.shot_state != ShotState::Done {
         return;
     }
     if config.frames > 1 {
@@ -4645,8 +4693,7 @@ fn save_readback_to_disk(
             "capture_scene: readback returned {} bytes, expected at least {expected}",
             event.data.len()
         );
-        runtime.failed = true;
-        runtime.completed = true;
+        runtime.shot_state = ShotState::Failed;
         commands.write_message(AppExit::from_code(1));
         return;
     }
@@ -4660,8 +4707,7 @@ fn save_readback_to_disk(
 
     let Some(image) = image::RgbaImage::from_raw(width, height, pixels) else {
         eprintln!("capture_scene: failed to build PNG buffer");
-        runtime.failed = true;
-        runtime.completed = true;
+        runtime.shot_state = ShotState::Failed;
         commands.write_message(AppExit::from_code(1));
         return;
     };
@@ -4689,17 +4735,16 @@ fn save_readback_to_disk(
             "capture_scene: failed to save '{}': {error}",
             path.display()
         );
-        runtime.failed = true;
-        runtime.completed = true;
+        runtime.shot_state = ShotState::Failed;
         commands.write_message(AppExit::from_code(1));
         return;
     }
     runtime.shot += 1;
     if runtime.shot < config.frames {
-        // Re-arm, do not complete. `request_capture` is guarded on
-        // `requested || completed`, so clear both. The stride makes the scene
+        // Re-arm, do not complete. `request_capture` takes a
+        // shot only while `Waiting`. The stride makes the scene
         // different by the next shot.
-        runtime.requested = false;
+        runtime.shot_state = ShotState::Waiting;
         runtime.wait_frames = 0;
         // A `--press-during` sequence counts its stride in press frames
         // (`press_during_shutter_frame`), so it skips `stride_left`. That
@@ -4712,7 +4757,7 @@ fn save_readback_to_disk(
         };
         return;
     }
-    runtime.completed = true;
+    runtime.shot_state = ShotState::Done;
 }
 
 /// The budget is the readiness policies' own allowance plus the readback's
@@ -4723,7 +4768,7 @@ fn fail_after_timeout(
     runtime: Res<SceneCaptureRuntime>,
     config: Res<SceneCaptureConfig>,
 ) {
-    if runtime.completed {
+    if matches!(runtime.shot_state, ShotState::Done | ShotState::Failed) {
         return;
     }
     // Whatever the readiness policies may legitimately still be waiting for,
@@ -4767,7 +4812,7 @@ fn fail_when_the_shell_refuses_the_route(
     runtime: Res<SceneCaptureRuntime>,
     failures: Option<Res<ambition_platformer2d::game_shell::ShellFailureLog>>,
 ) {
-    if runtime.ever_ready || runtime.completed {
+    if runtime.ever_ready || matches!(runtime.shot_state, ShotState::Done | ShotState::Failed) {
         return;
     }
     let Some(reason) = failures.as_ref().and_then(|failures| failures.latest()) else {

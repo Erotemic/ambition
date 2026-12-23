@@ -22,7 +22,6 @@
         "saddle_point": ["spike_halo"],
         "gradient_cascade": ["spike_halo"],
         "mode_collapse_converge": ["spike_halo"],
-        "overflow_flood": ["spike_halo"],
         // GNU-ton's lectures. Every `Special` draws the scholar's spike-halo row
         // (arms raised: he is conducting), so that is the row each names.
         // `apple_rain` deliberately claims nothing (see
@@ -98,6 +97,11 @@
         "boss_keystroke_rain": ["floor_slam"],
         "boss_backspace": ["side_sweep"],
         "boss_subagents": ["spike_halo"],
+        // Overflow: his conductor draws each move's row.
+        "ov_claws": ["side_sweep"],
+        "ov_burst": ["spike_halo"],
+        "ov_shift": ["spike_halo"],
+        "ov_flood": ["spike_halo"],
         // Marshal Gallus: each move on the row of its own.
         "gallus_quickdraw": ["quickdraw"],
         "gallus_dynamite": ["dynamite"],

@@ -236,3 +236,49 @@ fn a_press_from_before_reading_resumes_does_not_reach_the_table() {
     let view = &views(&mut app)[0];
     assert!(view.hand != hand || view.seats[0].all_in, "a fresh hold did not go all in");
 }
+
+/// In a view that holds its cards to peek, the player's own cards rest face
+/// down, show while the control is held, and go down again. The other view
+/// never has them.
+#[test]
+fn a_player_holds_a_key_to_see_its_own_cards() {
+    use crate::scene::{CardSlot, TableCard};
+    let mut app = table_app();
+    let seats = vec![SeatSpec::human("Ann", 600), SeatSpec::human("Bo", 600)];
+    let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: 10, big_blind: 20 }, 11);
+    for viewer in &mut spec.viewers {
+        viewer.hold_to_peek = true;
+    }
+    spec.viewers[1].input = PokerInputSource::off();
+    app.world_mut().write_message(StartPokerSession(spec));
+    // Whether each viewer's own two cards are up, and whether it has a face
+    // for a card of the other seat.
+    let hands = |app: &mut App| {
+        let world = app.world_mut();
+        let viewers: Vec<_> = world.query::<(Entity, &TableViewer)>().iter(world).map(|(entity, viewer)| (entity, viewer.seat.unwrap())).collect();
+        let mut up = [0; 2];
+        for (card, in_view) in world.query::<(&TableCard, &InView)>().iter(world) {
+            let CardSlot::Hole { seat, .. } = card.slot else { continue };
+            let viewer = viewers.iter().find(|(entity, _)| *entity == in_view.0).unwrap().1;
+            assert!(viewer == seat || card.face.is_none(), "seat {viewer} has a card of seat {seat}");
+            up[viewer] += usize::from(card.face_up);
+        }
+        up
+    };
+    for _ in 0..200 {
+        app.update();
+        assert_eq!(hands(&mut app), [0, 0]);
+    }
+    app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::KeyP);
+    for _ in 0..20 {
+        app.update();
+    }
+    assert_eq!(hands(&mut app), [2, 0]);
+    let peeks: Vec<_> = app.world_mut().resource_mut::<Messages<PokerPeek>>().drain().collect();
+    app.world_mut().resource_mut::<ButtonInput<KeyCode>>().release(KeyCode::KeyP);
+    for _ in 0..20 {
+        app.update();
+    }
+    assert_eq!(hands(&mut app), [0, 0]);
+    assert!(peeks.is_empty() || peeks == [PokerPeek { seat: 0, started: true }]);
+}

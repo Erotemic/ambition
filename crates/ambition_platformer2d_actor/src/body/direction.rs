@@ -628,6 +628,15 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
         walk_to,
         Deferred { outcomes: outcomes::WALK, cancel: DeferredCancel::Owner(cancel_directed_work) },
     );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "walk_players_to"),
+            summary: "walk each player's body in the asking room to a named place while the scene holds it; \
+                the walk ends with the scene, wherever the body is",
+            params: &[PLACE, ParamSpec { name: "speed", kind: ParamKind::Number, summary: "room pixels per second" }],
+        },
+        walk_players_to,
+    );
     app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("actor", "leave_through"),
@@ -691,6 +700,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER, WAY],
         },
         face,
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "heal"),
+            summary: "give each living body of a character in the asking room its full health",
+            params: &[CHARACTER],
+        },
+        heal,
     );
     app.publish_command(
         CommandDescriptor {
@@ -1496,6 +1513,42 @@ fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     send(world, args, room, "walk_to", None, 0.0, context.reply.clone())
 }
 
+/// How far apart players stop who walk to one place.
+const PLAYERS_APART_PX: f32 = 44.0;
+
+/// A player's body keeps its own control: the scene's hold blanks it, and the
+/// script walks it ([`CommandedMove`](ambition_characters::control::CommandedMove)).
+/// The scene that lets go of the body ends the walk
+/// (`ambition_cutscene_playback`), so a body that no scene holds is refused.
+fn walk_players_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    use ambition_characters::control::{CommandedMove, ControlHold, ControlHolds, DrivingParticipant};
+    use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
+    let (Some(place), Some(speed)) = (args[0].as_name(), args[1].as_number().map(|speed| speed as f32)) else {
+        return CommandOutcome::refused("`actor.walk_players_to` takes a place and a speed");
+    };
+    if !speed.is_finite() || speed <= 0.0 {
+        return CommandOutcome::refused("`actor.walk_players_to` needs a finite speed above zero");
+    }
+    let mut players: Vec<(SimId, Entity, f32)> = world
+        .query_filtered::<(Entity, &SimId, &ae::BodyKinematics, &ControlHolds, Option<&InRoomInstance>), bevy::prelude::With<DrivingParticipant>>()
+        .iter(world)
+        .filter(|(_, _, _, holds, at)| holds.holds(ControlHold::Cutscene) && context.room.is_none_or(|room| at.is_some_and(|at| at.0 == room)))
+        .map(|(body, id, kin, ..)| (id.clone(), body, kin.pos.x))
+        .collect();
+    players.sort_by(|a, b| a.0.cmp(&b.0));
+    if players.is_empty() {
+        return CommandOutcome::refused("a scene holds no player's body in this room");
+    }
+    for (index, (_, body, from_x)) in players.into_iter().enumerate() {
+        let Some(mut target) = place_of(world, body, place, false) else {
+            return CommandOutcome::refused(format!("the room has no place named `{place}`"));
+        };
+        target.x += (from_x - target.x).signum() * PLAYERS_APART_PX * index as f32;
+        world.entity_mut(body).insert(CommandedMove { target, speed, arrive_tolerance: 6.0 });
+    }
+    CommandOutcome::Done
+}
+
 fn leave_through(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     send(world, args, room, "leave_through", Some(false), 0.0, context.reply.clone())
@@ -1561,6 +1614,23 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
             },
             _ => world.write_message(BrainCommand::restore_default(target)),
         };
+    }
+    CommandOutcome::Done
+}
+
+fn heal(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let Some(character) = Who::of(&args[0]) else {
+        return CommandOutcome::refused("`actor.heal` takes a character");
+    };
+    let cast = match cast_of(world, character, context.room) {
+        Ok(cast) => cast,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    for (body, _, _) in cast {
+        if let Some(mut health) = world.get_mut::<ambition_characters::actor::BodyHealth>(body) {
+            let missing = health.max() - health.current();
+            health.heal(missing);
+        }
     }
     CommandOutcome::Done
 }

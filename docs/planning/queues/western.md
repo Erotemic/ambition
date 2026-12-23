@@ -1,8 +1,8 @@
 # Agent 1: Western
 
-**In hand:** the bridge, train, fall and repair (2026-12-23, the main
-checkout). Files: `generators/frontier/`, `frontier.ldtk`,
-`frontier_line_train.py`.
+**In hand:** the story part "Local politics and the crisis" (2026-12-23, the
+main checkout). Files: `generators/frontier/`, `frontier.ldtk`,
+`cutscenes/west.ron`, `frontier.yarn`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -32,6 +32,18 @@ resident lives, `KinematicPath` and the train code.
   yard: a stack of carriages that the road goes up through, a sorting pit with
   a magnet crane, a drain below). The base kit goes each way through all three
   (`the_western_line.rs`).
+- **The bridge, the freight and the repair play** (`cutscenes/west.ron`,
+  milestones `west.at_the_inn` to `west.repaired`). Bob waits at the trestle and
+  walks across with Scout; the crew of a seized engine stops them, and Scout
+  goes through the loose planks onto Rocq's robbery. The story ends that fight,
+  whoever has the better of it. Scout wakes in Fia's workshop two days later,
+  with the yard, the crew's empty bay and the inn to go back to.
+- **The line has a state** (`world.set_region rail_<line> closed`, `degraded`,
+  or `open`), which a save keeps. Each station has a signal for each of its
+  lines. The robbery leaves a coal wagon on the rails at Cinder Reach and closes
+  the Siding line, so Scout comes home from the capital by the road. The coal is
+  in three heaps; when they are broken, Abel wires the Siding and the train
+  comes, on time.
 - **Eleven belt rooms are still one flat road** under an empty viaduct, and three
   more hold the freight. A stretch gets its land from a module in
   `generators/frontier/` that `rail_belt.LANDS` lists.
@@ -41,8 +53,7 @@ resident lives, `KinematicPath` and the train code.
 
 ## Railway
 
-5. **The line has a state.** A closed section stops its trains and the road
-   becomes the way round. The state survives a save.
+Nothing is open here. Item 7 has the stretches that the trains go through.
 
 ## The place
 
@@ -69,15 +80,14 @@ waits only for the items named here.
 
 | Part | Needs | Leaves behind |
 |---|---|---|
-| Bridge, train, fall and repair | nothing more | A yard and a workshop to come back to |
 | A home in the capital | 10 | Neighbors who keep hours |
 | The saloon outing | [tables and bands](tables-and-bands.md) | A table and a stage in regular use |
-| Local politics and the crisis | 5 | A capital that reacts |
+| Local politics and the crisis | nothing more | A capital that reacts |
 | The research and the trip for help | 8 | A field site, and Math Town as a real visit |
 | The gate operation and its result | the parts above | Two gate towns that stay changed |
 
-The outlaw in today's train rooms is not the story's outlaw. Keep the rooms
-and correct the cast.
+Rocq robs the freight, and Peyote Lean rides with him. Marshal Gallus of Dry
+Dock is another character: do not give one the other's lines or art.
 
 ## Sky and space
 
@@ -90,12 +100,13 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
 
 11. **Up from one stretch.** Fly up from the road until the sky becomes space,
     turn, and come down on another part of the same stretch, with no cut.
-    **Built 2026-12-23** as a trial of two stretches, the room
-    `sky_trial/western`.
+    **Built 2026-12-23** as a trial of two stretches; item 12 replaces it.
 12. **A band of sky** over the whole ring, so that where you fall decides where
-    you land. The capital's lower wards stand high above the streets that
-    they join on the map, and need a position that agrees with the sky.
-13. **The seam to a second world,** then the ship.
+    you land. **Built 2026-12-23:** turn on flight in any outdoor room and go
+    up. The room changes at the boundary. Of rooms one over the other, the
+    highest is the one you land in: over the capital, its wards.
+13. **The seam to a second world.** **Built 2026-12-23:** over the sky is
+    space, and Eureka is a planet in it. Next is the ship.
 
 ## Order
 

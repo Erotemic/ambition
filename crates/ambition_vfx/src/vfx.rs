@@ -681,6 +681,15 @@ pub enum VfxMessage {
         feature_id: String,
         seconds: f32,
     },
+    /// The drawing of `owner` (its own, or that of the visual with its feature
+    /// id) comes apart into horizontal lines, or, `arrives`, comes together
+    /// from them, in `seconds`.
+    BodyDissolve {
+        owner: Entity,
+        feature_id: Option<String>,
+        arrives: bool,
+        seconds: f32,
+    },
 }
 
 /// The identity of a mark in a live room.
@@ -726,6 +735,11 @@ pub struct AttackMark {
     pub angle: f32,
     /// Linear RGBA: alpha is its strength.
     pub color: [f32; 4],
+    /// Seconds of gameplay it stays when it is not asked for again.
+    pub hold_s: f32,
+    /// A boss's conductor asked for it; otherwise a technique did. Each phase
+    /// replaces its own marks only.
+    pub conducted: bool,
 }
 
 /// The attack marks from the latest gameplay step.

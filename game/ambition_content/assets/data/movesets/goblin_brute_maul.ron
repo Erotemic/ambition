@@ -37,7 +37,7 @@
                             (at_s: 0.60, kind: Sfx(cue: "swing.heavy")),
                             (at_s: 0.68, kind: Vfx(effect: "skid_puff", at: (37.0, 29.0), scale: 0.35)),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ), (
                         id: "goblin_shoulder_check",
                         display_name: Some("Shoulder Check"),
@@ -61,7 +61,7 @@
                             (at_s: 0.40, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                             (at_s: 0.40, kind: Vfx(effect: "skid_puff", at: (10.0, 29.0), scale: 0.3)),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     )],
                 )),
             ),

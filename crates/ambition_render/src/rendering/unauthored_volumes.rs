@@ -6,11 +6,13 @@
 //! his quill). So this is what almost every strike draws, and it must meet
 //! that standard.
 //!
-//! It draws the real volume geometry, and it exists exactly while the volume
-//! can hurt. The volume, position, and lifetime are the strike's own. The form
-//! is a sweep over the same hull: brightest along the leading edge and fading
-//! behind it. The gradient comes from the strike's reach (where the volume sits
-//! relative to its body), so it is correct for any move.
+//! It is a swoosh of air: a pale crescent whose bright edge is as far as the
+//! strike reaches, with two fainter ones behind it, and a ring for a strike
+//! that goes out all round its body. It is never the hit volume filled in
+//! (Jon, 2026-12-23: no big red quadrilateral in the game). It exists exactly
+//! while the volume can hurt, and nothing of it is outside the volume. Its
+//! direction comes from the strike's reach (where the volume sits relative to
+//! its body), so it is correct for any move.
 //!
 //! The developer debug overlay is separate.
 
@@ -30,26 +32,9 @@ use bevy::sprite_render::ColorMaterial;
 
 use super::planar_mesh::PreparedPlanarMesh;
 
-/// The swing's colour and its peak opacity, along the leading edge.
-///
-/// The peak equals the old flat fill's opacity, so an unauthored attack stays
-/// as legible as before.
-const SWING_TINT: Color = Color::srgba(1.0, 0.16, 0.22, 0.34);
-
-/// How much of the peak the trailing edge keeps.
-///
-/// Not zero: the tail is still part of the hit. Low enough that the gradient
-/// reads as a sweep, not a lit box.
-const SWING_TRAILING_FRACTION: f32 = 0.2;
-
-/// How wide the sweep is at its trailing end, as a fraction of the volume's
-/// width there.
-///
-/// The taper makes it read as a swing; shading alone leaves a rectangle. The
-/// leading edge is unchanged and the sweep stays inside the hull, so it never
-/// shows a hit that is not there. It does under-draw the trailing corners. Set
-/// this to 1.0 to get the box back.
-const SWING_TRAILING_WIDTH: f32 = 0.18;
+/// The colour of moved air, at its peak opacity: it belongs to no character,
+/// and reads in a dark room and a light one.
+const SWING_TINT: Color = Color::srgba(1.0, 0.97, 0.9, 0.8);
 
 /// One live volume's stand-in, tied to the `Hitbox` entity it draws.
 #[derive(Component)]
@@ -175,9 +160,11 @@ pub(crate) fn draw_unauthored_attack_volumes(
         let volume = &strike.volume;
         let centre = volume.bounds().center() + to_drawn;
         // Direction, from the same read-model row: the body's box and its
-        // facing. With no body row, use the flat fill.
+        // facing. With no body row, it is drawn to the right.
         let reach = body.and_then(|(bounds, facing)| strike_reach(bounds.center(), volume.bounds().center(), facing));
-        let Some(mesh) = fan_mesh(volume, volume.bounds().center(), reach) else {
+        let all_round = body.is_some_and(|(bounds, _)| surrounds(volume.bounds(), bounds));
+        let mesh = if all_round { Some(ring_mesh(volume.bounds().half_size())) } else { swoosh_mesh(volume, reach.unwrap_or(ae::Vec2::X)) };
+        let Some(mesh) = mesh else {
             continue;
         };
         // Portal carry reads the mesh bounds before Bevy binds the 2D draw.
@@ -204,14 +191,54 @@ pub(crate) fn draw_unauthored_attack_volumes(
     }
 }
 
+/// Whether a strike goes out all round its body, so that it has no leading
+/// edge: it holds the whole body, which is near its middle.
+fn surrounds(volume: ae::Aabb, body: ae::Aabb) -> bool {
+    let off = (body.center() - volume.center()).abs();
+    let (outer, inner) = (volume.half_size(), body.half_size());
+    off.x < outer.x * 0.25 && off.y < outer.y * 0.25 && inner.x + off.x < outer.x && inner.y + off.y < outer.y
+}
+
+/// A burst all round a body: a bright ring just inside the volume's reach,
+/// with its light falling back toward the body. It never goes past the
+/// volume, and leaves the corners of a box undrawn.
+fn ring_mesh(half: ae::Vec2) -> Mesh {
+    const STEPS: u32 = 48;
+    // (part of the reach, share of the tint's opacity)
+    const BANDS: [(f32, f32); 5] = [(0.4, 0.0), (0.8, 0.14), (0.93, 0.5), (0.97, 1.0), (1.0, 0.0)];
+    let (mut positions, mut colors, mut indices) = (Vec::new(), Vec::new(), Vec::new());
+    for (band, (at, alpha)) in BANDS.into_iter().enumerate() {
+        for step in 0..STEPS {
+            let way = ae::Vec2::from_angle(std::f32::consts::TAU * step as f32 / STEPS as f32) * half * at;
+            positions.push([way.x, way.y, 0.0]);
+            colors.push([1.0, 1.0, 1.0, alpha]);
+        }
+        if band > 0 {
+            let (inner, outer) = ((band as u32 - 1) * STEPS, band as u32 * STEPS);
+            for step in 0..STEPS {
+                let next = (step + 1) % STEPS;
+                indices.extend([inner + step, outer + step, outer + next, inner + step, outer + next, inner + next]);
+            }
+        }
+    }
+    mesh_of(positions, colors, indices)
+}
+
+fn mesh_of(positions: Vec<[f32; 3]>, colors: Vec<[f32; 4]>, indices: Vec<u32>) -> Mesh {
+    let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD);
+    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
+    mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors);
+    mesh.insert_indices(Indices::U32(indices));
+    mesh
+}
+
 /// The direction this strike reaches, as a unit vector in world space.
 ///
 /// Derived from the body-to-volume vector, so it is correct for an up-tilt,
 /// a spike, or a jab without naming them. A volume centred on its body has no
 /// reach, so the locomotion facing is used.
 ///
-/// `None` when neither is usable. The caller then draws a flat fill, with no
-/// claim about direction.
+/// `None` when neither is usable.
 fn strike_reach(owner_centre: ae::Vec2, volume_centre: ae::Vec2, facing: f32) -> Option<ae::Vec2> {
     let reach = volume_centre - owner_centre;
     // A very small offset is centring noise, not a direction.
@@ -221,123 +248,83 @@ fn strike_reach(owner_centre: ae::Vec2, volume_centre: ae::Vec2, facing: f32) ->
     (facing.abs() > 0.0).then(|| ae::Vec2::new(facing.signum(), 0.0))
 }
 
-/// Triangle-fan a convex volume about its own centre, in mesh-local space,
-/// shaded as a sweep along `reach`.
-///
-/// Every vertex of the hull stays a vertex of the mesh, so the shape covers
-/// the volume. Only per-vertex alpha changes, from
-/// [`SWING_TRAILING_FRACTION`] at the back to full at the front.
-/// `ColorMaterial` multiplies its colour by vertex colour, so
-/// [`SWING_TINT`]'s alpha is the peak.
-///
-/// `reach` of `None` shades flat.
-///
-/// A fan is correct because every `CombatVolume` (AABB, OBB, circle, convex
-/// hull) is convex.
-fn fan_mesh(volume: &ae::CombatVolume, centre: ae::Vec2, reach: Option<ae::Vec2>) -> Option<Mesh> {
-    let ring: Vec<ae::Vec2> = match volume {
+/// The outline of a volume, which is convex.
+fn outline(volume: &ae::CombatVolume) -> Vec<ae::Vec2> {
+    match volume {
         ae::CombatVolume::Convex { points, .. } => points.clone(),
         other => {
             let b = other.bounds();
             let (c, h) = (b.center(), b.half_size());
-            vec![
-                ae::Vec2::new(c.x - h.x, c.y - h.y),
-                ae::Vec2::new(c.x + h.x, c.y - h.y),
-                ae::Vec2::new(c.x + h.x, c.y + h.y),
-                ae::Vec2::new(c.x - h.x, c.y + h.y),
-            ]
+            [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(x, y)| c + ae::Vec2::new(x, y) * h).to_vec()
         }
-    };
+    }
+}
+
+/// `point`, or where the way to it from `centre` leaves the outline.
+fn inside(ring: &[ae::Vec2], centre: ae::Vec2, point: ae::Vec2) -> ae::Vec2 {
+    let way = point - centre;
+    let mut part: f32 = 1.0;
+    for (i, a) in ring.iter().enumerate() {
+        let edge = ring[(i + 1) % ring.len()] - *a;
+        let mut out = ae::Vec2::new(edge.y, -edge.x);
+        if out.dot(*a - centre) < 0.0 {
+            out = -out;
+        }
+        let (gone, room) = (way.dot(out), (*a - centre).dot(out));
+        if gone > room {
+            part = part.min(room / gone);
+        }
+    }
+    centre + way * part
+}
+
+/// A swoosh of air through a volume along `reach`, about the volume's centre:
+/// three crescents bowed the way the strike goes, the first out at its far end
+/// and the others thinner and fainter behind it. Each is bright at its leading
+/// edge, and fades to nothing at its tips and its back.
+fn swoosh_mesh(volume: &ae::CombatVolume, reach: ae::Vec2) -> Option<Mesh> {
+    const STEPS: u32 = 20;
+    // (how far along the volume its edge is, its width, its depth, its strength)
+    const CRESCENTS: [(f32, f32, f32, f32); 3] = [(1.0, 1.0, 0.42, 1.0), (0.66, 0.72, 0.2, 0.5), (0.36, 0.48, 0.14, 0.28)];
+    // (part of the depth behind the edge, share of the strength)
+    const BANDS: [(f32, f32); 4] = [(0.0, 0.0), (0.09, 1.0), (0.35, 0.34), (1.0, 0.0)];
+    let ring = outline(volume);
     if ring.len() < 3 {
         return None;
     }
-    let ring = taper_ring(&ring, centre, reach);
-    // World y grows down and Bevy y grows up, so flip here once.
-    let mut positions: Vec<[f32; 3]> = vec![[0.0, 0.0, 0.0]];
-    positions.extend(
-        ring.iter()
-            .map(|p| [p.x - centre.x, -(p.y - centre.y), 0.0]),
-    );
-    let mut indices: Vec<u32> = Vec::with_capacity(ring.len() * 3);
-    for i in 0..ring.len() as u32 {
-        indices.extend([0, i + 1, (i + 1) % ring.len() as u32 + 1]);
+    let centre = volume.bounds().center();
+    let across = ae::Vec2::new(-reach.y, reach.x);
+    let far = |way: ae::Vec2| ring.iter().map(|p| (*p - centre).dot(way)).fold(0.0, f32::max);
+    let (ahead, behind, side) = (far(reach), far(-reach), far(across).min(far(-across)));
+    let length = ahead + behind;
+    if !(length.is_finite() && side.is_finite()) || length <= f32::EPSILON || side <= f32::EPSILON {
+        return None;
     }
-    let mut mesh = Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::RENDER_WORLD,
-    );
-    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
-    mesh.insert_attribute(
-        Mesh::ATTRIBUTE_COLOR,
-        swing_vertex_colors(&ring, centre, reach),
-    );
-    mesh.insert_indices(Indices::U32(indices));
-    Some(mesh)
-}
-
-/// Narrow the hull behind its leading edge, so the drawn shape is a sweep and
-/// not a box.
-///
-/// Each vertex keeps its position along the reach, so the sweep starts and
-/// ends where the volume does. It moves toward the reach axis more the further
-/// back it is. Leading vertices do not move.
-///
-/// `reach` of `None` returns the hull unchanged.
-fn taper_ring(ring: &[ae::Vec2], centre: ae::Vec2, reach: Option<ae::Vec2>) -> Vec<ae::Vec2> {
-    let Some(reach) = reach else {
-        return ring.to_vec();
-    };
-    let perp = ae::Vec2::new(-reach.y, reach.x);
-    let along: Vec<f32> = ring.iter().map(|p| (*p - centre).dot(reach)).collect();
-    let (min, max) = along
-        .iter()
-        .fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(*v), hi.max(*v)));
-    if !(max - min).is_finite() || max - min <= f32::EPSILON {
-        return ring.to_vec();
+    let (mut positions, mut colors, mut indices) = (Vec::new(), Vec::new(), Vec::new());
+    for (along, wide, deep, strength) in CRESCENTS {
+        let first = positions.len() as u32;
+        for (back, share) in BANDS {
+            for step in 0..=STEPS {
+                let u = 2.0 * step as f32 / STEPS as f32 - 1.0;
+                let full = 1.0 - u * u;
+                // The tips trail the middle: that is the bow of the swing.
+                let edge = -behind + length * along - length * 0.38 * u * u;
+                let at = centre + reach * (edge - length * deep * full * back).max(-behind) + across * (side * wide * u);
+                let at = inside(&ring, centre, at) - centre;
+                // World y grows down and Bevy y grows up, so flip here once.
+                positions.push([at.x, -at.y, 0.0]);
+                colors.push([1.0, 1.0, 1.0, share * strength * full.sqrt()]);
+            }
+        }
+        for band in 0..BANDS.len() as u32 - 1 {
+            for step in 0..STEPS {
+                let a = first + band * (STEPS + 1) + step;
+                let b = a + STEPS + 1;
+                indices.extend([a, a + 1, b + 1, a, b + 1, b]);
+            }
+        }
     }
-    ring.iter()
-        .zip(&along)
-        .map(|(p, a)| {
-            let t = ((a - min) / (max - min)).clamp(0.0, 1.0);
-            let width = SWING_TRAILING_WIDTH + (1.0 - SWING_TRAILING_WIDTH) * t;
-            let local = *p - centre;
-            centre + reach * local.dot(reach) + perp * (local.dot(perp) * width)
-        })
-        .collect()
-}
-
-/// One `[r, g, b, a]` per mesh vertex: the fan centre first, then the ring, in
-/// the order [`fan_mesh`] builds them. Pure, so tests check it without a
-/// renderer.
-fn swing_vertex_colors(
-    ring: &[ae::Vec2],
-    centre: ae::Vec2,
-    reach: Option<ae::Vec2>,
-) -> Vec<[f32; 4]> {
-    let flat = vec![[1.0, 1.0, 1.0, 1.0]; ring.len() + 1];
-    let Some(reach) = reach else { return flat };
-    let along: Vec<f32> = ring.iter().map(|p| (*p - centre).dot(reach)).collect();
-    let (min, max) = along
-        .iter()
-        .fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(*v), hi.max(*v)));
-    // A volume with no extent along its own reach has no sweep to draw.
-    if !(max - min).is_finite() || max - min <= f32::EPSILON {
-        return flat;
-    }
-    let shade = |v: f32| {
-        let t = ((v - min) / (max - min)).clamp(0.0, 1.0);
-        [
-            1.0,
-            1.0,
-            1.0,
-            SWING_TRAILING_FRACTION + (1.0 - SWING_TRAILING_FRACTION) * t,
-        ]
-    };
-    // The fan centre is the volume's middle, so it takes the middle value.
-    // Otherwise the gradient creases at the hub.
-    let mut colors = vec![shade((min + max) * 0.5)];
-    colors.extend(along.into_iter().map(shade));
-    colors
+    Some(mesh_of(positions, colors, indices))
 }
 
 #[cfg(test)]
@@ -357,136 +344,23 @@ mod tests {
 
     use super::*;
 
-    fn box_ring(half: f32) -> Vec<ae::Vec2> {
-        vec![
-            ae::Vec2::new(-half, -half),
-            ae::Vec2::new(half, -half),
-            ae::Vec2::new(half, half),
-            ae::Vec2::new(-half, half),
-        ]
-    }
-
-    /// The sweep reaches as far as the volume, at full width where it leads, and
-    /// never past it. It can under-draw the trailing corners
-    /// (`SWING_TRAILING_WIDTH`), but it never shows a hit that is not there.
+    /// Nothing of the swoosh is outside the volume, whichever way the strike
+    /// goes, and its bright edge comes to the end of its reach.
     #[test]
-    fn the_swing_reaches_the_volume_exactly_and_never_past_it() {
+    fn the_swoosh_reaches_the_end_of_the_volume_and_never_past_it() {
         // `Aabb::new` is (centre, half_size).
-        let volume = ae::CombatVolume::aabb(ae::Aabb::new(
-            ae::Vec2::new(40.0, -12.0),
-            ae::Vec2::new(18.0, 6.0),
-        ));
-        let centre = volume.bounds().center();
-        let mesh =
-            fan_mesh(&volume, centre, Some(ae::Vec2::new(1.0, 0.0))).expect("a box volume meshes");
-        let positions = match mesh.attribute(Mesh::ATTRIBUTE_POSITION) {
-            Some(bevy::mesh::VertexAttributeValues::Float32x3(p)) => p.clone(),
-            other => panic!("expected float3 positions, got {other:?}"),
-        };
-        assert_eq!(positions.len(), 5, "the fan centre plus every hull vertex");
+        let volume = ae::CombatVolume::aabb(ae::Aabb::new(ae::Vec2::new(40.0, -12.0), ae::Vec2::new(18.0, 6.0)));
         let half = volume.bounds().half_size();
-        for v in &positions[1..] {
-            // Inside the volume, always. Mesh y is flipped; the bound is not.
-            assert!(
-                v[0].abs() <= half.x + 1e-3 && v[1].abs() <= half.y + 1e-3,
-                "vertex {v:?} escaped the authored volume (half {half:?})"
-            );
+        for angle in 0..16 {
+            let reach = ae::Vec2::from_angle(std::f32::consts::TAU * angle as f32 / 16.0);
+            let mesh = swoosh_mesh(&volume, reach).expect("a box volume has a swoosh");
+            let Some(bevy::mesh::VertexAttributeValues::Float32x3(at)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION) else {
+                panic!("a mesh has positions");
+            };
+            assert!(at.iter().all(|v| v[0].abs() <= half.x + 1e-3 && v[1].abs() <= half.y + 1e-3), "it left the volume at {reach}");
+            if angle == 0 {
+                assert!(at.iter().any(|v| (v[0] - half.x).abs() < 1e-3), "it stops short of the reach");
+            }
         }
-        // Reach is +x, so the two leading corners keep the full half-height.
-        let leading: Vec<&[f32; 3]> = positions[1..]
-            .iter()
-            .filter(|v| (v[0] - half.x).abs() < 1e-3)
-            .collect();
-        assert_eq!(leading.len(), 2, "two vertices lead: {positions:?}");
-        for v in leading {
-            assert!(
-                (v[1].abs() - half.y).abs() < 1e-3,
-                "a leading vertex was narrowed: {v:?}"
-            );
-        }
-        // The trailing pair is narrowed; otherwise this is still a box.
-        let trailing: Vec<&[f32; 3]> = positions[1..]
-            .iter()
-            .filter(|v| (v[0] + half.x).abs() < 1e-3)
-            .collect();
-        assert_eq!(trailing.len(), 2);
-        for v in trailing {
-            assert!(
-                v[1].abs() < half.y * 0.5,
-                "the sweep did not taper behind its leading edge: {v:?}"
-            );
-        }
-    }
-
-    /// Brightest at the leading edge, dimmer behind, and never invisible. The peak
-    /// is the full authored alpha.
-    #[test]
-    fn the_sweep_is_brightest_where_the_strike_reaches() {
-        let ring = box_ring(10.0);
-        let reach = ae::Vec2::new(1.0, 0.0);
-        let colors = swing_vertex_colors(&ring, ae::Vec2::ZERO, Some(reach));
-        assert_eq!(colors.len(), ring.len() + 1);
-
-        // Ring order is [-x-y, +x-y, +x+y, -x+y]; index 0 is the fan centre.
-        let alpha = |i: usize| colors[i][3];
-        let leading = alpha(2).min(alpha(3));
-        let trailing = alpha(1).max(alpha(4));
-        assert!(
-            (leading - 1.0).abs() < 1e-6,
-            "the leading edge must keep the full authored alpha, got {leading}"
-        );
-        assert!(
-            (trailing - SWING_TRAILING_FRACTION).abs() < 1e-6,
-            "the trailing edge must sit at the floor, got {trailing}"
-        );
-        assert!(trailing > 0.0, "no part of the hit volume may disappear");
-        assert!(
-            colors
-                .iter()
-                .all(|c| c[0] == 1.0 && c[1] == 1.0 && c[2] == 1.0),
-            "the hue is the material's; vertex colour carries only the ramp"
-        );
-    }
-
-    /// The gradient follows the strike, not the screen. An up-attack sweeps up.
-    #[test]
-    fn the_sweep_follows_the_strike_and_not_an_axis() {
-        let ring = box_ring(10.0);
-        // World y grows downward, so "up" is negative y.
-        let up = swing_vertex_colors(&ring, ae::Vec2::ZERO, Some(ae::Vec2::new(0.0, -1.0)));
-        // Ring indices 0 and 1 are the -y (upper) corners.
-        assert!(
-            up[1][3] > up[3][3],
-            "an upward strike must brighten toward its own up: {:?}",
-            up
-        );
-        let down = swing_vertex_colors(&ring, ae::Vec2::ZERO, Some(ae::Vec2::new(0.0, 1.0)));
-        assert!(down[3][3] > down[1][3], "and a spike the other way");
-    }
-
-    /// No usable direction gives a flat fill.
-    #[test]
-    fn a_strike_with_no_reach_shades_flat() {
-        let ring = box_ring(10.0);
-        let flat = swing_vertex_colors(&ring, ae::Vec2::ZERO, None);
-        assert!(flat.iter().all(|c| c[3] == 1.0));
-
-        // A volume centred on its own body has no reach; facing supplies one.
-        let body = ae::Vec2::new(100.0, 50.0);
-        assert!(
-            strike_reach(body, body, 0.0).is_none(),
-            "and no facing either"
-        );
-        let by_facing = strike_reach(body, body, -1.0).expect("facing is a direction");
-        assert!(by_facing.x < 0.0 && by_facing.y == 0.0);
-
-        // A real offset overrides facing: an up-tilt from a right-facing body
-        // sweeps up.
-        let up = strike_reach(body, body + ae::Vec2::new(0.0, -40.0), 1.0)
-            .expect("an offset volume has reach");
-        assert!(
-            up.y < -0.9,
-            "reach must follow the volume, not the facing: {up:?}"
-        );
     }
 }

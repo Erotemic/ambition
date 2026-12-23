@@ -87,7 +87,7 @@
                             events: [
                                 (at_s: 0.05, kind: Vfx(effect: "friction_tick", at: (34.0, -2.0), scale: 0.6)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // F-TILT: SLIDE RULE. He runs a brass slide rule out to its
                         // full length. The far end is the sweet spot: a foe at the
@@ -111,7 +111,7 @@
                                 (at_s: 0.03, kind: Vfx(effect: "tolerance_brackets", at: (82.0, -4.0), scale: 0.6)),
                                 (at_s: 0.1167, kind: Vfx(effect: "slide_rule_extend", at: (40.0, -4.0), scale: 0.8)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // U-TILT: GAUGE NEEDLE. A gauge needle sweeps over his head:
                         // the box is above him and not beside him, so it beats a
@@ -132,7 +132,7 @@
                             events: [
                                 (at_s: 0.1167, kind: Vfx(effect: "steam_plume_up", at: (6.0, -48.0), scale: 0.9)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // D-TILT: OIL CAN. A squirt of oil along the floor, far and
                         // weak. It pops the foe up a little instead of away, so the
@@ -153,7 +153,7 @@
                                 (at_s: 0.05, kind: Vfx(effect: "oil_drip", at: (18.0, 10.0), scale: 0.7)),
                                 (at_s: 0.1, kind: Vfx(effect: "oil_spray_floor", at: (62.0, 18.0), scale: 0.8)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // DASH ATTACK: GREASED SKID. He skids on his own oil with the
                         // spanner out. A long active window that covers the slide,
@@ -174,7 +174,7 @@
                                 (at_s: 0.04, kind: Vfx(effect: "oil_slick", at: (0.0, 30.0), scale: 0.8)),
                                 (at_s: 0.1333, kind: Vfx(effect: "wrench_strike", at: (34.0, 4.0), scale: 0.9)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
 
                         // ── the smashes ─────────────────────────────────────────
@@ -208,7 +208,7 @@
                                 (at_s: 0.2333, kind: Vfx(effect: "convergence_ticks", at: (80.0, -10.0), scale: 0.8)),
                                 (at_s: 0.3667, kind: Vfx(effect: "unit_circle_burst", at: (80.0, -10.0), scale: 1.1)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.4,
                         ),
                         // U-SMASH: FLYBALL GOVERNOR. A centrifugal governor spins up
@@ -237,7 +237,7 @@
                                 (at_s: 0.04, kind: Vfx(effect: "governor_spin", at: (0.0, -56.0), scale: 0.9)),
                                 (at_s: 0.3167, kind: Vfx(effect: "stabilizer_lock", at: (0.0, -60.0), scale: 0.9)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.4,
                         ),
                         // D-SMASH: SEVEN BRIDGES. Oil sweeps the floor on both sides
@@ -279,7 +279,7 @@
                                     }),
                                 ))),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.4,
                         ),
 
@@ -306,7 +306,7 @@
                             events: [
                                 (at_s: 0.1, kind: Vfx(effect: "bearing_ping", at: (0.0, -2.0), scale: 1.1)),
                             ],
-                            gates: (grounded: Some(false)),
+                            gates: (stance: Airborne),
                             landing_lag_s: Some(0.1167),
                             autocancel_after_s: Some(0.55),
                         ),
@@ -327,7 +327,7 @@
                             events: [
                                 (at_s: 0.1833, kind: Vfx(effect: "tangent_line", at: (56.0, -6.0))),
                             ],
-                            gates: (grounded: Some(false)),
+                            gates: (stance: Airborne),
                             landing_lag_s: Some(0.2),
                             autocancel_after_s: Some(0.6),
                         ),
@@ -348,7 +348,7 @@
                             events: [
                                 (at_s: 0.1167, kind: Vfx(effect: "steam_plume_up", at: (-48.0, -4.0), scale: 1.2)),
                             ],
-                            gates: (grounded: Some(false)),
+                            gates: (stance: Airborne),
                             landing_lag_s: Some(0.1333),
                             autocancel_after_s: Some(0.5),
                         ),
@@ -369,7 +369,7 @@
                             events: [
                                 (at_s: 0.0833, kind: Vfx(effect: "chalk_spiral", at: (0.0, -46.0))),
                             ],
-                            gates: (grounded: Some(false)),
+                            gates: (stance: Airborne),
                             landing_lag_s: Some(0.1),
                             autocancel_after_s: Some(0.4667),
                         ),
@@ -393,7 +393,7 @@
                             events: [
                                 (at_s: 0.1333, kind: Vfx(effect: "oil_drip", at: (2.0, 40.0))),
                             ],
-                            gates: (grounded: Some(false)),
+                            gates: (stance: Airborne),
                             landing_lag_s: Some(0.2333),
                             autocancel_after_s: Some(0.6667),
                         ),
@@ -555,7 +555,7 @@
                             events: [
                                 (at_s: 0.15, kind: Vfx(effect: "bearing_ping", scale: 0.45)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "oiler_grab_dash",
@@ -573,7 +573,7 @@
                             events: [
                                 (at_s: 0.1833, kind: Vfx(effect: "bearing_ping", scale: 0.45)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // PUMMEL: he tightens the nut a notch.
                         (
@@ -586,7 +586,7 @@
                                 (at_s: 0.1, kind: Effect((key: "smash.capture_pummel", params: ({"damage": 4})))),
                                 (at_s: 0.1, kind: Vfx(effect: "friction_tick", scale: 0.55)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // THROWS: a caster's throws put the foe back at range. The
                         // back throw is the strongest.
@@ -600,7 +600,7 @@
                                 (at_s: 0.14, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 114.0, "knockback_growth": 2.1, "launch_dir": [0.75, -0.65]})))),
                                 (at_s: 0.14, kind: Vfx(effect: "oil_geyser_impact", scale: 1.15)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "bridge_suplex",
@@ -623,7 +623,7 @@
                                 (at_s: 0.32, kind: Effect((key: "smash.capture_throw", params: ({"damage": 9, "knockback": 123.12, "knockback_growth": 2.21, "launch_dir": [-1.0, -0.65]})))),
                                 (at_s: 0.32, kind: Vfx(effect: "oil_geyser_impact", by_form: {"officer": "floor_slam_crack", "officer_buff": "floor_slam_crack"}, at: (-48.0, 40.0), scale: 1.0, sfx: Some("player.hit"))),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "oiler_uthrow",
@@ -635,7 +635,7 @@
                                 (at_s: 0.14, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 118.56, "knockback_growth": 2.14, "launch_dir": [0.0, -1.0]})))),
                                 (at_s: 0.14, kind: Vfx(effect: "oil_geyser_impact", scale: 1.15)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "oiler_dthrow",
@@ -647,7 +647,7 @@
                                 (at_s: 0.15, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 84.36, "knockback_growth": 1.68, "launch_dir": [0.3, -0.92]})))),
                                 (at_s: 0.15, kind: Vfx(effect: "oil_geyser_impact", scale: 1.15)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // TAUNT: he checks the gauge.
                         (
@@ -661,7 +661,7 @@
                             events: [
                                 (at_s: 0.3, kind: Vfx(effect: "gauge_sweep", at: (0.0, -40.0), scale: 0.8)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                     ],
                 )),

@@ -236,7 +236,7 @@ pub fn spawn_room_visuals(
                 (
                     super::terrain_skin::TerrainKeepOut(keep_out.clone()),
                     slopes.clone(),
-                    super::terrain_skin::RoomTerrain::state_of(theme, laid, size),
+                    super::terrain_skin::RoomTerrain::state_of(theme, laid, size).scattering(spec.metadata.visual_profile.scatter_decor),
                     Transform::default(),
                     Visibility::default(),
                     RoomVisual,
@@ -603,6 +603,9 @@ pub fn spawn_room_prop(
         };
         let translation = world_to_bevy(world, center, depth);
         let visual = spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
+        if let Some(condition) = &prop.present_when {
+            commands.entity(visual).insert((super::primitives::PropPresence(condition.clone()), Visibility::Hidden));
+        }
         // An authored depth places the card directly in the spatial renderers;
         // the 2D path keeps its legacy draw-order transform. Props at one
         // authored depth keep the room's order through their `DrawTie`: a
@@ -650,6 +653,18 @@ pub(super) fn prop_depth(look: &str, draw: PropDraw, index: usize, sheets: Optio
 
 pub(super) fn prop_fallback(size: BVec2) -> Sprite {
     Sprite::from_color(Color::srgba(0.55, 0.45, 0.85, 0.55), size)
+}
+
+/// Show each prop that has a condition while the world's flags hold it.
+pub fn show_props_by_their_flags(
+    save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+    mut props: Query<(&super::primitives::PropPresence, &mut Visibility)>,
+) {
+    let flag = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
+    for (presence, mut visibility) in &mut props {
+        let shown = presence.0.holds(&flag);
+        visibility.set_if_neq(if shown { Visibility::Inherited } else { Visibility::Hidden });
+    }
 }
 
 fn spawn_prop_visual(
@@ -722,7 +737,7 @@ pub(super) fn spawn_feature_prop(
         flip_y: appearance.flip_y,
         draw: appearance.draw,
         draw_order: Some(appearance.order),
-        scenery_depth: None,
+        scenery_depth: None, present_when: None,
     };
     let translation = world_to_bevy(world, prop.pos, depth);
     let entity = spawn_prop_visual(commands, scope, &prop, translation, prop.size.x, None, assets, sheets);

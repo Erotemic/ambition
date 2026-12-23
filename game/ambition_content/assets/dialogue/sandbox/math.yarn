@@ -564,6 +564,46 @@ The Homing Pigeon: Coo. Always home, whatever the number.
     The Homing Pigeon: Mind how you go.
 ===
 
+title: hotel_twin_perry_prime
+---
+Perry Prime: If you're looking for Jenny, she isn't here.
+-> Where is she?
+    Perry Prime: She moved up one. A new guest comes, everybody moves up one. She's in 8675310.
+    Perry Prime: Well. She was when I started that sentence.
+-> Why didn't the band move?
+    Perry Prime: We did. The drums didn't. We came back for the drums.
+-> How did people get this number?
+    Perry Prime: Somebody wrote it on the wall. It's a good number. Two factors, and one of them is itself.
+-> Good set.
+    Perry Prime: Thanks. It goes up a half step every chorus. So does the rent.
+===
+
+title: hotel_twin_terry_prime
+---
+Terry Prime: No.
+-> I didn't ask anything.
+    Terry Prime: You were going to ask for Jenny. They all do. The phone does.
+-> Are you and Perry twins?
+    Terry Prime: Twin primes. He's 8675309. I'm 8675311. Two apart, and nothing but an even number between us.
+    Terry Prime: I sleep two doors along. He has the short bed.
+-> Are there more like you?
+    Terry Prime: Pairs like us? Nobody has proved we stop. Nobody has proved we don't. We take the bookings as they come.
+-> I'll leave you to it.
+    Terry Prime: If you see her, tell her there are messages.
+===
+
+title: hotel_twin_connie_composite
+---
+Connie Composite: Can't stop, love. If I stop, they talk about factors.
+-> Don't you like factors?
+    Connie Composite: I've got loads. Two, three, four, six. That's a band each. I'm on time and a half for the brothers.
+-> Who is Jenny?
+    Connie Composite: Had this room before us. Nice girl. Left a number, and now it's ours.
+    Connie Composite: The song's an apology, really. "She moved up one." That's all we know, set to four chords.
+-> Can I sit in?
+    Connie Composite: Not on these, you can't.
+===
+
 title: hotel_bellhop
 ---
 The Bellhop: Welcome to Hylbert's Hotel! Bags? To which room?
@@ -571,6 +611,9 @@ The Bellhop: Welcome to Hylbert's Hotel! Bags? To which room?
     The Bellhop: Walk east past the lift: floor 0 is rooms one to six, and the stairs at the end climb to the next floor, forever. Or take the lift and press Room.
 -> Who lives here?
     The Bellhop: The directory by the door has our long-stay guests. Ask at the desk about anyone not on it.
+-> Any noisy rooms?
+    The Bellhop: 8675309. There's a band in it. Press Room on the lift and put that in. You'll hear when you're close.
+    The Bellhop: The telephone in there never stops. Everybody wants Jenny.
 -> Never mind.
     The Bellhop: Very good. I'll be here. I'm always here.
 ===

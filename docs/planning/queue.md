@@ -2480,12 +2480,9 @@ still until it can act. The training tools are done
 Not playtested yet.
 **Next action**, in this order:
 
-1. **The body, the rest.** The air facing and the roll's recovery are done
-   (`ActorFootwork`). An actor still never tumbles. Measure the launch speeds
-   of Scout's hits on residents before a threshold: Smash's 250 px/s can lay
-   a resident down on most hits. Check the knockdown art of the cast first.
-   Compare acceleration and fall with the Smash body that the brain is tuned
-   on.
+1. **The body, the rest.** The air facing, the roll's recovery and the
+   knockdown are done (`ActorFootwork`). Compare acceleration and fall with the
+   Smash body that the brain is tuned on.
 2. **The press.** The CPU presses the best admitted attack whatever its score
    ([F6](engine/fighter-brain.md#f6--move-distribution-readability)). Trace a
    missed punish first; two score changes moved no stock.

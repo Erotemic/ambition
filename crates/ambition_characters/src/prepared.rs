@@ -2116,9 +2116,12 @@ fn finalize_character(
             .unwrap_or(AbilitySet::NONE);
         catalog_row.map_or(base, |row| base.union(AbilitySet::compose(&row.actor_default_grants)))
     });
-    let actor_footwork = authorities.declarations.as_ref()
+    let mut actor_footwork = authorities.declarations.as_ref()
         .map(|d| d.actor_footwork(&provider))
         .unwrap_or_default();
+    if !catalog_row.is_some_and(|row| row.tumbles) {
+        actor_footwork.tumble_speed = 0.0;
+    }
     // The policy a provocation installs: the character's own, else its
     // provider's declared default, else none, and a character with none is not
     // provokable. Resolved here like every other silent-character answer.

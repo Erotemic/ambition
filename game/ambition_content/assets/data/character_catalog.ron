@@ -3620,6 +3620,7 @@
         "goblin": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Goblin",
+            tumbles: true,
             manifest: "sprites/full/goblin_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -4091,6 +4092,7 @@
         "npc_emmy_noether": (
             sprite_tuning: Some((collision_scale: 1.1, frame_sample_inset: 2)),
             display_name: "Emmy Ethereal",
+            tumbles: true,
             cast: (importance: Primary),
             manifest: "sprites/full/noether_spritesheet.ron",
             tier: MainHall,
@@ -4393,6 +4395,7 @@
         "perfect_cellular_automaton": (
             sprite_tuning: Some((collision_scale: 1.12, frame_sample_inset: 1)),
             display_name: "Perfect Cellular Automaton",
+            tumbles: true,
             cast: (importance: Primary),
             manifest: "sprites/full/perfect_cellular_automaton_spritesheet.ron",
             tier: MainHall,
@@ -4446,6 +4449,7 @@
         "imperfect_cellular_automaton": (
             sprite_tuning: Some((collision_scale: 1.12, frame_sample_inset: 1)),
             display_name: "Imperfect Cellular Automaton",
+            tumbles: true,
             cast: (importance: Tertiary, roles: {"story": ["foil"]}),
             manifest: "sprites/full/imperfect_cellular_automaton_spritesheet.ron",
             tier: MainHall,
@@ -5821,6 +5825,7 @@
             // The cartographers must be able to walk home after a defeat.
             death_traits: Some((mortality: Some(Beaten(at: 1)))),
             display_name: "Bob",
+            tumbles: true,
             cast: (importance: Primary),
             manifest: "sprites/full/bob_spritesheet.ron",
             tier: MainHall,
@@ -6184,6 +6189,7 @@
         ),
         "npc_salvage_guard": (
             display_name: "Salvage Guard",
+            tumbles: true,
             manifest: "sprites/full/goblin_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -7606,6 +7612,7 @@
         ),
         "npc_ramen_nujan": (
             display_name: "Ramen Nujan",
+            tumbles: true,
             cast: (importance: Primary),
             manifest: "sprites/full/ramen_nujan_spritesheet.ron",
             tier: MainHall,
@@ -8377,6 +8384,7 @@
         ),
         "pointed_polygon": (
             display_name: "Pointed Polygon",
+            tumbles: true,
             manifest: "sprites/full/pointed_polygon_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8419,6 +8427,7 @@
         ),
         "pugnacious_polygon": (
             display_name: "Pugnacious Polygon",
+            tumbles: true,
             manifest: "sprites/full/pugnacious_polygon_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8451,6 +8460,7 @@
         ),
         "projectile_polygon": (
             display_name: "Projectile Polygon",
+            tumbles: true,
             manifest: "sprites/full/projectile_polygon_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8625,6 +8635,7 @@
         // nothing in the game depends on either being selected.
         "director": (
             display_name: "The Director",
+            tumbles: true,
             manifest: "sprites/full/director_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8661,6 +8672,7 @@
         "officer": (
             mount: Some((pilotable_classes: ["patrol"])),
             display_name: "The Officer",
+            tumbles: true,
             manifest: "sprites/full/officer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8749,6 +8761,7 @@
         "medic": (
             mount: Some((pilotable_classes: ["rescue_bird"])),
             display_name: "The Medic",
+            tumbles: true,
             manifest: "sprites/full/medic_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8789,6 +8802,7 @@
         ),
         "performer": (
             display_name: "The Performer",
+            tumbles: true,
             manifest: "sprites/full/performer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8830,6 +8844,7 @@
         ),
         "special_patent_clerk": (
             display_name: "Patent Clerk",
+            tumbles: true,
             cast: (importance: Tertiary, roles: {"service": ["patent-clerk"]}),
             manifest: "sprites/full/patent_clerk_spritesheet.ron",
             tier: MainHall,
@@ -10291,6 +10306,7 @@
         ),
         "npc_carl_stargan": (
             display_name: "Carl Stargan",
+            tumbles: true,
             cast: (importance: Primary),
             manifest: "sprites/full/carl_stargan_spritesheet.ron",
             tier: MainHall,
@@ -16415,6 +16431,7 @@
         "npc_goblin_scavenger": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Goblin Scavenger",
+            tumbles: true,
             gesture_hand: Far,
             manifest: "sprites/full/goblin_raider_spritesheet.ron",
             tier: MainHall,
@@ -22855,6 +22872,7 @@
         // it. Placement says where he stands and whose side he is on.
         "npc_peyote_lean": (
             display_name: "Peyote Lean",
+            tumbles: true,
             cast: (importance: Secondary, roles: {"story": ["outlaw"]}),
             manifest: "sprites/full/peyote_lean_spritesheet.ron",
             tier: MainHall,

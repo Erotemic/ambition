@@ -79,6 +79,11 @@ pub fn catalog_fragment(
         holds_facing_in_air: true,
         dodge_roll_endlag: 0.2,
         evade_cancel_tail: 0.066_666_67,
+        // A smash or a heavy finisher floors a fresh body. Every hit here
+        // throws at twice its authored speed (`knockback_scale`): Scout's jab
+        // and tilts are 110 to 243 px/s, his back air 250, his smashes 260 to
+        // 300. A match floors at 250, on percent.
+        tumble_speed: 255.0,
     })
     // How an Ambition character that names no provoked policy fights once
     // provoked. Without it, striking such a character provokes nothing.

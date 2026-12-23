@@ -142,9 +142,19 @@ def _props(level: dict) -> list[dict]:
     return sorted(out, key=lambda c: -c["size"][0] * c["size"][1])
 
 
-def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_height: float, read, pixels: float = PIXELS):
-    """The picture of `cards` from a camera at room point `at`."""
+def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_height: float, read, pixels: float = PIXELS, owners: list | None = None):
+    """The picture of `cards` from a camera at room point `at`. `owners`
+    receives an array of which card each pixel shows (its index in `cards`;
+    -1 none, -2 the room's ground or a prop), and the picture then has no
+    marks over it."""
     from PIL import Image, ImageDraw
+
+    owner = None
+    if owners is not None:
+        import numpy as np
+
+        owner = np.full((round(view_height * pixels), round(view_height * 16 / 9 * pixels)), -1)
+        owners.append(owner)
 
     view_width = view_height * 16 / 9
     eye = eye_distance(view_height)
@@ -155,7 +165,7 @@ def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_
         cards = [*cards, *_props(level)]
     upright = [(i, c) for i, c in enumerate(cards) if c["fields"].get("plane", "xy") == "xy"]
     upright.sort(key=lambda item: (float(item[1]["fields"]["depth"]), int(item[1]["fields"].get("paint", 0)), item[0]))
-    for _, card in upright:
+    for index, card in upright:
         z = float(card["fields"]["depth"])
         if eye - z <= 1.0:
             continue
@@ -174,7 +184,18 @@ def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_
         if drawn is not None:
             image, (px, py) = drawn
             picture.alpha_composite(image, (max(0, px), max(0, py)), (max(0, -px), max(0, -py)))
-    if level is not None:
+            if owner is not None:
+                shown = np.asarray(image.getchannel("A"))[max(0, -py):, max(0, -px):] >= 128
+                seen = owner[max(0, py):max(0, py) + shown.shape[0], max(0, px):max(0, px) + shown.shape[1]]
+                seen[shown[:seen.shape[0], :seen.shape[1]]] = -2 if card.get("_prop") else index
+    if owner is not None and level is not None:
+        layer = next(li for li in level["layerInstances"] if li["__identifier"] == "Collision")
+        g, cw = layer["__gridSize"], layer["__cWid"]
+        for i, value in enumerate(layer["intGridCsv"]):
+            if value == 1:
+                x0, y0 = ((i % cw) * g - left) * pixels, ((i // cw) * g - top) * pixels
+                owner[max(0, round(y0)):max(0, round(y0 + g * pixels)), max(0, round(x0)):max(0, round(x0 + g * pixels))] = -2
+    elif level is not None:
         draw = ImageDraw.Draw(picture, "RGBA")
         for layer in level.get("layerInstances") or []:
             if layer["__type"] == "IntGrid" and layer["__identifier"] == "Collision":

@@ -31,13 +31,13 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
     {"op": "hide_card", "id": "bush-9"}     (this room only: its row's `exclude_ids`; the recipe is untouched)
     {"op": "show_card", "id": "bush-9"}     (undo a hide_card)
     {"op": "backdrop", "sky_depth": 2600, "sky_center_y": 200}           (the room's backdrop row)
-    {"op": "annotate", "kind": "fantasy_upland_hill", "attach": {...}, "probe": {...}, "edges": [...]}
+    {"op": "annotate", "kind": "fantasy_grave_niche", "why": "masonry niche"}   (its straight edges are its own shape, not a cut)
 
 Each edit goes to its owner (`room_owners`): a prop, entity or cell to the
 room's LDtk world, and, when a generator owns the room, also to its overrides
 (`room_overrides`), which its regeneration keeps; a
 card to the room's Scene Composer recipe, the backdrop to its
-`room_scenery.json` row, an annotation to the edge-audit sidecar. A recipe
+`room_scenery.json` row, an annotation to `art_edges.json`. A recipe
 edit re-dresses every room the recipe dresses (the report names them), so no
 room is left stale. Every output is prepared in a staging copy first; the
 report lists each file that would change and why; `apply` writes them only
@@ -57,7 +57,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import room_model, scenery
+from . import room_model, scenery, scenery_edges, scenery_view
 from .ldtk import io, scenery_file
 from .ldtk.locate import find_world
 from .ldtk.paths import default_worlds_dir
@@ -129,7 +129,7 @@ def operations_help() -> str:
 
 REPO = Path(__file__).resolve().parents[3]
 STATE = REPO / ".agent" / "dressing"
-ANNOTATIONS = REPO / "dev" / "experiments" / "scenery-edge-audit" / "annotations.json"
+ANNOTATIONS = scenery_edges.ART_EDGES
 #: Gameplay cues a foreground card must not cover.
 CUES = {"LoadingZone", "NpcSpawn", "ChestSpawn", "Switch", "PickupSpawn", "GroundItem", "ShrineSpawn",
         "LockWall", "BossSpawn", "EnemySpawn", "PlayerStart"}
@@ -194,13 +194,11 @@ _ART: dict = {}
 
 
 def _art() -> dict:
-    """The published art's measures `scenery.resolve` reads (sizes, crowns,
-    cores, covers, feet), built once per process: a long-lived editor process
-    re-dresses room after room without measuring the art again."""
+    """The published art's measures (`scenery.readers`), built once per
+    process: a long-lived editor process re-dresses room after room without
+    measuring the art again."""
     if not _ART:
-        crowns = scenery.Crowns()
-        _ART.update(sizes=scenery.Sizes(), crowns=crowns, cores=scenery.Cores(crowns),
-                    covers=scenery.Covers(crowns), feet=scenery.Feet(crowns))
+        _ART.update(scenery.readers())
     return _ART
 
 
@@ -208,15 +206,8 @@ def redress(row: dict, project: dict, scenes: Path, recipes: dict) -> str:
     """`scenery apply` for one room, on an already loaded project, with the
     recipe read from `scenes`; updates `recipes` (the backdrop file's rows)."""
     level = _level(project, row["room"])
-    floors = scenery.open_columns(level)
-    art = _art()
-    row = scenery.fit_row(row, json.loads((scenes / f"{row['recipe']}.json").read_text()), level, floors)
-    lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
     room_size = (level["pxWid"], level["pxHei"])
-    entities, _left_out = scenery.resolve(row, art["sizes"], scenes, floors=floors, crowns=art["crowns"], cores=art["cores"],
-                                          covers=art["covers"], feet=art["feet"], lit=lit, room_size=room_size)
-    if row.get("ground_floating", True):
-        scenery.ground_the_floating(entities, floors, room_size, art["crowns"], art["feet"])
+    row, entities, _left_out = scenery.compose(row, project, _art(), scenes=scenes)
     note = scenery.apply(row, entities, project)
     recipe = scenery.backdrop_recipe(row, entities, room_size)
     recipes.pop(scenery.backdrop_name(row), None)
@@ -352,9 +343,10 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
         elif op["op"] == "annotate":
             staged = stage.take(ANNOTATIONS)
             doc = json.loads(staged.read_text())
-            doc.setdefault("kinds", {})[op["kind"]] = {k: op[k] for k in ("attach", "probe", "edges") if k in op}
-            staged.write_text(json.dumps(doc, indent=2) + "\n")
-            lines.append(f"annotation {op['kind']}: {', '.join(k for k in ('attach', 'probe', 'edges') if k in op)}")
+            doc["finished"][op["kind"]] = op["why"]
+            doc["finished"] = dict(sorted(doc["finished"].items()))
+            staged.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+            lines.append(f"annotation {op['kind']}: {op['why']}")
 
     return rooms_to_dress, scenes
 
@@ -740,51 +732,25 @@ def footing(level: dict, iids) -> list[dict]:
     return out
 
 
-def edge_check(world_file: Path, room: str, touched: dict[str, str], world: str, samples: int = 6,
-               annotations_file: Path = ANNOTATIONS) -> list[dict]:
-    """The scenery edge-visibility audit on the cards an edit touched
-    (`touched`: card iid -> kind), from the staged world. A card whose kind has
-    no edge annotation is reported as unchecked, never as passing."""
-    annotations = json.loads(annotations_file.read_text()).get("kinds", {}) if annotations_file.is_file() else {}
-    results = [{"card": iid, "kind": kind, "verdict": "unchecked (no edge annotation)"}
-               for iid, kind in sorted(touched.items()) if kind not in annotations]
-    audited = {iid: kind for iid, kind in touched.items() if kind in annotations}
-    if not audited:
-        return results
-    audit_dir = ANNOTATIONS.parent
-    for path in (str(audit_dir), str(REPO / "tools" / "ambition_editor")):
-        if path not in sys.path:
-            sys.path.insert(0, path)
-    import numpy as np
+def edge_check(world_file: Path, room: str, touched: dict[str, str], annotations_file: Path = ANNOTATIONS) -> list[dict]:
+    """Whether a straight cut of a card an edit touched (`touched`: card iid
+    -> kind) shows in play, from the staged world (`scenery_edges`)."""
+    if not touched:
+        return []
+    from .ldtk.io import load_project
+    from .ldtk.scenery_file import read as read_cards
 
-    import audit as edge_audit
-    from sea.driver import audit_render
-    from sea.room import room_records
-
-    room_doc = room_records(REPO, world, room, ldtk=world_file)
-    sp = edge_audit.sp
-    centers = edge_audit.sample_centers(room_doc, edge_audit.DEFAULT_VIEW_HEIGHT)
-    step = max(1, len(centers) // samples)
-    for iid, kind in sorted(audited.items()):
-        idx = next((i for i, c in enumerate(room_doc["cards"]) if f"SceneryCard-{room}-{c.iid}" == iid or c.iid == iid), None)
-        if idx is None:
-            results.append({"card": iid, "kind": kind, "verdict": "not placed"})
-            continue
-        rec, counts = room_doc["cards"][idx], {}
-        for cx, cy in centers[::step]:
-            cam = sp.Camera(target=(cx, cy), view_height=edge_audit.DEFAULT_VIEW_HEIGHT, fov=22.0, projection="perspective")
-            try:
-                quad, _ = cam.project(np.asarray(rec.corners, dtype=float), edge_audit.AUDIT_RESOLUTION)
-            except ValueError:
-                continue
-            render = audit_render(REPO, room_doc, camera=cam, resolution=edge_audit.AUDIT_RESOLUTION)
-            outcome = edge_audit.classify(sp, cam, render, rec, idx, annotations[kind], edge_audit.AUDIT_RESOLUTION)["outcome"]
-            counts[outcome] = counts.get(outcome, 0) + 1
-        seen = {k: v for k, v in counts.items() if k not in ("off-screen", "probe_offscreen")}
-        verdict = ("never on screen" if not seen else "EXPOSED: hidden edge visible" if seen.get("floating_visible_gap", 0) * 2 > sum(seen.values())
-                   else "covered or attached")
-        results.append({"card": iid, "kind": kind, "verdict": verdict, "samples": counts})
-    return results
+    art = _art()
+    read = scenery_view.frames(art["crowns"]._assets)
+    cuts = scenery_edges.Cuts(read, art["heads"], art["feet"], scenery_edges.finished(annotations_file))
+    cards = read_cards(world_file).get(room) or []
+    named = {c["iid"]: c["fields"]["id"] for c in cards}
+    shown: dict[str, list[str]] = {}
+    for e in scenery_edges.exposed(cards, scenery._level(load_project(world_file), room), read, cuts):
+        shown.setdefault(e["id"], []).append(f"{e['side']} cut shows, {e['length']:.0f} units, from {e['share']:.0%} of views")
+    return [{"card": iid, "kind": kind, "verdict": "not placed" if iid not in named
+             else "EXPOSED: " + "; ".join(shown[named[iid]]) if named[iid] in shown else "no cut shows"}
+            for iid, kind in sorted(touched.items())]
 
 
 def picture(level: dict, out: Path, highlight: set[str]) -> Path:
@@ -979,7 +945,7 @@ def main(argv=None) -> int:
         "cue_check": {"before": cue_check(report["before"], frames, set(report["touched_props"])),
                       "after": cue_check(report["after"], frames, set(report["touched_props"]))},
         "footing": footing(report["after"], set(report["touched_props"])),
-        "edge_check": edge_check(staged_world, args.room, touched_card_kinds, report["world"].removesuffix(".ldtk"),
+        "edge_check": edge_check(staged_world, args.room, touched_card_kinds,
                                  annotations_file=report["stage"].files.get(ANNOTATIONS.resolve(), ANNOTATIONS)),
         "pictures": {"before": str(picture(report["before"], out / "before.png", touched)),
                      "after": str(picture(report["after"], out / "after.png", touched))},

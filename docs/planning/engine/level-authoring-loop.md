@@ -275,28 +275,11 @@ an automatic apply can show mismatched results. The operation must therefore:
 
 **Edges meant to be hidden.** Some dressing art is drawn on the assumption
 that another piece covers one of its edges: the cut bottom of a hill, the root
-line of a tree, the top of a hanging drape. A placement that exposes such an
-edge looks broken, and nothing in the asset says which edges must stay
-covered. The
-[scenery edge-visibility audit](../game/scenery-edge-visibility-audit.md)
-(`dev/experiments/scenery-edge-audit/`) calibrated the per-kind metadata
-for it: an `attach` band (the seam that must meet ground or cover), a `probe`
-(the side and distance to look for that cover), and `edges` (regions whose
-exposure is measured), kept for now in its `annotations.json` sidecar. The
-audit samples cameras across the room and classifies each placement as
-attached, floating but concealed, floating and visible, or never on screen.
-
-No asset carries this metadata yet; it is authored as the dressing work meets
-each kind. In this deliverable:
-
-- the first time a kind is placed or moved in a dressing pass, its hidden edges
-  and attach band are annotated (in the sidecar until the audit's schema moves
-  into `prop_sheets.ron`), and the annotation is part of the same change;
-- the preview runs the edge audit on the cards the edit touched and marks any
-  exposed hidden edge on the render, alongside the foreground-cue check;
-- an agent placing a kind reads its annotation before choosing a position, so
-  it can put a hill's cut edge behind cover the first time;
-- a kind with no annotation is reported as unchecked, not as passing.
+line of a tree, the top of a hanging drape. A placement that exposes edge looks broken. `scenery edges` measures the cuts from the published art and
+reports those that show from a player's camera; see "A cut edge must not show"
+in [parallax backgrounds](../../systems/parallax-backgrounds.md). The preview
+runs it on the cards an edit touched. A kind whose straight edges are its own
+shape is noted once in `art_edges.json` (the `annotate` operation).
 
 Measured starting state (2026-12-18): the room's card file holds 83 cards,
 which Scene Composer's "as placed" view shows over a flat background colour;

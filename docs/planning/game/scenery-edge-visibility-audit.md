@@ -1,7 +1,12 @@
 # Scenery edge-visibility audit
 
-Status: calibration experiment **run** (2026-12-18); results below. No
-production change and no renderer change during calibration. Date opened:
+Status: **shipped** (2026-12-22) as `scenery edges`
+(`tools/ambition_ldtk_tools/ambition_ldtk_tools/scenery_edges.py`; use in
+`docs/systems/parallax-backgrounds.md`). It differs from the plan below: the cuts
+are measured from the art, so only pictures that are straight by design are
+annotated (`art_edges.json`), and nothing went into `prop_sheets.ron`. The
+`attach` regions were not built; `scenery audit` tests feet. The calibration
+(2026-12-18) follows. Date opened:
 2026-12-18.
 
 ## Goal

@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 import errno
 import fcntl
+from fnmatch import fnmatchcase
 import json
 import os
 from pathlib import Path
@@ -28,7 +29,7 @@ from content_status import publishes
 from ambition_sprite2d_renderer.publication_store import BUNDLE_SCHEMA, changed_members, digest, identity, relative
 
 LIBRARY = "game/ambition_content_library/library.json"
-PROTOCOL = 3
+PROTOCOL = 4
 FAMILIES = ("sprites", "backgrounds", "variants", "fonts", "music", "sfx")
 SHA256 = re.compile("[0-9a-f]{64}")
 # Use a fixed limit because the store can be on a shared file system.
@@ -234,77 +235,115 @@ def snapshot(store, requested):
             chosen.update(pending)
             progress.total = len(chosen)
     progress.done()
+    shared = shared_keys(store)
     return {"generation": selected["generation"], "units": {u: units[u] for u in sorted(chosen)},
+            "shared": {u: shared[u] for u in sorted(chosen) if u in shared},
             "inline_pngs": sorted(inline_pngs), "families": sorted(requested)}
 
 
 def shared_keys(store):
-    """The bundles of each unit that this store has already sent or received."""
+    """The bundles of each unit that this store has had: each one is the
+    unit's selected bundle or an older one that it replaced."""
     path = store.root / ".sync-shared.json"
     return json.loads(path.read_text()) if path.is_file() else {}
 
 
 def record_shared(store, units):
+    """Add bundles, given as `{unit: key}` or `{unit: [key, ...]}`."""
     shared = shared_keys(store)
-    for unit, key in units.items():
+    for unit, added in units.items():
         keys = shared.setdefault(unit, [])
-        if key not in keys:
-            keys.append(key)
+        for key in [added] if isinstance(added, str) else added:
+            if key not in keys:
+                keys.append(key)
     write_json(store.root / ".sync-shared.json", shared)
 
 
-def merged(base, plan, manifests, shared):
-    """Update the selection from the source and keep the destination's own work.
+class Merge:
+    """Update a selection from the source and keep the destination's own work.
 
-    A unit that only the destination has stays. A unit whose incoming bundle
-    was already shared, and that has another bundle here now, was rebuilt here
-    since: it stays too. Each other incoming unit is taken. Returns the
-    selection, and the units held back because they derive from kept files.
+    A unit that only the destination has stays. For a unit whose two bundles
+    differ, the histories of the two stores decide:
+
+    - the destination has had the source's bundle: its own is newer, and stays
+      (`kept`);
+    - the source has had the destination's bundle: the source's is newer, and
+      is taken;
+    - neither: a conflict. The destination's stays until `take` or `keep`
+      names the unit (`conflicts`).
+
+    `held` are the incoming units that need files of a unit that was not taken.
     """
-    old, incoming = base["bundles"], plan["units"]
-    kept = {unit for unit, key in incoming.items()
-            if unit in old and old[unit] != key and key in shared.get(unit, ())}
-    owners = {logical: row["unit"] for logical, row in base["files"].items()}
-    displaced = set()
-    # One path has one producer. The source's producer wins a path that moved.
-    pending = [unit for unit in incoming if unit not in kept]
-    while pending:
-        unit = pending.pop()
-        for logical in manifests[unit]["runtime"]:
-            owner = owners.get(logical)
-            if owner is None or owner == unit:
-                continue
-            if owner in kept:
-                kept.remove(owner)
-                pending.append(owner)
-            elif owner not in incoming:
-                displaced.add(owner)
-    target = {unit: key for unit, key in old.items() if unit not in displaced}
-    target |= {unit: key for unit, key in incoming.items() if unit not in kept}
-    held = set()
-    while True:
-        files = {logical: row for logical, row in base["files"].items()
-                 if target.get(row["unit"]) == old[row["unit"]]}
+
+    def __init__(self, base, plan, manifests, shared, take=(), keep=()):
+        old, incoming = base["bundles"], plan["units"]
+        theirs = plan.get("shared", {})
+        differ = {unit for unit, key in incoming.items() if unit in old and old[unit] != key}
+        self.kept = {unit for unit in differ if incoming[unit] in shared.get(unit, ())}
+        undecided = {unit for unit in differ - self.kept if old[unit] not in theirs.get(unit, ())}
+        named = lambda patterns: {unit for unit in undecided if any(fnmatchcase(unit, p) for p in patterns)}
+        taken, self.declined = named(take), named(keep)
+        if both := sorted(taken & self.declined):
+            raise ValueError(f"--take and --keep both name {', '.join(both)}")
+        self.conflicts = undecided - taken - self.declined
+        self.held = set()
+        owners = {logical: row["unit"] for logical, row in base["files"].items()}
+        while True:
+            stays = self.kept | self.declined | self.conflicts | self.held
+            blocked, displaced = set(), set()
+            for unit in incoming.keys() - stays:
+                for logical in manifests[unit]["runtime"]:
+                    owner = owners.get(logical)
+                    if owner is None or owner == unit:
+                        continue
+                    # One path has one producer. The source's producer wins a
+                    # path that moved, but not from a unit that stays.
+                    if owner in stays:
+                        blocked.add(unit)
+                    elif owner not in incoming:
+                        displaced.add(owner)
+            self.target = {unit: key for unit, key in old.items() if unit not in displaced}
+            self.target |= {unit: key for unit, key in incoming.items() if unit not in stays}
+            files = {logical: row for logical, row in base["files"].items()
+                     if self.target.get(row["unit"]) == old[row["unit"]]}
+            for unit, key in incoming.items():
+                if self.target.get(unit) == key:
+                    files |= {logical: {"unit": unit, "sha256": sha256}
+                              for logical, sha256 in manifests[unit]["runtime"].items()}
+            for unit, key in incoming.items():
+                if self.target.get(unit) != key or old.get(unit) == key:
+                    continue
+                for logical in changed_members(manifests[unit]["parents"], files):
+                    parent = files.get(logical, {}).get("unit")
+                    if parent in incoming and self.target.get(parent) != incoming[parent]:
+                        blocked.add(unit)
+            if not blocked:
+                break
+            self.held |= blocked
+        # What the destination has had, once this selection is in place.
+        self.learned = {}
         for unit, key in incoming.items():
-            if target.get(unit) == key:
-                files |= {logical: {"unit": unit, "sha256": sha256}
-                          for logical, sha256 in manifests[unit]["runtime"].items()}
-        blocked = set()
-        for unit, key in incoming.items():
-            if target.get(unit) != key or old.get(unit) == key:
+            if unit in self.conflicts or unit in self.held:
                 continue
-            for logical in changed_members(manifests[unit]["parents"], files):
-                parent = files.get(logical, {}).get("unit")
-                if parent in incoming and target.get(parent) != incoming[parent]:
-                    blocked.add(unit)
-        if not blocked:
-            return target, kept, held
-        held |= blocked
-        for unit in blocked:
-            if unit in old:
-                target[unit] = old[unit]
-            else:
-                del target[unit]
+            self.learned[unit] = [key]
+            if unit not in self.kept and unit not in self.declined:
+                self.learned[unit] = [*theirs.get(unit, ()), *([old[unit]] if unit in old else []), key]
+
+
+def input_digests(manifest):
+    """The recorded input files of a bundle: `{path: digest}`."""
+    inputs = manifest.get("recipe", {}).get("inputs") or {}
+    if isinstance(inputs, dict):
+        return inputs
+    return {row["path"]: row["sha256"] for row in inputs}
+
+
+def different_inputs(unit, here, there):
+    """The inputs in which two bundles of a unit differ, its own files first."""
+    here, there = input_digests(here), input_digests(there)
+    name = unit.rsplit(":", 1)[-1]
+    paths = [path for path in here.keys() | there.keys() if here.get(path) != there.get(path)]
+    return sorted(paths, key=lambda path: (name not in path, path))
 
 
 def mirrored(base, plan):
@@ -365,11 +404,11 @@ class Destination:
                     raise ValueError(f"Unexpected staging symlink: {self.stage / name}")
         return {"stage": str(self.incoming), "paths": paths}
 
-    def prepare(self, plan, objects_only=False, mirror=False):
+    def prepare(self, plan, objects_only=False, mirror=False, take=(), keep=()):
         self.base = self.store.selected()
         self.plan = plan
         self.objects_only = objects_only
-        manifests = {}
+        manifests, received = {}, {}
         inline_pngs = set(plan["inline_pngs"])
         self.fresh = set()
         self.transfers = {}
@@ -401,6 +440,8 @@ class Destination:
             manifests[unit] = {"runtime": {logical: row["sha256"] for logical, row in manifest["files"].items()
                                            if row["role"] == "runtime"},
                                "parents": manifest.get("member_parents", {})}
+            if self.base["bundles"].get(unit, key) != key:
+                received[unit] = manifest
             members = []
             for logical, row in manifest_members(key, manifest):
                 if not objects_only and self.authored and row["role"] == "runtime" and (self.authored / logical).is_file():
@@ -434,14 +475,15 @@ class Destination:
             if members or not accepted:
                 self.work[key] = members
         progress.done(f"; {len(self.work):,} to complete")
-        shared = shared_keys(self.store)
-        kept, held = set(), set()
+        merge = None
+        self.learned = plan["units"]
         if objects_only:
             self.target = self.base["bundles"]
         elif mirror:
             self.target = mirrored(self.base, plan)
         else:
-            self.target, kept, held = merged(self.base, plan, manifests, shared)
+            merge = Merge(self.base, plan, manifests, shared_keys(self.store), take, keep)
+            self.target, self.learned = merge.target, merge.learned
         if not self.dry_run:
             for name in self.transfers:
                 self.safe((self.stage / name).parent)
@@ -449,8 +491,9 @@ class Destination:
                     raise ValueError(f"Unexpected staging symlink: {self.stage / name}")
         self.units = {key: unit for unit, key in plan["units"].items()}
         old = self.base["bundles"]
-        overridden = [unit for unit in old.keys() & self.target.keys()
-                      if old[unit] != self.target[unit] and unit in shared and old[unit] not in shared[unit]]
+        conflicts = [{"unit": unit, "here": old[unit], "there": plan["units"][unit],
+                      "inputs": different_inputs(unit, self.store.bundle(old[unit]), received[unit])}
+                     for unit in sorted(merge.conflicts if merge else ())]
         return {"paths": sorted(self.transfers), "stage": str(self.stage),
                 "bytes": sum(row["bytes"] for row in self.transfers.values()),
                 "reused": len(self.total - self.transfers.keys()),
@@ -459,7 +502,8 @@ class Destination:
                 "replaced": sum(old[u] != self.target[u] for u in old.keys() & self.target.keys()),
                 "removed_examples": sorted(old.keys() - self.target.keys())[:10],
                 "local_only": 0 if objects_only else len(self.target.keys() - plan["units"].keys()),
-                "kept": sorted(kept), "held": sorted(held), "overridden": sorted(overridden),
+                "kept": sorted(merge.kept | merge.declined) if merge else [],
+                "held": sorted(merge.held) if merge else [], "conflicts": conflicts,
                 "base_generation": self.base["generation"]}
 
     def add_transfer(self, name, row):
@@ -498,7 +542,7 @@ class Destination:
             return {"generation": self.store.selected()["generation"], "backup": None}
         publishing = Progress("publishing the selection", None)
         result = self.select(self.target, self.base)
-        record_shared(self.store, self.plan["units"])
+        record_shared(self.store, self.learned)
         publishing.done()
         return result
 
@@ -614,7 +658,8 @@ def endpoint():
                     stack.enter_context(destination.session(request["dry_run"]))
                     result = destination.incoming_manifests(request["keys"])
                 elif action == "prepare":
-                    result = destination.prepare(request["plan"], request["objects_only"], request["mirror"])
+                    result = destination.prepare(request["plan"], request["objects_only"], request["mirror"],
+                                                 request["take"], request["keep"])
                 elif action == "install":
                     result = destination.install()
                 elif action == "shared":
@@ -672,6 +717,20 @@ def rsync_paths(source, destination, paths):
                        input=b"".join(os.fsencode(p) + b"\0" for p in paths), check=True)
 
 
+def report_conflicts(conflicts):
+    """Name every conflict: each one waits for a person's choice."""
+    if not conflicts:
+        return
+    print(f"CONFLICTS: {len(conflicts)} units were built differently on each side. The destination's stay for now:", flush=True)
+    for row in conflicts:
+        inputs = row["inputs"]
+        why = f"{len(inputs)} inputs differ: {', '.join(inputs[:2])}{', ...' if len(inputs) > 2 else ''}" if inputs else "same inputs"
+        print(f"  {row['unit']}  here {row['here'][:10]}, source {row['there'][:10]}  ({why})", flush=True)
+    print("Choose with --take UNIT (the source's) or --keep UNIT (the destination's). Both repeat and accept "
+          "patterns such as 'target:museum_*'. When both sides added something to one unit, merge its sources "
+          "in Git and regenerate it.", flush=True)
+
+
 def synchronize(source, destination, source_prefix, destination_prefix, args):
     print(f"Connecting: {source.label} -> {destination.label}", flush=True)
     src = source.call("hello", destination=False, label=source.label, tty=Progress.tty)
@@ -689,7 +748,8 @@ def synchronize(source, destination, source_prefix, destination_prefix, args):
     if missing:
         print(f"Receiving {len(missing):,} bundle manifests", flush=True)
         rsync_paths(source_prefix + src["root"], destination_prefix + incoming["stage"], incoming["paths"])
-    prepared = destination.call("prepare", plan=plan, objects_only=args.objects_only, mirror=args.mirror)
+    prepared = destination.call("prepare", plan=plan, objects_only=args.objects_only, mirror=args.mirror,
+                                take=args.take, keep=args.keep)
     print(f"{len(prepared['paths'])} payloads to transfer ({prepared['bytes']:,} bytes); "
           f"{prepared['reused']} already available; {prepared['bundles']} incoming bundles "
           f"({len(missing)} new manifests).", flush=True)
@@ -698,11 +758,12 @@ def synchronize(source, destination, source_prefix, destination_prefix, args):
     print(f"Source generation: {plan['generation']}; destination before sync: {prepared['base_generation']}", flush=True)
     if prepared["local_only"]:
         print(f"Units that only the destination has, kept: {prepared['local_only']}", flush=True)
-    for name, note in (("kept", "Rebuilt on the destination since the last sync, kept"),
-                       ("held", "Held back, because they derive from kept units; regenerate them on the destination"),
-                       ("overridden", "Changed on both sides, taken from the source")):
+    for name, note in (("kept", "Newer on the destination, kept"),
+                       ("held", "Held back, because they need files of units that were not taken; "
+                                "sync again after the conflicts, or regenerate them on the destination")):
         if units := prepared[name]:
             print(f"{note}: {', '.join(units[:20])}{f' and {len(units) - 20} more' if len(units) > 20 else ''}", flush=True)
+    report_conflicts(prepared["conflicts"])
     if prepared["removed_examples"]:
         print("Deselected units (up to 10): " + ", ".join(prepared["removed_examples"]), flush=True)
     if args.dry_run:
@@ -743,11 +804,15 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="plan without destination writes")
     parser.add_argument("--mirror", action="store_true",
                         help="make the selection equal the source's: deselect destination-only units and local rebuilds")
+    parser.add_argument("--take", action="append", default=[], metavar="UNIT",
+                        help="settle a conflict with the source's bundle (repeatable; accepts patterns)")
+    parser.add_argument("--keep", action="append", default=[], metavar="UNIT",
+                        help="settle a conflict with the destination's bundle (repeatable; accepts patterns)")
     parser.add_argument("--objects-only", action="store_true", help="import immutable bundles without selecting them")
     args = parser.parse_args()
     try:
         if args.restore:
-            if args.only or args.remote_root or args.dry_run or args.objects_only or args.mirror:
+            if args.only or args.remote_root or args.dry_run or args.objects_only or args.mirror or args.take or args.keep:
                 parser.error("--restore takes only a generation")
             library, store = open_store(ROOT, True)
             destination = Destination(store, library)
@@ -755,6 +820,8 @@ def main():
                 result = destination.restore(args.restore)
             print(f"Restored generation: {result['generation']}")
             return 0
+        if (args.take or args.keep) and (args.mirror or args.objects_only):
+            parser.error("--take and --keep settle conflicts of a merge, not of --mirror or --objects-only")
         host = args.pull or args.push
         if not host or host.startswith("-") or any(c.isspace() or c in ":/" for c in host):
             parser.error("use an SSH host alias or user@host (configure ports and IPv6 aliases in SSH config)")

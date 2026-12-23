@@ -141,6 +141,18 @@ eight manifest tails to measure read time. Slower searches read a bounded
 set of tails in parallel. The search considers results in bundle ID order
 and checks the full manifest, recipe, and payloads before reuse.
 Set `AMBITION_ART_PERF=1` to see the count and time in `coordinator.reuse`.
+
+To find slow targets, keep the log of a build and report it. Use the report on
+any machine:
+
+```bash
+AMBITION_ART_PERF=1 ./scripts/regen/sprites.sh --jobs 12 2>&1 | tee regen.log
+python3 tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/performance.py regen.log
+```
+
+A worker can use about 2 GB. Finished targets stay in the store: if the build
+stops, run the same command again.
+
 For a read-only test of a search with no matching unit, run
 `scripts/benchmark_publication_history.py --store <store> --repeat 3`
 from the sprite renderer. See the

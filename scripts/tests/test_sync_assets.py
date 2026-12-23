@@ -34,12 +34,12 @@ def receive(source, target, plan):
     rsync_paths(str(source.root), incoming["stage"], incoming["paths"])
 
 
-def sync(source, dest, names=(), objects_only=False, mirror=False):
+def sync(source, dest, names=(), objects_only=False, mirror=False, **choices):
     plan = snapshot(source, families_for(names))
     target = Destination(dest)
     with target.session(False):
         receive(source, target, plan)
-        prepared = target.prepare(plan, objects_only=objects_only, mirror=mirror)
+        prepared = target.prepare(plan, objects_only=objects_only, mirror=mirror, **choices)
         rsync_paths(str(source.root), prepared["stage"], prepared["paths"])
         result = target.install()
     if not objects_only:
@@ -123,12 +123,78 @@ def test_a_sync_updates_from_the_source_but_not_over_a_newer_local_build(stores,
     publish(dest, {"target:a": again})
     sync(source, dest)
     assert dest.selected()["bundles"]["target:a"] == again
-    # Changed on both sides: the source's, and the plan says so.
+    # Changed on both sides: a conflict, on each sync until one is chosen.
     both = build(source, "a", b"their 3")
     publish(source, {"target:a": both})
-    prepared, _ = sync(source, dest)
+    for _ in range(2):
+        prepared, _ = sync(source, dest)
+        assert dest.selected()["bundles"]["target:a"] == again
+        assert [row["unit"] for row in prepared["conflicts"]] == ["target:a"]
+    prepared, _ = sync(source, dest, take=["target:a"])
     assert dest.selected()["bundles"]["target:a"] == both
-    assert prepared["overridden"] == ["target:a"]
+    assert prepared["conflicts"] == []
+
+
+def versions(store, tmp_path, *contents):
+    """Bundles of one unit, in the store but not selected."""
+    return [accept(store, "target:a", tmp_path, "sprites/full/a.json", content) for content in contents]
+
+
+def test_a_third_store_does_not_put_back_an_old_bundle(stores, tmp_path):
+    """A store that this one never met can still select an older bundle."""
+    source, dest = stores
+    third = Store(tmp_path / "third")
+    publish(third, {"target:a": versions(third, tmp_path, b"1")[0]})
+    first, second = versions(source, tmp_path, b"1", b"2")
+    publish(source, {"target:a": second})
+    sync(source, dest)
+    prepared, _ = sync(third, dest)
+    assert dest.selected()["bundles"] == {"target:a": second}
+    assert [(row["here"], row["there"]) for row in prepared["conflicts"]] == [(second, first)]
+    # The answer is remembered here, and it reaches the third store.
+    prepared, _ = sync(third, dest, keep=["target:*"])
+    assert (prepared["conflicts"], prepared["kept"]) == ([], ["target:a"])
+    prepared, _ = sync(third, dest)
+    assert (prepared["conflicts"], prepared["kept"]) == ([], ["target:a"])
+    prepared, _ = sync(dest, third)
+    assert prepared["conflicts"] == []
+    assert third.selected()["bundles"] == {"target:a": second}
+
+
+def test_the_history_of_a_bundle_travels_with_it(stores, tmp_path):
+    """The destination learns the older bundles, so they are not conflicts."""
+    source, dest = stores
+    third = Store(tmp_path / "third")
+    first, second = versions(source, tmp_path, b"1", b"2")
+    publish(source, {"target:a": first})
+    sync(source, third)
+    publish(source, {"target:a": second})
+    sync(source, dest)
+    prepared, _ = sync(third, dest)
+    assert (prepared["conflicts"], prepared["kept"]) == ([], ["target:a"])
+    assert dest.selected()["bundles"] == {"target:a": second}
+
+
+def test_a_unit_cannot_be_taken_and_kept(stores, tmp_path):
+    source, dest = stores
+    publish(source, {"target:a": versions(source, tmp_path, b"1")[0]})
+    publish(dest, {"target:a": versions(dest, tmp_path, b"2")[0]})
+    with pytest.raises(ValueError, match="both name target:a"):
+        sync(source, dest, take=["target:a"], keep=["target:*"])
+
+
+def test_a_path_does_not_move_from_a_unit_in_conflict(stores, tmp_path):
+    source, dest = stores
+    mine = versions(dest, tmp_path, b"mine")[0]
+    publish(dest, {"target:a": mine})
+    theirs = accept(source, "target:a", tmp_path, "sprites/full/other.json", b"theirs")
+    moved = accept(source, "target:b", tmp_path, "sprites/full/a.json", b"moved")
+    publish(source, {"target:a": theirs, "target:b": moved})
+    prepared, _ = sync(source, dest)
+    assert dest.selected()["bundles"] == {"target:a": mine}
+    assert prepared["held"] == ["target:b"]
+    sync(source, dest, take=["target:a"])
+    assert dest.selected()["bundles"] == {"target:a": theirs, "target:b": moved}
 
 
 def test_a_path_that_moved_to_another_unit_leaves_its_old_one(stores, tmp_path):
@@ -405,6 +471,12 @@ def test_cli_both_directions_over_rsync_remote_shell(tmp_path, monkeypatch):
     b = accept(dest, "target:b", tmp_path, "sprites/full/b.json", b"metadata")
     publish(dest, {"target:b": b})
     run("--to", "peer")
+    assert source.selected() == dest.selected()
+    publish(source, {"target:b": accept(source, "target:b", tmp_path, "sprites/full/b.json", b"remote edit")})
+    publish(dest, {"target:b": accept(dest, "target:b", tmp_path, "sprites/full/b.json", b"local edit")})
+    planned = run("--from", "peer", "--dry-run")
+    assert "CONFLICTS: 1 units" in planned and "  target:b  here " in planned
+    run("--from", "peer", "--take", "target:b")
     assert source.selected() == dest.selected()
     assert not source.audit()
     assert (local / "recipe.txt").read_text() == "edited locally"

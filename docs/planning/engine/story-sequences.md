@@ -321,6 +321,18 @@ conversations share. It is not a sequencer: each scene keeps its own cursor.
   row in `not_yet` of `milestones.ron`, and the check refuses that row once the
   fact has a writer. It counts pickups, chests, switches, talks, Yarn, commands,
   arrival facts, seen flags, flag chains and scripts as writers.
+- **Start.** `--start-milestone <id>` begins a run at a milestone, and
+  `start_profile::milestone_save` gives a test the same save. The row's `start`
+  gives the room and what the milestone adds: facts, cast places and items. The
+  facts and the milestones before it come with it. The run loads this save by
+  the ordinary road and does not write the player's file. The content check
+  builds the save of each milestone.
+- **Lead.** `lead` is what to do next, in the words of a character. The quest
+  page shows it while the story is at that milestone.
+- **Activities.** `activity.ended <activity> <result>` asks how a song, a card
+  table or a fight ended the last time. `activity.end` records a result, or
+  `ambition_persistence::story::activity_ended` does from Rust. A fight is
+  `fight.<encounter or boss id>` with `won` or `lost`; its own record answers.
 - **Limit.** A placement's `present_when` reads flags only. It can name
   `milestone.<id>`, but not `story.now`.
 

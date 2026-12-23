@@ -72,8 +72,8 @@ or entity in LDtk or painting collision in the game leaves the saved
 cards in place. Compare the fit before and after a layout change.
 
 ```sh
-scripts/regen/scenery.sh check --room intro_hobford_lane
-scripts/regen/scenery.sh plan --room intro_hobford_lane
+scripts/regen/scenery.sh check --room intro_high_meadow
+scripts/regen/scenery.sh plan --room intro_high_meadow
 ```
 
 Replace the room name with a room that has a scenery recipe. A difference

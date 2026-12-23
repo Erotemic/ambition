@@ -126,6 +126,83 @@ pub fn reach_milestones(world: &mut World, mut prepared: Local<PreparedMilestone
     }
 }
 
+/// The save of a run that begins at the milestone `id`, and its room.
+///
+/// It has the milestones up to `id`, the facts that they wait for (the first
+/// way that each `when` line can hold) and what their `start` rows add. The
+/// cast are where the last row that names each one puts them.
+pub fn save_at(
+    story: &ambition_persistence::story::Story,
+    rooms: &[ambition_platformer2d_world::rooms::RoomSpec],
+    id: &str,
+) -> Result<(ambition_persistence::save_data::AmbitionGameSaveData, String), String> {
+    use ambition_persistence::save_data::{
+        AmbitionGameSaveData, PersistedEncounterState, PersistedItem, PersistedOccurrence, PersistedWhereabouts,
+    };
+    use std::collections::BTreeMap;
+    let passed = story.up_to(id);
+    let last = passed.last().ok_or_else(|| {
+        let known: Vec<&str> = story.milestones.iter().map(|row| row.id.as_str()).collect();
+        format!("no milestone has the id `{id}`; the story has {known:?}")
+    })?;
+    let room_of = |name: &str| rooms.iter().find(|room| room.id == name).ok_or_else(|| format!("milestone `{id}`: there is no room `{name}`"));
+    room_of(&last.start.room)?;
+
+    let mut save = AmbitionGameSaveData::default();
+    let mut cast: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
+    let mut items: BTreeMap<&str, u32> = BTreeMap::new();
+    for row in &passed {
+        let first = row.when.split(" or ").next().unwrap_or_default();
+        for term in first.split(" and ") {
+            match term.split_whitespace().collect::<Vec<_>>()[..] {
+                ["world.flag_set", fact] => save.set_flag(fact, true),
+                ["world.switch_on", switch] => save.set_switch(switch, true),
+                ["encounter.cleared", encounter] => save.set_encounter(encounter, PersistedEncounterState::Cleared),
+                ["boss.cleared", boss] => save.set_boss(boss, PersistedEncounterState::Cleared),
+                ["activity.ended", activity, result] => match (activity.strip_prefix(crate::activities::FIGHT), result) {
+                    (Some(fight), "won") => save.set_encounter(fight, PersistedEncounterState::Cleared),
+                    (Some(fight), _) => save.set_encounter(fight, PersistedEncounterState::Failed),
+                    (None, _) => {
+                        for (fact, on) in ambition_persistence::story::activity_ended(&save, activity, result) {
+                            save.set_flag(fact, on);
+                        }
+                    }
+                },
+                _ => {}
+            }
+        }
+        for fact in &row.start.facts {
+            save.set_flag(fact, true);
+        }
+        save.set_flag(milestone_flag(&row.id), true);
+        for (character, room, place) in &row.start.cast {
+            cast.insert(character, (room, place));
+        }
+        for (item, count) in &row.start.items {
+            *items.entry(item).or_default() += count;
+        }
+    }
+    if !items.is_empty() {
+        save.set_inventory(items.into_iter().map(|(item, count)| PersistedItem::new(item, count)).collect(), 0);
+    }
+    let mut whereabouts = Vec::new();
+    for (character, (room, place)) in cast {
+        let present = ambition_platformer2d_actor::body::journey::placements_of(rooms, character, &|fact| save.flag(fact));
+        let [one] = present[..] else {
+            return Err(format!("milestone `{id}`: `{character}` has {} placements that are present, and a start needs one", present.len()));
+        };
+        let at = ambition_platformer2d_actor::body::journey::place_feet(room_of(room)?, place, Vec2::ZERO)
+            .ok_or_else(|| format!("milestone `{id}`: room `{room}` has no place `{place}` for `{character}`"))?;
+        let who = ambition_platformer2d_shared_tangle::sim_id::SimId::placement(one.id.as_str());
+        whereabouts.push(PersistedOccurrence::new(
+            who.as_str(),
+            PersistedWhereabouts::Placed { room: room.to_owned(), x: at.x.round() as i32, y: at.y.round() as i32 },
+        ));
+    }
+    save.set_durable_horizon(whereabouts, Vec::new(), Vec::new());
+    Ok((save, last.start.room.clone()))
+}
+
 pub struct MilestonesPlugin;
 
 impl Plugin for MilestonesPlugin {
@@ -167,6 +244,8 @@ mod tests {
             after: after.iter().map(|id| (*id).into()).collect(),
             when: format!("world.flag_set {when}"),
             replaced_by: replaced_by.iter().map(|id| (*id).into()).collect(),
+            lead: None,
+            start: ambition_persistence::story::MilestoneStart { room: "room".into(), facts: vec![], cast: vec![], items: vec![] },
         };
         app.insert_resource(Milestones(vec![row("second", &["first"], "b", &[]), row("first", &[], "a", &["second"])]));
         let world = app.world_mut();

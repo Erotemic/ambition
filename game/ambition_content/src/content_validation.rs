@@ -157,7 +157,7 @@ pub fn validate_content_graph(sprite_content: &ambition_platformer2d::sprite_she
     validate_npc_dialogue_ids(pack, project, &mut report);
     validate_npc_brain_overrides(project, character_catalog, &mut report);
     let written = validate_quest_conditions(&sprite_content, pack, &rooms, music, &mut report, &mut not_generated);
-    crate::story_links::validate(pack, project, written, &mut report);
+    crate::story_links::validate(pack, project, &rooms, written, &mut report);
     validate_cutscene_bindings(pack, project, &mut report);
     let boss_catalog = crate::bosses::boss_catalog_of(&sprite_content, pack);
     if let Some(music) = music {

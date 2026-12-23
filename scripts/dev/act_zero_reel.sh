@@ -53,7 +53,7 @@ shot() {
 
 # Cut order. Each shot gives the name, room, focus, frame count and tick stride.
 shot wake intro_wake_room player 7 12
-shot slope intro_hobford_lane 1630,878 8 10 --player-at 1360,762@1 --player-holds right@1
+shot slope intro_wake_room 3550,1326 8 10 --player-at 3280,1210@1 --player-holds right@1
 shot grove intro_woods 1000,360 5 12 --player-at 876,280@1 --player-holds right+jump@2
 shot crossing hobford_lower_meadow 1070,417 11 9 --player-at 764,408@1 \
     --player-holds right@1 --player-holds right+jump@39 --player-holds right@65

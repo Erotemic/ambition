@@ -354,7 +354,9 @@ impl LdtkProject {
                 .map(|link| (link.to_room, link.to_zone))
                 .collect();
             for (area, zone_id, iid) in landing_pads {
-                if !arrivals.contains(&(area.clone(), zone_id.clone())) {
+                if !zone_id.starts_with(ambition_platformer2d_world::rooms::WAY_OUT_ZONE_PREFIX)
+                    && !arrivals.contains(&(area.clone(), zone_id.clone()))
+                {
                     report.warnings.push(format!(
                         "LoadingZone {iid} ('{zone_id}' in area '{area}') names no target and \
                          nothing in this composition arrives through it; if it is an exit, give \

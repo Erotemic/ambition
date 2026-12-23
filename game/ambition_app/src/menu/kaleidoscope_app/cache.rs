@@ -73,6 +73,7 @@ pub(crate) fn republish_kaleidoscope_pages(
         };
         let key = RebuildKey {
             quest: scroll.quest.0,
+            leads: body_source.leads(),
             layout,
             system_revision: cache.model_builds,
             window_start,
@@ -149,7 +150,7 @@ pub(crate) fn republish_kaleidoscope_pages(
             system_nav.open_entry,
             key.quality,
             map_page.page(key.map.as_ref()),
-            scroll.quest.page(&carried, body_source.items(), body_source.history.as_deref(), body_source.address_sheet(), menu_owner.owner),
+            scroll.quest.page(&carried, body_source.items(), body_source.history.as_deref(), body_source.address_sheet(), menu_owner.owner, &key.leads),
             key.layout,
         );
         pages.replace_pages(built, active);
@@ -165,6 +166,8 @@ pub(crate) fn republish_kaleidoscope_pages(
 #[derive(PartialEq)]
 pub(crate) struct RebuildKey {
     quest: usize,
+    /// What the quest page shows to do next.
+    leads: Vec<(String, String)>,
     layout: crate::menu::model::InventoryLayout,
     system_revision: u64,
     window_start: usize,
@@ -187,6 +190,9 @@ pub(crate) struct RebuildKey {
 impl RebuildKey {
     fn changed_fields(&self, next: &Self) -> Vec<&'static str> {
         let mut changed = Vec::new();
+        if self.leads != next.leads {
+            changed.push("leads");
+        }
         if self.layout != next.layout {
             changed.push("layout");
         }

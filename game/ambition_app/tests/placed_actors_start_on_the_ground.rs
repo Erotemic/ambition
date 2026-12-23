@@ -137,7 +137,7 @@ fn a_body_dropped_from_a_height_is_named() {
 fn no_placed_walker_lands_when_its_room_starts() {
     let slug_room = crate::common::hall_room_for("npc_puppy_slug");
     let sanic_room = crate::common::hall_room_for("sanic");
-    let rooms: [(&str, usize, &[&str]); 6] = [
+    let rooms: [(&str, usize, &[&str]); 5] = [
         (
             &slug_room,
             5,
@@ -146,8 +146,7 @@ fn no_placed_walker_lands_when_its_room_starts() {
         (&sanic_room, 5, &["sanic", "super_sanic", "player"]),
         ("basement_enemies", 8, &["EnemySpawn-0143", "player"]),
         ("pirate_cove", 9, &[]),
-        ("intro_wake_room", 1, &[]),
-        ("intro_hobford_lane", 3, &[]),
+        ("intro_wake_room", 4, &[]),
     ];
     for (room, at_least, still) in rooms {
         let (landed, placed, unexplained) = the_start_of(room);

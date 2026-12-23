@@ -191,10 +191,14 @@ def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_
     if owner is not None and level is not None:
         layer = next(li for li in level["layerInstances"] if li["__identifier"] == "Collision")
         g, cw = layer["__gridSize"], layer["__cWid"]
+        # The room's ground hides what is behind the play, not what is before it.
+        front = np.array([float(c["fields"].get("depth") or 0.0) > 0 for c in cards] + [False] * 2)[owner]
+        seen = owner.copy()
         for i, value in enumerate(layer["intGridCsv"]):
             if value == 1:
                 x0, y0 = ((i % cw) * g - left) * pixels, ((i // cw) * g - top) * pixels
                 owner[max(0, round(y0)):max(0, round(y0 + g * pixels)), max(0, round(x0)):max(0, round(x0 + g * pixels))] = -2
+        owner[front] = seen[front]
     elif level is not None:
         draw = ImageDraw.Draw(picture, "RGBA")
         for layer in level.get("layerInstances") or []:

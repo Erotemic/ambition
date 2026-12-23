@@ -7,7 +7,7 @@ use ambition_platformer2d::dev_tools::dev_tools::{
 };
 use ambition_platformer2d::ldtk_map as ldtk_world;
 
-use super::cli::{cli_start_profile_arg, cli_start_room_arg};
+use super::cli::{cli_start_milestone_arg, cli_start_profile_arg, cli_start_room_arg};
 
 pub fn init_sandbox_resources(app: &mut App) {
     let sandbox_data = ambition_content::gameplay_defaults::load();
@@ -26,7 +26,14 @@ pub fn init_sandbox_resources(app: &mut App) {
     }
     // The start profile: a typed `--start-profile` must name one the pack
     // states. A typed `--start-room` (above) keeps its room.
-    let requested_profile = cli_start_profile_arg();
+    let mut requested_profile = cli_start_profile_arg();
+    // A run that begins inside the story is a story run.
+    if let Some(milestone) = cli_start_milestone_arg() {
+        if let Err(why) = ambition_content::start_profile::apply_milestone(app, &milestone) {
+            panic!("--start-milestone: {why}");
+        }
+        requested_profile.get_or_insert_with(|| "story".to_owned());
+    }
     if let Err(why) = ambition_content::start_profile::apply(app, requested_profile.as_deref()) {
         if requested_profile.is_some() {
             panic!("{why}");

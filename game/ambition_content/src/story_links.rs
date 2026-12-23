@@ -58,6 +58,13 @@ fn condition(line: &str) -> Condition {
                         (&"not", rest) => (true, rest),
                         _ => (false, term),
                     };
+                    // How a song or a table ended is a fact. A fight keeps its own record.
+                    if let ["activity.ended", activity, result] = term[..] {
+                        if !activity.starts_with(ambition_platformer2d_runtime::activities::FIGHT) {
+                            let subject = ambition_persistence::story::activity_fact(activity, result);
+                            return Some(Term { denied, id: "world.flag_set".to_owned(), subject });
+                        }
+                    }
                     Some(Term { denied, id: (*term.first()?).to_owned(), subject: term.get(1).map_or_else(String::new, |word| (*word).to_owned()) })
                 })
                 .collect()
@@ -68,6 +75,9 @@ fn condition(line: &str) -> Condition {
 /// The fact that a command line writes.
 fn written_by(line: &str) -> Option<String> {
     let words: Vec<&str> = line.split_whitespace().collect();
+    if let ["activity.end", activity, result] = words[..] {
+        return Some(ambition_persistence::story::activity_fact(activity, result));
+    }
     let (_, place) = FACT_COMMANDS.iter().find(|(id, _)| words.first() == Some(id))?;
     if words[0] == "world.set_flag" && words.get(2) != Some(&"true") {
         return None;
@@ -103,12 +113,23 @@ struct Story {
 pub(crate) fn validate(
     pack: &ambition_content_pack::PreparedContentPack,
     project: &LdtkProject,
+    rooms: &[ambition_platformer2d::world::rooms::RoomSpec],
     written: BTreeSet<String>,
     report: &mut ContentValidationReport,
 ) {
     let story = Story::of(pack, project, written);
     report.extend_errors(story.broken_links());
     report.extend_errors(story.scenes_that_start_together().into_iter().filter(|(_, at)| *at).map(|(text, _)| text));
+    // A run can begin at each milestone. Rooms that do not compose are told by
+    // their own check.
+    let characters = crate::character_catalog::catalog_of(pack);
+    report.extend_errors(story.milestones.iter().filter_map(|row| {
+        let from = &row.lead.as_ref()?.from;
+        characters.display_name(from).is_none().then(|| format!("the lead of milestone `{}` names an unknown character `{from}`", row.id))
+    }));
+    if !rooms.is_empty() {
+        report.extend_errors(story.milestones.iter().filter_map(|row| crate::start_profile::milestone_save(pack, rooms, &row.id).err()));
+    }
 }
 
 impl Story {
@@ -357,7 +378,8 @@ mod tests {
 
     fn milestone(id: &str, after: &[&str], when: &str, replaced_by: &[&str]) -> Milestone {
         let own = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect();
-        Milestone { id: id.into(), after: own(after), when: when.into(), replaced_by: own(replaced_by) }
+        let start = ambition_persistence::story::MilestoneStart { room: "room".into(), facts: vec![], cast: vec![], items: vec![] };
+        Milestone { id: id.into(), after: own(after), when: when.into(), replaced_by: own(replaced_by), lead: None, start }
     }
 
     fn scene(id: &str, starts_when: &str, writes: &[&str]) -> Scene {
@@ -416,6 +438,15 @@ mod tests {
         let mut never = story();
         never.scenes[1].starts_when = Some(condition("story.now arrival and story.reached inn"));
         assert!(never.broken_links().iter().any(|line| line.contains("scene `rest`") && line.contains("cannot hold together")));
+    }
+
+    #[test]
+    fn a_result_that_no_activity_gives_is_a_broken_link() {
+        let mut played = story();
+        played.reads.push(("a door".into(), condition("activity.ended song.waltz passed and activity.ended fight.yard lost")));
+        assert!(played.broken_links()[0].contains("`song.waltz.passed`"));
+        played.written.extend(written_by("activity.end song.waltz passed"));
+        assert_eq!(played.broken_links(), Vec::<String>::new());
     }
 
     #[test]

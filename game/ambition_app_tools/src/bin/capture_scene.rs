@@ -86,7 +86,8 @@ struct SceneCaptureConfig {
     /// moveset). `None` = the default protagonist. Behind `--character <id>`.
     ///
     /// On `--route smash_gameplay` it seats a match instead (two of this
-    /// character), so a smash move is photographed under smash rules.
+    /// character, or each of `a,b,c`), so a smash move is photographed under
+    /// smash rules.
     character: Option<String>,
     /// `--skin`: on `--route smash_gameplay`, the second seat wears this look
     /// of `character` (a Smash skin), as the select screen seats one.
@@ -97,6 +98,9 @@ struct SceneCaptureConfig {
     /// `--stage LABEL`: the stage of that match, as the select screen's stage
     /// button names it.
     stage: Option<String>,
+    /// `--teams 1,1,2,2`: a seat for each number, on that team of Smash's
+    /// rules (0 is none), a CPU in each.
+    teams: Option<Vec<usize>>,
     /// When the focus positional is the literal `player`, center the camera on
     /// the live player entity's position after warmup (no coordinate hunting).
     follow_player: bool,
@@ -2091,6 +2095,7 @@ impl SceneCaptureConfig {
         let mut skin: Option<String> = None;
         let mut stocks: Option<u32> = None;
         let mut stage: Option<String> = None;
+        let mut teams: Option<Vec<usize>> = None;
         let mut route: Option<String> = None;
         let mut press: Vec<PressStep> = Vec::new();
         let mut press_during: Option<u32> = None;
@@ -2757,6 +2762,11 @@ impl SceneCaptureConfig {
                     stage = Some(label.ok_or_else(|| "--stage requires a stage button's label".to_string())?.clone());
                     2
                 }
+                "--teams" => {
+                    let list = args.get(i + 1).and_then(|value| value.split(',').map(|team| team.parse().ok()).collect());
+                    teams = Some(list.ok_or_else(|| "--teams requires team numbers, as in 1,1,2,2".to_string())?);
+                    2
+                }
                 "--skin" => {
                     let Some(value) = args.get(i + 1) else {
                         return Err("--skin requires a look's catalog id".to_string());
@@ -2965,6 +2975,7 @@ impl SceneCaptureConfig {
                 skin,
                 stocks,
                 stage,
+                teams,
                 follow_player: false,
                 player_beside: None,
                 interact_on_arrival: false,
@@ -3078,6 +3089,7 @@ impl SceneCaptureConfig {
             skin,
             stocks,
             stage,
+            teams,
             dev_overlays,
             geometry_overlay,
             geometry_subject,
@@ -3454,21 +3466,29 @@ fn go_to_route(
     // and pick by grid cell, not by name.
     if route == ambition_demo_smash::SMASH_GAMEPLAY_ROUTE {
         if let Some(character) = config.character.clone() {
-            eprintln!(
-                "capture_scene: seating '{character}' twice on the smash stage,                  so the route comes up with a match rather than an empty stage"
-            );
-            let mut roster = ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [
-                character.as_str(),
-                character.as_str(),
-            ]);
+            eprintln!("capture_scene: seating '{character}' on the smash stage, so the route comes up with a match");
+            let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+            let named: Vec<&str> = character.split(',').collect();
+            let seats = config.teams.as_ref().map_or(named.len().max(2), Vec::len);
+            let cast: Vec<&str> = named.iter().copied().cycle().take(seats).collect();
+            let mut roster = if config.teams.is_some() {
+                ambition_demo_smash::smash_roster_at_levels(&pack, cast, &vec![7; seats])
+            } else if config.stocks.is_some() {
+                let levels: Vec<u8> = [9, 1].into_iter().cycle().take(seats).collect();
+                ambition_demo_smash::smash_roster_at_levels(&pack, cast, &levels)
+            } else {
+                ambition_demo_smash::smash_roster(&pack, cast)
+            };
             if let Some(stocks) = config.stocks {
-                roster = ambition_demo_smash::smash_roster_at_levels(
-                    &ambition_demo_smash::smash_pack::PACK.prepared(),
-                    [character.as_str(), character.as_str()],
-                    &[9, 1],
-                );
                 roster.rules.stocks = Some(stocks);
             }
+            let teams = &ambition_demo_smash::rules::smash_rules_in(&pack).teams;
+            for (seat, team) in roster.participants.iter_mut().zip(config.teams.iter().flatten()) {
+                if let Some(team) = team.checked_sub(1) {
+                    seat.team = Some(teams.get(team).expect("--teams names a team of smash_rules.ron").label.clone());
+                }
+            }
+            ambition_demo_smash::select::ring_the_teams(&pack, &mut roster);
             if let Some(skin) = config.skin.clone() {
                 eprintln!("capture_scene: the second seat wears the look '{skin}'");
                 roster.participants[1].skin = Some(skin.into());

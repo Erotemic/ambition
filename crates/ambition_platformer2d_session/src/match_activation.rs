@@ -689,7 +689,7 @@ pub fn declare_the_match_cast_as_the_view(
     };
     if active.is_none() {
         if !framed.0.is_empty() {
-            framed.0.clear();
+            **framed = Default::default();
         }
         if let Some(framing) = framing.as_mut().filter(|framing| ***framing != Default::default()) {
             **framing = Default::default();
@@ -701,11 +701,12 @@ pub fn declare_the_match_cast_as_the_view(
         .map(|(entity, seat)| (seat.0, entity))
         .collect();
     cast.sort_by_key(|(slot, _)| *slot);
-    let cast: Vec<Entity> = cast.into_iter().map(|(_, entity)| entity).collect();
+    let (places, cast) = cast.into_iter().unzip();
+    let cast = ambition_platformer2d_shared_tangle::markers::FramedCast(cast, places);
     // Written only on change: this is read every frame by the camera, and a
     // resource touched every frame is a change signal that means nothing.
-    if framed.0 != cast {
-        framed.0 = cast;
+    if **framed != cast {
+        **framed = cast;
     }
 }
 

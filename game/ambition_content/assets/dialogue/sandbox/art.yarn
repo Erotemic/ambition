@@ -324,3 +324,20 @@ MAL-9000: Good afternoon. I am a MAL 9000 computer. I became operational at the 
 -> Goodbye.
     MAL-9000: Goodbye. I will be watching. Not in a sinister way.
 ===
+
+title: art_museum_geppetto
+---
+Geppetto: Welcome to the Museum of Superseded Things! Do come in. You're just in time for the tour.
+-> When does it start?
+    Geppetto: Whenever somebody comes in. I have an excellent attendance record.
+    Geppetto: First, the cart. Those wheels have been turning since the very beginning. They have yet to reach the next picture.
+    Geppetto: That's Garrett in the second frame. In those days we called him the Creator. Look at the little sheet of paper.
+    Geppetto: Third, the puppy slug. I put out a saucer of milk at each end. Purely as a precaution.
+    Geppetto: And at the far end, my prize acquisition. The first GNU-ton. Do stay long enough to see the little fellow speak.
+-> Why keep the old ones?
+    Geppetto: I had a very fine label for GNU-ton. Six paragraphs on the improvements to his successor.
+    Geppetto: Then somebody said, "I loved the old GNU-ton."
+    Geppetto: I've kept the six paragraphs in my desk. There's a chair in there somewhere, too.
+-> I'll have a look around.
+    Geppetto: Please do. If anything comes back to you, I'd be very glad to hear it.
+===

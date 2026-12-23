@@ -505,7 +505,7 @@ mod tests {
     fn manifest_names_the_shipped_worlds_and_the_hub_entry() {
         let manifest = world_manifest();
         assert_eq!(manifest.entry_room, "central_hub_complex");
-        assert_eq!(manifest.worlds.len(), 21);
+        assert_eq!(manifest.worlds.len(), 22);
         for (id, what) in [
             ("world.dinosaur_ldtk", "the dinosaur dimension"),
             ("world.noodle_ldtk", "the noodle dimension"),
@@ -515,6 +515,7 @@ mod tests {
             ("world.pirates_and_ninjas_ldtk", "the PvN dimension (pirates and ninjas)"),
             ("world.magical_ldtk", "the Magical dimension (Mary-O's)"),
             ("world.art_ldtk", "the Art dimension"),
+            ("world.museum_ldtk", "the Museum of Superseded Things"),
             ("world.history_ldtk", "the History dimension"),
             ("world.boss_ldtk", "the Boss dimension"),
             ("world.frontier_ldtk", "the Frontier dimension"),

@@ -144,6 +144,26 @@ The four things to use from the concept sheets are built:
 
 The art is `targets/props/art_studio_props.py` in the renderer.
 
+## The Museum of Superseded Things
+
+Use the eraser in the Curator's studio. The door in the storeroom leads
+to `museum_first_gallery` in `museum.ldtk`. Geppetto gives a tour on
+request. The return door leads to the same storeroom.
+
+The first four pictures show the cart, the Creator, the puppy slug and
+GNU-ton. Each picture plays one loop from the old sprite. The cart has
+a new background that uses the colours and pipes of the old lab.
+
+To add a picture, select a loop that shows a distinct design. Keep its
+drawing code and source commit in the sprite renderer's
+`ambition_sprite2d_renderer/museum/` directory. Add the loop to
+`EXHIBITS` and its prop key to `prop_sheets.ron`. The sprite publisher
+reads the local code. It does not need the history repository.
+
+The gallery layout is in the map repository at
+`ambition_content/generators/museum/make_specs.py`. Run it with
+`--apply` to update the museum. Edit the studio door in LDtk.
+
 ## The Picture Palace
 
 Jon (2026-11-03): "In the art dimension I want writers / directors with: T-71

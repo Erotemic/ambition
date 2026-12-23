@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/regen"))
-from sync_assets import Destination, Store, families_for, rsync_paths, snapshot
+from sync_assets import Destination, Store, families_for, record_shared, rsync_paths, snapshot
 
 pytestmark = pytest.mark.skipif(not shutil.which("rsync"), reason="rsync required")
 
@@ -34,14 +34,16 @@ def receive(source, target, plan):
     rsync_paths(str(source.root), incoming["stage"], incoming["paths"])
 
 
-def sync(source, dest, names=(), objects_only=False):
+def sync(source, dest, names=(), objects_only=False, mirror=False):
     plan = snapshot(source, families_for(names))
     target = Destination(dest)
     with target.session(False):
         receive(source, target, plan)
-        prepared = target.prepare(plan, objects_only=objects_only)
+        prepared = target.prepare(plan, objects_only=objects_only, mirror=mirror)
         rsync_paths(str(source.root), prepared["stage"], prepared["paths"])
         result = target.install()
+    if not objects_only:
+        record_shared(source, plan["units"])
     return prepared, result
 
 
@@ -76,7 +78,7 @@ def test_selective_and_restore(stores, tmp_path):
     b = accept(dest, "target:b", tmp_path, "sprites/full/b.png", b"local")
     music = accept(dest, "producer:music:cue", tmp_path, "audio/music/track.ogg", b"local audio")
     old = publish(dest, {"target:b": b, "producer:music:cue": music})
-    _, result = sync(source, dest, ("sprites",))
+    _, result = sync(source, dest, ("sprites",), mirror=True)
     assert dest.selected()["bundles"] == {"target:a": a, "producer:music:cue": music}
     assert dest.bundle(b)["unit"] == "target:b"
     assert not dest.integrity(b)
@@ -88,6 +90,71 @@ def test_selective_and_restore(stores, tmp_path):
     assert not dest.integrity(a)
     _, _ = sync(source, dest, objects_only=True)
     assert dest.selected() == old
+
+
+def test_a_sync_keeps_what_only_the_destination_has(stores, tmp_path):
+    source, dest = stores
+    a = accept(source, "target:a", tmp_path, "sprites/full/a.json", b"theirs")
+    publish(source, {"target:a": a})
+    b = accept(dest, "target:b", tmp_path, "sprites/full/b.json", b"local")
+    publish(dest, {"target:b": b})
+    prepared, _ = sync(source, dest)
+    assert dest.selected()["bundles"] == {"target:a": a, "target:b": b}
+    assert (prepared["added"], prepared["removed"], prepared["local_only"]) == (1, 0, 1)
+
+
+def test_a_sync_updates_from_the_source_but_not_over_a_newer_local_build(stores, tmp_path):
+    source, dest = stores
+    build = lambda store, name, content: accept(store, f"target:{name}", tmp_path, f"sprites/full/{name}.json", content)
+    first = {f"target:{name}": build(source, name, b"1") for name in "ab"}
+    publish(source, first)
+    sync(source, dest)
+    local, theirs = build(dest, "a", b"local 2"), build(source, "b", b"their 2")
+    publish(dest, {"target:a": local})
+    publish(source, {"target:b": theirs})
+    prepared, _ = sync(source, dest)
+    assert dest.selected()["bundles"] == {"target:a": local, "target:b": theirs}
+    assert prepared["kept"] == ["target:a"]
+    # The other direction delivers the local build, and then changes nothing.
+    sync(dest, source)
+    assert source.selected() == dest.selected()
+    # A build that was sent is known too: a rebuild of it survives a pull.
+    again = build(dest, "a", b"local 3")
+    publish(dest, {"target:a": again})
+    sync(source, dest)
+    assert dest.selected()["bundles"]["target:a"] == again
+    # Changed on both sides: the source's, and the plan says so.
+    both = build(source, "a", b"their 3")
+    publish(source, {"target:a": both})
+    prepared, _ = sync(source, dest)
+    assert dest.selected()["bundles"]["target:a"] == both
+    assert prepared["overridden"] == ["target:a"]
+
+
+def test_a_path_that_moved_to_another_unit_leaves_its_old_one(stores, tmp_path):
+    source, dest = stores
+    old = accept(dest, "target:old", tmp_path, "sprites/full/a.json", b"old")
+    publish(dest, {"target:old": old})
+    new = accept(source, "target:new", tmp_path, "sprites/full/a.json", b"new")
+    publish(source, {"target:new": new})
+    prepared, _ = sync(source, dest)
+    assert dest.selected()["bundles"] == {"target:new": new}
+    assert prepared["removed_examples"] == ["target:old"]
+
+
+def test_a_product_of_a_kept_unit_is_held_back(stores, tmp_path):
+    source, dest = stores
+    logical = "sprites/full/a.json"
+    publish(source, {"target:a": accept(source, "target:a", tmp_path, logical, b"1")})
+    sync(source, dest)
+    local = accept(dest, "target:a", tmp_path, logical, b"local 2")
+    publish(dest, {"target:a": local})
+    derived = accept(source, "target:derived", tmp_path, "sprites/full/derived.json", b"from 1",
+                     member_parents={logical: source.selected()["files"][logical]["sha256"]})
+    publish(source, {"target:derived": derived})
+    prepared, _ = sync(source, dest)
+    assert dest.selected()["bundles"] == {"target:a": local}
+    assert prepared["held"] == ["target:derived"]
 
 
 def test_dry_run_and_interrupted_retry(stores, tmp_path):
@@ -111,7 +178,7 @@ def test_dry_run_and_interrupted_retry(stores, tmp_path):
     assert dest.selected() == selected
     assert (Path(prepared["stage"]) / prepared["paths"][0]).is_file()
     sync(source, dest)
-    assert dest.selected() == source.selected()
+    assert dest.selected()["bundles"] == {"target:a": a, "target:b": b, "target:old": old}
     assert not dest.audit()
 
 
@@ -142,7 +209,7 @@ def test_bad_transfer_and_concurrent_publish_keep_selection(stores, tmp_path):
     assert not dest.integrity(a)
     retry, _ = sync(source, dest)
     assert retry["paths"] == []
-    assert dest.selected() == source.selected()
+    assert dest.selected()["bundles"] == {"target:a": a, "target:b": b}
 
 
 def test_selected_parent_closure_and_legacy_regular_png(stores, tmp_path):

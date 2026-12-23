@@ -29,16 +29,23 @@ SSH host aliases, users, ports and identity settings. `--only` is repeatable;
 `fonts`, `music`, `sfx`, `sprites`, `backgrounds` and `variants` are supported.
 `audio` means music and SFX; backgrounds and variants always travel together.
 
-**Selection is deliberate.** Without `--only`, the command replaces the active
-selection with the source's captured selection. With `--only`, it replaces the
-requested families and includes selected dependencies; other destination
-families remain selected unless an incoming dependency replaces a unit. Units
-absent from a requested source family can be deselected. The plan prints both
-selection generations and counts of added, replaced and removed units; use
-`--dry-run` before replacing independent work. `--objects-only` imports complete
-bundles, leaving the active selection unchanged. Nothing deletes historical
-bundles or objects. There is no automatic merge of independently authored
-selections.
+**A sync updates; it does not replace.** Units that only the destination has
+stay selected. A unit that the source changed is taken. A unit that was rebuilt
+on the destination since the two last shared it stays, if the source still has
+the shared bundle. When both sides changed a unit, the source's is taken and
+the output names it. Each store records the bundles it has sent and received in
+`.sync-shared.json`; before the first sync has written it, the source's bundle
+wins each unit that both have. A derived unit whose parent was kept is held
+back and named; regenerate it on the destination. If a path moved to another
+unit on the source, the unit that owned it is deselected.
+
+`--only` limits this to the requested families and their selected dependencies.
+`--mirror` makes the selection equal the source's instead: it deselects the
+units the source does not have. Use it to drop retired units. The plan prints
+both selection generations and counts of added, replaced and removed units;
+`--dry-run` shows it without a write. `--objects-only` imports complete bundles
+and leaves the active selection unchanged. Nothing deletes historical bundles
+or objects.
 
 All six current producer families publish through the same store. The command
 captures the selected bundle closure and transfers only missing immutable

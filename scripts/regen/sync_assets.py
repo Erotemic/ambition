@@ -25,10 +25,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from lib.content_libraries import read_libraries
 from lib.art_publication import Store, write_json
 from content_status import publishes
-from ambition_sprite2d_renderer.publication_store import BUNDLE_SCHEMA, digest, identity, relative
+from ambition_sprite2d_renderer.publication_store import BUNDLE_SCHEMA, changed_members, digest, identity, relative
 
 LIBRARY = "game/ambition_content_library/library.json"
-PROTOCOL = 2
+PROTOCOL = 3
 FAMILIES = ("sprites", "backgrounds", "variants", "fonts", "music", "sfx")
 SHA256 = re.compile("[0-9a-f]{64}")
 # Use a fixed limit because the store can be on a shared file system.
@@ -238,7 +238,76 @@ def snapshot(store, requested):
             "inline_pngs": sorted(inline_pngs), "families": sorted(requested)}
 
 
-def candidate(base, plan):
+def shared_keys(store):
+    """The bundles of each unit that this store has already sent or received."""
+    path = store.root / ".sync-shared.json"
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def record_shared(store, units):
+    shared = shared_keys(store)
+    for unit, key in units.items():
+        keys = shared.setdefault(unit, [])
+        if key not in keys:
+            keys.append(key)
+    write_json(store.root / ".sync-shared.json", shared)
+
+
+def merged(base, plan, manifests, shared):
+    """Update the selection from the source and keep the destination's own work.
+
+    A unit that only the destination has stays. A unit whose incoming bundle
+    was already shared, and that has another bundle here now, was rebuilt here
+    since: it stays too. Each other incoming unit is taken. Returns the
+    selection, and the units held back because they derive from kept files.
+    """
+    old, incoming = base["bundles"], plan["units"]
+    kept = {unit for unit, key in incoming.items()
+            if unit in old and old[unit] != key and key in shared.get(unit, ())}
+    owners = {logical: row["unit"] for logical, row in base["files"].items()}
+    displaced = set()
+    # One path has one producer. The source's producer wins a path that moved.
+    pending = [unit for unit in incoming if unit not in kept]
+    while pending:
+        unit = pending.pop()
+        for logical in manifests[unit]["runtime"]:
+            owner = owners.get(logical)
+            if owner is None or owner == unit:
+                continue
+            if owner in kept:
+                kept.remove(owner)
+                pending.append(owner)
+            elif owner not in incoming:
+                displaced.add(owner)
+    target = {unit: key for unit, key in old.items() if unit not in displaced}
+    target |= {unit: key for unit, key in incoming.items() if unit not in kept}
+    held = set()
+    while True:
+        files = {logical: row for logical, row in base["files"].items()
+                 if target.get(row["unit"]) == old[row["unit"]]}
+        for unit, key in incoming.items():
+            if target.get(unit) == key:
+                files |= {logical: {"unit": unit, "sha256": sha256}
+                          for logical, sha256 in manifests[unit]["runtime"].items()}
+        blocked = set()
+        for unit, key in incoming.items():
+            if target.get(unit) != key or old.get(unit) == key:
+                continue
+            for logical in changed_members(manifests[unit]["parents"], files):
+                parent = files.get(logical, {}).get("unit")
+                if parent in incoming and target.get(parent) != incoming[parent]:
+                    blocked.add(unit)
+        if not blocked:
+            return target, kept, held
+        held |= blocked
+        for unit in blocked:
+            if unit in old:
+                target[unit] = old[unit]
+            else:
+                del target[unit]
+
+
+def mirrored(base, plan):
     """Replace whole requested families; the full command replaces selection."""
     requested = set(plan["families"])
     kept = {unit: key for unit, key in base["bundles"].items() if requested and family(unit) not in requested}
@@ -296,11 +365,11 @@ class Destination:
                     raise ValueError(f"Unexpected staging symlink: {self.stage / name}")
         return {"stage": str(self.incoming), "paths": paths}
 
-    def prepare(self, plan, objects_only=False):
+    def prepare(self, plan, objects_only=False, mirror=False):
         self.base = self.store.selected()
         self.plan = plan
         self.objects_only = objects_only
-        self.target = self.base["bundles"] if objects_only else candidate(self.base, plan)
+        manifests = {}
         inline_pngs = set(plan["inline_pngs"])
         self.fresh = set()
         self.transfers = {}
@@ -329,6 +398,9 @@ class Destination:
                 self.fresh.add(key)
             if manifest["unit"] != unit:
                 raise ValueError(f"Bundle owner mismatch: {unit}")
+            manifests[unit] = {"runtime": {logical: row["sha256"] for logical, row in manifest["files"].items()
+                                           if row["role"] == "runtime"},
+                               "parents": manifest.get("member_parents", {})}
             members = []
             for logical, row in manifest_members(key, manifest):
                 if not objects_only and self.authored and row["role"] == "runtime" and (self.authored / logical).is_file():
@@ -362,6 +434,14 @@ class Destination:
             if members or not accepted:
                 self.work[key] = members
         progress.done(f"; {len(self.work):,} to complete")
+        shared = shared_keys(self.store)
+        kept, held = set(), set()
+        if objects_only:
+            self.target = self.base["bundles"]
+        elif mirror:
+            self.target = mirrored(self.base, plan)
+        else:
+            self.target, kept, held = merged(self.base, plan, manifests, shared)
         if not self.dry_run:
             for name in self.transfers:
                 self.safe((self.stage / name).parent)
@@ -369,6 +449,8 @@ class Destination:
                     raise ValueError(f"Unexpected staging symlink: {self.stage / name}")
         self.units = {key: unit for unit, key in plan["units"].items()}
         old = self.base["bundles"]
+        overridden = [unit for unit in old.keys() & self.target.keys()
+                      if old[unit] != self.target[unit] and unit in shared and old[unit] not in shared[unit]]
         return {"paths": sorted(self.transfers), "stage": str(self.stage),
                 "bytes": sum(row["bytes"] for row in self.transfers.values()),
                 "reused": len(self.total - self.transfers.keys()),
@@ -376,6 +458,8 @@ class Destination:
                 "removed": len(old.keys() - self.target.keys()),
                 "replaced": sum(old[u] != self.target[u] for u in old.keys() & self.target.keys()),
                 "removed_examples": sorted(old.keys() - self.target.keys())[:10],
+                "local_only": 0 if objects_only else len(self.target.keys() - plan["units"].keys()),
+                "kept": sorted(kept), "held": sorted(held), "overridden": sorted(overridden),
                 "base_generation": self.base["generation"]}
 
     def add_transfer(self, name, row):
@@ -414,6 +498,7 @@ class Destination:
             return {"generation": self.store.selected()["generation"], "backup": None}
         publishing = Progress("publishing the selection", None)
         result = self.select(self.target, self.base)
+        record_shared(self.store, self.plan["units"])
         publishing.done()
         return result
 
@@ -529,9 +614,11 @@ def endpoint():
                     stack.enter_context(destination.session(request["dry_run"]))
                     result = destination.incoming_manifests(request["keys"])
                 elif action == "prepare":
-                    result = destination.prepare(request["plan"], request["objects_only"])
+                    result = destination.prepare(request["plan"], request["objects_only"], request["mirror"])
                 elif action == "install":
                     result = destination.install()
+                elif action == "shared":
+                    result = record_shared(store, request["units"])
                 elif action == "status":
                     proc = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/content_status.py"), "--library", LIBRARY], stdout=sys.stderr)
                     result = {"status": proc.returncode}
@@ -602,13 +689,20 @@ def synchronize(source, destination, source_prefix, destination_prefix, args):
     if missing:
         print(f"Receiving {len(missing):,} bundle manifests", flush=True)
         rsync_paths(source_prefix + src["root"], destination_prefix + incoming["stage"], incoming["paths"])
-    prepared = destination.call("prepare", plan=plan, objects_only=args.objects_only)
+    prepared = destination.call("prepare", plan=plan, objects_only=args.objects_only, mirror=args.mirror)
     print(f"{len(prepared['paths'])} payloads to transfer ({prepared['bytes']:,} bytes); "
           f"{prepared['reused']} already available; {prepared['bundles']} incoming bundles "
           f"({len(missing)} new manifests).", flush=True)
     print(f"Selection: {prepared['added']} added, {prepared['replaced']} replaced, {prepared['removed']} removed. "
           "Stored bundles are never deleted.", flush=True)
     print(f"Source generation: {plan['generation']}; destination before sync: {prepared['base_generation']}", flush=True)
+    if prepared["local_only"]:
+        print(f"Units that only the destination has, kept: {prepared['local_only']}", flush=True)
+    for name, note in (("kept", "Rebuilt on the destination since the last sync, kept"),
+                       ("held", "Held back, because they derive from kept units; regenerate them on the destination"),
+                       ("overridden", "Changed on both sides, taken from the source")):
+        if units := prepared[name]:
+            print(f"{note}: {', '.join(units[:20])}{f' and {len(units) - 20} more' if len(units) > 20 else ''}", flush=True)
     if prepared["removed_examples"]:
         print("Deselected units (up to 10): " + ", ".join(prepared["removed_examples"]), flush=True)
     if args.dry_run:
@@ -622,6 +716,8 @@ def synchronize(source, destination, source_prefix, destination_prefix, args):
         print(f"Receiving {len(prepared['paths']):,} payloads", flush=True)
     rsync_paths(source_prefix + src["root"], destination_prefix + prepared["stage"], prepared["paths"])
     result = destination.call("install")
+    if not args.objects_only:
+        source.call("shared", units=plan["units"])
     print(f"Installed assets; active generation: {result['generation']}", flush=True)
     if result["backup"]:
         print(f"Previous selection: {result['backup']} (restore with --restore on destination)", flush=True)
@@ -645,11 +741,13 @@ def main():
     parser.add_argument("--remote-root", help="absolute remote checkout path (default ~/code/ambition)")
     parser.add_argument("--only", action="append", choices=(*FAMILIES, "audio"), help="select a family (repeatable); backgrounds and variants travel together")
     parser.add_argument("--dry-run", action="store_true", help="plan without destination writes")
+    parser.add_argument("--mirror", action="store_true",
+                        help="make the selection equal the source's: deselect destination-only units and local rebuilds")
     parser.add_argument("--objects-only", action="store_true", help="import immutable bundles without selecting them")
     args = parser.parse_args()
     try:
         if args.restore:
-            if args.only or args.remote_root or args.dry_run or args.objects_only:
+            if args.only or args.remote_root or args.dry_run or args.objects_only or args.mirror:
                 parser.error("--restore takes only a generation")
             library, store = open_store(ROOT, True)
             destination = Destination(store, library)

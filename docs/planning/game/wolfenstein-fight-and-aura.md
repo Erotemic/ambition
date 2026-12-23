@@ -82,8 +82,10 @@ along the passage, and end in the final hall (x 0 to 1600).
 - The camera zones show about 850 px ahead and 430 behind.
   `frame_the_pursuit` also held the head in the view on the run, which took
   the way ahead away. It stops at the run now.
-- The Hall's copy has no `selection` field on its `CameraZone`s, so its zones
-  do not blend at their edges as the castle's do.
+- The arena is one picture: the zoom of the chase (1.6, 1280 x 720), which
+  holds still until you run through the gate.
+- The hall behind it all is three repeated `SceneryCard`s (`HALL` in
+  `throne_course.py`). While he sleeps, `boss_stage.rs` dims the room.
 
 ### F3. The chase's beats: built
 

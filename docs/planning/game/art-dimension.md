@@ -164,6 +164,20 @@ the old Python generators. The fourth pair uses the original SVG art
 of Alice in white and Bob with the wrench. Each SVG identifies its
 source commit. The last pair uses the current Alice and Bob rigs.
 
+Read the credits from top to bottom. A is Alice and B is Bob. The date
+is the author date of the design commit. Use the model credit in the
+commit when it is available. Otherwise use the name on the commit.
+The July Alice credit comes from the subject of `ac2c9c47f`. The July
+Bob credit comes from the author of `38f1fec37`. The last column uses
+the dates of Alice's new body (`0d2b365`) and Bob's three-quarter view
+with field gear (`bc205327`).
+
+In Smash, select Alice or Bob. Select the portrait on the seat card to
+cycle through the four earlier designs in exhibit order. The museum
+keeps the original poses. The costumes use the current fighter rigs
+and weapons. See `targets/characters/procession_looks.py` and
+`museum/procession/costumes.py` in the sprite renderer.
+
 To add a picture, select a loop that shows a distinct design. Keep its
 drawing code and source commit in the sprite renderer's
 `ambition_sprite2d_renderer/museum/` directory. Add the loop to

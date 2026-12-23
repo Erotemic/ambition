@@ -371,6 +371,7 @@
    "room": "noodly_cistern",
    "world": "noodle.ldtk",
    "recipe": "noodle_temple_cistern",
+   "exclude_bands": ["dry-gates", "fixtures"],
    "origin": [
     800,
     768

@@ -105,7 +105,7 @@ by code. Presentation reads the lock state; it never decides it.
 
 ### The developer bypass
 
-God mode's **Locked Doors** power (the Developer page's God Mode submenu,
+God mode's **Bypass Door Locks** power (the Developer page's God Mode submenu,
 persisted like the other toggles): with it on, and god mode on, a locked
 door is used as if open, and the lock is left as it was (nothing is spent
 or flagged). It is a separate power, not part of God Blink: God Blink is an
@@ -134,7 +134,7 @@ in an X with a brass padlock that draw back and drop away; Ambition loads its
 pack's `data/door_locks.ron` (empty so far). DL3's simulation (a press on a locked door reaches the
 game as `DoorLockPressed`; `answer_door_lock_presses` in the runtime spends
 one key from the bag for a key lock and sets its flag, with `world.lock.open`,
-or rattles; the "Unlock" wording of the prompt is still to come), DL4 (god mode's "Locked Doors" power, on
+or rattles; the "Unlock" wording of the prompt is still to come), DL4 (god mode's "Bypass Door Locks" power, on
 `DeveloperTools::god_mode`, read by the simulation as
 `DeveloperPowers::open_locked_doors` since 2026-12-15), DL1, and DL2's simulation (the phase tick; its art and
 sounds are still to come). A key lock opens when its world flag

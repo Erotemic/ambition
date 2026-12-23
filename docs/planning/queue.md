@@ -658,7 +658,7 @@ a lever-barred door, a chained key door with the bronze ward key on its
 floor, a barred way east and two reset switches, entered from the hub's
 ground floor; the barrow's crown seal can follow once a game's own
 look exists. The default look is done (drawn shapes, no game art), and
-so is god mode's "Locked Doors" power (DL4).
+so is god mode's "Bypass Door Locks" power (DL4).
 
 **Acceptance:** as the owner page states.
 

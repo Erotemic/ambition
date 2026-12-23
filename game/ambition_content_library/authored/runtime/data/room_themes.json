@@ -6,6 +6,15 @@
         "sky": {"center": [0.0, 0.0], "extent": [5888.0, 4096.0], "depth": 1350.0}
       }
     },
+    "castle_godwin_throne": {
+      "base": "castle_godwin_throne",
+      "layers": {
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "perspective_layering_exhibit": {
       "base": "math_town",
       "layers": {

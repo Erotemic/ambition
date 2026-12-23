@@ -460,8 +460,11 @@ Publish the twelve new single-slot sources, not the recipe names. Keep
 
 ### Godwin and Fascist Dimension scenery
 
-The legacy `evil_forest`, `castle_godwin`, `castle_godwin_lab`, and
-`castle_godwin_throne` painters remain unchanged. Castle Godwin is a local
+The legacy `evil_forest`, `castle_godwin` and `castle_godwin_lab` painters
+remain unchanged. `castle_godwin_throne` paints only the air of its hall: the
+hall is three repeated `SceneryCard`s (`castle_throne_wall`,
+`castle_throne_arcade`, `castle_throne_chains`), because one panel stretched
+over a room ten thousand units wide shows only blur. Castle Godwin is a local
 command, not the capital. The civic district recipes are generic scenery,
 not new authored locations. The ash sky omits the castle and searchlights;
 select `godwin_fortress_landmark` as the far backplate for a local overlook.

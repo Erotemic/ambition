@@ -377,3 +377,24 @@ fn the_mines_forest_door_is_only_a_way_out_with_one_jump() {
         walk_through(&mut Pad::new(&mut sim), room).unwrap_or_else(|why| panic!("the forest road to {room}: {why}"));
     }
 }
+
+/// The burial hills' road goes on past the king's barrow to the raiders' camp
+/// and, past its rockfall, the eastern pass, and comes back, with the opening's kit.
+#[test]
+#[ignore = "dev check: change the burial hills, the raiders' camp or the eastern pass"]
+fn the_road_goes_east_to_the_pass_and_back() {
+    let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
+    save.set_flag("intro_barrow_king_fell", true);
+    // Act Zero keeps the rockfall across the pass; the walk is of the ground.
+    save.set_flag("hobford_eastern_pass_open", true);
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_fell").with_save(save))
+        .expect("the gorge boots");
+    sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
+    for room in ["intro_moor", "intro_barrow_cairnfield", "intro_freight_yard", "hobford_eastern_pass",
+        "intro_freight_yard", "intro_barrow_cairnfield", "intro_moor", "intro_fell"]
+    {
+        let steps = walk_through(&mut Pad::new(&mut sim), room).unwrap_or_else(|why| panic!("the road to {room}: {why}"));
+        eprintln!("WALKED to `{room}` in {steps} steps");
+    }
+}

@@ -29,6 +29,18 @@ SSH host aliases, users, ports and identity settings. `--only` is repeatable;
 `fonts`, `music`, `sfx`, `sprites`, `backgrounds` and `variants` are supported.
 `audio` means music and SFX; backgrounds and variants always travel together.
 
+**When SSH cannot reach the other host,** send one file by any route, such as
+`wormhole send`. The import checks each payload and follows the same rules as a
+sync.
+
+```bash
+./scripts/sync_assets.sh --export art.tar.gz --only sprites   # on the host with the art
+./scripts/sync_assets.sh --import art.tar.gz                  # on the other host (--dry-run plans)
+```
+
+For a smaller file, first write `--inventory have.txt` on the receiving host,
+send that list back, and add `--have have.txt` to the export.
+
 **A sync updates; it does not replace.** Units that only the destination has
 stay selected. When a unit's two bundles differ, the histories decide. Each
 store records in `.sync-shared.json` the bundles that it has had, and that

@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/regen"))
-from sync_assets import Destination, Store, families_for, record_shared, rsync_paths, snapshot
+from sync_assets import Destination, Store, export_file, families_for, held_bundles, import_file, record_shared, rsync_paths, snapshot
 
 pytestmark = pytest.mark.skipif(not shutil.which("rsync"), reason="rsync required")
 
@@ -507,3 +507,30 @@ def test_authored_collision_rejected_without_overwriting(stores, tmp_path):
     assert not dest.integrity(a)
     assert dest.selected()["generation"] is None
     assert authored.read_bytes() == b"local authored file"
+
+
+def test_an_export_carries_the_selection_in_one_file(stores, tmp_path):
+    source, dest = stores
+    a = accept(source, "target:a", tmp_path, "sprites/full/a.png", b"same pixels")
+    b = accept(source, "target:b", tmp_path, "sprites/full/b.png", b"same pixels")
+    file = tmp_path / "input"
+    member = source.accept("target:c", {"sprites/full/c_parts.ron": (file, "member", "full")}, {"inputs": []})
+    publish(source, {"target:a": a, "target:b": b, "target:c": member})
+    path = tmp_path / "art.tar.gz"
+    assert export_file(source, path)[1] == 2, "the shared picture once, and the member table"
+    assert import_file(Destination(dest), path, dry_run=True) is None
+    assert not dest.root.exists()
+    import_file(Destination(dest), path)
+    assert dest.selected() == source.selected()
+    assert not dest.audit()
+    # A second file holds only what the inventory lacks.
+    d = accept(source, "target:d", tmp_path, "sprites/full/d.json", b"new")
+    publish(source, {"target:d": d})
+    assert export_file(source, path, have=held_bundles(dest))[1] == 1
+    with pytest.raises(ValueError, match="lacks 2 payloads"):
+        import_file(Destination(Store(tmp_path / "third")), path)
+    import_file(Destination(dest), path)
+    assert dest.selected() == source.selected()
+    path.write_bytes(path.read_bytes()[:-200])
+    with pytest.raises(ValueError):
+        import_file(Destination(Store(tmp_path / "fourth")), path)

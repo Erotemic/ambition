@@ -346,6 +346,14 @@ each named body puts the object in its hand away into its own goods
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 
+### `actor.talk_alongside <character> <node>`
+
+as `actor.talk_to`, and the world goes on around the two who talk (somebody can walk in meanwhile)
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<node>` (Name): the dialogue node the conversation enters
+
 ### `actor.talk_to <character> <node>`
 
 the nearest player in the room talks to this body, entering a dialogue node

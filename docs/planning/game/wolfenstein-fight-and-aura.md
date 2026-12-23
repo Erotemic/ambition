@@ -151,6 +151,23 @@ a clean runner (42.5 s, no bite), one who stands still for 3 s two times
 that the head is on its route and that the view shows more ahead than behind.
 A fourth test dies in the hunt and hunts again from the break-out.
 
+### F6. What each attack is about to hit: built
+
+`game/ambition_content_modules/src/danger.rs` draws it for the man and the
+head, from the volumes the moves hit with: an orange box where a blow lands
+(its bar is full when it does), two orange lines round the way a body, a shock
+or a bolt sweeps, and an orange ring for a circle. Orange is danger and nothing
+else. The marks are the engine's `attack_mark` and the lightning look
+`warning`, which keep their colour at every quality level.
+
+- An aim that follows you (the lunge, the stab, the lash, the head's bite)
+  moves its marks with you until the strike holds it. The lash shows a third
+  line when its aim holds.
+- The bolts that hurt are drawn with `true_strike`, which stays in the band
+  they hit.
+- The man's current goes out in each window, and his bolts sputter: hit him
+  now.
+
 **Part 1 is done when** the test passes, each beat is filmed at the player's
 camera, and Jon has played it.
 

@@ -3,6 +3,7 @@
 //! converges on it. Migrated from the native system (fast-iteration I4/I7).
 
 use ambition_boss_special_port::{BossCaster, BossSpecialCast};
+use ambition_combat_port::AttackMarkPort;
 use ambition_extension_sdk::{
     phases::TECHNIQUE_EXECUTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
     Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -10,7 +11,7 @@ use ambition_extension_sdk::{
 use ambition_projectile_spec::{ProjectileSpawn, ProjectileSpawnPort};
 use bevy_math::Vec2;
 
-use crate::strike;
+use crate::{danger, strike};
 
 /// The special-action key in `boss_profiles.ron`.
 pub const KEY: &str = "mode_collapse_converge";
@@ -44,10 +45,10 @@ pub fn module() -> ModuleDescriptor {
             },
             reads: Vec::new(),
             writes: vec![STRIKE],
-            requests: vec![ProjectileSpawnPort::KEY],
+            requests: vec![ProjectileSpawnPort::KEY, AttackMarkPort::KEY],
             after: Vec::new(),
             limits: Limits {
-                max_requests: RING_COUNT,
+                max_requests: RING_COUNT + 1,
             },
             // An idle tick (no press, no telegraph) ends any strike: the
             // same result as the call, without it.
@@ -72,6 +73,11 @@ pub fn converge_ring(center: Vec2, count: u32, radius: f32) -> Vec<(Vec2, Vec2)>
 fn converge(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let caster: BossCaster = inv.trigger::<BossSpecialCast>()?.clone();
     let Some(center) = strike::locked(inv, &STRIKE, &caster)? else {
+        // The spot they all collapse onto, from when it is chosen.
+        if let Some(spot) = strike::lock(inv, &STRIKE)?.filter(|_| caster.telegraphing) {
+            let circle = (spot.into(), Vec2::splat(RING_RADIUS));
+            inv.submit::<AttackMarkPort>(danger::technique(0, circle, 1.0 - caster.telegraph_progress, "round", false))?;
+        }
         return Ok(());
     };
     for (origin, dir) in converge_ring(Vec2::from(center), RING_COUNT, RING_RADIUS) {

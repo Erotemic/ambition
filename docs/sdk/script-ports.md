@@ -57,12 +57,13 @@ Port `ambition.camera.intent@1`, request: `this.requests.push(request("<alias>",
 
 ## `boss_special`
 
-Port `ambition.boss.special_cast@4`, trigger: read as `this.trigger`.
+Port `ambition.boss.special_cast@5`, trigger: read as `this.trigger`.
 
 | field | value | meaning |
 |---|---|---|
 | `pressed` | bool | The pattern requests this move now. |
 | `telegraphing` | bool | The pattern warns of this move now. |
+| `telegraph_progress` | number | How far through that telegraph the pattern is, from zero to one. |
 | `alive` | bool | The boss has health left. |
 | `position` | [x, y] | Body centre in world units, +Y down. |
 | `facing` | number | The body's facing sign. |
@@ -232,7 +233,7 @@ Port `ambition.presentation.drawn_row@5`, request: `this.requests.push(request("
 
 ## `attack_mark`
 
-Port `ambition.feedback.attack_mark@2`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+Port `ambition.feedback.attack_mark@3`, request: `this.requests.push(request("<alias>", #{ .. }))`.
 
 | field | value | when absent | meaning |
 |---|---|---|---|
@@ -244,6 +245,7 @@ Port `ambition.feedback.attack_mark@2`, request: `this.requests.push(request("<a
 | `shape` | text | `"ground"` | How the light lies: "ground" wells up from the box's lower edge, "band" is a streak along the box (a beam, a sweep), "round" is a halo as wide as the box. Another word is refused and logged. |
 | `angle` | number | `0.0` | The turn of a band about its center, in radians. |
 | `color` | list of number | `[1.0, 0.34, 0.07, 1.0]` | The light's colour, linear RGBA: alpha is its strength. |
+| `hold_s` | number | `0.0` | Seconds the mark stays once it is not submitted again: for a hazard that outlasts the move that made it. |
 
 ## `held_damage_box`
 

@@ -177,7 +177,9 @@ pub(crate) fn draw_unauthored_attack_volumes(
         // Direction, from the same read-model row: the body's box and its
         // facing. With no body row, use the flat fill.
         let reach = body.and_then(|(bounds, facing)| strike_reach(bounds.center(), volume.bounds().center(), facing));
-        let Some(mesh) = fan_mesh(volume, volume.bounds().center(), reach) else {
+        let all_round = body.is_some_and(|(bounds, _)| surrounds(volume.bounds(), bounds));
+        let mesh = if all_round { Some(ring_mesh(volume.bounds().half_size())) } else { fan_mesh(volume, volume.bounds().center(), reach) };
+        let Some(mesh) = mesh else {
             continue;
         };
         // Portal carry reads the mesh bounds before Bevy binds the 2D draw.
@@ -202,6 +204,46 @@ pub(crate) fn draw_unauthored_attack_volumes(
             ),
         );
     }
+}
+
+/// Whether a strike goes out all round its body, so that it has no leading
+/// edge: it holds the whole body, which is near its middle.
+fn surrounds(volume: ae::Aabb, body: ae::Aabb) -> bool {
+    let off = (body.center() - volume.center()).abs();
+    let (outer, inner) = (volume.half_size(), body.half_size());
+    off.x < outer.x * 0.25 && off.y < outer.y * 0.25 && inner.x + off.x < outer.x && inner.y + off.y < outer.y
+}
+
+/// A burst all round a body: a bright ring just inside the volume's reach,
+/// with its light falling back toward the body. It never goes past the
+/// volume, and leaves the corners of a box undrawn.
+fn ring_mesh(half: ae::Vec2) -> Mesh {
+    const STEPS: u32 = 48;
+    // (part of the reach, alpha over the tint's own, whiteness)
+    const BANDS: [(f32, f32, f32); 5] = [(0.3, 0.0, 0.0), (0.72, 0.45, 0.0), (0.93, 1.6, 0.35), (0.97, 2.4, 0.8), (1.0, 0.0, 0.35)];
+    let (mut positions, mut colors, mut indices) = (Vec::new(), Vec::new(), Vec::new());
+    for (band, (at, alpha, white)) in BANDS.into_iter().enumerate() {
+        for step in 0..STEPS {
+            let way = ae::Vec2::from_angle(std::f32::consts::TAU * step as f32 / STEPS as f32) * half * at;
+            positions.push([way.x, way.y, 0.0]);
+            // The material's red, lifted toward white where the ring is hottest.
+            let tint = SWING_TINT.to_linear();
+            let lift = |c: f32| 1.0 + (1.0 / c.max(0.01) - 1.0) * white;
+            colors.push([lift(tint.red), lift(tint.green), lift(tint.blue), alpha]);
+        }
+        if band > 0 {
+            let (inner, outer) = ((band as u32 - 1) * STEPS, band as u32 * STEPS);
+            for step in 0..STEPS {
+                let next = (step + 1) % STEPS;
+                indices.extend([inner + step, outer + step, outer + next, inner + step, outer + next, inner + next]);
+            }
+        }
+    }
+    let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD);
+    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
+    mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors);
+    mesh.insert_indices(Indices::U32(indices));
+    mesh
 }
 
 /// The direction this strike reaches, as a unit vector in world space.

@@ -39,6 +39,20 @@ A boss is a character whose flawed optimization the player reads, exploits and
 out-learns. Its defeat is the player demonstrating a better policy than the
 boss's.
 
+## What every fight shows
+
+- **The boss is in view.** The camera keeps each fighting boss beside the
+  player, up to `view_reach` units away (`boss_profiles.ron`, 1000 by
+  default). Set it to `0.0` for a fight whose room or conductor frames it.
+- **The danger is lit before it hurts.** A hazard that has no picture of its
+  own gets an attack mark, from a conductor or a technique. A hazard that
+  outlasts its move gives the mark a `hold_s`.
+- **A blow is drawn as its owner's.** A geometry strike uses the character's
+  `attack_vfx` sheet. One that goes out all round the body is a ring.
+- **The arena is the boss's own place.** A practice arena takes the biome and
+  parallax theme of the story room.
+- **The health bar names the boss,** so its floating name is hidden in a fight.
+
 ## The Perfect Cell-ular Automaton (the exemplar)
 
 The PCA proves the unified actor pipeline: it is not a special-case boss. It

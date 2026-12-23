@@ -149,6 +149,8 @@
     // ============================================================
     "mockingbird": (
         id: "mockingbird",
+        // The sky's camera shows the whole flock.
+        view_reach: 0.0,
         character: "npc_mockingbird_boss",
         signature_gauntlet: Some("volley"),
         movement: AnchorSway(
@@ -330,6 +332,8 @@
     "gnu_ton_rider": (
         bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -18.0),
         id: "gnu_ton_rider",
+        // Its conductor frames the fight.
+        view_reach: 0.0,
         character: "npc_gnu_ton_boss",
         reward_ability: Some("fireball"),
         signature_gauntlet: Some("meteor"),
@@ -542,6 +546,8 @@
     "gnu2": (
         bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -18.0),
         id: "gnu2",
+        // GNU-ton's conductor frames the pair.
+        view_reach: 0.0,
         character: "npc_giant_gnu2",
         reward_ability: None,
         signature_gauntlet: None,
@@ -2028,6 +2034,8 @@
     // after it is the flatline: his charge spent, the long punish window.
     "wolfenstein_boss": (
         id: "wolfenstein_boss",
+        // The arena's camera shows the whole stage.
+        view_reach: 0.0,
         character: "npc_wolfenstein_boss",
         title: Some("The Galvanic Wolf"),
         // He does not drift on his own: the conductor walks him.
@@ -2432,6 +2440,8 @@
     // gutter, its fire spent on the floor: the long punish window.
     "wolfenstein_inugami": (
         id: "wolfenstein_inugami",
+        // Its conductor frames it; on the run the zones show the way ahead.
+        view_reach: 0.0,
         character: "npc_wolfenstein_inugami",
         title: Some("The Wolf Unsewn"),
         // It does not drift on its own: the conductor flies it.

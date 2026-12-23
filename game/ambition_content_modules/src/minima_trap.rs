@@ -1,15 +1,16 @@
-//! Minima trap: on the first strike tick a pit of damage opens where the
-//! boss's target is, and a crawler appears beside it, on the boss's side.
+//! Minima trap: the telegraph lights the floor where the boss's target stood
+//! when it began. On the first strike tick a pit of damage opens there, lit
+//! for as long as it hurts, and a crawler appears beside it, on the boss's side.
 //! Migrated from the native system (fast-iteration I4/I7).
 
 use ambition_boss_special_port::{BossCaster, BossSpecialCast, BossSummon, BossSummonPort};
-use ambition_combat_port::{DamageBox, DamageBoxPort};
+use ambition_combat_port::{AttackMark, AttackMarkPort, DamageBox, DamageBoxPort};
 use ambition_extension_sdk::{
     phases::TECHNIQUE_EXECUTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
     Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
 };
 
-use crate::strike;
+use crate::{danger, strike};
 
 /// The special-action key in `boss_profiles.ron`.
 pub const KEY: &str = "minima_trap";
@@ -30,7 +31,7 @@ const MINION_HALF_SIZE: [f32; 2] = [24.0, 11.0];
 /// player.
 const MINION_SPAWN_OFFSET: f32 = 90.0;
 
-pub const STRIKE: SchemaKey = SchemaKey::new(crate::PROVIDER, "minima_trap.strike", 2);
+pub const STRIKE: SchemaKey = SchemaKey::new(crate::PROVIDER, "minima_trap.strike", 3);
 /// The strike counter: it names the summons and continues across strikes.
 pub const NUMBER: SchemaKey = SchemaKey::new(crate::PROVIDER, "minima_trap.number", 1);
 
@@ -43,7 +44,7 @@ pub fn module() -> ModuleDescriptor {
             crate_name: env!("CARGO_PKG_NAME").into(),
             version: env!("CARGO_PKG_VERSION").into(),
         },
-        schemas: vec![strike::once_schema(STRIKE), strike::number_schema(NUMBER)],
+        schemas: vec![strike::locked_schema(STRIKE), strike::number_schema(NUMBER)],
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             key: "trap".into(),
@@ -54,9 +55,9 @@ pub fn module() -> ModuleDescriptor {
             },
             reads: Vec::new(),
             writes: vec![STRIKE, NUMBER],
-            requests: vec![DamageBoxPort::KEY, BossSummonPort::KEY],
+            requests: vec![DamageBoxPort::KEY, BossSummonPort::KEY, AttackMarkPort::KEY],
             after: Vec::new(),
-            limits: Limits { max_requests: 2 },
+            limits: Limits { max_requests: 3 },
             // An idle tick ends the strike; the number continues.
             on_idle: IdlePolicy::ResetStateExcept(vec![NUMBER]),
             run: EntryCode::Native(trap),
@@ -66,10 +67,17 @@ pub fn module() -> ModuleDescriptor {
 
 fn trap(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let caster: BossCaster = inv.trigger::<BossSpecialCast>()?.clone();
-    let Some(number) = strike::once_numbered(inv, &STRIKE, &NUMBER, &caster)? else {
+    let Some(pit) = strike::locked(inv, &STRIKE, &caster)? else {
+        if let Some(pit) = strike::lock(inv, &STRIKE)?.filter(|_| caster.telegraphing) {
+            inv.submit::<AttackMarkPort>(danger::technique(0, (pit.into(), HALF_EXTENT.into()), caster.telegraph_progress, "ground", false))?;
+        }
         return Ok(());
     };
-    let pit = caster.target.unwrap_or(caster.position);
+    let number = strike::next_number(inv, &NUMBER)?;
+    inv.submit::<AttackMarkPort>(AttackMark {
+        hold_s: HAZARD_DURATION_S,
+        ..danger::technique(1, (pit.into(), HALF_EXTENT.into()), 0.0, "ground", true)
+    })?;
     inv.submit::<DamageBoxPort>(DamageBox {
         center: pit,
         half_extent: HALF_EXTENT,

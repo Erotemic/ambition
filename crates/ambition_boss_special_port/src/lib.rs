@@ -43,7 +43,7 @@ use ambition_extension_sdk::{Port, PortKey, PortRole};
 pub struct BossSpecialCast;
 
 impl Port for BossSpecialCast {
-    const KEY: PortKey = PortKey::new("ambition.boss.special_cast", 4);
+    const KEY: PortKey = PortKey::new("ambition.boss.special_cast", 5);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = BossCaster;
 
@@ -63,6 +63,9 @@ pub struct BossCaster {
     pub pressed: bool,
     /// True while the boss's pattern telegraphs the selector key.
     pub telegraphing: bool,
+    /// How far through its telegraph the pattern is, zero to one: one when
+    /// the strike comes. Zero while it does not telegraph the selector key.
+    pub telegraph_progress: f32,
     /// False when the boss has no health left.
     pub alive: bool,
     /// The body's position.
@@ -91,6 +94,8 @@ ambition_extension_sdk::port_record! {
         pressed: bool,
         /// The pattern warns of this move now.
         telegraphing: bool,
+        /// How far through that telegraph the pattern is, from zero to one.
+        telegraph_progress: f32,
         /// The boss has health left.
         alive: bool,
         /// Body centre in world units, +Y down.

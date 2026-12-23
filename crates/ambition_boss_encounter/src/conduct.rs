@@ -1455,7 +1455,9 @@ pub fn lower_lightning_auras(
     }
 }
 
-pub fn lower_attack_marks(
+/// The marks of one phase, `P`: a conductor's, or a technique's. A mark that is
+/// not asked for again is gone, unless it was given a time to stay.
+pub fn lower_attack_marks<P: ambition_extension_host::LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
     mut marks: ResMut<ambition_vfx::vfx::AttackMarks>,
     time: Res<ambition_time::WorldTime>,
@@ -1464,11 +1466,21 @@ pub fn lower_attack_marks(
     use ambition_combat_port::AttackMarkPort;
     use ambition_vfx::vfx::{AttackMark, AttackMarkKey, MarkShape};
 
-    let requests = outbox.drain::<AttackMarkPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT);
-    if time.sim_dt() <= 0.0 || (requests.is_empty() && marks.0.is_empty()) {
+    let conducted = P::PHASE == ambition_extension_sdk::phases::BOSS_CONDUCT;
+    let requests = outbox.drain::<AttackMarkPort>(&P::PHASE);
+    let dt = time.sim_dt();
+    if dt <= 0.0 || (requests.is_empty() && !marks.0.iter().any(|mark| mark.conducted == conducted)) {
         return;
     }
-    marks.0.clear();
+    marks.0.retain_mut(|mark| {
+        if mark.conducted != conducted {
+            return true;
+        }
+        mark.hold_s -= dt;
+        mark.hold_s > 0.0
+            && rooms.of(mark.key.owner) == Some(mark.room)
+            && !requests.iter().any(|next| next.scope == mark.key.owner && next.entry == mark.key.entry && next.value.slot == mark.key.slot)
+    });
     for submitted in requests {
         let mark = submitted.value;
         let center = ae::Vec2::from(mark.center);
@@ -1495,6 +1507,8 @@ pub fn lower_attack_marks(
             shape,
             angle: mark.angle,
             color: mark.color,
+            hold_s: mark.hold_s,
+            conducted,
         });
     }
 }

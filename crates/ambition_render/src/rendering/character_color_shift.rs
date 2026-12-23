@@ -8,21 +8,34 @@
 //! composited (`impostor_unpremultiply.wgsl`): so the shift reaches it whether
 //! it would have been drawn part by part or as one card.
 //!
+//! A portrait of the look takes the same shift (`shifted_image`).
+//!
 //! ⚠ A body drawn from its baked sheet keeps its own colours (see
 //! `CharacterColorShift`).
 
 use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_characters::actor::{CharacterForm, WornSkin};
+use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
+use ambition_sim_view::ActorRenderIndex;
 use ambition_sprite_sheet::character::rigged::ComposedBodyDemand;
 use ambition_sprite_sheet::character::CharacterColorShift;
 use bevy::prelude::*;
 
 use super::actors::rigged::RiggedPresentedBy;
+use super::primitives::FeatureVisual;
 
 /// Marks a [`CharacterColorShift`] this module put on, so only those are
 /// taken off when the look changes (a shift another system set stands).
 #[derive(Component)]
 pub struct AuthoredColorShift;
+
+/// The shader function that turns a colour (`ambition_render::color_shift`), for
+/// the shaders that import it.
+pub(crate) fn install_shader(app: &mut App) {
+    if app.world().contains_resource::<Assets<bevy::shader::Shader>>() {
+        bevy::shader::load_shader_library!(app, "color_shift.wgsl");
+    }
+}
 
 /// The shift the catalog row of `look` names, if any.
 pub fn authored_shift(catalog: &CharacterCatalog, look: &str) -> Option<CharacterColorShift> {
@@ -33,7 +46,10 @@ pub fn authored_shift(catalog: &CharacterCatalog, look: &str) -> Option<Characte
     })
 }
 
-/// Each body wears its look's authored shift.
+/// Each drawn body wears its look's authored shift.
+///
+/// A player's body is drawn on its own entity, which holds its look. An actor
+/// is drawn on a [`FeatureVisual`], and [`ActorRenderIndex`] holds its look.
 pub fn wear_authored_color_shifts(
     mut commands: Commands,
     catalog: Res<CharacterCatalog>,
@@ -41,9 +57,21 @@ pub fn wear_authored_color_shifts(
         (Entity, Option<&WornSkin>, Option<&CharacterForm>, Option<&CharacterColorShift>, Has<AuthoredColorShift>),
         Or<(With<WornSkin>, With<CharacterForm>)>,
     >,
+    actors: Option<Res<ActorRenderIndex>>,
+    rooms: LiveRooms,
+    visuals: Query<
+        (Entity, &FeatureVisual, Option<&CharacterColorShift>, Has<AuthoredColorShift>),
+        (Without<WornSkin>, Without<CharacterForm>),
+    >,
 ) {
-    for (body, skin, form, worn, authored) in &bodies {
-        let look = skin.map(WornSkin::id).or_else(|| form.map(CharacterForm::id));
+    let own = bodies.iter().map(|(body, skin, form, worn, authored)| {
+        (body, skin.map(WornSkin::id).or_else(|| form.map(CharacterForm::id)), worn, authored)
+    });
+    let drawn_for = visuals.iter().map(|(body, visual, worn, authored)| {
+        let actor = actors.as_ref().and_then(|index| index.get_in(&visual.id, rooms.of(body)));
+        (body, actor.and_then(|actor| actor.sprite_character_id.as_deref()), worn, authored)
+    });
+    for (body, look, worn, authored) in own.chain(drawn_for) {
         match (look.and_then(|look| authored_shift(&catalog, look)), worn) {
             (Some(shift), current) if current != Some(&shift) && (current.is_none() || authored) => {
                 commands.entity(body).try_insert((shift, AuthoredColorShift));

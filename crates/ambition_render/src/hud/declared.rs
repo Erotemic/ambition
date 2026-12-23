@@ -15,6 +15,7 @@
 //! [`hud_region`]:
 //!     ambition_platformer2d_shared_tangle::gameplay_presentation::ResolvedGameplayPresentation::hud_region
 
+use ambition_sprite_sheet::character::CharacterColorShift;
 use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::{
@@ -744,8 +745,9 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
             Without<DeclaredHudStockCount>,
         ),
     >,
+    mut commands: Commands,
     mut portraits: Query<
-        (&DeclaredHudPortrait, &mut ImageNode, &mut Visibility),
+        (Entity, &DeclaredHudPortrait, &mut ImageNode, &mut Visibility, Option<&CharacterColorShift>),
         (Without<DeclaredHudStock>, Without<DeclaredHudStockCount>),
     >,
     mut stocks: Query<
@@ -794,7 +796,7 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
     }
 
     // ── the portraits ────────────────────────────────────────────────────
-    for (portrait, mut image, mut visibility) in &mut portraits {
+    for (node, portrait, mut image, mut visibility, worn_shift) in &mut portraits {
         let standing = readouts
             .get(&portrait.0)
             .and_then(|readout| readout.standing_of());
@@ -815,6 +817,17 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
                 let frame = standing.and_then(|standing| standing.portrait_frame);
                 if image.rect != frame {
                     image.rect = frame;
+                }
+                let shift = standing.and_then(|standing| standing.portrait_colors).map(|colors| CharacterColorShift {
+                    hue_degrees: colors.x,
+                    saturation: colors.y,
+                    value: colors.z,
+                });
+                if shift.as_ref() != worn_shift {
+                    match shift {
+                        Some(shift) => commands.entity(node).insert(shift),
+                        None => commands.entity(node).remove::<CharacterColorShift>(),
+                    };
                 }
             }
         }
@@ -993,6 +1006,7 @@ mod punch_tests {
             HudStanding {
                 portrait: None,
                 portrait_frame: None,
+                portrait_colors: None,
                 stock_icon: None,
                 remaining: 2,
                 started: 3,

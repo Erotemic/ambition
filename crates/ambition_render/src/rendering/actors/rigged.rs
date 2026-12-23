@@ -524,6 +524,7 @@ pub fn add_rigged_impostor_material_plugin(app: &mut App) {
         .is_some()
     {
         bevy::asset::embedded_asset!(app, "rigged/impostor_unpremultiply.wgsl");
+        crate::rendering::character_color_shift::install_shader(app);
         // `ambition_render::frame_in_sprite`: where a body's frame lies on its
         // root's quad, for an overlay shader that patterns over the body. A
         // composition with no shader assets draws no overlay to import it.

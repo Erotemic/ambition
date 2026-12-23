@@ -6448,13 +6448,13 @@
         ),
         hall_dialogue_id: Some("hall_npc_eve"),
         ),
-        // Scout recoloured (Jon, 2026-12-15): his art with its hue turned,
-        // published as art of its own (`recolored_looks.py`), so his match
-        // body and his portrait are both in the new colours. Looks of Scout;
-        // `smash_skin` lets Smash offer them.
+        // Scout recoloured: his own sheet and portrait, their hue turned by the
+        // renderer (`color_shift`). No art of their own (Jon, 2026-12-23).
+        // Looks of Scout; `smash_skin` lets Smash offer them.
         "player_robot_v3_ember": (
             display_name: "Scout (Ember)",
-            manifest: "sprites/full/player_robot_v3_ember_spritesheet.ron",
+            manifest: "sprites/full/player_robot_v3_spritesheet.ron",
+            color_shift: Some((hue_degrees: 120.0)),
             tier: MainHall,
             body_kind: Standard,
             form_of: Some("player_robot_v3"),
@@ -6463,7 +6463,8 @@
         ),
         "player_robot_v3_verdant": (
             display_name: "Scout (Verdant)",
-            manifest: "sprites/full/player_robot_v3_verdant_spritesheet.ron",
+            manifest: "sprites/full/player_robot_v3_spritesheet.ron",
+            color_shift: Some((hue_degrees: 210.0, saturation: 0.9)),
             tier: MainHall,
             body_kind: Standard,
             form_of: Some("player_robot_v3"),

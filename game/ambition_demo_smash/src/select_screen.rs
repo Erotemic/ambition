@@ -15,6 +15,7 @@ use ambition_platformer2d::character::{
 };
 use bevy::input::touch::Touches;
 use bevy::prelude::*;
+use ambition_platformer2d::sprite_sheet::character::CharacterColorShift;
 
 use crate::select::{
     SlotOccupant, SlotPick, SmashRoster, SmashSelect, SmashSkins, MAX_SELECT_SOURCES, MAX_SMASH_SEATS,
@@ -441,6 +442,15 @@ impl ScreenArt<'_> {
             self.asset_server.as_deref(),
             id,
         )
+    }
+
+    /// The colours of a recoloured look (its row's `color_shift`).
+    pub fn color_shift(&self, id: &str) -> Option<CharacterColorShift> {
+        self.catalog.get(id)?.color_shift.map(|spec| CharacterColorShift {
+            hue_degrees: spec.hue_degrees,
+            saturation: spec.saturation,
+            value: spec.value,
+        })
     }
 
     pub fn display_name(&self, id: &str) -> String {
@@ -1815,7 +1825,8 @@ pub fn sync_select_cards(
             Without<StageButtonLabel>,
         ),
     >,
-    mut card_portraits: Query<(&CardPortrait, &mut ShownPortrait, &mut ImageNode, &mut Visibility)>,
+    mut card_portraits: Query<(Entity, &CardPortrait, &mut ShownPortrait, &mut ImageNode, &mut Visibility)>,
+    mut commands: Commands,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let selected_generation = packs.of(&crate::smash_pack::PACK);
@@ -1883,7 +1894,7 @@ pub fn sync_select_cards(
     let art_changed = art.content.is_changed()
         || art.catalog.is_changed()
         || art.entities.as_ref().is_some_and(|entities| entities.is_changed());
-    for (portrait, mut shown, mut image, mut visibility) in &mut card_portraits {
+    for (node, portrait, mut shown, mut image, mut visibility) in &mut card_portraits {
         let card = select.slot(portrait.0);
         let look = card
             .occupant
@@ -1899,6 +1910,15 @@ pub fn sync_select_cards(
         if shown.0 == look && !art_changed {
             continue;
         }
+        // A recoloured look has its character's portrait, in its own colours.
+        let shift = match &look {
+            Some(PortraitLook::Fighter(id)) => art.color_shift(id),
+            _ => None,
+        };
+        match shift {
+            Some(shift) => commands.entity(node).insert(shift),
+            None => commands.entity(node).remove::<CharacterColorShift>(),
+        };
         let picture = match &look {
             Some(PortraitLook::Fighter(id)) => art.portrait(id),
             Some(PortraitLook::Random) => random_icon(&art).map(|handle| (handle, None)),

@@ -474,6 +474,7 @@
         description: "Turn it on, and it beeps faster as you near something buried. Dig where it sings.",
         category: PresentationToggle,
         held_item_id: None,
+        icon: Some("sprites/full/props/inventory_metal_detector.png"),
         // Silent until the player turns it on.
         starts_off: true,
     ),

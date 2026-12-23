@@ -273,82 +273,80 @@ fn bed_fire(pixel: vec2<f32>, down: vec2<f32>, right: vec2<f32>, aspect: f32, t:
     return vec4<f32>(out.rgb, clamp(out.a, 0.0, 1.0) * frame.y);
 }
 
-// As `AURA_SIDE` and `AURA_FOOT` in `ignition.rs`.
-const AURA_SIDE: f32 = 0.5;
-const AURA_FOOT: f32 = 0.05;
-// Directions looked in for the body, to each side of straight down.
-const AURA_RAYS: i32 = 6;
+// The reach that the aura's sizes below are given for.
+const AURA_REACH: f32 = 0.55;
+// Distance from the body is measured short upward and long downward, so one
+// width makes tall points over the head and next to nothing under the feet.
+const AURA_UP: f32 = 0.42;
+const AURA_DOWN: f32 = 4.0;
+// How far out the body is looked for, in that measure, and how many ways.
+const AURA_FAR: f32 = 0.42;
+const AURA_RAYS: i32 = 20;
 
-fn peak(v: f32) -> f32 {
-    return 1.0 - abs(2.0 * fract(v) - 1.0);
-}
-
-// How far the side of the aura stands out at `height`: each tongue widens as
-// it climbs and is cut back at its tip, so its point is up and outward.
-fn aura_side(height: f32, t: f32, seed: f32) -> f32 {
-    let long_lick = height * 3.1 - t * 2.6 + seed;
-    let short_lick = height * 6.7 - t * 4.3 + seed * 2.7;
-    let big = fract(long_lick) * (0.75 + 0.25 * hash(vec2<f32>(floor(long_lick), seed)));
-    return 0.34 + 0.44 * big * big + 0.22 * fract(short_lick);
-}
-
-// How far the aura stands over the body at `side`: a row of points, each
-// with its own height, that leap.
-fn aura_top(side: f32, t: f32) -> f32 {
-    let width = max(shape[0].x * 0.36, 0.05);
-    let tall = side / width + 0.5;
-    let quick = side / (width * 0.58) + 0.17;
-    let leap = 0.74 + 0.26 * sin(t * (5.0 + 3.0 * hash(vec2<f32>(floor(tall), 3.0))) + floor(tall) * 2.1);
-    let fringe = 0.60 + 0.24 * sin(t * 9.0 + floor(quick) * 1.7);
-    return max(peak(tall) * leap, peak(quick) * fringe);
-}
-
-// Power round the whole body: the nearest of the body in a fan of
-// directions, against how far the aura stands out that way.
-fn aura(s: vec2<f32>, pixel: vec2<f32>, down: vec2<f32>, right: vec2<f32>, units: vec2<f32>, time: f32) -> vec4<f32> {
-    // Drawn on sixteens, as a cel is.
-    let t = floor(time * 16.0) / 16.0;
-    let reach = max(flow.z, 0.001);
-    let side = dot(pixel, right);
-    let height = -dot(pixel, down);
-    let middle_out = clamp(abs(side) / 0.30, 0.0, 1.0);
-    let top = reach * (0.26 + 0.74 * aura_top(side, t)) * (1.0 - shape[0].y * middle_out * middle_out);
-    // One streak field, up the body and through the aura.
-    let streak = smoothstep(0.62, 0.86, noise(vec2<f32>(side * 34.0, height * 3.2 - t * 7.0)));
-    if (body(s) > 0.5) {
-        let shine = core.w * (0.05 + 0.13 * streak);
-        return vec4<f32>(core.rgb, clamp(shine, 0.0, 1.0) * frame.y);
-    }
+fn aura_distance(s: vec2<f32>, down: vec2<f32>, right: vec2<f32>, units: vec2<f32>, far: f32) -> f32 {
     let steps = i32(clamp(sampling.x, 1.0, 12.0));
-    var depth = -1.0;
-    for (var hand = -1.0; hand < 2.0; hand = hand + 2.0) {
-        // The body lies to this hand of the pixel, so the pixel is in the
-        // aura's other flank.
-        let wide = reach * AURA_SIDE * aura_side(height, t, select(0.0, 0.43, hand > 0.0));
-        for (var i = 0; i <= AURA_RAYS; i = i + 1) {
-            // From straight down round to a little over level.
-            let turn = f32(i) / f32(AURA_RAYS) * 1.85;
-            let along = vec2<f32>(sin(turn) * hand, cos(turn));
-            var far = 1.0 / length(vec2<f32>(along.x / wide, along.y / max(top, wide * 0.5)));
-            if (along.y < 0.0) {
-                far = 1.0 / length(vec2<f32>(along.x / wide, along.y / AURA_FOOT));
-            }
-            let way = (right * along.x + down * along.y) * far * units;
-            depth = max(depth, 1.0 - edge_along(s, way, steps));
+    var nearest = 9.0;
+    for (var i = 0; i < AURA_RAYS; i = i + 1) {
+        let turn = f32(i) / f32(AURA_RAYS) * 6.2831853;
+        // A body below the pixel is what the points over it stand on.
+        let along = cos(turn) * far;
+        let way = right * sin(turn) * far + down * select(along / AURA_DOWN, along / AURA_UP, along > 0.0);
+        let k = edge_along(s, way * units, steps);
+        if (k <= 1.0) {
+            nearest = min(nearest, k * far);
         }
     }
-    if (depth <= 0.0) {
+    return nearest;
+}
+
+// One layer of licks: 1 at the body, 0 at the edge, less outside it. The
+// field of the licks climbs, and is sheared by the distance, so a lick bends
+// upward as it leaves the body.
+fn aura_layer(side: f32, height: f32, d: f32, t: f32, seed: f32, size: f32, quick: f32) -> f32 {
+    let v = height - 2.1 * d;
+    let x = side * (1.0 + 0.35 * clamp(height, 0.0, 1.4))
+        + 0.030 * sin(v * 8.0 - t * 6.0 * quick + seed) * clamp(d * 9.0, 0.0, 1.0);
+    let fine = 0.5 / max(shape[0].x, 0.2);
+    let broad = noise(vec2<f32>(x * 9.0 * fine + 5.0 + seed, v * 4.6 - t * 3.4 * quick + seed));
+    let small = noise(vec2<f32>(x * 21.0 * fine + 11.0 - seed, v * 9.5 - t * 5.8 * quick));
+    let lick = smoothstep(0.22, 0.80, broad * 0.68 + small * 0.32);
+    let middle_out = side / 0.17;
+    let over_middle = exp(-middle_out * middle_out);
+    let over_head = smoothstep(0.62, 1.25, height);
+    let stand = 0.55 + 0.45 * smoothstep(-0.02, 0.30, height);
+    let width = ((0.055 + 0.120 * lick) * stand * (1.0 - 0.45 * over_head)
+        + over_head * over_middle * (0.085 + 0.135 * lick)) * size;
+    return 1.0 - d / width;
+}
+
+// Power round the whole body: a dim layer behind, a bright one with a thin
+// hard edge, light close to the skin, and streaks that race up it all.
+fn aura(s: vec2<f32>, pixel: vec2<f32>, down: vec2<f32>, right: vec2<f32>, units: vec2<f32>, t: f32) -> vec4<f32> {
+    let scale = max(flow.z, 0.001) / AURA_REACH;
+    let side = dot(pixel, right);
+    // From the feet: 0, and 1 at the top of the body.
+    let height = 0.5 - dot(pixel, down);
+    let streak = smoothstep(0.58, 0.88, noise(vec2<f32>(side * 26.0 + 3.0, height * 2.2 - t * 8.0)));
+    if (body(s) > 0.5) {
+        return vec4<f32>(core.rgb, clamp(core.w * (0.07 + 0.20 * streak), 0.0, 1.0) * frame.y);
+    }
+    let d = aura_distance(s, down, right, units, AURA_FAR * scale) / scale;
+    if (d > AURA_FAR) {
         discard;
     }
-    // Hard bands: the bright outline, the body of the aura, and the light
-    // close to the skin.
-    let cover = smoothstep(0.0, 0.05, depth);
-    let inside = smoothstep(0.15, 0.21, depth);
-    let close = smoothstep(0.55, 0.92, depth);
-    var rgb = mix(edge.rgb, middle.rgb, inside);
-    rgb = mix(rgb, core.rgb, max(close * 0.85, streak * inside * 0.8));
-    let strength = mix(0.92, 0.46, inside) + 0.34 * close + 0.30 * streak * inside;
-    return vec4<f32>(rgb, clamp(cover * strength, 0.0, 1.0) * frame.y * smoothstep(0.0, 0.095, reach));
+    let front = aura_layer(side, height, d, t, 0.0, 1.0, 1.0);
+    let back = aura_layer(side, height, d, t, 7.3, 1.28, 0.8);
+    let cover = smoothstep(0.0, 0.07, front);
+    let inside = smoothstep(0.10, 0.30, front);
+    let close = smoothstep(0.38, 0.95, front);
+    let race = streak * inside;
+    let rgb = mix(mix(edge.rgb, middle.rgb, inside), core.rgb, clamp(close * 0.9 + race * 0.5, 0.0, 1.0));
+    let alpha = clamp(cover * (mix(0.95, 0.66, inside) + 0.18 * close + 0.14 * race), 0.0, 1.0);
+    // The halo is gone at the last of the reach, so the quad has no edge.
+    let halo = exp(-d / 0.10) * 0.16 * (1.0 - smoothstep(0.24, AURA_FAR, d));
+    let under = 1.0 - (1.0 - smoothstep(0.0, 0.16, back) * 0.42) * (1.0 - halo);
+    let out = over(vec4<f32>(edge.rgb, under), vec4<f32>(rgb, alpha));
+    return vec4<f32>(out.rgb, clamp(out.a, 0.0, 1.0) * frame.y);
 }
 
 fn shade(in: MeshFragment) -> vec4<f32> {

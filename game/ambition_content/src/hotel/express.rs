@@ -826,6 +826,9 @@ pub(crate) fn register(app: &mut App) {
             .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated),
     );
     app.add_systems(Update, open_from_the_lift_panel.before(drive_hotel_express));
+    app.world_mut()
+        .get_resource_or_init::<ambition_input::participant::TouchScreenContexts>()
+        .declare(HOTEL_EXPRESS_CONTEXT);
     app.init_resource::<HotelExpress>()
         .init_resource::<ExpressPresses>()
         .init_resource::<ExpressDisplayLines>()

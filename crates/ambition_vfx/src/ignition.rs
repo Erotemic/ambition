@@ -57,9 +57,8 @@ pub enum FlameForm {
     /// One still flame on a wick.
     Candle,
     /// Power round a whole body: one envelope that starts at the feet, sweeps
-    /// up both sides in tongues and comes to points over the head. `reach` is
-    /// how far it stands over the body, `tongue` the width of a point and
-    /// `crown` how much the middle points stand over the others.
+    /// up both sides in licks and comes to points over the head. `reach` is
+    /// its size and `tongue` the width of a lick.
     Aura,
 }
 

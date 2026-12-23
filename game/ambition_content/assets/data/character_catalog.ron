@@ -3535,7 +3535,7 @@
             attack_vfx: Some("robot_slash"),
             // It can commandeer a riderless shark: Interact beside one boards it,
             // Interact while riding gets off (`ambition_mount::commandeer_mounts`).
-            mount: Some((pilotable_classes: ["shark", "strandbeest", "bear"])),
+            mount: Some((pilotable_classes: ["shark", "strandbeest", "bear", "imagination_ship"])),
             tags: ["player"],
             // The robot's body, the same in every incarnation. Morph Ball is not
             // the robot's: the Ambition experience grants it to its home body,
@@ -8785,6 +8785,24 @@
                          cruise: Some((0.0, -296.0)), jump_off_speed: Some(501.0))),
             autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
             max_health: Some(14),
+            tags: ["mount"],
+        ),
+        // Scout's ship (`imaginationship` in `items.ron`, `src/imagination_ship.rs`).
+        "scout_ship_of_the_imagination": (
+            display_name: "Ship of the Imagination",
+            nameplate: false,
+            manifest: "sprites/full/scout_ship_of_the_imagination_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(92.0),
+            composition: None,
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 820.0, move_style: Float, baseline_free_flight: Some(true))),
+            // The seat is low in the cabin, behind the hatch.
+            mount: Some((class: Some("imagination_ship"), saddle: Some((0.0, 30.0)), encloses: true,
+                         jump_off_speed: Some(420.0))),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            max_health: Some(40),
             tags: ["mount"],
         ),
         "patrol_car": (
@@ -17965,7 +17983,7 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["math_town", "hotel", "mathematician", "peaceful"],
             barks: (
-                idle: ["*Consider an arbitrary prime.*"],
+                idle: ["*I am almost certain it was not me.*"],
                 hall: ["You ask for an example. I had hoped you would not."],
             ),
             hall_dialogue_id: Some("hall_npc_hotel_grotendeck"),
@@ -17987,6 +18005,24 @@
                 hall: ["Montgomery and I are the same curve. I have the better addition."],
             ),
             hall_dialogue_id: Some("hall_npc_hotel_edward"),
+        ),
+        "npc_hotel_herman_while": (
+            display_name: "Herman While",
+            manifest: "sprites/full/hotel_herman_while_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(68.0),
+            composition: None,
+            max_health: Some(6),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["townsfolk", "math_town", "hotel", "peaceful"],
+            barks: (
+                idle: ["*Three. Nineteen. Three. Nineteen.*"],
+                hall: ["Three times nineteen. There, I've said it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_herman_while"),
         ),
         "npc_hotel_montgomery": (
             display_name: "Montgomery",
@@ -18010,7 +18046,7 @@
         // another place and is a form of her. A life belongs to a catalog row, so
         // their hours in the hotel do not call the others away from home.
         "npc_hotel_58008_reyes": (
-            display_name: "Captain Reyes",
+            display_name: "Reyes",
             manifest: "sprites/full/station_reyes_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18028,7 +18064,7 @@
             form_of: Some("npc_station_reyes"),
         ),
         "npc_hotel_58008_grandmother": (
-            display_name: "the Grandmother Cell",
+            display_name: "Grandma",
             manifest: "sprites/full/neural_grandmother_cell_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18046,7 +18082,7 @@
             form_of: Some("npc_neural_grandmother_cell"),
         ),
         "npc_hotel_58008_coulomba": (
-            display_name: "Coulomba Tezla",
+            display_name: "Coulomba",
             manifest: "sprites/full/science_coulomba_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18064,7 +18100,7 @@
             form_of: Some("npc_science_coulomba"),
         ),
         "npc_hotel_58008_echo": (
-            display_name: "Echo",
+            display_name: "Echo, Echo",
             manifest: "sprites/full/neural_echo_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18082,7 +18118,7 @@
             form_of: Some("npc_neural_echo"),
         ),
         "npc_hotel_58008_tea_keeper": (
-            display_name: "Tea Keeper of the Tōkaidō",
+            display_name: "Tea Keeper",
             manifest: "sprites/full/village_ume_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18100,7 +18136,7 @@
             form_of: Some("npc_history_edo_tea_keeper"),
         ),
         "npc_hotel_58008_boudic_car": (
-            display_name: "Boudic-car",
+            display_name: "Boudic",
             manifest: "sprites/full/history_boudic_car_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18118,7 +18154,7 @@
             form_of: Some("npc_history_boudic_car"),
         ),
         "npc_hotel_58008_celeste": (
-            display_name: "Celeste Crumpet",
+            display_name: "Celeste",
             manifest: "sprites/full/magical_celeste_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18136,7 +18172,7 @@
             form_of: Some("npc_magical_celeste"),
         ),
         "npc_hotel_58008_frida": (
-            display_name: "Frida Collage",
+            display_name: "Frida",
             manifest: "sprites/full/art_frida_collage_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

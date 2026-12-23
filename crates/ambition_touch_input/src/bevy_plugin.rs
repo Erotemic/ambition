@@ -918,6 +918,7 @@ impl ButtonVerb {
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct TouchBindings<'w, 's> {
     primary: Query<'w, 's, (&'static InputParticipant, &'static BindingTable, Option<&'static ParticipantContexts>)>,
+    own_screens: Option<Res<'w, ambition_input::participant::TouchScreenContexts>>,
 }
 
 struct TouchView<'a> {
@@ -935,10 +936,23 @@ fn prompt_profile(prompt: Option<&ControlPrompt>) -> InputProfile {
 }
 
 impl TouchBindings<'_, '_> {
+    /// The screen that has the primary participant's input is made for
+    /// fingers itself ([`ambition_input::participant::TouchScreenContexts`]).
+    fn screen_has_its_own_keys(&self) -> bool {
+        self.own_screens.as_ref().is_some_and(|screens| {
+            self.primary.iter().find(|(p, _, _)| p.id == ParticipantId::PRIMARY)
+                .and_then(|(_, _, contexts)| contexts?.resolved().first().copied())
+                .is_some_and(|owner| screens.contains(Some(owner)))
+        })
+    }
+
     fn view(&self, prompt: Option<&ControlPrompt>) -> TouchView<'_> {
         let Some((_, table, contexts)) = self.primary.iter().find(|(p, _, _)| p.id == ParticipantId::PRIMARY) else {
             return TouchView { table: None, profile: InputProfile::Blocked };
         };
+        if self.screen_has_its_own_keys() {
+            return TouchView { table: None, profile: InputProfile::Blocked };
+        }
         let profile = contexts.map_or_else(|| prompt_profile(prompt), |contexts| ButtonRoute::from_contexts(Some(contexts)).profile);
         TouchView { table: Some(table), profile }
     }
@@ -1614,8 +1628,14 @@ fn drive_joystick_knob_from_axis(
 /// `MobileTouchState`, keeping the latest reading per stick.
 fn read_joystick_messages(
     mut reader: MessageReader<VirtualJoystickMessage<MobileStick>>,
+    bindings: TouchBindings,
     mut state: ResMut<MobileTouchState>,
 ) {
+    if bindings.screen_has_its_own_keys() {
+        reader.clear();
+        (state.0.move_x, state.0.move_y, state.0.aim_x, state.0.aim_y) = (0.0, 0.0, 0.0, 0.0);
+        return;
+    }
     for msg in reader.read() {
         // `axis()` is the delta in -1..=1 per axis. Do not use `value()`: it
         // is the raw pointer pixel position. `snap_axis()` gives only -1/0/+1
@@ -2122,6 +2142,31 @@ mod prompt_tests {
             Visibility::Inherited,
             "the frontend has its own menu-stick binding"
         );
+    }
+
+    /// A screen made of finger-sized keys has the display to itself: the
+    /// stick is away while it has the input, and comes back after.
+    #[test]
+    fn the_stick_is_away_while_a_screen_with_its_own_keys_has_the_input() {
+        use ambition_input::participant::{ContextClaim, InputContextId, TouchScreenContexts};
+        const KEYPAD: InputContextId = InputContextId("test_keypad");
+        let mut app = test_app();
+        app.insert_resource(menu_prompt("Select"));
+        app.init_resource::<ambition_input::SeatInputContexts>();
+        app.insert_resource(TouchControlsVisible(true));
+        app.init_resource::<TouchScreenContexts>();
+        app.add_systems(Update, sync_touch_stick_visibility_from_context);
+        let stick = app.world_mut().spawn((TouchSurface::Movement, Visibility::Hidden)).id();
+        let player = app.world_mut().query_filtered::<Entity, With<InputParticipant>>().iter(app.world()).next().unwrap();
+        let mut contexts = ParticipantContexts::default();
+        contexts.declare(ContextClaim::capturing(KEYPAD, 500));
+        app.world_mut().entity_mut(player).insert(contexts);
+        app.world_mut().resource_mut::<TouchScreenContexts>().declare(KEYPAD);
+        app.update();
+        assert_eq!(app.world().get::<Visibility>(stick), Some(&Visibility::Hidden));
+        app.world_mut().get_mut::<ParticipantContexts>(player).unwrap().retract(KEYPAD);
+        app.update();
+        assert_eq!(app.world().get::<Visibility>(stick), Some(&Visibility::Inherited));
     }
 
     /// A dialogue's confirm button is shown and live. When a non-gameplay

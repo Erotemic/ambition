@@ -58,7 +58,8 @@ pub mod authored {
         ("4", "math_hotel_room_furrier"),
         ("6", "math_hotel_room_goras"),
         ("42", "math_hotel_room_hitchhiker"),
-        // Grothendieck's prime, 3 x 19.
+        // 3 x 19: Weyl printed it as a prime, and Grothendieck is said to
+        // have named it as one.
         ("57", "math_hotel_room_grotendeck"),
         ("101", "math_hotel_room_rat"),
         ("451", "math_hotel_room_books"),
@@ -82,7 +83,7 @@ pub mod authored {
     /// What the sign inside a room adds to its number.
     pub const NOTES: [(&str, &str); 7] = [
         ("42", "the answer"),
-        ("57", "a prime"),
+        ("57", "nearly a prime"),
         ("404", "not found"),
         ("9000", "vacated under protest"),
         ("9001", "it is over nine thousand"),
@@ -101,7 +102,7 @@ pub mod authored {
         ("4", "the furrier"),
         ("6", "Goras"),
         ("42", "the towel"),
-        ("57", "Grotendeck's prime"),
+        ("57", "nearly a prime"),
         ("101", "the rat"),
         ("404", "not found"),
         ("451", "the books"),

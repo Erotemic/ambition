@@ -159,7 +159,7 @@ address, and an anchor of a template is in the room its source makes
 | Room | What is there |
 | --- | --- |
 | 42 | A hitchhiker with a towel |
-| 57 | Grotendeck, who is certain that 57 is prime (the sprite of Socratease) |
+| 57 | Herman While, who printed that 57 is prime (Weyl did, in *A Half-Century of Mathematics*, 1951: "57 and 59"), and Alexander Grotendeck, of whom it is only said. He does not remember (the sprite of Socratease). Do not write that Grothendieck said it |
 | 101 | A chair and a rat |
 | 404 | Nothing. In the corridor of its floor, a guest cannot find the room |
 | 451 | Books that burn (`ignition_looks.ron`) |

@@ -332,7 +332,7 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
     for (digits, characters) in [
         ("42", &["npc_hotel_hitchhiker"][..]),
         ("25519", &["npc_hotel_edward", "npc_hotel_montgomery"][..]),
-        ("57", &["npc_hotel_grotendeck"]),
+        ("57", &["npc_hotel_grotendeck", "npc_hotel_herman_while"]),
         ("101", &["giant_rat"]),
         ("404", &[]),
         ("451", &[]),

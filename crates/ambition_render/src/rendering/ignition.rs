@@ -499,10 +499,11 @@ fn source_frame(
     })
 }
 
-/// How far an aura stands out from the sides of its body, as a share of its
-/// reach over the head, and under the feet, as a share of the body's height.
-/// `ignition.wgsl` has the same numbers.
-const AURA_SIDE: f32 = 0.5;
+/// The room an aura needs, against its reach: over the head, and to each
+/// side. Under the feet it needs a share of the body's height. The licks of
+/// `aura_layer` in `ignition.wgsl` stay inside these.
+const AURA_RISE: f32 = 1.8;
+const AURA_SIDE: f32 = 0.6;
 const AURA_FOOT: f32 = 0.05;
 
 fn flame_axes(
@@ -578,7 +579,7 @@ fn sample_sprite(
         let smoke = if flames.coals.smoke > 0.01 { full * SMOKE_RISE } else { 0.0 };
         ((reach * 1.45).max(smoke).max(full * 0.2), full * 0.4)
     } else if flames.look.form == FlameForm::Aura {
-        (reach, reach * AURA_SIDE + 0.02)
+        (reach * AURA_RISE, reach * AURA_SIDE)
     } else {
         (reach, 0.092)
     };

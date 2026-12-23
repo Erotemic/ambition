@@ -12,8 +12,8 @@
         // The power of a proud prince: a gold envelope from his feet to points
         // well over his hair.
         "royal_power": (
-            palette: (edge: (1.0, 0.62, 0.03), middle: (1.0, 0.80, 0.10), core: (1.0, 0.97, 0.62)),
-            form: Aura, direction: WorldUp, reach: 0.55, tongue: 0.5, crown: 0.45, body_glow: 0.6,
+            palette: (edge: (1.0, 0.50, 0.02), middle: (1.0, 0.80, 0.10), core: (1.0, 0.97, 0.62)),
+            form: Aura, direction: WorldUp, reach: 0.55, tongue: 0.5, body_glow: 0.6,
         ),
         // Fires that stand on a bed (`regions: Beds`), by what they burn in.
         // Heights are room units.

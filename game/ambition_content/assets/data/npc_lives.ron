@@ -223,24 +223,6 @@
                 "claim_guest": (action: (verb: "claim", target: Some("inn_party_seat_guest"))),
             },
         ),
-    },
-    people: {
-        "npc_hobford_kit": (
-            knows: ["temper_makes_replacement_parts"],
-            relationships: {"dwarf_smith": Colleague, "npc_hobford_agnes": Family},
-        ),
-        "npc_hobford_agnes": (relationships: {"npc_hobford_kit": Family}),
-        // The cartographers are close friends: news one of them learns
-        // (`news.` facts, `resident.learn`) passes to the other when they
-        // meet (story mechanics SM5).
-        "npc_alice": (relationships: {"npc_bob": Friend}),
-        "npc_bob": (relationships: {"npc_alice": Friend}),
-    },
-    friend_groups: {
-        "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
-        "hobford_adventure_party": [
-            "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_duckworth", "npc_hobford_cricket", "npc_hobford_jean_claude",
-        ],
         // Room 58008 of Hylbert's Hotel: each hour a woman sits a while at the
         // table with the others, and walks about the room for a laugh. Four sit
         // first and four walk first, so the table always has company.
@@ -404,6 +386,24 @@
                 "quip_2": (effects: [Set("toured", Bool(false))], action: (verb: "say", target: Some("two"))),
             },
         ),
+    },
+    people: {
+        "npc_hobford_kit": (
+            knows: ["temper_makes_replacement_parts"],
+            relationships: {"dwarf_smith": Colleague, "npc_hobford_agnes": Family},
+        ),
+        "npc_hobford_agnes": (relationships: {"npc_hobford_kit": Family}),
+        // The cartographers are close friends: news one of them learns
+        // (`news.` facts, `resident.learn`) passes to the other when they
+        // meet (story mechanics SM5).
+        "npc_alice": (relationships: {"npc_bob": Friend}),
+        "npc_bob": (relationships: {"npc_alice": Friend}),
+    },
+    friend_groups: {
+        "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
+        "hobford_adventure_party": [
+            "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_duckworth", "npc_hobford_cricket", "npc_hobford_jean_claude",
+        ],
     },
     gatherings: {
         // The table of room 58008. Each opens with the question.

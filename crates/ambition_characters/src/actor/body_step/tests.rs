@@ -143,6 +143,7 @@ fn stepped(
 fn a_frozen_body_can_still_influence_where_the_next_hit_finds_it() {
     let mut frozen = BodyCombat {
         hitstop_timer: 0.08,
+        hitlag_sdi_scale: Some(1.0),
         ..BodyCombat::default()
     };
     assert!(frozen.is_in_hitlag(), "the fixture must arm the freeze");
@@ -398,6 +399,7 @@ fn the_automatic_shift_is_paid_once_when_the_freeze_lifts() {
         let mut body = body_travelling();
         let mut combat = BodyCombat {
             hitstop_timer: 0.08,
+            hitlag_sdi_scale: Some(1.0),
             ..BodyCombat::default()
         };
         assert!(combat.is_in_hitlag(), "the fixture must arm the freeze");
@@ -441,6 +443,7 @@ fn the_automatic_shift_is_paid_once_when_the_freeze_lifts() {
     let mut unaffected = body_travelling();
     let mut combat = BodyCombat {
         hitstop_timer: 0.08,
+        hitlag_sdi_scale: Some(1.0),
         ..BodyCombat::default()
     };
     let before = unaffected.kinematics.pos;
@@ -481,13 +484,16 @@ fn a_restored_contact_scale_controls_both_sdi_displacements() {
 #[test]
 fn an_unstepped_short_freeze_does_not_change_a_later_deflection() {
     let mut body = body_travelling();
-    let mut combat = BodyCombat { hitstop_timer: DT * 0.5, hitlag_sdi_scale: Some(0.0), ..Default::default() };
+    let mut combat = BodyCombat { hitstop_timer: DT * 0.5, hitlag_sdi_scale: Some(1.0), ..Default::default() };
     combat.decay_reaction_timers(DT, DT);
     combat.hitstop_timer = DT * 4.0;
     let mut tuning = ae::MovementTuning::default();
     tuning.sdi_step = 3.0;
     let input = ae::InputState { axes: ae::LocalAxes::new(0.0, -1.0), ..Default::default() };
-    assert_eq!(stepped(&mut body, &mut combat, tuning, input), ae::Vec2::new(0.0, -3.0));
+    assert_eq!(
+        stepped(&mut body, &mut combat, tuning, input), ae::Vec2::ZERO,
+        "no hit on this body owns the later freeze, so the body does not shift",
+    );
 }
 
 /// A paralyzed body is held where it was struck: it does not travel, not

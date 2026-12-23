@@ -74,7 +74,7 @@
     // A rhythm encounter (story mechanics SM19): the call plays a phrase on
     // the Ocarina's notes; the response asks, on each beat, whether the
     // player is playing the same note. A miss sets `rhythm_demo.missed`;
-    // a clean response sets `rhythm_demo.passed`.
+    // a clean response ends the activity `rhythm_demo` with `passed`.
     (
         id: "story_rhythm_demo",
         // The player plays on: the response is played, not watched.
@@ -109,8 +109,8 @@
             ),
             Branch(
                 condition: "world.flag_set rhythm_demo.missed",
-                then: [Sound(cue: "ui.error")],
-                otherwise: [SetFlag(id: "rhythm_demo.passed", on: true)],
+                then: [Sound(cue: "ui.error"), Command(line: "activity.end rhythm_demo missed")],
+                otherwise: [Command(line: "activity.end rhythm_demo passed")],
             ),
         ],
     ),

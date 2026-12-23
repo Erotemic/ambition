@@ -97,6 +97,7 @@ const TEST_FEEL: BodyHitFeel = BodyHitFeel {
     block_hit_flash: 0.16,
     block_invuln_floor: 0.2,
     armor_hitstop_time: 0.070,
+    block_hitlag_s: 0.0,
 };
 
 const DOWN: ae::Vec2 = ae::Vec2::new(0.0, 1.0);
@@ -1876,6 +1877,7 @@ fn a_raised_shield_blocks_the_hit_and_a_lowered_one_does_not() {
                 block_hit_flash: 0.0,
                 block_invuln_floor: 0.1,
                 armor_hitstop_time: 0.0,
+                block_hitlag_s: 0.0,
             },
             // Not evading — this fixture is about the guard.
             false,

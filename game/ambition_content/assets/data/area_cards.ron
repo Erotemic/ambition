@@ -30,11 +30,12 @@
 
     // ---- the intro ----
     (name: "Hobford", subtitle: Some("The hill country"), rooms: [
-        "intro_wake_room", "intro_hobford_lane", "intro_woods", "intro_high_meadow", "hobford_lower_meadow",
+        "intro_wake_room", "intro_woods", "intro_high_meadow", "hobford_lower_meadow",
         "intro_gate_clearing", "hobford_gate_freight_store", "intro_hobford", "hobford_downtown",
         "intro_millstream", "hobford_east_farm",
     ]),
     (name: "The Salt Mine", rooms: ["intro_salt_adit", "intro_salt_run"]),
+    (name: "The Old Iron Mine", rooms: ["hobford_iron_mine"]),
     (name: "Hobford Canyon", subtitle: Some("From the falls to the clam beds"), rooms: [
         "hobford_western_falls", "hobford_narrows", "hobford_mill_race", "hobford_clam_banks",
     ]),

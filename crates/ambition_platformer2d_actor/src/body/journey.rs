@@ -810,6 +810,24 @@ pub fn place_feet(room: &ambition_platformer2d_world::rooms::RoomSpec, place: &s
     super::life::place_named(room, place, here)
 }
 
+/// The placements of `character` that are present with these flags, outside
+/// the galleries.
+pub fn placements_of<'a>(
+    rooms: &'a [ambition_platformer2d_world::rooms::RoomSpec],
+    character: &str,
+    flag_set: &dyn Fn(&str) -> bool,
+) -> Vec<&'a ambition_platformer2d_world::placements::PlacementRecord> {
+    use ambition_entity_catalog::placements::{InteractionKindSpec, PlacementSchema};
+    rooms
+        .iter()
+        .filter(|room| !room.metadata.gallery)
+        .flat_map(|room| room.placements.iter())
+        .filter(|record| record.is_present(flag_set))
+        .filter(|record| matches!(&record.schema, PlacementSchema::Interactable(spec)
+            if matches!(&spec.kind, InteractionKindSpec::Npc { character_id: Some(id), .. } if id == character)))
+        .collect()
+}
+
 /// The occurrence of `character` a direction names when no body of it is in
 /// the asking room. Its identity does not depend on where it is sent.
 ///
@@ -821,7 +839,6 @@ pub fn place_feet(room: &ambition_platformer2d_world::rooms::RoomSpec, place: &s
 /// or it has moved (a row). Several in play, or none of several, is
 /// ambiguous, and the direction must name the body.
 pub fn canonical_occurrence(world: &mut bevy::prelude::World, character: &str) -> Result<SimId, String> {
-    use ambition_entity_catalog::placements::{InteractionKindSpec, PlacementSchema};
     let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>().map(|save| save.data().clone());
     let flag_set = |name: &str| save.as_ref().is_some_and(|save| save.flag(name));
     let fates = ambition_platformer2d_construction::PersistedFates::saved_in(world);
@@ -829,14 +846,8 @@ pub fn canonical_occurrence(world: &mut bevy::prelude::World, character: &str) -
         ambition_platformer2d_world::rooms::RoomSet,
     >(world)
     .ok_or("no room set")?;
-    let candidates: Vec<SimId> = rooms
-        .rooms()
-        .iter()
-        .filter(|room| !room.metadata.gallery)
-        .flat_map(|room| room.placements.iter())
-        .filter(|record| record.is_present(&flag_set))
-        .filter(|record| matches!(&record.schema, PlacementSchema::Interactable(spec)
-            if matches!(&spec.kind, InteractionKindSpec::Npc { character_id: Some(id), .. } if id == character)))
+    let candidates: Vec<SimId> = placements_of(rooms.rooms(), character, &flag_set)
+        .into_iter()
         .filter(|record| fates.npc_fate(record.id.as_str()) != ambition_platformer2d_actor_spawn::RecordedFate::Dead)
         .map(|record| SimId::placement(record.id.as_str()))
         .collect();

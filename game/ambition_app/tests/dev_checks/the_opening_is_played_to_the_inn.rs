@@ -37,9 +37,8 @@ const RING: &str = "hobford_gate_zone";
 const TERMINAL: &str = "hobford_gate_terminal";
 const STATION: &str = "frontier_siding_station";
 const INN: &str = "frontier_lie_down_inn";
-const LANE: &str = "intro_hobford_lane";
-const WORKSHOP_TO_BOB: &[&str] = &[LANE, "intro_woods", "intro_high_meadow", BOB];
-const LANE_TO_HOBFORD: &[&str] = &[LANE, "intro_woods", "intro_high_meadow", BOB, "intro_hobford"];
+const WORKSHOP_TO_BOB: &[&str] = &["intro_woods", "intro_high_meadow", BOB];
+const LANE_TO_HOBFORD: &[&str] = &["intro_woods", "intro_high_meadow", BOB, "intro_hobford"];
 const HOBFORD_TO_BARROWS: &[&str] = &["hobford_east_farm", "intro_fell", "intro_moor", "intro_barrow"];
 
 #[test]
@@ -62,8 +61,8 @@ fn the_survey_pass_opens_the_high_road() {
             .sum()
     }
 
-    let road = walk_back(false, &["intro_high_meadow", "intro_woods", LANE, ALICE]);
-    let shortcut = walk_back(true, &[CLEARING, "intro_high_meadow", "hobford_ga_viaduct", LANE, ALICE]);
+    let road = walk_back(false, &["intro_high_meadow", "intro_woods", ALICE]);
+    let shortcut = walk_back(true, &[CLEARING, "intro_high_meadow", "hobford_ga_viaduct", ALICE]);
     eprintln!("[walk] public road: {road} frames, high road: {shortcut} frames");
     assert!(shortcut < road, "the pass must shorten the trip home");
 }
@@ -338,7 +337,7 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
         converse_walked(app, "npc_bob", &[MAP_CHOICE]);
         assert!(flag(app, "hobford_ga_survey_pass"));
         walk_through(&mut Keys::new(app), CLEARING).expect("Scout takes the freight lift from the meadow");
-        go_route(app, &["intro_high_meadow", "hobford_ga_viaduct", LANE, ALICE]);
+        go_route(app, &["intro_high_meadow", "hobford_ga_viaduct", ALICE]);
         converse_walked(app, "npc_alice", &["‹go›"]);
     } else {
         assert!(take_beats(app, |app| flag(app, "intro_wake_seen") && !a_scene_holds(app), 60 * 20),

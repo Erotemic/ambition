@@ -619,7 +619,7 @@ impl RoomSet {
         wants_interact: bool,
     ) -> Option<&'a LoadingZone> {
         room.spec().loading_zones.iter().find(|zone| {
-            zone.reached_by(player_aabb, delta)
+            zone.entered_by(room.spec().world.size.x, player_aabb, delta)
                 && zone.is_ready(wants_interact)
         })
     }

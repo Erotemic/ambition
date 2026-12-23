@@ -405,6 +405,10 @@ general shape; check new code against it.
   that dodge (a spot dodge), and rolls away for any other swing. A swing
   that cannot reach is nothing to answer — the old "shield when anybody is
   attacking" rule produced two statues and stays only in `Disadvantage`.
+  Few hits land on a guard in a match between CPUs (0 to 2 a minute), and this
+  is not a missing defence. Measured 2026-12-23 (`whiff_drill --press-gap 60`,
+  60 s, a scripted forward smash of Bob and of Alice): rung 9 took 1 of 16
+  swings and rung 3 took 9 of 24. The rest whiffed or were stuffed.
 - **Neutral spaces to the kit's reach.** `generate_options` hands
   `movement_options` the farthest reach of the ground kit (`Basic`/`Smash`
   candidates). Beyond 1.15× that reach: approach. At it, moving in, with NO
@@ -1463,11 +1467,22 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
   `smash_ride::a_mounted_launch_carries_the_same_travel_as_an_unmounted_one`
   panicked at `expect("the victim has kinematics")`; it passes alone with
   and without the change above.
-- **Autolink drop (1 of 4, and run 1's t874).** `polygon_rising_edge`
-  catches him for two of four pulses and drops him with the pulse's
-  velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the
-  top or side at 4%. `AutolinkFollow` says the victim *"is free the instant
-  the pulses stop"*, so the written velocity stays. Combat feel, not brain.
+- **Autolink drop: fixed 2026-12-23.** A pulse pulls its victim at up to
+  900 px/s to close its gap, and nothing took that speed back. So a victim
+  that the next pulse missed was thrown out of the top of the stage: `polygon_rising_edge`
+  took stocks at 2%, 21%, 25% and 28%. Now the pull ends when its gap is
+  closed (`BodyFlightState::stage_link`), and the victim keeps the
+  attacker's motion only. On a last stock each pulse also played the
+  half-second finishing blow for all fighters. It does not now.
+- **The speedster fights on the axis body: 2026-12-23.** A match that states a
+  fighter body (`MatchBody`) puts a momentum rider on the axis model, with
+  the speeds of its fighter facet
+  (`game/ambition_demo_sanic/assets/data/fighters/avecicicic_runner.ron`,
+  Ultimate's Sonic). Before, Avecicicic and Sanic had no shield, dodge,
+  tumble, tech or ledge on a Smash stage, because those are the axis model's.
+  Rung 7, 3 × 60 s, damage of both seats: against Mary-O 370 → 786, against
+  the Pointed Polygon 202 → 724. The entries above that name the momentum
+  model describe Smash before this change. At home he rides as before.
   Re-measured 2026-12-02 after two recovery-lens fixes (an offstage body
   perceives the room's solids; an armed search runs until its body lands or
   leaves the world). With both off and both on, in one build, the report is

@@ -21,7 +21,7 @@ use ambition_app::app::shell_host;
 use ambition_demo_mary_o::level_1_2::LEVEL_1_2_ROOM_ID;
 use ambition_demo_mary_o::LEVEL_1_1_ROOM_ID;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::game_shell::{ShellExperienceRegistry, ShellLauncherCommand};
+use ambition_platformer2d::game_shell::{ShellCommand, ShellExperienceRegistry, ShellLauncherCommand, ShellRouter};
 use ambition_platformer2d::platformer::markers::PrimaryPlayer;
 
 /// Frames a leg may take before we call the transition wedged.
@@ -91,10 +91,18 @@ fn launch(app: &mut App, label: &str) {
     }
     app.world_mut()
         .write_message(ShellLauncherCommand::LaunchSelected);
+    let mut chose_a_runner = false;
     for _ in 0..240 {
         app.update();
         if room_id(app).is_some() {
             return;
+        }
+        // Sanic opens on its runner select. Go on to its room, as a choice there does.
+        let on_select = app.world().resource::<ShellRouter>().active.as_ref()
+            .is_some_and(|active| active.route_id.as_str() == ambition_demo_sanic::SANIC_SELECT_ROUTE);
+        if on_select && !chose_a_runner {
+            chose_a_runner = true;
+            app.world_mut().write_message(ShellCommand::GoTo(ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE.into()));
         }
     }
     panic!("launching `{label}` from the host launcher never opened a room");

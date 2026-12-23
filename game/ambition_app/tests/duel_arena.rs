@@ -253,7 +253,7 @@ fn resetting_the_room_restages_the_duel_fighters_fresh() {
     );
 }
 
-/// The brain emits shield/blink/dash/fly — but does the BODY enact them in the real sim? This pins
+/// The brain emits blink/dash/fly — but does the BODY enact them in the real sim? This pins
 /// that the archetype capabilities reach the body AND the shared movement pipeline resolves each
 /// ability (no player-only gate).
 #[test]
@@ -294,14 +294,6 @@ fn duel_fighters_actually_enact_their_abilities_on_the_body() {
             log.caps_dash,
             log.caps_fly,
         );
-        // And the body must actually RESOLVE every ability in the real sim — the
-        // defensive ones fire frequently, and the damage-triggered regroup makes the
-        // fighter dash away and take to the air for high ground.
-        assert!(
-            log.shield_active_frames > 0,
-            "{who}: shield must actually go up on the body (got {} frames)",
-            log.shield_active_frames
-        );
         // and the cost was real rather than theoretical: the PCA was held
         // off the playable roster for weeks to keep this green, so the smash grid
         // shipped one portrait short of the roster it advertises.
@@ -334,7 +326,7 @@ fn duel_fighters_actually_enact_their_abilities_on_the_body() {
 }
 
 /// Walking into the authored duel arena yields a real brain-vs-brain platform
-/// fight: both fighters roam and hop, trade melee, defend with blink/shield, and
+/// fight: both fighters roam and hop, trade melee, evade, and
 /// the duel drains HP toward a resolution.
 #[test]
 fn duel_arena_room_is_a_real_neutral_attack_defense_fight() {
@@ -429,27 +421,11 @@ fn duel_arena_room_is_a_real_neutral_attack_defense_fight() {
         pca.max_rise.max(robot.max_rise)
     );
 
-    // DEFENSE: the LAYERED reactive game (stand-ground block + mobile blink-evade)
-    // fires — a real fighter doesn't just walk into every swing. Both fighters carry
-    // the full kit, so require the bread-and-butter BLOCK from each…
-    assert!(
-        pca.shield >= 5,
-        "PCA should reactively block the opponent's pressure (got {} frames)",
-        pca.shield
-    );
-    assert!(
-        robot.shield >= 5,
-        "robot should reactively block the opponent's pressure (got {} frames)",
-        robot.shield
-    );
-    // The BLOCK is the bread-and-butter defensive read and is strongly required from BOTH
-    // fighters above (shield >= 5). The BLINK-evade — the mobile option reserved for a
-    // committed lunge — is cadence-fragile: it fires only when the opponent commits
-    // sustained-pressure lunges, which the ranged subsumption (E54) further rarefied (both
-    // fighters now spend cadence on the moveset `"fire"` move, so they lunge — and thus draw
-    // blink-evades — less; both blink counts fell to 0 in the bout). Rather than pin a verb the
-    // shifted cadence no longer exercises, the defensive game is guarded by the block
-    // requirement above; the blink kit is co-exercised by other suites.
+    // The fighters own the shield, but no driver of Ambition raises it (Jon,
+    // 2026-12-22; `raises_guard`). A Smash or versus seat does.
+    for (who, log) in [("PCA", &pca), ("robot", &robot)] {
+        assert_eq!(log.shield, 0, "{who}: Ambition's AI raised the fighter shield");
+    }
 
     // RESOLUTION: the duel is decisive, not an endless stalemate — substantial
     // total HP drained across both fighters.

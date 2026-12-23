@@ -32,7 +32,7 @@ fn the_playthrough_runs_in_the_composition_that_draws_it() {
     go_route(&mut app, ROUTE_TO_ALICE);
     assert!(the_player_holds(&mut app, &blink), "the Blink did not come along to Alice");
     talk_and_choose(&mut app, "npc_alice", ACCEPT_CHOICE);
-    go_route(&mut app, &["intro_hobford_lane", "intro_woods", "intro_high_meadow", BOB]);
+    go_route(&mut app, &["intro_woods", "intro_high_meadow", BOB]);
     talk_and_choose(&mut app, "npc_bob", MAP_CHOICE);
     assert!(
         flag(&app, DELIVERED_FLAG) && bag(&app, FIELD_SURVEY) == 1,

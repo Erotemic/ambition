@@ -170,6 +170,12 @@ where
         "actor.posed",
         |posed| posed.probe(),
     );
+    // A body whose placement says how it starts, until its first tick.
+    registrar.rollback_component_clone_probed::<ambition_platformer2d_world::placements::BodyStart>(
+        OWNER,
+        "actor.body_start",
+        |start| start.probe(),
+    );
     // A scene's draw or throw: what it does at its beat, its clock, and
     // whether the beat has happened.
     registrar.rollback_component_clone_probed::<crate::body::direction::ItemGesture>(

@@ -25,14 +25,20 @@
 //! Give each car its own copy of the path, moved by the car's place in the
 //! train: the cars then stop, stand and leave together. Give each room its own
 //! copy of the line, moved by the room's place: all rooms then agree.
+//!
+//! A passenger is an NPC whose placement `rides` a car: the first tick that
+//! has the body puts it on the car, wherever the timetable has it.
 
 use ambition_platformer2d_shared_tangle::authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor,
     ConditionId, ConditionOutcome, ParamKind, ParamSpec,
 };
 use ambition_platformer2d_world::collision::MovingPlatformSet;
+use ambition_platformer2d_world::placements::BodyStart;
 use ambition_platformer2d_world::platforms::MovingPlatformState;
-use bevy::prelude::{Query, Res, World};
+use ambition_platformer2d_actor::body::direction::Posed;
+use ambition_platformer2d_core as ae;
+use bevy::prelude::{Commands, Entity, Query, Res, World};
 
 const DOMAIN: &str = "world";
 
@@ -207,6 +213,37 @@ pub fn keep_timetables(
             for platform in set.0.iter_mut() {
                 platform.keep_timetable(seconds);
             }
+        }
+    }
+}
+
+/// Each tick, after the timetables: a body that has just been built starts
+/// as its placement says ([`BodyStart`]). A rider is put on top of its
+/// platform, wherever the platform is now.
+pub fn start_placed_bodies(
+    rooms: Query<(Entity, &MovingPlatformSet)>,
+    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    mut bodies: Query<(Entity, &BodyStart, &mut ae::BodyKinematics)>,
+    mut commands: Commands,
+) {
+    for (body, start, mut kin) in &mut bodies {
+        let mut entity = commands.entity(body);
+        entity.remove::<BodyStart>();
+        if let Some(row) = &start.pose {
+            entity.insert(Posed { row: row.clone(), since: 0, looping: true, during_hold: false });
+        }
+        if let Some(facing) = start.facing {
+            kin.facing = facing.sign();
+        }
+        let Some(ride) = &start.rides else { continue };
+        let room = live.of(body);
+        let platform = rooms
+            .iter()
+            .filter(|(root, _)| live.of(*root) == room)
+            .find_map(|(_, set)| set.0.iter().find(|platform| platform.id == ride.platform));
+        if let Some(platform) = platform {
+            let top = platform.pos.y - platform.size.y * 0.5;
+            kin.pos = ae::Vec2::new(platform.pos.x + ride.along, top - kin.size().y * 0.5);
         }
     }
 }

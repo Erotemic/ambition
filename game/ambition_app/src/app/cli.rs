@@ -1239,6 +1239,7 @@ fn cli_direct_entry() -> bool {
         arg == "--direct"
             || arg == "--start-room"
             || arg.starts_with("--start-room=")
+            || arg.starts_with("--start-milestone")
             || arg == "--room"
             || arg.starts_with("--room=")
     })
@@ -1366,18 +1367,21 @@ pub(super) fn cli_start_profile_arg() -> Option<String> {
 }
 
 pub(super) fn parse_start_profile_arg(args: &[String]) -> Option<String> {
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--start-profile" => return args.get(i + 1).cloned(),
-            arg if arg.starts_with("--start-profile=") => {
-                return Some(arg.trim_start_matches("--start-profile=").to_string());
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    None
+    value_of(args, "--start-profile")
+}
+
+/// The milestone a typed `--start-milestone ID` begins the run at
+/// (`data/milestones.ron`), if one does. The run does not write to the save.
+pub(super) fn cli_start_milestone_arg() -> Option<String> {
+    value_of(&std::env::args().skip(1).collect::<Vec<_>>(), "--start-milestone")
+}
+
+/// The value of `--name value` or `--name=value`.
+fn value_of(args: &[String], name: &str) -> Option<String> {
+    args.iter().enumerate().find_map(|(index, arg)| match arg.strip_prefix(name)? {
+        "" => args.get(index + 1).cloned(),
+        rest => rest.strip_prefix('=').map(str::to_owned),
+    })
 }
 
 pub(super) fn cli_start_room_arg() -> Option<String> {

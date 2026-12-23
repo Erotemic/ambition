@@ -144,6 +144,35 @@ impl TerrainSurface {
 #[derive(Component, Clone, Debug, Default)]
 pub struct TerrainKeepOut(pub Vec<(Vec2, Vec2)>);
 
+/// The tops of a room's sloped ground (its filled chains), a segment each,
+/// and the floor its earth goes down to, in the coordinates of the room. A
+/// block's side that this earth is against is not an open edge. One for each
+/// room with a slope, on its terrain entity.
+#[derive(Component, Clone, Debug, Default)]
+pub struct SlopedGround {
+    pub tops: Vec<(Vec2, Vec2)>,
+    pub floor: f32,
+}
+
+impl SlopedGround {
+    /// The earth just past each side of `block`: a sliver that covers the
+    /// part of the side under the slope's line.
+    fn beside(&self, block: &TerrainSurface) -> impl Iterator<Item = TerrainSurface> + '_ {
+        let block = *block;
+        [block.min.x - CONTACT, block.max().x + CONTACT].into_iter().flat_map(move |x| {
+            self.tops.iter().filter(move |(a, b)| a.x < x && x < b.x).map(move |(a, b)| {
+                let top = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+                TerrainSurface {
+                    theme: block.theme,
+                    kind: TerrainSurfaceKind::Cover,
+                    min: Vec2::new(x - CONTACT * 0.5, top),
+                    size: Vec2::new(CONTACT, (self.floor - top).max(0.0)),
+                }
+            })
+        })
+    }
+}
+
 impl TerrainKeepOut {
     /// True when a thing of the decor that stands at `x` on a surface at
     /// height `surface` is clear of each rectangle.
@@ -1257,6 +1286,7 @@ pub fn lay_room_terrain(
     density: Option<Res<TerrainDecorDensity>>,
     mut image_events: MessageReader<AssetEvent<Image>>,
     mut rooms: Query<(Entity, &mut RoomTerrain, Ref<TerrainKeepOut>, Option<&InRoomInstance>)>,
+    slopes: Query<&SlopedGround>,
     // A block that comes, or one whose rectangle, kind or theme is written.
     added: Query<Option<&InRoomInstance>, Changed<TerrainSurface>>,
     arted: Query<Option<&InRoomInstance>, (With<TerrainSurface>, Added<EntityArt>)>,
@@ -1358,7 +1388,11 @@ pub fn lay_room_terrain(
         }
         // A part that is not a role is not laid by its size.
         let parts = |part| skins.get(theme, part).map(|_| role_sizes.get(&part).copied().unwrap_or(Vec2::ZERO));
-        let (block_skins, quads) = lay_room_skin(&laid, Some(&*keep_out), spacing, &parts);
+        let mut ground = laid.clone();
+        if let Ok(slopes) = slopes.get(root) {
+            ground.extend(laid.iter().flat_map(|(_, surface, _)| slopes.beside(surface)).map(|earth| (root, earth, true)));
+        }
+        let (block_skins, quads) = lay_room_skin(&ground, Some(&*keep_out), spacing, &parts);
         // Each picture the quads show must be loaded: its size places the
         // quads in it. A room whose pictures are not here yet waits.
         let mut sizes: std::collections::HashMap<RoomDressingPart, Vec2> = std::collections::HashMap::new();
@@ -2394,6 +2428,23 @@ mod tests {
         assert_eq!(far_mesh(&world), before, "the far chunk keeps its mesh");
         assert_eq!(far_entities(&world), entities_before, "and its entities");
         assert!(world.entity(room).get::<RoomTerrain>().unwrap().quads_of(far).count() > 0);
+    }
+
+    /// The high block at the end of a slope has earth against its side, up to
+    /// the slope's line; its other side is open.
+    #[test]
+    fn a_slope_closes_the_side_of_the_block_it_climbs_to() {
+        let high = surface(TerrainSurfaceKind::Solid, 200.0, 100.0, 96.0, 200.0);
+        let slopes = SlopedGround { tops: vec![(Vec2::new(0.0, 200.0), Vec2::new(200.0, 100.0)), (Vec2::new(200.0, 100.0), Vec2::new(232.0, 100.0))], floor: 300.0 };
+        let mut near = vec![high];
+        assert_eq!(open_edge_spans(&high, Edge::Left, &near), [(100.0, 300.0)], "the premise: alone, the side is open");
+        near.extend(slopes.beside(&high));
+        assert_eq!(open_edge_spans(&high, Edge::Left, &near), []);
+        assert_eq!(open_edge_spans(&high, Edge::Right, &near), [(100.0, 300.0)]);
+        // A block half under the slope is open above its line.
+        let half = surface(TerrainSurfaceKind::Solid, 100.5, 50.0, 96.0, 200.0);
+        near = slopes.beside(&half).collect();
+        assert_eq!(open_edge_spans(&half, Edge::Left, &near), [(50.0, 150.0)]);
     }
 
     /// A block whose art goes is skinned like its neighbours, though its

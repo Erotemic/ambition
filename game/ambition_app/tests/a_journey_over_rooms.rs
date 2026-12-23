@@ -22,7 +22,7 @@ use crate::common::base;
 use crate::common::scenario::Scenario;
 
 const WORKSHOP: &str = "intro_wake_room";
-const LANE: &str = "intro_hobford_lane";
+const WOODS: &str = "intro_woods";
 const VILLAGE: &str = "intro_hobford";
 const PLOUGH: &str = "hobford_plough";
 /// Up to the workshop, as the wake scene sends her.
@@ -149,10 +149,10 @@ fn largest_step(path: &[ae::Vec2]) -> f32 {
 
 /// ⭐ SCOUT STAYS IN THE WORKSHOP, AND ALICE COMES UP FROM THE PLOUGH. No
 /// room of hers is live: her row goes from the Plough to Hobford, the
-/// millstream and the lane in route order, in simulation time. She comes in
-/// at the lane door as a body and walks to her place by the bench; the
-/// arrival writes its fact only then. Then she walks home: out by the lane
-/// door, and on in simulation time to the Plough.
+/// meadow and the woods in route order, in simulation time. She comes in
+/// at the foot of the lane as a body and walks up to her place by the bench; the
+/// arrival writes its fact only then. Then she walks home: down the lane
+/// to the woods, and on in simulation time to the Plough.
 #[test]
 fn alice_comes_up_to_the_workshop_and_walks_home() {
     let mut scenario = Scenario::in_the_workshop_after_the_first_scene();
@@ -162,22 +162,22 @@ fn alice_comes_up_to_the_workshop_and_walks_home() {
     let rows = until_alice_is_live(&mut scenario, &id, 300);
     eprintln!("[journey] Alice's row went by {rows:?}");
     assert_eq!(rows.first().map(String::as_str), Some(PLOUGH), "she set off from her lodging: {rows:?}");
-    for room in [VILLAGE, LANE] {
+    for room in [VILLAGE, WOODS] {
         assert!(rows.iter().any(|seen| seen == room), "she came by `{room}`: {rows:?}");
     }
     let (walker, entered) = alice_live(&mut scenario.sim).expect("Alice came into the workshop");
     assert_eq!(walker, id, "the Alice who comes in is the one who walked");
     assert!(!flag(&scenario.sim, "alice_at_the_workshop"), "no arrival before she stands there");
     eprintln!("[journey] Alice comes into the workshop at {entered:?}");
-    let path = walk_while_live(&mut scenario, 60, |scenario| flag(&scenario.sim, "alice_at_the_workshop"));
+    let path = walk_while_live(&mut scenario, 150, |scenario| flag(&scenario.sim, "alice_at_the_workshop"));
     assert!(flag(&scenario.sim, "alice_at_the_workshop"), "she reached her place by the bench: {}", alice_state(&mut scenario.sim));
     assert!(largest_step(&path) < 40.0, "she walked in, no jump: {}", largest_step(&path));
     let at = path.last().copied().unwrap_or(entered);
     assert!((at - entered).length() > 150.0, "she walked from the door to the bench: {entered:?} -> {at:?}");
 
     scenario.run(HOME).expect("she sets off home");
-    let path = walk_while_live(&mut scenario, 60, |_| false);
-    assert!(alice_live(&mut scenario.sim).is_none(), "she walked out of the workshop");
+    let path = walk_while_live(&mut scenario, 150, |_| false);
+    assert!(alice_live(&mut scenario.sim).is_none(), "she walked out and down the lane");
     assert!(largest_step(&path) < 40.0, "she walked out, no jump");
     // The valley road home is five rooms of about 3,000 px: walk its unseen
     // legs quickly. The rooms and their order are the same.
@@ -196,7 +196,7 @@ fn alice_comes_up_to_the_workshop_and_walks_home() {
     }
     eprintln!("[journey] home by {home_rows:?}");
     assert!(flag(&scenario.sim, "alice_back_at_the_plough"), "she reached the Plough: {home_rows:?}");
-    assert_eq!(home_rows.first().map(String::as_str), Some(LANE), "out by the lane door: {home_rows:?}");
+    assert_eq!(home_rows.first().map(String::as_str), Some(WOODS), "out by the woods road: {home_rows:?}");
     assert_eq!(home_rows.last().map(String::as_str), Some(PLOUGH));
     assert!(!scenario.sim.world().resource::<Journeys>().records.contains_key(&id), "the journey is done");
 
@@ -206,16 +206,16 @@ fn alice_comes_up_to_the_workshop_and_walks_home() {
     assert_eq!(walker, id, "the Alice at the Plough is the one who walked");
 }
 
-/// ⭐ SCOUT GOES AHEAD AND MEETS HER ON THE WAY. Scout waits in the lane;
-/// Alice comes in from the millstream as a body, walks across the lane and
-/// goes on to the workshop door.
+/// ⭐ SCOUT GOES AHEAD AND MEETS HER ON THE WAY. Scout waits in the woods;
+/// Alice comes in from the meadow as a body, walks across the woods and
+/// goes on up the lane.
 #[test]
-fn scout_waits_in_the_lane_and_sees_alice_walk_through() {
+fn scout_waits_in_the_woods_and_sees_alice_walk_through() {
     let mut scenario = Scenario::in_the_workshop_after_the_first_scene();
     alice_lodges_at_the_plough(&mut scenario);
-    cross(&mut scenario, LANE);
+    cross(&mut scenario, WOODS);
     scenario.sim.step_n(base(), 30);
-    assert!(alice_live(&mut scenario.sim).is_none(), "premise: Alice is not in the lane");
+    assert!(alice_live(&mut scenario.sim).is_none(), "premise: Alice is not in the woods");
     scenario.run(TO_THE_WORKSHOP).expect("her journey is admitted");
     let id = traveler(&scenario.sim, "alice_at_the_workshop");
     let rows = until_alice_is_live(&mut scenario, &id, 300);
@@ -231,7 +231,7 @@ fn scout_waits_in_the_lane_and_sees_alice_walk_through() {
 }
 
 /// ⭐ SCOUT FOLLOWS HER OUT. When she walks out of the workshop, Scout goes
-/// through the same door soon after: the lane is built with her in it, at
+/// the same way soon after: the woods are built with her in it, at
 /// her row, still walking home, not stood at her start or her end.
 #[test]
 fn scout_follows_alice_out_of_the_workshop() {
@@ -239,11 +239,11 @@ fn scout_follows_alice_out_of_the_workshop() {
     scenario.run(TO_THE_WORKSHOP).expect("her journey is admitted");
     let id = traveler(&scenario.sim, "alice_at_the_workshop");
     until_alice_is_live(&mut scenario, &id, 300);
-    walk_while_live(&mut scenario, 60, |scenario| flag(&scenario.sim, "alice_at_the_workshop"));
+    walk_while_live(&mut scenario, 150, |scenario| flag(&scenario.sim, "alice_at_the_workshop"));
     scenario.run(HOME).expect("she sets off home");
-    walk_while_live(&mut scenario, 60, |_| false);
+    walk_while_live(&mut scenario, 150, |_| false);
     assert!(alice_live(&mut scenario.sim).is_none(), "premise: she walked out");
-    cross(&mut scenario, LANE);
+    cross(&mut scenario, WOODS);
     scenario.sim.step_n(base(), 10);
     let (walker, first) = alice_live(&mut scenario.sim).expect("Scout finds her in the lane");
     assert_eq!(walker, id);
@@ -252,8 +252,8 @@ fn scout_follows_alice_out_of_the_workshop() {
     let walked = path.last().map_or(0.0, |at| (*at - first).length());
     assert!(walked > 200.0, "she walks on through the lane: {walked} px");
     assert!(largest_step(&path) < 40.0, "no jump: {}", largest_step(&path));
-    assert!(matches!(whereabouts(&scenario.sim, &id), Some(OccurrenceWhereabouts::Placed { room, .. }) if room == "intro_woods"),
-        "Alice must descend to the woods while Scout watches: {}", alice_state(&mut scenario.sim));
+    assert!(matches!(whereabouts(&scenario.sim, &id), Some(OccurrenceWhereabouts::Placed { room, .. }) if room == "intro_high_meadow"),
+        "Alice must go on to the meadow while Scout watches: {}", alice_state(&mut scenario.sim));
 
     // Scout goes ahead to the Plough and waits: she comes in and walks to
     // her lodging.
@@ -334,7 +334,7 @@ fn a_traveler_felled_on_the_way_goes_no_further() {
     scenario.run(TO_THE_WORKSHOP).expect("her journey is admitted");
     let id = traveler(&scenario.sim, "alice_at_the_workshop");
     until_alice_is_live(&mut scenario, &id, 300);
-    walk_while_live(&mut scenario, 60, |scenario| flag(&scenario.sim, "alice_at_the_workshop"));
+    walk_while_live(&mut scenario, 150, |scenario| flag(&scenario.sim, "alice_at_the_workshop"));
     scenario.run(HOME).expect("she sets off home");
     scenario.sim.step_n(base(), 60);
     {
@@ -360,7 +360,7 @@ fn a_traveler_felled_on_the_way_goes_no_further() {
 
 /// ⭐ SCOUT RESTS BEFORE HER VISIT ENDS, AND THE NIGHT WAITS FOR HER. Scout
 /// declines the trip and asks Garrett to rest. Garrett sends her
-/// home, she walks out, and only then does the night fall (the raid comes
+/// home, she walks out of the yard, and only then does the night fall (the raid comes
 /// in the night, in the barn).
 #[test]
 fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
@@ -396,18 +396,23 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     let mut gone_at = None;
     for frame in 0..60 * 60 {
         app.update();
-        let live = {
+        // The yard ends at x 1920; the lane goes on from it in the same room.
+        let in_the_yard = {
             let world = app.world_mut();
-            world.query::<&CharacterForm>().iter(world).any(|form| form.id() == "npc_alice")
+            world.query::<(&CharacterForm, &ae::BodyKinematics)>().iter(world)
+                .any(|(form, kin)| form.id() == "npc_alice" && kin.pos.x < 1920.0)
         };
-        if gone_at.is_none() && !live {
+        if app_flag(&app, "intro_raid_ready") {
+            assert!(!in_the_yard, "the night fell on her in the yard: {}", state(&mut app));
+        }
+        if gone_at.is_none() && !in_the_yard {
             gone_at = Some(frame);
         }
         if app_flag(&app, "intro_raid_ready") {
             break;
         }
     }
-    assert!(gone_at.is_some(), "she walked out: {}", state(&mut app));
+    assert!(gone_at.is_some(), "she walked out of the yard: {}", state(&mut app));
     assert!(app_flag(&app, "intro_raid_ready"), "and then the night fell");
 }
 

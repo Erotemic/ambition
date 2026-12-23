@@ -62,17 +62,56 @@ struct Args {
     /// ladder, `tactics: true`): the experiment's arm against the baseline.
     #[arg(long)]
     tactics: bool,
+    /// Hit practice in place of the CPU: seat 1 stands still, and before each
+    /// press both fighters are put on this percent, this many px apart, in
+    /// the middle of the stage. Prints the damage of each swing, so a
+    /// multi-hit that drops its victim shows.
+    #[arg(long, value_name = "GAP")]
+    place: Option<f32>,
+    /// The percent of `--place`.
+    #[arg(long, default_value_t = 30)]
+    place_percent: u32,
+    /// The training dummy `--place` stands there: a brain profile, such as the
+    /// guarding dummy of the select screen.
+    #[arg(long, default_value = ambition_demo_smash::SMASH_IDLE_BRAIN)]
+    place_dummy: String,
+}
+
+/// Put both fighters at rest around the middle of the stage, `gap` apart.
+fn place(app: &mut App, gap: f32, percent: u32) {
+    use bevy::ecs::system::RunSystemOnce;
+    let reset = ambition_demo_smash::training::TrainingReset::at_percent(percent);
+    if let Err(problem) = app.world_mut().run_system_once_with(ambition_demo_smash::training::reset_fighters, reset) {
+        eprintln!("whiff_drill: the reset did not run: {problem}");
+    }
+    let platform = ambition_demo_smash::smash_stage(&ambition_demo_smash::smash_pack::PACK.prepared()).world.blocks[0].aabb;
+    let middle = (platform.min.x + platform.max.x) * 0.5;
+    let world = app.world_mut();
+    let mut q = world.query::<(
+        &ambition_platformer2d::actor::MatchSeat,
+        &mut ambition_platformer2d::actor::BodyKinematics,
+    )>();
+    for (seat, mut kin) in q.iter_mut(world) {
+        let side = if seat.0 == 0 { -0.5 } else { 0.5 };
+        kin.pos.x = middle + side * gap;
+        kin.pos.y = platform.min.y - kin.size().y * 0.5;
+        kin.vel = Default::default();
+    }
 }
 
 #[derive(Default)]
 struct Swing {
     started: u64,
     active_end_s: f32,
-    duration_s: f32,
     connected: bool,
     stuffed: bool,
     punished: bool,
     gap_at_end: f32,
+    dealt: i32,
+    hits: u32,
+    /// The move's own clock: hitlag holds it, so ticks do not measure it.
+    move_s: f32,
+    ticks_since: u32,
 }
 
 #[derive(Default)]
@@ -85,9 +124,11 @@ struct Tally {
     whiffer_damage: i32,
     cpu_damage: i32,
     miss_gaps: Vec<f32>,
+    /// The damage of each swing, and the hits that dealt it.
+    dealt: Vec<(i32, u32)>,
 }
 
-fn seat_state(app: &mut App, seat: usize) -> Option<(f32, f32, i32, Option<(f32, f32, f32, bool)>)> {
+fn seat_state(app: &mut App, seat: usize) -> Option<(f32, f32, i32, Option<(f32, f32, bool)>)> {
     let world = app.world_mut();
     let mut q = world.query::<(
         &ambition_platformer2d::actor::MatchSeat,
@@ -104,7 +145,7 @@ fn seat_state(app: &mut App, seat: usize) -> Option<(f32, f32, i32, Option<(f32,
                 .filter(|w| matches!(w.tag, ambition_platformer2d::entity_catalog::WindowTag::Active))
                 .map(|w| w.end_s)
                 .fold(0.0f32, f32::max);
-            (p.t, active_end, p.spec.duration_s, p.connected_hit)
+            (p.t, active_end, p.connected_hit)
         });
         (kin.pos.x, kin.facing, health.damage_taken(), move_state)
     })
@@ -123,6 +164,20 @@ fn trace_cpu_move(app: &mut App, before_running: bool, tick: u64, took: i32, gap
         }
     }
     motion.running
+}
+
+fn trace_bodies(app: &mut App, tick: u64) {
+    use ambition_platformer2d::{actor::{BodyKinematics, MatchSeat}, characters::actor::BodyCombat, combat::moveset::MovePlayback};
+    let world = app.world_mut();
+    let mut query = world.query::<(&MatchSeat, &BodyKinematics, &BodyCombat, Option<&MovePlayback>, &ambition_platformer2d::engine_core::BodyShieldState)>();
+    let mut rows: Vec<_> = query.iter(world).collect();
+    rows.sort_by_key(|(seat, ..)| seat.0);
+    let cells: Vec<String> = rows.iter().map(|(seat, kin, combat, playback, shield)| format!(
+        "s{} {:.0},{:.0} v{:.0},{:.0} freeze {:.3} stun {:.3} guard {}/{:.3} {}",
+        seat.0, kin.pos.x, kin.pos.y, kin.vel.x, kin.vel.y, combat.hitstop_timer, combat.hitstun_timer, u8::from(shield.active), shield.stun_timer,
+        playback.map_or("-".to_string(), |p| format!("{:.3}", p.t)),
+    )).collect();
+    eprintln!("  tick {tick}: {}", cells.join(" | "));
 }
 
 fn main() {
@@ -159,7 +214,10 @@ fn main() {
     roster.participants[0].starting_damage = args.whiffer_damage;
     if let Some(cpu) = roster.participants.get_mut(1) {
         cpu.controller = ambition_platformer2d::versus_match::ControllerBinding::Cpu {
-            brain_profile: Some(format!("{}_l{}", ambition_demo_smash::SMASH_DUELIST_BRAIN, args.level)),
+            brain_profile: Some(match args.place {
+                Some(_) => args.place_dummy.clone(),
+                None => format!("{}_l{}", ambition_demo_smash::SMASH_DUELIST_BRAIN, args.level),
+            }),
         };
     }
     app.world_mut().insert_resource(roster);
@@ -196,6 +254,8 @@ fn main() {
     let mut rest = args.rest_ticks;
     let mut last_damage = (args.whiffer_damage, 0);
     let trace_moves = std::env::var_os("AMBITION_MATCH_REPORT_TRACE_MOVES").is_some();
+    // `AMBITION_MATCH_REPORT_TRACE_TICKS=1`: both bodies on each tick of a swing.
+    let trace_ticks = std::env::var_os("AMBITION_MATCH_REPORT_TRACE_TICKS").is_some();
     let mut cpu_running = false;
     for tick in 0..ticks {
         let (Some(me), Some(cpu)) = (seat_state(&mut app, 0), seat_state(&mut app, 1)) else {
@@ -215,10 +275,22 @@ fn main() {
             cpu_running = trace_cpu_move(&mut app, cpu_running, tick, took, gap, swing.as_ref());
         }
 
+        if trace_ticks && (press_tick.is_some() || swing.is_some()) {
+            trace_bodies(&mut app, tick);
+        }
+
         // Classify the swing in flight.
         if let Some(open) = swing.as_mut() {
-            let elapsed_s = (tick - open.started) as f32 / 60.0;
-            if let Some((_, _, _, connected)) = my_move {
+            match my_move {
+                Some((at_s, ..)) => open.move_s = at_s,
+                None => open.ticks_since += 1,
+            }
+            let elapsed_s = open.move_s + open.ticks_since as f32 / 60.0;
+            if dealt > 0 {
+                open.dealt += dealt;
+                open.hits += 1;
+            }
+            if let Some((_, _, connected)) = my_move {
                 open.connected |= connected;
             }
             if took > 0 {
@@ -228,10 +300,11 @@ fn main() {
                     open.punished = true;
                 }
             }
-            let over = elapsed_s > open.duration_s + PUNISH_GRACE_TICKS as f32 / 60.0;
+            let over = open.ticks_since > PUNISH_GRACE_TICKS;
             if over {
                 let done = swing.take().expect("open");
                 tally.swings += 1;
+                tally.dealt.push((done.dealt, done.hits));
                 if done.connected {
                     tally.hit += 1;
                 } else if done.stuffed {
@@ -253,11 +326,10 @@ fn main() {
         let frame = if let Some(at) = press_tick {
             let n = (tick - at) as usize;
             if n == 1 {
-                if let Some((_, active_end, duration, _)) = my_move {
+                if let Some((_, active_end, ..)) = my_move {
                     swing = Some(Swing {
                         started: at,
                         active_end_s: active_end,
-                        duration_s: duration,
                         ..Default::default()
                     });
                 }
@@ -273,6 +345,10 @@ fn main() {
                 let mut turn = ambition_platformer2d::sim::ControlFrame::default();
                 turn.axis_x = toward * 0.3;
                 turn
+            } else if rest == 1 && args.place.is_some() {
+                place(&mut app, args.place.unwrap_or_default(), args.place_percent);
+                rest = 0;
+                Default::default()
             } else if rest == 0 && args.press_gap.is_none_or(|limit| gap <= limit) {
                 press_tick = Some(tick);
                 verb.frame(true, my_facing)
@@ -314,4 +390,8 @@ fn main() {
         tally.cpu_damage,
         gaps.get(gaps.len() / 2).map_or("-".to_string(), |g| format!("{g:.0}"))
     );
+    if args.place.is_some() {
+        let shown: Vec<String> = tally.dealt.iter().map(|(damage, hits)| format!("{damage}/{hits}")).collect();
+        println!("  damage/hits of each swing: {}", shown.join(" "));
+    }
 }

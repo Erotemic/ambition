@@ -103,6 +103,12 @@ pub(super) fn room_music_sources(
             ..Default::default()
         }
     };
+    // A place in the room with music of its own is a walk away.
+    sources.anticipated.extend(
+        room.look_zones
+            .iter()
+            .filter_map(|zone| RoomMusicSources::track(catalog, zone.music_track.as_deref()?)),
+    );
     let mut fight = |adaptive: Option<(&str, &str)>, track: &str| {
         if let Some(path) = room
             .metadata

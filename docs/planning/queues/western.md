@@ -1,8 +1,8 @@
 # Agent 1: Western
 
-**In hand:** items 1 and 2, station stops and the first real line (2026-12-23,
-the main checkout). Files: `kinematic_path.rs`, `trains.rs`, `frontier.ldtk`,
-`sandbox.ldtk`.
+**In hand:** item 4, then the bridge, train, fall and repair (2026-12-23, the
+main checkout). Files: `generators/frontier/`, `frontier.ldtk`,
+`frontier_line_train.py`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -14,33 +14,25 @@ resident lives, `KinematicPath` and the train code.
 [world composition](../game/world-composition.md#western-capital), and
 `docs/storylines/worlds/western.md` in the private story repository.
 
-## Now (measured from the map data, 2026-12-23)
+## Now (2026-12-23)
 
-- **The belt is one room, 14 times.** The 14 rooms that `rail_belt.py` makes
-  have identical collision: a flat road and six coach roofs. They cover 57,344
-  of the 64,944 units round the world.
-- **The belt train does not move.** Its coaches are platforms with speed 0.
-  Only the freight below the trestle moves, on a loop in one room.
-- **There is little to do.** For each 10,000 units of room width the Frontier
-  has 0.6 enemies and 0.4 pickups. Fantasy has 4.5 and 4.8. The Frontier has no
-  breakable secret, and an average of 3.5 ledge heights in a room against 8.0.
-  (Rooms 1,400 units wide or more. Ledges are collision cells: ramps and coach
-  roofs are not counted.) These are references, not quotas.
-- **The ring closes.** The road and the rails join at the salt plains. Keep it.
-- **The engine can carry a rider** across a room edge on a timetabled car (the
-  sandbox's train lab). A path has one constant speed, so a train cannot stop
-  at a station.
+- **Three train lines go round the belt** on one timetable, and stop at seven
+  stations (`rail_line.py`): Halfway Siding to Dry Dock, Dry Dock to the
+  Capital, and the Capital to the dunes behind Halfway Siding. A rider can go
+  the whole way. The parked Number 9 closes the ring between the two ends.
+- **Two stretches have their own land:** Cinder Reach (a burnt cut, a hill with
+  a crater, a lava tube) and Red Mesa (a mine through a mountain, a halt in the
+  rail tunnel, a climb to its top). The base kit goes each way through both
+  (`the_western_line.rs`).
+- **Twelve belt rooms are still one flat road** under an empty viaduct, and three
+  more hold the freight. A stretch gets its land from a module in
+  `generators/frontier/` that `rail_belt.LANDS` lists.
+- **A scene can go on through the side of a room:** a body that crosses a
+  `Continuous` side exit keeps its place, so a car carries its rider over the
+  edge with no jump.
 
 ## Railway
 
-1. **Station stops.** A timetable can hold a train at a point for a time, and
-   slow down and start again. All rooms that show the train agree.
-2. **One real line.** Halfway Siding, Cinder Reach, Dry Dock. Lay a track deck
-   that a body can walk on, and run a train of several cars on it. Board at one
-   platform and get off at the other. A fall lands on the road in that room.
-3. **The whole belt.** Remove the fixed coaches. Run trains both ways, with
-   passing places. At 240 units each second, Siding to Capital takes about two
-   minutes: choose the speed and the stops so that the ride is worth taking.
 4. **The ride is a level.** Roofs, gaps, couplings, low bridges, signals and
    cargo. Inside a passenger car, people sit and talk.
 5. **The line has a state.** A closed section stops its trains and the road
@@ -52,10 +44,8 @@ Give each stretch its own land and its own problem. The land makes the
 obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
 
-6. **Cinder Reach and Red Mesa first,** as the standard for the others. For
-   example: a burnt cut with a broken trestle to cross, and a mesa to climb,
-   with a mine through it.
-7. **The other stretches,** one at a time: Sage Basin (herds to ride or avoid),
+7. **The other stretches,** one at a time, to the standard of Cinder Reach and
+   Red Mesa: Sage Basin (herds to ride or avoid),
    Glass Flats, the dunes, the salt plains, the freight yard. No two share
    their collision. Quiet stretches are good when they are a choice.
 8. **Ways between the levels.** Mesas, bridges, caves and mines join the road,
@@ -73,7 +63,7 @@ waits only for the items named here.
 
 | Part | Needs | Leaves behind |
 |---|---|---|
-| Bridge, train, fall and repair | 1, 2, 4 | A yard and a workshop to come back to |
+| Bridge, train, fall and repair | 4 | A yard and a workshop to come back to |
 | A home in the capital | 10 | Neighbors who keep hours |
 | The saloon outing | [tables and bands](tables-and-bands.md) | A table and a stage in regular use |
 | Local politics and the crisis | 5 | A capital that reacts |
@@ -103,7 +93,7 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
 
 ## Order
 
-Do 1 and 2, then 6. Then alternate: one railway or place item, one story part.
+Alternate: one railway or place item, one story part.
 
 ## Acceptance
 

@@ -76,6 +76,17 @@ pub enum LoadingZonePresentation {
 /// a forest beside the public road).
 pub const BYWAY_ZONE_PREFIX: &str = "byway_";
 
+/// A zone whose id starts with this leads nowhere on purpose: a body that a
+/// scene sends out through it leaves the scene there (`actor.group_exit`).
+pub const WAY_OUT_ZONE_PREFIX: &str = "way_out_";
+
+/// A side of a room.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoomSide {
+    Left,
+    Right,
+}
+
 /// A non-colliding rectangular trigger that swaps the active room.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LoadingZone {
@@ -109,6 +120,42 @@ impl LoadingZone {
     pub fn reached_by(&self, body: ae::Aabb, delta: ae::Vec2) -> bool {
         use ae::AabbExt;
         ae::cast::aabb_path_contacts(body.center(), body.half_size(), delta, self.aabb)
+    }
+
+    /// Whether the body's path goes through this opening of a room `width`
+    /// wide. The room's side is a line where the scene goes on through a side
+    /// exit ([`LoadingZonePresentation::Continuous`]): a body belongs to the
+    /// room that its center is in, so it leaves when its center passes the
+    /// side. Any other opening is entered on contact ([`Self::reached_by`]).
+    pub fn entered_by(&self, width: f32, body: ae::Aabb, delta: ae::Vec2) -> bool {
+        self.reached_by(body, delta) && self.passed_by(width, body)
+    }
+
+    /// Whether `body` is far enough to go through, for an opening that it
+    /// already touches: always, but for a side exit that the scene goes on
+    /// through.
+    pub fn passed_by(&self, width: f32, body: ae::Aabb) -> bool {
+        use ae::AabbExt;
+        match self.continuing_side(width) {
+            Some(RoomSide::Left) => body.center().x < 0.0,
+            Some(RoomSide::Right) => body.center().x > width,
+            None => true,
+        }
+    }
+
+    /// The side of a room `width` wide that this exit stands at, when the
+    /// scene goes on through it.
+    pub fn continuing_side(&self, width: f32) -> Option<RoomSide> {
+        use ae::AabbExt;
+        if self.presentation != LoadingZonePresentation::Continuous || !self.is_side_exit() {
+            None
+        } else if self.aabb.left() <= 0.0 {
+            Some(RoomSide::Left)
+        } else if self.aabb.right() >= width {
+            Some(RoomSide::Right)
+        } else {
+            None
+        }
     }
 
     /// A secret way ([`SECRET_ZONE_PREFIX`]).

@@ -294,6 +294,13 @@ pub fn autolink_anchor_world(
 /// authority, which is what keeps it collidable, gravity-correct and rollback-
 /// safe. Setting its position would bypass every one of those.
 pub fn autolink_velocity(follow: &AutolinkFollow, victim_pos: Vec2) -> Vec2 {
+    follow.source_vel * follow.carry.clamp(0.0, 1.0) + autolink_pull(follow, victim_pos).0
+}
+
+/// The part of [`autolink_velocity`] that closes the gap, and the seconds it
+/// needs to close it. The pull is over then: a victim that the next pulse
+/// misses leaves with the attacker's motion, not with the pull.
+pub fn autolink_pull(follow: &AutolinkFollow, victim_pos: Vec2) -> (Vec2, f32) {
     let gap = follow.anchor_world - victim_pos;
     let correction = gap * follow.pull.max(0.0);
     let correction = if correction.length() > follow.max_speed.max(0.0) {
@@ -301,7 +308,8 @@ pub fn autolink_velocity(follow: &AutolinkFollow, victim_pos: Vec2) -> Vec2 {
     } else {
         correction
     };
-    follow.source_vel * follow.carry.clamp(0.0, 1.0) + correction
+    let speed = correction.length();
+    (correction, if speed > 0.0 { gap.length() / speed } else { 0.0 })
 }
 
 /// The launch speed a standard authored melee strike carries.

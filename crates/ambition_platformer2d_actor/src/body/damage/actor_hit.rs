@@ -425,6 +425,7 @@ pub(crate) fn apply_actor_hit(
                     block_invuln_floor: ambition_body_seed::clusters::ACTOR_DAMAGE_IFRAME_S
                         * feel.hit_repeat_window_scale,
                     armor_hitstop_time: 0.070,
+                    block_hitlag_s: ambition_damage::block_hitlag(&feel, event.damage, event.properties.hitlag_scale, heavy_attacker),
                 },
                 evading,
                 left_the_world,

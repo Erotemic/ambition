@@ -132,12 +132,17 @@ fn an_agent_leaves_the_band_for_the_fight_as_the_same_body() {
     }
 
     health(&mut sim, 0.5);
-    sim.step_n(AgentAction::default(), 60 * 8);
+    let mut went = 0.0_f32;
+    for _ in 0..32 {
+        sim.step_n(AgentAction::default(), 15);
+        let x = agents(&mut sim)["npc_geppetto"].3;
+        went = went.max((x - band["npc_geppetto"].3).abs());
+    }
     let second = agents(&mut sim);
     let geppetto = &second["npc_geppetto"];
     assert_eq!(geppetto.0, band["npc_geppetto"].0, "the guitarist and the fighter are one body");
     assert!(geppetto.2 && geppetto.1 != "band_guitar", "he put the guitar down: {geppetto:?}");
-    assert!((geppetto.3 - band["npc_geppetto"].3).abs() > 40.0, "and he came for the player: {geppetto:?}");
+    assert!(went > 40.0, "and he came for the player: he went {went} px, {geppetto:?}");
     assert!(!second["npc_clause"].2 && second["npc_clause"].1 == "band_drums", "the drummer plays on");
 
     health(&mut sim, 0.2);

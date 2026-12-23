@@ -79,6 +79,8 @@ pub fn zoom_camera_on_a_finishing_blow(
         let staged = flight.pending_launch_state();
         stocks.remaining == 1
             && !staged.flinchless
+            // An autolink's pull is fast and short: it holds, and never kills.
+            && flight.link_left <= 0.0
             && staged.velocity != ae::Vec2::ZERO
             && geometry
                 .room_of(*entity)

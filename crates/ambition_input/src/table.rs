@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use crate::{AxisSource, BindingOverride, BindingSources, InputAction as Action, InputProfile,
     OverrideControl, OverrideDeviceClass, PhysicalControl, PresetId};
-use crate::bindings::{action_named, physical_control_of};
+use crate::bindings::{action_name, action_named, physical_control_of};
 use crate::touch_device::TouchVirtualButton;
 use crate::touch_state::TouchStickDirection;
 
@@ -114,13 +114,15 @@ impl BindingTable {
     /// Move the action in its existing profiles on this device. A collision
     /// in one profile has no effect on the same physical control elsewhere.
     pub fn apply_override(&mut self, over: &BindingOverride, sources: BindingSources) {
-        self.apply_button_override(over, sources, false);
+        let named = self.rows.iter().map(|row| row.action).find(|action| action_name(action) == over.action);
+        if let Some(action) = named.or_else(|| action_named(&over.action)) {
+            self.apply_button_override(over, action, sources, false);
+        }
     }
 
-    fn apply_button_override(&mut self, over: &BindingOverride, sources: BindingSources, touch: bool) {
+    fn apply_button_override(&mut self, over: &BindingOverride, action: Action, sources: BindingSources, touch: bool) {
         let Some(control) = boxed_control(over.control) else { return; };
         if !admitted(sources, touch, over.control.device_class()) { return; }
-        let Some(action) = action_named(&over.action) else { return; };
         if action.input_control_kind() != InputControlKind::Button { return; }
         let class = over.control.device_class();
         let mut profiles = Vec::new();
@@ -230,6 +232,25 @@ impl BindingScheme {
         self.resolve_devices(sources, false, &crate::GameControls::whole_catalog(changes.iter().copied()), overrides)
     }
 
+    /// Whether the game has this action. An analog verb the catalog pairs with a
+    /// button is the other half of that button's verb, so a game that speaks
+    /// the button has both.
+    fn speaks(&self, controls: &crate::GameControls, action: Action) -> bool {
+        controls.speaks(action) || self.axes.iter()
+            .any(|row| row.action == action && row.requires_button.is_some_and(|(_, button)| controls.speaks(button)))
+    }
+
+    /// The action this name has where these rows and the game's are the rows:
+    /// one of the engine's, or a verb that a row binds or the game speaks.
+    pub fn action_named(&self, controls: &crate::GameControls, name: &str) -> Option<Action> {
+        action_named(name).or_else(|| {
+            self.buttons.iter().chain(&controls.changes).filter_map(|row| row.action)
+                .chain(self.axes.iter().chain(controls.axes.iter().flatten()).map(|row| row.action))
+                .chain(controls.verbs())
+                .find(|action| action_name(action) == name)
+        })
+    }
+
     pub fn resolve_devices(&self, sources: BindingSources, touch: bool, controls: &crate::GameControls, overrides: &[BindingOverride]) -> (InputMap<Action>, BindingTable) {
         let mut table = BindingTable::default();
         for row in self.buttons.iter().chain(&controls.changes) {
@@ -239,19 +260,21 @@ impl BindingScheme {
         }
         // The player's remaps are of every game they play; a game takes those
         // of its own verbs.
-        let overrides = || overrides.iter().filter(|over| action_named(&over.action).is_none_or(|action| controls.speaks(action)));
-        for over in overrides() { table.apply_button_override(over, sources, touch); }
+        let overrides: Vec<_> = overrides.iter()
+            .filter_map(|over| Some((over, self.action_named(controls, &over.action)?)))
+            .filter(|(_, action)| self.speaks(controls, *action))
+            .collect();
+        for (over, action) in &overrides { table.apply_button_override(over, *action, sources, touch); }
         let mut axes = Vec::new();
         for row in controls.axes.as_deref().unwrap_or(&self.axes) {
-            if !controls.speaks(row.action) { continue; }
+            if !self.speaks(controls, row.action) { continue; }
             if !admitted(sources, touch, row.source.device_class()) { continue; }
             if row.requires_button.is_some_and(|(control, action)| table.action_for(InputProfile::Gameplay, &physical(control)) != Some(action)) { continue; }
             set_axis(&mut axes, *row);
         }
-        for over in overrides() {
+        for (over, action) in overrides {
             let OverrideControl::Axis(source) = over.control else { continue; };
             if !admitted(sources, touch, source.device_class()) { continue; }
-            let Some(action) = action_named(&over.action) else { continue; };
             if action.input_control_kind() != source.kind() { continue; }
             if matches!(source, AxisSource::KeyboardDirections | AxisSource::PadDirections) && action != Action::Move { continue; }
             axes.retain(|row| !(row.action == action && row.source.device_class() == source.device_class()
@@ -316,15 +339,15 @@ mod tests {
     fn game_and_user_changes_only_displace_rows_in_their_context() {
         let south = OverrideControl::Key(Key::KeyZ);
         let scheme = BindingScheme { buttons: vec![
-            bind(Context::Gameplay, south, Action::Jump),
+            bind(Context::Gameplay, south, crate::verbs::JUMP),
             bind(Context::Paused, south, Action::MenuSelect),
         ], axes: Vec::new() };
-        let changes = [bind(Context::Gameplay, south, Action::Attack)];
+        let changes = [bind(Context::Gameplay, south, crate::verbs::ATTACK)];
         let (_, table) = scheme.resolve(BindingSources::Unified, &changes, &[
             BindingOverride::key("Attack", Key::F13),
         ]);
         assert_eq!(table.action_for(Context::Gameplay, &PhysicalControl::Key(Key::KeyZ)), None);
-        assert_eq!(table.action_for(Context::Gameplay, &PhysicalControl::Key(Key::F13)), Some(Action::Attack));
+        assert_eq!(table.action_for(Context::Gameplay, &PhysicalControl::Key(Key::F13)), Some(crate::verbs::ATTACK));
         assert_eq!(table.action_for(Context::Paused, &PhysicalControl::Key(Key::KeyZ)), Some(Action::MenuSelect));
     }
 
@@ -335,9 +358,9 @@ mod tests {
             .with_overrides(vec![BindingOverride { action: "Jump".into(), control: OverrideControl::Touch(Touch::Attack) }]);
         let (_, table) = recipe.resolve();
         assert_eq!(table.action_for(Context::Gameplay, &PhysicalControl::Touch(Touch::Jump)), None);
-        assert_eq!(table.action_for(Context::Gameplay, &PhysicalControl::Touch(Touch::Attack)), Some(Action::Jump));
+        assert_eq!(table.action_for(Context::Gameplay, &PhysicalControl::Touch(Touch::Attack)), Some(crate::verbs::JUMP));
         assert_eq!(table.action_for(Context::Paused, &PhysicalControl::Touch(Touch::Jump)), Some(Action::MenuSelect));
-        assert_eq!(table.action_for(Context::Gameplay, &PhysicalControl::Key(Key::KeyZ)), Some(Action::Jump));
+        assert_eq!(table.action_for(Context::Gameplay, &PhysicalControl::Key(Key::KeyZ)), Some(crate::verbs::JUMP));
         let (_, absent) = recipe.with_touch(false).resolve();
         assert!(!absent.rows().iter().any(|row| matches!(crate::physical_control_of(row.control.as_ref()), PhysicalControl::Touch(_))));
     }
@@ -347,11 +370,11 @@ mod tests {
         use crate::AxisSource;
         use bevy::prelude::GamepadButton as Pad;
         let recipe = crate::fixture_catalog::recipe(crate::PresetId::ArrowsZxc);
-        assert!(recipe.resolve().1.axes().iter().any(|row| row.action == Action::BurstAnalog));
+        assert!(recipe.resolve().1.axes().iter().any(|row| row.action == crate::verbs::BURST_ANALOG));
         let recipe = recipe.with_overrides(vec![BindingOverride::button("Burst", Pad::North)]);
-        assert!(!recipe.resolve().1.axes().iter().any(|row| row.action == Action::BurstAnalog));
+        assert!(!recipe.resolve().1.axes().iter().any(|row| row.action == crate::verbs::BURST_ANALOG));
         let recipe = recipe.with_overrides(vec![BindingOverride::button("Burst", Pad::North), BindingOverride::axis("BurstAnalog", AxisSource::LeftTrigger)]);
-        assert!(recipe.resolve().1.axes().iter().any(|row| row.action == Action::BurstAnalog && row.source == AxisSource::LeftTrigger));
+        assert!(recipe.resolve().1.axes().iter().any(|row| row.action == crate::verbs::BURST_ANALOG && row.source == AxisSource::LeftTrigger));
     }
 
     #[test]

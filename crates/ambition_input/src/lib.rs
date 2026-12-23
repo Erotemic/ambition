@@ -16,10 +16,9 @@
 //! (ADR 0019), so it needs an architecture decision, not a rename.
 
 use bevy::prelude::*;
-#[cfg(feature = "input")]
-use leafwing_input_manager::prelude::*;
 
 mod actions;
+pub mod verbs;
 mod axis;
 pub use axis::AxisSource;
 mod active_input;
@@ -71,7 +70,7 @@ pub use motion_input::{
     MotionTechniqueCatalog,
 };
 
-pub use actions::InputAction;
+pub use actions::{InputAction, Verb};
 #[cfg(feature = "input")]
 pub use contextual::{ButtonRoute, ContextualButtonHistory, InputProfile, MenuButtonIntent, MenuShortcutPages, contextual_button_rows};
 #[cfg(feature = "input")]
@@ -151,7 +150,7 @@ pub use sources::{source_for_seat, InputAssignmentPolicy, KeyboardOwner};
 pub use presets::{key_name, ActionKeys, KeyboardPreset, MovementKeys, PresetId};
 pub use semantic::{
     ActionConflict, ActionControlKind, ActionRegistry, InstalledActions, OfferActions, OfferedActions,
-    SemanticActionDef, SemanticActionId, ENGINE_ACTIONS, ENGINE_CAPABILITY,
+    SemanticActionDef, SemanticActionId, ENGINE_ACTIONS, ENGINE_CAPABILITY, PLATFORMER_CAPABILITY,
 };
 // The provider-action road: a registered action reaches a device binding and
 // a press comes back out. Gated with the rest of the leafwing surface.

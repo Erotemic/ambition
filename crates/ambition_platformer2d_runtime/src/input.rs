@@ -436,7 +436,7 @@ pub fn toggle_player_trail_emission_from_actions(
     else {
         return;
     };
-    if actions.just_pressed(&InputAction::TrailToggle) {
+    if actions.just_pressed(&ambition_input::verbs::TRAIL_TOGGLE) {
         enabled.enabled = !enabled.enabled;
     }
 }
@@ -519,7 +519,7 @@ fn modifier_sources(
     let mut down = false;
     let mut held = false;
     for input in map
-        .get_buttonlike(&InputAction::Modifier)
+        .get_buttonlike(&ambition_input::verbs::MODIFIER)
         .into_iter()
         .flatten()
     {
@@ -1216,7 +1216,7 @@ mod focus_gate_tests {
             if participant.id == ParticipantId::PRIMARY {
                 assert_eq!(
                     bindings
-                        .label(&InputAction::Jump)
+                        .label(&ambition_input::verbs::JUMP)
                         .as_deref(),
                     Some("Space"),
                     "the primary's live map follows the preset (WASD binds Jump to Space)"
@@ -1224,7 +1224,7 @@ mod focus_gate_tests {
             } else {
                 assert!(
                     !bindings
-                        .controls(&InputAction::Jump)
+                        .controls(&ambition_input::verbs::JUMP)
                         .iter()
                         .any(|control| matches!(control, PhysicalControl::Key(_))),
                     "a couch seat's map binds no key, whatever preset the keyboard player picked"
@@ -1282,7 +1282,7 @@ mod focus_gate_tests {
         let before = app
             .world()
             .resource::<SeatBindings>()
-            .label(0, &InputAction::Jump);
+            .label(0, &ambition_input::verbs::JUMP);
         assert_ne!(
             before.as_deref(),
             Some("F13"),
@@ -1300,7 +1300,7 @@ mod focus_gate_tests {
         assert_eq!(
             app.world()
                 .resource::<SeatBindings>()
-                .label(0, &InputAction::Jump)
+                .label(0, &ambition_input::verbs::JUMP)
                 .as_deref(),
             Some("F13"),
             "the primary's published label is the key the player just bound"
@@ -1312,7 +1312,7 @@ mod focus_gate_tests {
         )>();
         for (participant, map) in maps.iter(app.world()) {
             let bindings = ActionBindings::from_map(map);
-            let jump = bindings.controls(&InputAction::Jump);
+            let jump = bindings.controls(&ambition_input::verbs::JUMP);
             if participant.id == ParticipantId::PRIMARY {
                 // Behaviour: the map the router reads, not just the read-model.
                 assert_eq!(
@@ -1575,7 +1575,7 @@ mod focus_gate_tests {
             // downstream is the context — not what the player is doing. (Held
             // rather than an edge: `just_pressed` needs a tick this bare
             // `ActionState` never gets, and the question here is routing.)
-            actions.press(&InputAction::Jump);
+            actions.press(&ambition_input::verbs::JUMP);
             (
                 InputParticipant {
                     id: ParticipantId(slot),
@@ -1702,7 +1702,7 @@ mod focus_gate_tests {
                     context_priority::GAMEPLAY,
                 ));
                 let mut actions = ActionState::<InputAction>::default();
-                actions.press(&InputAction::Jump);
+                actions.press(&ambition_input::verbs::JUMP);
                 app.world_mut().spawn((
                     InputParticipant {
                         id: ParticipantId(slot),
@@ -1867,7 +1867,7 @@ mod focus_gate_tests {
                 context_priority::GAMEPLAY,
             ));
             let mut actions = ActionState::<InputAction>::default();
-            actions.press(&InputAction::Jump);
+            actions.press(&ambition_input::verbs::JUMP);
             (
                 InputParticipant {
                     id: ParticipantId(slot),
@@ -2005,7 +2005,7 @@ mod focus_gate_tests {
             context_priority::GAMEPLAY,
         ));
         let mut actions = ActionState::<InputAction>::default();
-        actions.press(&InputAction::Jump);
+        actions.press(&ambition_input::verbs::JUMP);
 
         let mut app = App::new();
         crate::fixture_catalog::install(&mut app);
@@ -2581,7 +2581,7 @@ mod modifier_toggle_tests {
             } else {
                 ambition_input::BindingSources::GamepadOnly
             }).build();
-            map.insert(InputAction::Modifier, GamepadButton::C);
+            map.insert(ambition_input::verbs::MODIFIER, GamepadButton::C);
             map.set_gamepad(pad);
             let mut contexts = ParticipantContexts::default();
             contexts.declare(ContextClaim::capturing(

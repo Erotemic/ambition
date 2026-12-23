@@ -962,7 +962,7 @@ const DEFAULT_MENU_CONFIRM: &str = "Select";
 fn button_verb(action: InputAction, prompt: &ControlPrompt) -> Option<String> {
     // The stick selects the move on this button. The neutral move alone
     // cannot name the button.
-    if action == InputAction::Special {
+    if action == ambition_input::verbs::SPECIAL {
         return Some("Special".to_owned());
     }
     if let Some(slot) = ambition_input::slot_for_action(action) {
@@ -1309,7 +1309,7 @@ pub fn update_button_pressed_from_actions(
             (Some(InputAction::MenuBack), Some(frames)) => frames.for_seat(ParticipantId::PRIMARY.slot()).back_held,
             _ => action.zip(actions).is_some_and(|(action, actions)| actions.pressed(&action)),
         };
-        let held = if action == Some(InputAction::Modifier) {
+        let held = if action == Some(ambition_input::verbs::MODIFIER) {
             frame.as_ref().map_or(held, |frame| frame.modifier_held)
         } else { held };
         if pressed.0 != held {

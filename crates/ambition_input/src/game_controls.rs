@@ -54,10 +54,11 @@ impl GameControls {
 
     /// Whether `action` is a word of this game.
     pub fn speaks(&self, action: InputAction) -> bool {
-        // The analog trigger is the burst verb's other half.
-        let action = if action == InputAction::BurstAnalog { InputAction::Burst } else { action };
         !action.is_game_verb() || self.verbs.as_ref().is_none_or(|verbs| verbs.contains(&action))
     }
+
+    /// The verbs the game names. Empty where the catalog is the declaration.
+    pub fn verbs(&self) -> impl Iterator<Item = InputAction> + '_ { self.verbs.iter().flatten().copied() }
 
     /// The changes that bind a verb the game does not speak.
     fn unspoken_changes(&self) -> impl Iterator<Item = InputAction> + '_ {
@@ -143,41 +144,58 @@ mod tests {
         let recipe = crate::fixture_catalog::recipe(PresetId::ArrowsZxc)
             .with_touch(true)
             .with_overrides(vec![BindingOverride::key("Special", Key::F13), BindingOverride::key("Jump", Key::F14)]);
-        let quiet = recipe.clone().with_controls(GameControls::speaking([Action::Jump, Action::Attack]));
+        let quiet = recipe.clone().with_controls(GameControls::speaking([crate::verbs::JUMP, crate::verbs::ATTACK]));
         let (map, table) = quiet.resolve();
-        assert!(table.rows().iter().all(|row| row.action != Action::Special), "a row binds a word the game has not");
-        assert!(map.get_buttonlike(&Action::Special).is_none_or(|controls| controls.is_empty()));
+        assert!(table.rows().iter().all(|row| row.action != crate::verbs::SPECIAL), "a row binds a word the game has not");
+        assert!(map.get_buttonlike(&crate::verbs::SPECIAL).is_none_or(|controls| controls.is_empty()));
         for control in [PhysicalControl::Key(Key::KeyG), PhysicalControl::Key(Key::F13), PhysicalControl::Touch(Touch::Special)] {
             assert_eq!(table.action_for(InputProfile::Gameplay, &control), None, "{control:?}");
         }
-        assert_eq!(table.action_for(InputProfile::Gameplay, &PhysicalControl::Key(Key::F14)), Some(Action::Jump));
+        assert_eq!(table.action_for(InputProfile::Gameplay, &PhysicalControl::Key(Key::F14)), Some(crate::verbs::JUMP));
         assert_eq!(table.action_for(InputProfile::Gameplay, &PhysicalControl::Key(Key::Enter)), Some(Action::Start), "pause is no game's verb");
 
         let west = OverrideControl::Button(Pad::West);
         let fighter = recipe.with_controls(
-            GameControls::speaking([Action::Jump, Action::Attack, Action::Special])
-                .with_changes([bind(InputProfile::Gameplay, west, Action::Special)]),
+            GameControls::speaking([crate::verbs::JUMP, crate::verbs::ATTACK, crate::verbs::SPECIAL])
+                .with_changes([bind(InputProfile::Gameplay, west, crate::verbs::SPECIAL)]),
         );
         let (_, table) = fighter.resolve();
-        assert_eq!(table.action_for(InputProfile::Gameplay, &PhysicalControl::Key(Key::F13)), Some(Action::Special));
-        assert_eq!(table.action_for(InputProfile::Gameplay, &PhysicalControl::Button(Pad::West)), Some(Action::Special));
-        assert_eq!(table.action_for(InputProfile::Gameplay, &PhysicalControl::Touch(Touch::Special)), Some(Action::Special));
+        assert_eq!(table.action_for(InputProfile::Gameplay, &PhysicalControl::Key(Key::F13)), Some(crate::verbs::SPECIAL));
+        assert_eq!(table.action_for(InputProfile::Gameplay, &PhysicalControl::Button(Pad::West)), Some(crate::verbs::SPECIAL));
+        assert_eq!(table.action_for(InputProfile::Gameplay, &PhysicalControl::Touch(Touch::Special)), Some(crate::verbs::SPECIAL));
+    }
+
+    /// A verb the engine has never heard of is bound, remapped by its name and
+    /// refused elsewhere, on the same terms as Jump.
+    #[test]
+    fn a_game_mints_a_verb_of_its_own() {
+        const STRUM: Action = Action::verb("Strum");
+        let recipe = crate::fixture_catalog::recipe(PresetId::ArrowsZxc);
+        let game = GameControls::speaking([STRUM])
+            .with_changes([bind(InputProfile::Gameplay, OverrideControl::Key(Key::KeyG), STRUM)]);
+        let row = |recipe: crate::BindingRecipe, key| {
+            recipe.resolve().1.action_for(InputProfile::Gameplay, &PhysicalControl::Key(key))
+        };
+        assert_eq!(row(recipe.clone().with_controls(game.clone()), Key::KeyG), Some(STRUM));
+        let remapped = recipe.with_overrides(vec![BindingOverride::key("Strum", Key::F13)]);
+        assert_eq!(row(remapped.clone().with_controls(game), Key::F13), Some(STRUM));
+        assert_eq!(row(remapped, Key::F13), None, "a game without the verb took its remap");
     }
 
     #[test]
     fn an_undeclared_experience_has_the_whole_catalog() {
         let mut app = App::new();
-        app.declare_game_controls("quiet", GameControls::speaking([Action::Jump]));
+        app.declare_game_controls("quiet", GameControls::speaking([crate::verbs::JUMP]));
         let catalog = app.world().resource::<GameControlsCatalog>();
-        assert!(!catalog.speak_for(Some("quiet")).speaks(Action::Special));
-        assert!(catalog.speak_for(Some("other")).speaks(Action::Special));
-        assert!(catalog.speak_for(None).speaks(Action::Special));
+        assert!(!catalog.speak_for(Some("quiet")).speaks(crate::verbs::SPECIAL));
+        assert!(catalog.speak_for(Some("other")).speaks(crate::verbs::SPECIAL));
+        assert!(catalog.speak_for(None).speaks(crate::verbs::SPECIAL));
     }
 
     #[test]
     #[should_panic(expected = "not among its verbs")]
     fn a_change_that_binds_an_unspoken_verb_is_refused() {
-        App::new().declare_game_controls("odd", GameControls::speaking([Action::Jump])
-            .with_changes([bind(InputProfile::Gameplay, OverrideControl::Key(Key::KeyG), Action::Special)]));
+        App::new().declare_game_controls("odd", GameControls::speaking([crate::verbs::JUMP])
+            .with_changes([bind(InputProfile::Gameplay, OverrideControl::Key(Key::KeyG), crate::verbs::SPECIAL)]));
     }
 }

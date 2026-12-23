@@ -104,7 +104,7 @@ pub struct ControlFrame {
     pub blink_pressed: bool,
     pub blink_held: bool,
     pub blink_released: bool,
-    /// Dedicated signature-SPECIAL slot (`InputAction::Special`). Distinct from
+    /// Dedicated signature-SPECIAL slot (`ambition_input::verbs::SPECIAL`). Distinct from
     /// blink: the player brain sources `special_pressed` from THIS, retiring the
     /// historical `special_pressed = blink_pressed` alias.
     pub special_pressed: bool,

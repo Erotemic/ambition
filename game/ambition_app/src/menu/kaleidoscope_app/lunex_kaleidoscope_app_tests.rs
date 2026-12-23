@@ -1272,7 +1272,7 @@ fn a_gameplay_control_shared_with_back_does_not_open_the_menu() {
     let mut map = ambition_input_opinions::recipe(ambition_platformer2d::input::PresetId::ArrowsZxc);
     map.controls.changes.extend([
         test_binding(InputProfile::Paused, KeyCode::F13, Action::MenuBack),
-        test_binding(InputProfile::Gameplay, KeyCode::F13, Action::Blink),
+        test_binding(InputProfile::Gameplay, KeyCode::F13, ambition_platformer2d::input::verbs::BLINK),
     ]);
     let mut app = real_input_cube_app(map);
     app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::F13);
@@ -2771,7 +2771,7 @@ fn arming_a_rebind_does_not_capture_the_key_that_armed_it() {
     ));
     app.update();
 
-    let jump = ambition_platformer2d::input::InputAction::Jump;
+    let jump = ambition_platformer2d::input::verbs::JUMP;
     let action = ambition_platformer2d::input::action_name(&jump);
 
     // Arm the row WITH the confirm key still down, exactly as a real select does.

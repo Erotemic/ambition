@@ -217,7 +217,7 @@ fn two_pads_join_open_and_close_their_own_menus_on_both_backends() {
         tap(&mut app, pads[1], GamepadButton::South);
         let actions: Vec<_> = app.world().resource::<ambition_platformer2d::input::SeatBindings>()
             .for_seat(1).all()
-            .filter_map(|(name, _)| ambition_platformer2d::input::action_named(name))
+            .map(|(action, _)| action)
             .collect();
         assert_eq!(focused_menu_action(&mut app, two),
             Some(MenuPageAction::SystemOption(SystemOptionId::Rebind(actions[0]))));

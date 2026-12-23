@@ -148,14 +148,12 @@ impl MenuBindings<'_, '_> {
         let keyboard = device.draws_keyboard_glyphs();
         // Each control the device has, and the actions on it, in binding order.
         let mut on: Vec<(String, Vec<String>)> = Vec::new();
-        for (name, controls) in bindings.all() {
+        for (action, controls) in bindings.all() {
             // The menu's own keys share the gameplay buttons; the page is for play.
-            if ambition_platformer2d::input::action_named(name)
-                .is_some_and(|action| action.is_menu_only())
-            {
+            if action.is_menu_only() {
                 continue;
             }
-            let name = spaced_words(name);
+            let name = spaced_words(&ambition_platformer2d::input::action_name(&action));
             for control in controls {
                 let of_device = matches!(
                     (control, keyboard),
@@ -199,7 +197,7 @@ mod tests {
     use leafwing_input_manager::prelude::{ActionState, InputMap};
 
     fn arm_jump(app: &mut App, menu: Entity) {
-        app.world_mut().get_mut::<RebindCapture>(menu).unwrap().arm(Action::Jump);
+        app.world_mut().get_mut::<RebindCapture>(menu).unwrap().arm(ambition_platformer2d::input::verbs::JUMP);
         app.update();
     }
 
@@ -303,7 +301,7 @@ mod tests {
             app.world()
                 .resource::<SeatBindings>()
                 .for_seat(1)
-                .controls(&Action::Jump),
+                .controls(&ambition_platformer2d::input::verbs::JUMP),
             &[PhysicalControl::Button(GamepadButton::East)]
         );
         assert!(app
@@ -356,7 +354,7 @@ mod tests {
             app.world()
                 .resource::<SeatBindings>()
                 .for_seat(1)
-                .controls(&Action::Jump),
+                .controls(&ambition_platformer2d::input::verbs::JUMP),
             &[PhysicalControl::Button(GamepadButton::West)]
         );
 
@@ -372,14 +370,14 @@ mod tests {
             app.world()
                 .resource::<SeatBindings>()
                 .for_seat(0)
-                .controls(&Action::Jump),
+                .controls(&ambition_platformer2d::input::verbs::JUMP),
             &[PhysicalControl::Key(KeyCode::F14)]
         );
         assert_eq!(
             app.world()
                 .resource::<SeatBindings>()
                 .for_seat(1)
-                .controls(&Action::Jump),
+                .controls(&ambition_platformer2d::input::verbs::JUMP),
             &[PhysicalControl::Button(GamepadButton::West)]
         );
         assert_eq!(

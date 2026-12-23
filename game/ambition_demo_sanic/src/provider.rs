@@ -115,9 +115,9 @@ pub struct SanicExperiencePlugin;
 
 /// The controls of this game. Run and jump. The spin dash is on Attack, and the change of form on Utility.
 pub fn controls() -> ambition_platformer2d::input::GameControls {
-    use ambition_platformer2d::input::InputAction as Verb;
+    use ambition_platformer2d::input::verbs;
     ambition_platformer2d::input::GameControls::speaking([
-        Verb::Jump, Verb::ShortHop, Verb::Attack, Verb::Utility, Verb::Interact,
+        verbs::JUMP, verbs::SHORT_HOP, verbs::ATTACK, verbs::UTILITY, verbs::INTERACT,
     ])
 }
 

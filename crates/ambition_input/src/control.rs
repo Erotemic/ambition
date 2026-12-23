@@ -13,6 +13,8 @@ use leafwing_input_manager::prelude::ActionState;
 use ambition_platformer2d_core::ControlFrame;
 
 #[cfg(feature = "input")]
+use crate::verbs;
+#[cfg(feature = "input")]
 use crate::actions::InputAction;
 
 /// The largest movement magnitude the walk modifier permits.
@@ -55,8 +57,8 @@ pub fn read_gameplay_control_frame_with_settings(
 
     // Report the modifier raw (held level and press edge). The adapter gives it
     // no meaning; each body's rules decide what holding it does.
-    let modifier_held = actions.pressed(&InputAction::Modifier);
-    let modifier_pressed = actions.just_pressed(&InputAction::Modifier);
+    let modifier_held = actions.pressed(&verbs::MODIFIER);
+    let modifier_pressed = actions.just_pressed(&verbs::MODIFIER);
     // The shift layer. Shift + Move is a walk: the simulation reads stick
     // magnitude as the gait, and a digital source always gives 1.0, so without
     // this cap a keyboard or D-pad body cannot walk. Cap the magnitude; do not
@@ -90,9 +92,9 @@ pub fn read_gameplay_control_frame_with_settings(
     // `"Burst"`. The persisted `dash_input_mode` key stays pinned with
     // `#[serde(rename)]`.
     let raw_trigger = actions
-        .value(&InputAction::BurstAnalog)
+        .value(&verbs::BURST_ANALOG)
         .clamp(0.0, 1.0);
-    let burst_button_value = if actions.pressed(&InputAction::Burst) {
+    let burst_button_value = if actions.pressed(&verbs::BURST) {
         1.0
     } else {
         0.0
@@ -109,10 +111,10 @@ pub fn read_gameplay_control_frame_with_settings(
         // Button mode: ignore trigger hysteresis, only the configured Burst
         // button counts (e.g. RB on a 360 pad).
         crate::settings::BurstInputMode::Button => {
-            actions.just_pressed(&InputAction::Burst)
+            actions.just_pressed(&verbs::BURST)
         }
         crate::settings::BurstInputMode::Both => {
-            trigger_edge_pressed || actions.just_pressed(&InputAction::Burst)
+            trigger_edge_pressed || actions.just_pressed(&verbs::BURST)
         }
     };
 
@@ -162,9 +164,9 @@ pub fn read_gameplay_control_frame_with_settings(
     );
     let tap_jump_held = controls.tap_jump
         && matches!(next_tap_jump_state, crate::settings::TriggerEdgeState::Pressed);
-    let strong_pressed = actions.just_pressed(&InputAction::StrongAttack);
-    let attack_held = actions.pressed(&InputAction::Attack)
-        || actions.pressed(&InputAction::StrongAttack)
+    let strong_pressed = actions.just_pressed(&verbs::STRONG_ATTACK);
+    let attack_held = actions.pressed(&verbs::ATTACK)
+        || actions.pressed(&verbs::STRONG_ATTACK)
         || stick_attack_held;
 
     let frame = ControlFrame {
@@ -178,11 +180,11 @@ pub fn read_gameplay_control_frame_with_settings(
         axis_y: -axis.y,
         // A short-hop press is a jump press with no hold: the squat sees the
         // button up at takeoff and launches the short hop.
-        jump_pressed: actions.just_pressed(&InputAction::Jump)
-            || actions.just_pressed(&InputAction::ShortHop)
+        jump_pressed: actions.just_pressed(&verbs::JUMP)
+            || actions.just_pressed(&verbs::SHORT_HOP)
             || tap_jumped,
-        jump_held: actions.pressed(&InputAction::Jump) || tap_jump_held,
-        jump_released: actions.just_released(&InputAction::Jump)
+        jump_held: actions.pressed(&verbs::JUMP) || tap_jump_held,
+        jump_released: actions.just_released(&verbs::JUMP)
             || (controls.tap_jump
                 && matches!(edges.tap_jump, crate::settings::TriggerEdgeState::Pressed)
                 && !tap_jump_held),
@@ -192,18 +194,18 @@ pub fn read_gameplay_control_frame_with_settings(
         up_pressed,
         down_pressed,
         fast_fall_pressed: false,
-        blink_pressed: actions.just_pressed(&InputAction::Blink),
-        blink_held: actions.pressed(&InputAction::Blink),
-        blink_released: actions.just_released(&InputAction::Blink),
-        special_pressed: actions.just_pressed(&InputAction::Special),
-        special_held: actions.pressed(&InputAction::Special),
-        attack_pressed: actions.just_pressed(&InputAction::Attack)
+        blink_pressed: actions.just_pressed(&verbs::BLINK),
+        blink_held: actions.pressed(&verbs::BLINK),
+        blink_released: actions.just_released(&verbs::BLINK),
+        special_pressed: actions.just_pressed(&verbs::SPECIAL),
+        special_held: actions.pressed(&verbs::SPECIAL),
+        attack_pressed: actions.just_pressed(&verbs::ATTACK)
             || strong_pressed
             || stick_attack.is_some(),
         attack_held,
         attack_released: !attack_held
-            && (actions.just_released(&InputAction::Attack)
-                || actions.just_released(&InputAction::StrongAttack)
+            && (actions.just_released(&verbs::ATTACK)
+                || actions.just_released(&verbs::STRONG_ATTACK)
                 || stick_attack_released),
         // `RightStickMode::TiltAttack`/`SmashAttack` make the right stick force
         // `Tilt` or `Smash`. The stick outranks the button on the same frame,
@@ -226,24 +228,24 @@ pub fn read_gameplay_control_frame_with_settings(
             0.0
         },
         attack_aim_y: if stick_attack.is_some() { -aim_y } else { 0.0 },
-        pogo_pressed: actions.just_pressed(&InputAction::Pogo),
-        fly_toggle_pressed: actions.just_pressed(&InputAction::Utility),
-        interact_pressed: actions.just_pressed(&InputAction::Interact),
-        interact_held: actions.pressed(&InputAction::Interact),
+        pogo_pressed: actions.just_pressed(&verbs::POGO),
+        fly_toggle_pressed: actions.just_pressed(&verbs::UTILITY),
+        interact_pressed: actions.just_pressed(&verbs::INTERACT),
+        interact_held: actions.pressed(&verbs::INTERACT),
         reset_pressed: actions.just_pressed(&InputAction::Reset),
         return_to_leader_pressed: actions.just_pressed(&InputAction::PartyReturn),
         party_preference: Default::default(),
         start_pressed: actions.just_pressed(&InputAction::Start),
-        projectile_pressed: actions.just_pressed(&InputAction::Projectile),
-        projectile_held: actions.pressed(&InputAction::Projectile),
-        projectile_released: actions.just_released(&InputAction::Projectile),
-        shield_held: actions.pressed(&InputAction::Shield),
+        projectile_pressed: actions.just_pressed(&verbs::PROJECTILE),
+        projectile_held: actions.pressed(&verbs::PROJECTILE),
+        projectile_released: actions.just_released(&verbs::PROJECTILE),
+        shield_held: actions.pressed(&verbs::SHIELD),
         // Read the edge, not the level: a grab is one attempt, and the grab
         // move owns how long it stays active. Reading the level would retry
         // every tick the button is held and remove the cost of a miss.
-        grab_pressed: actions.just_pressed(&InputAction::Grab),
+        grab_pressed: actions.just_pressed(&verbs::GRAB),
         // A taunt is one press, one performance. Read the edge, as for grab.
-        taunt_pressed: actions.just_pressed(&InputAction::Taunt),
+        taunt_pressed: actions.just_pressed(&verbs::TAUNT),
         modifier_held,
         modifier_pressed,
         aim_x: aim_x_raw,

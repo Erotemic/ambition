@@ -356,6 +356,9 @@ impl std::ops::Deref for InstalledActions {
 /// The capability that owns the built-in vocabulary.
 pub const ENGINE_CAPABILITY: &str = "engine";
 
+/// The capability that owns the verbs of a platformer body.
+pub const PLATFORMER_CAPABILITY: &str = "platformer";
+
 const GAMEPLAY: &[InputContextId] = &[GAMEPLAY_CONTEXT];
 const MENUS: &[InputContextId] = &[
     crate::participant::LOADING_CONTEXT,
@@ -374,6 +377,22 @@ const fn engine(
     SemanticActionDef {
         id: SemanticActionId(id),
         capability: ENGINE_CAPABILITY,
+        kind,
+        contexts,
+        doc,
+    }
+}
+
+/// A verb of a platformer body ([`crate::verbs`]).
+const fn platformer(
+    id: &'static str,
+    kind: ActionControlKind,
+    contexts: &'static [InputContextId],
+    doc: &'static str,
+) -> SemanticActionDef {
+    SemanticActionDef {
+        id: SemanticActionId(id),
+        capability: PLATFORMER_CAPABILITY,
         kind,
         contexts,
         doc,
@@ -415,62 +434,62 @@ pub static ENGINE_ACTIONS: &[SemanticActionDef] = &[
         GAMEPLAY,
         "Down (crouch, fast fall)",
     ),
-    engine("jump", ActionControlKind::Button, GAMEPLAY, "Jump"),
-    engine(
+    platformer("jump", ActionControlKind::Button, GAMEPLAY, "Jump"),
+    platformer(
         "short_hop",
         ActionControlKind::Button,
         GAMEPLAY,
         "A jump that is always a short hop",
     ),
-    engine(
+    platformer(
         "attack",
         ActionControlKind::Button,
         GAMEPLAY,
         "Primary melee",
     ),
-    engine(
+    platformer(
         "strong_attack",
         ActionControlKind::Button,
         GAMEPLAY,
         "Smash attack",
     ),
-    engine(
+    platformer(
         "burst",
         ActionControlKind::Button,
         GAMEPLAY,
         "Dodge / dash — the one shared burst press",
     ),
-    engine(
+    platformer(
         "blink",
         ActionControlKind::Button,
         GAMEPLAY,
         "Blink / teleport",
     ),
-    engine(
+    platformer(
         "special",
         ActionControlKind::Button,
         GAMEPLAY,
         "Signature special",
     ),
-    engine(
+    platformer(
         "shield",
         ActionControlKind::Button,
         GAMEPLAY,
         "Hold to raise a guard, release to drop it",
     ),
-    engine(
+    platformer(
         "grab",
         ActionControlKind::Button,
         GAMEPLAY,
         "Press to catch hold of another body",
     ),
-    engine(
+    platformer(
         "taunt",
         ActionControlKind::Button,
         GAMEPLAY,
         "Press to taunt; it costs you your footing and buys nothing",
     ),
-    engine(
+    platformer(
         "interact",
         ActionControlKind::Button,
         GAMEPLAY,
@@ -482,13 +501,13 @@ pub static ENGINE_ACTIONS: &[SemanticActionDef] = &[
         GAMEPLAY,
         "Hold Shift: move walks instead of runs",
     ),
-    engine(
+    platformer(
         "modifier",
         ActionControlKind::Button,
         GAMEPLAY,
         "Sustained modifier; content decides what holding it means",
     ),
-    engine(
+    platformer(
         "utility",
         ActionControlKind::Button,
         GAMEPLAY,
@@ -501,7 +520,7 @@ pub static ENGINE_ACTIONS: &[SemanticActionDef] = &[
         GAMEPLAY,
         "Open the inventory",
     ),
-    engine(
+    platformer(
         "pogo",
         ActionControlKind::Button,
         GAMEPLAY,
@@ -520,13 +539,13 @@ pub static ENGINE_ACTIONS: &[SemanticActionDef] = &[
         GAMEPLAY,
         "Pause — the shell verb",
     ),
-    engine(
+    platformer(
         "projectile",
         ActionControlKind::Button,
         GAMEPLAY,
         "Fire a projectile",
     ),
-    engine(
+    platformer(
         "trail_toggle",
         ActionControlKind::Button,
         GAMEPLAY,
@@ -581,7 +600,7 @@ pub static ENGINE_ACTIONS: &[SemanticActionDef] = &[
         MENUS,
         "Menu navigation stick",
     ),
-    engine(
+    platformer(
         "burst_analog",
         ActionControlKind::Axis,
         GAMEPLAY,
@@ -652,7 +671,7 @@ mod tests {
         );
         assert_eq!(registry.owned_by("traversal").count(), 1);
         assert_eq!(
-            registry.owned_by(ENGINE_CAPABILITY).count(),
+            registry.owned_by(ENGINE_CAPABILITY).count() + registry.owned_by(PLATFORMER_CAPABILITY).count(),
             ENGINE_ACTIONS.len(),
             "the engine's vocabulary is not disturbed by a capability adding to it"
         );
@@ -669,11 +688,11 @@ mod tests {
                 contexts: GAMEPLAY,
                 doc: "a second jump",
             })
-            .expect_err("`jump` is the engine's");
-        assert_eq!(conflict.first_owner, ENGINE_CAPABILITY);
+            .expect_err("`jump` is the platformer's");
+        assert_eq!(conflict.first_owner, PLATFORMER_CAPABILITY);
         assert_eq!(conflict.second_owner, "traversal");
         assert!(
-            conflict.to_string().contains("engine") && conflict.to_string().contains("traversal")
+            conflict.to_string().contains("platformer") && conflict.to_string().contains("traversal")
         );
     }
 
@@ -693,6 +712,8 @@ mod tests {
         let registry = ActionRegistry::with_engine_actions();
         let missing: Vec<String> = (0..info.variant_len())
             .filter_map(|i| info.variant_at(i))
+            // `Verb` is the open case: its names are the games' own.
+            .filter(|variant| matches!(variant, bevy::reflect::enums::VariantInfo::Unit(_)))
             .map(|variant| snake_case(variant.name()))
             .filter(|name| registry.get(SemanticActionId(leak(name))).is_none())
             .collect();

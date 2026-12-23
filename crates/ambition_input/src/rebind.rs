@@ -71,12 +71,11 @@ pub fn also_bound_to(
         conflicts.dedup();
         return conflicts;
     }
-    let self_name = crate::bindings::action_name(action);
     bindings
         .all()
-        .filter(|(name, _)| *name != self_name)
+        .filter(|(other, _)| other != action)
         .filter(|(_, controls)| controls.contains(&wanted))
-        .map(|(name, _)| name.to_string())
+        .map(|(other, _)| other.to_string())
         .collect()
 }
 
@@ -92,15 +91,14 @@ pub fn rebind_rows(
     bindings: &ActionBindings,
     device: crate::ActiveDevice,
 ) -> impl Iterator<Item = BindingRow> + '_ {
-    bindings.all().filter_map(move |(name, controls)| {
-        let action = crate::action_named(name)?;
+    bindings.all().map(move |(action, controls)| {
         let control = bindings.control_for(&action, device).or_else(|| controls.first());
-        Some(BindingRow {
+        BindingRow {
             action,
             binding: bindings.label_for(&action, device).unwrap_or_default(),
             also: control.and_then(bindable)
                 .map_or_else(Vec::new, |control| also_bound_to(bindings, &action, control)),
-        })
+        }
     })
 }
 
@@ -141,7 +139,7 @@ mod tests {
     #[test]
     fn the_first_bindable_press_becomes_the_override() {
         let captured = capture(
-            &InputAction::Jump,
+            &crate::verbs::JUMP,
             [PhysicalControl::Key(KeyCode::KeyJ)],
         )
         .expect("a key is bindable");
@@ -154,7 +152,7 @@ mod tests {
         // `Other` exists so the projection is total. It cannot be rebuilt
         // from its debug string, so a stored `Other` would load as nothing.
         assert!(capture(
-            &InputAction::Jump,
+            &crate::verbs::JUMP,
             [PhysicalControl::Other("Chord(A, B)".into())]
         )
         .is_none());
@@ -163,7 +161,7 @@ mod tests {
     #[test]
     fn an_unbindable_press_does_not_hide_a_bindable_one_behind_it() {
         let captured = capture(
-            &InputAction::Attack,
+            &crate::verbs::ATTACK,
             [
                 PhysicalControl::Other("Chord(A, B)".into()),
                 PhysicalControl::Key(KeyCode::KeyK),
@@ -198,7 +196,7 @@ mod tests {
         let bindings = ActionBindings::from_map(&map);
         assert!(also_bound_to(
             &bindings,
-            &InputAction::Jump,
+            &crate::verbs::JUMP,
             OverrideControl::Key(KeyCode::F13),
         )
         .is_empty());
@@ -231,7 +229,7 @@ mod tests {
         );
 
         let captured = capture(
-            &InputAction::Jump,
+            &crate::verbs::JUMP,
             pressed_controls_this_frame(Some(&keys), []),
         )
         .expect("an unbound key is exactly what a rebind is for");

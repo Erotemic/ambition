@@ -157,8 +157,10 @@ impl BindingRecipe {
     }
 }
 
-/// The action a settings-file name refers to, or `None` if this build has no
-/// such action.
+/// The engine action a name refers to, or `None` for a name that is no action
+/// of every game. A game's verbs are open, so a name of one resolves in that
+/// game's own rows ([`ActionBindings::action_named`],
+/// [`crate::BindingScheme::action_named`]).
 ///
 /// The name is the enum's variant spelling, the string [`action_name`]
 /// publishes and a settings file stores. It resolves through `Reflect`.
@@ -168,8 +170,7 @@ pub fn action_named(name: &str) -> Option<InputAction> {
     let TypeInfo::Enum(info) = InputAction::type_info() else {
         return None;
     };
-    // Unit variants only: every action is a unit variant, and a
-    // `DynamicVariant::Unit` for any other kind panics.
+    // A `DynamicVariant::Unit` for a variant with fields panics.
     if !matches!(info.variant(name), Some(VariantInfo::Unit(_))) {
         return None;
     }
@@ -309,7 +310,7 @@ impl PhysicalControl {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ActionBindings {
     /// Sorted by action name, so the order is stable across runs and machines.
-    actions: Vec<(String, Vec<PhysicalControl>)>,
+    actions: Vec<(InputAction, Vec<PhysicalControl>)>,
     contextual: Option<Vec<(crate::InputProfile, InputAction, PhysicalControl)>>,
 }
 
@@ -318,11 +319,11 @@ impl ActionBindings {
     /// so a pure caller (test, rebind preview, docs generator) gets the same
     /// answer without a `World`.
     pub fn from_map(map: &InputMap<InputAction>) -> Self {
-        let mut actions: Vec<(String, Vec<PhysicalControl>)> = map
+        let mut actions: Vec<(InputAction, Vec<PhysicalControl>)> = map
             .iter_buttonlike()
             .map(|(action, inputs)| {
                 (
-                    action_name(action),
+                    *action,
                     inputs
                         .iter()
                         .map(|input| physical_control_of(input.as_ref()))
@@ -330,7 +331,7 @@ impl ActionBindings {
                 )
             })
             .collect();
-        actions.sort_by(|(a, _), (b, _)| a.cmp(b));
+        actions.sort_by_cached_key(|(action, _)| action_name(action));
         Self { actions, contextual: None }
     }
 
@@ -353,12 +354,12 @@ impl ActionBindings {
                 }
             }
         }
-        let mut actions = BTreeMap::<String, Vec<PhysicalControl>>::new();
+        let mut actions = BTreeMap::<String, (InputAction, Vec<PhysicalControl>)>::new();
         for (_, action, control) in &rows {
-            let controls = actions.entry(action_name(action)).or_default();
+            let (_, controls) = actions.entry(action_name(action)).or_insert_with(|| (*action, Vec::new()));
             if !controls.contains(control) { controls.push(control.clone()); }
         }
-        Self { actions: actions.into_iter().collect(), contextual: Some(rows) }
+        Self { actions: actions.into_values().collect(), contextual: Some(rows) }
     }
 
     pub fn contextual_rows(&self) -> Option<&[(crate::InputProfile, InputAction, PhysicalControl)]> {
@@ -367,10 +368,9 @@ impl ActionBindings {
 
     /// Every physical control bound to this action, in insertion-stable order.
     pub fn controls(&self, action: &InputAction) -> &[PhysicalControl] {
-        let name = action_name(action);
         self.actions
             .iter()
-            .find(|(bound, _)| *bound == name)
+            .find(|(bound, _)| bound == action)
             .map(|(_, controls)| controls.as_slice())
             .unwrap_or_default()
     }
@@ -403,10 +403,15 @@ impl ActionBindings {
 
     /// Every bound action and its controls, in canonical order. For a help
     /// screen or a rebind UI.
-    pub fn all(&self) -> impl Iterator<Item = (&str, &[PhysicalControl])> {
+    pub fn all(&self) -> impl Iterator<Item = (InputAction, &[PhysicalControl])> {
         self.actions
             .iter()
-            .map(|(name, controls)| (name.as_str(), controls.as_slice()))
+            .map(|(action, controls)| (*action, controls.as_slice()))
+    }
+
+    /// The bound action of this name ([`action_name`]).
+    pub fn action_named(&self, name: &str) -> Option<InputAction> {
+        self.actions.iter().map(|(action, _)| *action).find(|action| action_name(action) == name)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -431,18 +436,18 @@ pub fn action_for_slot(
 ) -> Option<InputAction> {
     use ambition_entity_catalog::action_scheme::ControlSlot;
     Some(match slot {
-        ControlSlot::Jump => InputAction::Jump,
-        ControlSlot::Attack => InputAction::Attack,
-        ControlSlot::Special => InputAction::Special,
-        ControlSlot::Projectile => InputAction::Projectile,
-        ControlSlot::Burst => InputAction::Burst,
-        ControlSlot::Blink => InputAction::Blink,
-        ControlSlot::Interact => InputAction::Interact,
-        ControlSlot::Utility => InputAction::Utility,
-        ControlSlot::Shield => InputAction::Shield,
-        ControlSlot::Grab => InputAction::Grab,
-        ControlSlot::Taunt => InputAction::Taunt,
-        ControlSlot::Modifier => InputAction::Modifier,
+        ControlSlot::Jump => crate::verbs::JUMP,
+        ControlSlot::Attack => crate::verbs::ATTACK,
+        ControlSlot::Special => crate::verbs::SPECIAL,
+        ControlSlot::Projectile => crate::verbs::PROJECTILE,
+        ControlSlot::Burst => crate::verbs::BURST,
+        ControlSlot::Blink => crate::verbs::BLINK,
+        ControlSlot::Interact => crate::verbs::INTERACT,
+        ControlSlot::Utility => crate::verbs::UTILITY,
+        ControlSlot::Shield => crate::verbs::SHIELD,
+        ControlSlot::Grab => crate::verbs::GRAB,
+        ControlSlot::Taunt => crate::verbs::TAUNT,
+        ControlSlot::Modifier => crate::verbs::MODIFIER,
     })
 }
 
@@ -528,10 +533,10 @@ pub fn publish_seat_bindings(
     }
 }
 
-/// The action's stable name: its `Debug` form, which the trace and the
-/// settings file also use. [`action_named`] is its inverse.
+/// The action's stable name, which the settings file stores: a verb's own
+/// name, or the variant's.
 pub fn action_name(action: &InputAction) -> String {
-    format!("{action:?}")
+    action.to_string()
 }
 
 /// The physical gamepad button behind a binding, when it has one.
@@ -599,8 +604,8 @@ mod tests {
         publish(&mut app);
 
         let bindings = app.world().resource::<SeatBindings>();
-        let seat0 = bindings.label(0, &InputAction::Jump);
-        let seat1 = bindings.label(1, &InputAction::Jump);
+        let seat0 = bindings.label(0, &crate::verbs::JUMP);
+        let seat1 = bindings.label(1, &crate::verbs::JUMP);
         assert!(seat0.is_some() && seat1.is_some(), "both seats bind Jump");
         assert_ne!(
             seat0, seat1,
@@ -618,17 +623,17 @@ mod tests {
         let before = app
             .world()
             .resource::<SeatBindings>()
-            .label(0, &InputAction::Jump);
+            .label(0, &crate::verbs::JUMP);
 
         // Rebind Jump to a key nothing else uses, the way a remap screen would.
-        map.clear_action(&InputAction::Jump);
-        map.insert(InputAction::Jump, KeyCode::F13);
+        map.clear_action(&crate::verbs::JUMP);
+        map.insert(crate::verbs::JUMP, KeyCode::F13);
         let mut app = app_with_seats(&[(0, map)]);
         publish(&mut app);
         let after = app
             .world()
             .resource::<SeatBindings>()
-            .label(0, &InputAction::Jump);
+            .label(0, &crate::verbs::JUMP);
 
         assert_ne!(before, after, "the projection followed the rebind");
         assert_eq!(
@@ -648,7 +653,7 @@ mod tests {
         let bindings = app.world().resource::<SeatBindings>();
         let jump = bindings
             .for_seat(3)
-            .controls(&InputAction::Jump);
+            .controls(&crate::verbs::JUMP);
         assert!(
             jump.iter()
                 .any(|control| matches!(control, PhysicalControl::Button(_))),
@@ -656,7 +661,7 @@ mod tests {
         );
         assert_eq!(
             bindings
-                .label(3, &InputAction::Jump)
+                .label(3, &crate::verbs::JUMP)
                 .as_deref(),
             Some("A"),
             "and it prints as a face button, which is what goes on a glyph"
@@ -711,7 +716,7 @@ mod tests {
         let bindings = app.world().resource::<SeatBindings>();
         assert!(bindings.for_seat(2).is_empty());
         assert_eq!(
-            bindings.label(2, &InputAction::Jump),
+            bindings.label(2, &crate::verbs::JUMP),
             None
         );
     }
@@ -747,7 +752,7 @@ mod tests {
             .expect("the participant keeps its map");
         assert_eq!(
             ActionBindings::from_map(map)
-                .label(&InputAction::Jump)
+                .label(&crate::verbs::JUMP)
                 .as_deref(),
             Some("Space"),
             "the rebuilt map is the new preset's (WASD binds Jump to Space)"
@@ -766,9 +771,9 @@ mod tests {
         let listing = ActionBindings::from_map(&map);
         assert!(!listing.is_empty(), "the preset binds something");
         for (name, _) in listing.all() {
-            let resolved = action_named(name).unwrap_or_else(|| panic!("`{name}` resolves"));
+            let resolved = listing.action_named(&action_name(&name)).unwrap_or_else(|| panic!("`{name}` resolves"));
             assert_eq!(
-                action_name(&resolved),
+                resolved,
                 name,
                 "and it resolves to the action that published the name"
             );
@@ -799,7 +804,7 @@ mod tests {
         let smash = BindingRecipe::gamepad_only().with_controls(crate::fixture_catalog::fixture_layout());
         let layout_only = ActionBindings::from_map(&smash.build());
         assert_eq!(
-            layout_only.controls(&InputAction::Special),
+            layout_only.controls(&crate::verbs::SPECIAL),
             [PhysicalControl::Button(GamepadButton::West)],
             "the mode's layout is what an unremapped player gets"
         );
@@ -810,14 +815,14 @@ mod tests {
         )]);
         let after = ActionBindings::from_map(&remapped.build());
         assert_eq!(
-            after.controls(&InputAction::Special),
+            after.controls(&crate::verbs::SPECIAL),
             [PhysicalControl::Button(GamepadButton::North)],
             "the USER's remap wins over the mode's layout"
         );
         // The remap displaces; it does not add a second button.
         assert!(
             !after
-                .controls(&InputAction::Special)
+                .controls(&crate::verbs::SPECIAL)
                 .contains(&PhysicalControl::Button(GamepadButton::West)),
             "the layout's West binding is gone, not doubled"
         );
@@ -830,7 +835,7 @@ mod tests {
         let base = BindingRecipe::preset(PresetId::ArrowsZxc);
         let before = ActionBindings::from_map(&base.build());
         let pad_before: Vec<_> = before
-            .controls(&InputAction::Jump)
+            .controls(&crate::verbs::JUMP)
             .iter()
             .filter(|control| matches!(control, PhysicalControl::Button(_)))
             .cloned()
@@ -841,7 +846,7 @@ mod tests {
             .clone()
             .with_overrides(vec![BindingOverride::key("Jump", KeyCode::F13)]);
         let after = ActionBindings::from_map(&remapped.build());
-        let jump = after.controls(&InputAction::Jump);
+        let jump = after.controls(&crate::verbs::JUMP);
 
         assert_eq!(
             jump.iter()
@@ -871,10 +876,10 @@ mod tests {
             .build();
 
         let jump = |map: &InputMap<InputAction>| {
-            ActionBindings::from_map(map).label(&InputAction::Jump)
+            ActionBindings::from_map(map).label(&crate::verbs::JUMP)
         };
         let attack = |map: &InputMap<InputAction>| {
-            ActionBindings::from_map(map).label(&InputAction::Attack)
+            ActionBindings::from_map(map).label(&crate::verbs::ATTACK)
         };
         assert_eq!(jump(&arrows).as_deref(), Some("F13"));
         assert_eq!(
@@ -925,7 +930,7 @@ mod tests {
         use leafwing_input_manager::prelude::{Buttonlike, InputManagerPlugin};
 
         const HELD: KeyCode = KeyCode::KeyJ;
-        let jump = InputAction::Jump;
+        let jump = crate::verbs::JUMP;
 
         let mut app = App::new();
         app.add_plugins(bevy::MinimalPlugins)
@@ -1021,7 +1026,7 @@ mod tests {
             .expect("the participant keeps its map");
         assert_eq!(
             ActionBindings::from_map(map)
-                .label(&InputAction::Jump)
+                .label(&crate::verbs::JUMP)
                 .as_deref(),
             Some("F13"),
             "the live map the router reads is the overridden one"

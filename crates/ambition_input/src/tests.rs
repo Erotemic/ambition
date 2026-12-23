@@ -403,13 +403,13 @@ mod the_attack_stick {
         let filters = filters(RightStickMode::SmashAttack);
         let (_, edges) = read_gameplay_control_frame_with_settings(&actions, filters, GameplayEdgeState::default());
 
-        actions.press(&Action::Attack);
+        actions.press(&crate::verbs::ATTACK);
         actions.set_axis_pair(&Action::AimStick, Vec2::ZERO);
         let (frame, edges) = read_gameplay_control_frame_with_settings(&actions, filters, edges);
         assert!(frame.attack_held && !frame.attack_released);
         assert_eq!(frame.attack_strength_hint, AttackStrengthHint::Auto);
 
-        actions.release(&Action::Attack);
+        actions.release(&crate::verbs::ATTACK);
         let (frame, _) = read_gameplay_control_frame_with_settings(&actions, filters, edges);
         assert!(!frame.attack_held && frame.attack_released);
     }

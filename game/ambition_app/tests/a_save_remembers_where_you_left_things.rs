@@ -19,6 +19,7 @@
 //! something a test can have. The systems that run are the shipped ones,
 //! unmodified, in their shipped order.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::engine_core::{AabbExt, ControlFrame};
 use ambition_platformer2d::persistence::save::AmbitionGameSave;
@@ -145,8 +146,7 @@ fn pick_up(sim: &mut Platformer2dSimHarness, id: &SimId) -> Entity {
 /// Shield+Attack: the only input that puts a `UseSystem` item back in the world.
 fn throw_it_down(sim: &mut Platformer2dSimHarness) {
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     sim.step_n(base(), 60);

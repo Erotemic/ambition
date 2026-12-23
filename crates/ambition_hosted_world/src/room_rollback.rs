@@ -21,6 +21,7 @@
 //! The measurements and witnesses are in
 //! `docs/planning/engine/island-rollback-and-compact-peer-input.md`.
 
+use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use std::collections::BTreeMap;
 
 use bevy::ecs::entity_disabling::Disabled;
@@ -952,18 +953,18 @@ mod input_tests {
     fn samples_share_a_tick_without_losing_edges_or_predicting_them_again() {
         let mut inputs = GuestInputs::default();
         let seat = PlayerSlot(1);
-        inputs.record(seat, GuestInput { sequence: 1, tick: 100, frame: ControlFrame {
-            jump_pressed: true, jump_held: true, axis_x: 1.0, ..Default::default()
+        inputs.record(seat, GuestInput { sequence: 1, tick: 100, frame: ControlFrame { axis_x: 1.0,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP), ..Default::default()
         } }, 100).unwrap();
         inputs.record(seat, GuestInput { sequence: 2, tick: 100, frame: ControlFrame {
-            jump_released: true, ..Default::default()
+            buttons: ControlButtons::NONE.release(ControlButton::JUMP), ..Default::default()
         } }, 100).unwrap();
         let frame = inputs.input_for(seat, 100);
-        assert!(frame.jump_pressed && frame.jump_released);
-        assert!(!frame.jump_held);
+        assert!(frame.pressed(ControlButton::JUMP) && frame.released(ControlButton::JUMP));
+        assert!(!frame.held(ControlButton::JUMP));
         assert_eq!(frame.axis_x, 0.0);
-        assert!(!inputs.input_for(seat, 101).jump_pressed);
-        assert!(!inputs.input_for(seat, 101).jump_released);
+        assert!(!inputs.input_for(seat, 101).pressed(ControlButton::JUMP));
+        assert!(!inputs.input_for(seat, 101).released(ControlButton::JUMP));
     }
 
     #[test]

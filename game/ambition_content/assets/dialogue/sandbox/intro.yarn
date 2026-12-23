@@ -1702,7 +1702,7 @@ Someone in a purple hood borrows it, some evenings. Never misses. Never says whe
 
 title: hobford_wren
 ---
-<<present_speaker "npc_hobford_wren">>
+<<present_speaker "npc_wren_hooded">>
 Wren: Hello! I'm not working. I checked.
 -> What brings you to Hobford?
     Wren: The band at the inn had a spare triangle. A spare triangle is a job with edges. Three of them.

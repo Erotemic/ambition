@@ -1,3 +1,4 @@
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_twintrack::{
     beacon_alpha_position, beacon_midpoint, beacon_omega_position, pulse_emission_position,
     twintrack_room, EventOrdering, LaboratoryTwin, PulseRay, TravelerTwin, TwinTrackCharacter,
@@ -177,7 +178,7 @@ fn complete_introduction(app: &mut App) {
     step(
         app,
         ControlFrame {
-            interact_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
             ..Default::default()
         },
     );
@@ -203,7 +204,7 @@ fn ask_character_for_clock(app: &mut App, id: u8, expected_mask: u8) {
     step(
         app,
         ControlFrame {
-            interact_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
             ..Default::default()
         },
     );
@@ -230,7 +231,7 @@ fn complete_doppler_dance(app: &mut App) {
     step(
         app,
         ControlFrame {
-            interact_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
             ..Default::default()
         },
     );
@@ -250,7 +251,7 @@ fn complete_doppler_dance(app: &mut App) {
         app,
         ControlFrame {
             axis_x: 0.667,
-            interact_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
             ..Default::default()
         },
     );
@@ -290,7 +291,7 @@ fn complete_light_tag(app: &mut App) {
             ControlFrame {
                 aim_x: aim.x,
                 aim_y: -aim.y,
-                interact_pressed: true,
+                buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
                 ..Default::default()
             },
         );
@@ -436,7 +437,7 @@ fn view_console_toggles_optical_without_replacing_gameplay_with_spacetime() {
     step(
         &mut app,
         ControlFrame {
-            interact_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
             ..Default::default()
         },
     );
@@ -452,7 +453,7 @@ fn view_console_toggles_optical_without_replacing_gameplay_with_spacetime() {
     step(
         &mut app,
         ControlFrame {
-            interact_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
             ..Default::default()
         },
     );
@@ -464,7 +465,7 @@ fn view_console_toggles_optical_without_replacing_gameplay_with_spacetime() {
     step(
         &mut app,
         ControlFrame {
-            interact_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
             ..Default::default()
         },
     );
@@ -586,7 +587,7 @@ fn complete_plaza_course_exchanges_clock_dialogue_dances_tags_and_reunites() {
     step(
         &mut app,
         ControlFrame {
-            interact_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
             ..Default::default()
         },
     );
@@ -698,7 +699,7 @@ fn completed_spacetime_view_can_scrub_the_replay_cursor() {
     step(
         &mut app,
         ControlFrame {
-            interact_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
             ..Default::default()
         },
     );

@@ -31,8 +31,9 @@
 | [`table`](src/table.rs) | Compose the declared policy into an effective contextual binding table. |
 | [`touch_device`](src/touch_device.rs) | Leafwing input kinds for the raw virtual touch device. |
 | [`touch_state`](src/touch_state.rs) | Raw state and identities of the virtual touch device. |
+| [`verbs`](src/verbs.rs) | The verbs of a platformer body, declared as any game declares its own. |
 
-_25 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_26 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

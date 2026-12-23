@@ -1,5 +1,6 @@
 //! D255/R10: two people on the couch, two bombs, and neither steals the other's.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
 
 /// ⭐⭐ EACH LOCAL SEAT PICKS UP ITS OWN ITEM.
@@ -101,7 +102,7 @@ fn two_local_seats_each_pick_up_their_own_bomb() {
     // version of this test held it for twenty ticks and measured two bombs
     // sailing away from two empty hands.
     let grab = ambition_platformer2d::engine_core::ControlFrame {
-        attack_pressed: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK),
         ..Default::default()
     };
     for tick in 0..12 {

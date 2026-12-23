@@ -466,9 +466,9 @@ pub struct TwinTrackExperiencePlugin;
 
 /// The controls of this game. The traveler flies and talks; Modifier shows the spacetime minimap.
 pub fn controls() -> ambition_platformer2d::input::GameControls {
-    use ambition_platformer2d::input::InputAction as Verb;
+    use ambition_platformer2d::input::verbs;
     ambition_platformer2d::input::GameControls::speaking([
-        Verb::Jump, Verb::Interact, Verb::Modifier,
+        verbs::JUMP, verbs::INTERACT, verbs::MODIFIER,
     ])
 }
 

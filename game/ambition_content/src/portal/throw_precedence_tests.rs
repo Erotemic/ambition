@@ -2,6 +2,7 @@
 //! adapters installed: the gun is an ordinary held item, so the held-item
 //! throw puts it down, and the portal adapters take no part in that press.
 
+use ambition_platformer2d_core::ControlButton;
 use bevy::prelude::*;
 
 use ambition_characters::control::ActorControl;
@@ -31,8 +32,8 @@ fn shield_attack_puts_the_portal_gun_down_like_any_item() {
     // The device gesture, on the slot the body's brain reads...
     let mut slots = SlotControls::default();
     let mut frame = ambition_platformer2d_core::ControlFrame::default();
-    frame.attack_pressed = true;
-    frame.shield_held = true;
+    frame.set_pressed(ControlButton::ATTACK, true);
+    frame.set_held(ControlButton::SHIELD, true);
     slots.set(PlayerSlot::PRIMARY, frame);
     app.insert_resource(slots);
     // ...and the same press on the brain-resolved frame the body acts on.
@@ -116,7 +117,7 @@ fn one_seats_surroundings_do_not_decide_another_seats_toggle() {
         // BOTH seats press Interact on the same tick.
         let mut slots = SlotControls::default();
         let mut frame = ambition_platformer2d_core::ControlFrame::default();
-        frame.interact_pressed = true;
+        frame.set_pressed(ControlButton::INTERACT, true);
         slots.set(PlayerSlot::PRIMARY, frame);
         slots.set(PlayerSlot(1), frame);
         app.insert_resource(slots);

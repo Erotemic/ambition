@@ -7,6 +7,7 @@
 //! through the parent module's re-export and composes them with the layers
 //! here.
 
+use ambition_platformer2d::sim::ControlButton;
 use super::*;
 
 /// Draw each portal's capture AABB (the box that warps the player) plus a short
@@ -346,7 +347,7 @@ pub(crate) fn draw_body_debug(
     let controls = actions.map(read_gameplay_control_frame).unwrap_or_default();
     if gameplay_active
         && developer_tools.show_blink_preview
-        && (controls.blink_held || facts.blink_aiming)
+        && (controls.held(ControlButton::BLINK) || facts.blink_aiming)
     {
         let (desired, target) = if facts.blink_aiming {
             let desired = pos + facts.blink_aim_offset;

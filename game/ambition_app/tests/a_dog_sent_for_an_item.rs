@@ -10,6 +10,7 @@
 //! world through the ledger when nobody holds it, and both crossings resimulate
 //! to the same world under a sync test.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use crate::common::{base, fixed_60hz_room_sim, walk::actor_navigation_graph};
 use ambition_platformer2d::actors::body::errand::Errand;
 use ambition_platformer2d::actors::body::errand::ErrandOutcome;
@@ -258,7 +259,7 @@ fn put_the_blink_next_door(
     for _ in 0..40 {
         sim.step(ambition_app::AgentAction { move_x: 1.0, ..base() });
     }
-    sim.step_frame(ae::ControlFrame { grab_pressed: true, ..Default::default() });
+    sim.step_frame(ae::ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::GRAB), ..Default::default() });
     sim.step_n(base(), 30);
     let alices_room = crate::two_players_two_live_rooms::where_they_are(&mut sim).0.expect("Alice's room");
     let live: Vec<String> =
@@ -330,7 +331,7 @@ fn a_dog_sent_for_an_item_in_another_live_room_goes_through_the_door() {
     let door = crate::two_players_two_live_rooms::door_of(&mut sim, HUB, NEXT_DOOR).aabb;
     crate::two_players_two_live_rooms::put_bob_at(&mut sim, ae::Vec2::new((door.min.x + door.max.x) * 0.5, (door.min.y + door.max.y) * 0.5));
     for _ in 0..120 {
-        sim.drive_seat(1, ae::ControlFrame { interact_pressed: true, interact_held: true, ..Default::default() });
+        sim.drive_seat(1, ae::ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT), ..Default::default() });
         sim.step(base());
         if crate::two_players_two_live_rooms::where_they_are(&mut sim).1 == Some(Some(alices_room)) {
             break;
@@ -590,7 +591,7 @@ fn leave_the_blink_in_a_room_nobody_holds(
     for _ in 0..40 {
         sim.step(ambition_app::AgentAction { move_x: 1.0, ..base() });
     }
-    sim.step_frame(ae::ControlFrame { grab_pressed: true, ..Default::default() });
+    sim.step_frame(ae::ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::GRAB), ..Default::default() });
     sim.step_n(base(), 30);
     assert_eq!(walk_through_the_door_to(&mut sim, HUB), HUB, "premise: Alice walks back to the hub");
     sim.step_n(base(), 30);

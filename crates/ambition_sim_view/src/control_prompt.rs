@@ -1346,9 +1346,9 @@ mod tests {
             let mut maps =
                 world.query::<&mut InputMap<ambition_input::InputAction>>();
             for mut map in maps.iter_mut(world) {
-                map.clear_action(&ambition_input::InputAction::Jump);
+                map.clear_action(&ambition_input::verbs::JUMP);
                 map.insert(
-                    ambition_input::InputAction::Jump,
+                    ambition_input::verbs::JUMP,
                     KeyCode::F13,
                 );
             }

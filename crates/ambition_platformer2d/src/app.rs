@@ -2091,10 +2091,10 @@ mod tests {
         let refused = PlatformerApp::headless()
             .mount(Thief)
             .install_into(&mut app)
-            .expect_err("`jump` is the engine's");
+            .expect_err("`jump` is the platformer's");
         let message = refused.to_string();
         assert!(
-            message.contains("jump") && message.contains("traversal") && message.contains("engine"),
+            message.contains("jump") && message.contains("traversal") && message.contains("platformer"),
             "the refusal names the action and BOTH claimants: {message}"
         );
     }

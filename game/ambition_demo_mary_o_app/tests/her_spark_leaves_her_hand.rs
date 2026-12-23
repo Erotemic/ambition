@@ -19,6 +19,7 @@
 //! `data/mary_o_forms.ron`). A throw row that is
 //! posed again and leaves the numbers behind fails here.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::math::Vec2;
 use bevy::prelude::*;
 
@@ -147,8 +148,7 @@ fn throw_facing(app: &mut App, body: Entity, facing: f32) -> Throw {
     step(
         app,
         ControlFrame {
-            attack_held: true,
-            attack_pressed: true,
+            buttons: ControlButtons::NONE.hold(ControlButton::ATTACK).press(ControlButton::ATTACK),
             ..ControlFrame::default()
         },
     );
@@ -158,7 +158,7 @@ fn throw_facing(app: &mut App, body: Entity, facing: f32) -> Throw {
         step(
             app,
             ControlFrame {
-                attack_held: true,
+                buttons: ControlButtons::NONE.hold(ControlButton::ATTACK),
                 ..ControlFrame::default()
             },
         );
@@ -345,8 +345,7 @@ fn a_spark_thrown_against_a_wall_does_not_pass_the_wall() {
             step(
                 app,
                 ControlFrame {
-                    attack_held: true,
-                    attack_pressed: tick == 0,
+                    buttons: ControlButtons::NONE.hold(ControlButton::ATTACK).press_if(ControlButton::ATTACK, tick == 0),
                     ..ControlFrame::default()
                 },
             );

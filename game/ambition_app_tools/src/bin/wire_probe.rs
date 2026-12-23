@@ -21,6 +21,7 @@
 #[path = "../probe_stage.rs"]
 mod probe_stage;
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::engine_core::ControlFrame;
 use bevy::prelude::*;
 
@@ -119,8 +120,7 @@ fn main() {
         app.world_mut(),
         ControlFrame {
             axis_y: -1.0,
-            special_pressed: true,
-            special_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::SPECIAL).hold(ControlButton::SPECIAL),
             ..Default::default()
         },
     );

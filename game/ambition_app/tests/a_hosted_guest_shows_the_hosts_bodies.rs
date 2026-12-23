@@ -8,6 +8,7 @@
 //! host's rows exactly. The control is the same guest never linked: Alice
 //! moves on the host and not there.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::Platformer2dSimHarness;
 use ambition_hosted_world::bevy_replicon::prelude::*;
 use ambition_hosted_world::bevy_replicon::test_app::ServerTestAppExt as _;
@@ -550,8 +551,7 @@ fn bob_crosses_from_the_guest(
     use ambition_platformer2d::platformer::sim_id::SimId;
     const RUN: i32 = 300;
     let presses = |at: i32| move |frame: i32| ControlFrame {
-        interact_pressed: frame == at,
-        interact_held: (at..at + 3).contains(&frame),
+        buttons: ControlButtons::NONE.press_if(ControlButton::INTERACT, frame == at).hold_if(ControlButton::INTERACT, (at..at + 3).contains(&frame)),
         ..Default::default()
     };
     let (alice, bob) = (presses(30), presses(90));

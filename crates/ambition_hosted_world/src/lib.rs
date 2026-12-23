@@ -51,6 +51,7 @@
 //!
 //! The link is the caller's: `bevy_replicon` has no I/O of its own.
 
+use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use ambition_characters::actor::{BodyHealth, Corpse};
 use ambition_combat::components::DeathBeat;
 use ambition_platformer2d_core::BodyKinematics;
@@ -1576,28 +1577,28 @@ mod seating_tests {
         let seat = PlayerSlot(1);
         let client = world.spawn(GuestSeat(seat)).id();
         world.write_message(FromClient { client_id: client.into(), message: GuestInput {
-            sequence: 1, tick: 100, frame: ControlFrame { jump_pressed: true, jump_held: true, ..Default::default() },
+            sequence: 1, tick: 100, frame: ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP), ..Default::default() },
         } });
         apply_guest_inputs(&mut world);
-        assert!(world.resource::<SeatRawFrames>().get(seat).jump_pressed);
+        assert!(world.resource::<SeatRawFrames>().get(seat).pressed(ControlButton::JUMP));
         world.resource_mut::<ambition_time::SimTick>().0 = 101;
         world.write_message(FromClient { client_id: client.into(), message: GuestInput {
-            sequence: 2, tick: 100, frame: ControlFrame { jump_held: true, ..Default::default() },
+            sequence: 2, tick: 100, frame: ControlFrame { buttons: ControlButtons::NONE.hold(ControlButton::JUMP), ..Default::default() },
         } });
         apply_guest_inputs(&mut world);
         let frame = world.resource::<SeatRawFrames>().get(seat);
-        assert!(frame.jump_held);
-        assert!(!frame.jump_pressed);
+        assert!(frame.held(ControlButton::JUMP));
+        assert!(!frame.pressed(ControlButton::JUMP));
         for (sequence, frame) in [
-            (3, ControlFrame { jump_pressed: true, jump_held: true, ..Default::default() }),
-            (4, ControlFrame { jump_released: true, ..Default::default() }),
+            (3, ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP), ..Default::default() }),
+            (4, ControlFrame { buttons: ControlButtons::NONE.release(ControlButton::JUMP), ..Default::default() }),
         ] {
             world.write_message(FromClient { client_id: client.into(), message: GuestInput { sequence, tick: 101, frame } });
         }
         apply_guest_inputs(&mut world);
         let frame = world.resource::<SeatRawFrames>().get(seat);
-        assert!(frame.jump_pressed && frame.jump_released);
-        assert!(!frame.jump_held);
+        assert!(frame.pressed(ControlButton::JUMP) && frame.released(ControlButton::JUMP));
+        assert!(!frame.held(ControlButton::JUMP));
     }
 
     #[test]

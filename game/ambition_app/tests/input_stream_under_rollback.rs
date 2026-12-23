@@ -18,6 +18,7 @@
 
 #![cfg(feature = "rl_sim")]
 
+use ambition_platformer2d::sim::ControlButton;
 use ambition_app::rl_sim::{
     AgentAction, AmbitionSim, Platformer2dSimHarness, TimestepMode,
 };
@@ -38,16 +39,16 @@ fn scripted_input(tick: usize) -> ControlFrame {
         }
         20 => {
             frame.axis_x = 1.0;
-            frame.jump_pressed = true;
-            frame.jump_held = true;
+            frame.set_pressed(ControlButton::JUMP, true);
+            frame.set_held(ControlButton::JUMP, true);
         }
         21..=34 => {
             frame.axis_x = 1.0;
-            frame.jump_held = true;
+            frame.set_held(ControlButton::JUMP, true);
         }
         35 => {
             frame.axis_x = 1.0;
-            frame.jump_released = true;
+            frame.set_released(ControlButton::JUMP, true);
         }
         36..=49 => {
             frame.axis_x = -1.0;
@@ -55,7 +56,7 @@ fn scripted_input(tick: usize) -> ControlFrame {
         }
         50 => {
             frame.axis_x = -1.0;
-            frame.burst_pressed = true;
+            frame.set_pressed(ControlButton::BURST, true);
         }
         _ => frame.axis_x = -0.35,
     }
@@ -139,8 +140,8 @@ fn a_rewinding_host_records_the_same_stream_an_eager_one_does() {
             .map(|frame| {
                 (
                     (frame.axis_x * 100.0) as i32,
-                    frame.jump_pressed || frame.jump_held || frame.jump_released,
-                    frame.burst_pressed,
+                    frame.pressed(ControlButton::JUMP) || frame.held(ControlButton::JUMP) || frame.released(ControlButton::JUMP),
+                    frame.pressed(ControlButton::BURST),
                     frame.left_pressed || frame.right_pressed,
                 )
             })

@@ -19,6 +19,7 @@
 //! The SKIP is gone with the guard — a skipped proof is a silent pass, which is what let this
 //! rot.
 
+use ambition_platformer2d::sim::ControlButton;
 use ambition_demo_sanic::{SanicActPhase, SanicActState};
 use ambition_demo_sanic_app::build_demo_app;
 use ambition_platformer2d::engine_core as ae;
@@ -134,8 +135,8 @@ fn holding_right_reaches_the_goal_and_clears_the_act() {
         let mut frame = ControlFrame::default();
         frame.axis_x = 1.0;
         frame.right_pressed = true;
-        frame.jump_pressed = jump;
-        frame.jump_held = jump;
+        frame.set_pressed(ControlButton::JUMP, jump);
+        frame.set_held(ControlButton::JUMP, jump);
         frame
     };
     let approaching_pit = |x: f32| {
@@ -215,8 +216,8 @@ fn clearing_the_act_does_not_kill_him_before_the_card_retires() {
         let mut frame = ControlFrame::default();
         frame.axis_x = 1.0;
         frame.right_pressed = true;
-        frame.jump_pressed = jump;
-        frame.jump_held = jump;
+        frame.set_pressed(ControlButton::JUMP, jump);
+        frame.set_held(ControlButton::JUMP, jump);
         frame
     };
     let approaching_pit = |x: f32| {

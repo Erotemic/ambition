@@ -1,3 +1,4 @@
+use ambition_platformer2d_core::ControlButton;
 use super::*;
 use ambition_platformer2d_core::ControlFrame;
 
@@ -40,7 +41,7 @@ fn tick_player_brain_without_snapshot_input_falls_back_to_neutral() {
 #[test]
 fn attack_pressed_routes_to_melee_intent() {
     let input = input_with(|c| {
-        c.attack_pressed = true;
+        c.set_pressed(ControlButton::ATTACK, true);
         c.axis_x = 0.0;
         c.axis_y = -1.0;
     });
@@ -56,7 +57,7 @@ fn attack_pressed_routes_to_melee_intent() {
 #[test]
 fn strong_attack_hint_routes_without_device_specific_state() {
     let input = input_with(|c| {
-        c.attack_pressed = true;
+        c.set_pressed(ControlButton::ATTACK, true);
         c.attack_strength_hint = ambition_platformer2d_core::AttackStrengthHint::Smash;
     });
     let s = BrainSnapshot::idle();
@@ -72,8 +73,8 @@ fn strong_attack_hint_routes_without_device_specific_state() {
 #[test]
 fn attack_level_and_release_route_to_melee_intent() {
     let input = input_with(|c| {
-        c.attack_held = true;
-        c.attack_released = true;
+        c.set_held(ControlButton::ATTACK, true);
+        c.set_released(ControlButton::ATTACK, true);
     });
     let s = BrainSnapshot::idle();
     let mut out = crate::actor::control::ActorControlFrame::default();
@@ -108,7 +109,7 @@ fn screen_directed_sideways_gravity_maps_directional_verbs_to_local_frame() {
     let input = input_with(|c| {
         c.axis_x = 0.0;
         c.axis_y = 1.0;
-        c.attack_pressed = true;
+        c.set_pressed(ControlButton::ATTACK, true);
     });
     let mut out = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&input, &s, &mut out);
@@ -121,7 +122,7 @@ fn screen_directed_sideways_gravity_maps_directional_verbs_to_local_frame() {
     let input = input_with(|c| {
         c.axis_x = 1.0;
         c.axis_y = 0.0;
-        c.attack_pressed = true;
+        c.set_pressed(ControlButton::ATTACK, true);
     });
     tick_player_brain_from_control(&input, &s, &mut out);
     assert_eq!(out.locomotion, ae::LocalAxes::new(0.0, 1.0));
@@ -131,9 +132,9 @@ fn screen_directed_sideways_gravity_maps_directional_verbs_to_local_frame() {
 #[test]
 fn jump_edges_pass_through() {
     let input = input_with(|c| {
-        c.jump_pressed = true;
-        c.jump_held = true;
-        c.jump_released = false;
+        c.set_pressed(ControlButton::JUMP, true);
+        c.set_held(ControlButton::JUMP, true);
+        c.set_released(ControlButton::JUMP, false);
     });
     let s = BrainSnapshot::idle();
     let mut out = crate::actor::control::ActorControlFrame::default();
@@ -150,7 +151,7 @@ fn projectile_released_emits_fire_with_resolved_aim_or_facing() {
     // frame policy; consumers decide how to project it into their runtime
     // frame.
     let input = input_with(|c| {
-        c.projectile_released = true;
+        c.set_released(ControlButton::PROJECTILE, true);
         c.aim_x = 0.0;
         c.aim_y = -1.0;
     });
@@ -168,7 +169,7 @@ fn projectile_released_emits_fire_with_resolved_aim_or_facing() {
     assert_eq!(out.aim, ae::LocalAxes::new(0.0, -1.0));
     // No aim → fire uses facing.
     let input2 = input_with(|c| {
-        c.projectile_released = true;
+        c.set_released(ControlButton::PROJECTILE, true);
     });
     let mut out2 = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&input2, &s, &mut out2);
@@ -184,7 +185,7 @@ fn projectile_released_emits_fire_with_resolved_aim_or_facing() {
 #[test]
 fn projectile_aim_crosses_screen_input_seam_once() {
     let input = input_with(|c| {
-        c.projectile_released = true;
+        c.set_released(ControlButton::PROJECTILE, true);
         c.aim_x = 0.0;
         c.aim_y = -1.0; // screen-up on the right stick
     });
@@ -262,11 +263,11 @@ fn blink_both_forms_screen_relative_by_default_quick_rotates_under_body_relative
 #[test]
 fn shield_and_special_pass_through() {
     let input = input_with(|c| {
-        c.shield_held = true;
+        c.set_held(ControlButton::SHIELD, true);
         // Special now comes from its OWN dedicated slot (was aliased to blink).
-        c.special_pressed = true;
-        c.burst_pressed = true;
-        c.interact_pressed = true;
+        c.set_pressed(ControlButton::SPECIAL, true);
+        c.set_pressed(ControlButton::BURST, true);
+        c.set_pressed(ControlButton::INTERACT, true);
     });
     let s = BrainSnapshot::idle();
     let mut out = crate::actor::control::ActorControlFrame::default();
@@ -281,13 +282,13 @@ fn shield_and_special_pass_through() {
 fn blink_and_special_are_separate_actions() {
     let s = BrainSnapshot::idle();
 
-    let special_only = input_with(|c| c.special_pressed = true);
+    let special_only = input_with(|c| c.set_pressed(ControlButton::SPECIAL, true));
     let mut out = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&special_only, &s, &mut out);
     assert!(out.special_pressed, "Special slot fires special");
     assert!(!out.blink_pressed, "Special slot does not fire blink");
 
-    let blink_only = input_with(|c| c.blink_pressed = true);
+    let blink_only = input_with(|c| c.set_pressed(ControlButton::BLINK, true));
     let mut out = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&blink_only, &s, &mut out);
     assert!(out.blink_pressed, "Blink slot fires blink");

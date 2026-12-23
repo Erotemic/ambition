@@ -6,6 +6,7 @@
 //! you can effectively fly), and be faster ... we can just let me use the 'd'
 //! key to make the transform happen toggle it on or off."
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 
 use ambition_demo_mary_o::cosmic::COSMIC_CHARACTER_ID;
@@ -35,7 +36,7 @@ fn press_utility(app: &mut App) {
     step(
         app,
         ControlFrame {
-            fly_toggle_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::UTILITY),
             ..Default::default()
         },
     );
@@ -45,8 +46,7 @@ fn press_jump(app: &mut App) {
     step(
         app,
         ControlFrame {
-            jump_pressed: true,
-            jump_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
             ..Default::default()
         },
     );

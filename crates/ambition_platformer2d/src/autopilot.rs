@@ -28,6 +28,7 @@
 //! Exits that take a body on overlap are avoided: a leg through one would
 //! leave the room. Platforms in motion are excluded.
 
+use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 use bevy::tasks::{futures::check_ready, AsyncComputeTaskPool, Task};
 
@@ -676,15 +677,16 @@ impl Autopilot {
         let frame = ae::ControlFrame {
             axis_x: input.axis,
             axis_y,
-            jump_pressed: input.jump_pressed,
-            jump_held: input.jump_held || input.jump_pressed,
-            jump_released: last.jump_held && !(input.jump_held || input.jump_pressed),
-            burst_pressed: input.dash_pressed,
             left_pressed: input.axis < -PRESS_THRESHOLD && last.axis_x >= -PRESS_THRESHOLD,
             right_pressed: input.axis > PRESS_THRESHOLD && last.axis_x <= PRESS_THRESHOLD,
             up_pressed: axis_y < -PRESS_THRESHOLD && last.axis_y >= -PRESS_THRESHOLD,
             down_pressed: axis_y > PRESS_THRESHOLD && last.axis_y <= PRESS_THRESHOLD,
-            fly_toggle_pressed: input.fly_toggle,
+            buttons: ControlButtons::NONE
+                .press_if(ControlButton::JUMP, input.jump_pressed)
+                .hold_if(ControlButton::JUMP, input.jump_held || input.jump_pressed)
+                .release_if(ControlButton::JUMP, last.held(ControlButton::JUMP) && !(input.jump_held || input.jump_pressed))
+                .press_if(ControlButton::BURST, input.dash_pressed)
+                .press_if(ControlButton::UTILITY, input.fly_toggle),
             ..ae::ControlFrame::default()
         };
         self.last = frame;

@@ -69,8 +69,8 @@ impl Plugin for PocketExperiencePlugin {
         install_pocket_content(app);
         {
             // A runner.
-            use ambition_platformer2d::input::{DeclareGameControls as _, GameControls, InputAction as Verb};
-            app.declare_game_controls(POCKET_EXPERIENCE, GameControls::speaking([Verb::Jump, Verb::Attack, Verb::Interact]));
+            use ambition_platformer2d::input::{DeclareGameControls as _, GameControls, verbs};
+            app.declare_game_controls(POCKET_EXPERIENCE, GameControls::speaking([verbs::JUMP, verbs::ATTACK, verbs::INTERACT]));
         }
         PlatformerExperienceAuthoring::new(
             POCKET_EXPERIENCE,

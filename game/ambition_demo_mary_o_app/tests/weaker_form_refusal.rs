@@ -39,6 +39,7 @@
 //! session is holding tonight. The debt is the cheaper of the two and it is
 //! written down here so the next person collapses it on purpose.
 
+use ambition_platformer2d::sim::ControlButton;
 use ambition_demo_mary_o::ldtk_vocabulary::{
     block_of, MaryOBlockContents, MaryOBlockLook, MaryOPickup,
 };
@@ -75,8 +76,8 @@ fn step(app: &mut App, frame: ControlFrame) {
 /// Hold jump. `jump_pressed` rides along with `jump_held` because her jump is an
 /// EDGE — a frame that only holds continues an ascent, it cannot start one.
 fn with_jump(mut frame: ControlFrame) -> ControlFrame {
-    frame.jump_pressed = true;
-    frame.jump_held = true;
+    frame.set_pressed(ControlButton::JUMP, true);
+    frame.set_held(ControlButton::JUMP, true);
     frame
 }
 

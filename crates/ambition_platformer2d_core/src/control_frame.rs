@@ -8,6 +8,8 @@
 //! prevents controller vocabulary from leaking upward into reusable character
 //! brains.
 
+use crate::ControlButton;
+use crate::ControlButtons;
 use bevy_ecs::prelude::Resource;
 
 use crate::RawDirectionEdges;
@@ -68,8 +70,7 @@ impl AttackStrengthHint {
 /// Local-primary adapter: the host still keeps one global `ControlFrame` resource at the
 /// device edge for the local primary input, then publishes that finalized value into
 /// `ambition_platformer2d::characters::control::SlotControls`. The type itself is slot-neutral; no copy is
-/// stored on the controlled body. This is why adding a `ControlFrame` field does not bump
-/// `INPUT_STREAM_VERSION`.
+/// stored on the controlled body.
 #[derive(
     Resource, Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize,
 )]
@@ -77,13 +78,9 @@ impl AttackStrengthHint {
 pub struct ControlFrame {
     pub axis_x: f32,
     pub axis_y: f32,
-    pub jump_pressed: bool,
-    pub jump_held: bool,
-    pub jump_released: bool,
-    /// Rising edge on the SHARED burst press — the dodge/dash channel. What a
-    /// press BUYS is the body's answer (`BurstManeuver`), not this field's.
-    #[serde(rename = "dash_pressed")]
-    pub burst_pressed: bool,
+    /// The verbs' buttons, by number. The frame does not know what one is for:
+    /// see [`ControlButton`](crate::ControlButton) and [`Self::pressed`].
+    pub buttons: crate::ControlButtons,
     /// Movement-left input was newly pressed this frame in the raw input/screen
     /// frame. Directional gameplay gestures resolve this through
     /// `AccelerationFrame` before treating it as local left/right/up/down.
@@ -101,28 +98,6 @@ pub struct ControlFrame {
     pub down_pressed: bool,
     /// Double-tap-down recognized by the sandbox input gesture detector.
     pub fast_fall_pressed: bool,
-    pub blink_pressed: bool,
-    pub blink_held: bool,
-    pub blink_released: bool,
-    /// Dedicated signature-SPECIAL slot (`InputAction::Special`). Distinct from
-    /// blink: the player brain sources `special_pressed` from THIS, retiring the
-    /// historical `special_pressed = blink_pressed` alias.
-    pub special_pressed: bool,
-    /// Special button LEVEL, preserved beside the edge for the same reason
-    /// [`Self::attack_held`] is: a move can be held.
-    ///
-    /// A chargeable neutral special — the genre's charge shot — freezes its own
-    /// timeline while this is down and fires on the release. The edge alone
-    /// cannot say that: by the time the charge is accruing, the press it started
-    /// from is several ticks old.
-    pub special_held: bool,
-    /// Attack button rising edge.
-    pub attack_pressed: bool,
-    /// Attack button level. Preserved independently from the edge so a future
-    /// move interpreter can distinguish tap, charge, and sustained attacks.
-    pub attack_held: bool,
-    /// Attack button falling edge.
-    pub attack_released: bool,
     /// What this press asks the attack interpreter to make of it — see
     /// [`AttackStrengthHint`].
     pub attack_strength_hint: AttackStrengthHint,
@@ -137,7 +112,7 @@ pub struct ControlFrame {
     /// sticks aimed this press. A third source would make it a three-state
     /// field, and the field would have to change shape rather than alias.
     ///
-    /// ⚠ MEANINGLESS WITHOUT `attack_pressed`. It qualifies a press; a frame
+    /// ⚠ MEANINGLESS WITHOUT an attack press. It qualifies a press; a frame
     /// with no press carries `false` and says nothing.
     pub attack_from_aim_stick: bool,
     /// The direction the C-stick was flicked, in SCREEN axes — the press's own
@@ -179,57 +154,12 @@ pub struct ControlFrame {
     /// points ON SCREEN at any gravity". Carrying the MODE keeps the basis live
     /// and changes no behaviour; it only makes the mode deterministic.
     pub control_frame_modes: crate::ControlFrameModes,
-    pub pogo_pressed: bool,
-    pub fly_toggle_pressed: bool,
-    /// Generic context interaction. This is a dedicated interact action plus
-    /// the sandbox double-tap-up gesture, not raw held/up movement.
-    pub interact_pressed: bool,
-    /// Interact button currently HELD (sustain), distinct from the
-    /// `interact_pressed` rising edge. Hold gestures (e.g. possession's
-    /// ~2s Down+Interact) accumulate on this; single-shot interactions
-    /// (doors / heal-shrine) use the edge so one press = one action.
-    pub interact_held: bool,
     pub reset_pressed: bool,
     /// Return the driven body through the session travel rules. This edge suppresses Reset.
     pub return_to_leader_pressed: bool,
     /// The leader's captured preference. The game decides whether to accept it.
     pub party_preference: crate::party_controls::PartyControlPreference,
     pub start_pressed: bool,
-    /// Player projectile / spell action — newly pressed this frame.
-    pub projectile_pressed: bool,
-    /// Player projectile button is currently held. Used by the
-    /// fireball charge mechanic to accumulate hold time. Whenever
-    /// the button is held, the charge timer ticks; release-edge
-    /// (`projectile_released`) commits the charged shot.
-    pub projectile_held: bool,
-    /// Player projectile button was released this frame. Triggers
-    /// the actual fireball spawn when a charge was in progress.
-    pub projectile_released: bool,
-    /// Shield button is currently held. Maps to the input adapter's quick-action
-    /// verb. While held with the `shield` ability active, the engine deploys the
-    /// bubble and tracks the parry window.
-    pub shield_held: bool,
-    /// Grab button rising edge. One press = one capture attempt.
-    ///
-    /// an EDGE and not a level, unlike [`Self::shield_held`] beside it, and
-    /// the asymmetry is the mechanic: a shield is a state you sustain, a grab is
-    /// an attempt you commit. Holding the button must not re-attempt every tick
-    /// — the authored grab move owns how long the attempt stays active, and its
-    /// recovery is what a whiffed grab costs.
-    pub grab_pressed: bool,
-    /// Rising edge: this body wants to TAUNT this tick. A taunt costs the
-    /// body its footing and buys it nothing, which is the whole point.
-    pub taunt_pressed: bool,
-    /// Modifier slot currently HELD (sustain). The device layer reports the raw
-    /// button state and assigns it NO meaning: content decides what sustaining
-    /// this slot does to a body (a locomotion technique, a stance, a guard).
-    /// Carried as a level so a sustained technique survives the frame→tick latch
-    /// and reads identically under replay and rollback.
-    pub modifier_held: bool,
-    /// Modifier slot newly pressed this frame — the rising edge of the same
-    /// button whose sustain is [`ControlFrame::modifier_held`]. Content may bind a
-    /// momentary action to the edge while the hold drives a technique.
-    pub modifier_pressed: bool,
     /// Right stick / aim vector after deadzone is applied. Blink aim and any
     /// future twin-stick aiming should consume this instead of reading raw axes.
     pub aim_x: f32,
@@ -297,7 +227,7 @@ impl ControlFrame {
     /// press without the aim stick keeps its policy of reading the movement
     /// level at interpretation; it carries no direction here.
     fn qualified_press(self, sample: ControlFrame) -> ControlFrame {
-        match (self.attack_pressed, sample.attack_pressed) {
+        match (self.pressed(ControlButton::ATTACK), sample.pressed(ControlButton::ATTACK)) {
             (true, true) if self.attack_strength_hint.rank() > sample.attack_strength_hint.rank() => self,
             (_, true) => sample,
             _ => self,
@@ -307,9 +237,9 @@ impl ControlFrame {
     /// Merge a newer device sample into `self`, the frame accumulated so far
     /// within one sim tick.
     ///
-    /// Levels (axes, aim, every `*_held`) take the LATEST sample: a stick
-    /// released mid-tick is released. Edges (every `*_pressed` /
-    /// `*_released`) OR together, so a tap that begins and ends between two sim
+    /// Levels (axes, aim, each held button) take the LATEST sample: a stick
+    /// released mid-tick is released. Edges (each
+    /// press and release) OR together, so a tap that begins and ends between two sim
     /// ticks is never swallowed.
     #[must_use]
     pub fn merge_sample(self, sample: ControlFrame) -> ControlFrame {
@@ -325,49 +255,25 @@ impl ControlFrame {
             axis_y: sample.axis_y,
             aim_x: sample.aim_x,
             aim_y: sample.aim_y,
-            jump_held: sample.jump_held,
-            blink_held: sample.blink_held,
-            interact_held: sample.interact_held,
-            projectile_held: sample.projectile_held,
-            shield_held: sample.shield_held,
-            modifier_held: sample.modifier_held,
-            attack_held: sample.attack_held,
-            special_held: sample.special_held,
-            // Edges — sticky until a tick consumes them.
-            jump_pressed: self.jump_pressed | sample.jump_pressed,
-            jump_released: self.jump_released | sample.jump_released,
-            burst_pressed: self.burst_pressed | sample.burst_pressed,
             left_pressed: self.left_pressed | sample.left_pressed,
             right_pressed: self.right_pressed | sample.right_pressed,
             up_pressed: self.up_pressed | sample.up_pressed,
             down_pressed: self.down_pressed | sample.down_pressed,
             fast_fall_pressed: self.fast_fall_pressed | sample.fast_fall_pressed,
-            blink_pressed: self.blink_pressed | sample.blink_pressed,
-            blink_released: self.blink_released | sample.blink_released,
-            special_pressed: self.special_pressed | sample.special_pressed,
-            attack_pressed: self.attack_pressed | sample.attack_pressed,
-            attack_released: self.attack_released | sample.attack_released,
             // ⭐ ONE WINNING PRESS, WHOLE: its strength, which stick aimed it
             // and the direction that stick was flicked. See `qualified_press`.
             attack_strength_hint: press.attack_strength_hint,
             attack_from_aim_stick: press.attack_from_aim_stick,
             attack_aim_x: press.attack_aim_x,
             attack_aim_y: press.attack_aim_y,
-            pogo_pressed: self.pogo_pressed | sample.pogo_pressed,
-            fly_toggle_pressed: self.fly_toggle_pressed | sample.fly_toggle_pressed,
-            interact_pressed: self.interact_pressed | sample.interact_pressed,
             reset_pressed: (self.reset_pressed | sample.reset_pressed)
                 && !(self.return_to_leader_pressed | sample.return_to_leader_pressed),
             return_to_leader_pressed: self.return_to_leader_pressed | sample.return_to_leader_pressed,
             start_pressed: self.start_pressed | sample.start_pressed,
-            projectile_pressed: self.projectile_pressed | sample.projectile_pressed,
-            projectile_released: self.projectile_released | sample.projectile_released,
-            modifier_pressed: self.modifier_pressed | sample.modifier_pressed,
-            grab_pressed: self.grab_pressed | sample.grab_pressed,
-            taunt_pressed: self.taunt_pressed | sample.taunt_pressed,
             confirm_pressed: self.confirm_pressed | sample.confirm_pressed,
             cancel_held: sample.cancel_held,
             input_interrupted: self.input_interrupted | sample.input_interrupted,
+            buttons: self.buttons.merge_sample(sample.buttons),
         }
     }
 
@@ -381,19 +287,12 @@ impl ControlFrame {
         ControlFrame {
             control_frame_modes: self.control_frame_modes,
             party_preference: self.party_preference,
-            special_held: self.special_held,
             axis_x: self.axis_x,
             axis_y: self.axis_y,
             aim_x: self.aim_x,
             aim_y: self.aim_y,
-            jump_held: self.jump_held,
-            blink_held: self.blink_held,
-            interact_held: self.interact_held,
-            projectile_held: self.projectile_held,
-            shield_held: self.shield_held,
-            modifier_held: self.modifier_held,
-            attack_held: self.attack_held,
             cancel_held: self.cancel_held,
+            buttons: self.buttons.levels_only(),
             ..ControlFrame::default()
         }
     }
@@ -464,6 +363,7 @@ impl ControlFrameLatch {
 
 #[cfg(test)]
 mod latch_tests {
+    use crate::{ControlButton, ControlButtons};
     use super::{AttackStrengthHint, ControlFrame, ControlFrameLatch};
 
     #[test]
@@ -471,11 +371,10 @@ mod latch_tests {
         let mut latch = ControlFrameLatch::default();
         latch.accumulate(ControlFrame {
             axis_x: 1.0,
-            attack_pressed: true,
-            attack_held: true,
             confirm_pressed: true,
             start_pressed: true,
             cancel_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::ATTACK),
             ..ControlFrame::default()
         });
         latch.suppress_gameplay();
@@ -483,7 +382,7 @@ mod latch_tests {
         latch.suppress_gameplay();
         let tick = latch.take();
         assert!(tick.confirm_pressed && tick.start_pressed);
-        assert!(!tick.attack_pressed && !tick.attack_held && !tick.cancel_held);
+        assert!(!tick.pressed(ControlButton::ATTACK) && !tick.held(ControlButton::ATTACK) && !tick.cancel_held);
         assert_eq!(tick.axis_x, 0.0);
         assert!(latch.is_device_authority());
         let next = latch.take();
@@ -495,12 +394,12 @@ mod latch_tests {
     #[test]
     fn a_capture_between_two_ticks_reaches_the_next_one_once() {
         let mut latch = ControlFrameLatch::default();
-        latch.accumulate(ControlFrame { projectile_held: true, ..ControlFrame::default() });
+        latch.accumulate(ControlFrame { buttons: ControlButtons::NONE.hold(ControlButton::PROJECTILE), ..ControlFrame::default() });
         assert!(!latch.take().input_interrupted, "an ordinary hold is no interruption");
         latch.suppress_gameplay();
-        latch.accumulate(ControlFrame { projectile_held: true, ..ControlFrame::default() });
+        latch.accumulate(ControlFrame { buttons: ControlButtons::NONE.hold(ControlButton::PROJECTILE), ..ControlFrame::default() });
         let tick = latch.take();
-        assert!(tick.input_interrupted && tick.projectile_held, "the resumed hold arrives with the interruption");
+        assert!(tick.input_interrupted && tick.held(ControlButton::PROJECTILE), "the resumed hold arrives with the interruption");
         assert!(!latch.take().input_interrupted, "the interruption is taken once");
     }
 
@@ -509,17 +408,16 @@ mod latch_tests {
     fn a_sub_tick_tap_survives_the_latch() {
         let mut latch = ControlFrameLatch::default();
         latch.accumulate(ControlFrame {
-            jump_pressed: true,
-            jump_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
             ..ControlFrame::default()
         });
         // ... and the button is already back up by the next rendered frame.
         latch.accumulate(ControlFrame::default());
 
         let tick = latch.take();
-        assert!(tick.jump_pressed, "the press edge must survive the release");
+        assert!(tick.pressed(ControlButton::JUMP), "the press edge must survive the release");
         assert!(
-            !tick.jump_held,
+            !tick.held(ControlButton::JUMP),
             "but the level must reflect the LATEST sample"
         );
     }
@@ -528,27 +426,26 @@ mod latch_tests {
     fn a_sub_tick_attack_tap_preserves_both_edges_and_latest_level() {
         let mut latch = ControlFrameLatch::default();
         latch.accumulate(ControlFrame {
-            attack_pressed: true,
-            attack_held: true,
             attack_strength_hint: AttackStrengthHint::Smash,
+            buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::ATTACK),
             ..ControlFrame::default()
         });
         latch.accumulate(ControlFrame {
-            attack_released: true,
+            buttons: ControlButtons::NONE.release(ControlButton::ATTACK),
             ..ControlFrame::default()
         });
 
         let tick = latch.take();
-        assert!(tick.attack_pressed);
-        assert!(tick.attack_released);
+        assert!(tick.pressed(ControlButton::ATTACK));
+        assert!(tick.released(ControlButton::ATTACK));
         assert_eq!(tick.attack_strength_hint, AttackStrengthHint::Smash);
-        assert!(!tick.attack_held);
+        assert!(!tick.held(ControlButton::ATTACK));
 
         let next = latch.take();
-        assert!(!next.attack_pressed);
-        assert!(!next.attack_released);
+        assert!(!next.pressed(ControlButton::ATTACK));
+        assert!(!next.released(ControlButton::ATTACK));
         assert_eq!(next.attack_strength_hint, AttackStrengthHint::Auto);
-        assert!(!next.attack_held);
+        assert!(!next.held(ControlButton::ATTACK));
     }
 
     /// ⛔⛔ A C-STICK FLICK THAT RECENTERS BEFORE THE TICK KEEPS ITS PRESS AND
@@ -571,10 +468,10 @@ mod latch_tests {
         latch.accumulate(ControlFrame {
             axis_x: -1.0,
             aim_x: 1.0,
-            attack_pressed: true,
             attack_from_aim_stick: true,
             attack_aim_x: 1.0,
             attack_strength_hint: AttackStrengthHint::Tilt,
+            buttons: ControlButtons::NONE.press(ControlButton::ATTACK),
             ..ControlFrame::default()
         });
         // The stick is already back at rest by the next device sample; the left
@@ -585,7 +482,7 @@ mod latch_tests {
         });
 
         let tick = latch.take();
-        assert!(tick.attack_pressed, "the press edge survives");
+        assert!(tick.pressed(ControlButton::ATTACK), "the press edge survives");
         assert!(
             tick.attack_from_aim_stick,
             "and it is still a C-stick attack"
@@ -607,10 +504,10 @@ mod latch_tests {
     #[test]
     fn two_qualified_presses_in_one_tick_keep_one_press_whole() {
         let c_stick = |x: f32, hint| ControlFrame {
-            attack_pressed: true,
             attack_from_aim_stick: true,
             attack_aim_x: x,
             attack_strength_hint: hint,
+            buttons: ControlButtons::NONE.press(ControlButton::ATTACK),
             ..ControlFrame::default()
         };
         let mut latch = ControlFrameLatch::default();
@@ -625,8 +522,8 @@ mod latch_tests {
 
         latch.accumulate(c_stick(1.0, AttackStrengthHint::Tilt));
         latch.accumulate(ControlFrame {
-            modifier_held: true,
             attack_strength_hint: AttackStrengthHint::Smash,
+            buttons: ControlButtons::NONE.hold(ControlButton::MODIFIER),
             ..ControlFrame::default()
         });
         let tick = latch.take();
@@ -643,7 +540,7 @@ mod latch_tests {
         let mut latch = ControlFrameLatch::default();
         latch.accumulate(ControlFrame {
             axis_x: 1.0,
-            shield_held: true,
+            buttons: ControlButtons::NONE.hold(ControlButton::SHIELD),
             ..ControlFrame::default()
         });
         latch.accumulate(ControlFrame {
@@ -653,7 +550,7 @@ mod latch_tests {
 
         let tick = latch.take();
         assert_eq!(tick.axis_x, -0.5);
-        assert!(!tick.shield_held);
+        assert!(!tick.held(ControlButton::SHIELD));
     }
 
     /// When the sim runs several ticks inside one frame, one press fires once —
@@ -663,22 +560,23 @@ mod latch_tests {
         let mut latch = ControlFrameLatch::default();
         latch.accumulate(ControlFrame {
             axis_x: 1.0,
-            attack_pressed: true,
-            attack_held: true,
-            jump_held: true,
+            buttons: ControlButtons::NONE
+                .press(ControlButton::ATTACK)
+                .hold(ControlButton::ATTACK)
+                .hold(ControlButton::JUMP),
             ..ControlFrame::default()
         });
 
         let first = latch.take();
-        assert!(first.attack_pressed);
-        assert!(first.attack_held);
+        assert!(first.pressed(ControlButton::ATTACK));
+        assert!(first.held(ControlButton::ATTACK));
 
         // No new device sample arrives before the catch-up tick.
         let second = latch.take();
-        assert!(!second.attack_pressed, "one press must not fire twice");
-        assert!(second.attack_held, "the attack level remains held");
+        assert!(!second.pressed(ControlButton::ATTACK), "one press must not fire twice");
+        assert!(second.held(ControlButton::ATTACK), "the attack level remains held");
         assert_eq!(second.axis_x, 1.0, "a held stick stays held");
-        assert!(second.jump_held);
+        assert!(second.held(ControlButton::JUMP));
     }
 }
 
@@ -698,8 +596,7 @@ mod latch_authority_tests {
         );
 
         latch.accumulate(ControlFrame {
-            jump_pressed: true,
-            jump_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
             ..ControlFrame::default()
         });
         assert!(
@@ -708,7 +605,7 @@ mod latch_authority_tests {
         );
 
         let taken = latch.take();
-        assert!(taken.jump_pressed, "the tick receives the accumulated edge");
+        assert!(taken.pressed(ControlButton::JUMP), "the tick receives the accumulated edge");
         assert!(
             latch.is_device_authority(),
             "and it STAYS the authority: a tick that sampled nothing must still \
@@ -741,13 +638,14 @@ mod the_bytes_two_peers_exchange {
     //! Rust types can produce the same bincode bytes.
     //! GGRS expects the same encoded width for every input frame.
 
+    use crate::{ControlButton, ControlButtons};
     use super::{AttackStrengthHint, ControlFrame};
     use crate::{ControlFrameModes, InputFrameMode};
 
     /// A frame chosen so the ENCODING is legible, because the default one is
     /// not.
     ///
-    /// ⛔ `bincode::serialize(&ControlFrame::default())` is seventy-two ZERO
+    /// ⛔ `bincode::serialize(&ControlFrame::default())` is all ZERO
     /// bytes. Pinning that would catch a length change and nothing else: every
     /// falsy field is the same byte as every other, so a reordering among them,
     /// a changed enum discriminant and a swapped float would all leave it
@@ -758,23 +656,11 @@ mod the_bytes_two_peers_exchange {
         ControlFrame {
             axis_x: -0.75,
             axis_y: 0.5,
-            jump_pressed: true,
-            jump_held: false,
-            jump_released: true,
-            burst_pressed: false,
             left_pressed: true,
             right_pressed: false,
             up_pressed: true,
             down_pressed: false,
             fast_fall_pressed: true,
-            blink_pressed: false,
-            blink_held: true,
-            blink_released: false,
-            special_pressed: true,
-            special_held: false,
-            attack_pressed: true,
-            attack_held: false,
-            attack_released: true,
             attack_strength_hint: AttackStrengthHint::Smash,
             attack_from_aim_stick: true,
             attack_aim_x: 0.25,
@@ -783,37 +669,39 @@ mod the_bytes_two_peers_exchange {
                 movement: InputFrameMode::BodyRelativeStrict,
                 aim: InputFrameMode::BodyRelativeAssist,
             },
-            pogo_pressed: true,
-            fly_toggle_pressed: false,
-            interact_pressed: true,
-            interact_held: false,
             reset_pressed: true,
             return_to_leader_pressed: false,
             party_preference: crate::party_controls::PartyControlPreference::new(crate::party_controls::PartyTravelMode::AllMembers, true),
             start_pressed: false,
-            projectile_pressed: true,
-            projectile_held: false,
-            projectile_released: true,
-            shield_held: false,
-            grab_pressed: true,
-            taunt_pressed: false,
-            modifier_held: true,
-            modifier_pressed: false,
             aim_x: 0.125,
             aim_y: -0.375,
             confirm_pressed: true,
             cancel_held: false,
             input_interrupted: true,
+            buttons: ControlButtons::NONE
+                .press(ControlButton::JUMP)
+                .release(ControlButton::JUMP)
+                .hold(ControlButton::BLINK)
+                .press(ControlButton::SPECIAL)
+                .press(ControlButton::ATTACK)
+                .release(ControlButton::ATTACK)
+                .press(ControlButton::POGO)
+                .press(ControlButton::INTERACT)
+                .press(ControlButton::PROJECTILE)
+                .release(ControlButton::PROJECTILE)
+                .press(ControlButton::GRAB)
+                .hold(ControlButton::MODIFIER),
         }
     }
 
     /// The bytes a peer decodes for [`a_frame_whose_encoding_is_legible`].
     ///
-    /// Readable as the struct: `000040bf` is `-0.75` little-endian, the runs of
-    /// `0100`/`0001` are the alternating bools, `02000000` is
+    /// Readable as the struct: `000040bf` is `-0.75` little-endian, the three
+    /// `u32`s after the axes are the buttons pressed, held and released, the runs
+    /// of `0100`/`0001` are the alternating bools, `02000000` is
     /// `AttackStrengthHint::Smash` (bincode writes a unit variant as a `u32`
     /// index), and `01000000 02000000` are the two frame modes.
-    const RECORDED: &str = "000040bf0000003f010001000100010001000100010001000102000000010000803e000080bf0100000002000000010001000100080001000100010001000000003e0000c0be010001";
+    const RECORDED: &str = "000040bf0000003f171900008002000003100000010001000102000000010000803e000080bf0100000002000000010008000000003e0000c0be010001";
 
     /// One frame's bincode encoding, in bytes.
     ///
@@ -824,8 +712,8 @@ mod the_bytes_two_peers_exchange {
     /// divides the received total by the player count. This constant is here so
     /// the width below is compared against a RECORDED number rather than against
     /// itself.
-    // 73 since IN5 (wire identity 10): `input_interrupted`, a trailing bool.
-    const RECORDED_WIRE_BYTES: u64 = 73;
+    // 61 since wire identity 11: the verbs' bools are three `u32`s of buttons.
+    const RECORDED_WIRE_BYTES: u64 = 61;
 
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|byte| format!("{byte:02x}")).collect()

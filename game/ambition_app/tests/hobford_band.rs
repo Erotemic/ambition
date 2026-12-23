@@ -156,7 +156,7 @@ fn wren_sits_in_on_the_triangle_two_evenings_a_week() {
         let triangle = instrument(sim.world_mut(), "band_triangle");
         let wren = |world: &mut World| {
             world.query::<(Entity, &CharacterForm)>().iter(world)
-                .find(|(_, form)| form.id() == "npc_hobford_wren").map(|(body, _)| body)
+                .find(|(_, form)| form.id() == "npc_wren").map(|(body, _)| body)
         };
         let together = (0..5400).any(|_| {
             sim.step(base());
@@ -168,5 +168,9 @@ fn wren_sits_in_on_the_triangle_two_evenings_a_week() {
         });
         let life = wren(sim.world_mut()).and_then(|body| sim.world().get::<Life>(body));
         assert_eq!(together, visits, "day {day}. Wren: {life:?}");
+        if let Some(body) = wren(sim.world_mut()) {
+            let look = sim.world().get::<ambition_platformer2d::characters::actor::WornSkin>(body);
+            assert_eq!(look.map(|look| look.id()), Some("npc_wren_hooded"), "the hood is up in Hobford");
+        }
     }
 }

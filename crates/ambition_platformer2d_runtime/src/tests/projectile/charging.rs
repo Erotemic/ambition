@@ -2,6 +2,7 @@
 //! resource-exhaustion gating. All of these exercise the projectile
 //! input pipeline via the shared `min_app()` fixture.
 
+use ambition_platformer2d_core::ControlButton;
 use ambition_projectiles::MotionDirection;
 use ambition_projectiles::ProjectileKind;
 
@@ -28,8 +29,8 @@ fn tap_release_fires_one_fireball() {
 fn press_without_release_only_starts_charge() {
     let mut app = min_app();
     shape_primary(&mut app, |frame| {
-        frame.projectile_pressed = true;
-        frame.projectile_held = true;
+        frame.set_pressed(ControlButton::PROJECTILE, true);
+        frame.set_held(ControlButton::PROJECTILE, true);
     });
     advance_time(&mut app, 0.016);
     app.update();
@@ -51,8 +52,8 @@ fn held_release_after_medium_threshold_fires_charged_fireball() {
     let mut app = min_app();
     // Press frame.
     shape_primary(&mut app, |frame| {
-        frame.projectile_pressed = true;
-        frame.projectile_held = true;
+        frame.set_pressed(ControlButton::PROJECTILE, true);
+        frame.set_held(ControlButton::PROJECTILE, true);
     });
     advance_time(&mut app, 0.016);
     app.update();
@@ -60,16 +61,16 @@ fn held_release_after_medium_threshold_fires_charged_fireball() {
     // 0.35s medium threshold but under the 0.85s heavy threshold.
     for _ in 0..30 {
         shape_primary(&mut app, |frame| {
-            frame.projectile_pressed = false;
-            frame.projectile_held = true;
+            frame.set_pressed(ControlButton::PROJECTILE, false);
+            frame.set_held(ControlButton::PROJECTILE, true);
         });
         advance_time(&mut app, 0.016);
         app.update();
     }
     // Release.
     shape_primary(&mut app, |frame| {
-        frame.projectile_held = false;
-        frame.projectile_released = true;
+        frame.set_held(ControlButton::PROJECTILE, false);
+        frame.set_released(ControlButton::PROJECTILE, true);
     });
     advance_time(&mut app, 0.016);
     app.update();
@@ -209,8 +210,8 @@ fn grace_qcf_then_press_fires_hadouken_immediately() {
         state.clock = t;
     }
     shape_primary(&mut app, |frame| {
-        frame.projectile_pressed = true;
-        frame.projectile_held = true;
+        frame.set_pressed(ControlButton::PROJECTILE, true);
+        frame.set_held(ControlButton::PROJECTILE, true);
     });
     advance_time(&mut app, 0.016);
     app.update();
@@ -265,8 +266,8 @@ fn full_qcf_then_press_fires_hadouken_super() {
         state.clock = t;
     }
     shape_primary(&mut app, |frame| {
-        frame.projectile_pressed = true;
-        frame.projectile_held = true;
+        frame.set_pressed(ControlButton::PROJECTILE, true);
+        frame.set_held(ControlButton::PROJECTILE, true);
     });
     advance_time(&mut app, 0.016);
     app.update();
@@ -297,8 +298,8 @@ fn half_circle_still_fires_hadouken_super() {
         state.clock = t;
     }
     shape_primary(&mut app, |frame| {
-        frame.projectile_pressed = true;
-        frame.projectile_held = true;
+        frame.set_pressed(ControlButton::PROJECTILE, true);
+        frame.set_held(ControlButton::PROJECTILE, true);
     });
     advance_time(&mut app, 0.016);
     app.update();
@@ -374,15 +375,15 @@ fn a_tap_that_outwaits_the_buffer_is_refused_and_says_why() {
 fn a_press_and_release_in_one_tick_fires_one_fireball() {
     let mut app = min_app();
     shape_primary(&mut app, |frame| {
-        frame.projectile_pressed = true;
-        frame.projectile_held = false;
-        frame.projectile_released = true;
+        frame.set_pressed(ControlButton::PROJECTILE, true);
+        frame.set_held(ControlButton::PROJECTILE, false);
+        frame.set_released(ControlButton::PROJECTILE, true);
     });
     advance_time(&mut app, 0.016);
     app.update();
     shape_primary(&mut app, |frame| {
-        frame.projectile_pressed = false;
-        frame.projectile_released = false;
+        frame.set_pressed(ControlButton::PROJECTILE, false);
+        frame.set_released(ControlButton::PROJECTILE, false);
     });
     advance_time(&mut app, 0.016);
     app.update();
@@ -465,17 +466,17 @@ fn released_fireball_uses_controlled_body_local_aim_under_sideways_gravity() {
 
     shape_primary(&mut app, |frame| {
         body_local_aim(frame);
-        frame.projectile_pressed = true;
-        frame.projectile_held = true;
+        frame.set_pressed(ControlButton::PROJECTILE, true);
+        frame.set_held(ControlButton::PROJECTILE, true);
     });
     advance_time(&mut app, 0.016);
     app.update();
 
     shape_primary(&mut app, |frame| {
         body_local_aim(frame);
-        frame.projectile_pressed = false;
-        frame.projectile_held = false;
-        frame.projectile_released = true;
+        frame.set_pressed(ControlButton::PROJECTILE, false);
+        frame.set_held(ControlButton::PROJECTILE, false);
+        frame.set_released(ControlButton::PROJECTILE, true);
         // In the controlled-body frame, this is local head/away-from-feet.
         frame.aim_x = 0.0;
         frame.aim_y = -1.0;
@@ -544,8 +545,8 @@ fn a_charge_whose_driver_left_is_withdrawn_without_a_shot() {
         let mut app = min_app();
         let body = super::primary_player_entity(&mut app);
         shape_primary(&mut app, |frame| {
-            frame.projectile_pressed = true;
-            frame.projectile_held = true;
+            frame.set_pressed(ControlButton::PROJECTILE, true);
+            frame.set_held(ControlButton::PROJECTILE, true);
         });
         advance_time(&mut app, 0.016);
         app.update();
@@ -555,8 +556,8 @@ fn a_charge_whose_driver_left_is_withdrawn_without_a_shot() {
             app.world_mut().entity_mut(body).remove::<DrivingParticipant>();
         }
         shape_primary(&mut app, |frame| {
-            frame.projectile_pressed = false;
-            frame.projectile_held = true;
+            frame.set_pressed(ControlButton::PROJECTILE, false);
+            frame.set_held(ControlButton::PROJECTILE, true);
         });
         advance_time(&mut app, 0.016);
         app.update();
@@ -565,8 +566,8 @@ fn a_charge_whose_driver_left_is_withdrawn_without_a_shot() {
         }
 
         shape_primary(&mut app, |frame| {
-            frame.projectile_held = false;
-            frame.projectile_released = true;
+            frame.set_held(ControlButton::PROJECTILE, false);
+            frame.set_released(ControlButton::PROJECTILE, true);
         });
         advance_time(&mut app, 0.016);
         app.update();
@@ -590,16 +591,16 @@ fn a_charge_whose_input_was_captured_is_withdrawn_without_a_shot() {
     for captured in [false, true] {
         let mut app = min_app();
         shape_primary(&mut app, |frame| {
-            frame.projectile_pressed = true;
-            frame.projectile_held = true;
+            frame.set_pressed(ControlButton::PROJECTILE, true);
+            frame.set_held(ControlButton::PROJECTILE, true);
         });
         advance_time(&mut app, 0.016);
         app.update();
         assert!(crate::projectile_tests::projectile_state_ref(&app).charging.is_some());
 
         shape_primary(&mut app, |frame| {
-            frame.projectile_pressed = false;
-            frame.projectile_held = true;
+            frame.set_pressed(ControlButton::PROJECTILE, false);
+            frame.set_held(ControlButton::PROJECTILE, true);
             frame.input_interrupted = captured;
         });
         advance_time(&mut app, 0.016);
@@ -607,8 +608,8 @@ fn a_charge_whose_input_was_captured_is_withdrawn_without_a_shot() {
 
         shape_primary(&mut app, |frame| {
             frame.input_interrupted = false;
-            frame.projectile_held = false;
-            frame.projectile_released = true;
+            frame.set_held(ControlButton::PROJECTILE, false);
+            frame.set_released(ControlButton::PROJECTILE, true);
         });
         advance_time(&mut app, 0.016);
         app.update();

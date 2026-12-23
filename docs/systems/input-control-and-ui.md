@@ -41,6 +41,17 @@ A verb a game does not name has no key, pad button, touch button, prompt or
 remap row there. Only Smash speaks Special. In Ambition a possessed boss's
 signature move is Up and Attack.
 
+A verb is an open name with a button number:
+`InputAction::verb("Jump", ControlButton::JUMP)`. The engine's own actions are
+movement, pause and menus. The platformer's verbs are in
+`ambition_input::verbs`. A game declares a new one in its own crate with a
+number from `ControlButton::game`.
+
+The seat's `ControlFrame` carries the numbered buttons (pressed, held,
+released) and no verb, so a new verb changes neither rollback, the peer format
+nor a recording. The player brain (`tick_player_brain_from_control`) is where
+the platformer's buttons become body intent.
+
 The standard gamepad uses LT for Shield, RB for Interact, and RT for Dash
 (the shared Burst slot). Right stick press toggles the run or stance modifier.
 Keyboard and touch modifier controls use hold. View/Select opens inventory.

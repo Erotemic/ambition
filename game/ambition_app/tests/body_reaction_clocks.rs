@@ -2,6 +2,7 @@
 
 #![cfg(feature = "rl_sim")]
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness, TimestepMode};
 use ambition_platformer2d::characters::actor::BodyCombat;
 use ambition_platformer2d::combat::components::FeatureId;
@@ -169,7 +170,7 @@ fn the_admiral_draws_a_recoil_on_the_body_clock() {
     assert!(app.world().get::<BodyGroundState>(victim).unwrap().on_ground);
     let before = app.world().get::<BodyCombat>(victim).unwrap().struck_occurrence;
     ambition_platformer2d::sim::drive_control_frame(app.world_mut(), ControlFrame {
-        attack_pressed: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK),
         ..Default::default()
     });
 
@@ -248,7 +249,7 @@ fn check_shield_break(fighter: &str, fallback: Option<&str>) {
         let mut finished = false;
         for _ in 0..300 {
             ambition_platformer2d::sim::drive_control_frame(app.world_mut(), ControlFrame {
-                shield_held: shown.is_empty(),
+                buttons: ControlButtons::NONE.hold_if(ControlButton::SHIELD, shown.is_empty()),
                 ..Default::default()
             });
             app.update();

@@ -12,6 +12,7 @@
 //! A divergence names the state the replay could not keep to one room. The
 //! owner is `docs/planning/engine/island-rollback-and-compact-peer-input.md`.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::ecs::system::RunSystemOnce;
 use std::collections::BTreeMap;
 
@@ -37,8 +38,7 @@ const WINDOW: i32 = 60;
 fn alices_walk(frame: i32) -> ControlFrame {
     ControlFrame {
         axis_x: if frame < 30 { 1.0 } else { -1.0 },
-        jump_pressed: frame == 20,
-        jump_held: (20..32).contains(&frame),
+        buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, frame == 20).hold_if(ControlButton::JUMP, (20..32).contains(&frame)),
         ..Default::default()
     }
 }
@@ -658,7 +658,7 @@ fn a_throw_made_only_before_the_rewind(retract: bool) -> [BagReading; 3] {
     let at_n = clock(sim.world());
     let at_n_reading = read(&sim);
 
-    sim.step_frame(ControlFrame { attack_pressed: true, shield_held: true, ..ControlFrame::default() });
+    sim.step_frame(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD), ..ControlFrame::default() });
     for _ in 0..30 {
         sim.step(crate::common::base());
     }
@@ -1273,7 +1273,7 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     both(&mut host, 1);
     let decided = outcomes(&host).len();
     let alices_gap = next(&host);
-    let press = ControlFrame { interact_pressed: true, interact_held: true, ..Default::default() };
+    let press = ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT), ..Default::default() };
     for _ in 0..3 {
         let tick = next(&host);
         send(&mut host, 1, tick, press);
@@ -2400,7 +2400,7 @@ fn two_guest_islands_then_one_measured() {
     let hub_id = live_rooms(&mut host).into_iter().find(|(room, _)| *room == hub).expect("Alice's room is live").1;
     let door = door_of(&mut host, ROOM, &hub_id).aabb.center();
     put_bob_at(&mut host, door);
-    let press = ControlFrame { interact_pressed: true, interact_held: true, ..Default::default() };
+    let press = ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT), ..Default::default() };
     for step in 0..40 {
         let tick = next(&host);
         guest_sends(&mut host, clients, 0, tick, ControlFrame::default());

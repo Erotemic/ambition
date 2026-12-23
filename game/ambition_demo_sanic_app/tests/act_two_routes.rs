@@ -7,6 +7,7 @@
 //! - A jump to the ledge over the plateau finds a spring that throws him onto
 //!   the sky island and its ring monitor.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_sanic::monitors::SpentMonitors;
 use ambition_demo_sanic::{SanicActPhase, SanicActState, HIGHWAY_ROOM_ID};
 use ambition_demo_sanic_app::build_demo_app;
@@ -59,10 +60,11 @@ fn stick(x: f32, jump: bool, down: bool, rev: bool) -> ControlFrame {
         right_pressed: x > 0.0,
         left_pressed: x < 0.0,
         down_pressed: down,
-        jump_pressed: jump,
-        jump_held: jump,
-        attack_pressed: rev,
-        attack_held: rev,
+        buttons: ControlButtons::NONE
+            .press_if(ControlButton::JUMP, jump)
+            .hold_if(ControlButton::JUMP, jump)
+            .press_if(ControlButton::ATTACK, rev)
+            .hold_if(ControlButton::ATTACK, rev),
         ..Default::default()
     }
 }

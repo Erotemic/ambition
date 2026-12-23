@@ -5,6 +5,7 @@
 //! baseline recorded them. The test drives production pickup, checkpoint, and
 //! death paths rather than mutating baseline resources directly.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::engine_core::ControlFrame;
 use ambition_platformer2d::platformer::construction::SpawnOrigin;
@@ -433,8 +434,7 @@ fn a_death_returns_what_was_not_banked_and_keeps_what_was() {
     // `AgentAction` hardcodes `shield_held: false`, so this goes through the
     // control frame directly — the same road `carried_item_crosses_rooms` uses.
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     sim.step_n(base(), 30);
@@ -508,8 +508,7 @@ fn a_banked_object_whose_room_unloaded_returns_to_the_hand_that_banked_it() {
         "custody crosses a room boundary, so the object arrives still in hand",
     );
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     sim.step_n(base(), 30);
@@ -571,8 +570,7 @@ fn a_banked_object_whose_room_unloaded_returns_to_the_hand_that_banked_it() {
     // without a stamp, it is a room resident that leaves with any departing
     // room (`InRoomInstance::leaves_with`), also with another player's room.
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     sim.step_n(base(), 30);
@@ -626,8 +624,7 @@ fn minted_item() -> Item { ambition_platformer2d::items::test_item("gunsword") }
 /// control frame directly.
 fn throw_what_the_hand_holds(sim: &mut Platformer2dSimHarness) {
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
 }
@@ -996,8 +993,7 @@ fn a_banked_runtime_mint_returns_to_the_hand_that_banked_it() {
         "custody crosses a room boundary, so the mint arrives still in hand",
     );
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     sim.step_n(base(), 30);
@@ -1081,8 +1077,7 @@ fn a_runtime_mint_acquired_after_the_checkpoint_is_gone_after_a_death() {
     pick_up(&mut sim, landed, &left);
     walk_through_the_door_to(&mut sim, NEIGHBOUR);
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     sim.step_n(base(), 30);
@@ -1154,8 +1149,7 @@ fn a_mint_banked_where_it_fell_comes_back_where_it_fell() {
     pick_up(&mut sim, landed, &minted);
     assert_still_held(&mut sim, &minted, "the mint is picked up like any object");
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     sim.step_n(base(), 30);
@@ -1653,8 +1647,7 @@ fn a_reset_restores_a_whereabouts_row_about_a_room_it_is_not_rebuilding() {
     walk_through_the_door_to(&mut sim, NEIGHBOUR);
     // Shield+Attack is the only input that puts a held item back in the world.
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     sim.step_n(base(), 30);
@@ -1730,8 +1723,7 @@ fn a_death_takes_back_what_was_put_down_in_another_players_room() {
     sim.step_n(base(), 10);
     // Shield+Attack is the only input that puts a held item back in the world.
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     sim.step_n(base(), 30);
@@ -2204,7 +2196,7 @@ fn a_death_with_bob_holding_an_object_in_the_room_keeps_one_copy() {
         sim.step_n(base(), 5);
         let (x, y) = resting_place(&mut sim, &SimId::placement(REWARD));
         put_body_at(&mut sim, bob, ambition_platformer2d::engine_core::Vec2::new(x, y));
-        sim.drive_seat(1, ControlFrame { attack_pressed: true, ..ControlFrame::default() });
+        sim.drive_seat(1, ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK), ..ControlFrame::default() });
         sim.step(base());
         sim.drive_seat(1, ControlFrame::default());
         sim.step_n(base(), 3);
@@ -2233,7 +2225,7 @@ fn a_death_with_bob_holding_an_object_in_the_room_keeps_one_copy() {
                 // in the world.
                 sim.drive_seat(
                     1,
-                    ControlFrame { attack_pressed: true, shield_held: true, ..ControlFrame::default() },
+                    ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD), ..ControlFrame::default() },
                 );
                 sim.step(base());
                 sim.drive_seat(1, ControlFrame::default());
@@ -2299,14 +2291,13 @@ fn a_death_takes_back_from_bobs_hand_what_alice_banked_in_hers() {
     sim.step_n(base(), 5);
     // Shield+Attack is the only input that puts a held item back in the world.
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     sim.step_n(base(), 30);
     let (x, y) = resting_place(&mut sim, &reward);
     put_body_at(&mut sim, bob, ambition_platformer2d::engine_core::Vec2::new(x, y));
-    sim.drive_seat(1, ControlFrame { attack_pressed: true, ..ControlFrame::default() });
+    sim.drive_seat(1, ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK), ..ControlFrame::default() });
     sim.step(base());
     sim.drive_seat(1, ControlFrame::default());
     sim.step_n(base(), 3);

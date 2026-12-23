@@ -1,6 +1,7 @@
 //! Unit tests for trace OOB detection and frame-diff event synthesis against a
 //! dummy world.
 
+use ambition_platformer2d_core::ControlButton;
 use super::*;
 use ae::{Block, World};
 use std::path::Path;
@@ -316,7 +317,7 @@ fn synthesizes_input_edge_event_on_button_press() {
     );
     // Player starts pressing Jump this frame.
     let mut controls = ControlFrame::default();
-    controls.jump_pressed = true;
+    controls.set_pressed(ControlButton::JUMP, true);
     synthesize_events_from_diff(
         &mut buf,
         &clusters,

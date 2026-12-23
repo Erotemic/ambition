@@ -5,6 +5,7 @@
 //! the seat. Downstream presentation follows [`ControlledSubject`]. Bosses are
 //! valid targets and consume the same driven-seat input through their boss path.
 
+use ambition_platformer2d_core::ControlButton;
 use bevy::prelude::*;
 
 use ambition_characters::brain::Brain;
@@ -283,7 +284,7 @@ pub fn possession_trigger_system(
                 frame.down()
             });
         let control = slots.get(slot);
-        let down_interact = control.interact_held
+        let down_interact = control.held(ControlButton::INTERACT)
             && holding_descend(
                 control.axis_x,
                 control.axis_y,
@@ -296,7 +297,7 @@ pub fn possession_trigger_system(
         // still held across the capture is not a new one; one completed by a
         // press made after it is (either part may come last). The capture
         // discards the presses made before it, so an edge here came after.
-        let pressed_after_capture = control.interact_pressed
+        let pressed_after_capture = control.pressed(ControlButton::INTERACT)
             || control.left_pressed
             || control.right_pressed
             || control.up_pressed

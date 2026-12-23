@@ -6,6 +6,7 @@
 //! production participant pipeline so the test behaves the same under package
 //! and workspace feature unification.
 
+use ambition_platformer2d::sim::ControlButton;
 use ambition_demo_mary_o::level_1_2::LEVEL_1_2_ROOM_ID;
 use ambition_demo_mary_o::powerups::{SpentPowerBlocks, STAR_WAND_ID};
 use ambition_demo_mary_o::provider::MARY_O_CHARACTER_ID;
@@ -556,8 +557,8 @@ fn player_body(app: &mut App) -> (Vec2, Vec2) {
 /// Hold jump. `jump_pressed` rides along with `jump_held` because her jump is an
 /// EDGE — a frame that only holds continues an ascent, it cannot start one.
 fn with_jump(mut frame: ControlFrame) -> ControlFrame {
-    frame.jump_pressed = true;
-    frame.jump_held = true;
+    frame.set_pressed(ControlButton::JUMP, true);
+    frame.set_held(ControlButton::JUMP, true);
     frame
 }
 

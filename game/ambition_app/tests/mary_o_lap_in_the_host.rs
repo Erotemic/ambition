@@ -14,6 +14,7 @@
 //! below: whenever a road is "tested" only by `build_demo_app()`, the shipped
 //! path through the launcher is untested no matter how green the suite is.
 
+use ambition_platformer2d::sim::ControlButton;
 use bevy::prelude::*;
 
 use ambition_app::app::shell_host;
@@ -209,8 +210,8 @@ fn a_press_on_seat_zero_moves_her_in_the_shell_host() {
         let mut f = ambition_platformer2d::input::ControlFrame::default();
         f.axis_x = 1.0;
         f.right_pressed = true;
-        f.jump_pressed = frame % 24 == 0;
-        f.jump_held = frame % 24 < 8;
+        f.set_pressed(ControlButton::JUMP, frame % 24 == 0);
+        f.set_held(ControlButton::JUMP, frame % 24 < 8);
         ambition_platformer2d::sim::drive_control_frame(app.world_mut(), f);
         app.update();
     }

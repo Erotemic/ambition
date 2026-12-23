@@ -4,7 +4,7 @@ use ambition_game_shell::{
     PublishShellPausePages, ShellPauseMenu, ShellPauseOption, ShellPausePages, ShellPauseRow,
 };
 use ambition_input::{
-    action_name, action_named, participant::context_priority, rebind_rows, ContextClaim,
+    action_name, participant::context_priority, rebind_rows, ContextClaim,
     ParticipantContextAccess, ParticipantId, RebindCapture, RebindInputs, SeatActiveDevices,
     SeatBindings, PAUSE_CONTEXT,
 };
@@ -56,7 +56,9 @@ fn publish(
         .filter(|action| action.page == PAGE && Some(action.owner) == owner)
     {
         if action.direction == 0 {
-            if let Some(action) = action_named(&action.row) {
+            let bound = bindings.as_deref().zip(owner)
+                .and_then(|(bindings, owner)| bindings.for_seat(owner.slot()).action_named(&action.row));
+            if let Some(action) = bound {
                 capture.input.arm(action);
             }
         }

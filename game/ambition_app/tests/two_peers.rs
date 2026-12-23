@@ -9,6 +9,7 @@
 //! `docs/planning/engine/simulation-authority-and-determinism.md`), which no
 //! peer ever compares at run time.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -200,10 +201,9 @@ fn script(slot: usize, frame: i32) -> ControlFrame {
     let right = (frame / period) % 2 == 0;
     ControlFrame {
         axis_x: if right { 1.0 } else { -1.0 },
-        jump_pressed: frame % jump == 0,
-        jump_held: frame % jump < 6,
         // Bob's Start with his Jump: the join gesture. Seated, it does nothing.
         start_pressed: slot == 1 && frame % jump == 0,
+        buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, frame % jump == 0).hold_if(ControlButton::JUMP, frame % jump < 6),
         ..Default::default()
     }
 }
@@ -298,11 +298,11 @@ fn two_peers_in(room: &str, alices: fn(i32) -> ControlFrame, poison: Poison) -> 
 /// peer still has a changing remote input to predict, and he never joins with
 /// a body.
 fn bob_without_a_body(frame: i32) -> ControlFrame {
+    let script = script(1, frame);
     ControlFrame {
-        jump_pressed: false,
-        jump_held: false,
+        buttons: script.buttons.press_if(ControlButton::JUMP, false).hold_if(ControlButton::JUMP, false),
         start_pressed: false,
-        ..script(1, frame)
+        ..script
     }
 }
 
@@ -462,7 +462,7 @@ fn holds_right(_frame: i32) -> ControlFrame {
 fn holds_right_and_fires(frame: i32) -> ControlFrame {
     ControlFrame {
         axis_x: 1.0,
-        attack_pressed: frame >= 20 && frame % 10 == 0,
+        buttons: ControlButtons::NONE.press_if(ControlButton::ATTACK, frame >= 20 && frame % 10 == 0),
         ..Default::default()
     }
 }
@@ -562,8 +562,7 @@ const RECORDED_ON: i32 = 30;
 /// A seat presses interact from frame 30, as a press and a release.
 fn opens_the_door(frame: i32) -> ControlFrame {
     ControlFrame {
-        interact_pressed: frame >= RECORDED_ON && frame % 6 == 0,
-        interact_held: frame >= RECORDED_ON && frame % 6 < 3,
+        buttons: ControlButtons::NONE.press_if(ControlButton::INTERACT, frame >= RECORDED_ON && frame % 6 == 0).hold_if(ControlButton::INTERACT, frame >= RECORDED_ON && frame % 6 < 3),
         ..Default::default()
     }
 }
@@ -574,7 +573,7 @@ fn opens_the_door(frame: i32) -> ControlFrame {
 /// frames 29, 30 and 33, so a rollback crosses the recording frame.
 fn changes_and_stands(frame: i32) -> ControlFrame {
     ControlFrame {
-        jump_released: (frame + 1) % 10 < 4 && (frame + 1) % 10 != 1,
+        buttons: ControlButtons::NONE.release_if(ControlButton::JUMP, (frame + 1) % 10 < 4 && (frame + 1) % 10 != 1),
         ..Default::default()
     }
 }
@@ -647,9 +646,10 @@ fn crossings_on_one_timeline(count: u8, order: [usize; 2], configure: fn(&mut Ap
             let next = sim.world().resource::<RollbackFrameCount>().0 + 1;
             let press = if index == order[0] { RECORDED_ON } else { 150 };
             sim.drive_seat(index as u8, ControlFrame {
-                interact_pressed: next == press,
-                interact_held: (press..press + 3).contains(&next),
-                jump_released: next % 2 == 0,
+                buttons: ControlButtons::NONE
+                    .press_if(ControlButton::INTERACT, next == press)
+                    .hold_if(ControlButton::INTERACT, (press..press + 3).contains(&next))
+                    .release_if(ControlButton::JUMP, next % 2 == 0),
                 ..Default::default()
             });
             sim.app_mut().update();
@@ -826,7 +826,7 @@ fn bob_strikes_during_room_preparation(
     mut hits: ambition_platformer2d::combat::HitWriter<'_, '_>,
 ) {
     use ambition_platformer2d::{characters::control::PlayerSlot, combat::events::{HitEvent, HitSource, HitTarget, HitMode}};
-    if !controls.get(PlayerSlot(1)).attack_pressed || pending.peek().is_none() { return; }
+    if !controls.get(PlayerSlot(1)).pressed(ControlButton::ATTACK) || pending.peek().is_none() { return; }
     let (attacker, _, _, _, room) = bodies.iter().find(|(_, _, driver, _, _)|
         driver.is_some_and(|driver| driver.0 == PlayerSlot(1))).unwrap();
     let Some((victim, _, _, body, target_room)) = bodies.iter().find(|(_, id, _, _, _)|
@@ -891,10 +891,10 @@ fn a_peer_keeps_moving_and_fighting_in_a_live_destination_while_another_peer_pre
         for (index, sim) in [&mut alice, &mut bob].into_iter().enumerate() {
             let next = sim.world().resource::<RollbackFrameCount>().0 + 1;
             sim.drive_seat(index as u8, if index == 0 {
-                ControlFrame { interact_pressed: next == RECORDED_ON,
-                    interact_held: (RECORDED_ON..RECORDED_ON + 3).contains(&next), ..Default::default() }
+                ControlFrame {
+ buttons: ControlButtons::NONE.press_if(ControlButton::INTERACT, next == RECORDED_ON).hold_if(ControlButton::INTERACT, (RECORDED_ON..RECORDED_ON + 3).contains(&next)), ..Default::default() }
             } else { ControlFrame { axis_x: if (30..45).contains(&next) { 1.0 } else { 0.0 },
-                attack_pressed: next == 34, jump_released: next % 2 == 0, ..Default::default() } });
+                buttons: ControlButtons::NONE.press_if(ControlButton::ATTACK, next == 34).release_if(ControlButton::JUMP, next % 2 == 0), ..Default::default() } });
             sim.app_mut().update();
             assert_eq!(generation(sim.world()), 0);
         }
@@ -985,10 +985,11 @@ fn corrected_combat_removes_a_speculative_crossing_and_its_arrival_effect() {
             for (index, sim) in [&mut alice, &mut bob].into_iter().enumerate() {
                 let next = sim.world().resource::<RollbackFrameCount>().0 + 1;
                 sim.drive_seat(index as u8, ControlFrame {
-                    interact_pressed: index == 0 && next == RECORDED_ON,
-                    interact_held: index == 0 && (RECORDED_ON..RECORDED_ON + 3).contains(&next),
-                    attack_pressed: attack && index == 1 && next == LATE_HIT_FRAME,
-                    jump_released: next % 2 == 0, ..Default::default()
+                    buttons: ControlButtons::NONE
+                        .press_if(ControlButton::INTERACT, index == 0 && next == RECORDED_ON)
+                        .hold_if(ControlButton::INTERACT, index == 0 && (RECORDED_ON..RECORDED_ON + 3).contains(&next))
+                        .press_if(ControlButton::ATTACK, attack && index == 1 && next == LATE_HIT_FRAME)
+                        .release_if(ControlButton::JUMP, next % 2 == 0), ..Default::default()
                 });
                 sim.app_mut().update();
                 let verdict = sim.world().resource::<ambition_platformer2d::rollback::ThisPeersVerdict>().0;
@@ -1466,9 +1467,10 @@ fn peers_cross_from_a_resolved_room_into_a_resolved_room_on_one_timeline() {
             let next = sim.world().resource::<RollbackFrameCount>().0 + 1;
             let press = if index == 0 { 30 } else { 90 };
             sim.drive_seat(index as u8, ControlFrame {
-                interact_pressed: next == press,
-                interact_held: (press..press + 3).contains(&next),
-                jump_released: next % 2 == 0,
+                buttons: ControlButtons::NONE
+                    .press_if(ControlButton::INTERACT, next == press)
+                    .hold_if(ControlButton::INTERACT, (press..press + 3).contains(&next))
+                    .release_if(ControlButton::JUMP, next % 2 == 0),
                 ..Default::default()
             });
             sim.app_mut().update();

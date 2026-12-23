@@ -16,6 +16,7 @@
 
 #![cfg(feature = "visible")]
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 
 use ambition_demo_mary_o::ldtk_vocabulary::{block_look_of, MaryOBlockLook};
@@ -66,8 +67,7 @@ fn step(app: &mut App, frame: ControlFrame) {
 
 fn hold_jump() -> ControlFrame {
     ControlFrame {
-        jump_pressed: true,
-        jump_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
         ..ControlFrame::default()
     }
 }

@@ -44,8 +44,8 @@ fn state_breakable_views(
                 pos: aabb.center,
                 size: aabb.size(),
                 kind: FeatureVisualKind::Breakable,
-                // A buried find is not drawn (`BURIED_LOOK`).
-                visible: !breakable.broken() && breakable.look() != Some(crate::BURIED_LOOK),
+                // A buried find is not drawn (`crate::BURIED_LOOK`).
+                visible: !breakable.broken() && !breakable.is_buried_find(),
                 submerged: false,
                 wire_anchor: None,
                 grab_reach: None,

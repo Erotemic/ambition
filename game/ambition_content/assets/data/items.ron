@@ -467,8 +467,8 @@
         unlocks: ["possession"],
     ),
     (
-        // Story mechanics SM19: beeps faster near a breakable that holds a
-        // reward; a buried find is a mound with an OnBreak reward.
+        // Story mechanics SM19: beeps faster near a buried find: a breakable
+        // with the look `buried` and an OnBreak reward.
         id: "metaldetector",
         display_name: "Metal Detector",
         description: "It beeps faster as you near something buried. Dig where it sings.",

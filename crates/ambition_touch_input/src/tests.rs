@@ -11,6 +11,7 @@ use super::state::TouchButton;
 
 #[cfg(feature = "mobile_touch")]
 mod virtual_device_tests {
+    use ambition_input::{ControlButton, ControlButtons};
     use super::super::bevy_plugin::MobileTouchState;
     use super::super::virtual_device::{
         TouchStickDirection, TouchVirtualButton, TouchVirtualStick,
@@ -77,7 +78,7 @@ mod virtual_device_tests {
         app.update();
         let a = actions(&app, participant);
         assert!(
-            a.pressed(&InputAction::Jump),
+            a.pressed(&ambition_input::verbs::JUMP),
             "touch Jump -> Jump"
         );
         assert!(
@@ -85,7 +86,7 @@ mod virtual_device_tests {
             "touch Jump also -> MenuSelect (declared menu-confirm binding)"
         );
         assert!(
-            a.just_pressed(&InputAction::Jump),
+            a.just_pressed(&ambition_input::verbs::JUMP),
             "first frame is an edge"
         );
 
@@ -93,9 +94,9 @@ mod virtual_device_tests {
         hold(&mut app, |s| s.0.jump = TouchButton::held_continued());
         app.update();
         let a = actions(&app, participant);
-        assert!(a.pressed(&InputAction::Jump));
+        assert!(a.pressed(&ambition_input::verbs::JUMP));
         assert!(
-            !a.just_pressed(&InputAction::Jump),
+            !a.just_pressed(&ambition_input::verbs::JUMP),
             "a held touch button is held, not a fresh press every frame"
         );
 
@@ -103,7 +104,7 @@ mod virtual_device_tests {
         hold(&mut app, |s| s.0.jump = TouchButton::off());
         app.update();
         let a = actions(&app, participant);
-        assert!(a.just_released(&InputAction::Jump));
+        assert!(a.just_released(&ambition_input::verbs::JUMP));
     }
 
     #[test]
@@ -126,15 +127,15 @@ mod virtual_device_tests {
             "Reset doubles as menu Back (declared binding)"
         );
         assert!(
-            a.pressed(&InputAction::Utility),
+            a.pressed(&ambition_input::verbs::UTILITY),
             "Fly -> Utility"
         );
         assert!(
-            a.pressed(&InputAction::Shield),
+            a.pressed(&ambition_input::verbs::SHIELD),
             "the overlay Shield button feeds the Shield action"
         );
         assert!(
-            a.pressed(&InputAction::Special),
+            a.pressed(&ambition_input::verbs::SPECIAL),
             "the dedicated Special button reaches the Special slot (gate 5)"
         );
     }
@@ -190,7 +191,7 @@ mod virtual_device_tests {
         hold(&mut app, |s| s.0.jump = TouchButton::pressed_now());
         app.update();
         assert!(
-            actions(&app, participant).pressed(&InputAction::Jump),
+            actions(&app, participant).pressed(&ambition_input::verbs::JUMP),
             "touch stays bound after the preset swap replaced the map"
         );
     }
@@ -202,7 +203,7 @@ mod virtual_device_tests {
         let (mut app, primary) = app();
         app.add_systems(Update, update_button_pressed_from_actions);
         app.insert_resource(ambition_input::ControlFrame {
-            modifier_held: true,
+            buttons: ControlButtons::NONE.hold(ControlButton::MODIFIER),
             ..default()
         });
         let button = app
@@ -214,12 +215,12 @@ mod virtual_device_tests {
             !app.world()
                 .get::<ActionState<InputAction>>(primary)
                 .unwrap()
-                .pressed(&InputAction::Modifier)
+                .pressed(&ambition_input::verbs::MODIFIER)
         );
         assert!(app.world().get::<ButtonPressed>(button).unwrap().0);
         app.world_mut()
             .resource_mut::<ambition_input::ControlFrame>()
-            .modifier_held = false;
+            .set_held(ControlButton::MODIFIER, false);
         app.update();
         assert!(!app.world().get::<ButtonPressed>(button).unwrap().0);
     }
@@ -257,11 +258,11 @@ mod virtual_device_tests {
         app.update();
 
         assert!(
-            actions(&app, primary).pressed(&InputAction::Jump),
+            actions(&app, primary).pressed(&ambition_input::verbs::JUMP),
             "the machine's own screen still drives the PRIMARY seat"
         );
         assert!(
-            !actions(&app, couch).pressed(&InputAction::Jump),
+            !actions(&app, couch).pressed(&ambition_input::verbs::JUMP),
             "one screen tap must not press Jump on the couch seat"
         );
         assert!(

@@ -13,6 +13,7 @@
 //! kind. The two must be two occurrences: two semantic ids, two physical
 //! roots, two recipes of their own kinds, there and after another return.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use crate::common::{base, door_to, fixed_60hz_room_sim};
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::characters::actor::CharacterForm;
@@ -123,7 +124,7 @@ fn throw_a_new(sim: &mut Platformer2dSimHarness, body: Entity, item: Item) {
         sim.world().get::<ambition_platformer2d::combat::held_items::HeldItem>(body).is_some(),
         "setup: the dog's hand does not hold the {item:?}"
     );
-    sim.step_frame(ControlFrame { attack_pressed: true, shield_held: true, ..ControlFrame::default() });
+    sim.step_frame(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD), ..ControlFrame::default() });
     sim.step_n(base(), 120);
 }
 

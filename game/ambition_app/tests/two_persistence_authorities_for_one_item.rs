@@ -3,6 +3,7 @@
 //! concrete custody instances by `SimId`. Equipping and throwing can move one item
 //! through both representations, so the two restore paths must agree.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::platformer::lifecycle::SaveRestored;
 use ambition_platformer2d::item::Item;
@@ -38,8 +39,7 @@ fn counted_item() -> Item { ambition_platformer2d::items::test_item("grapple") }
 /// control frame directly.
 fn throw_what_the_hand_holds(sim: &mut Platformer2dSimHarness) {
     sim.step_frame(ambition_platformer2d::engine_core::ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..Default::default()
     });
 }

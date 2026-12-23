@@ -71,6 +71,7 @@
 //! `app.update()` is a frame, not a sim tick, so a fast vertical arc (a hop)
 //! can begin and end between two samples, and `--air` does not get the body
 //! meaningfully airborne. Test the air dodge with a fixed-tick harness.
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use crate::build_demo_app;
 use ambition_platformer2d::actor::MatchSeat;
 use ambition_platformer2d::engine_core::{BodyKinematics, ControlFrame};
@@ -161,9 +162,10 @@ pub fn run(args: RollProbeArgs) {
             drive(
                 &mut app,
                 ControlFrame {
-                    // One rising edge, then held, as a pad does. The jump reads the edge.
-                    jump_pressed: tick == 0,
-                    jump_held: true,
+                    buttons: ControlButtons::NONE
+                        // One rising edge, then held, as a pad does. The jump reads the edge.
+                        .press_if(ControlButton::JUMP, tick == 0)
+                        .hold(ControlButton::JUMP),
                     ..ControlFrame::default()
                 },
             );
@@ -182,7 +184,7 @@ pub fn run(args: RollProbeArgs) {
         drive(
             &mut app,
             ControlFrame {
-                shield_held: true,
+                buttons: ControlButtons::NONE.hold(ControlButton::SHIELD),
                 ..ControlFrame::default()
             },
         );
@@ -199,10 +201,9 @@ pub fn run(args: RollProbeArgs) {
         drive(
             &mut app,
             ControlFrame {
-                shield_held: true,
-                burst_pressed: true,
                 axis_x: 1.0,
                 right_pressed: true,
+                buttons: ControlButtons::NONE.hold(ControlButton::SHIELD).press(ControlButton::BURST),
                 ..ControlFrame::default()
             },
         );

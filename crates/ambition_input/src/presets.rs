@@ -154,9 +154,9 @@ mod tests {
         use InputAction as Action;
 
         let actions = [
-            Action::Shield,
-            Action::Interact,
-            Action::Burst,
+            crate::verbs::SHIELD,
+            crate::verbs::INTERACT,
+            crate::verbs::BURST,
             Action::Map,
             Action::Inventory,
             Action::Reset,
@@ -164,9 +164,9 @@ mod tests {
         for preset in KeyboardPreset::presets() {
             let bindings = ActionBindings::from_map(&preset.input_map());
             for (action, button) in [
-                (Action::Shield, GamepadButton::LeftTrigger2),
-                (Action::Interact, GamepadButton::RightTrigger),
-                (Action::Burst, GamepadButton::RightTrigger2),
+                (crate::verbs::SHIELD, GamepadButton::LeftTrigger2),
+                (crate::verbs::INTERACT, GamepadButton::RightTrigger),
+                (crate::verbs::BURST, GamepadButton::RightTrigger2),
                 (Action::Map, GamepadButton::LeftThumb),
                 (Action::Inventory, GamepadButton::RightThumb),
                 (Action::Reset, GamepadButton::Select),
@@ -298,7 +298,7 @@ mod tests {
         let default_pad = KeyboardPreset::by_index(0).map_for(crate::BindingSources::GamepadOnly);
         assert!(
             ActionBindings::from_map(&default_pad)
-                .controls(&InputAction::Special)
+                .controls(&crate::verbs::SPECIAL)
                 .is_empty(),
             "the DEFAULT pad is fully assigned, so it declines to double-bind \
              Special onto a button that already means something"
@@ -307,7 +307,7 @@ mod tests {
         let smash_pad = crate::BindingRecipe::gamepad_only().with_controls(crate::fixture_catalog::fixture_layout()).build();
         assert_eq!(
             ActionBindings::from_map(&smash_pad)
-                .controls(&InputAction::Special),
+                .controls(&crate::verbs::SPECIAL),
             [crate::PhysicalControl::Button(GamepadButton::West)],
             "a GAME's layout permutes the pad, so it CAN free a button for \
              Special — that is the difference between a profile and a default"

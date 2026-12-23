@@ -181,9 +181,9 @@ mod tests {
         let arrows_zxc = KeyboardPreset::arrows_zxc();
         // Arrows+ZXC: Jump = Z, Attack = X, Burst = C.
         for (action, glyph) in [
-            (InputAction::Jump, "Z"),
-            (InputAction::Attack, "X"),
-            (InputAction::Burst, "C"),
+            (crate::verbs::JUMP, "Z"),
+            (crate::verbs::ATTACK, "X"),
+            (crate::verbs::BURST, "C"),
         ] {
             assert_eq!(
                 glyph_for(
@@ -199,9 +199,9 @@ mod tests {
         let wasd = KeyboardPreset::wasd_jkl();
         // WASD: Jump = Space, Attack = J, Burst = K.
         for (action, glyph) in [
-            (InputAction::Jump, "Space"),
-            (InputAction::Attack, "J"),
-            (InputAction::Burst, "K"),
+            (crate::verbs::JUMP, "Space"),
+            (crate::verbs::ATTACK, "J"),
+            (crate::verbs::BURST, "K"),
         ] {
             assert_eq!(
                 glyph_for(action, wasd.id, &bindings(&wasd), ActiveDevice::Keyboard),
@@ -216,7 +216,7 @@ mod tests {
         let preset = KeyboardPreset::arrows_zxc();
         assert_eq!(
             glyph_for(
-                InputAction::Jump,
+                crate::verbs::JUMP,
                 preset.id,
                 &bindings(&preset),
                 ActiveDevice::Mouse
@@ -235,7 +235,7 @@ mod tests {
         ] {
             assert_eq!(
                 glyph_for(
-                    InputAction::Jump,
+                    crate::verbs::JUMP,
                     preset.id,
                     &bound,
                     ActiveDevice::Gamepad(style)
@@ -244,7 +244,7 @@ mod tests {
             );
             assert_eq!(
                 glyph_for(
-                    InputAction::Attack,
+                    crate::verbs::ATTACK,
                     preset.id,
                     &bound,
                     ActiveDevice::Gamepad(style)
@@ -258,8 +258,8 @@ mod tests {
     fn touch_glyph_is_empty() {
         let preset = KeyboardPreset::arrows_zxc();
         for action in [
-            InputAction::Jump,
-            InputAction::Attack,
+            crate::verbs::JUMP,
+            crate::verbs::ATTACK,
         ] {
             assert_eq!(
                 glyph_for(action, preset.id, &bindings(&preset), ActiveDevice::Touch),

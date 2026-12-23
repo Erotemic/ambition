@@ -22,6 +22,7 @@
 //! whose value is ~0, so poking `digital_mut()` alone silently produces
 //! nothing — the event path fills both halves exactly like a physical pad.
 
+use ambition_platformer2d::sim::ControlButton;
 use bevy::input::gamepad::{GamepadAxis, RawGamepadAxisChangedEvent, RawGamepadButtonChangedEvent, RawGamepadEvent};
 use bevy::prelude::*;
 
@@ -338,7 +339,7 @@ fn the_participant_survives_sessions_and_feeds_gameplay_raw_axes() {
     for _ in 0..600 {
         app.update();
         assert!(
-            !app.world().resource::<ControlFrame>().jump_pressed,
+            !app.world().resource::<ControlFrame>().pressed(ControlButton::JUMP),
             "a held confirmation must never surface as a gameplay jump PRESS edge"
         );
         if app

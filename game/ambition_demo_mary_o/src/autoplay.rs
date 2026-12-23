@@ -7,6 +7,7 @@
 //! body, with the input a person would give, and keeps her out of the pits,
 //! the lava and the room's exits as navigation does for any body.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 
 use ambition_platformer2d::autopilot::{AutopilotOrder, NavGoal};
@@ -53,7 +54,7 @@ pub fn play_mary_o(
     if worn.id() != COSMIC_CHARACTER_ID {
         *order = if state.frames_since_utility >= UTILITY_RETRY_FRAMES {
             state.frames_since_utility = 0;
-            AutopilotOrder::Press(ControlFrame { fly_toggle_pressed: true, ..ControlFrame::default() })
+            AutopilotOrder::Press(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::UTILITY), ..ControlFrame::default() })
         } else {
             AutopilotOrder::Idle
         };

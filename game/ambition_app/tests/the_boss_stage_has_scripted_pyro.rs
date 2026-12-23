@@ -123,6 +123,9 @@ fn an_agent_leaves_the_band_for_the_fight_as_the_same_body() {
     let band = agents(&mut sim);
     let rows: Vec<_> = band.iter().map(|(who, (_, row, hurt, _))| (who.as_str(), row.as_str(), *hurt)).collect();
     assert_eq!(rows, [("npc_clause", "band_drums", false), ("npc_geppetto", "band_guitar", false), ("npc_wren", "band_triangle", false)]);
+    let wren = band["npc_wren"].0;
+    assert!(sim.world().get::<ambition_platformer2d::actors::body::life::Life>(wren).is_none(), "a summoned Wren keeps no Hobford hours");
+    assert!(sim.world().get::<ambition_platformer2d::characters::actor::WornSkin>(wren).is_none(), "and has no hood");
     sim.step_n(AgentAction::default(), 120);
     for (who, (_, _, _, x)) in agents(&mut sim) {
         assert!((x - band[&who].3).abs() < 2.0, "{who} plays where it stands");

@@ -199,24 +199,29 @@ Active architecture direction lives in
 
 ## Developer setup
 
-From a fresh clone, the supported zero-to-runnable path is:
+For a fresh clone, run `./run_developer_setup.sh` to install dependencies,
+update assets and build the desktop game. Start it with `./run_game.sh dev`.
+
+To control when the first render and build run, use the incremental workflow.
 
 ```bash
-./run_developer_setup.sh
-./run_game.sh dev
+./run_developer_setup.sh --only-deps  # Prepare this machine once.
+./scripts/regen/assets.sh             # Generate assets and refresh them after edits.
+./run_game.sh dev                     # Build and run the desktop game.
 ```
 
-Setup fast-forwards a tracking `main` to its upstream when Git can preserve local
-work. Use `--skip-update` to set up the current superproject revision. Setup
-installs dependencies, prepares the submodules and Python environments, updates
-the runtime assets and the `.agent/` index, and links the desktop game.
+Repeat the last two commands as needed. For Rust edits alone, run
+`./run_game.sh dev`. To prepare dependencies and assets together without
+building the game, use `./run_developer_setup.sh --assets-only`.
 
-Use `./run_developer_setup.sh --assets-only` to prepare the asset tools, keep
-verified assets, and repair missing, damaged, or stale products. If the tools
-are ready, run `scripts/setup/generated_content.sh` for the same asset update and
-checks. The audio libraries use tens of GB. Set `AMBITION_AUDIO_TOOLS_ROOT` to a
-writable directory on a volume with sufficient space to use it in place of
-`/data/audio-tools`.
+Add `--plan` to preview any setup command without making changes. Use
+`--help` for all flags or see the [setup phase table](scripts/setup/README.md).
+Setup can fast-forward a tracking `main` and update submodules. Use both
+`--skip-update` and `--skip-submodules` to keep all revisions fixed.
+
+All modes include sampled instruments. They need tens of GB. Set
+`AMBITION_AUDIO_TOOLS_ROOT` to a writable directory on a volume with enough
+space to use it in place of `/data/audio-tools`.
 
 ## Run the game
 

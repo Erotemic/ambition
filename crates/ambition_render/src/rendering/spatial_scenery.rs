@@ -311,7 +311,7 @@ pub(super) fn drawn_pieces(
         let at_foot = cy1 >= 1.0 - 1e-4 && fy1 >= 1.0 - 1e-4 && shown.min.y <= foot && foot <= shown.max.y;
         if card.skirt > 0.0 && card.plane == SceneryPlane::Xy && at_foot {
             let from = cy0 + along(foot, fy0, fy1) * (cy1 - cy0);
-            let row = texel(Vec2::new(shown.min.x, foot)).y;
+            let row = cell.min.y + solid_row(texel(Vec2::new(shown.min.x, foot)).y - cell.min.y);
             drawn.push(DrawnPiece {
                 on_card: Rect::new(on_card.min.x, from, on_card.max.x, 1.0 + card.skirt / card.size.y.max(1.0)),
                 // The foot row's centre (`foot` names it): a full texel would
@@ -327,6 +327,16 @@ pub(super) fn drawn_pieces(
         }
     }
     Some(drawn)
+}
+
+/// The centre of the last page row that is wholly art, for a foot at `row`
+/// (texels from the frame's top). `foot` names the centre of a source row, so
+/// at full size it is a row's centre. In a smaller copy of the art the row
+/// there can also hold the clear row below the foot, which would let what is
+/// behind show through the skirt: the row above it is wholly art.
+fn solid_row(row: f32) -> f32 {
+    let center = row.floor() + 0.5;
+    if (row - center).abs() < 0.05 { center } else { center - 1.0 }
 }
 
 /// The colour a card multiplies its art by: its tint and opacity.
@@ -458,4 +468,21 @@ pub fn install_plane_view(app: &mut App) {
             .in_set(super::parallax::ParallaxLayerPlacementSet)
             .after(super::per_view::ViewCopySet),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::solid_row;
+
+    /// A skirt samples only the landform: rows 0 to 390 of the source are
+    /// solid, and row 391 is clear.
+    #[test]
+    fn a_skirt_samples_no_row_below_the_foot_in_a_smaller_copy() {
+        let foot = 390.5;
+        assert_eq!(solid_row(foot), 390.5, "full size: the foot row itself");
+        for scale in [0.5, 0.25] {
+            let bottom_of_the_sampled_row = (solid_row(foot * scale) + 0.5) / scale;
+            assert!(bottom_of_the_sampled_row <= 391.0, "at {scale} the row reaches {bottom_of_the_sampled_row}");
+        }
+    }
 }

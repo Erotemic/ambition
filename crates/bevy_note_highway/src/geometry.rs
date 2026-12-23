@@ -347,22 +347,9 @@ pub(crate) fn target_button() -> Mesh {
     )
 }
 
-/// The outline of a lane's crystal: a hexagon in the middle of the track,
-/// triangles that point out at its edges, and diamonds between them. The
-/// corners go round from the player's side toward +X.
-fn crystal_outline(lane: usize, lanes: usize) -> Vec<Vec2> {
-    let side = (2 * lane + 1).cmp(&lanes) as i32 as f32;
-    let mut corners = if side == 0.0 {
-        vec![Vec2::new(0.47, 0.0), Vec2::new(0.25, 0.40), Vec2::new(-0.25, 0.40), Vec2::new(-0.47, 0.0), Vec2::new(-0.25, -0.40), Vec2::new(0.25, -0.40)]
-    } else if lane == 0 || lane + 1 == lanes {
-        vec![Vec2::new(0.47 * side, 0.0), Vec2::new(-0.33 * side, 0.45), Vec2::new(-0.33 * side, -0.45)]
-    } else {
-        vec![Vec2::new(0.47, 0.0), Vec2::new(0.0, 0.45), Vec2::new(-0.47, 0.0), Vec2::new(0.0, -0.45)]
-    };
-    let turn = |at: &Vec2| at.x.atan2(at.y).rem_euclid(std::f32::consts::TAU);
-    corners.sort_by(|a, b| turn(a).total_cmp(&turn(b)));
-    corners
-}
+/// The outline of a crystal: a triangle that points up the track. Its flat
+/// side is toward the player. The corners go round from there toward +X.
+const TRIANGLE: [Vec2; 3] = [Vec2::new(0.47, 0.34), Vec2::new(0.0, -0.46), Vec2::new(-0.47, 0.34)];
 
 /// Flat faces between copies of an outline, from the outside in. Each copy
 /// has a scale, a height and a colour.
@@ -389,9 +376,8 @@ fn faceted(outline: &[Vec2], rings: &[Ring], uv: Vec2) -> Mesh {
     shape.mesh()
 }
 
-/// A cut crystal in its lane's outline. `rim` is its lit edge.
-pub(crate) fn crystal(shape: GemShape, lane: usize, lanes: usize, color: Color, rim: Color) -> Mesh {
-    let outline = crystal_outline(lane, lanes);
+/// A cut crystal. `rim` is its lit edge.
+pub(crate) fn crystal(shape: GemShape, color: Color, rim: Color) -> Mesh {
     let color = linear(color);
     let rim = (linear(rim).lerp(WHITE, 0.12) * 1.7).with_w(1.0);
     let deep = (color * 0.30).with_w(1.0);
@@ -407,11 +393,11 @@ pub(crate) fn crystal(shape: GemShape, lane: usize, lanes: usize, color: Color, 
             rings.extend([(0.70, 0.08, rim), (0.70, 0.08, DARK), (0.40, 0.04, DARK), (0.40, 0.04, bright), (0.0, 0.22, bright)]);
         }
     }
-    faceted(&outline, &rings, Vec2::ZERO)
+    faceted(&TRIANGLE, &rings, Vec2::ZERO)
 }
 
-/// The socket that a lane's crystal fits.
-pub(crate) fn crystal_target(lane: usize, lanes: usize, color: Color) -> Mesh {
+/// The socket that a crystal fits.
+pub(crate) fn crystal_target(color: Color) -> Mesh {
     let color = linear(color);
     let steel = Vec4::new(0.16, 0.17, 0.24, 1.0);
     let rings = [
@@ -424,14 +410,14 @@ pub(crate) fn crystal_target(lane: usize, lanes: usize, color: Color) -> Mesh {
         (0.86, 0.03, DARK),
         (0.0, 0.03, DARK),
     ];
-    faceted(&crystal_outline(lane, lanes), &rings, Vec2::ZERO)
+    faceted(&TRIANGLE, &rings, Vec2::ZERO)
 }
 
 /// The plate in the socket. Its material gives it its colour.
-pub(crate) fn crystal_button(lane: usize, lanes: usize) -> Mesh {
+pub(crate) fn crystal_button() -> Mesh {
     let grey = Vec4::new(0.35, 0.35, 0.35, 1.0);
     let rings = [(0.80, 0.0, grey), (0.78, 0.11, WHITE), (0.68, 0.15, WHITE), (0.60, 0.12, grey), (0.0, 0.12, grey)];
-    faceted(&crystal_outline(lane, lanes), &rings, Vec2::ZERO)
+    faceted(&TRIANGLE, &rings, Vec2::ZERO)
 }
 
 /// The middle of a light's picture, where it is brightest: a shape with this
@@ -439,8 +425,8 @@ pub(crate) fn crystal_button(lane: usize, lanes: usize) -> Mesh {
 const LIT: Vec2 = Vec2::splat(0.5);
 
 /// A line of light in a crystal's outline.
-pub(crate) fn crystal_ring(lane: usize, lanes: usize) -> Mesh {
-    faceted(&crystal_outline(lane, lanes), &[(1.0, 0.0, Vec4::W), (0.92, 0.0, WHITE), (0.86, 0.0, WHITE), (0.60, 0.0, Vec4::W)], LIT)
+pub(crate) fn crystal_ring() -> Mesh {
+    faceted(&TRIANGLE, &[(1.0, 0.0, Vec4::W), (0.92, 0.0, WHITE), (0.86, 0.0, WHITE), (0.60, 0.0, Vec4::W)], LIT)
 }
 
 /// The disc and the two jets round a crystal that gives quasar power. The disc

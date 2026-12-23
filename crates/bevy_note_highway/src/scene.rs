@@ -154,7 +154,7 @@ fn build_tracks(
                 parts.spawn((Mesh3d(kit.lane_light.clone()), MeshMaterial3d(art.light.clone()), Transform::from_translation(at), layers.clone()));
                 parts.spawn((
                     Button { highway, lane, down: 0.0, kick: 0.0 },
-                    Mesh3d(kit.buttons[lane].clone()),
+                    Mesh3d(kit.button.clone()),
                     MeshMaterial3d(art.button.clone()),
                     Transform::from_translation(at),
                     layers.clone(),
@@ -594,8 +594,8 @@ fn burn(
                 transform.scale = Vec3::splat(fire.size * (0.35 + 0.65 * (1.0 - left * left)));
                 // A shape of light takes the plain light, and a plate its picture.
                 match kit.style {
-                    NoteStyle::Prism => (&kit.rings[fire.lane], art.glow.at(left)),
-                    NoteStyle::Classic => (&kit.rings[fire.lane], art.ring.at(left)),
+                    NoteStyle::Prism => (&kit.ring, art.glow.at(left)),
+                    NoteStyle::Classic => (&kit.ring, art.ring.at(left)),
                 }
             }
             FireLook::Splinter => {

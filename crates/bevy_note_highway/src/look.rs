@@ -5,8 +5,8 @@ use bevy::prelude::*;
 /// The shapes of the notes, their targets and their fires.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum NoteStyle {
-    /// Cut crystals. Each lane has its own outline, which fits its target, and
-    /// a crystal breaks when it is hit.
+    /// Cut triangular crystals, which fit their targets and break when they are
+    /// hit.
     #[default]
     Prism,
     /// Round buttons with a white cap, and flames.

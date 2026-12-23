@@ -408,12 +408,12 @@ acceptance follows those distinctions.
 | Live hitbox/hurtbox overlay | ✔ | M | E1 | The `Combat` debug preset; `dev_tools::force_combat_overlay` with `CombatOverlayLayers`. Owner: [`../moveset-inspector.md`](../moveset-inspector.md). |
 | Move/frame-data display | ✔ | S/M | — | 2026-11-21: `ambition_combat::moveset::frame_readout::MoveFrameReadout` turns a `MovePlayback` into frames at the sim tick. It reports the frame the move is on, its total, the frame it hits on, the active spans and the recovery, plus the windows open now and whether it landed. Every number comes from `MoveSpec::frame_data`, the same derivation the brain reads. The hosted app's F3 surface draws a "Frame data" egui window with one line per move in play (`game/ambition_app/src/dev/frame_data.rs`), beside the combat overlay's phase bar and the frame-step panel. Guard `a_move_reads_in_frames_from_its_authored_windows`; the window itself was not seen on this VM (no display). |
 | Pause / single-frame advance | ▢ | M | E1 | Through the simulation clock authority. The hosted app's F3 frame-step panel (`game/ambition_app/src/dev/frame_step.rs`) already freezes and steps the live composition as host developer state. It has not been measured inside a Smash match, and it is not the clock authority this row asks for. |
-| Reset fighters / set percent | ✔ | S | — | 2026-11-21: `ambition_demo_smash::training::reset_fighters`, a one-shot system run between frames (`run_system_once_with(reset_fighters, TrainingReset::at_percent(80))`). Every seated fighter still in play goes back to its `seat_placement` about the room spawn, at rest, facing in, swing cancelled, reactions cleared. The meter is stated, not dealt: the asked percent against the match's pool, or (`TrainingReset::START`) the fighter's own handicap. A fighter in its KO beat is left to its beat, and an eliminated one stays out. Not a sim system, so no rewind replays it. No menu calls it yet. Guard `a_training_reset_puts_the_fighters_back_on_the_percent_asked`. |
-| Dummy behaviors and DI | ▢ | M | — | Controller profiles over `ActorControl`. |
+| Reset fighters / set percent | ✔ | S | — | 2026-11-21: `ambition_demo_smash::training::reset_fighters`, a one-shot system run between frames (`run_system_once_with(reset_fighters, TrainingReset::at_percent(80))`). Every seated fighter still in play goes back to its `seat_placement` about the room spawn, at rest, facing in, swing cancelled, reactions cleared. The meter is stated, not dealt: the asked percent against the match's pool, or (`TrainingReset::START`) the fighter's own handicap. A fighter in its KO beat is left to its beat, and an eliminated one stays out. Not a sim system, so no rewind replays it. The F3 "Frame data" window has buttons for 0, 50, 100 and 150% (2026-12-23), off while a peer is connected. Guard `a_training_reset_puts_the_fighters_back_on_the_percent_asked`. |
+| Dummy behaviors and DI | ✔ | M | — | 2026-12-23: seven dummies (stand, crouch, jump, shield, jab, DI in, DI out). A CPU card's level button offers them after its last level (`dummies` in `smash_rules.ron`). Each is a `Dummy` brain template that holds no state (`ambition_characters::brain::dummy`). `match-report --dummy POLICY` plays one against a CPU. Not there: a dummy that techs, escapes a grab or mashes out of a combo on request. |
 | Input record/replay | ▢ | C | E1 | Semantic control frames keyed to ticks. |
-| Combo counter / true-combo diagnostic | ▢ | M | E1 | From resolved hit and escape facts. |
+| Combo counter / true-combo diagnostic | ✔ | M | E1 | 2026-12-23: `ambition_combat::exchange::ExchangeLog`. A combo is a run of hits with no tick between them on which the victim could act. A hit up to 20 ticks late says how late it was. The F3 "Frame data" window prints it live, and `match-report` prints the lengths of a whole match. |
 | Launch vector / blast-zone prediction | ▢ | S/M | E1 | Debug-only; separate prediction from authority. |
-| Shield-health and frame-advantage readouts | ▢ | S/M | E1 | |
+| Shield-health and frame-advantage readouts | ✔ | S/M | E1 | 2026-12-23: the same log and window. Frame advantage is the ticks that the attacker is free before its victim, on hit and on block. |
 | Rollback reproduction capture | ◐ | C | E2 | Extend existing trace/replay seams only. |
 
 ## 14. CPU adoption
@@ -436,12 +436,9 @@ calibration is owned by [`../engine/fighter-brain.md`](../engine/fighter-brain.m
 The status column answers "does the engine have it?". It cannot say "nothing
 reaches it in play". Known cases:
 
-- **Smash attacks and their charge.** A 120-second `capture-probe` census of
-  George on the shipped ladder recorded zero smash starts, so no CPU charges a
-  smash in play. The cause is not established; the current move-choice
-  investigation and its instrument are in
-  [`../engine/fighter-brain.md`](../engine/fighter-brain.md). Re-run the census
-  before you rely on this row.
+- **Smash attacks and their charge.** Reached since 2026-12-22: CPUs charged a
+  smash in 38 of 40 noise streams of the charge test. An earlier census of
+  George on the shipped ladder recorded zero smash starts.
 - **Shield, parry, grab.** The brain offers shield only in disadvantage against
   an attacking foe, and prices a grab as a guard-beater (`GRAB_BEATS_GUARD`) plus
   a small percent term (`THROW_CONVERSION`). The triangle settles at "everybody

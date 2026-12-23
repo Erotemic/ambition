@@ -2474,7 +2474,10 @@ Each row names who or what it waits for in its **Next action**. An agent re-read
 **State (2026-12-22):** the later pulses of one strike use reach Scout
 through the mercy window that its first pulse opened, and Ambition's drivers
 do not raise the fighter shield. A strike throws its victim to the side where
-the victim stands. Not playtested yet.
+the victim stands. An actor's brain knows when its body is stunned, and holds
+still until it can act. The training tools are done
+([inventory §13](demos/smash-parity-inventory.md#13-training-and-tuning-tools)).
+Not playtested yet.
 **Next action**, in this order:
 
 1. **The body, the rest.** The air facing and the roll's recovery are done
@@ -2483,10 +2486,7 @@ the victim stands. Not playtested yet.
    a resident down on most hits. Check the knockdown art of the cast first.
    Compare acceleration and fall with the Smash body that the brain is tuned
    on.
-2. **Training tools.** A combo counter, a frame-advantage readout and dummy
-   behaviors ([inventory §13](demos/smash-parity-inventory.md#13-training-and-tuning-tools)).
-   Build them on `MoveFrameReadout` and the resolved-hit facts.
-3. **The press.** The CPU presses the best admitted attack whatever its score
+2. **The press.** The CPU presses the best admitted attack whatever its score
    ([F6](engine/fighter-brain.md#f6--move-distribution-readability)). Trace a
    missed punish first; two score changes moved no stock.
 

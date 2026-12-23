@@ -183,6 +183,10 @@ pub struct BrainProfile {
     /// that only a person uses. The seats of a match turn it on.
     #[serde(default)]
     pub raises_guard: bool,
+    /// What a [`CharacterBrainTemplate::Dummy`] does. Ignored by every other
+    /// template.
+    #[serde(default)]
+    pub dummy: super::dummy::DummyHabit,
     /// Smash-template heavy base: longer reach + slower chase
     /// (`SmashCfg::BRUTE_DEFAULT`) vs the lighter striker default.
     #[serde(default)]
@@ -344,6 +348,7 @@ impl Default for BrainProfile {
             navigates: false,
             fighter_level: default_fighter_level(),
             raises_guard: false,
+            dummy: Default::default(),
             smash_heavy: false,
             smash_sprint_to_close: false,
             smash_duelist: false,

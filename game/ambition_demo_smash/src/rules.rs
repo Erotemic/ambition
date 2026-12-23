@@ -14,6 +14,16 @@ use serde::Deserialize;
 /// The authored FILE kind: the demo's match flow and summon tuning.
 pub const SMASH_RULES_SCHEMA: &str = "smash_rules";
 
+/// One training dummy the select screen offers.
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DummyChoice {
+    /// The controller policy it is driven by (`character_catalog.ron`).
+    pub policy: String,
+    /// What the button reads.
+    pub label: String,
+}
+
 /// The demo's match flow and summon tuning, as its pack states them.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -49,6 +59,8 @@ pub struct SmashRules {
     pub cpu_levels: Vec<u8>,
     /// The level a CPU card starts on.
     pub default_cpu_level: u8,
+    /// The training dummies a CPU card's level button offers after its levels.
+    pub dummies: Vec<DummyChoice>,
     /// How long Back is held on the select screen before it leaves, in
     /// seconds. Holding Back is navigation; tapping Back is token
     /// manipulation.
@@ -157,6 +169,11 @@ impl SmashRules {
         for (index, level) in self.cpu_levels.iter().enumerate() {
             if self.cpu_levels[..index].contains(level) {
                 problems.push(format!("`cpu_levels[{index}]` repeats {level}; the level button would offer it twice"));
+            }
+        }
+        for (index, dummy) in self.dummies.iter().enumerate() {
+            if self.dummies[..index].iter().any(|other| other.policy == dummy.policy) {
+                problems.push(format!("`dummies[{index}]` repeats `{}`; the level button would offer it twice", dummy.policy));
             }
         }
         let melee = self.seating_melee;

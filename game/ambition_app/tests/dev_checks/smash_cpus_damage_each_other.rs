@@ -98,6 +98,7 @@ fn rung() -> u8 {
 fn expected_brain_label(template: CharacterBrainTemplate) -> &'static str {
     match template {
         CharacterBrainTemplate::StandStill => "stand_still",
+        CharacterBrainTemplate::Dummy => "dummy",
         CharacterBrainTemplate::TurnToVisitors => "turn_to_visitors",
         CharacterBrainTemplate::Wanderer => "wanderer",
         CharacterBrainTemplate::MeleeBrute => "melee_brute",

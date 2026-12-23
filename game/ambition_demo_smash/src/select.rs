@@ -298,6 +298,9 @@ pub struct SlotCard {
     /// slot first seats a CPU, kept while it stays one, and `0` while nobody
     /// sits here.
     pub cpu_level: u8,
+    /// The training dummy that drives this CPU in place of its level: an index
+    /// into `dummies` (`smash_rules.ron`).
+    pub dummy: Option<u8>,
 }
 
 /// The grid's cells: the fighters plus the random square.
@@ -461,6 +464,9 @@ impl SmashSelect {
             self.slots[slot].handicap = 0;
             self.slots[slot].cpu_level = 0;
         }
+        if occupant != SlotOccupant::Cpu {
+            self.slots[slot].dummy = None;
+        }
         if occupant == SlotOccupant::Cpu && self.slots[slot].cpu_level == 0 {
             self.slots[slot].cpu_level = crate::rules::smash_rules_in(selected_pack).default_cpu_level;
         }
@@ -511,14 +517,26 @@ impl SmashSelect {
         };
     }
 
-    /// Move a CPU slot to the next of `levels`, round again after the last. A
-    /// level the list no longer offers steps to the first. A person's slot has
-    /// no level to set.
-    pub fn cycle_cpu_level(&mut self, slot: usize, levels: &[u8]) {
+    /// Move a CPU slot to the next of `levels`, then through the `dummies`
+    /// training dummies, and round again. A level the list no longer offers
+    /// steps to the first. A person's slot has no level to set.
+    pub fn cycle_cpu_level(&mut self, slot: usize, levels: &[u8], dummies: usize) {
         let Some(card) = self.slots.get_mut(slot) else {
             return;
         };
         if card.occupant != SlotOccupant::Cpu || levels.is_empty() {
+            return;
+        }
+        if let Some(dummy) = card.dummy {
+            let next = dummy + 1;
+            card.dummy = (usize::from(next) < dummies).then_some(next);
+            if card.dummy.is_none() {
+                card.cpu_level = levels[0];
+            }
+            return;
+        }
+        if levels.last() == Some(&card.cpu_level) && dummies > 0 {
+            card.dummy = Some(0);
             return;
         }
         card.cpu_level = match levels.iter().position(|level| *level == card.cpu_level) {
@@ -648,6 +666,7 @@ impl SmashSelect {
         // 100% is.
         crate::apply_smash_match_rules(selected_pack, &mut roster, stocks);
         let pool = roster.rules.health_pool;
+        let dummies = &crate::rules::smash_rules_in(selected_pack).dummies;
         roster.participants = self
             .slots
             .iter()
@@ -681,9 +700,10 @@ impl SmashSelect {
                         // (only a fixture that writes the state directly)
                         // plays the stage's own policy.
                         _ => crate::ControllerBinding::Cpu {
-                            brain_profile: Some(match card.cpu_level {
-                                0 => crate::SMASH_DUELIST_BRAIN.to_string(),
-                                level => format!("{}_l{level}", crate::SMASH_DUELIST_BRAIN),
+                            brain_profile: Some(match (card.dummy.and_then(|at| dummies.get(usize::from(at))), card.cpu_level) {
+                                (Some(dummy), _) => dummy.policy.clone(),
+                                (None, 0) => crate::SMASH_DUELIST_BRAIN.to_string(),
+                                (None, level) => format!("{}_l{level}", crate::SMASH_DUELIST_BRAIN),
                             }),
                         },
                     })

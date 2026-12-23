@@ -6,12 +6,18 @@
 //! (`MoveFrameReadout`). With the frame-step panel beside it, a move can be
 //! walked one frame at a time and read.
 //!
-//! Host developer state: it reads the simulation and writes nothing.
+//! Under the moves it prints the exchange: the combo on each fighter, the
+//! frame advantage of the last contact and the guard that is left
+//! (`ExchangeLog`). Its buttons put a Smash match back to its start on a
+//! chosen percent. They write the simulation, so they are off while a peer is
+//! connected. The dummies are on the select screen's CPU button.
 
 use ambition_platformer2d::actor::MatchSeat;
+use ambition_platformer2d::combat::exchange::{self, ExchangeLog};
 use ambition_platformer2d::combat::moveset::frame_readout::MoveFrameReadout;
 use ambition_platformer2d::combat::moveset::MovePlayback;
 use ambition_platformer2d::dev_tools::dev_tools::DeveloperTools;
+use ambition_platformer2d::platformer::schedule::{GameplaySimulationRoot, SimScheduleExt as _};
 use bevy::prelude::*;
 use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, PrimaryEguiContext};
 
@@ -19,7 +25,10 @@ pub(crate) struct FrameDataPanelPlugin;
 
 impl Plugin for FrameDataPanelPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(EguiPrimaryContextPass, frame_data_ui);
+        let sim = app.sim_schedule();
+        app.init_resource::<ExchangeLog>()
+            .add_systems(sim, exchange::observe_exchange.after(GameplaySimulationRoot))
+            .add_systems(EguiPrimaryContextPass, frame_data_ui);
     }
 }
 
@@ -42,6 +51,43 @@ fn readouts(world: &mut World) -> Vec<String> {
     rows.into_iter().map(|(_, line)| line).collect()
 }
 
+/// The combo on each fighter, its guard, and the last contact's advantage.
+fn exchange_lines(world: &mut World) -> Vec<String> {
+    let fighters = exchange::sample(world);
+    let log = world.resource::<ExchangeLog>();
+    let mut lines: Vec<String> = fighters
+        .iter()
+        .map(|(&seat, fighter)| {
+            let combo = log.combo(seat);
+            let mut line = format!("P{}: {}%  hit by {} for {}", seat + 1, fighter.damage_taken, combo.hits, combo.damage);
+            if let Some(late) = combo.late_by {
+                line.push_str(&format!("  ({late} f late for a longer combo)"));
+            }
+            if let Some(shield) = fighter.shield {
+                line.push_str(&format!("  shield {:.0}%", shield * 100.0));
+            }
+            line
+        })
+        .collect();
+    if let Some(last) = log.last_advantage() {
+        let how = if last.blocked { "blocked" } else { "hit" };
+        lines.push(format!("P{} is {:+} on {how} against P{}", last.attacker + 1, last.ticks, last.victim + 1));
+    }
+    lines
+}
+
+/// Put the match back to its start on `percent`, and start the local rollback
+/// timeline again from there.
+fn reset_match(world: &mut World, percent: u32) {
+    use ambition_demo_smash::training::{reset_fighters, TrainingReset};
+    use bevy::ecs::system::RunSystemOnce;
+    if let Err(problem) = world.run_system_once_with(reset_fighters, TrainingReset::at_percent(percent)) {
+        warn!("the training reset did not run: {problem}");
+        return;
+    }
+    ambition_platformer2d::rollback::rebase_local_timeline_onto_published_content(world);
+}
+
 fn frame_data_ui(world: &mut World) {
     if !world
         .get_resource::<DeveloperTools>()
@@ -60,6 +106,9 @@ fn frame_data_ui(world: &mut World) {
         .get_resource::<ambition_platformer2d::sim::SimTick>()
         .map(|tick| tick.get());
     let lines = readouts(world);
+    let exchange = exchange_lines(world);
+    let may_reset = !exchange.is_empty() && ambition_platformer2d::rollback::locally_rebasable_timeline(world);
+    let mut reset = None;
     egui::Window::new("Frame data")
         .default_width(520.0)
         .resizable(true)
@@ -73,5 +122,25 @@ fn frame_data_ui(world: &mut World) {
             for line in &lines {
                 ui.monospace(line);
             }
+            if exchange.is_empty() {
+                return;
+            }
+            ui.separator();
+            for line in &exchange {
+                ui.monospace(line);
+            }
+            ui.add_enabled_ui(may_reset, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label("Reset the fighters on");
+                    for percent in [0, 50, 100, 150] {
+                        if ui.button(format!("{percent}%")).clicked() {
+                            reset = Some(percent);
+                        }
+                    }
+                });
+            });
         });
+    if let Some(percent) = reset {
+        reset_match(world, percent);
+    }
 }

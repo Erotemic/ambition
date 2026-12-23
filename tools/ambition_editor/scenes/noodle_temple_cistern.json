@@ -1151,9 +1151,9 @@
       ],
       "band": "middle-architecture",
       "pos": [
-        -730,
+        -591,
         300,
-        -190
+        -180
       ],
       "scale": 0.95,
       "paint": 5,
@@ -2846,7 +2846,7 @@
       "band": "foreground-ruins",
       "pos": [
         823,
-        -245,
+        -302,
         98
       ],
       "scale": 0.8,
@@ -2865,7 +2865,7 @@
       "band": "foreground-ruins",
       "pos": [
         -867,
-        738,
+        776,
         112
       ],
       "scale": 1.0,
@@ -3644,7 +3644,7 @@
       "band": "chapel-windows",
       "pos": [
         -72,
-        48,
+        44,
         -155
       ],
       "scale": 0.64,
@@ -3704,7 +3704,7 @@
       "band": "chapel-windows",
       "pos": [
         608,
-        28,
+        44,
         -155
       ],
       "scale": 0.69,
@@ -3797,8 +3797,8 @@
       "tint": "#ece3ec"
     },
     {
-      "id": "chapel-dado",
-      "target": "noodle_cistern_cloister_tile",
+      "id": "chapel-sill",
+      "target": "noodle_cistern_sill",
       "module": "noodle_cistern_tiles",
       "category": "props",
       "anchor": [
@@ -3808,15 +3808,36 @@
       "band": "chapel-masonry",
       "pos": [
         0,
-        -168,
+        -116,
         -151
       ],
-      "scale": 0.375,
+      "scale": 0.5,
       "repeat": [
-        11,
-        2
+        4,
+        1
       ],
-      "tint": "#bda99c"
+      "tint": "#e0d4c5"
+    },
+    {
+      "id": "gallery-shadow",
+      "target": "noodle_cistern_gallery_shadow",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "chapel-masonry",
+      "pos": [
+        0,
+        308,
+        -191
+      ],
+      "scale": 0.75,
+      "repeat": [
+        6,
+        1
+      ]
     }
   ],
   "supports": [
@@ -4036,9 +4057,9 @@
   "card_lights": [
     {
       "pos": [
-        -730,
-        320,
-        -152
+        -591,
+        300,
+        -145
       ],
       "radius": 215,
       "color": "#ffd18a",

@@ -3896,6 +3896,8 @@
     // Flat modular cistern masonry elevations.
     "noodle_cistern_masonry_tile": (),
     "noodle_cistern_cloister_tile": (backdrop: true),
+    "noodle_cistern_sill": (backdrop: true),
+    "noodle_cistern_gallery_shadow": (backdrop: true),
     "noodle_cistern_coping_tile": (),
     // Cards of the Scene Composer compositions that rooms draw as spatial
     // scenery (`SceneryCard`, `ambition_ldtk_tools scenery`).

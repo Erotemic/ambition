@@ -47,7 +47,7 @@ pub use boss_pattern::{
 #[allow(unused_imports)]
 pub use player::tick_player_brain;
 pub use profile::AuthoredBrainOverride;
-pub use profile::{BrainProfile, Counter, CounterVerb, Footsies, MeleeTactics, RangedVolley, VolleyAim};
+pub use profile::{BrainProfile, Counter, CounterVerb, Footsies, MeleeTactics, RangedVolley, SmashBase, VolleyAim};
 #[allow(unused_imports)]
 // ⛔ THE DATA ONLY. `CrowdingSignal`, `ObservationFrame`, `SpecificAction` and
 // `TerrainAwareness` went with the behaviour to `ambition_platformer2d::combat::brain::smash`

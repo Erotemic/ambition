@@ -98,6 +98,18 @@ fn a_jump_out_of_a_surge_keeps_its_speed() {
     );
 }
 
+/// A body with both styles makes the phase dash, whole: it does not keep the
+/// surge's speed past the run.
+#[test]
+fn a_body_with_both_styles_makes_only_the_phase_dash() {
+    fn both(kit: &mut AbilitySet) {
+        surge(kit);
+        phase(kit);
+    }
+    let world = test_world();
+    assert_eq!(run_out(&world, both, 18), run_out(&world, phase, 18));
+}
+
 /// Dash III is short and much faster, nothing can hit the body while it
 /// lasts, and it stops at the run rather than sliding out.
 #[test]

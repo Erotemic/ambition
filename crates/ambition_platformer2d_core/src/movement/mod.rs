@@ -98,7 +98,7 @@ pub use kernel::{step_motion, MotionStepContext, MotionStepResult, SupportFact};
 pub use settled::{SettledMotion, SettledMotionStatus};
 pub use model::{
     catch_the_grapple, catch_the_wire, coast_displacement, cut_the_wire, footstool_victim, knock_off_ledge, let_go_of_the_wire, switch_motion_model,
-    AxisManeuverState, AxisSweptMotion, BodySpawnShape, MotionModel, MotionModelKind, MotionModelSpec,
+    AxisManeuverState, AxisSweptMotion, BodySpawnShape, MotionModel, MotionModelKind, MotionModelSpec, WallHold,
     GrappleRope, PhasedJumpState, SurfaceMomentumMotion, WireState,
 };
 pub use ops::MovementOp;
@@ -580,8 +580,7 @@ fn update_body_simulation_inner(
             crate::ledge_grab::LedgeCarry::Stay => {}
             crate::ledge_grab::LedgeCarry::KnockOff => {
                 state.ledge_grab = None;
-                state.wall_clinging = false;
-                state.wall_climbing = false;
+                state.wall_hold = crate::WallHold::None;
                 clusters.wall.on_wall = false;
                 state.ledge_invuln_timer = 0.0;
                 clusters.ledge.release_cooldown = clusters
@@ -795,7 +794,7 @@ fn update_body_simulation_inner(
             events.operations.push(ops::MovementOp::ShieldBreak);
         }
         clusters.ledge.release_cooldown = dec(clusters.ledge.release_cooldown);
-        if state.wall_clinging || clusters.ground.on_ground {
+        if state.wall_hold.is_held() || clusters.ground.on_ground {
             // Ledge entry only reads whether this sample is still fresh.
             state.pre_wall_vel_age = (state.pre_wall_vel_age + dt)
                 .min(crate::ledge_grab::LEDGE_REGRAB_COOLDOWN.next_up());

@@ -27,7 +27,7 @@
                         (at_s: 0.40, kind: HoldVelocity(seconds: 0.13)),
                         (at_s: 0.53, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 ),
                 (
                     id: "enforcer_boot",
@@ -50,7 +50,7 @@
                         (at_s: 0.36, kind: HoldVelocity(seconds: 0.14)),
                         (at_s: 0.50, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 ),
             ],
         ))),

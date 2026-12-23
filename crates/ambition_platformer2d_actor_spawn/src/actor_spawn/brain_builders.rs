@@ -8,7 +8,7 @@
 
 use ambition_characters::brain::{
     ActionSet, Brain, ChargeCrashCfg, ChargeCrashState, MeleeBruteCfg, MeleeBruteState,
-    SkirmisherCfg, SkirmisherState, SmashCfg, SmashState, SniperCfg, SniperState, StateMachineCfg,
+    SkirmisherCfg, SkirmisherState, SmashBase, SmashCfg, SmashState, SniperCfg, SniperState, StateMachineCfg,
     WandererCfg,
 };
 use ambition_combat::actor_tuning::ActorConfig;
@@ -398,17 +398,15 @@ fn smash_cfg_from_spec(
     body: ambition_platformer2d_core::AbilitySet,
 ) -> SmashCfg {
     // Heavy vs striker base + dash-to-close are projected onto `BrainProfile`
-    // at spawn (`smash_heavy`, `smash_sprint_to_close`), so this builder reads
+    // at spawn (`smash_base`, `smash_sprint_to_close`), so this builder reads
     // generic data rather than matching the roster enum.
-    // Duelist > heavy > striker. The duelist base brings the neutral game
+    // The duelist base brings the neutral game
     // (footsies / neutral hops / spacing + retreat) that makes a platform
     // fighter MOVE instead of camping point-blank.
-    let base = if profile.smash_duelist {
-        SmashCfg::DUELIST_DEFAULT
-    } else if profile.smash_heavy {
-        SmashCfg::BRUTE_DEFAULT
-    } else {
-        SmashCfg::STRIKER_DEFAULT
+    let base = match profile.smash_base {
+        SmashBase::Striker => SmashCfg::STRIKER_DEFAULT,
+        SmashBase::Heavy => SmashCfg::BRUTE_DEFAULT,
+        SmashBase::Duelist => SmashCfg::DUELIST_DEFAULT,
     };
     SmashCfg {
         aggro_radius: profile.aggro_radius,

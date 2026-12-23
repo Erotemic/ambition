@@ -549,7 +549,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // cuts), a third code of `ClashPolicy`.
 // 610 -> 611: The maneuver state keeps an attack pressed in the jump squat
 // (`jump_squat_attack`), which makes the hop short.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 611;
+// 611 -> 612: `BrainProfile` names its Smash base (`smash_base`) in place of two
+// flags, and the maneuver state holds one `wall_hold` in place of a cling flag
+// and a climb flag.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 612;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

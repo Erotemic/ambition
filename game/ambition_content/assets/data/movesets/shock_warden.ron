@@ -38,7 +38,7 @@
                                 (at_s: 0.75, kind: HoldVelocity(seconds: 0.12)),
                                 (at_s: 0.87, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "shock_warden_shield_bash",
@@ -69,7 +69,7 @@
                                 (at_s: 0.21, kind: HoldVelocity(seconds: 0.18)),
                                 (at_s: 0.39, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                     ],
                 )),

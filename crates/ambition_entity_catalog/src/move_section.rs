@@ -44,7 +44,7 @@ pub const MOVE_SECTION_KIND: &str = "moves";
 /// changes (a new required field, a renamed variant), not when the envelope or
 /// a move's values change. A host refuses a section newer than it
 /// understands.
-pub const MOVE_SECTION_VERSION: u32 = 1;
+pub const MOVE_SECTION_VERSION: u32 = 2;
 
 /// Encode a move section as a payload.
 pub fn encode(data: &MoveSectionData) -> Result<String, ron::Error> {

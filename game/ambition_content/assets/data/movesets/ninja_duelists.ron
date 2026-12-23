@@ -28,7 +28,7 @@
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         (at_s: 0.33, kind: Sfx(cue: "enemy.shadow_oni.slash")),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 ), (
                     id: "duelist_running_thrust",
                     display_name: Some("Running Thrust"),
@@ -55,7 +55,7 @@
                         (at_s: 0.25, kind: Sfx(cue: "swing.light")),
                         (at_s: 0.35, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 )],
             ))),
         ),

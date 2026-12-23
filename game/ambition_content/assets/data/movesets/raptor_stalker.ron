@@ -44,7 +44,7 @@
                                 (start_s: 0.5, end_s: 0.7, tag: Recovery, volumes: [], motion_scale: 0.0),
                             ],
                             events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "raptor_pounce",
@@ -81,7 +81,7 @@
                                 (at_s: 0.45, kind: HoldVelocity(seconds: 0.4)),
                                 (at_s: 0.90, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                     ],
                 )),

@@ -24,7 +24,7 @@
                         )]),
                         (start_s: 0.328, end_s: 0.492, tag: Recovery, volumes: []),
                     ],
-                    gates: (forbidden_while_held: true),
+                    gates: (while_held: Refused),
                 )],
             ))),
         ),

@@ -124,7 +124,7 @@ fn clinging_to_a_left_wall(world: &World, pos: ae::Vec2, vel: ae::Vec2) -> BodyC
     player.ground.on_ground = false;
     player.wall.on_wall = true;
     player.wall.wall_normal_x = 1.0;
-    player.axis_mut().wall_clinging = true;
+    player.axis_mut().wall_hold = ambition_platformer2d::engine_core::WallHold::Clinging;
     player
 }
 
@@ -143,7 +143,7 @@ fn print_body(label: &str, player: &BodyClusterScratch) {
         player.kinematics.vel.y,
         player.ground.on_ground,
         player.wall.on_wall,
-        player.axis().wall_clinging
+        player.axis().wall_hold.is_held()
     );
 }
 
@@ -178,7 +178,7 @@ fn drive_within_budget(
                 player.kinematics.vel.x,
                 player.kinematics.vel.y,
                 moved,
-                player.axis().wall_clinging
+                player.axis().wall_hold.is_held()
             );
         }
         assert_within_displacement_budget(&format!("{label}_f{frame}"), pre, player.kinematics.pos, pre_vel, dt);
@@ -431,7 +431,7 @@ fn goblin_encounter_full_world_lock_wall_cling_repro() {
     // into the x=704..720 top-wall corner — exactly the
     // edge-touching-then-vertical-sweep configuration the trace blames.
     player.kinematics.vel = ae::Vec2::new(180.0, -560.0);
-    player.axis_mut().wall_clinging = false;
+    player.axis_mut().wall_hold = ambition_platformer2d::engine_core::WallHold::None;
     drive_within_budget(&augmented, &mut player, "goblin_encounter_full_world_walljump", |frame, dt| {
         jump_input(frame, dt, false, 0.0)
     });

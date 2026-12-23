@@ -154,7 +154,7 @@ mod tests {
         let mut grounded: Vec<(f32, f32, String)> = set
             .moves
             .iter()
-            .filter(|m| m.gates.grounded == Some(true) && points_forward(m))
+            .filter(|m| m.gates.stance == ambition_entity_catalog::MoveStance::Grounded && points_forward(m))
             .map(|m| (reach_of(m), startup_of(m), m.id.clone()))
             .collect();
         assert!(

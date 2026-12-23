@@ -171,7 +171,7 @@ impl SheetFramePublication<'_, '_> {
     pub(crate) fn plane_enabled(&self) -> bool {
         #[cfg(feature = "card_view")]
         return self.cards.as_ref().is_none_or(|cards| !cards.mode.replaces_plane())
-            || self.developer_tools.as_ref().is_some_and(|tools| tools.placeholder_sprites);
+            || self.developer_tools.as_ref().is_some_and(|tools| tools.debug_art_mode == ambition_dev_tools::dev_tools::DebugArtMode::Placeholder);
         #[cfg(not(feature = "card_view"))]
         true
     }

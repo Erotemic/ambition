@@ -41,7 +41,7 @@
                                 (at_s: 0.0667, kind: Sfx(cue: "swing.light")),
                                 (at_s: 0.0833, kind: Vfx(effect: "clause_chop_spark", at: (44.0, -10.0), scale: 0.4, sfx: None)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // The great refusal of the comic: an open palm, and the rings stand in the
                         // air before it. A shot that meets the rings goes back.
@@ -62,7 +62,7 @@
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
                                 (at_s: 0.25, kind: Vfx(effect: "clause_ward", at: (34.0, -10.0), scale: 0.62, sfx: Some("vfx.magic.seal_break"))),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.6,
                             move_charge: Some((hold_at_s: 0.2, max_hold_s: 1.0)),
                         ),
@@ -107,7 +107,7 @@
                                 (at_s: 0.2, kind: Sfx(cue: "player.blink")),
                                 (at_s: 0.4333, kind: Vfx(effect: "clause_chop_spark", at: (26.0, -16.0), scale: 0.62, sfx: None)),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // He raises one finger. The blow stops at it, and the palm answers.
                         (
@@ -123,7 +123,7 @@
                             events: [
                                 (at_s: 0.0667, kind: Vfx(effect: "clause_finger_ring", at: (22.0, -20.0), scale: 0.5, sfx: Some("vfx.magic.seal_break"))),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         // A triangle opens over his head and he goes through it.
                         (
@@ -157,7 +157,7 @@
                             events: [
                                 (at_s: 0.3, kind: Vfx(effect: "clause_report_panel", at: (40.0, -30.0), scale: 0.6, sfx: None)),
                             ],
-                            gates: (grounded: Some(true)),
+                            gates: (stance: Grounded),
                         ),
                     ],
                 )),

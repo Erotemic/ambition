@@ -20,7 +20,7 @@
                     )]),
                     (start_s: 0.64, end_s: 0.96, tag: Recovery, volumes: [], motion_scale: 0.0),
                 ],
-                gates: (grounded: Some(true), roots_steering: true),
+                gates: (stance: Grounded, roots_steering: true),
             )],
         ))),
     )],

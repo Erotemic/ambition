@@ -1728,6 +1728,24 @@ pub enum MoveEventKind {
     },
     /// Release the surface that the owner clings to.
     ReleaseGrip,
+    /// The owner's drawing comes apart into horizontal lines, or comes
+    /// together from them, in `seconds`: the look of a blink, on the pose that
+    /// the move draws. It changes only how the move looks. A move that
+    /// teleports ends `Apart` where it leaves and starts `Together` where it
+    /// arrives.
+    Dissolve {
+        way: DissolveWay,
+        seconds: f32,
+    },
+}
+
+/// The way of a [`MoveEventKind::Dissolve`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DissolveWay {
+    /// The body goes.
+    Apart,
+    /// The body arrives.
+    Together,
 }
 
 /// How a [`MoveEventKind::Impulse`] meets the velocity the body already had.
@@ -2875,6 +2893,7 @@ impl MoveSpec {
                 | MoveEventKind::Impulse { .. }
                 | MoveEventKind::TurnAround
                 | MoveEventKind::ReleaseGrip
+                | MoveEventKind::Dissolve { .. }
                 | MoveEventKind::GravityModifier { .. }
                 | MoveEventKind::HoldVelocity { .. } => {}
             }

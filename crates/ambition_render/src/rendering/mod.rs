@@ -937,7 +937,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                     .in_set(ambition_platformer2d_shared_tangle::capability::CapabilityPresentationSet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters))
                     .after(actors::BossAnimation)
                     .before(actors::rigged::RiggedDriveSet),
-                actors::rigged::advance_performed_body_warps.before(actors::rigged::RiggedDriveSet),
+                (actors::rigged::advance_performed_body_warps, actors::rigged::start_body_dissolves).chain().before(actors::rigged::RiggedDriveSet),
                 actors::rigged::rigged_presentation_drive()
                     .after(camera::ViewCameraSet)
                     .after(actors::rigged::bind_rigged_presentations)

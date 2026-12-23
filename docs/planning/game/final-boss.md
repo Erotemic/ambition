@@ -295,6 +295,11 @@ the Smash fighter brain (level 6) and take turns at the player.
 | Geppetto (`movesets/geppetto.ron`) | None | Three notes in one beat, a thread to pull you in, a pedal that can launch either fighter and a wire to swing on. |
 | Wren (`movesets/wren.ron`) | the sword | A dash that finds you, a full turn of the wrench, a slam that cracks the floor, and an updraft of feathers. |
 
+Clause turns through the drawn views in each of his own moves
+(`_clause_motion.py`). When he steps behind you he comes apart into lines and
+together from them: the `Dissolve` move event, which any move can use. His
+effects are `clause_combat_fx` and `clause_seal_fx`.
+
 Each character has one size, its catalog row's `standing_height`, here and in
 the rest of the game (Jon, 2026-12-23). The Boss is 190 cm, which is 73.5 units;
 Scout is 48. The Director of Smash is the same person with his pen: his row is

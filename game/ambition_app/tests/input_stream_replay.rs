@@ -21,6 +21,7 @@
 
 #![cfg(feature = "rl_sim")]
 
+use ambition_platformer2d::sim::ControlButton;
 use ambition_app::rl_sim::TimestepMode;
 use ambition_app::AmbitionSim;
 use ambition_app::Platformer2dSimHarness;
@@ -41,16 +42,16 @@ fn scripted_input(tick: usize) -> ControlFrame {
         }
         20 => {
             frame.axis_x = 1.0;
-            frame.jump_pressed = true;
-            frame.jump_held = true;
+            frame.set_pressed(ControlButton::JUMP, true);
+            frame.set_held(ControlButton::JUMP, true);
         }
         21..=34 => {
             frame.axis_x = 1.0;
-            frame.jump_held = true;
+            frame.set_held(ControlButton::JUMP, true);
         }
         35 => {
             frame.axis_x = 1.0;
-            frame.jump_released = true;
+            frame.set_released(ControlButton::JUMP, true);
         }
         36..=49 => {
             frame.axis_x = -1.0;
@@ -58,7 +59,7 @@ fn scripted_input(tick: usize) -> ControlFrame {
         }
         50 => {
             frame.axis_x = -1.0;
-            frame.burst_pressed = true;
+            frame.set_pressed(ControlButton::BURST, true);
         }
         _ => {
             frame.axis_x = -0.35;

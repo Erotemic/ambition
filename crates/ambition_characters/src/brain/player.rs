@@ -6,6 +6,7 @@
 //! exhaustively destructures `ControlFrame`, forcing each new input field to be
 //! considered by the human-control translation.
 
+use ambition_platformer2d_core::ControlButton;
 use ambition_platformer2d_core as ae;
 
 use crate::control::PlayerSlot;
@@ -60,36 +61,16 @@ pub fn tick_player_brain_from_control(
         // ── carried below, verbatim or after interpretation ──
         axis_x: _,
         axis_y: _,
+        // The platformer's verbs, each by its own button below. A verb of a
+        // game's own has no body meaning, and its game reads the seat's frame.
+        buttons: _,
         aim_x: _,
         aim_y: _,
-        jump_pressed: _,
-        jump_held: _,
-        jump_released: _,
-        burst_pressed: _,
-        interact_pressed: _,
-        shield_held: _,
-        grab_pressed: _,
-        taunt_pressed: _,
-        special_pressed: _,
-        special_held: _,
-        attack_pressed: _,
-        attack_held: _,
-        attack_released: _,
         attack_strength_hint: _,
         attack_from_aim_stick: _,
         attack_aim_x: _,
         attack_aim_y: _,
-        pogo_pressed: _,
         fast_fall_pressed: _,
-        fly_toggle_pressed: _,
-        blink_pressed: _,
-        blink_held: _,
-        blink_released: _,
-        projectile_pressed: _,
-        projectile_held: _,
-        projectile_released: _,
-        modifier_held: _,
-        modifier_pressed: _,
         // ── deliberately NOT carried, each for a stated reason ──
         // The raw direction EDGES. The body reads the RESOLVED axes above and
         // `locomotion`; carrying these too would be a second answer to "which
@@ -99,9 +80,6 @@ pub fn tick_player_brain_from_control(
         right_pressed: _,
         up_pressed: _,
         down_pressed: _,
-        // Interact is an EDGE verb at the body. A sustained interact has no
-        // body meaning today; the day one does, it is carried here.
-        interact_held: _,
         // Shell-level, not body verbs: pause and reset belong to the session,
         // and a body that could read them could act on somebody else's menu.
         reset_pressed: _,
@@ -172,9 +150,9 @@ pub fn tick_player_brain_from_control(
     };
 
     // Combat verbs.
-    out.melee_pressed = c.attack_pressed;
-    out.melee_held = c.attack_held;
-    out.melee_released = c.attack_released;
+    out.melee_pressed = c.pressed(ControlButton::ATTACK);
+    out.melee_held = c.held(ControlButton::ATTACK);
+    out.melee_released = c.released(ControlButton::ATTACK);
     out.melee_strength_hint = c.attack_strength_hint;
     // Per-tilt direction for the attack, in the controlled body's local frame.
     // Zero still means "use facing".
@@ -219,7 +197,7 @@ pub fn tick_player_brain_from_control(
     // Projectile: held + released path stays in the player's
     // existing charge state machine for now. The brain just
     // surfaces "pressed" via fire on the release edge.
-    if c.projectile_released {
+    if c.released(ControlButton::PROJECTILE) {
         // Direction: preserve the controlled-body-local aim through the
         // ActorFireRequest seam. The ranged consumer converts at the spawn seam,
         // so arbitrary acceleration-frame orientation remains a consumer policy
@@ -234,14 +212,14 @@ pub fn tick_player_brain_from_control(
     }
 
     // Jump edges + sustain.
-    out.jump_pressed = c.jump_pressed;
-    out.jump_held = c.jump_held;
-    out.jump_released = c.jump_released;
+    out.jump_pressed = c.pressed(ControlButton::JUMP);
+    out.jump_held = c.held(ControlButton::JUMP);
+    out.jump_released = c.released(ControlButton::JUMP);
 
     // Burst, interact, shield, grab, special.
-    out.burst_pressed = c.burst_pressed;
-    out.interact_pressed = c.interact_pressed;
-    out.shield_held = c.shield_held;
+    out.burst_pressed = c.pressed(ControlButton::BURST);
+    out.interact_pressed = c.pressed(ControlButton::INTERACT);
+    out.shield_held = c.held(ControlButton::SHIELD);
     // Everything else existed: the pad bound Y to Grab, the seat's `ControlFrame.grab_pressed`
     // was set, the body had `AbilitySet:grab` and a `ControlSlot:Grab`, George authored the
     // move — and this brain, the ONE seam a human's frame crosses to reach a body, never copied
@@ -252,38 +230,38 @@ pub fn tick_player_brain_from_control(
     // deliberately no `cpu_wants_grab` beside it."* The design was right and the
     // carry list simply never learned it, so the comment described an intent the
     // code did not implement — and a CPU could grab while a person could not.
-    out.grab_pressed = c.grab_pressed;
+    out.grab_pressed = c.pressed(ControlButton::GRAB);
     // Same carry, same reason: a verb absent here is CPU-ONLY.
-    out.taunt_pressed = c.taunt_pressed;
+    out.taunt_pressed = c.pressed(ControlButton::TAUNT);
     // No dedicated "special" input today — `blink_pressed` is the
     // Special now has its OWN dedicated input slot (`ambition_input::verbs::SPECIAL` →
     // `ControlFrame.special_pressed`), retiring the old
     // `special_pressed = blink_pressed` alias. Blink and Special are separate
     // actions: pressing blink no longer fires a body's signature special.
-    out.special_pressed = c.special_pressed;
+    out.special_pressed = c.pressed(ControlButton::SPECIAL);
     // The SUSTAIN beside the edge, and the charge shot is why: a held
     // neutral-B that arrived here as an edge only would release on the tick
     // after it started, every time.
-    out.special_held = c.special_held;
+    out.special_held = c.held(ControlButton::SPECIAL);
 
     // Player-specific verbs (pogo, blink, fly_toggle, fast_fall,
     // projectile charge, aim). Promoted onto the frame so the
     // sandbox's player simulation can read `crate::control::ActorControl` only and
     // drop the raw `ControlFrame` dependency. AI brains leave
     // these at their defaults.
-    out.pogo_pressed = c.pogo_pressed;
+    out.pogo_pressed = c.pressed(ControlButton::POGO);
     out.fast_fall_pressed = c.fast_fall_pressed;
-    out.fly_toggle_pressed = c.fly_toggle_pressed;
-    out.projectile_pressed = c.projectile_pressed;
-    out.projectile_held = c.projectile_held;
-    out.projectile_released = c.projectile_released;
-    out.blink_pressed = c.blink_pressed;
-    out.blink_held = c.blink_held;
-    out.blink_released = c.blink_released;
+    out.fly_toggle_pressed = c.pressed(ControlButton::UTILITY);
+    out.projectile_pressed = c.pressed(ControlButton::PROJECTILE);
+    out.projectile_held = c.held(ControlButton::PROJECTILE);
+    out.projectile_released = c.released(ControlButton::PROJECTILE);
+    out.blink_pressed = c.pressed(ControlButton::BLINK);
+    out.blink_held = c.held(ControlButton::BLINK);
+    out.blink_released = c.released(ControlButton::BLINK);
     // The modifier slot crosses the seam UNINTERPRETED — level and edge both. The
     // brain does not decide what sustaining it means; a body's own rules do.
-    out.modifier_held = c.modifier_held;
-    out.modifier_pressed = c.modifier_pressed;
+    out.modifier_held = c.held(ControlButton::MODIFIER);
+    out.modifier_pressed = c.pressed(ControlButton::MODIFIER);
     // Blink steers with the LOCOMOTION stick, but the two forms use different
     // frame policies, resolved here (the seam) into WORLD space so the movement
     // engine stays frame-agnostic. Quick blink follows the movement mode (already

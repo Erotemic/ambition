@@ -5,6 +5,7 @@
 //! `npc_pirate_admiral` cannot be seated there and a rig that tried would
 //! measure an empty stage.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
 
 #[test]
@@ -219,8 +220,7 @@ fn a_shark_summoned_into_a_save_that_remembers_a_dead_one_is_still_alive() {
     let seat0 = crate::common::smash::seat(&mut app, 0);
     let up_special = ControlFrame {
         axis_y: -1.0,
-        special_pressed: true,
-        special_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::SPECIAL).hold(ControlButton::SPECIAL),
         ..Default::default()
     };
     ambition_platformer2d::sim::drive_control_frame(app.world_mut(), up_special);
@@ -229,7 +229,7 @@ fn a_shark_summoned_into_a_save_that_remembers_a_dead_one_is_still_alive() {
         ambition_platformer2d::sim::drive_control_frame(
             app.world_mut(),
             ControlFrame {
-                special_pressed: false,
+                buttons: ControlButtons::NONE.hold(ControlButton::SPECIAL),
                 ..up_special
             },
         );
@@ -405,8 +405,7 @@ fn one_strong_hit(mounted: bool) -> (ambition_platformer2d::engine_core::Vec2, i
     if mounted {
         let up_special = ambition_platformer2d::engine_core::ControlFrame {
             axis_y: -1.0,
-            special_pressed: true,
-            special_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::SPECIAL).hold(ControlButton::SPECIAL),
             ..Default::default()
         };
         ambition_platformer2d::sim::drive_control_frame(app.world_mut(), up_special);
@@ -415,7 +414,7 @@ fn one_strong_hit(mounted: bool) -> (ambition_platformer2d::engine_core::Vec2, i
             ambition_platformer2d::sim::drive_control_frame(
                 app.world_mut(),
                 ambition_platformer2d::engine_core::ControlFrame {
-                    special_pressed: false,
+                    buttons: ControlButtons::NONE.hold(ControlButton::SPECIAL),
                     ..up_special
                 },
             );
@@ -434,8 +433,7 @@ fn one_strong_hit(mounted: bool) -> (ambition_platformer2d::engine_core::Vec2, i
         // mounted one is in the air, and comparing those two would be comparing
         // the ground game.
         let jump = ambition_platformer2d::engine_core::ControlFrame {
-            jump_pressed: true,
-            jump_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
             ..Default::default()
         };
         ambition_platformer2d::sim::drive_control_frame(app.world_mut(), jump);
@@ -444,7 +442,7 @@ fn one_strong_hit(mounted: bool) -> (ambition_platformer2d::engine_core::Vec2, i
             ambition_platformer2d::sim::drive_control_frame(
                 app.world_mut(),
                 ambition_platformer2d::engine_core::ControlFrame {
-                    jump_pressed: false,
+                    buttons: ControlButtons::NONE.hold(ControlButton::JUMP),
                     ..jump
                 },
             );
@@ -566,8 +564,7 @@ fn a_saddled_body_advances_its_clocks_and_none_of_its_displacement() {
 
     let up_special = ambition_platformer2d::engine_core::ControlFrame {
         axis_y: -1.0,
-        special_pressed: true,
-        special_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::SPECIAL).hold(ControlButton::SPECIAL),
         ..Default::default()
     };
     ambition_platformer2d::sim::drive_control_frame(app.world_mut(), up_special);
@@ -576,7 +573,7 @@ fn a_saddled_body_advances_its_clocks_and_none_of_its_displacement() {
         ambition_platformer2d::sim::drive_control_frame(
             app.world_mut(),
             ambition_platformer2d::engine_core::ControlFrame {
-                special_pressed: false,
+                buttons: ControlButtons::NONE.hold(ControlButton::SPECIAL),
                 ..up_special
             },
         );
@@ -601,7 +598,7 @@ fn a_saddled_body_advances_its_clocks_and_none_of_its_displacement() {
     let steer = ambition_platformer2d::engine_core::ControlFrame {
         axis_x: -1.0,
         axis_y: 1.0,
-        shield_held: true,
+        buttons: ControlButtons::NONE.hold(ControlButton::SHIELD),
         ..Default::default()
     };
     let dodge_spent = |app: &App| {
@@ -737,9 +734,10 @@ fn a_patrol_car_keeps_its_course_and_lands_after_the_driver_jumps() {
     for tick in 0..75 {
         let input = ControlFrame {
             axis_x: if car.is_none() { 1.0 } else { 0.0 },
-            special_pressed: tick == 0,
-            special_held: car.is_none(),
-            jump_pressed: car.is_some() && app.world().get::<RidingOn>(rider).is_some(),
+            buttons: ControlButtons::NONE
+                .press_if(ControlButton::SPECIAL, tick == 0)
+                .hold_if(ControlButton::SPECIAL, car.is_none())
+                .press_if(ControlButton::JUMP, car.is_some() && app.world().get::<RidingOn>(rider).is_some()),
             ..Default::default()
         };
         ambition_platformer2d::sim::drive_control_frame(app.world_mut(), input);

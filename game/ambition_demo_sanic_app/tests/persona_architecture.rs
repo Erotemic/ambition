@@ -7,6 +7,7 @@
 //! `CharacterForm` component + derive systems the full app uses — the demo just
 //! assembles them through the `ambition_platformer2d` umbrella.
 
+use ambition_platformer2d::sim::ControlButton;
 use bevy::prelude::*;
 
 use ambition_platformer2d::session::initial_body::StartingCharacter;
@@ -261,19 +262,19 @@ fn the_demo_body_cannot_trigger_a_single_move_from_its_own_smash_table() {
     #[allow(clippy::type_complexity)]
     let buttons: [(&str, fn(&mut ControlFrame)); 5] = [
         ("attack", |f| {
-            f.attack_pressed = true;
-            f.attack_held = true;
+            f.set_pressed(ControlButton::ATTACK, true);
+            f.set_held(ControlButton::ATTACK, true);
         }),
         ("smash", |f| {
-            f.attack_pressed = true;
-            f.attack_held = true;
+            f.set_pressed(ControlButton::ATTACK, true);
+            f.set_held(ControlButton::ATTACK, true);
             f.attack_strength_hint = ambition_platformer2d::sim::AttackStrengthHint::Smash;
         }),
-        ("special", |f| f.special_pressed = true),
-        ("pogo", |f| f.pogo_pressed = true),
+        ("special", |f| f.set_pressed(ControlButton::SPECIAL, true)),
+        ("pogo", |f| f.set_pressed(ControlButton::POGO, true)),
         ("projectile", |f| {
-            f.projectile_pressed = true;
-            f.projectile_held = true;
+            f.set_pressed(ControlButton::PROJECTILE, true);
+            f.set_held(ControlButton::PROJECTILE, true);
         }),
     ];
     let aims: [(&str, f32, f32); 5] = [

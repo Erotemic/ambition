@@ -74,6 +74,7 @@
 #![cfg(feature = "rl_sim")]
 #![allow(clippy::type_complexity)]
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use std::collections::BTreeMap;
 
 use ambition_app::AmbitionSim;
@@ -259,7 +260,7 @@ fn walking(tick: usize) -> ControlFrame {
         axis_x: if right { 1.0 } else { -1.0 },
         right_pressed: right,
         left_pressed: !right,
-        jump_pressed: tick % 45 == 0,
+        buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, tick % 45 == 0),
         ..ControlFrame::default()
     }
 }

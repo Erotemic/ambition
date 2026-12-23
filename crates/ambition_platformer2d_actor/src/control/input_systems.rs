@@ -1,6 +1,7 @@
 //! Seat input, interaction, gesture windows, and room cooldowns.
 //! Runtime orders these systems around input publication and control acceptance.
 
+use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use ambition_platformer2d_core as ae;
 use bevy::prelude::*;
 
@@ -216,12 +217,12 @@ pub fn interaction_input_system(
         // This seat's own frame policy, off the replayed frame — see
         // `derive_slot_direction_gestures`.
         let movement_mode = frame.control_frame_modes.movement;
-        let direction_is_claimed = frame.jump_pressed || frame.jump_held
-            || frame.attack_pressed || frame.attack_held
-            || frame.special_pressed || frame.special_held
-            || frame.burst_pressed || frame.grab_pressed || frame.shield_held
-            || frame.projectile_pressed || frame.projectile_held
-            || frame.blink_pressed || frame.blink_held;
+        let direction_is_claimed = frame.pressed(ControlButton::JUMP) || frame.held(ControlButton::JUMP)
+            || frame.pressed(ControlButton::ATTACK) || frame.held(ControlButton::ATTACK)
+            || frame.pressed(ControlButton::SPECIAL) || frame.held(ControlButton::SPECIAL)
+            || frame.pressed(ControlButton::BURST) || frame.pressed(ControlButton::GRAB) || frame.held(ControlButton::SHIELD)
+            || frame.pressed(ControlButton::PROJECTILE) || frame.held(ControlButton::PROJECTILE)
+            || frame.pressed(ControlButton::BLINK) || frame.held(ControlButton::BLINK);
         // Flying, Up is the way up, so it is neither a held-Up interact (that
         // would talk to whoever the body flies past) nor a double-tap door
         // request.
@@ -261,7 +262,7 @@ pub fn interaction_input_system(
         let raw_interact_pressed = if hitstun > 0.0 {
             false
         } else {
-            (frame.interact_pressed && !down_held) || door_double_tap_up || held_up_interact
+            (frame.pressed(ControlButton::INTERACT) && !down_held) || door_double_tap_up || held_up_interact
         };
         let _live = interaction.buffered_interact(
             raw_interact_pressed,
@@ -526,8 +527,8 @@ mod interaction_suppression_tests {
         raw.set(
             ambition_characters::control::PlayerSlot::PRIMARY,
             ControlFrame {
-                interact_pressed: interact,
                 axis_y,
+                buttons: ControlButtons::NONE.press_if(ControlButton::INTERACT, interact),
                 ..Default::default()
             },
         );
@@ -565,10 +566,11 @@ mod interaction_suppression_tests {
                 app.world_mut().resource_mut::<SeatRawFrames>().set(slot, ControlFrame {
                     axis_y: -1.0,
                     up_pressed: tick == 0,
-                    jump_pressed: tick == 1,
-                    jump_held: (1..12).contains(&tick),
-                    attack_pressed: tick == 15,
-                    attack_held: (15..30).contains(&tick),
+                    buttons: ControlButtons::NONE
+                        .press_if(ControlButton::JUMP, tick == 1)
+                        .hold_if(ControlButton::JUMP, (1..12).contains(&tick))
+                        .press_if(ControlButton::ATTACK, tick == 15)
+                        .hold_if(ControlButton::ATTACK, (15..30).contains(&tick)),
                     ..Default::default()
                 });
             }
@@ -645,7 +647,7 @@ mod interaction_suppression_tests {
         slots.set(
             ambition_characters::control::PlayerSlot::PRIMARY,
             ControlFrame {
-                interact_pressed: true,
+                buttons: ControlButtons::NONE.press(ControlButton::INTERACT),
                 ..Default::default()
             },
         );

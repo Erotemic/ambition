@@ -2,6 +2,7 @@
 //! has what the form gives, and a hit she lands in it stops her less and
 //! does not stop the world.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 
 use ambition_demo_mary_o::cosmic::COSMIC_CHARACTER_ID;
@@ -25,7 +26,7 @@ fn idle(app: &mut App, frames: usize) {
 }
 
 fn press_utility(app: &mut App) {
-    step(app, ControlFrame { fly_toggle_pressed: true, ..Default::default() });
+    step(app, ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::UTILITY), ..Default::default() });
 }
 
 /// The demo in 1-1, with her seated, in the form, and its transformation

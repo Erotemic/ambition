@@ -16,6 +16,7 @@ pub mod crush;
 pub mod developer_powers;
 pub mod confirmed_frame;
 pub mod content_epoch;
+pub mod control_buttons;
 pub mod control_frame;
 pub mod effects;
 pub mod party_controls;
@@ -113,6 +114,7 @@ pub use confirmed_frame::{
 };
 pub use content_epoch::{ContentEpoch, PeerContentIdentity};
 pub use control_frame::AttackStrengthHint;
+pub use control_buttons::{ControlButton, ControlButtons};
 pub use control_frame::ControlFrame;
 /// One seat's frame→tick input latch (netcode N0.1). a VALUE, not a resource:
 /// the table that holds one per seat is `SlotControlLatches`, one layer up where

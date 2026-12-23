@@ -1,4 +1,5 @@
 //! Camera policies run on the real Mary-o host and observe its native movement.
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::{
     engine_core as ae,
     extension::ExtensionGeneration,
@@ -114,8 +115,7 @@ fn roof_entry(app: &mut App, body: Entity) {
             ControlFrame {
                 axis_x: if (23..68).contains(&tick) { 1.0 } else { 0.0 },
                 right_pressed: (23..68).contains(&tick),
-                jump_pressed: tick == 23,
-                jump_held: (23..38).contains(&tick),
+                buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, tick == 23).hold_if(ControlButton::JUMP, (23..38).contains(&tick)),
                 ..Default::default()
             },
         );
@@ -157,8 +157,7 @@ fn entering_the_roof_in_air_and_jumping_on_it_are_distinct_camera_events() {
         step(
             &mut app,
             ControlFrame {
-                jump_pressed: tick == 0,
-                jump_held: tick < 15,
+                buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, tick == 0).hold_if(ControlButton::JUMP, tick < 15),
                 ..Default::default()
             },
         );
@@ -210,8 +209,7 @@ fn an_ordinary_room_keeps_grounded_follow_during_a_jump() {
         step(
             &mut app,
             ControlFrame {
-                jump_pressed: frame == 0,
-                jump_held: frame < 12,
+                buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, frame == 0).hold_if(ControlButton::JUMP, frame < 12),
                 ..Default::default()
             },
         );

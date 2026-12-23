@@ -1,3 +1,4 @@
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use super::*;
 use ambition_platformer2d::input::ControlFrame;
 // presses go through the SEAM, not at the resource. `ControlFrame` is seat zero's OUTPUT
@@ -232,7 +233,7 @@ fn sim_accumulates_messages_across_repeated_attacks() {
             drive_control_frame(
                 app.world_mut(),
                 ControlFrame {
-                    attack_pressed: press && i % 2 == 0,
+                    buttons: ControlButtons::NONE.press_if(ControlButton::ATTACK, press && i % 2 == 0),
                     ..ControlFrame::default()
                 },
             );
@@ -311,7 +312,7 @@ fn sim_emits_action_messages_when_player_attacks() {
     drive_control_frame(
         app.world_mut(),
         ControlFrame {
-            attack_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::ATTACK),
             ..ControlFrame::default()
         },
     );

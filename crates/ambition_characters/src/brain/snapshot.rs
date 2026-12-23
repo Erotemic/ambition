@@ -24,6 +24,7 @@
 //! Add new fields by name when a new brain template needs them; don't grow this into a pile of
 //! `Option<…>`s without a real consumer.
 
+use ambition_platformer2d_core::ControlButton;
 use ambition_platformer2d_core as ae;
 
 #[derive(Clone, Copy, Debug)]
@@ -523,12 +524,12 @@ mod tests {
         // player brain reads the same values the driver set.
         let mut input = ambition_platformer2d_core::ControlFrame::default();
         input.axis_x = 0.6;
-        input.jump_pressed = true;
+        input.set_pressed(ControlButton::JUMP, true);
         let mut snap = BrainSnapshot::idle();
         snap.player_input = Some(input);
         let extracted = snap.player_input.expect("player_input set");
         assert_eq!(extracted.axis_x, 0.6);
-        assert!(extracted.jump_pressed);
+        assert!(extracted.pressed(ControlButton::JUMP));
     }
 
     #[test]

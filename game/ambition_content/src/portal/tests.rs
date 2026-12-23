@@ -1,3 +1,4 @@
+use ambition_platformer2d_core::ControlButton;
 use bevy::prelude::*;
 
 use ambition_characters::brain::ActionSet;
@@ -111,8 +112,8 @@ fn find_portal(app: &mut App, channel: PortalChannel) -> Option<PlacedPortal> {
 
 fn set_control(app: &mut App, attack: bool, interact: bool) {
     let mut cf = app.world_mut().resource_mut::<ControlFrame>();
-    cf.attack_pressed = attack;
-    cf.interact_pressed = interact;
+    cf.set_pressed(ControlButton::ATTACK, attack);
+    cf.set_pressed(ControlButton::INTERACT, interact);
 }
 
 /// Emit a `FirePortalGenerator` intent for the primary player, resolving aim the same

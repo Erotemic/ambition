@@ -87,7 +87,8 @@ impl GameControlsCatalog {
 /// Declare a game's controls where its experience is registered.
 pub trait DeclareGameControls {
     /// Panics on a second declaration for `experience`, and on a change that
-    /// binds a verb the game does not speak: both are composition mistakes.
+    /// binds a verb the game does not speak, and on two verbs with one button:
+    /// each is a composition mistake.
     fn declare_game_controls(&mut self, experience: &str, controls: GameControls) -> &mut Self;
 }
 
@@ -95,6 +96,11 @@ impl DeclareGameControls for bevy::app::App {
     fn declare_game_controls(&mut self, experience: &str, controls: GameControls) -> &mut Self {
         let unspoken: Vec<_> = controls.unspoken_changes().collect();
         assert!(unspoken.is_empty(), "`{experience}` binds {unspoken:?}, which are not among its verbs");
+        let mut taken = BTreeMap::new();
+        for verb in controls.verbs() {
+            let Some(other) = verb.button().and_then(|button| taken.insert(button, verb)) else { continue };
+            assert!(other == verb, "`{experience}` puts {other} and {verb} on one button");
+        }
         let mut catalog = self.world_mut().get_resource_or_init::<GameControlsCatalog>();
         let replaced = catalog.0.insert(experience.to_owned(), controls);
         assert!(replaced.is_none(), "`{experience}` declares its controls twice");
@@ -169,7 +175,7 @@ mod tests {
     /// refused elsewhere, on the same terms as Jump.
     #[test]
     fn a_game_mints_a_verb_of_its_own() {
-        const STRUM: Action = Action::verb("Strum");
+        const STRUM: Action = Action::verb("Strum", crate::ControlButton::game(0));
         let recipe = crate::fixture_catalog::recipe(PresetId::ArrowsZxc);
         let game = GameControls::speaking([STRUM])
             .with_changes([bind(InputProfile::Gameplay, OverrideControl::Key(Key::KeyG), STRUM)]);
@@ -190,6 +196,13 @@ mod tests {
         assert!(!catalog.speak_for(Some("quiet")).speaks(crate::verbs::SPECIAL));
         assert!(catalog.speak_for(Some("other")).speaks(crate::verbs::SPECIAL));
         assert!(catalog.speak_for(None).speaks(crate::verbs::SPECIAL));
+    }
+
+    #[test]
+    #[should_panic(expected = "on one button")]
+    fn two_verbs_on_one_button_are_refused() {
+        let clash = Action::verb("Strum", crate::ControlButton::JUMP);
+        App::new().declare_game_controls("odd", GameControls::speaking([Action::Start, crate::verbs::JUMP, clash]));
     }
 
     #[test]

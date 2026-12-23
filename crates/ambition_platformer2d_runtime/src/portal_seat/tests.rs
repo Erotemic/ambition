@@ -2,6 +2,7 @@
 //! `PortalSchedulePlugin` where a game gets them, and the input guards on the
 //! seat frame.
 
+use ambition_platformer2d_core::ControlButton;
 use bevy::prelude::*;
 
 use ambition_characters::control::{DrivingParticipant, PlayerSlot, SeatRawFrames, SlotControls};
@@ -374,7 +375,7 @@ fn a_held_stick_through_a_transit_and_a_gravity_turn_is_mapped_once() {
             .id();
         app.world_mut().resource_mut::<SeatRawFrames>().shape(PlayerSlot::PRIMARY, |cf| {
             cf.axis_x = 1.0;
-            cf.attack_pressed = true;
+            cf.set_pressed(ControlButton::ATTACK, true);
             cf.control_frame_modes =
                 ControlFrameModes { movement: InputFrameMode::BodyRelativeStrict, ..ControlFrameModes::default() };
         });

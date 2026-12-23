@@ -1,5 +1,6 @@
 //! Behavioral restore proof for Sanic's demo sim state (Phase 5b).
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_sanic::{SanicActState, SanicExperiencePlugin, SANIC_GAMEPLAY_ROUTE};
 use ambition_platformer2d::game_shell::{
     ShellHostConfiguration, ShellHostSpec, ShellExperienceId, ShellRouteCatalog, ShellRouteSpec,
@@ -187,7 +188,7 @@ fn a_spin_dash_rolls_checksum_identical_under_resimulation() {
             &mut app,
             ControlFrame {
                 axis_y: 1.0,
-                attack_pressed: frame % 4 == 0,
+                buttons: ControlButtons::NONE.press_if(ControlButton::ATTACK, frame % 4 == 0),
                 ..Default::default()
             },
         );

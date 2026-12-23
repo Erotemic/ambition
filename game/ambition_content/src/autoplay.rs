@@ -20,6 +20,7 @@
 //! The default route does not fight or collect items. `castle_godwin` selects
 //! a combat route through the castle's gate, halls, muster, and boss fight.
 
+use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 
 use ambition_platformer2d::autopilot::{Autopilot, AutopilotOrder, AutopilotStatus, NavGoal};
@@ -297,10 +298,12 @@ fn play_ambition(
                     axis_x: if delta.x.abs() > 50.0 { delta.x.signum() * 0.5 } else { delta.x.signum() * 0.05 },
                     axis_y: (delta.y / 80.0).clamp(-1.0, 1.0),
                     aim_x: aim.x, aim_y: aim.y,
-                    projectile_pressed: fire, projectile_held: it.frames % 90 < 60,
-                    projectile_released: it.frames % 90 == 60,
-                    attack_pressed: delta.length() < 95.0 && it.frames % 24 == 0,
                     attack_from_aim_stick: true, attack_aim_x: aim.x, attack_aim_y: aim.y,
+                    buttons: ControlButtons::NONE
+                        .press_if(ControlButton::PROJECTILE, fire)
+                        .hold_if(ControlButton::PROJECTILE, it.frames % 90 < 60)
+                        .release_if(ControlButton::PROJECTILE, it.frames % 90 == 60)
+                        .press_if(ControlButton::ATTACK, delta.length() < 95.0 && it.frames % 24 == 0),
                     ..default()
                 });
             } else {
@@ -438,7 +441,7 @@ fn go_to(at: ae::Vec2, way: Way) -> AutopilotOrder {
 fn press_interact(it: &mut Itinerary) -> AutopilotOrder {
     if it.frames_since_press < PRESS_EVERY { return AutopilotOrder::Idle; }
     it.frames_since_press = 0;
-    AutopilotOrder::Press(ControlFrame { interact_pressed: true, ..ControlFrame::default() })
+    AutopilotOrder::Press(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::INTERACT), ..ControlFrame::default() })
 }
 
 fn enter(zone: &LoadingZone, body: ae::Aabb, way: Way, it: &mut Itinerary) -> AutopilotOrder {
@@ -482,7 +485,7 @@ mod tests {
         let body = ae::Aabb::new(ae::Vec2::new(36.0, 426.0), ae::Vec2::new(28.0, 24.0));
         let mut it = Itinerary { frames_since_press: PRESS_EVERY, ..default() };
         assert!(body.center().x > zone.aabb.max.x);
-        assert!(matches!(enter(&zone, body, Way::Fly, &mut it), AutopilotOrder::Press(frame) if frame.interact_pressed));
+        assert!(matches!(enter(&zone, body, Way::Fly, &mut it), AutopilotOrder::Press(frame) if frame.pressed(ControlButton::INTERACT)));
         let far = ae::Aabb::new(ae::Vec2::new(100.0, 426.0), body.half_size());
         assert!(matches!(enter(&zone, far, Way::Fly, &mut it), AutopilotOrder::GoTo(_)));
     }

@@ -8,6 +8,7 @@
 //! and lets it go over the player, and that its last room holds a T-rex that
 //! has measured his hall.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use crate::common::{base, fixed_60hz_room_options};
 use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
 use ambition_content::bosses::trex::{conductor_of, TREX_ID};
@@ -775,7 +776,7 @@ pub(crate) fn a_regrown_coconut_keeps_its_extent_through_both_reconstructions() 
     assert!(occurrence(&mut sim, &grown).iter().any(|(.., custody)| !custody.in_world()), "the regrown coconut is in hand");
     commit_a_checkpoint(&mut sim);
     assert_eq!(cross_to(&mut sim, HUB), HUB);
-    sim.step_frame(ae::ControlFrame { attack_pressed: true, shield_held: true, ..ae::ControlFrame::default() });
+    sim.step_frame(ae::ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD), ..ae::ControlFrame::default() });
     sim.step_n(base(), 30);
     assert_eq!(cross_to(&mut sim, TRAILHEAD), TRAILHEAD);
     assert!(occurrence(&mut sim, &grown).is_empty(), "premise: the coconut's entity left with the hub's room");

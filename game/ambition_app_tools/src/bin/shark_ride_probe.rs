@@ -8,6 +8,7 @@
 //! but cannot seat anybody. This binary does both: one App (so the global
 //! subscriber is safe), the demo's roster builder, and a driven control frame.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 
 fn main() {
@@ -68,8 +69,7 @@ fn main() {
     // it true would press every tick.
     let up_special = ambition_platformer2d::engine_core::ControlFrame {
         axis_y: -1.0,
-        special_pressed: true,
-        special_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::SPECIAL).hold(ControlButton::SPECIAL),
         ..Default::default()
     };
     ambition_platformer2d::sim::drive_control_frame(app.world_mut(), up_special);
@@ -78,7 +78,7 @@ fn main() {
         ambition_platformer2d::sim::drive_control_frame(
             app.world_mut(),
             ambition_platformer2d::engine_core::ControlFrame {
-                special_pressed: false,
+                buttons: ControlButtons::NONE.hold(ControlButton::SPECIAL),
                 ..up_special
             },
         );

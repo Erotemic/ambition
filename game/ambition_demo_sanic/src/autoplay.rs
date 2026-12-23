@@ -1,5 +1,6 @@
 //! Run Sanic through the shared scripted-input path for device profiles.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::autopilot::AutopilotOrder;
 use ambition_platformer2d::engine_core::BodyKinematics;
 use ambition_platformer2d::input::ControlFrame;
@@ -65,8 +66,7 @@ fn play_sanic(
     order.set_if_neq(AutopilotOrder::Press(ControlFrame {
         axis_x: 1.0,
         right_pressed: true,
-        jump_pressed: jump,
-        jump_held: jump,
+        buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, jump).hold_if(ControlButton::JUMP, jump),
         ..default()
     }));
 }

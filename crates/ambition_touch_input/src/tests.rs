@@ -11,6 +11,7 @@ use super::state::TouchButton;
 
 #[cfg(feature = "mobile_touch")]
 mod virtual_device_tests {
+    use ambition_input::{ControlButton, ControlButtons};
     use super::super::bevy_plugin::MobileTouchState;
     use super::super::virtual_device::{
         TouchStickDirection, TouchVirtualButton, TouchVirtualStick,
@@ -202,7 +203,7 @@ mod virtual_device_tests {
         let (mut app, primary) = app();
         app.add_systems(Update, update_button_pressed_from_actions);
         app.insert_resource(ambition_input::ControlFrame {
-            modifier_held: true,
+            buttons: ControlButtons::NONE.hold(ControlButton::MODIFIER),
             ..default()
         });
         let button = app
@@ -219,7 +220,7 @@ mod virtual_device_tests {
         assert!(app.world().get::<ButtonPressed>(button).unwrap().0);
         app.world_mut()
             .resource_mut::<ambition_input::ControlFrame>()
-            .modifier_held = false;
+            .set_held(ControlButton::MODIFIER, false);
         app.update();
         assert!(!app.world().get::<ButtonPressed>(button).unwrap().0);
     }

@@ -12,6 +12,10 @@ pub struct Verb {
     /// The key must know its shape with no registry: leafwing's
     /// `input_control_kind` takes `&self`.
     pub kind: crate::ActionControlKind,
+    /// The number of the button this verb is on a `ControlFrame`
+    /// ([`crate::ControlButton`]). `None` for one that qualifies another verb's
+    /// press or never reaches the simulation.
+    pub button: Option<u8>,
 }
 
 impl std::fmt::Debug for Verb {
@@ -109,14 +113,29 @@ impl leafwing_input_manager::Actionlike for InputAction {
 }
 
 impl InputAction {
-    /// A button verb of this name.
-    pub const fn verb(name: &'static str) -> Self {
-        Self::Verb(Verb { name, kind: crate::ActionControlKind::Button })
+    /// A verb of this name, on this button of the control frame. A game's own
+    /// takes a number from [`crate::ControlButton::game`].
+    pub const fn verb(name: &'static str, button: crate::ControlButton) -> Self {
+        Self::Verb(Verb { name, kind: crate::ActionControlKind::Button, button: Some(button.number()) })
     }
 
-    /// A one-axis verb of this name (a trigger).
+    /// A button that is not one of the control frame's: the adapter folds it
+    /// into another verb (a short hop is a jump), or no simulation reads it.
+    pub const fn device_verb(name: &'static str) -> Self {
+        Self::Verb(Verb { name, kind: crate::ActionControlKind::Button, button: None })
+    }
+
+    /// The one-axis form of [`Self::device_verb`] (a trigger).
     pub const fn analog_verb(name: &'static str) -> Self {
-        Self::Verb(Verb { name, kind: crate::ActionControlKind::Axis })
+        Self::Verb(Verb { name, kind: crate::ActionControlKind::Axis, button: None })
+    }
+
+    /// The control frame's button this action is, if it is one.
+    pub fn button(self) -> Option<crate::ControlButton> {
+        match self {
+            Self::Verb(verb) => verb.button.map(crate::ControlButton::numbered),
+            _ => None,
+        }
     }
 
     /// Whether a game chooses to have this action ([`crate::GameControls`]).

@@ -11,6 +11,7 @@
 //! so this asserts on the TRIGGERABLE SET — what a move playback actually starts when the device
 //! layer presses every combat button in every aim — and not on any field.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 
 use ambition_demo_mary_o::powerups::{cinder_beacon, star_wand, SPARK_VISUAL};
@@ -83,19 +84,19 @@ fn triggerable_swings(app: &mut App, body: Entity) -> Vec<String> {
     #[allow(clippy::type_complexity)]
     let buttons: [(&str, fn(&mut ControlFrame)); 5] = [
         ("attack", |f| {
-            f.attack_pressed = true;
-            f.attack_held = true;
+            f.set_pressed(ControlButton::ATTACK, true);
+            f.set_held(ControlButton::ATTACK, true);
         }),
         ("smash", |f| {
-            f.attack_pressed = true;
-            f.attack_held = true;
+            f.set_pressed(ControlButton::ATTACK, true);
+            f.set_held(ControlButton::ATTACK, true);
             f.attack_strength_hint = ambition_platformer2d::sim::AttackStrengthHint::Smash;
         }),
-        ("special", |f| f.special_pressed = true),
-        ("pogo", |f| f.pogo_pressed = true),
+        ("special", |f| f.set_pressed(ControlButton::SPECIAL, true)),
+        ("pogo", |f| f.set_pressed(ControlButton::POGO, true)),
         ("projectile", |f| {
-            f.projectile_pressed = true;
-            f.projectile_held = true;
+            f.set_pressed(ControlButton::PROJECTILE, true);
+            f.set_held(ControlButton::PROJECTILE, true);
         }),
     ];
     let aims: [(&str, f32, f32); 5] = [
@@ -138,7 +139,7 @@ fn top_speed(app: &mut App, body: Entity, running: bool) -> f32 {
         step(
             app,
             ControlFrame {
-                attack_held: running,
+                buttons: ControlButtons::NONE.hold_if(ControlButton::ATTACK, running),
                 ..aim(1.0, 0.0)
             },
         );
@@ -208,10 +209,10 @@ fn mary_o_at_home_can_only_run_and_jump() {
     let mut left_the_floor = false;
     for tick in 0..LIVENESS_CAP {
         let mut frame = ControlFrame {
-            jump_held: true,
+            buttons: ControlButtons::NONE.hold(ControlButton::JUMP),
             ..ControlFrame::default()
         };
-        frame.jump_pressed = tick == 0;
+        frame.set_pressed(ControlButton::JUMP, tick == 0);
         step(&mut app, frame);
         if !grounded(&app) {
             left_the_floor = true;
@@ -242,10 +243,10 @@ fn the_run_button_throws_a_spark_only_while_she_wears_the_lantern() {
         let mut ran = false;
         for tick in 0..90 {
             let mut frame = ControlFrame {
-                attack_held: true,
+                buttons: ControlButtons::NONE.hold(ControlButton::ATTACK),
                 ..aim(1.0, 0.0)
             };
-            frame.attack_pressed = tick % 30 == 0;
+            frame.set_pressed(ControlButton::ATTACK, tick % 30 == 0);
             step(app, frame);
             // She runs when the full throttle, not the walk's, reaches her body.
             ran |= app
@@ -395,8 +396,7 @@ fn her_sparks_leave_at_their_authored_cadence_and_two_fly_at_once() {
         step(
             &mut app,
             ControlFrame {
-                attack_held: true,
-                attack_pressed: true,
+                buttons: ControlButtons::NONE.hold(ControlButton::ATTACK).press(ControlButton::ATTACK),
                 ..aim(0.0, 0.0)
             },
         );
@@ -462,8 +462,7 @@ fn a_restart_gives_her_weapon_back_ready() {
         step(
             &mut app,
             ControlFrame {
-                attack_held: true,
-                attack_pressed: true,
+                buttons: ControlButtons::NONE.hold(ControlButton::ATTACK).press(ControlButton::ATTACK),
                 ..aim(0.0, 0.0)
             },
         );
@@ -514,8 +513,7 @@ fn her_spark_does_not_push_her_back() {
         step(
             &mut app,
             ControlFrame {
-                attack_pressed: tick == 0,
-                attack_held: tick < 4,
+                buttons: ControlButtons::NONE.press_if(ControlButton::ATTACK, tick == 0).hold_if(ControlButton::ATTACK, tick < 4),
                 ..ControlFrame::default()
             },
         );
@@ -550,7 +548,7 @@ fn a_jump_emits_the_voice_declared_by_its_body() {
     cursor.read(app.world().resource::<Messages<OwnedSfxMessage>>()).for_each(drop);
     let mut heard = false;
     for tick in 0..LIVENESS_CAP {
-        step(&mut app, ControlFrame { jump_pressed: tick == 0, jump_held: true, ..default() });
+        step(&mut app, ControlFrame { buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, tick == 0).hold(ControlButton::JUMP), ..default() });
         for message in cursor.read(app.world().resource::<Messages<OwnedSfxMessage>>()) {
             if matches!(message.request, SfxMessage::Jump { .. }) && message.source == source {
                 heard = true;

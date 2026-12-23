@@ -5,6 +5,7 @@
 //! thrown in the destination it becomes resident there and is retired when that
 //! room unloads.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::engine_core::{AabbExt, ControlFrame};
 use ambition_platformer2d::platformer::sim_id::SimId;
@@ -220,8 +221,7 @@ fn pick_it_up(sim: &mut Platformer2dSimHarness, item: Entity) -> Entity {
 /// Shield+Attack: the only input that puts a `UseSystem` item back in the world.
 fn throw_it_down(sim: &mut Platformer2dSimHarness) {
     sim.step_frame(ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..ControlFrame::default()
     });
     settle(sim, 30);

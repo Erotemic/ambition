@@ -6,6 +6,7 @@
 //! sit, `state` holds what they do, and `virtual_device` exposes that state to
 //! leafwing as bindable input kinds on the persistent participant.
 
+use ambition_input::ControlButton;
 use std::borrow::Cow;
 
 use bevy::input::mouse::MouseButton;
@@ -1310,7 +1311,7 @@ pub fn update_button_pressed_from_actions(
             _ => action.zip(actions).is_some_and(|(action, actions)| actions.pressed(&action)),
         };
         let held = if action == Some(ambition_input::verbs::MODIFIER) {
-            frame.as_ref().map_or(held, |frame| frame.modifier_held)
+            frame.as_ref().map_or(held, |frame| frame.held(ControlButton::MODIFIER))
         } else { held };
         if pressed.0 != held {
             pressed.0 = held;

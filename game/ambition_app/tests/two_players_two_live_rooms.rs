@@ -8,6 +8,7 @@
 //! crossed is the participant the crossing recorded when it was accepted,
 //! not the one who drives the body when the crossing commits.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};
 use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
 
@@ -577,8 +578,7 @@ fn the_second_player_goes_through_a_door_of_his_own_room() {
         sim.drive_seat(
             1,
             ambition_platformer2d::engine_core::ControlFrame {
-                interact_pressed: true,
-                interact_held: true,
+                buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT),
                 ..Default::default()
             },
         );
@@ -1320,8 +1320,7 @@ fn an_item_carried_out_of_a_room_another_player_holds_crosses_whole() {
 
     // Throw it down in #1 (Shield + Attack, the real input).
     sim.step_frame(ambition_platformer2d::engine_core::ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..Default::default()
     });
     for _ in 0..30 {
@@ -2241,8 +2240,7 @@ fn alice_and_then_bob_go_through_their_doors(sim: &mut Platformer2dSimHarness, t
         sim.drive_seat(
             1,
             ambition_platformer2d::engine_core::ControlFrame {
-                interact_pressed: true,
-                interact_held: true,
+                buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT),
                 ..Default::default()
             },
         );
@@ -2451,8 +2449,7 @@ fn a_conversation_in_one_room_does_not_stop_the_other_players_room() {
         sim.drive_seat(
             1,
             ambition_platformer2d::engine_core::ControlFrame {
-                interact_pressed: true,
-                interact_held: true,
+                buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT),
                 ..Default::default()
             },
         );
@@ -2548,8 +2545,7 @@ pub(crate) fn bob_goes_from(sim: &mut Platformer2dSimHarness, room: &str, target
         sim.drive_seat(
             1,
             ambition_platformer2d::engine_core::ControlFrame {
-                interact_pressed: true,
-                interact_held: true,
+                buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT),
                 ..Default::default()
             },
         );
@@ -3626,7 +3622,7 @@ fn policy_crossing(mode: ambition_platformer2d::engine_core::party_controls::Par
         sim.rebase_rollback_history().unwrap();
         for _ in 0..240 {
             sim.drive_seat(1, ambition_platformer2d::engine_core::ControlFrame {
-                interact_pressed: true, interact_held: true, ..Default::default()
+                buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT), ..Default::default()
             });
             sim.step(ambition_app::AgentAction { interact: true, interact_held: true, ..base() });
             if where_they_are(&mut sim) == (Some(arrives), Some(Some(arrives))) { break; }

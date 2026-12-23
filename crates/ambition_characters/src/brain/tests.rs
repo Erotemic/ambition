@@ -1,3 +1,4 @@
+use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use super::*;
 use crate::brain::action_set::RangedStyle;
 
@@ -510,8 +511,7 @@ fn a_secondary_seats_sub_tick_tap_is_not_swallowed() {
     latches.accumulate(
         seat_two,
         ControlFrame {
-            jump_pressed: true,
-            jump_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
             ..ControlFrame::default()
         },
     );
@@ -519,12 +519,12 @@ fn a_secondary_seats_sub_tick_tap_is_not_swallowed() {
 
     let tick = latches.take(seat_two);
     assert!(
-        tick.jump_pressed,
+        tick.pressed(ControlButton::JUMP),
         "player two's press edge was swallowed between two ticks — the exact \
          asymmetry this latch exists to remove"
     );
     assert!(
-        !tick.jump_held,
+        !tick.held(ControlButton::JUMP),
         "the LEVEL must be the latest sample; the button is up again"
     );
 }
@@ -537,18 +537,18 @@ fn each_seats_latch_is_its_own() {
     latches.accumulate(
         crate::control::PlayerSlot(1),
         ControlFrame {
-            attack_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::ATTACK),
             ..ControlFrame::default()
         },
     );
 
-    assert!(latches.peek(crate::control::PlayerSlot(1)).attack_pressed);
+    assert!(latches.peek(crate::control::PlayerSlot(1)).pressed(ControlButton::ATTACK));
     assert!(
-        !latches.peek(crate::control::PlayerSlot(2)).attack_pressed,
+        !latches.peek(crate::control::PlayerSlot(2)).pressed(ControlButton::ATTACK),
         "seat two's attack reached seat three"
     );
     assert!(
-        !latches.peek(crate::control::PlayerSlot(0)).attack_pressed,
+        !latches.peek(crate::control::PlayerSlot(0)).pressed(ControlButton::ATTACK),
         "seat two's attack reached the PRIMARY seat, which drains a different \
          latch entirely — double-latching slot 0 would hold one press for two \
          ticks"
@@ -566,8 +566,7 @@ fn resetting_a_seat_drops_its_held_levels_not_just_its_edges() {
         seat,
         ControlFrame {
             axis_x: 1.0,
-            jump_pressed: true,
-            jump_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
             ..ControlFrame::default()
         },
     );
@@ -576,6 +575,6 @@ fn resetting_a_seat_drops_its_held_levels_not_just_its_edges() {
 
     let tick = latches.take(seat);
     assert_eq!(tick.axis_x, 0.0, "a held direction survived the pause");
-    assert!(!tick.jump_held, "a held button survived the pause");
-    assert!(!tick.jump_pressed, "an edge survived the pause");
+    assert!(!tick.held(ControlButton::JUMP), "a held button survived the pause");
+    assert!(!tick.pressed(ControlButton::JUMP), "an edge survived the pause");
 }

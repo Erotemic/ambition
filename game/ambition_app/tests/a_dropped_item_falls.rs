@@ -19,6 +19,7 @@
 //! far it travelled misdiagnosed this defect twice, and the room's own ceiling
 //! decides the distance anyway.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::engine_core::ControlFrame;
 use ambition_platformer2d::platformer::sim_id::SimId;
@@ -95,7 +96,7 @@ fn pick_the_authored_object_up(sim: &mut Platformer2dSimHarness) -> Entity {
 /// answer with how far the object descended before it stopped.
 fn drop_it_and_let_it_land(sim: &mut Platformer2dSimHarness, item: Entity) -> f32 {
     sim.step_frame(ControlFrame {
-        grab_pressed: true,
+        buttons: ControlButtons::NONE.press(ControlButton::GRAB),
         ..ControlFrame::default()
     });
     assert!(

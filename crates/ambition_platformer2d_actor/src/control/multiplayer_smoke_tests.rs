@@ -5,6 +5,7 @@
 // ⚠ NAMED HERE NOW. This file is `#[path]`-included from `components.rs`, which
 // used to carry the prelude for it; that import became unused there the moment
 // `LocalPlayer` moved to the floor crate and left the module with nothing else.
+use ambition_platformer2d_core::ControlButton;
 use bevy::prelude::*;
 
 use ambition_platformer2d_core as ae;
@@ -123,14 +124,14 @@ fn two_slots_have_independent_control_frames() {
 
     let mut slots = SlotControls::default();
     let mut first = ControlFrame::default();
-    first.interact_pressed = true;
+    first.set_pressed(ControlButton::INTERACT, true);
     let mut second = ControlFrame::default();
     second.axis_x = -1.0;
     slots.set(PlayerSlot(0), first);
     slots.set(PlayerSlot(1), second);
 
-    assert!(slots.get(PlayerSlot(0)).interact_pressed);
-    assert!(!slots.get(PlayerSlot(1)).interact_pressed);
+    assert!(slots.get(PlayerSlot(0)).pressed(ControlButton::INTERACT));
+    assert!(!slots.get(PlayerSlot(1)).pressed(ControlButton::INTERACT));
     assert_eq!(slots.get(PlayerSlot(0)).axis_x, 0.0);
     assert_eq!(slots.get(PlayerSlot(1)).axis_x, -1.0);
 }

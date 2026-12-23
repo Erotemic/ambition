@@ -14,6 +14,7 @@
 
 #![cfg(feature = "rl_sim")]
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::rl_sim::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
 use ambition_platformer2d::characters::control::PlayerSlot;
 use ambition_platformer2d::engine_core::{BodyKinematics, ControlFrame};
@@ -105,7 +106,7 @@ fn seat_one_holds_the_object(sim: &mut Platformer2dSimHarness) -> Entity {
     let body = seat_one_body(sim);
     let (_, at) = the_object(sim).into_iter().find(|(custody, _)| custody.in_world()).expect("the object lies on its shelf");
     put_body_at(sim, body, ambition_platformer2d::engine_core::Vec2::new(at.0 as f32, at.1 as f32));
-    sim.drive_seat(1, ControlFrame { attack_pressed: true, ..ControlFrame::default() });
+    sim.drive_seat(1, ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK), ..ControlFrame::default() });
     sim.step(AgentAction::default());
     sim.drive_seat(1, ControlFrame::default());
     sim.step_n(AgentAction::default(), 15);

@@ -19,6 +19,7 @@
 //! content job; this exists so the count cannot quietly grow while it is being
 //! done, and so the list is derived from the roster rather than remembered.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_smash::select::SmashRoster;
 use ambition_platformer2d::character::CharacterCatalog;
 
@@ -175,8 +176,7 @@ fn the_authored_portal_recoveries_cross_and_reach_stage_support() {
         for tick in 0..90 {
             sim::drive_control_frame(app.world_mut(), sim::ControlFrame {
                 axis_y: if tick == 0 { -0.65 } else { 0.0 },
-                special_pressed: tick == 0,
-                special_held: tick == 0,
+                buttons: ControlButtons::NONE.press_if(ControlButton::SPECIAL, tick == 0).hold_if(ControlButton::SPECIAL, tick == 0),
                 ..Default::default()
             });
             app.update();
@@ -231,14 +231,12 @@ fn mary_os_cape_returns_a_spark_only_while_the_cape_is_open() {
         let mut hit = None;
         for tick in 0..90 {
             sim::drive_slot_frame(app.world_mut(), sim::PlayerSlot(1), sim::ControlFrame {
-                special_pressed: tick == fire_at,
-                special_held: tick == fire_at,
+                buttons: ControlButtons::NONE.press_if(ControlButton::SPECIAL, tick == fire_at).hold_if(ControlButton::SPECIAL, tick == fire_at),
                 ..Default::default()
             });
             sim::drive_control_frame(app.world_mut(), sim::ControlFrame {
                 axis_x: if tick == 0 { 1.0 } else { 0.0 },
-                special_pressed: tick == 0,
-                special_held: tick == 0,
+                buttons: ControlButtons::NONE.press_if(ControlButton::SPECIAL, tick == 0).hold_if(ControlButton::SPECIAL, tick == 0),
                 ..Default::default()
             });
             app.update();

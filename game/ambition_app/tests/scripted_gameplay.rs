@@ -5,6 +5,7 @@
 //! sim through a sequence of `ControlFrame`s across several
 //! `app.update()` calls and asserts on the cumulative event timeline.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::platformer::schedule::GameMode;
 use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxMessage};
@@ -108,12 +109,11 @@ fn scripted_heterogeneous_input_sequence_runs_to_completion() {
             ..ControlFrame::default()
         },
         ControlFrame {
-            jump_pressed: true,
-            jump_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
             ..ControlFrame::default()
         },
         ControlFrame {
-            jump_held: true,
+            buttons: ControlButtons::NONE.hold(ControlButton::JUMP),
             ..ControlFrame::default()
         },
         ControlFrame {

@@ -1,3 +1,5 @@
+use ambition_platformer2d_core::ControlButtons;
+use ambition_platformer2d_core::ControlButton;
 use super::*;
 use ambition_characters::actor::ActorFaction;
 use ambition_characters::brain::StateMachineCfg;
@@ -100,7 +102,7 @@ fn hold_down_interact(app: &mut App, held: bool) {
         .resource_mut::<ambition_characters::control::SlotControls>();
     let mut frame = slots.get(slot);
     frame.axis_y = if held { 1.0 } else { 0.0 };
-    frame.interact_held = held;
+    frame.set_held(ControlButton::INTERACT, held);
     slots.set(slot, frame);
 }
 
@@ -826,7 +828,7 @@ fn hold_for_seat(app: &mut App, seat: PlayerSlot, held: bool) {
         .resource_mut::<ambition_characters::control::SlotControls>();
     let mut frame = slots.get(seat);
     frame.axis_y = if held { 1.0 } else { 0.0 };
-    frame.interact_held = held;
+    frame.set_held(ControlButton::INTERACT, held);
     slots.set(seat, frame);
 }
 
@@ -1016,7 +1018,7 @@ fn each_seat_uses_its_own_body_frame_and_replayed_policy() {
     app.world_mut().entity_mut(home).insert(frame);
     let mut control = ambition_platformer2d_core::ControlFrame {
         axis_x: 1.0,
-        interact_held: true,
+        buttons: ControlButtons::NONE.hold(ControlButton::INTERACT),
         ..Default::default()
     };
     control.control_frame_modes.movement =
@@ -1095,12 +1097,12 @@ fn a_hold_resumed_after_a_capture_does_not_release_the_possession() {
             // A press made after the capture is a new combination.
             set(&mut app, &|frame| {
                 frame.input_interrupted = false;
-                frame.interact_held = false;
+                frame.set_held(ControlButton::INTERACT, false);
             });
             app.update();
             set(&mut app, &|frame| {
-                frame.interact_held = true;
-                frame.interact_pressed = true;
+                frame.set_held(ControlButton::INTERACT, true);
+                frame.set_pressed(ControlButton::INTERACT, true);
             });
             app.update();
             assert_eq!(brain_slot(&app, home), Some(PlayerSlot::PRIMARY), "a fresh press did not release");

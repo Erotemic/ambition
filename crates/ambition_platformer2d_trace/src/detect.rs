@@ -5,6 +5,7 @@
 //! `ae::classify_player_safety`), teleport/collision-correction synthesis from
 //! frame diffs, and `build_frame`/`record_frame` snapshot assembly.
 
+use ambition_platformer2d_core::ControlButton;
 use super::*;
 use ambition_gameplay_trace::OobReason;
 use ambition_gameplay_trace::CollisionTraceShape;
@@ -427,11 +428,11 @@ pub(crate) fn synthesize_events_from_diff(
     }
     if clusters.jump.air_jumps_available < prev.air_jumps_available {
         buffer.push_event(GameplayTraceEvent::DoubleJump { tick });
-    } else if !prev.on_ground && cur_vel.y < prev.vel.y - 50.0 && controls.jump_pressed {
+    } else if !prev.on_ground && cur_vel.y < prev.vel.y - 50.0 && controls.pressed(ControlButton::JUMP) {
         buffer.push_event(GameplayTraceEvent::Jump { tick });
     } else if prev.on_ground
         && !clusters.ground.on_ground
-        && controls.jump_pressed
+        && controls.pressed(ControlButton::JUMP)
         && cur_vel.y < 0.0
     {
         buffer.push_event(GameplayTraceEvent::Jump { tick });
@@ -466,13 +467,13 @@ pub(crate) fn synthesize_events_from_diff(
         }
     }
 
-    if controls.attack_pressed && !prev.controls.attack_pressed {
+    if controls.pressed(ControlButton::ATTACK) && !prev.controls.pressed(ControlButton::ATTACK) {
         buffer.push_event(GameplayTraceEvent::Attack {
             tick,
             kind: "slash".into(),
         });
     }
-    if controls.pogo_pressed && !prev.controls.pogo_pressed {
+    if controls.pressed(ControlButton::POGO) && !prev.controls.pressed(ControlButton::POGO) {
         buffer.push_event(GameplayTraceEvent::Attack {
             tick,
             kind: "pogo".into(),
@@ -484,28 +485,28 @@ pub(crate) fn synthesize_events_from_diff(
     // genuine press → release → press in one tick still records the
     // press (the previous frame's value was already false).
     let pairs: &[(&str, bool, bool)] = &[
-        ("Jump", controls.jump_pressed, prev.controls.jump_pressed),
-        ("Burst", controls.burst_pressed, prev.controls.burst_pressed),
-        ("Blink", controls.blink_pressed, prev.controls.blink_pressed),
+        ("Jump", controls.pressed(ControlButton::JUMP), prev.controls.pressed(ControlButton::JUMP)),
+        ("Burst", controls.pressed(ControlButton::BURST), prev.controls.pressed(ControlButton::BURST)),
+        ("Blink", controls.pressed(ControlButton::BLINK), prev.controls.pressed(ControlButton::BLINK)),
         ("Up", controls.up_pressed, prev.controls.up_pressed),
         ("Down", controls.down_pressed, prev.controls.down_pressed),
         (
             "Attack",
-            controls.attack_pressed,
-            prev.controls.attack_pressed,
+            controls.pressed(ControlButton::ATTACK),
+            prev.controls.pressed(ControlButton::ATTACK),
         ),
-        ("Pogo", controls.pogo_pressed, prev.controls.pogo_pressed),
+        ("Pogo", controls.pressed(ControlButton::POGO), prev.controls.pressed(ControlButton::POGO)),
         (
             "Interact",
-            controls.interact_pressed,
-            prev.controls.interact_pressed,
+            controls.pressed(ControlButton::INTERACT),
+            prev.controls.pressed(ControlButton::INTERACT),
         ),
         ("Reset", controls.reset_pressed, prev.controls.reset_pressed),
         ("Start", controls.start_pressed, prev.controls.start_pressed),
         (
             "FlyToggle",
-            controls.fly_toggle_pressed,
-            prev.controls.fly_toggle_pressed,
+            controls.pressed(ControlButton::UTILITY),
+            prev.controls.pressed(ControlButton::UTILITY),
         ),
         (
             "FastFall",

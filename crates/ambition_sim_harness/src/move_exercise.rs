@@ -26,6 +26,7 @@
 //! from the product shell. A driver that composes a smash match supplies the
 //! composition; this only knows how to press.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use crate::combat_observation::ScenarioRoles;
 use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::world::ResolvedMotionFrame;
@@ -80,22 +81,22 @@ impl Verb {
         };
         match self.button {
             Button::Attack => {
-                frame.attack_pressed = edge;
-                frame.attack_held = true;
+                frame.set_pressed(ControlButton::ATTACK, edge);
+                frame.set_held(ControlButton::ATTACK, true);
             }
             Button::Smash => {
-                frame.attack_pressed = edge;
-                frame.attack_held = true;
+                frame.set_pressed(ControlButton::ATTACK, edge);
+                frame.set_held(ControlButton::ATTACK, true);
                 // ⛔⛔ THE GESTURE THAT TELLS A TILT FROM A SMASH. Without it
                 // every "smash" records the TILT, which looks like working data.
                 frame.attack_strength_hint = ambition_platformer2d::sim::AttackStrengthHint::Smash;
             }
             Button::Special => {
-                frame.special_pressed = edge;
-                frame.special_held = true;
+                frame.set_pressed(ControlButton::SPECIAL, edge);
+                frame.set_held(ControlButton::SPECIAL, true);
             }
-            Button::Grab => frame.grab_pressed = edge,
-            Button::Taunt => frame.taunt_pressed = edge,
+            Button::Grab => frame.set_pressed(ControlButton::GRAB, edge),
+            Button::Taunt => frame.set_pressed(ControlButton::TAUNT, edge),
         }
         frame
     }
@@ -580,7 +581,7 @@ impl TargetInput {
         use ambition_platformer2d::sim::{drive_slot_frame, PlayerSlot};
         let input = match self {
             Self::Guard { start, end } => ControlFrame {
-                shield_held: (start..end).contains(&tick),
+                buttons: ControlButtons::NONE.hold_if(ControlButton::SHIELD, (start..end).contains(&tick)),
                 ..Default::default()
             },
             Self::Press { verb, at } if tick >= at => {
@@ -691,8 +692,7 @@ fn take_off(app: &mut App) -> bool {
     step(
         app,
         ControlFrame {
-            jump_pressed: true,
-            jump_held: true,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
             ..Default::default()
         },
     );
@@ -700,7 +700,7 @@ fn take_off(app: &mut App) -> bool {
         step(
             app,
             ControlFrame {
-                jump_held: true,
+                buttons: ControlButtons::NONE.hold(ControlButton::JUMP),
                 ..Default::default()
             },
         );
@@ -1421,8 +1421,8 @@ mod tests {
         for tick in 0..(HOLD_TICKS + 8) {
             let a = action_frame(verb, tick, 1.0);
             let b = action_frame(verb, tick, 1.0);
-            assert_eq!(a.attack_pressed, b.attack_pressed);
-            assert_eq!(a.attack_held, b.attack_held);
+            assert_eq!(a.pressed(ControlButton::ATTACK), b.pressed(ControlButton::ATTACK));
+            assert_eq!(a.held(ControlButton::ATTACK), b.held(ControlButton::ATTACK));
             assert_eq!(a.axis_x, b.axis_x);
         }
     }
@@ -1433,19 +1433,19 @@ mod tests {
     fn the_edge_is_the_first_tick_and_the_release_is_the_hold_ticks_one() {
         let verb = verb_named("smash_forward").expect("the table has an f-smash");
         assert!(
-            action_frame(verb, 0, 1.0).attack_pressed,
+            action_frame(verb, 0, 1.0).pressed(ControlButton::ATTACK),
             "tick 0 is the press"
         );
         assert!(
-            !action_frame(verb, 1, 1.0).attack_pressed,
+            !action_frame(verb, 1, 1.0).pressed(ControlButton::ATTACK),
             "tick 1 is a hold, not a press"
         );
         assert!(
-            action_frame(verb, HOLD_TICKS - 1, 1.0).attack_held,
+            action_frame(verb, HOLD_TICKS - 1, 1.0).held(ControlButton::ATTACK),
             "still charging"
         );
         assert!(
-            !action_frame(verb, HOLD_TICKS, 1.0).attack_held,
+            !action_frame(verb, HOLD_TICKS, 1.0).held(ControlButton::ATTACK),
             "a charge pays out when the button comes UP, and that tick is HOLD_TICKS"
         );
     }

@@ -1,5 +1,6 @@
 #![cfg(all(feature = "portal", feature = "rl_sim"))]
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
 use ambition_platformer2d::engine_core::{self as ae, BodyKinematics, RoomGeometry};
 use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
@@ -185,7 +186,7 @@ fn a_carried_javelin_leaves_the_scaled_holder_with_its_physical_material() {
         item_body.material = ae::frame::BodyMaterial::new(1.25, Mat2::from_angle(0.2)).unwrap();
         sim.world_mut().entity_mut(item).insert((item_body, ae::SweepSample::at_rest(item_body, ae::Vec2::Y)));
         sim.rebase_rollback_history().unwrap();
-        sim.step_frame(ae::ControlFrame { attack_pressed: true, ..Default::default() });
+        sim.step_frame(ae::ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK), ..Default::default() });
         for _ in 0..6 { sim.step_frame(ae::ControlFrame::default()); }
         let (holder, _) = body(&mut sim);
         let world = sim.world_mut();
@@ -201,7 +202,7 @@ fn a_carried_javelin_leaves_the_scaled_holder_with_its_physical_material() {
         for _ in 0..130 {
             let (_, pose) = body(&mut sim);
             if !dropped && pose.material.scale() == 0.375 && pose.pos.x + pose.half_extent().x < 2448.0 {
-                sim.step_frame(ae::ControlFrame { grab_pressed: true, ..Default::default() });
+                sim.step_frame(ae::ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::GRAB), ..Default::default() });
                 dropped = true;
             } else {
                 sim.step(AgentAction { move_x: if dropped { 0.0 } else { 1.0 }, ..crate::common::base() });
@@ -242,11 +243,11 @@ fn a_shot_from_a_hand_through_the_80_40_pair_is_born_in_the_far_chart() {
         pose.vel = ae::Vec2::ZERO;
         sim.world_mut().entity_mut(owner).insert((pose, ae::SweepSample::at_rest(pose, ae::Vec2::Y)));
         sim.rebase_rollback_history().unwrap();
-        sim.step_frame(ae::ControlFrame { projectile_pressed: true, projectile_held: true, ..Default::default() });
-        for _ in 0..6 { sim.step_frame(ae::ControlFrame { projectile_held: true, ..Default::default() }); }
+        sim.step_frame(ae::ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::PROJECTILE).hold(ControlButton::PROJECTILE), ..Default::default() });
+        for _ in 0..6 { sim.step_frame(ae::ControlFrame { buttons: ControlButtons::NONE.hold(ControlButton::PROJECTILE), ..Default::default() }); }
         let mut trace = Vec::new();
         for tick in 0..14 {
-            sim.step_frame(ae::ControlFrame { projectile_released: tick == 0, ..Default::default() });
+            sim.step_frame(ae::ControlFrame { buttons: ControlButtons::NONE.release_if(ControlButton::PROJECTILE, tick == 0), ..Default::default() });
             sim.rollback_health().unwrap();
             let (owner, pose) = body(&mut sim);
             assert!(pose.pos.x < 1904.0, "the shooter must keep its source root");

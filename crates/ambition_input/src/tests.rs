@@ -267,6 +267,7 @@ mod the_walk_modifier {
 /// The right stick as an attack stick — the device half of parity inventory §9.
 #[cfg(feature = "input")]
 mod the_attack_stick {
+    use ambition_platformer2d_core::ControlButton;
     use crate::actions::InputAction as Action;
     use crate::control::read_gameplay_control_frame_with_settings;
     use crate::settings::{
@@ -311,7 +312,7 @@ mod the_attack_stick {
     #[test]
     fn a_tilt_stick_flick_is_a_tilt_press_even_at_full_deflection() {
         let (flick, _) = push(RightStickMode::TiltAttack, bevy::math::Vec2::new(1.0, 0.0));
-        assert!(flick.attack_pressed, "the flick did not press attack");
+        assert!(flick.pressed(ControlButton::ATTACK), "the flick did not press attack");
         assert_eq!(flick.attack_strength_hint, AttackStrengthHint::Tilt);
         assert!(
             flick.attack_from_aim_stick,
@@ -324,7 +325,7 @@ mod the_attack_stick {
     #[test]
     fn a_smash_stick_flick_is_a_smash_press() {
         let (flick, _) = push(RightStickMode::SmashAttack, bevy::math::Vec2::new(1.0, 0.0));
-        assert!(flick.attack_pressed);
+        assert!(flick.pressed(ControlButton::ATTACK));
         assert_eq!(flick.attack_strength_hint, AttackStrengthHint::Smash);
     }
 
@@ -365,9 +366,9 @@ mod the_attack_stick {
         latch.accumulate(recentered);
         let tick = latch.take();
 
-        assert!(tick.attack_pressed, "the sub-tick flick lost its press");
-        assert!(tick.attack_released);
-        assert!(!tick.attack_held);
+        assert!(tick.pressed(ControlButton::ATTACK), "the sub-tick flick lost its press");
+        assert!(tick.released(ControlButton::ATTACK));
+        assert!(!tick.held(ControlButton::ATTACK));
         assert!(tick.attack_from_aim_stick);
         assert_eq!(tick.attack_strength_hint, AttackStrengthHint::Tilt);
         assert!(
@@ -388,10 +389,10 @@ mod the_attack_stick {
     #[test]
     fn a_held_stick_presses_once() {
         let (flick, held) = push(RightStickMode::TiltAttack, bevy::math::Vec2::new(1.0, 0.0));
-        assert!(flick.attack_pressed);
-        assert!(flick.attack_held && held.attack_held);
+        assert!(flick.pressed(ControlButton::ATTACK));
+        assert!(flick.held(ControlButton::ATTACK) && held.held(ControlButton::ATTACK));
         assert!(
-            !held.attack_pressed,
+            !held.pressed(ControlButton::ATTACK),
             "the stick re-fired while it was still held out"
         );
     }
@@ -406,12 +407,12 @@ mod the_attack_stick {
         actions.press(&crate::verbs::ATTACK);
         actions.set_axis_pair(&Action::AimStick, Vec2::ZERO);
         let (frame, edges) = read_gameplay_control_frame_with_settings(&actions, filters, edges);
-        assert!(frame.attack_held && !frame.attack_released);
+        assert!(frame.held(ControlButton::ATTACK) && !frame.released(ControlButton::ATTACK));
         assert_eq!(frame.attack_strength_hint, AttackStrengthHint::Auto);
 
         actions.release(&crate::verbs::ATTACK);
         let (frame, _) = read_gameplay_control_frame_with_settings(&actions, filters, edges);
-        assert!(!frame.attack_held && frame.attack_released);
+        assert!(!frame.held(ControlButton::ATTACK) && frame.released(ControlButton::ATTACK));
     }
 
     /// The default mode is unchanged: the right stick aims and never attacks.
@@ -420,12 +421,12 @@ mod the_attack_stick {
         let (flick, held) = push(RightStickMode::Aim, bevy::math::Vec2::new(1.0, 0.0));
         for frame in [flick, held] {
             assert!(
-                !frame.attack_pressed,
+                !frame.pressed(ControlButton::ATTACK),
                 "the right stick pressed attack while it was set to AIM"
             );
             assert_eq!(frame.attack_strength_hint, AttackStrengthHint::Auto);
             assert!(!frame.attack_from_aim_stick);
-            assert!(!frame.attack_held && !frame.attack_released);
+            assert!(!frame.held(ControlButton::ATTACK) && !frame.released(ControlButton::ATTACK));
         }
     }
 
@@ -439,7 +440,7 @@ mod the_attack_stick {
             bevy::math::Vec2::new(nudge, 0.0),
         );
         assert!(
-            !flick.attack_pressed,
+            !flick.pressed(ControlButton::ATTACK),
             "a {nudge} deflection threw an attack; `AIM_STICK_ATTACK_THRESHOLD` \
              is what makes the gesture deliberate"
         );

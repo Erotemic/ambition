@@ -4,6 +4,7 @@
 //! targets. Move classes are derived from each body's authored `ActorMoveset`, so generic coverage
 //! does not depend on character-specific move names.
 
+use ambition_platformer2d::sim::ControlButton;
 use std::collections::{BTreeMap, BTreeSet};
 
 use ambition_demo_smash_app::build_demo_app;
@@ -825,8 +826,8 @@ fn holding_attack_walks_the_jab_string_into_the_rapid_jab() {
             use ambition_platformer2d::characters::control::{PlayerSlot, SeatRawFrames};
             let mut raw = app.world_mut().resource_mut::<SeatRawFrames>();
             let mut frame = raw.get(PlayerSlot(0));
-            frame.attack_pressed = standing && !pressed_yet;
-            frame.attack_held = standing || pressed_yet;
+            frame.set_pressed(ControlButton::ATTACK, standing && !pressed_yet);
+            frame.set_held(ControlButton::ATTACK, standing || pressed_yet);
             raw.set(PlayerSlot(0), frame);
         }
         if standing && !pressed_yet {

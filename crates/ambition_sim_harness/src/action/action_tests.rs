@@ -3,6 +3,7 @@
 //! and especially the documented edge-vs-held distinction (a held axis
 //! must not synthesize a down/up *edge* — that regressed crouch into
 //! MorphBall once).
+use ambition_platformer2d::sim::ControlButton;
 use super::*;
 
 #[test]
@@ -10,13 +11,13 @@ fn default_action_is_a_neutral_control_frame() {
     let cf: ControlFrame = AgentAction::default().into();
     assert_eq!(cf.axis_x, 0.0);
     assert_eq!(cf.axis_y, 0.0);
-    assert!(!cf.jump_pressed);
+    assert!(!cf.pressed(ControlButton::JUMP));
     assert!(!cf.left_pressed);
     assert!(!cf.right_pressed);
     assert!(!cf.down_pressed);
     assert!(!cf.up_pressed);
-    assert!(!cf.attack_pressed);
-    assert!(!cf.blink_pressed);
+    assert!(!cf.pressed(ControlButton::ATTACK));
+    assert!(!cf.pressed(ControlButton::BLINK));
 }
 
 #[test]
@@ -24,15 +25,15 @@ fn move_x_constructor_sets_only_the_horizontal_axis() {
     let cf: ControlFrame = AgentAction::move_x(-1.0).into();
     assert_eq!(cf.axis_x, -1.0);
     assert_eq!(cf.axis_y, 0.0);
-    assert!(!cf.jump_pressed);
+    assert!(!cf.pressed(ControlButton::JUMP));
 }
 
 #[test]
 fn jump_constructor_presses_and_holds() {
     let cf: ControlFrame = AgentAction::jump().into();
-    assert!(cf.jump_pressed);
-    assert!(cf.jump_held);
-    assert!(!cf.jump_released);
+    assert!(cf.pressed(ControlButton::JUMP));
+    assert!(cf.held(ControlButton::JUMP));
+    assert!(!cf.released(ControlButton::JUMP));
 }
 
 #[test]
@@ -78,7 +79,7 @@ fn strong_attack_hint_crosses_the_agent_seam() {
         ..Default::default()
     }
     .into();
-    assert!(cf.attack_pressed);
+    assert!(cf.pressed(ControlButton::ATTACK));
     assert_eq!(
         cf.attack_strength_hint,
         ambition_platformer2d::sim::AttackStrengthHint::Smash
@@ -95,7 +96,7 @@ fn converter_always_neutralizes_unsourced_fields() {
         ..Default::default()
     }
     .into();
-    assert!(!cf.shield_held);
+    assert!(!cf.held(ControlButton::SHIELD));
     assert!(!cf.fast_fall_pressed);
 }
 
@@ -113,8 +114,8 @@ fn blink_and_projectile_triplets_plus_aim_forward() {
         ..Default::default()
     }
     .into();
-    assert!(cf.blink_pressed && cf.blink_held && cf.blink_released);
-    assert!(cf.projectile_pressed && cf.projectile_held && cf.projectile_released);
+    assert!(cf.pressed(ControlButton::BLINK) && cf.held(ControlButton::BLINK) && cf.released(ControlButton::BLINK));
+    assert!(cf.pressed(ControlButton::PROJECTILE) && cf.held(ControlButton::PROJECTILE) && cf.released(ControlButton::PROJECTILE));
     assert_eq!(cf.aim_x, 0.5);
     assert_eq!(cf.aim_y, -0.5);
 }

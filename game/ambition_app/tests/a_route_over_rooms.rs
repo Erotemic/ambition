@@ -5,6 +5,7 @@
 //! is a zone of its room, and `transition_for_player` on that zone takes the
 //! body to the hop's room.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::world::rooms::RoomSet;
 
@@ -287,17 +288,17 @@ fn autoplay_press_is_consumed_once_during_catchup() {
             (|tick: Res<ambition_platformer2d::sim::SimTick>, slots: Res<SlotControls>, mut received: ResMut<Received>| {
                 received.0.insert(tick.0, slots.get(ambition_platformer2d::characters::control::PlayerSlot::PRIMARY));
             }).after(Platformer2dSimulationPhase::PlayerInput));
-        sim.app_mut().insert_resource(AutopilotOrder::Press(ae::ControlFrame {
-            jump_pressed: true, jump_held: true, axis_x: 0.3, ..Default::default()
+        sim.app_mut().insert_resource(AutopilotOrder::Press(ae::ControlFrame { axis_x: 0.3,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP), ..Default::default()
         }));
         sim.app_mut().insert_resource(TimeUpdateStrategy::ManualDuration(std::time::Duration::from_millis(200)));
         sim.app_mut().update();
         sim.app_mut().update();
         let frames = &sim.world().resource::<Received>().0;
         assert!(frames.len() >= 20, "the host did not catch up: rollback={rollback}, {frames:?}");
-        assert_eq!(frames.values().filter(|frame| frame.jump_pressed).count(), 1,
+        assert_eq!(frames.values().filter(|frame| frame.pressed(ControlButton::JUMP)).count(), 1,
             "one press must reach one new tick: rollback={rollback}, {frames:?}");
-        assert!(frames.values().filter(|frame| frame.jump_held).count() >= 15,
+        assert!(frames.values().filter(|frame| frame.held(ControlButton::JUMP)).count() >= 15,
             "the held input must reach later ticks: rollback={rollback}, {frames:?}");
     }
 }

@@ -6,6 +6,7 @@
 //! where a `GravityZone` points gravity up and the momentum solver rides the
 //! ceiling. Its other road and its secrets are `act_two_routes`.
 
+use ambition_platformer2d::sim::ControlButton;
 use ambition_demo_sanic::{
     SanicActPhase, SanicActState, DARKNESS_ROOM_ID, HIGHWAY_ROOM_ID, SPEEDWAY_ROOM_ID,
 };
@@ -78,8 +79,8 @@ fn hold(app: &mut App, jump: bool) {
     let mut frame = ControlFrame::default();
     frame.axis_x = 1.0;
     frame.right_pressed = true;
-    frame.jump_pressed = jump;
-    frame.jump_held = jump;
+    frame.set_pressed(ControlButton::JUMP, jump);
+    frame.set_held(ControlButton::JUMP, jump);
     app.world_mut()
         .resource_mut::<ambition_platformer2d::scripted_input::ScriptedControls>()
         .0 = frame;

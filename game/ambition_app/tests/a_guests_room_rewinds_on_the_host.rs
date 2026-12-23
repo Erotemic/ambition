@@ -8,6 +8,7 @@
 //! must end where the run with his inputs on time ends. The control is the
 //! same late run without it: each input drives his seat when it arrives.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use std::collections::{BTreeMap, VecDeque};
 
 use ambition_app::Platformer2dSimHarness;
@@ -771,8 +772,7 @@ fn an_unrelated_room_rewinds_while_another_room_crosses() {
             // Alice presses interact on the door just before Bob turns, so his
             // turn arrives while her crossing waits for it.
             host.drive_seat(0, ControlFrame {
-                interact_pressed: frame == 11,
-                interact_held: (11..14).contains(&frame),
+                buttons: ControlButtons::NONE.press_if(ControlButton::INTERACT, frame == 11).hold_if(ControlButton::INTERACT, (11..14).contains(&frame)),
                 ..Default::default()
             });
             let crossing = a_crossing_is_pending(&host);
@@ -841,10 +841,11 @@ fn a_seat_joins_a_live_room_at_one_cut() {
             message: GuestInput { sequence: tick, tick, frame: ControlFrame::default() },
         });
         let bob = ControlFrame {
-            interact_pressed: frame == 5,
-            interact_held: (5..8).contains(&frame),
-            jump_pressed: frame % 7 == 0,
-            jump_held: frame % 7 < 3,
+            buttons: ControlButtons::NONE
+                .press_if(ControlButton::INTERACT, frame == 5)
+                .hold_if(ControlButton::INTERACT, (5..8).contains(&frame))
+                .press_if(ControlButton::JUMP, frame % 7 == 0)
+                .hold_if(ControlButton::JUMP, frame % 7 < 3),
             ..Default::default()
         };
         in_flight.push_back((frame, GuestInput { sequence: tick, tick, frame: bob }));
@@ -1177,9 +1178,10 @@ fn a_recording_through_room_rewinds_is_the_on_time_recording() {
     fn alices(frame: i32) -> ControlFrame {
         ControlFrame {
             axis_x: if (frame / 9) % 2 == 0 { -1.0 } else { 1.0 },
-            jump_pressed: frame % 17 == 0,
-            jump_held: frame % 17 < 4,
-            attack_pressed: frame % 23 == 0,
+            buttons: ControlButtons::NONE
+                .press_if(ControlButton::JUMP, frame % 17 == 0)
+                .hold_if(ControlButton::JUMP, frame % 17 < 4)
+                .press_if(ControlButton::ATTACK, frame % 23 == 0),
             ..Default::default()
         }
     }
@@ -1232,7 +1234,7 @@ fn a_recording_through_room_rewinds_is_the_on_time_recording() {
     assert_eq!(late.start_tick(), Some(armed_on), "a replay from before the recording restarted it");
     for seat in [0u8, 1] {
         let column: Vec<ControlFrame> = (0..late.len() as u64).map(|at| late.control(armed_on + at, seat)).collect();
-        assert!(column.iter().any(|frame| frame.jump_pressed), "premise: seat {seat} recorded a press edge");
+        assert!(column.iter().any(|frame| frame.pressed(ControlButton::JUMP)), "premise: seat {seat} recorded a press edge");
         assert!(column.iter().any(|frame| frame.axis_x > 0.0) && column.iter().any(|frame| frame.axis_x < 0.0),
             "premise: seat {seat} recorded both held directions");
     }
@@ -1301,9 +1303,10 @@ fn a_host_seats_autoplay_is_sampled_once_through_room_rewinds() {
         let beat = frame % 19;
         ControlFrame {
             axis_x: if (frame / 11) % 2 == 0 { 1.0 } else { -1.0 },
-            jump_pressed: beat == 0,
-            jump_held: beat < 5,
-            jump_released: beat == 5,
+            buttons: ControlButtons::NONE
+                .press_if(ControlButton::JUMP, beat == 0)
+                .hold_if(ControlButton::JUMP, beat < 5)
+                .release_if(ControlButton::JUMP, beat == 5),
             ..Default::default()
         }
     }
@@ -1378,7 +1381,7 @@ fn a_host_seats_autoplay_is_sampled_once_through_room_rewinds() {
         println!("[IN1] autoplay {case}: {stats:?}; samples on time {on_time_sampled:?}, late {late_sampled:?}");
         assert!(stats.rewinds > 0, "premise ({case}): Bob's room rewound");
         let column: Vec<ControlFrame> = late.frames.iter().map(|frame| frame.slots[0]).collect();
-        assert!(column.iter().any(|frame| frame.jump_pressed) && column.iter().any(|frame| frame.jump_released),
+        assert!(column.iter().any(|frame| frame.pressed(ControlButton::JUMP)) && column.iter().any(|frame| frame.released(ControlButton::JUMP)),
             "premise ({case}): Alice's admitted column has her press and release edges");
         assert_eq!(on_time_sampled.0, FRAMES as u32 + 1, "premise ({case}): autoplay is sampled once a live tick on time");
         assert_eq!(late_sampled, on_time_sampled, "({case}) a replay sampled the external source or advanced its clock");

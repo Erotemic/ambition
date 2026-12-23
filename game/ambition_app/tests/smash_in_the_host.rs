@@ -13,6 +13,7 @@
 //! this one opens character select, which is a frontend route of the provider's
 //! own, and the stage arrives only once the screen has decided.
 
+use ambition_platformer2d::sim::ControlButton;
 use bevy::asset::AssetPlugin;
 use bevy::image::ImagePlugin;
 use bevy::prelude::*;
@@ -4995,8 +4996,8 @@ fn visit_mary_o(app: &mut App) -> MaryOVisit {
         let mut press = ambition_platformer2d::input::ControlFrame::default();
         press.axis_x = 1.0;
         press.right_pressed = true;
-        press.jump_pressed = frame % 24 == 0;
-        press.jump_held = frame % 24 < 8;
+        press.set_pressed(ControlButton::JUMP, frame % 24 == 0);
+        press.set_held(ControlButton::JUMP, frame % 24 < 8);
         ambition_platformer2d::sim::drive_control_frame(app.world_mut(), press);
         app.update();
     }

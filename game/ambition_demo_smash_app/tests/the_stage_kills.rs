@@ -3,6 +3,7 @@
 //! Unit tests cover the stock transitions; these tests cover the composed stage geometry and route
 //! ordering needed to reach them.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_smash_app::build_demo_app;
 use ambition_platformer2d::engine_core::AabbExt;
 
@@ -2118,8 +2119,7 @@ fn a_fighter_waiting_out_its_respawn_beat_does_not_answer_the_jump_button() {
             ambition_platformer2d::sim::drive_control_frame(
                 app.world_mut(),
                 ambition_platformer2d::engine_core::ControlFrame {
-                    jump_pressed: true,
-                    jump_held: true,
+                    buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
                     ..Default::default()
                 },
             );
@@ -2185,8 +2185,7 @@ fn a_fighter_waiting_out_its_respawn_beat_does_not_answer_the_jump_button() {
         ambition_platformer2d::sim::drive_control_frame(
             app.world_mut(),
             ambition_platformer2d::engine_core::ControlFrame {
-                jump_pressed: true,
-                jump_held: true,
+                buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
                 ..Default::default()
             },
         );

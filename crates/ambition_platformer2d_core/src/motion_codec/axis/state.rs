@@ -98,13 +98,13 @@ macro_rules! axis_use_enum_codec {
 
 axis_use_enum_codec!(crate::ledge_grab::LedgeGetupKind);
 axis_use_enum_codec!(crate::ledge_grab::LedgeGrabQuality);
+axis_use_enum_codec!(crate::WallHold);
 
 axis_fields!(crate::AxisManeuverState {
     coyote_timer,
     drop_through_timer,
     rebound_cooldown,
-    wall_clinging,
-    wall_climbing,
+    wall_hold,
     pre_wall_vel,
     pre_wall_vel_age,
     time_off_ledge,

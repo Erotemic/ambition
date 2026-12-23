@@ -377,8 +377,7 @@ fn halt(model: &mut MotionModel, clusters: &mut BodyClustersMut<'_>) {
         MotionModel::SurfaceMomentum(momentum) => { momentum.set_tangential_speed(0.0); }
         MotionModel::AxisSwept(axis) if axis.state.ledge_grab.is_some() => {
             axis.state.ledge_grab = None;
-            axis.state.wall_clinging = false;
-            axis.state.wall_climbing = false;
+            axis.state.wall_hold = crate::WallHold::None;
             clusters.wall.on_wall = false;
             clusters.ledge.release_cooldown = crate::ledge_grab::LEDGE_REGRAB_COOLDOWN;
         }

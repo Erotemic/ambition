@@ -43,8 +43,7 @@ pub fn complete_blink_clusters(
     }
     kinematics.vel = frame.to_world(local_vel);
     state.fast_falling = false;
-    state.wall_clinging = false;
-    state.wall_climbing = false;
+    state.wall_hold = crate::WallHold::None;
     state.dash_timer = 0.0;
     // A blink takes ownership of vertical motion: it teleports the body and
     // rewrites its fall/rise speed above. Any phased-gravity arc in flight is

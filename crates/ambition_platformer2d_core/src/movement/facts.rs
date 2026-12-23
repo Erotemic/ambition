@@ -472,8 +472,8 @@ impl BodyMotionFacts {
             blink_aiming: state.blink_aiming,
             blink_aim_offset: state.blink_aim_offset,
             blink_grace: state.blink_grace_timer > 0.0,
-            wall_clinging: state.wall_clinging,
-            wall_climbing: state.wall_climbing,
+            wall_clinging: state.wall_hold.is_held(),
+            wall_climbing: state.wall_hold == crate::WallHold::Climbing,
             gliding: state.gliding,
             fast_falling: state.fast_falling,
             // Input-relative; the integration republishes it post-projection.
@@ -499,7 +499,7 @@ mod tests {
         };
         axis.state.dash_timer = 0.1;
         axis.state.blink_hold_active = true;
-        axis.state.wall_clinging = true;
+        axis.state.wall_hold = crate::WallHold::Clinging;
         let facts = BodyMotionFacts::from_model(&model, &Default::default());
         assert!(facts.dashing && facts.blink_telegraph && facts.wall_clinging);
         assert!(!facts.blink_aiming && !facts.gliding && facts.ledge.is_none());

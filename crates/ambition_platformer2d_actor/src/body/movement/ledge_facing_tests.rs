@@ -41,7 +41,7 @@ fn a_body_that_grabs_a_ledge_turns_to_face_it() {
 
     let mut model = ae::MotionModel::axis_swept(ae::DEFAULT_AXIS_SWEPT_PARAMS);
     if let ae::MotionModel::AxisSwept(axis) = &mut model {
-        axis.state.wall_clinging = true;
+        axis.state.wall_hold = ambition_platformer2d_core::WallHold::Clinging;
     }
     // Pushing into the wall, but FACING AWAY from it: what a brain chasing a
     // target behind it, or a human drifting back, sends.

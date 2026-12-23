@@ -140,7 +140,7 @@ pub use movement::{
     integrate_normal_spine, knock_off_ledge, resolve_burst_maneuver, resolve_shield, step_motion,
     switch_motion_model, ActionEdges, ActionKey, ActiveMovementTuning, AdhesiveCrawlerMotion,
     MechanicalDomain, MechanicalEditAdmission, MechanicalEditSet, PendingMechanicalEdits,
-    ArrivalMomentum, AxisHorizontalLaw, AxisJumpLaw, AxisLocomotion, AxisManeuverState,
+    ArrivalMomentum, AxisHorizontalLaw, AxisJumpLaw, AxisLocomotion, AxisManeuverState, WallHold,
     AxisSweptMotion, AxisSweptParams, Balance, BlinkEvent, BodyContactBlocker, BodyContactField,
     BodyFrameOutput, BodyReset, BodyStepStamp, BodyMotionFacts, BodySpawnShape, BurstManeuver, CrawlAttachment, CrawlerParams, CrawlerState,
     DepthOcclusions, Edge, FlightTuning, FootstoolTuning, FrameEvents, GroundContactTransition,

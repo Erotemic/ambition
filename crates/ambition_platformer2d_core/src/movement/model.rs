@@ -222,6 +222,22 @@ pub struct GrappleRope {
     pub winch_speed: f32,
 }
 
+/// How a body holds the wall beside it. A body that climbs also clings.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WallHold {
+    #[default]
+    None,
+    Clinging,
+    Climbing,
+}
+
+impl WallHold {
+    /// Whether the body has the wall, still or climbing.
+    pub fn is_held(self) -> bool {
+        self != Self::None
+    }
+}
+
 /// The axis-swept policy's PRIVATE persistent maneuver state. Lives INSIDE the
 /// model variant (ADR 0024): no other policy can read it, leaving axis movement
 /// cannot leak stale maneuver facts, and a same-variant parameter refresh
@@ -233,8 +249,7 @@ pub struct AxisManeuverState {
     pub coyote_timer: f32,
     pub drop_through_timer: f32,
     pub rebound_cooldown: f32,
-    pub wall_clinging: bool,
-    pub wall_climbing: bool,
+    pub wall_hold: WallHold,
     pub pre_wall_vel: Vec2,
     pub pre_wall_vel_age: f32,
     /// How long this body has been OFF a ledge, in seconds, clamped at
@@ -520,8 +535,7 @@ impl Default for AxisManeuverState {
             coyote_timer: 0.0,
             drop_through_timer: 0.0,
             rebound_cooldown: 0.0,
-            wall_clinging: false,
-            wall_climbing: false,
+            wall_hold: WallHold::None,
             pre_wall_vel: Vec2::ZERO,
             pre_wall_vel_age: 0.0,
             time_off_ledge: crate::ledge_grab::LEDGE_INVULN_FULL_AIRTIME,

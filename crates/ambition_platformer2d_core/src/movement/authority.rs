@@ -199,8 +199,7 @@ pub(crate) fn release_departure(model: &mut MotionModel, clusters: &mut BodyClus
             // Wall engagement and the ledge anchor were facts of the departure
             // point; axis maneuver TIME facts (coyote, buffers, dash timers)
             // are deliberately kept.
-            axis.state.wall_clinging = false;
-            axis.state.wall_climbing = false;
+            axis.state.wall_hold = crate::WallHold::None;
             axis.state.ledge_grab = None;
         }
         MotionModel::SurfaceMomentum(momentum) => {
@@ -961,7 +960,7 @@ mod tests {
         // clear; maneuver TIME facts (coyote window) survive the transit.
         let mut axis_model = MotionModel::axis_swept(crate::AxisSweptParams::default());
         if let MotionModel::AxisSwept(axis) = &mut axis_model {
-            axis.state.wall_clinging = true;
+            axis.state.wall_hold = crate::WallHold::Clinging;
             axis.state.ledge_grab = Some(crate::LedgeGrabState::hanging(crate::LedgeContact {
                 wall_normal_x: 1.0,
                 anchor: Vec2::new(100.0, 100.0),
@@ -978,7 +977,7 @@ mod tests {
         let MotionModel::AxisSwept(axis) = &axis_model else {
             panic!("transit never changes the policy");
         };
-        assert!(!axis.state.wall_clinging && !axis.state.wall_climbing);
+        assert_eq!(axis.state.wall_hold, crate::WallHold::None);
         assert!(axis.state.ledge_grab.is_none(), "the anchor was positional");
         assert_eq!(axis.state.coyote_timer, 0.07, "time facts are kept");
 

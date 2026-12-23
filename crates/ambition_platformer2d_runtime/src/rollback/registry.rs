@@ -542,7 +542,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 606 -> 607: `BodyCombat` keeps the strike use that opened its protection
 // (`damage_invuln_use`), and `BrainProfile` says whether its driver raises a
 // guard (`raises_guard`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 607;
+// 607 -> 608: `BrainProfile` names its Smash base (`smash_base`) in place of two
+// flags, and the maneuver state holds one `wall_hold` in place of a cling flag
+// and a climb flag.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 608;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

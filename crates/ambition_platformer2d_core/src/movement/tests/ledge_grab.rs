@@ -26,7 +26,7 @@ fn simulation_latches_ledge_grab_on_blink_wall_surface() {
     abilities.ledge_grab = true;
     let mut scratch = scratch_with(abilities, Vec2::new(86.0, 110.0));
     scratch.kinematics.vel = Vec2::new(120.0, 20.0);
-    scratch.axis_mut().wall_clinging = true;
+    scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.on_wall = true;
     scratch.wall.wall_normal_x = -1.0;
 
@@ -229,7 +229,7 @@ mod hang_then_climb {
             other => panic!("test body is not axis-swept: {other:?}"),
         };
         if let ae::MotionModel::AxisSwept(axis) = &mut model {
-            axis.state.wall_clinging = true;
+            axis.state.wall_hold = crate::WallHold::Clinging;
         }
         let events = step_axis(&world, &mut scratch, &mut model, input, 0.016);
         assert!(

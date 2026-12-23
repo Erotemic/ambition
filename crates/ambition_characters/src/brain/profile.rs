@@ -105,6 +105,19 @@ fn default_chase_effort() -> f32 {
     1.0
 }
 
+/// The neutral game a Smash-template driver starts from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub enum SmashBase {
+    /// A light grunt that closes and camps (`SmashCfg::STRIKER_DEFAULT`).
+    #[default]
+    Striker,
+    /// A longer reach and a slower chase (`SmashCfg::BRUTE_DEFAULT`).
+    Heavy,
+    /// Footsies, neutral hops and a spacing and retreat rhythm
+    /// (`SmashCfg::DUELIST_DEFAULT`).
+    Duelist,
+}
+
 /// How an autonomous participant driving this body decides what to do.
 ///
 /// Reusable across characters by design: several distinct bodies may name the
@@ -183,19 +196,14 @@ pub struct BrainProfile {
     /// that only a person uses. The seats of a match turn it on.
     #[serde(default)]
     pub raises_guard: bool,
-    /// Smash-template heavy base: longer reach + slower chase
-    /// (`SmashCfg::BRUTE_DEFAULT`) vs the lighter striker default.
+    /// The neutral game a [`CharacterBrainTemplate::Smash`] driver starts from.
+    /// Ignored by every other template.
     #[serde(default)]
-    pub smash_heavy: bool,
+    pub smash_base: SmashBase,
     /// Smash-template dash-to-close: a richer option set that dashes to close a
     /// large gap.
     #[serde(default)]
     pub smash_sprint_to_close: bool,
-    /// Smash-template duelist neutral game (`SmashCfg::DUELIST_DEFAULT`
-    /// base): footsies, neutral hops and a real spacing/retreat rhythm instead
-    /// of the grunt's close-and-camp.
-    #[serde(default)]
-    pub smash_duelist: bool,
     /// When provoked from peaceful, force an aggressive MeleeBrute policy with
     /// at least this aggro radius. `None` = use the template's default
     /// aggressive brain.
@@ -344,9 +352,8 @@ impl Default for BrainProfile {
             navigates: false,
             fighter_level: default_fighter_level(),
             raises_guard: false,
-            smash_heavy: false,
+            smash_base: SmashBase::Striker,
             smash_sprint_to_close: false,
-            smash_duelist: false,
             provoke_forced_brute_min_aggro: None,
             attack_cooldown_s: 0.0,
             ranged_volley: None,
@@ -422,7 +429,7 @@ mod tests {
     fn authored_policy_wins_over_the_default() {
         let profile: BrainProfile = ron::from_str(
             "(template: Smash, aggro_radius: 220.0, attack_range: 36.0, \
-             turns_at_walls: false, fighter_level: 9, smash_duelist: true, \
+             turns_at_walls: false, fighter_level: 9, smash_base: Duelist, \
              patrol_effort: 0.4783, chase_effort: 0.8)",
         )
         .expect("the authored form parses");
@@ -430,7 +437,7 @@ mod tests {
         assert_eq!(profile.attack_range, 36.0);
         assert!(!profile.turns_at_walls);
         assert_eq!(profile.fighter_level, 9);
-        assert!(profile.smash_duelist);
+        assert_eq!(profile.smash_base, SmashBase::Duelist);
         assert_eq!(profile.patrol_effort, 0.4783, "a tuned amble survives");
         assert_eq!(profile.chase_effort, 0.8);
     }

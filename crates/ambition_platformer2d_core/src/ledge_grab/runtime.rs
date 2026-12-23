@@ -520,8 +520,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
     // and the limit would do nothing at all.
     let hang_limit = tuning.abilities.ledge.hang_limit;
     if !state.climbing && hang_limit > 0.0 && state.elapsed >= hang_limit {
-        axis_state.wall_clinging = false;
-        axis_state.wall_climbing = false;
+        axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
         axis_state.ledge_grab = None;
         let_go_of(clusters, state.contact, tuning.abilities.ledge, frame);
@@ -537,8 +536,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.kinematics.pos = getup_position(state, progress, frame.down(), LedgeReach::of(clusters.kinematics.material));
         clusters.kinematics.vel = Vec2::ZERO;
         clusters.ground.on_ground = false;
-        axis_state.wall_clinging = false;
-        axis_state.wall_climbing = false;
+        axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
 
         if progress >= 1.0 {
@@ -549,8 +547,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
             let boost = ledge_boost_for_state_in_frame(state, frame, &tuning);
             clusters.kinematics.vel = boost - frame.down() * boost.dot(frame.down());
             clusters.ground.on_ground = true;
-            axis_state.wall_clinging = false;
-            axis_state.wall_climbing = false;
+            axis_state.wall_hold = crate::WallHold::None;
             clusters.wall.on_wall = false;
             axis_state.ledge_grab = None;
             events.operations.push(MovementOp::LedgeClimbFinish);
@@ -603,8 +600,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.kinematics.pos = state.contact.anchor;
         clusters.kinematics.vel = Vec2::ZERO;
         clusters.ground.on_ground = false;
-        axis_state.wall_clinging = false;
-        axis_state.wall_climbing = false;
+        axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
         axis_state.ledge_invuln_timer = (LEDGE_ROLL_TIME + 0.10) * rules.getup_protection;
         axis_state.ledge_grab = Some(state);
@@ -613,8 +609,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
     }
     if want_ledge_release {
         let away_x = away_from_platform_axis(state.contact);
-        axis_state.wall_clinging = false;
-        axis_state.wall_climbing = false;
+        axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
         clusters.ground.on_ground = false;
         axis_state.ledge_grab = None;
@@ -626,8 +621,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
     }
     if want_ledge_jump {
         let into_x = into_platform_axis(state.contact);
-        axis_state.wall_clinging = false;
-        axis_state.wall_climbing = false;
+        axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
         clusters.ground.on_ground = false;
         axis_state.ledge_grab = None;
@@ -640,8 +634,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         return true;
     }
     if want_drop && !want_climb && !want_getup_attack {
-        axis_state.wall_clinging = false;
-        axis_state.wall_climbing = false;
+        axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
         axis_state.ledge_grab = None;
         let_go_of(clusters, state.contact, tuning.abilities.ledge, frame);
@@ -655,8 +648,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.kinematics.pos = state.contact.anchor;
         clusters.kinematics.vel = Vec2::ZERO;
         clusters.ground.on_ground = false;
-        axis_state.wall_clinging = false;
-        axis_state.wall_climbing = false;
+        axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
         // ⚠ the whole attack is intangible, and that is a decision rather
         // than an inheritance now — see `LEDGE_GETUP_ATTACK_INVULN`.
@@ -674,8 +666,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.kinematics.pos = state.contact.anchor;
         clusters.kinematics.vel = Vec2::ZERO;
         clusters.ground.on_ground = false;
-        axis_state.wall_clinging = false;
-        axis_state.wall_climbing = false;
+        axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
         axis_state.ledge_grab = Some(state);
         events.operations.push(MovementOp::LedgeClimbStart);
@@ -686,8 +677,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
     // so gravity / wall-slide doesn't drift the player off the lip.
     clusters.kinematics.pos = state.contact.anchor;
     clusters.kinematics.vel = Vec2::ZERO;
-    axis_state.wall_clinging = true;
-    axis_state.wall_climbing = false;
+    axis_state.wall_hold = crate::WallHold::Clinging;
     clusters.wall.on_wall = true;
     axis_state.ledge_grab = Some(state);
     true
@@ -809,7 +799,7 @@ fn requested_wall_normal_clusters(
     input: InputState,
     intent_deadzone: f32,
 ) -> Option<f32> {
-    if axis_state.wall_clinging && wall.wall_normal_x.abs() >= 0.5 {
+    if axis_state.wall_hold.is_held() && wall.wall_normal_x.abs() >= 0.5 {
         return Some(wall.wall_normal_x);
     }
     let local_stick = input.local_axis();
@@ -1117,8 +1107,7 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     if facing != 0.0 {
         clusters.kinematics.facing = facing;
     }
-    axis_state.wall_clinging = true;
-    axis_state.wall_climbing = false;
+    axis_state.wall_hold = crate::WallHold::Clinging;
     clusters.wall.on_wall = true;
     clusters.wall.wall_normal_x = contact.wall_normal_x;
     axis_state.ledge_grab = Some(LedgeGrabState {

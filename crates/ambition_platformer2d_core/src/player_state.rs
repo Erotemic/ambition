@@ -103,10 +103,10 @@ impl LocomotionState {
                 LocomotionState::LedgeHang
             };
         }
-        if state.wall_climbing {
+        if state.wall_hold == crate::WallHold::Climbing {
             return LocomotionState::WallClimb;
         }
-        if state.wall_clinging {
+        if state.wall_hold.is_held() {
             return LocomotionState::WallCling;
         }
         if wall.on_wall && !ground.on_ground {

@@ -559,7 +559,7 @@ means coordinated work, not a prerequisite.
 
 ## 17. Current implementation order
 
-**2026-12-21.** Start the [next combat review](smash-combat-quality.md#next-combat-review)
+**2026-12-21.** Start the [combat review](smash-combat-quality.md#combat-review)
 with the four-player CPU match. Check older inventory findings against
 the current build before you select work.
 

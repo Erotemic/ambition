@@ -501,7 +501,7 @@ can set the story flag.
 
 ## Play review
 
-See the [next combat review](../demos/smash-combat-quality.md#next-combat-review)
+See the [combat review](../demos/smash-combat-quality.md#combat-review)
 for the four-player comparison, fighter priorities and transfer to Ambition.
 
 ### 1. Repeat the room comparison

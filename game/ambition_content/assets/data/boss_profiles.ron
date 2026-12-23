@@ -1922,11 +1922,11 @@
             size: (56.0, 56.0),
         ),
     ),
-    // Overflow — an aerial melee dive-bomber (a numerical overflow: it bursts
-    // past its bounds and crashes into you). A high-chase AirSwoop closes the
-    // gap; FullBodyPulse + SideSweep are its contact slams (no projectiles),
-    // with an MemorizedVolley poke when you flee. Distinct from the ranged
-    // Exploding Gradient + summoner Mode Collapse — pure close-range aggression.
+    // Overflow — a counter that cannot stop counting. The conductor
+    // `rhai/overflow.rhai` performs each `Special` and keeps the register: his
+    // attacks and your hits fill it, a fuller register throws more, and past
+    // 255 it goes round to zero and he falls, open. This pattern says which
+    // move and when.
     "overflow_boss": (
         id: "overflow_boss",
         character: "npc_overflow",
@@ -1954,9 +1954,9 @@
             y_radius: 90.0,
             x_frequency: 1.3,
             y_frequency: 1.5,
-            chase_scale: 0.85,
-            chase_limit: 360.0,
-            speed: 440.0,
+            chase_scale: 0.70,
+            chase_limit: 320.0,
+            speed: 400.0,
         )),
         strike_speed_scale: 0.30,
         macro_tuning: (
@@ -1970,12 +1970,7 @@
             retreat_speed_scale: 1.0,
             retreat_distance: 0.0,
         ),
-        attacks: [
-            Strike("full_body_pulse"),
-            Strike("side_sweep"),
-            Special("overfit_volley"),
-            Special("overflow_flood"),
-        ],
+        attacks: [Special("ov_claws"), Special("ov_burst"), Special("ov_shift"), Special("ov_flood")],
         attack_cooldown: 0.85,
         attack_windup: 0.45,
         attack_active: 0.34,
@@ -1984,38 +1979,46 @@
         projectile_origin_offset: (0.0, -34.0),
         attack_pattern: Scripted(
             phase1: (steps: [
-                Telegraph(profile: Strike("side_sweep"), duration: 0.8),
-                Strike(profile: Strike("side_sweep"), duration: 0.4),
-                Rest(duration: 0.9),
-                Telegraph(profile: Strike("full_body_pulse"), duration: 0.9),
-                Strike(profile: Strike("full_body_pulse"), duration: 0.45),
-                Rest(duration: 1.0),
-                Telegraph(profile: Special("overfit_volley"), duration: 1.0),
-                Strike(profile: Special("overfit_volley"), duration: 0.30),
+                Telegraph(profile: Special("ov_shift"), duration: 1.0),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("ov_claws"), duration: 0.9),
+                Strike(profile: Special("ov_claws"), duration: 0.34),
                 Rest(duration: 1.1),
+                Telegraph(profile: Special("ov_shift"), duration: 0.95),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("ov_burst"), duration: 1.1),
+                Strike(profile: Special("ov_burst"), duration: 0.46),
+                Rest(duration: 1.3),
             ]),
             phase2: (steps: [
-                Telegraph(profile: Strike("side_sweep"), duration: 0.7),
-                Strike(profile: Strike("side_sweep"), duration: 0.4),
-                Rest(duration: 0.7),
-                Telegraph(profile: Strike("full_body_pulse"), duration: 0.8),
-                Strike(profile: Strike("full_body_pulse"), duration: 0.45),
-                Rest(duration: 0.8),
-                // The bounds overflow: a wall of values floods down across the
-                // arena, leaving only the lane you held during the telegraph.
-                Telegraph(profile: Special("overflow_flood"), duration: 1.1),
-                Strike(profile: Special("overflow_flood"), duration: 0.4),
-                Rest(duration: 1.0),
+                Telegraph(profile: Special("ov_flood"), duration: 1.3),
+                Strike(profile: Special("ov_flood"), duration: 0.30),
+                Rest(duration: 1.7),
+                Telegraph(profile: Special("ov_shift"), duration: 0.9),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 0.9),
+                Telegraph(profile: Special("ov_claws"), duration: 0.8),
+                Strike(profile: Special("ov_claws"), duration: 0.34),
+                Rest(duration: 0.9),
+                Telegraph(profile: Special("ov_burst"), duration: 1.0),
+                Strike(profile: Special("ov_burst"), duration: 0.46),
+                Rest(duration: 1.1),
             ]),
             enrage: (steps: [
-                Telegraph(profile: Strike("full_body_pulse"), duration: 0.55),
-                Strike(profile: Strike("full_body_pulse"), duration: 0.45),
-                Telegraph(profile: Strike("side_sweep"), duration: 0.5),
-                Strike(profile: Strike("side_sweep"), duration: 0.35),
-                Rest(duration: 0.5),
-                Telegraph(profile: Strike("side_sweep"), duration: 0.5),
-                Strike(profile: Strike("side_sweep"), duration: 0.35),
-                Rest(duration: 0.6),
+                Telegraph(profile: Special("ov_shift"), duration: 0.8),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 0.7),
+                Telegraph(profile: Special("ov_burst"), duration: 0.9),
+                Strike(profile: Special("ov_burst"), duration: 0.46),
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("ov_flood"), duration: 1.2),
+                Strike(profile: Special("ov_flood"), duration: 0.30),
+                Rest(duration: 1.5),
+                Telegraph(profile: Special("ov_claws"), duration: 0.7),
+                Strike(profile: Special("ov_claws"), duration: 0.34),
+                Rest(duration: 0.9),
             ]),
         ),
         reward: DropChest(

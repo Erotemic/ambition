@@ -33,6 +33,7 @@
             "barrow_aftershock",
             "gallus_whistle", // Marshal Gallus: the shift whistle; a ring of sound runs the yard floor both ways
             "sl_lines", // the Supreme Leader: his uplink's low line down the room, then its high one: jump the low, be down for the high
+            "ov_claws", // Overflow: both claws out to the sides at once; they reach further as his register fills
         ],
         recipes: [
             (
@@ -146,6 +147,7 @@
             "noodly_pulse",    // the FSM: a ring of noodles flung out from the bell
             "trex_roar",       // the T-rex, enraged: a roar that blows you off him and brings the ceiling down
             "car_donut",       // A NEW CAR!: donuts on the spot, drifting at you, in a ring of smoke that hurts: stand off
+            "ov_burst", // Overflow: a ring of light off his body, wider as his register fills
         ],
         recipes: [
             (
@@ -219,7 +221,6 @@
             "lode_shed",
             "apple_rain",     // GNU-ton; a 2.2s spawn window at 0.35s cadence
             "overfit_volley", // five sampled ghosts, then five tracking shots
-            "overflow_flood", // a falling wall with ONE gap (78px half-width)
             "mockingbird_strafe", // the Mockingbird, enraged: a run along the top of the sky raining fire on the flock, and back low
             "inu_storm", // the Inugami: three marks, then bolts from the vault strike them
             "boss_solo", // the bossofthegame: his solo comes down the lane, one note on each beat, at your knees or over your head; cut them and he misses
@@ -227,6 +228,7 @@
             "boss_keystroke_rain", // the bossofthegame: keycaps fall beside you on the beat, in the order of what he types; you can cut them
             "gallus_tumbleweeds", // Marshal Gallus: tumbleweeds bound in from both docks, a pair each wave
             "sl_decree", // the Supreme Leader: reticles under you and either side; shells fall from the ceiling on them
+            "ov_flood", // Overflow: values fall across the room, all but the lane you held when it began
         ],
         recipes: [
             (
@@ -245,7 +247,7 @@
                 name: "gap_wall",
                 telegraph_s: 1.10,
                 active_s: 0.40,
-                notes: "`overflow_flood`. The gap is the answer; the telegraph must show WHERE it is, or this is unfair by construction.",
+                notes: "`ov_flood`. The gap is the answer; the telegraph must show WHERE it is, or this is unfair by construction.",
             ),
         ],
     ),
@@ -269,6 +271,7 @@
             "mockingbird_lightsabers", // the Mockingbird, on fire: three burning lightsabers spat in a fan at you, that come back
             "gallus_quickdraw", // Marshal Gallus: three shots from the hip, each aimed where you are as it leaves
             "sl_precision", // the Supreme Leader: the sceptre levelled; bolts that lead you (a guard turns them back on him)
+            "ov_shift", // Overflow: a fan at where you stood; a fuller register adds shots, and once he has wrapped they come in again across the room
         ],
         recipes: [
             (

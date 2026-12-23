@@ -240,8 +240,8 @@
         frame_height: 205,
         rows: [
             (Rest, (
-                frame_count: 10,
-                duration_secs: 0.12,
+                frame_count: 12,
+                duration_secs: 0.11,
                 source: Some("rest"),
             )),
             (FloorSlam, (

@@ -24,7 +24,7 @@ const EXPECTED_TELEGRAPHS: [(&str, &[&str]); 39] = [
     ("mockingbird_strafe", &["thrust"]),
     ("mode_collapse_converge", &["spike_halo"]),
     ("overfit_volley", &["spike_halo", "eye_beam"]),
-    ("overflow_flood", &["spike_halo"]),
+    ("ov_flood", &["spike_halo"]),
     ("saddle_point", &["spike_halo"]),
     ("trex_bite", &["bite"]),
     ("trex_call", &["roar"]),

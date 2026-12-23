@@ -197,7 +197,7 @@ pub(super) fn spawn_split_offspring(
             let facing = facings[id];
             let mut root = root.entity_scope();
             root.queue_component_mut::<ambition_characters::actor::BodyCombat>(|combat| {
-                combat.damage_invuln_timer = combat.damage_invuln_timer.max(SPLIT_GRACE_S);
+                combat.grant_protection(SPLIT_GRACE_S);
             });
             root.queue_component_mut::<ae::BodyKinematics>(move |kin| kin.facing = facing);
         });

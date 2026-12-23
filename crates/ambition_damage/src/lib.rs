@@ -611,6 +611,13 @@ pub(crate) fn handle_player_damage_events(
     let facing_now = clusters.kinematics.facing;
     let pos_now = clusters.kinematics.pos;
     let size_now = clusters.kinematics.size();
+    // The mercy window is against the NEXT attack. A drill or a flurry is one
+    // attack with several pulses its author wrote, so its own window does not
+    // hold off the rest of it (the actor road's rule, `actor_hit.rs`).
+    let strike_use = damage.strike_use();
+    if strike_use == Some(combat.damage_invuln_use) {
+        combat.damage_invuln_timer = 0.0;
+    }
     let resolution = if damage.mode == ambition_combat::HitMode::Capture {
         resolve_capture_damage(player_health.as_deref_mut(), damage.damage, player_mortality(undying))
     } else {
@@ -651,6 +658,17 @@ pub(crate) fn handle_player_damage_events(
             matches!(damage.source, ambition_combat::HitSource::LeftTheWorld),
         )
     };
+    // Worn armor and the wallet absorb a whole attack, so the window they open
+    // stands against the rest of its pulses too.
+    match resolution {
+        BodyHitResolution::Damaged { damage, .. } if damage > 0 => {
+            combat.damage_invuln_use = strike_use.unwrap_or(0);
+        }
+        BodyHitResolution::Armored | BodyHitResolution::WalletShielded { .. } => {
+            combat.damage_invuln_use = 0;
+        }
+        _ => {}
+    }
     let reception = death_writers.receptions.record(player_entity, &damage, resolution);
     for ignored in damage_events.iter().skip(1) {
         death_writers.receptions.record(player_entity, ignored, BodyHitResolution::Ignored);
@@ -911,7 +929,7 @@ pub(crate) fn safe_respawn_player(
         ae::ResetFacing::Keep,
         tuning.air_jumps,
     );
-    combat.damage_invuln_timer = feel.hazard_respawn_invulnerability_time;
+    combat.grant_protection(feel.hazard_respawn_invulnerability_time);
     combat.hit_flash = feel.reset_flash_time;
     if let Some(clock_resets) = clock_resets {
         clock_resets.write(ClockResetRequest::sim_clock(

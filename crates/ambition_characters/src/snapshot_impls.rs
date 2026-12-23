@@ -61,6 +61,7 @@ snapshot_pod!(crate::actor::body::BodyCombat {
     hitlag_sdi_scale: state,
     landing_lag_timer: f32,
     damage_invuln_timer: f32,
+    damage_invuln_use: u64,
     hitstun_timer: f32,
     recoil_lock_timer: f32,
     // A lock like the one above: two peers that disagree about how long a
@@ -1789,6 +1790,7 @@ impl SnapshotState for crate::brain::BrainProfile {
             chase_effort,
             navigates,
             fighter_level,
+            raises_guard,
             smash_heavy,
             smash_sprint_to_close,
             smash_duelist,
@@ -1808,6 +1810,7 @@ impl SnapshotState for crate::brain::BrainProfile {
         put_f32(out, *chase_effort);
         put_bool(out, *navigates);
         put_u8(out, *fighter_level);
+        put_bool(out, *raises_guard);
         put_bool(out, *smash_heavy);
         put_bool(out, *smash_sprint_to_close);
         put_bool(out, *smash_duelist);
@@ -1829,6 +1832,7 @@ impl SnapshotState for crate::brain::BrainProfile {
             chase_effort: reader.f32()?,
             navigates: reader.bool()?,
             fighter_level: reader.u8()?,
+            raises_guard: reader.bool()?,
             smash_heavy: reader.bool()?,
             smash_sprint_to_close: reader.bool()?,
             smash_duelist: reader.bool()?,

@@ -21,6 +21,7 @@
             attack_range: 150.0,
             patrol_effort: 0.6176,
             chase_effort: 1.0,
+            raises_guard: true,
         ),
     },
     action_set_presets: {

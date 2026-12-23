@@ -346,7 +346,10 @@ pub fn duel_gnu_ton(
                     cancel_move_playback(&mut commands, entity, pb, MoveEnd::Interrupted);
                 }
                 let fighter = duel.resting_fighter.take().unwrap_or_else(|| {
-                    let cfg = FighterCfg::new(profile_for_level(tuning.0.gnu_ton_duel.fighter_level, ladders.of(entity)));
+                    let mut cfg = FighterCfg::new(profile_for_level(tuning.0.gnu_ton_duel.fighter_level, ladders.of(entity)));
+                    // Ambition's drivers do not raise the fighter shield. His
+                    // book is his own guard (`ambition.boss.guard`).
+                    cfg.raises_guard = false;
                     let mut state = FighterState::new(&cfg, 1);
                     if cfg.profile.apm_cap > 0.0 {
                         state.apm.elapsed_ticks = (60.0 * cfg.tick_hz / cfg.profile.apm_cap).ceil() as u32;

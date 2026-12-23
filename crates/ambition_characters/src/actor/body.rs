@@ -307,6 +307,10 @@ pub struct BodyCombat {
     pub landing_lag_timer: f32,
     /// Invulnerability window after taking damage.
     pub damage_invuln_timer: f32,
+    /// The strike use that opened [`Self::damage_invuln_timer`]
+    /// (`HitEvent::strike_use`), or `0` when something else did. The later
+    /// pulses of that use are not held off by its own window.
+    pub damage_invuln_use: u64,
     /// Partial-control penalty after knockback.
     pub hitstun_timer: f32,
     /// Short HARD control-lock at the start of a knockback (no input authority).
@@ -631,6 +635,12 @@ impl BodyCombat {
         self.damage_invuln_timer <= 0.0
     }
 
+    /// Protect this body for at least `seconds` from every source.
+    pub fn grant_protection(&mut self, seconds: f32) {
+        self.damage_invuln_timer = self.damage_invuln_timer.max(seconds);
+        self.damage_invuln_use = 0;
+    }
+
     /// A strike registered on this body: open its recent-strike window.
     pub fn note_struck(&mut self) {
         self.struck_recently = RECENT_STRIKE_SECS;
@@ -713,6 +723,7 @@ impl BodyCombat {
         self.asdi_owed = false;
         self.hitlag_sdi_scale = None;
         self.damage_invuln_timer = 0.0;
+        self.damage_invuln_use = 0;
         self.hitstun_timer = 0.0;
         self.recoil_lock_timer = 0.0;
         self.ledge_trump_lock_timer = 0.0;
@@ -1172,6 +1183,9 @@ mod hard_lock_tests {
             // hitstun it came with runs.
             struck_height: _,
 
+            // Not a timer: who opened the window, read only while it runs.
+            damage_invuln_use: _,
+
             // Not a timer: a count of strikes, only ever compared for change.
             struck_occurrence: _,
 
@@ -1185,6 +1199,7 @@ mod hard_lock_tests {
     fn every_field_declares_whether_reset_clears_it(combat: &BodyCombat) {
         let BodyCombat {
             // Cleared by `reset()`.
+            damage_invuln_use: _,
             hit_flash: _,
             struck_recently: _,
             hitstop_timer: _,

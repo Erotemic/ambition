@@ -70,6 +70,18 @@ check and one launch. The [room test](../../../game/ambition_app/tests/enemy_att
 checks the release, death credit and return after a lethal pummel.
 Percent fights still add throw damage before launch.
 
+## Rules that differ at home
+
+- **Several pulses, one attack.** Scout has 0.75 s of mercy after a hit. The
+  later pulses of the same use of a move still land (Bob's Rivet Gun, Hash
+  Collision). Another attack, a shot or a hazard waits. Worn armor and the
+  wallet absorb the whole attack. The match is `HitEvent::strike_use` against
+  `BodyCombat::damage_invuln_use`.
+- **Guard.** Ambition's drivers do not raise the shield (Jon, 2026-12-22). The
+  body keeps the ability, for a person who drives it. A policy opts in with
+  `raises_guard: true`, as the Smash and versus seats do. The guard results
+  below come from trials that added a shield to a resident.
+
 ## Which controller got which moves at the start?
 
 | Situation | Decision and body | What to expect |

@@ -2542,15 +2542,44 @@ dismount the mount runs the brain it had before; the same after a rewind.
 
 Each row names who or what it waits for in its **Next action**. An agent re-reads it only when that has happened.
 
+### FIGHTERS-AT-HOME — fighter kits under Ambition's rules
+
+**Owner:** [Smash fighters in Ambition](game/smash-fighters-in-ambition.md#rules-that-differ-at-home).
+**State (2026-12-22):** the later pulses of one strike use reach Scout
+through the mercy window that its first pulse opened, and Ambition's drivers
+do not raise the fighter shield. Not playtested yet.
+**Next action**, in this order:
+
+1. **Launch side.** A move volume that hits a body behind its owner throws it
+   the way the owner faces, about one landed hit in six in the CPU matches
+   ([combat model](engine/combat-model.md#the-frame-of-an-authored-launch-direction)).
+   Melee takes the side from where the victim stands (`ftcoll.c`,
+   `ftColl_8007A06C`). Read an authored volume launch as
+   `HitboxLaunch::AwayFromSource`, or let a volume choose. The lowering is
+   one line (`moveset/strike_volume.rs`), but 64 authored launches point
+   backward (the back airs): under that reading each pulls its victim in, so
+   restate those first.
+2. **The body.** An NPC fighter moves on `BodyMovementTuning::BASELINE` over
+   `DEFAULT_TUNING`: its roll has no recovery, and it never tumbles. Smash
+   replaced that body on 2026-10-18 and its brain is tuned on the new one.
+   Give the fighter-driven NPCs one shared body at Ambition's scale.
+3. **Training tools.** A combo counter, a frame-advantage readout and dummy
+   behaviors ([inventory §13](demos/smash-parity-inventory.md#13-training-and-tuning-tools)).
+   Build them on `MoveFrameReadout` and the resolved-hit facts.
+4. **The press.** The CPU presses the best admitted attack whatever its score
+   ([F6](engine/fighter-brain.md#f6--move-distribution-readability)). Trace a
+   missed punish first; two score changes moved no stock.
+
+**Acceptance:** each step has a headless trace of an ordinary Ambition fight
+before and after, and the Smash suites pass.
+
 ### HOSTED-PLAY — a person plays a host and a guest
 
 **Owner:** [hosted world experiment](engine/hosted-world-networking-experiment.md#closed-2026-12-15).
-**Next action:** Jon runs the visible app as a host (`--host-world PORT`)
-and a second as a guest (`--join-world ADDRESS`) and plays both, once with
-the guest's `--predict-own-body` and once without. Judge input delay, the
-guest's corrections and the camera. An agent's capture tool has no hosted
-mode, and this is a judgement of feel.
-**Acceptance:** the person's notes, filed as defects at their owners.
+**State:** built; not playtested yet. This is not a work item and nothing
+waits on it. To play it: the visible app as a host (`--host-world PORT`) and
+a second as a guest (`--join-world ADDRESS`), with and without the guest's
+`--predict-own-body`. A problem that Jon reports goes to its owner.
 
 ### PORTAL-SIMILARITY — canonical parts and scaled mirror portals
 

@@ -19,7 +19,7 @@
             attack_range: 48.0,
             patrol_effort: 1.0,
             chase_effort: 1.0,
-            fighter_level: 5,
+            fighter_level: 5, raises_guard: true,
         ),
         // that is the whole thesis in six rows: a difficulty setting is a CONTROLLER fact, and
         // stating it required declaring a whole creature.
@@ -27,39 +27,39 @@
         // seat any of them; the match roads ask for 1, 3, 5, 6 and 9.
         "duelist_l1": (
             template: Fighter, aggro_radius: 600.0, attack_range: 48.0,
-            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 1,
+            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 1, raises_guard: true,
         ),
         "duelist_l2": (
             template: Fighter, aggro_radius: 600.0, attack_range: 48.0,
-            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 2,
+            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 2, raises_guard: true,
         ),
         "duelist_l3": (
             template: Fighter, aggro_radius: 600.0, attack_range: 48.0,
-            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 3,
+            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 3, raises_guard: true,
         ),
         "duelist_l4": (
             template: Fighter, aggro_radius: 600.0, attack_range: 48.0,
-            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 4,
+            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 4, raises_guard: true,
         ),
         "duelist_l5": (
             template: Fighter, aggro_radius: 600.0, attack_range: 48.0,
-            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 5,
+            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 5, raises_guard: true,
         ),
         "duelist_l6": (
             template: Fighter, aggro_radius: 600.0, attack_range: 48.0,
-            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 6,
+            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 6, raises_guard: true,
         ),
         "duelist_l7": (
             template: Fighter, aggro_radius: 600.0, attack_range: 48.0,
-            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 7,
+            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 7, raises_guard: true,
         ),
         "duelist_l8": (
             template: Fighter, aggro_radius: 600.0, attack_range: 48.0,
-            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 8,
+            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 8, raises_guard: true,
         ),
         "duelist_l9": (
             template: Fighter, aggro_radius: 600.0, attack_range: 48.0,
-            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 9,
+            patrol_effort: 1.0, chase_effort: 1.0, fighter_level: 9, raises_guard: true,
         ),
         // THE TRAINING TARGET, AND IT IS A POLICY LIKE ANY OTHER.
         //

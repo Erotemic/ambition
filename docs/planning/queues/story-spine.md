@@ -29,8 +29,10 @@ keep their cursors. A milestone is a declared fact that they share.
    can continue.
 5. **Outcomes from activities.** A song, a card table or a fight gives a named
    result that a milestone can use.
-6. **Act Zero moves over** after its closing list is empty. The two recorded
-   orders of the opening must give the same scenes before and after.
+6. **Close Act Zero.** Make one continuous recorded run, correct what the run
+   shows, and close the list in [its owner](../game/act-zero.md).
+7. **Then move Act Zero to milestones.** The two recorded orders of the opening
+   must give the same scenes before and after.
 
 ## Acceptance
 

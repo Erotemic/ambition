@@ -2,7 +2,10 @@
 
 **State:** PLANNED, on hold (Jon, 2026-12-22: "I don't want to start it yet";
 profiling work comes first). A first pass of measurements ran on 2026-12-22;
-no code is written. To start, read [the design](#the-design-jon-2026-12-22)
+no code is written. **Selected for Western (Jon, 2026-12-23):** the
+[Western queue](../queues/western.md#sky-and-space) starts it after the railway
+runs. An agent judges each step from traces and captured frames; no step waits
+for a person to fly it. To start, read [the design](#the-design-jon-2026-12-22)
 and build [the first slice](#the-first-slice). Story mechanics SM18,
 [`../game/story-mechanics.md`](../game/story-mechanics.md).
 

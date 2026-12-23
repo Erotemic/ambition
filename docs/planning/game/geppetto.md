@@ -32,5 +32,5 @@ The move times stay the same. At 60 ticks per second, one beat at 150 BPM
 takes 24 ticks. The three notes start eight ticks apart.
 
 The sprite renderer uses `targets/characters/_geppetto_motion.py` for the
-poses and `targets/props/agent_combat_fx.py` for the effects. The sound
+poses and `targets/props/geppetto_combat_fx.py` for the effects. The sound
 renderer uses the `fighter.geppetto.*` cues.

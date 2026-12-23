@@ -1,5 +1,5 @@
 // Geppetto uses the same score on both stages. Each beat is 24 ticks at 60 Hz.
-// The game draws 200 effect pixels across 56 world units at scale 1.
+// The game draws 200 design units across 56 world units at scale 1.
 // His right hand conducts. His left hand controls the thread.
 (
     schema_version: 1,

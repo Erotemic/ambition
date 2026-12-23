@@ -97,6 +97,9 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
         ("art_painters_plaza", "art_curators_studio"),
         ("art_curators_studio", "museum_first_gallery"),
         ("museum_first_gallery", "museum_storeroom"),
+        ("museum_storeroom", "museum_steps"),
+        ("museum_steps", "museum_matinee"),
+        ("museum_matinee", "museum_orrery"),
         ("museum_first_gallery", "museum_early_works"),
         ("museum_early_works", "museum_alice_and_bob"),
         ("museum_alice_and_bob", "museum_first_morning"),
@@ -116,6 +119,8 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
 /// The cast each room places: the kinds, and how many of each.
 pub(crate) const CAST: &[(&str, &[(&str, usize)])] = &[
     ("museum_first_gallery", &[("npc_geppetto", 1)]),
+    ("museum_steps", &[("npc_geppetto", 1)]),
+    ("museum_orrery", &[("npc_geppetto", 1)]),
     ("museum_early_works", &[("npc_geppetto", 1)]),
     ("museum_first_morning", &[("npc_geppetto", 1)]),
     ("art_painters_plaza", &[("npc_art_curator", 1), ("npc_art_pablo_peckasso", 1), ("npc_art_rob_boss", 1)]),

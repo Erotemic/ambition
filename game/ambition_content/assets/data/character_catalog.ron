@@ -7908,6 +7908,25 @@
             hall: ["Shift starts when I crow. You're late, and that's a citation.", "Ordinance One. Respect the hat.", "A marshal’s star will get you onto any train, once."],
         ),
         ),
+        // Rocq: the outlaw who robs the coal train (renderer target `rocq`).
+        // His fight is `boss_profiles.ron`, "rocq".
+        "npc_rocq": (
+            display_name: "Rocq",
+            hall_dialogue_id: Some("hall_npc_rocq"),
+            cast: (importance: Secondary, roles: {"story": ["outlaw"], "encounter": ["boss"]}),
+            manifest: "sprites/full/rocq_spritesheet.ron",
+            attack_vfx: Some("marshal_gallus_strike_fx"),
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(168.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "frontier", "robot", "outlaw"],
+        barks: (
+            hall: ["A good robbery is mostly arithmetic.", "Eleven minutes from the trestle to the grade. I've walked it."],
+        ),
+        ),
         "npc_clockwork_warden": (
             display_name: "Clockwork Warden",
             hall_dialogue_id: Some("hall_npc_clockwork_warden"),
@@ -21785,6 +21804,60 @@
             ),
             hall_dialogue_id: Some("hall_npc_frontier_wrecker"),
         ),
+        "npc_frontier_engine_driver": (
+            display_name: "Walt Cobb",
+            // The driver of the Number 12 at Halfway Siding: a hound.
+            manifest: "sprites/full/frontier_engine_driver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 179 cm.
+            standing_height: Some(69.4),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Nineteen years on that engine.", "She pulls left on a cold morning."],
+                hall: ["I can tell you what is wrong with an engine from the far end of the platform.", "I still wake up at four. There is nothing to do at four."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_engine_driver"),
+        ),
+        "npc_frontier_engine_fireman": (
+            display_name: "Nessa Pike",
+            // The fireman of the Number 12 at Halfway Siding: a cat.
+            manifest: "sprites/full/frontier_engine_fireman_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Quiet in here.", "I swept it twice."],
+                hall: ["Walt drives. I do the work. We have both agreed on that.", "A good fire is thin and bright. Anybody can make a big one."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_engine_fireman"),
+        ),
+        "npc_frontier_coal_heaver": (
+            display_name: "Abel Stroud",
+            // A coal heaver at Halfway Siding: a horse.
+            manifest: "sprites/full/frontier_coal_heaver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 186 cm.
+            standing_height: Some(72.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Coal is here. No engine.", "Mind the shovel."],
+                hall: ["Eleven tons a day, when there is something to put it in.", "I do not talk much. It is dusty work."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_coal_heaver"),
+        ),
         "npc_frontier_salt_raker": (
             display_name: "Barnaby Tull",
             // A passenger on the railway: a walrus, a raker from the salt plains going home with a new rake.
@@ -22993,9 +23066,9 @@
             ),
             hall_dialogue_id: Some("hall_npc_automaton_cafe_keeper"),
         ),
-        // Peyote Lean: a coyote outlaw who rides with Marshal Gallus (concept
+        // Peyote Lean: a coyote outlaw who rides with Rocq (concept
         // art `assets/concept_art/misc/Peyote Lean*.png`; renderer resident
-        // `peyote_lean`). Tall and quiet against the Marshal's noise. He keeps
+        // `peyote_lean`). Tall and quiet, where Rocq explains. He keeps
         // his distance, draws, and fires two shots from his revolver (the held
         // item `frontier_revolver`, not his drawing); close in, he clubs with
         // it. Placement says where he stands and whose side he is on.
@@ -23025,10 +23098,10 @@
             max_health: Some(8),
             tags: ["developed", "outlaw", "frontier", "gunslinger", "enemy"],
             barks: (
-                idle: ["*he watches the cars behind you*", "Gallus does the talking."],
+                idle: ["*he watches the cars behind you*", "Rocq does the talking."],
                 on_hit: ["Hm.", "That's one."],
                 provoked: ["Draw."],
-                hall: ["Gallus talks enough for two. I listen for both of us.", "*the cage on his snout clicks as he turns to look at you*"],
+                hall: ["Rocq talks enough for two. I listen for both of us.", "*the cage on his snout clicks as he turns to look at you*"],
             ),
             hall_dialogue_id: Some("hall_npc_peyote_lean"),
         ),

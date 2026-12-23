@@ -844,6 +844,26 @@ impl MovingPlatformState {
         self.take_its_place(|path| path.phase_from(phase, seconds));
     }
 
+    /// Take the place of a train that stands at its line's first station.
+    pub fn stand_at_the_start(&mut self) {
+        self.take_its_place(|_| ae::PathPhase(0.0));
+    }
+
+    /// While it stands at its path's first point and is not on its timetable,
+    /// wait there for the timetable ([`ae::PreparedPath::rejoined`]).
+    pub fn rejoin_timetable(&mut self, seconds: f64) {
+        if let MovingPlatformMotion::Path { path, phase } = &mut self.motion {
+            if let Some(due) = path.rejoined(*phase, seconds) {
+                *phase = due;
+            }
+        }
+    }
+
+    /// Does its path have it stand at the first point at `phase`?
+    pub fn stands_at_the_start_in(&self, phase: ae::PathPhase) -> bool {
+        matches!(&self.motion, MovingPlatformMotion::Path { path, .. } if path.stands_at_the_start(phase))
+    }
+
     /// Where it is on its path.
     pub fn path_phase(&self) -> Option<ae::PathPhase> {
         match &self.motion {

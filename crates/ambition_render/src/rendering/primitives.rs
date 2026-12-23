@@ -144,6 +144,12 @@ pub struct PropVisual {
     pub flip_y: bool,
 }
 
+/// The world flags while which a prop is drawn (`PropSpec::present_when`).
+/// Such a prop is spawned hidden, and [`super::world::show_props_by_their_flags`]
+/// shows it.
+#[derive(Component, Clone, Debug)]
+pub struct PropPresence(pub ambition_platformer2d_world::placements::PresenceCondition);
+
 /// Distance from the play plane for a world sprite. Positive is toward the camera.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct SpatialSceneryDepth(pub f32);

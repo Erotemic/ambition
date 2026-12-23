@@ -643,7 +643,7 @@ fn enabling_a_prop_keeps_its_intact_sheet_and_foreground_order() {
         id: "inert".into(), name: "Fixture".into(), kind: "fixture".into(),
         pos: ae::Vec2::new(120.0, 110.0), size: ae::Vec2::new(37.0, 52.0),
         rotation_radians: 0.0,
-        flip_x: false, flip_y: true, draw: PropDraw::Enclosure, draw_order: Some(4), scenery_depth: None,
+        flip_x: false, flip_y: true, draw: PropDraw::Enclosure, draw_order: Some(4), scenery_depth: None, present_when: None,
     };
     crate::rendering::world::spawn_room_prop(
         &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED, &room, &prop, 0, Some(&assets), None,
@@ -723,7 +723,7 @@ fn a_declared_prop_waits_for_its_sheet_then_binds_on_the_same_entity() {
             id: kind.into(), name: kind.into(), kind: kind.into(),
             pos: ae::Vec2::new(64.0, 64.0), size: ae::Vec2::new(32.0, 64.0),
             rotation_radians: 0.35,
-            flip_x: false, flip_y: false, draw: PropDraw::default(), draw_order: None, scenery_depth: None,
+            flip_x: false, flip_y: false, draw: PropDraw::default(), draw_order: None, scenery_depth: None, present_when: None,
         };
         crate::rendering::world::spawn_room_prop(
             &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED,
@@ -794,7 +794,7 @@ fn adjacent_props_share_a_horizontal_repeat_at_each_quality() {
             id: index.to_string(), name: "paper".into(), kind: "paper".into(),
             pos: ae::Vec2::new((left + right) * 0.5, 90.0), size: ae::Vec2::new(right - left, 120.0),
             rotation_radians: 0.0,
-            flip_x: false, flip_y: false, draw: PropDraw::Decoration, draw_order: None, scenery_depth: None,
+            flip_x: false, flip_y: false, draw: PropDraw::Decoration, draw_order: None, scenery_depth: None, present_when: None,
         };
         crate::rendering::world::spawn_room_prop(
             &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED,

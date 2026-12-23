@@ -16,6 +16,18 @@ GAP_Y = 32
 MIN_ROW_HEIGHT = 128
 
 
+def without_some(value):
+    """``value`` with each ``Some(x)`` as ``x``. The RON reader gives a
+    ``Some`` as a tuple of one, and a sheet record has no other such tuple."""
+    if isinstance(value, dict):
+        return {key: without_some(item) for key, item in value.items()}
+    if isinstance(value, tuple) and len(value) == 1:
+        return without_some(value[0])
+    if isinstance(value, (list, tuple)):
+        return type(value)(without_some(item) for item in value)
+    return value
+
+
 def grid_up(value: float) -> int:
     return math.ceil(value / GRID) * GRID
 
@@ -46,7 +58,7 @@ class SpriteSizes:
         records = ron_load(path.read_text())
         if not isinstance(records, list) or not records:
             raise ValueError(f"{character_id}: {path} has no sheet record")
-        return records[0]
+        return without_some(records[0])
 
     @lru_cache(maxsize=None)
     def pose_box(self, character_id: str) -> dict:

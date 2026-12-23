@@ -1538,7 +1538,7 @@ fn cut_rope_room(props: &[&str]) -> ambition_platformer2d_world::rooms::RoomSpec
             flip_x: false, flip_y: false,
             draw: Default::default(),
             draw_order: None,
-            scenery_depth: None,
+            scenery_depth: None, present_when: None,
         })
         .collect();
     room

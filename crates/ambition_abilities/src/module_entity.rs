@@ -194,7 +194,8 @@ pub fn queue_module_entity_ticks(
             Option<&ambition_characters::control::DrivingParticipant>,
             Option<&ae::BodyKinematics>,
         ),
-        With<FeatureSimEntity>,
+        // A player's own body is a player entity, not a feature.
+        Or<(With<FeatureSimEntity>, With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>)>,
     >,
 ) {
     touchers_table.0.clear();

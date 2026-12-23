@@ -568,6 +568,24 @@
         "foreground": "none"
       }
     },
+    "boss_backstage": {
+      "base": "boss_stage",
+      "layers": {
+        "far_backplate": "boss_backstage_wall",
+        "near_background": "boss_backstage_things",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "boss_foyer": {
+      "base": "boss_stage",
+      "layers": {
+        "far_backplate": "boss_foyer_wall",
+        "near_background": "boss_foyer_columns",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "capital_college_quarter": {
       "base": "business",
       "layers": {

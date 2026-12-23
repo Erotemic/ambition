@@ -167,13 +167,14 @@ Port `ambition.boss.place_summon@1`, request: `this.requests.push(request("<alia
 
 ## `perform_summon`
 
-Port `ambition.boss.perform@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+Port `ambition.boss.perform@2`, request: `this.requests.push(request("<alias>", #{ .. }))`.
 
 | field | value | when absent | meaning |
 |---|---|---|---|
 | `label` | text | required |  |
 | `serial` | list of integer (u32) | required |  |
 | `row` | text or () | `()` | The row of its sheet the minion plays. Omit the row to let it go into the fight. |
+| `spared` | bool | `false` | Whether a hit leaves it at 1 health and does not end it. |
 
 ## `size_summon`
 

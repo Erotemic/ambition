@@ -236,7 +236,7 @@ pub fn spawn_room_visuals(
                 (
                     super::terrain_skin::TerrainKeepOut(keep_out.clone()),
                     slopes.clone(),
-                    super::terrain_skin::RoomTerrain::state_of(theme, laid, size),
+                    super::terrain_skin::RoomTerrain::state_of(theme, laid, size).scattering(spec.metadata.visual_profile.scatter_decor),
                     Transform::default(),
                     Visibility::default(),
                     RoomVisual,

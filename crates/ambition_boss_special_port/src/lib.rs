@@ -242,6 +242,8 @@ ambition_extension_sdk::port_record! {
         serial: Vec<u32>,
         /// The row of its sheet the minion plays. Omit the row to let it go into the fight.
         row: Option<String> = None,
+        /// Whether a hit leaves it at 1 health and does not end it.
+        spared: bool = false,
     }
 }
 ambition_extension_sdk::script_port!(BossPerformPort);
@@ -497,7 +499,8 @@ impl Port for BossPlaceSummonPort {
 ///   [`BossDismissSummonPort`]). A request that names no such body changes
 ///   nothing, so a boss can ask before the summon is built.
 /// * **Time** — `boss_conduct`. A performance continues until a request with
-///   no `row`; a repeated request changes nothing.
+///   no `row`; a repeated request changes nothing. `spared` holds for the tick
+///   of the request, so a boss that spares a minion asks on every tick.
 /// * **Result** — submitted is not applied: no acknowledgement port.
 pub struct BossPerformPort;
 
@@ -507,6 +510,7 @@ pub struct BossPerform {
     pub label: String,
     pub serial: Vec<u32>,
     pub row: Option<String>,
+    pub spared: bool,
 }
 
 impl BossPerform {
@@ -517,7 +521,7 @@ impl BossPerform {
 }
 
 impl Port for BossPerformPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.perform", 1);
+    const KEY: PortKey = PortKey::new("ambition.boss.perform", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = BossPerform;
 
@@ -662,8 +666,8 @@ mod roster_script_tests {
         let mut bytes = Vec::new();
         BossPlaceSummonPort::encode(&placed, &mut bytes);
         assert_eq!(BossPlaceSummonPort::decode(&mut WireReader::new(&bytes)).unwrap(), placed);
-        for row in [Some("band_drums".to_owned()), None] {
-            let plays = BossPerform { label: summon.label.clone(), serial: summon.serial.clone(), row };
+        for (row, spared) in [(Some("band_drums".to_owned()), false), (None, true)] {
+            let plays = BossPerform { label: summon.label.clone(), serial: summon.serial.clone(), row, spared };
             assert_eq!(BossPerformPort::from_script(&BossPerformPort::to_script(&plays)).unwrap(), plays);
             let mut bytes = Vec::new();
             BossPerformPort::encode(&plays, &mut bytes);

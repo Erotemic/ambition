@@ -52,211 +52,6 @@
       "tint": "#849b90"
     },
     {
-      "id": "rear-foundation-0",
-      "target": "noodle_sanctuary_pasta_foundation",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        -960,
-        -228,
-        -360
-      ],
-      "scale": 1.02,
-      "tint": "#d2c7b5"
-    },
-    {
-      "id": "rear-arch-0",
-      "target": "noodle_sanctuary_monumental_arch",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        -960,
-        -74.41,
-        -360
-      ],
-      "scale": 0.87,
-      "tint": "#d2c7b5",
-      "paint": 1
-    },
-    {
-      "id": "rear-mosaic-0",
-      "target": "noodle_sanctuary_mosaic_panel",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        -960,
-        -71.06,
-        -360
-      ],
-      "scale": 1.04,
-      "paint": 1,
-      "tint": "#d2c7b5"
-    },
-    {
-      "id": "rear-foundation-1",
-      "target": "noodle_sanctuary_pasta_foundation",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        -320,
-        -228,
-        -360
-      ],
-      "scale": 1.02,
-      "tint": "#d2c7b5"
-    },
-    {
-      "id": "rear-arch-1",
-      "target": "noodle_sanctuary_monumental_arch",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        -320,
-        -74.41,
-        -360
-      ],
-      "scale": 0.87,
-      "tint": "#d2c7b5",
-      "paint": 1
-    },
-    {
-      "id": "rear-mosaic-1",
-      "target": "noodle_sanctuary_mosaic_panel",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        -320,
-        -71.06,
-        -360
-      ],
-      "scale": 1.04,
-      "paint": 1,
-      "tint": "#d2c7b5"
-    },
-    {
-      "id": "rear-foundation-2",
-      "target": "noodle_sanctuary_pasta_foundation",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        320,
-        -228,
-        -360
-      ],
-      "scale": 1.02,
-      "tint": "#d2c7b5"
-    },
-    {
-      "id": "rear-arch-2",
-      "target": "noodle_sanctuary_monumental_arch",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        320,
-        -74.41,
-        -360
-      ],
-      "scale": 0.87,
-      "tint": "#d2c7b5",
-      "paint": 1
-    },
-    {
-      "id": "rear-mosaic-2",
-      "target": "noodle_sanctuary_mosaic_panel",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        320,
-        -71.06,
-        -360
-      ],
-      "scale": 1.04,
-      "paint": 1,
-      "tint": "#d2c7b5"
-    },
-    {
-      "id": "rear-foundation-3",
-      "target": "noodle_sanctuary_pasta_foundation",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        960,
-        -228,
-        -360
-      ],
-      "scale": 1.02,
-      "tint": "#d2c7b5"
-    },
-    {
-      "id": "rear-arch-3",
-      "target": "noodle_sanctuary_monumental_arch",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        960,
-        -74.41,
-        -360
-      ],
-      "scale": 0.87,
-      "tint": "#d2c7b5",
-      "paint": 1
-    },
-    {
       "id": "middle-foundation-0",
       "target": "noodle_sanctuary_pasta_foundation",
       "module": "noodle_temple_sanctuary",
@@ -290,27 +85,9 @@
         -190
       ],
       "scale": 1.31,
-      "tint": "#ffe7bf",
-      "paint": 1
-    },
-    {
-      "id": "middle-window-0",
-      "target": "noodle_sanctuary_colander_window",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        -960,
-        221,
-        -360
-      ],
-      "scale": 0.52,
-      "paint": 3,
-      "tint": "#ffdc99"
+      "tint": "#958899",
+      "paint": 1,
+      "opacity": 0.89
     },
     {
       "id": "middle-foundation-1",
@@ -346,27 +123,9 @@
         -190
       ],
       "scale": 1.31,
-      "tint": "#ffe7bf",
-      "paint": 1
-    },
-    {
-      "id": "middle-window-1",
-      "target": "noodle_sanctuary_colander_window",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        -320,
-        221,
-        -360
-      ],
-      "scale": 0.52,
-      "paint": 3,
-      "tint": "#ffdc99"
+      "tint": "#958899",
+      "paint": 1,
+      "opacity": 0.89
     },
     {
       "id": "middle-foundation-2",
@@ -402,27 +161,9 @@
         -190
       ],
       "scale": 1.31,
-      "tint": "#ffe7bf",
-      "paint": 1
-    },
-    {
-      "id": "middle-window-2",
-      "target": "noodle_sanctuary_colander_window",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        320,
-        221,
-        -360
-      ],
-      "scale": 0.52,
-      "paint": 3,
-      "tint": "#ffdc99"
+      "tint": "#958899",
+      "paint": 1,
+      "opacity": 0.89
     },
     {
       "id": "floor-0-0",
@@ -694,10 +435,10 @@
         -128.0,
         0
       ],
-      "scale": 2.0,
+      "scale": 1,
       "repeat": [
-        5,
-        2
+        10,
+        4
       ],
       "clip_rect": [
         0,
@@ -717,7 +458,7 @@
       ],
       "band": "structure",
       "paint": 5,
-      "tint": "#e4d8b0",
+      "tint": "#fff2c6",
       "pos": [
         464.0,
         -8.0,
@@ -769,7 +510,7 @@
       ],
       "band": "structure",
       "paint": 5,
-      "tint": "#e4d8b0",
+      "tint": "#fff2c6",
       "pos": [
         240.0,
         -8.0,
@@ -798,10 +539,10 @@
         -128.0,
         0
       ],
-      "scale": 2.0,
+      "scale": 1,
       "repeat": [
-        2,
-        2
+        4,
+        4
       ],
       "clip_rect": [
         0,
@@ -821,7 +562,7 @@
       ],
       "band": "structure",
       "paint": 5,
-      "tint": "#e4d8b0",
+      "tint": "#fff2c6",
       "pos": [
         -32.0,
         -8.0,
@@ -850,10 +591,10 @@
         -128.0,
         0
       ],
-      "scale": 2.0,
+      "scale": 1,
       "repeat": [
-        4,
-        2
+        8,
+        4
       ],
       "clip_rect": [
         0,
@@ -873,7 +614,7 @@
       ],
       "band": "structure",
       "paint": 5,
-      "tint": "#e4d8b0",
+      "tint": "#fff2c6",
       "pos": [
         -416.0,
         -8.0,
@@ -902,10 +643,10 @@
         -128.0,
         0
       ],
-      "scale": 2.0,
+      "scale": 1,
       "repeat": [
-        3,
-        2
+        6,
+        4
       ],
       "clip_rect": [
         0,
@@ -925,7 +666,7 @@
       ],
       "band": "structure",
       "paint": 5,
-      "tint": "#e4d8b0",
+      "tint": "#fff2c6",
       "pos": [
         -784.0,
         -8.0,
@@ -1075,7 +816,7 @@
       ],
       "band": "structure",
       "paint": 5,
-      "tint": "#e4d8b0",
+      "tint": "#fff2c6",
       "pos": [
         -144.0,
         392.0,
@@ -1121,7 +862,7 @@
       ],
       "band": "structure",
       "paint": 5,
-      "tint": "#e4d8b0",
+      "tint": "#fff2c6",
       "pos": [
         -368.0,
         392.0,
@@ -1173,10 +914,10 @@
         368.0,
         0
       ],
-      "scale": 2.0,
+      "scale": 1,
       "repeat": [
-        2,
-        6
+        4,
+        12
       ],
       "clip_rect": [
         0,
@@ -1265,7 +1006,7 @@
       ],
       "band": "structure",
       "paint": 5,
-      "tint": "#e4d8b0",
+      "tint": "#fff2c6",
       "pos": [
         -656.0,
         456.0,
@@ -1330,7 +1071,7 @@
       ],
       "band": "structure",
       "paint": 5,
-      "tint": "#e4d8b0",
+      "tint": "#fff2c6",
       "pos": [
         -784.0,
         200.0,
@@ -1410,12 +1151,14 @@
       ],
       "band": "middle-architecture",
       "pos": [
-        -730,
+        -591,
         300,
-        -190
+        -180
       ],
       "scale": 0.95,
-      "paint": 5
+      "paint": 5,
+      "tint": "#e9cda2",
+      "opacity": 0.7
     },
     {
       "id": "wall-lantern-1",
@@ -1433,25 +1176,9 @@
         -350
       ],
       "scale": 0.95,
-      "paint": 5
-    },
-    {
-      "id": "wall-lantern-2",
-      "target": "noodle_temple_wall_lantern",
-      "module": "noodle_temple_architecture",
-      "category": "props",
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "band": "middle-architecture",
-      "pos": [
-        -95,
-        290,
-        -190
-      ],
-      "scale": 0.95,
-      "paint": 5
+      "paint": 5,
+      "tint": "#e9cda2",
+      "opacity": 0.7
     },
     {
       "id": "wall-lantern-3",
@@ -1469,25 +1196,9 @@
         -350
       ],
       "scale": 0.95,
-      "paint": 5
-    },
-    {
-      "id": "wall-lantern-4",
-      "target": "noodle_temple_wall_lantern",
-      "module": "noodle_temple_architecture",
-      "category": "props",
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "band": "middle-architecture",
-      "pos": [
-        638,
-        295,
-        -190
-      ],
-      "scale": 0.95,
-      "paint": 5
+      "paint": 5,
+      "tint": "#e9cda2",
+      "opacity": 0.7
     },
     {
       "id": "near-vault",
@@ -1523,8 +1234,9 @@
         -190
       ],
       "scale": 0.93,
-      "tint": "#ffe7bf",
-      "paint": 1
+      "tint": "#b8aab4",
+      "paint": 1,
+      "opacity": 0.63
     },
     {
       "id": "middle-crown-0-0",
@@ -1542,8 +1254,9 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#ffe7bf",
-      "paint": 2
+      "tint": "#8c869c",
+      "paint": 2,
+      "opacity": 0.89
     },
     {
       "id": "middle-crown-0-1",
@@ -1561,8 +1274,9 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#ffe7bf",
-      "paint": 2
+      "tint": "#8c869c",
+      "paint": 2,
+      "opacity": 0.89
     },
     {
       "id": "middle-arch-1",
@@ -1580,8 +1294,9 @@
         -190
       ],
       "scale": 0.93,
-      "tint": "#ffe7bf",
-      "paint": 1
+      "tint": "#b8aab4",
+      "paint": 1,
+      "opacity": 0.63
     },
     {
       "id": "middle-crown-1-0",
@@ -1599,8 +1314,9 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#ffe7bf",
-      "paint": 2
+      "tint": "#8c869c",
+      "paint": 2,
+      "opacity": 0.89
     },
     {
       "id": "middle-crown-1-1",
@@ -1618,8 +1334,9 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#ffe7bf",
-      "paint": 2
+      "tint": "#8c869c",
+      "paint": 2,
+      "opacity": 0.89
     },
     {
       "id": "middle-arch-2",
@@ -1637,8 +1354,9 @@
         -190
       ],
       "scale": 0.93,
-      "tint": "#ffe7bf",
-      "paint": 1
+      "tint": "#b8aab4",
+      "paint": 1,
+      "opacity": 0.63
     },
     {
       "id": "middle-crown-2-0",
@@ -1656,8 +1374,9 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#ffe7bf",
-      "paint": 2
+      "tint": "#8c869c",
+      "paint": 2,
+      "opacity": 0.89
     },
     {
       "id": "middle-crown-2-1",
@@ -1675,8 +1394,9 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#ffe7bf",
-      "paint": 2
+      "tint": "#8c869c",
+      "paint": 2,
+      "opacity": 0.89
     },
     {
       "id": "cavern-vault-deep",
@@ -2069,25 +1789,6 @@
       "paint": 1
     },
     {
-      "id": "west-chapel-back",
-      "target": "noodle_sanctuary_mosaic_panel",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "story-west-devotional",
-      "pos": [
-        -660,
-        -73,
-        -267
-      ],
-      "scale": 0.84,
-      "tint": "#ffe7bf",
-      "paint": 0
-    },
-    {
       "id": "west-chapel-relief",
       "target": "noodle_sanctuary_deity_relief",
       "module": "noodle_temple_sanctuary",
@@ -2098,13 +1799,14 @@
       ],
       "band": "story-west-devotional",
       "pos": [
-        -660,
-        37,
-        -264
+        -591,
+        45,
+        -180
       ],
-      "scale": 0.71,
-      "tint": "#ffe7bf",
-      "paint": 2
+      "scale": 0.67,
+      "tint": "#a29da8",
+      "paint": 2,
+      "opacity": 0.9
     },
     {
       "id": "west-chapel-altar",
@@ -2119,11 +1821,12 @@
       "pos": [
         -660,
         -70,
-        -230
+        -159.1
       ],
       "scale": 0.76,
-      "tint": "#ffe7bf",
-      "paint": 3
+      "tint": "#d6c3b5",
+      "paint": 3,
+      "opacity": 0.64
     },
     {
       "id": "west-chapel-votives",
@@ -2138,11 +1841,12 @@
       "pos": [
         -660,
         -6.92,
-        -230
+        -159.1
       ],
       "scale": 0.68,
-      "tint": "#ffe7bf",
-      "paint": 4
+      "tint": "#d6c3b5",
+      "paint": 4,
+      "opacity": 0.64
     },
     {
       "id": "west-chapel-banner-left",
@@ -2155,13 +1859,14 @@
       ],
       "band": "story-west-devotional",
       "pos": [
-        -810,
+        -745,
         298,
-        -249
+        -172.4
       ],
       "scale": 0.64,
-      "tint": "#ffe7bf",
-      "paint": 2
+      "tint": "#d6c3b5",
+      "paint": 2,
+      "opacity": 0.64
     },
     {
       "id": "west-chapel-banner-right",
@@ -2174,13 +1879,14 @@
       ],
       "band": "story-west-devotional",
       "pos": [
-        -510,
+        -445,
         298,
-        -249
+        -172.4
       ],
       "scale": 0.64,
-      "tint": "#ffe7bf",
-      "paint": 2
+      "tint": "#d6c3b5",
+      "paint": 2,
+      "opacity": 0.64
     },
     {
       "id": "west-chapel-colander",
@@ -2195,11 +1901,12 @@
       "pos": [
         -740,
         4.4,
-        -230
+        -159.1
       ],
       "scale": 0.52,
-      "tint": "#ffe7bf",
-      "paint": 4
+      "tint": "#d6c3b5",
+      "paint": 4,
+      "opacity": 0.64
     },
     {
       "id": "west-chapel-votive-stone",
@@ -2214,11 +1921,12 @@
       "pos": [
         -580,
         4.12,
-        -230
+        -159.1
       ],
       "scale": 0.56,
-      "tint": "#ffe7bf",
-      "paint": 4
+      "tint": "#d6c3b5",
+      "paint": 4,
+      "opacity": 0.64
     },
     {
       "id": "central-service-platform",
@@ -2236,8 +1944,9 @@
         -245
       ],
       "scale": 0.78,
-      "tint": "#7e8c7d",
-      "paint": 0
+      "tint": "#807d86",
+      "paint": 0,
+      "opacity": 0.55
     },
     {
       "id": "central-service-winch",
@@ -2255,8 +1964,9 @@
         -245
       ],
       "scale": 0.82,
-      "tint": "#9a9b82",
-      "paint": 1
+      "tint": "#bfb9c7",
+      "paint": 1,
+      "opacity": 0.55
     },
     {
       "id": "central-service-basket",
@@ -2274,8 +1984,9 @@
         -245
       ],
       "scale": 0.78,
-      "tint": "#a7a48d",
-      "paint": 1
+      "tint": "#bfb9c7",
+      "paint": 1,
+      "opacity": 0.55
     },
     {
       "id": "central-service-spool",
@@ -2293,27 +2004,9 @@
         -245
       ],
       "scale": 0.58,
-      "tint": "#939a89",
-      "paint": 1
-    },
-    {
-      "id": "central-service-backing",
-      "target": "noodle_sanctuary_mosaic_panel",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "story-central-maintenance",
-      "pos": [
-        5,
-        412,
-        -320
-      ],
-      "scale": 0.79,
-      "tint": "#647e7b",
-      "paint": 0
+      "tint": "#bfb9c7",
+      "paint": 1,
+      "opacity": 0.55
     },
     {
       "id": "central-service-hatch",
@@ -2331,8 +2024,9 @@
         -317
       ],
       "scale": 0.7,
-      "tint": "#83958c",
-      "paint": 1
+      "tint": "#bfb9c7",
+      "paint": 1,
+      "opacity": 0.55
     },
     {
       "id": "east-buried-rear-bank",
@@ -2482,11 +2176,12 @@
       "pos": [
         -960,
         328,
-        -360
+        -325
       ],
       "scale": 0.92,
-      "tint": "#748d83",
-      "paint": 4
+      "tint": "#918699",
+      "paint": 4,
+      "opacity": 0.88
     },
     {
       "id": "upper-rear-deck-1",
@@ -2501,11 +2196,12 @@
       "pos": [
         -320,
         328,
-        -360
+        -325
       ],
       "scale": 0.92,
-      "tint": "#748d83",
-      "paint": 4
+      "tint": "#918699",
+      "paint": 4,
+      "opacity": 0.88
     },
     {
       "id": "upper-rear-deck-2",
@@ -2520,11 +2216,12 @@
       "pos": [
         320,
         328,
-        -360
+        -325
       ],
       "scale": 0.92,
-      "tint": "#748d83",
-      "paint": 4
+      "tint": "#918699",
+      "paint": 4,
+      "opacity": 0.88
     },
     {
       "id": "upper-west-cloister-2",
@@ -2539,11 +2236,12 @@
       "pos": [
         -455,
         474.68,
-        -360
+        -325
       ],
       "scale": 0.4,
-      "tint": "#ffe7bf",
-      "paint": 5
+      "tint": "#b8aab4",
+      "paint": 5,
+      "opacity": 0.63
     },
     {
       "id": "upper-west-rail-2",
@@ -2558,11 +2256,12 @@
       "pos": [
         -455,
         474.92,
-        -360
+        -325
       ],
       "scale": 0.82,
-      "tint": "#768c83",
-      "paint": 5
+      "tint": "#b8aab4",
+      "paint": 5,
+      "opacity": 0.63
     },
     {
       "id": "upper-west-cloister-3",
@@ -2577,11 +2276,12 @@
       "pos": [
         -185,
         474.68,
-        -360
+        -325
       ],
       "scale": 0.4,
-      "tint": "#ffe7bf",
-      "paint": 5
+      "tint": "#b8aab4",
+      "paint": 5,
+      "opacity": 0.63
     },
     {
       "id": "upper-west-rail-3",
@@ -2596,11 +2296,12 @@
       "pos": [
         -185,
         474.92,
-        -360
+        -325
       ],
       "scale": 0.82,
-      "tint": "#768c83",
-      "paint": 5
+      "tint": "#b8aab4",
+      "paint": 5,
+      "opacity": 0.63
     },
     {
       "id": "upper-east-arch",
@@ -2615,11 +2316,12 @@
       "pos": [
         320,
         467.37,
-        -360
+        -325
       ],
       "scale": 0.83,
-      "tint": "#ffe7bf",
-      "paint": 5
+      "tint": "#b8aab4",
+      "paint": 5,
+      "opacity": 0.63
     },
     {
       "id": "upper-east-rail-0",
@@ -2634,11 +2336,12 @@
       "pos": [
         125,
         474.04,
-        -360
+        -325
       ],
       "scale": 0.93,
-      "tint": "#7c978a",
-      "paint": 5
+      "tint": "#b8aab4",
+      "paint": 5,
+      "opacity": 0.63
     },
     {
       "id": "upper-east-rail-1",
@@ -2653,11 +2356,12 @@
       "pos": [
         320,
         474.04,
-        -360
+        -325
       ],
       "scale": 0.93,
-      "tint": "#7c978a",
-      "paint": 5
+      "tint": "#b8aab4",
+      "paint": 5,
+      "opacity": 0.63
     },
     {
       "id": "upper-east-rail-2",
@@ -2672,11 +2376,12 @@
       "pos": [
         515,
         474.04,
-        -360
+        -325
       ],
       "scale": 0.93,
-      "tint": "#7c978a",
-      "paint": 5
+      "tint": "#b8aab4",
+      "paint": 5,
+      "opacity": 0.63
     },
     {
       "id": "upper-west-end-arch",
@@ -2691,11 +2396,12 @@
       "pos": [
         -960,
         469.24,
-        -360
+        -325
       ],
       "scale": 0.72,
-      "tint": "#718d83",
-      "paint": 5
+      "tint": "#b8aab4",
+      "paint": 5,
+      "opacity": 0.63
     },
     {
       "id": "upper-west-end-rail",
@@ -2710,11 +2416,12 @@
       "pos": [
         -960,
         469.88,
-        -360
+        -325
       ],
       "scale": 1.45,
-      "tint": "#748a80",
-      "paint": 5
+      "tint": "#b8aab4",
+      "paint": 5,
+      "opacity": 0.63
     },
     {
       "id": "high-hall-pier-base-0",
@@ -3045,11 +2752,12 @@
       "pos": [
         -455,
         660.84,
-        -360
+        -325
       ],
       "scale": 0.52,
-      "tint": "#a0aa91",
-      "paint": 4
+      "tint": "#b8aab4",
+      "paint": 4,
+      "opacity": 0.63
     },
     {
       "id": "upper-gallery-lamp-1",
@@ -3064,11 +2772,12 @@
       "pos": [
         320,
         841.44,
-        -360
+        -325
       ],
       "scale": 0.52,
-      "tint": "#a0aa91",
-      "paint": 4
+      "tint": "#b8aab4",
+      "paint": 4,
+      "opacity": 0.63
     },
     {
       "id": "near-west-ruin-base",
@@ -3137,7 +2846,7 @@
       "band": "foreground-ruins",
       "pos": [
         823,
-        -245,
+        -302,
         98
       ],
       "scale": 0.8,
@@ -3156,7 +2865,7 @@
       "band": "foreground-ruins",
       "pos": [
         -867,
-        738,
+        776,
         112
       ],
       "scale": 1.0,
@@ -3935,12 +3644,13 @@
       "band": "chapel-windows",
       "pos": [
         -72,
-        48,
+        44,
         -155
       ],
       "scale": 0.64,
-      "tint": "#fff3db",
-      "paint": 0
+      "tint": "#d6c3b5",
+      "paint": 0,
+      "opacity": 0.64
     },
     {
       "id": "central-chapel-banner-left",
@@ -3958,8 +3668,9 @@
         -155
       ],
       "scale": 0.72,
-      "tint": "#fff3db",
-      "paint": 2
+      "tint": "#d6c3b5",
+      "paint": 2,
+      "opacity": 0.64
     },
     {
       "id": "central-chapel-banner-right",
@@ -3977,8 +3688,9 @@
         -155
       ],
       "scale": 0.72,
-      "tint": "#fff3db",
-      "paint": 2
+      "tint": "#d6c3b5",
+      "paint": 2,
+      "opacity": 0.64
     },
     {
       "id": "east-chapel-back",
@@ -3992,12 +3704,13 @@
       "band": "chapel-windows",
       "pos": [
         608,
-        28,
+        44,
         -155
       ],
       "scale": 0.69,
-      "tint": "#fff3db",
-      "paint": 0
+      "tint": "#d6c3b5",
+      "paint": 0,
+      "opacity": 0.64
     },
     {
       "id": "east-chapel-banner-left",
@@ -4015,8 +3728,9 @@
         -155
       ],
       "scale": 0.84,
-      "tint": "#fff3db",
-      "paint": 2
+      "tint": "#d6c3b5",
+      "paint": 2,
+      "opacity": 0.64
     },
     {
       "id": "east-chapel-banner-right",
@@ -4034,46 +3748,99 @@
         -155
       ],
       "scale": 0.84,
-      "tint": "#fff3db",
-      "paint": 2
+      "tint": "#d6c3b5",
+      "paint": 2,
+      "opacity": 0.64
+    },
+    {
+      "id": "gallery-stone",
+      "target": "noodle_cistern_cloister_tile",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "chapel-masonry",
+      "pos": [
+        0,
+        300,
+        -339
+      ],
+      "scale": 0.75,
+      "repeat": [
+        6,
+        3
+      ],
+      "tint": "#ece0ed"
+    },
+    {
+      "id": "chapel-stone",
+      "target": "noodle_cistern_cloister_tile",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "chapel-masonry",
+      "pos": [
+        0,
+        -176,
+        -209
+      ],
+      "scale": 0.5,
+      "repeat": [
+        9,
+        4
+      ],
+      "tint": "#ece3ec"
+    },
+    {
+      "id": "chapel-sill",
+      "target": "noodle_cistern_sill",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "chapel-masonry",
+      "pos": [
+        0,
+        -116,
+        -151
+      ],
+      "scale": 0.5,
+      "repeat": [
+        4,
+        1
+      ],
+      "tint": "#e0d4c5"
+    },
+    {
+      "id": "gallery-shadow",
+      "target": "noodle_cistern_gallery_shadow",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "chapel-masonry",
+      "pos": [
+        0,
+        308,
+        -191
+      ],
+      "scale": 0.75,
+      "repeat": [
+        6,
+        1
+      ]
     }
   ],
   "supports": [
-    {
-      "child": "rear-arch-0",
-      "support": "rear-foundation-0",
-      "root_band": 12
-    },
-    {
-      "child": "rear-mosaic-0",
-      "support": "rear-foundation-0",
-      "root_band": 8
-    },
-    {
-      "child": "rear-arch-1",
-      "support": "rear-foundation-1",
-      "root_band": 12
-    },
-    {
-      "child": "rear-mosaic-1",
-      "support": "rear-foundation-1",
-      "root_band": 8
-    },
-    {
-      "child": "rear-arch-2",
-      "support": "rear-foundation-2",
-      "root_band": 12
-    },
-    {
-      "child": "rear-mosaic-2",
-      "support": "rear-foundation-2",
-      "root_band": 8
-    },
-    {
-      "child": "rear-arch-3",
-      "support": "rear-foundation-3",
-      "root_band": 12
-    },
     {
       "child": "middle-column-0",
       "support": "middle-foundation-0",
@@ -4279,9 +4046,9 @@
     "#10262b",
     "#304b49"
   ],
-  "fog_color": "#3b625f",
-  "fog_distance": 1200,
-  "fog_max": 0.58,
+  "fog_color": "#484357",
+  "fog_distance": 750,
+  "fog_max": 0.48,
   "card_ambient": [
     0.65,
     0.76,
@@ -4290,9 +4057,9 @@
   "card_lights": [
     {
       "pos": [
-        -730,
-        320,
-        -152
+        -591,
+        300,
+        -145
       ],
       "radius": 215,
       "color": "#ffd18a",

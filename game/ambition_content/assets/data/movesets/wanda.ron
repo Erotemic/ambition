@@ -110,7 +110,7 @@
                             id: "wanda_attack_air_back", display_name: Some("Reverse Crescent"),
                             clip: (clip: "attack_air_back", fallbacks: ["attack_side", "idle"]),
                             duration_s: 0.61,
-                            windows: [(start_s: 0.0, end_s: 0.17, tag: Startup, volumes: [], motion_scale: 1.0, sustain_effect: None), (start_s: 0.17, end_s: 0.3, tag: Active, volumes: [(shape: Rect(offset: (-29.0, -3.0), half_extents: (18.0, 14.0)), damage: 7, knockback: 96.0, knockback_growth: Some(1.45), launch_dir: Some((-1.0, -0.27)), reaction: None, on_hit: None, vfx: Some("slash_arc"), geometry: Sprite, hit_sfx: Some("player.hit"))], motion_scale: 1.0, sustain_effect: None), (start_s: 0.3, end_s: 0.61, tag: Recovery, volumes: [], motion_scale: 0.45, sustain_effect: None)],
+                            windows: [(start_s: 0.0, end_s: 0.17, tag: Startup, volumes: [], motion_scale: 1.0, sustain_effect: None), (start_s: 0.17, end_s: 0.3, tag: Active, volumes: [(shape: Rect(offset: (-29.0, -3.0), half_extents: (18.0, 14.0)), damage: 7, knockback: 96.0, knockback_growth: Some(1.45), launch_dir: Some((1.0, -0.27)), reaction: None, on_hit: None, vfx: Some("slash_arc"), geometry: Sprite, hit_sfx: Some("player.hit"))], motion_scale: 1.0, sustain_effect: None), (start_s: 0.3, end_s: 0.61, tag: Recovery, volumes: [], motion_scale: 0.45, sustain_effect: None)],
                             events: [],
                             gates: (grounded: Some(false), recovery: r#None, forbidden_while_held: false, roots_steering: false, stops_at_ledge: false, recovery_route: None, costs: [], when_refused: None),
                             start_impulse: None, charge_mult: 1.0, move_charge: None, charge_gesture: Smash,

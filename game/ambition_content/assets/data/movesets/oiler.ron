@@ -255,7 +255,7 @@
                                 (start_s: 0.0, end_s: 0.1667, tag: Startup),
                                 (start_s: 0.1667, end_s: 0.2333, tag: Active, volumes: [
                                     (shape: Rect(offset: (40.0, 18.0), half_extents: (30.0, 10.0)), damage: 12, knockback: 134.0, knockback_growth: Some(2.7), launch_dir: Some((0.85, -0.5)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
-                                    (shape: Rect(offset: (-36.0, 18.0), half_extents: (26.0, 10.0)), damage: 10, knockback: 122.0, knockback_growth: Some(2.45), launch_dir: Some((-0.85, -0.5)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                    (shape: Rect(offset: (-36.0, 18.0), half_extents: (26.0, 10.0)), damage: 10, knockback: 122.0, knockback_growth: Some(2.45), launch_dir: Some((0.85, -0.5)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
                                 ]),
                                 (start_s: 0.2333, end_s: 0.8, tag: Recovery),
                             ],
@@ -341,7 +341,7 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1167, tag: Startup),
                                 (start_s: 0.1167, end_s: 0.1667, tag: Active, volumes: [
-                                    (shape: Rect(offset: (-42.0, -4.0), half_extents: (24.0, 16.0)), damage: 11, knockback: 120.0, knockback_growth: Some(2.4), launch_dir: Some((-1.0, -0.35)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                    (shape: Rect(offset: (-42.0, -4.0), half_extents: (24.0, 16.0)), damage: 11, knockback: 120.0, knockback_growth: Some(2.4), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
                                 ]),
                                 (start_s: 0.1667, end_s: 0.6, tag: Recovery),
                             ],

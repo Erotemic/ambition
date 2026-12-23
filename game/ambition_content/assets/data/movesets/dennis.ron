@@ -147,7 +147,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.21, tag: Startup, volumes: [], motion_scale: 1.0),
                             (start_s: 0.21, end_s: 0.31, tag: Active, motion_scale: 1.0, volumes: [
-                                (shape: Rect(offset: (-23.0, 7.0), half_extents: (12.0, 12.0)), damage: 3, knockback: 90.0, knockback_growth: Some(1.3), launch_dir: Some((-1.0, -0.3))),
+                                (shape: Rect(offset: (-23.0, 7.0), half_extents: (12.0, 12.0)), damage: 3, knockback: 90.0, knockback_growth: Some(1.3), launch_dir: Some((1.0, -0.3))),
                             ]),
                             (start_s: 0.31, end_s: 0.5, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],

@@ -302,15 +302,7 @@ fn watch_a_match(character: &str, ticks: usize) -> MoveLedger {
 /// The poison is the shared table: `smash_duelist_a` has eleven moves and
 /// no specials. If that fighter also reached this floor, the number would
 /// measure the brain's appetite for variety, not George's repertoire.
-// ⛔ IGNORED 2026-10-18, with the cause: fighters now move on Smash's default
-// fighter (`base_body`, `match_rules.ron`: Ultimate's traction, air control and
-// fall speed), and the fighter brain was tuned on the old body. Measured: in
-// this mirror a CPU crosses the stage and runs off it inside two seconds, and
-// `ko_envelope selfko` puts Robot v3 at 5 self-KOs per 3600 ticks. Jon,
-// 2026-10-18: movement for two humans first, the fighter brain later. Restore
-// this when the brain is re-tuned (`docs/planning/engine/fighter-brain.md`, F1).
 #[test]
-#[ignore = "the fighter brain is not yet re-tuned for the 2026-10-18 fighter body"]
 fn the_cpu_reaches_for_more_than_one_move() {
     const WINDOW: usize = 900;
     const FLOOR: usize = 5;
@@ -597,22 +589,9 @@ mod the_decision_log {
 /// the body, not from the frame the brain emits.
 ///
 /// It runs several noise streams and asks for one. The measured per-stream
-/// charge rate is about 0.1 (5 of 50 streams, 2026-10-06), so `STREAMS = 34`
-/// decides the test about 97 times in 100. If charges become rarer,
-/// re-measure the rate before raising `STREAMS`: a larger sample can hide a
-/// falling rate.
-///
-/// ⚠ THE RATE FELL ONCE, AND THIS IS THE RECORD OF IT. It was about 0.3 with
-/// `STREAMS = 10` until 2026-10-06. That day a move volume's launch
-/// direction became owner-local (`HitboxLaunch::OwnerLocal`, commit
-/// 497a47d11): a body struck BEHIND its attacker is launched the way the
-/// attacker faces, and before it was launched away from the attacker. About
-/// one landed hit in six of these matches is such a hit. The control: with
-/// the old rule put back in `Hitbox::launch_world`, 3 of these 10 streams
-/// charge; with the new rule, 0 of 10 and 5 of 50. The CPU still charges (to
-/// 0.99 in three of the 50), so the claim below holds. Why it charges a
-/// third as often is NOT known: the rollout models a hit with the default
-/// diagonal, not with the authored direction, and was not changed.
+/// charge rate is 0.95 (38 of 40 streams, 2026-12-22), and every stream techs.
+/// If the test fails, measure the rate before raising `STREAMS`: a larger
+/// sample can hide a falling rate.
 ///
 /// Run one match at a time. Each match builds a full app.
 ///
@@ -624,7 +603,7 @@ fn the_cpu_charges_a_smash_and_techs_a_landing_in_some_match() {
     // when the opponent is committed or offstage). At 1800 ticks the measured
     // best charge was 0.00 in all streams tried.
     const WINDOW: usize = 5400;
-    const STREAMS: u64 = 34;
+    const STREAMS: u64 = 4;
 
     let mut charged_in = 0usize;
     let mut teched_in = 0usize;
@@ -645,9 +624,8 @@ fn the_cpu_charges_a_smash_and_techs_a_landing_in_some_match() {
         charged_in > 0,
         "no CPU held a smash in any of {STREAMS} matches of {WINDOW} ticks — the \
          charge multiplier is authored on every fighter and nobody paid for any \
-         of it (best fraction seen {best_charge:.2}). This sample decides a \
-         per-stream rate of 0.1 about 97 times in 100, so zero here is a \
-         finding rather than a draw."
+         of it (best fraction seen {best_charge:.2}). The rate \
+         was 0.95 per stream on 2026-12-22, so zero here is a finding."
     );
     // Non-vacuity for the tech half: with no tumble there is no landing to
     // tech.

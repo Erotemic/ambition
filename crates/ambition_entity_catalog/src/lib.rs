@@ -1101,12 +1101,13 @@ pub struct HitVolume {
     /// treats zero as "unspecified" and substitutes the stage's value.
     #[serde(default)]
     pub knockback_growth: Option<f32>,
-    /// Launch direction override on the OWNER's own axes: `+x` is the way the
-    /// owner faces, `+y` is toward its feet (its gravity-down). The runtime
-    /// mirrors x by the owner's facing and turns the vector into the owner's
-    /// gravity frame when the volume lands, then applies the victim's DI. A
-    /// body the volume catches behind its owner is launched the way the owner
-    /// faces. `None` uses the default diagonal, away from the source.
+    /// Launch direction override on the OWNER's own axes: `+x` is AWAY from the
+    /// owner on the side where the victim stands, `+y` is toward the owner's
+    /// feet (its gravity-down). A back air authors `+x` as a forward air does;
+    /// a negative `x` pulls the victim in. On a windbox `+x` is the way the
+    /// owner faces: wind blows one way. The runtime lowers the vector when the
+    /// volume lands, then applies the victim's DI. `None` uses the default
+    /// diagonal, away from the source.
     #[serde(default)]
     pub launch_dir: Option<(f32, f32)>,
     /// How this volume's reaction differs from an ordinary hit. `None` is an

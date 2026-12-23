@@ -2547,26 +2547,18 @@ Each row names who or what it waits for in its **Next action**. An agent re-read
 **Owner:** [Smash fighters in Ambition](game/smash-fighters-in-ambition.md#rules-that-differ-at-home).
 **State (2026-12-22):** the later pulses of one strike use reach Scout
 through the mercy window that its first pulse opened, and Ambition's drivers
-do not raise the fighter shield. Not playtested yet.
+do not raise the fighter shield. A strike throws its victim to the side where
+the victim stands. Not playtested yet.
 **Next action**, in this order:
 
-1. **Launch side.** A move volume that hits a body behind its owner throws it
-   the way the owner faces, about one landed hit in six in the CPU matches
-   ([combat model](engine/combat-model.md#the-frame-of-an-authored-launch-direction)).
-   Melee takes the side from where the victim stands (`ftcoll.c`,
-   `ftColl_8007A06C`). Read an authored volume launch as
-   `HitboxLaunch::AwayFromSource`, or let a volume choose. The lowering is
-   one line (`moveset/strike_volume.rs`), but 64 authored launches point
-   backward (the back airs): under that reading each pulls its victim in, so
-   restate those first.
-2. **The body.** An NPC fighter moves on `BodyMovementTuning::BASELINE` over
+1. **The body.** An NPC fighter moves on `BodyMovementTuning::BASELINE` over
    `DEFAULT_TUNING`: its roll has no recovery, and it never tumbles. Smash
    replaced that body on 2026-10-18 and its brain is tuned on the new one.
    Give the fighter-driven NPCs one shared body at Ambition's scale.
-3. **Training tools.** A combo counter, a frame-advantage readout and dummy
+2. **Training tools.** A combo counter, a frame-advantage readout and dummy
    behaviors ([inventory §13](demos/smash-parity-inventory.md#13-training-and-tuning-tools)).
    Build them on `MoveFrameReadout` and the resolved-hit facts.
-4. **The press.** The CPU presses the best admitted attack whatever its score
+3. **The press.** The CPU presses the best admitted attack whatever its score
    ([F6](engine/fighter-brain.md#f6--move-distribution-readability)). Trace a
    missed punish first; two score changes moved no stock.
 

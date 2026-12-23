@@ -919,7 +919,7 @@
                                             damage: 9,
                                             knockback: 98.0,
                                             knockback_growth: Some(1.82),
-                                            launch_dir: Some((-0.95, -0.38)),
+                                            launch_dir: Some((0.95, -0.38)),
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),

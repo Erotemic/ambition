@@ -652,10 +652,17 @@ keep the ordinary formula unchanged for ordinary hits.
 
 ### The frame of an authored launch direction
 
-An authored launch vector is local to the body that authors it: `+x` is the way
-that body faces and `+y` is toward its feet. This is one law for a move volume
-(`HitVolume::launch_dir`), a throw (`CaptureThrowParams`, `BodyHold::Throw`) and
-a hold's geometry (`BodyHold::Seize`, the hold point).
+An authored launch vector is local to the body that authors it: `+y` is toward
+its feet. For a STRIKE of a move (`HitVolume::launch_dir`), `+x` is away from
+the owner on the side where the victim stands (`HitboxLaunch::OwnerOutward`).
+Platform fighters do this: Melee takes the side from the two positions and not
+from the attacker's facing (`ftcoll.c`, `ftColl_8007A06C`). A back air authors
+`+x`, as a forward air does. A negative `x` pulls the victim in (Emmy's
+`symmetry_shift`).
+
+For a windbox volume, a throw (`CaptureThrowParams`, `BodyHold::Throw`) and a
+hold's geometry (`BodyHold::Seize`, the hold point), `+x` is the way the body
+faces. Wind blows one way, whichever side the victim is on.
 
 The PRODUCER lowers the vector once, to a world direction, with the source
 body's facing and resolved frame (`hit_response::WorldLaunchDir`): the hitbox
@@ -664,17 +671,9 @@ carries the world direction. The victim's reaction applies magnitude and DI and
 does not read the direction again on the victim's axes. A captor and a captive,
 or an attacker and a victim, in two gravity frames agree about the launch.
 
-**Measured consequence (2026-10-06), open:** a move volume that strikes a
-body BEHIND its owner launches it the way the owner faces; before, it was
-launched away from the owner. In the Smash demo's CPU matches about one landed
-hit in six is such a hit, and the share of matches in which a CPU charges a
-smash fell from about 0.3 to about 0.1 (5 of 50 noise streams; control with
-the old rule put back: 3 of the first 10, against 0 of 10). The cause of the
-fall is not known. `the_repertoire_gets_used.rs` records it and takes a larger
-sample. Two decisions are the maintainer's: whether the Smash CPU is tuned for
-the new rule, and whether a volume gets an authored "away from the source"
-direction (`HitboxLaunch::AwayFromSource` exists at run time; `HitVolume` has
-no field for it).
+From 2026-10-06 to 2026-12-22 a strike also read `+x` as the way its owner
+faces. About one landed hit in six of the Smash demo's CPU matches struck a
+body behind the attacker, and threw it through the attacker.
 
 ### The point a hold rides
 
@@ -701,10 +700,6 @@ Two cases are not this default, and each is named:
   out from its source on each side (the riding-hitbox port, a boss's buck). Its
   `x` is away from the source on the source's side axis. The producer lowers it
   also.
-
-Consequence: a volume that catches a body BEHIND its owner launches the body the
-way the owner faces, through the owner. A move that must send a body behind it
-backward authors a negative `x` on that volume.
 
 ## Kill envelope calibration
 

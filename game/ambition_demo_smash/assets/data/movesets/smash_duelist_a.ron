@@ -95,8 +95,8 @@
 // Landing lag and auto-cancel make an aerial a decision: throw it early
 // in a jump and land clean; throw it late and pay.
 //
-// (`launch_dir: Some((-1.0, -0.38)),`)
-// Backwards and slightly up: the strongest aerial, and the one you
+// (`launch_dir: Some((1.0, -0.38)),`)
+// Outward and slightly up: the strongest aerial, and the one you
 // turn around for.
 //
 // (`launch_dir:`)
@@ -767,7 +767,7 @@
                                             damage: 6,
                                             knockback: 140.0,
                                             knockback_growth: Some(2.8),
-                                            launch_dir: Some((-0.8, -0.6)),
+                                            launch_dir: Some((0.8, -0.6)),
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
@@ -1359,7 +1359,7 @@
                                             damage: 11,
                                             knockback: 125.0,
                                             knockback_growth: Some(2.5),
-                                            launch_dir: Some((-1.0, -0.38)),
+                                            launch_dir: Some((1.0, -0.38)),
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),

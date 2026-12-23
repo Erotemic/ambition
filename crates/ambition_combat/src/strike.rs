@@ -97,6 +97,10 @@ pub enum HitboxLaunch {
     World(ae::Vec2),
     /// A direction in canonical body axes. Committed facing selects forward.
     OwnerLocal(ae::Vec2),
+    /// A move's strike: canonical body axes, with `x` AWAY from the owner on
+    /// the side where the victim stands. Committed facing selects the side
+    /// only when the two centres agree.
+    OwnerOutward(ae::Vec2),
     /// `x` is away from the strike's source, `y` is toward
     /// `Hitbox::frame_down`: a hit that pushes out from where it came from,
     /// whichever way its owner looks (a buck off a boss's back, a volume a
@@ -120,14 +124,24 @@ impl Hitbox {
             HitboxLaunch::AwayFromSource(local) => Ok(Some(ae::hit_response::WorldLaunchDir::away_from_source(
                 local, source_pos, victim_pos, self.frame_down, self.facing,
             ))),
-            HitboxLaunch::OwnerLocal(local) => {
-                let direction = match self.anchor {
+            HitboxLaunch::OwnerLocal(local) | HitboxLaunch::OwnerOutward(local) => {
+                let (forward, down) = match self.anchor {
                     HitboxAnchor::FollowOwner { .. } => {
                         let owner = owner.ok_or(Refusal { path: Vec::new(), link: None, reason: RefusalReason::MissingMaterial })?;
-                        owner.material_map().map_err(numeric)?.direction(ae::Vec2::new(local.x * self.facing, local.y))
+                        let map = owner.material_map().map_err(numeric)?;
+                        (map.direction(ae::Vec2::X), map.direction(ae::Vec2::Y))
                     }
-                    HitboxAnchor::World { .. } => ae::AccelerationFrame::new(self.frame_down).to_world(ae::Vec2::new(local.x * self.facing, local.y)),
+                    HitboxAnchor::World { .. } => {
+                        let frame = ae::AccelerationFrame::new(self.frame_down);
+                        (frame.to_world(ae::Vec2::X), frame.to_world(ae::Vec2::Y))
+                    }
                 };
+                let offset = (victim_pos - source_pos).dot(forward);
+                let side = match direction {
+                    HitboxLaunch::OwnerOutward(_) if offset.abs() > 0.001 => offset.signum(),
+                    _ => self.facing,
+                };
+                let direction = forward * (local.x * side) + down * local.y;
                 Ok(Some(ae::hit_response::WorldLaunchDir::from_world(direction)))
             }
         }

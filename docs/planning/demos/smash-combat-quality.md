@@ -121,9 +121,8 @@ load and Garrett’s response to stray hits.
    to review the difficulty ladder. Repeat a failed exchange with the same
    inputs after a fix, then change opponents or stage.
 
-The two ignored checks for CPU engagement and move variety passed in a
-manual run at `b6df610e65`. Review their assumptions before changing their
-status. Neither check measures decision quality in a crowd.
+The checks for CPU engagement and move variety run again since 2026-12-22.
+Neither check measures decision quality in a crowd.
 
 ### Follow-up passes
 

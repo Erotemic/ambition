@@ -1037,7 +1037,7 @@
                                             damage: 9,
                                             knockback: 84.0,
                                             knockback_growth: Some(1.7),
-                                            launch_dir: Some((-1.0, -0.45)),
+                                            launch_dir: Some((1.0, -0.45)),
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),

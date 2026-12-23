@@ -158,9 +158,15 @@ impl MoveStrikeBody<'_> {
                 base: volume.knockback * charge_scale,
                 growth: volume.knockback_growth,
             },
-            launch_dir: volume
-                .launch_dir
-                .map(|(x, y)| HitboxLaunch::OwnerLocal(ae::Vec2::new(x, y))),
+            // A strike throws outward on the side where the victim stands. Wind
+            // blows one way, whichever side the victim is on.
+            launch_dir: volume.launch_dir.map(|(x, y)| {
+                let local = ae::Vec2::new(x, y);
+                match volume.reaction {
+                    Some(ambition_entity_catalog::VolumeReaction::Windbox(_)) => HitboxLaunch::OwnerLocal(local),
+                    _ => HitboxLaunch::OwnerOutward(local),
+                }
+            }),
             reaction: volume.reaction,
             status: volume.status,
             guard: volume.guard,

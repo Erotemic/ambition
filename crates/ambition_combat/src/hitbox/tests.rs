@@ -1577,8 +1577,8 @@ fn a_volume_launches_on_the_axes_of_its_owner_whatever_the_frame_of_the_victim()
 /// A volume that catches a body behind its owner launches it the way the
 /// owner faces: through the owner, not away from it. The law that mirrored
 /// local `x` by the side the victim is on fails the first two arms. The last
-/// arm is the second, NAMED authoring: `AwayFromSource` is the one that
-/// pushes out from the source, and it is not the default.
+/// arms are the other authorings: a move's strike (`OwnerOutward`) and
+/// `AwayFromSource` push out from the owner on the side the victim is on.
 #[test]
 fn a_volume_that_strikes_behind_its_owner_launches_the_way_the_owner_faces() {
     let down = ae::Vec2::new(0.0, 1.0);
@@ -1598,6 +1598,20 @@ fn a_volume_that_strikes_behind_its_owner_launches_the_way_the_owner_faces() {
             world.x * facing > 0.99 && vel.x * facing > 0.0,
             "an owner that faces {facing} launched a body behind it away from itself: {world:?}, {vel:?}"
         );
+    }
+    for owner_down in LAUNCH_CARDINALS {
+        let side = ae::AccelerationFrame::new(owner_down).side;
+        for (facing, stands) in [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+            let (world, _) = landed_launch(
+                crate::strike::HitboxLaunch::OwnerOutward(forward),
+                owner_at,
+                facing,
+                owner_down,
+                owner_at + side * (30.0 * stands),
+                owner_down,
+            );
+            assert!(world.dot(side) * stands > 0.99, "down {owner_down:?}, facing {facing}, side {stands}: {world:?}");
+        }
     }
     let (world, _) = landed_launch(
         crate::strike::HitboxLaunch::AwayFromSource(forward),

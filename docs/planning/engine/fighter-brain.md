@@ -1236,7 +1236,7 @@ probe; it mixed live position with delayed grounded facts.
 **Remaining actions:** keep passive-opponent self-KO and recovery diagnostics
 in the representative roster matrix; revalidate surviving losses on the
 current body rules, with fighter-specific traces. The new-body brain task F1
-below still owns the two ignored behavior tests and the Noether test whose
+below still owns the Noether test whose
 old window fails to reach a grab under the new air-dodge timings.
 
 ### F1 — the authored ladder is the authority (Q88, 2026-10-03)

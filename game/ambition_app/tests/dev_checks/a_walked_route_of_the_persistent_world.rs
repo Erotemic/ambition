@@ -45,7 +45,7 @@ fn scroll_lab_has_a_return_door_on_the_ledge() {
 /// The rooms from the hub through Garrett's workshop, down the lane past Bob's
 /// survey, and on through Hobford to the woods, each through an exit of the
 /// room before. The workshop's yard is open before the raid.
-const ROUTE_TO_BOB: &[&str] = &["intro_wake_room", "intro_hobford_lane"];
+const ROUTE_TO_BOB: &[&str] = &["intro_wake_room", "intro_woods"];
 
 /// ⭐ THE PLAYER WALKS FROM THE HUB TO ALICE AND BOB. Each crossing is the shipped
 /// room transition, and the body got to each exit by its own movement: the
@@ -69,7 +69,7 @@ fn the_player_walks_from_the_hub_to_alice_and_bob() {
         eprintln!("WALKED `{from}` to `{target}` in {steps} steps");
         sim.step_n(base(), 30);
     }
-    assert_eq!(sim.observation().active_room, "intro_hobford_lane");
+    assert_eq!(sim.observation().active_room, "intro_woods");
 }
 
 /// Has the save recorded `encounter` as won?
@@ -336,15 +336,15 @@ fn the_gate_clearing_is_walked_both_ways() {
 fn the_lane_oak_is_climbed_and_the_lane_walked_both_ways() {
     use crate::common::walk::walk_to;
     use ambition_platformer2d::engine_core as ae;
-    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_hobford_lane"))
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_wake_room"))
         .expect("the lane boots");
     sim.step_n(base(), 30);
     crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
-    // The high bough: x 2136-2308, top y 1088 (192 over the landing).
-    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(2200.0, 1088.0 - 24.0)).unwrap_or_else(|why| panic!("up the oak: {why}"));
+    // The high bough: x 4056-4228, top y 1536 (192 over the landing).
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(4120.0, 1536.0 - 24.0)).unwrap_or_else(|why| panic!("up the oak: {why}"));
     let at = sim.observation().player_pos;
-    assert!((at.1 - 1064.0).abs() < 40.0, "Scout sits on the oak's high bough (at {at:?})");
-    for target in ["intro_woods", "intro_hobford_lane", "intro_wake_room"] {
+    assert!((at.1 - 1512.0).abs() < 40.0, "Scout sits on the oak's high bough (at {at:?})");
+    for target in ["intro_woods", "intro_wake_room"] {
         let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("to `{target}`: {why}"));
         eprintln!("WALKED to `{target}` in {steps} steps");
     }
@@ -373,7 +373,7 @@ fn the_mines_forest_door_is_only_a_way_out_with_one_jump() {
     walk_to(&mut Pad::new(&mut sim), road).unwrap_or_else(|why| panic!("from the door down to the road: {why}"));
     walk_through(&mut Pad::new(&mut sim), "intro_high_meadow").unwrap_or_else(|why| panic!("to the meadow: {why}"));
     // The forest's road is open both ways without the survey pass.
-    for room in ["hobford_ga_viaduct", "intro_hobford_lane", "hobford_ga_viaduct"] {
+    for room in ["hobford_ga_viaduct", "intro_wake_room", "hobford_ga_viaduct"] {
         walk_through(&mut Pad::new(&mut sim), room).unwrap_or_else(|why| panic!("the forest road to {room}: {why}"));
     }
 }

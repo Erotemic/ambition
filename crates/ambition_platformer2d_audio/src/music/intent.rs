@@ -21,6 +21,9 @@ use std::collections::{BTreeSet, HashMap};
 const DAY_PHASE_CROSSFADE_SECONDS: f32 = 6.0;
 /// How long a situation's music takes to replace what was playing.
 const SITUATION_CROSSFADE_SECONDS: f32 = 0.65;
+/// How long the music takes to change as a listener walks between places of
+/// one room (`LookZoneSpec::music_track`).
+const PLACE_CROSSFADE_SECONDS: f32 = 1.5;
 /// A sting cuts in: the music it replaces stops at once, so the player hears
 /// that something happened (Jon, 2026-12-18, on Mary-O's death and flag cues:
 /// "the current music just breaks and the death music plays"). Long enough
@@ -127,6 +130,7 @@ pub struct MusicFacts<'w, 's> {
     session: ambition_platformer2d_shared_tangle::lifecycle::LiveSessionScope<'w, 's>,
     participants: Query<'w, 's, (Entity, &'static DrivingParticipant)>,
     locals: Query<'w, 's, &'static InputParticipant>,
+    places: Query<'w, 's, &'static ambition_platformer2d_core::BodyKinematics>,
     encounters: Query<
         'w,
         's,
@@ -157,6 +161,25 @@ pub struct MusicFacts<'w, 's> {
     releases: MessageReader<'w, 's, EncounterRelease>,
     boundary: Option<Res<'w, ambition_platformer2d_core::ConfirmedFrameBoundary>>,
     director: Option<Res<'w, MusicDirectorState>>,
+}
+
+/// Where the first local listener of `room` stands: the lowest local seat's
+/// body there.
+fn listener_in(
+    facts: &MusicFacts,
+    rooms: &ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    room: Option<LiveRoomInstance>,
+) -> Option<ambition_platformer2d_core::Vec2> {
+    let local: BTreeSet<_> = facts.locals.iter().map(|seat| seat.id.slot()).collect();
+    facts
+        .participants
+        .iter()
+        .filter(|(body, driver)| {
+            (local.is_empty() || local.contains(&driver.0.0)) && rooms.live().of(*body) == room
+        })
+        .min_by_key(|(_, driver)| driver.0.0)
+        .and_then(|(body, _)| facts.places.get(body).ok())
+        .map(|body| body.pos)
 }
 
 fn claim(
@@ -619,7 +642,10 @@ pub fn compute_music_intent(
                 None, None, 0.5,
             ), 0));
         }
-        let room_choice = catalog
+        let zone_choice = listener_in(&facts, rooms, room)
+            .and_then(|at| ambition_platformer2d_world::rooms::zone_music(&spec.look_zones, at))
+            .and_then(|id| track_choice(id, library, &intent.authority));
+        let room_choice = zone_choice.or_else(|| catalog
             .and_then(|c| c.binding_for_room(&spec.id))
             .map(|binding| {
                 (
@@ -635,7 +661,7 @@ pub fn compute_music_intent(
                 phase_track
                     .or(spec.metadata.music_track.as_deref())
                     .and_then(|id| track_choice(id, library, &intent.authority))
-            });
+            }));
         if let Some((choice, generation)) = room_choice {
             let previous = match intent.goal.as_ref() {
                 Some(MusicGoal::Play(previous)) => Some(previous),
@@ -648,6 +674,8 @@ pub fn compute_music_intent(
                         previous.crossfade_s
                     } else if phase_track.is_some() {
                         DAY_PHASE_CROSSFADE_SECONDS
+                    } else if spec.look_zones.iter().any(|zone| zone.music_track.is_some()) {
+                        PLACE_CROSSFADE_SECONDS
                     } else {
                         0.22
                     }

@@ -88,7 +88,7 @@
     ),
     (
         id: "intro_private_workshop_talk",
-        starts_in: ["intro_hobford_lane", "intro_woods", "intro_high_meadow", "hobford_lower_meadow", "intro_hobford"],
+        starts_in: ["intro_woods", "intro_high_meadow", "hobford_lower_meadow", "intro_hobford"],
         starts_when: Some("world.flag_set alice_at_the_workshop and not world.flag_set alice_left_workshop and not actor.listener_in intro_wake_room"),
         holds: Cast,
         beats: [
@@ -184,12 +184,35 @@
         seen_flag: Some("intro_alice_search_ended"),
     ),
     (
+        id: "intro_alice_out_of_the_yard",
+        // She is still on the lane, in the same room, and past where the raiders come.
+        starts_in: ["intro_wake_room"],
+        starts_when: Some("world.flag_set alice_left_workshop and not actor.within @alice @dennis 1250"),
+        roles: [("alice", Character("npc_alice")), ("dennis", Character("npc_creator"))],
+        holds: Cast,
+        beats: [
+            SetFlag(id: "alice_out_of_the_yard", on: true),
+        ],
+        seen_flag: Some("intro_alice_seen_out_of_the_yard"),
+    ),
+    (
+        id: "intro_alice_gone_from_the_grounds",
+        // She was not at the workshop, or left it by the woods or the forest.
+        starts_in: ["intro_wake_room"],
+        starts_when: Some("world.flag_set alice_left_workshop and actor.count_is npc_alice 0"),
+        holds: Cast,
+        beats: [
+            SetFlag(id: "alice_out_of_the_yard", on: true),
+        ],
+        seen_flag: Some("intro_alice_seen_gone_from_the_grounds"),
+    ),
+    (
         id: "intro_nightfall",
         // Alice leaves before Garrett bars the door.
         starts_in: ["intro_wake_room"],
-        // Alice walks out first: the night does not fall on her in the barn,
+        // Alice is out of the yard first: the night does not fall on her
         // where the raid comes.
-        starts_when: Some("world.flag_set intro_rest_requested and world.flag_set alice_left_workshop and actor.count_is npc_alice 0"),
+        starts_when: Some("world.flag_set intro_rest_requested and world.flag_set alice_left_workshop and world.flag_set alice_out_of_the_yard"),
         beats: [
             Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.9),
             Command(line: "world.advance_clock night"),
@@ -510,7 +533,7 @@
             // A skip returns control while the brute still has to collect the case.
             // Give the escort its exit order before it can resume the fight.
             Branch(condition: "not actor.group_count npc_lab_raider 0 @dennis", then: [
-                Command(line: "actor.group_exit npc_lab_raider workshop_to_lane runs_where_sent"),
+                Command(line: "actor.group_exit npc_lab_raider way_out_raiders runs_where_sent"),
             ]),
             Branch(condition: "world.flag_set intro_dennis_wounded", then: [
                 Command(line: "actor.pose @dennis injured loop"),

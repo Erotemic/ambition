@@ -1410,6 +1410,9 @@ pub(super) fn convert_look_zone(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission,
             aabb: object_aabb(min, size),
             terrain,
             bare: field_bool(entity, "bare").unwrap_or(false),
+            music_track: field_string(entity, "music_track")
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty()),
         }],
         ..RoomEmission::default()
     })

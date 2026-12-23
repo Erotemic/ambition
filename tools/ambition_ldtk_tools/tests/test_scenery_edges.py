@@ -83,3 +83,33 @@ def test_a_mirror_closes_the_cut_and_moves_it_on(flip):
 
 def test_carry_on_reports_a_side_that_is_not_cut():
     assert edges.carry_on([card("s", "slope")], {"s": {"left": 1}, "gone": {"right": 1}}, cuts_of()) == ["s left", "gone right"]
+
+
+def test_a_skirt_shows_its_sides_under_any_picture():
+    """The slope has no cut of its own; the row it stands on, carried down, does."""
+    bare = card("s", "slope", h=100)
+    assert shown([bare]) == set()
+    assert shown([card("s", "slope", h=100, skirt=300.0, foot=0.98)]) == {("s", "skirt left"), ("s", "skirt right")}
+
+
+def test_the_ground_hides_a_cut_behind_the_play_and_not_one_before_it():
+    rock = room([(c, r) for c in range(92) for r in range(10, 50)])
+    assert shown([card("h", depth=-50.0)], rock) == set()
+    assert shown([card("h", depth=40.0)], rock) == {("h", "left"), ("h", "right")}
+
+
+def test_a_part_of_a_room_is_a_room_of_its_own():
+    from ambition_ldtk_tools import scenery
+
+    grid = [0] * 24
+    grid[2 * 6 + 3] = 1
+    level = {"identifier": "r", "worldX": 100, "worldY": 200, "pxWid": 96, "pxHei": 64, "layerInstances": [
+        {"__identifier": "Collision", "__gridSize": 16, "__cWid": 6, "__cHei": 4, "intGridCsv": grid, "entityInstances": []},
+        {"__identifier": "Ambition", "__gridSize": 16, "__cWid": 6, "__cHei": 4, "entityInstances": [
+            {"px": [50, 40], "width": 16, "height": 16}, {"px": [0, 0], "width": 16, "height": 16}]}]}
+    part = scenery.cut_level(level, (32, 16, 64, 48))
+    assert (part["worldX"], part["worldY"], part["pxWid"], part["pxHei"]) == (132, 216, 64, 48)
+    collision, things = part["layerInstances"]
+    assert (collision["__cWid"], collision["__cHei"]) == (4, 3)
+    assert [n for n, v in enumerate(collision["intGridCsv"]) if v] == [1 * 4 + 1]
+    assert [e["px"] for e in things["entityInstances"]] == [[18, 24]]

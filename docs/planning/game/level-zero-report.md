@@ -48,7 +48,7 @@ stay at the Plough after the reunion, and Scout tells them there.
 | room | change |
 |---|---|
 | workshop (`intro_wake_room`) | Alice visits; Dennis's evening; the rest starts the night; the door is barred; the raid |
-| lane (`intro_hobford_lane`) | Bob surveys the landing on the first day; an oak climbed from his survey crates, with a coin in its fork |
+| lane (in `intro_wake_room`) | Bob surveys the landing on the first day; an oak climbed from his survey crates, with a coin in its fork |
 | millstream | Rusk the miller, Goose fishing, two frogs on the stepping stones |
 | Hobford | residents about the street: Gherkin, Agnes Bramble, Mayor Widdershins, Purl, Kit; Tuppence the trader |
 | the Plough (`hobford_plough`) | Mrs. Tallow; Alice from the evening until Bob fetches her; the adventurer party (Sir Cumference, Gordon, Duckworth, Cricket, Jean-Claude) |

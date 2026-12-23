@@ -315,8 +315,8 @@ fn perform() {
         if one.wait > 0.0 {
             // The place it will come in at is lit first.
             if one.wait < 0.5 {
-                requests.push(request("attack_mark", #{ slot: 20 + waiting.len(), center: one.at, half_extent: [26.0, 26.0],
-                    progress: 1.0 - one.wait / 0.5, active: false, shape: "round", color: [1.0, 0.3, 0.9, 1.4] }));
+                requests.push(request("attack_mark", #{ slot: 20 + waiting.len(), center: one.at, half_extent: [40.0, 40.0],
+                    progress: 1.0 - one.wait / 0.5, active: false, shape: "round", color: [1.0, 0.3, 0.9, 2.2] }));
             }
             waiting.push(one);
         } else {

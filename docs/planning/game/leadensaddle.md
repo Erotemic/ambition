@@ -170,11 +170,11 @@ move on the `boss_special` port), and one generic body strike:
 | --- | --- | --- | --- | --- |
 | Quick draw | `gallus_quickdraw` | the `quickdraw` row; a ping at the muzzle. | Three shots, 0.14 s apart, each aimed where you are as it leaves. | Keep moving across the line. |
 | Spur kick | `Strike("side_sweep")` | the `spur_kick` row. | A kick in front of him. | Keep away, or jump it. |
-| Lasso | `gallus_lasso` | the `lasso` row; a ping where you stand. | The loop (a module entity, 88 x 80) drops on that spot; a body in it is thrown toward him, into the spur kick that follows. | Leave the spot. |
-| Dynamite | `gallus_dynamite` | the `dynamite` row; a ping on the floor under you. | Three sticks lobbed to land round you (96 apart), each a burst (`splash_half_extent` 52). | Stand between the bursts, or on a catwalk. |
-| Tumbleweeds | `gallus_tumbleweeds` | the `call` or `whistle` row; dust at both docks. | A pair of tumbleweeds bounds in from the docks' inner faces each second of the strike. | Jump each one, or stand on a dock. |
+| Lasso | `gallus_lasso` | the `lasso` row; a ring of light on you. | The loop (a module entity, 88 x 80) drops on that spot; a body in it is thrown toward him, into the spur kick that follows. | Leave the spot. |
+| Dynamite | `gallus_dynamite` | the `dynamite` row; the three places lit on the floor, and each stays lit until its stick lands. | Three sticks lobbed to land round you (96 apart), each a burst (`splash_half_extent` 52). | Stand between the bursts, or on a catwalk. |
+| Tumbleweeds | `gallus_tumbleweeds` | the `call` or `whistle` row; dust and light at both docks. | A pair of tumbleweeds bounds in from the docks' inner faces each second of the strike. | Jump each one, or stand on a dock. |
 | Shift whistle | `gallus_whistle` | the `whistle` row; he puffs up and crows, rings of sound from his beak. | A ring of sound runs the floor both ways from his feet. | Jump it. |
-| High noon | `gallus_high_noon` | the `high_noon` row; he marks where you stand and the mark pings until he fires. | Six shots down the line to the mark, 0.05 s apart. | Be off the line when the warning ends. |
+| High noon | `gallus_high_noon` | the `high_noon` row; he marks where you stand the mark pings, and the line of fire is lit until he fires. | Six shots down the line to the mark, 0.05 s apart. | Be off the line when the warning ends. |
 
 Each move is classified in `boss_seeds.ron` (the quick draw a spread
 volley, the dynamite a slam, the tumbleweeds projectile rain, the whistle a

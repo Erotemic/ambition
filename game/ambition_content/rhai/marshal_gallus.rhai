@@ -39,6 +39,9 @@ const NOON_SPEED = 1500.0;
 
 const WARN_INTERVAL_S = 0.25;
 
+// The light of his marks: a lamp's gold, brighter than the yard's dust.
+const LAMP = [1.0, 0.62, 0.1, 1.6];
+
 fn declare() {
     #{ provider: "ambition", key: "marshal_gallus",
        schemas: [
@@ -79,22 +82,22 @@ fn declare() {
               writes: ["marshal_gallus.draw"], requests: ["projectile", "effect", "sound"], limit: 6, idle: "reset" },
            #{ key: "dynamite", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "gallus_dynamite" },
-              writes: ["marshal_gallus.sticks"], requests: ["projectile", "effect", "sound"], limit: 6, idle: "reset" },
+              writes: ["marshal_gallus.sticks"], requests: ["attack_mark", "projectile", "effect", "sound"], limit: 12, idle: "reset" },
            #{ key: "tumbleweeds", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "gallus_tumbleweeds" },
-              writes: ["marshal_gallus.weeds"], requests: ["projectile", "effect", "sound"], limit: 6, idle: "reset" },
+              writes: ["marshal_gallus.weeds"], requests: ["attack_mark", "projectile", "effect", "sound"], limit: 12, idle: "reset" },
            #{ key: "whistle", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "gallus_whistle" },
               writes: ["marshal_gallus.whistle"], requests: ["projectile", "effect", "sound"], limit: 8, idle: "reset" },
            #{ key: "lasso", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "gallus_lasso" },
-              writes: ["marshal_gallus.rope"], requests: ["spawn_module_entity", "effect", "sound"], limit: 4, idle: "reset" },
+              writes: ["marshal_gallus.rope"], requests: ["attack_mark", "spawn_module_entity", "effect", "sound"], limit: 10, idle: "reset" },
            #{ key: "haul", phase: "module_entity_tick",
               trigger: #{ port: "module_entity_tick", selector: "marshal_gallus.lasso_loop" },
               writes: ["marshal_gallus.haul"], requests: ["launch_toucher", "effect", "end_module_entity"], limit: 6 },
            #{ key: "high_noon", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "gallus_high_noon" },
-              writes: ["marshal_gallus.noon"], requests: ["projectile", "effect", "sound"], limit: 8, idle: "reset" },
+              writes: ["marshal_gallus.noon"], requests: ["attack_mark", "projectile", "effect", "sound"], limit: 14, idle: "reset" },
        ],
     }
 }
@@ -105,6 +108,20 @@ fn floor_y(caster) {
 
 fn muzzle(caster) {
     [caster.position[0] + global::MUZZLE[0] * caster.facing, caster.position[1] + global::MUZZLE[1]]
+}
+
+// Light where a move will hit, `half` either way of `center`.
+fn mark(slot, center, half, progress, shape, angle, hold_s) {
+    request("attack_mark", #{
+        slot: slot, center: center, half_extent: half, progress: progress, active: false,
+        shape: shape, angle: angle, color: global::LAMP, hold_s: hold_s,
+    })
+}
+
+// Where stick `n` lands: they stand `STICK_SPREAD` apart about the target.
+fn stick_goal(caster, n) {
+    let x = caster.target[0] + (n.to_float() - 1.0) * global::STICK_SPREAD;
+    max(global::DOCK_W, min(caster.room_size[0] - global::DOCK_W, x))
 }
 
 fn aim(from, to) {
@@ -144,18 +161,17 @@ fn dynamite() {
     let sticks = this.state.sticks;
     sticks.cooldown_s = max(0.0, sticks.cooldown_s - this.dt);
     let floor = floor_y(caster);
-    if caster.telegraphing && sticks.cooldown_s <= 0.0 {
-        this.requests.push(request("effect", #{ at: [caster.target[0], floor - 12.0], fx: "alert_ping", scale: 1.1 }));
-        sticks.cooldown_s = global::WARN_INTERVAL_S;
+    if caster.telegraphing {
+        for n in 0..global::STICKS {
+            this.requests.push(mark(n, [stick_goal(caster, n), floor - 22.0], [38.0, 22.0], caster.telegraph_progress * 0.5, "ground", 0.0, 0.0));
+        }
     }
     if caster.pressed {
         if sticks.thrown == 0 { sticks.cooldown_s = 0.0; }
         if sticks.cooldown_s <= 0.0 && sticks.thrown < global::STICKS {
             // Thrown to land at `goal` after the flight time: v = d/T - g T / 2.
             let from = [caster.position[0], caster.position[1] - 40.0];
-            let offset = (sticks.thrown.to_float() - 1.0) * global::STICK_SPREAD;
-            let width = caster.room_size[0];
-            let goal_x = max(global::DOCK_W, min(width - global::DOCK_W, caster.target[0] + offset));
+            let goal_x = stick_goal(caster, sticks.thrown);
             let t = global::STICK_FLIGHT_S;
             let vx = (goal_x - from[0]) / t;
             let vy = (floor - 8.0 - from[1]) / t - 0.5 * global::STICK_GRAVITY * t;
@@ -165,6 +181,8 @@ fn dynamite() {
                 damage: 2, max_lifetime: t + 0.6, half_extent: [10.0, 10.0],
                 splash_half_extent: 52.0, visual_id: "gallus_dynamite",
             }));
+            // The place stays lit until the stick is there.
+            this.requests.push(mark(sticks.thrown, [goal_x, floor - 26.0], [48.0, 26.0], 0.9, "ground", 0.0, t));
             sticks.thrown += 1;
             sticks.cooldown_s = global::STICK_INTERVAL_S;
         }
@@ -180,6 +198,11 @@ fn tumbleweeds() {
     let width = caster.room_size[0];
     let floor = floor_y(caster);
     let starts = [[global::DOCK_W + 24.0, 1.0], [width - global::DOCK_W - 24.0, -1.0]];
+    if caster.telegraphing {
+        for (s, i) in starts {
+            this.requests.push(mark(i, [s[0] + s[1] * 26.0, floor - 30.0], [50.0, 30.0], caster.telegraph_progress, "ground", 0.0, 0.0));
+        }
+    }
     if caster.telegraphing && weeds.cooldown_s <= 0.0 {
         for s in starts {
             this.requests.push(request("effect", #{ at: [s[0], floor - 24.0], fx: "wind_curl", scale: 1.2 }));
@@ -234,9 +257,8 @@ fn lasso() {
     if !caster.alive || type_of(caster.room_size) == "()" || type_of(caster.target) == "()" { return; }
     let rope = this.state.rope;
     rope.cooldown_s = max(0.0, rope.cooldown_s - this.dt);
-    if caster.telegraphing && rope.cooldown_s <= 0.0 {
-        this.requests.push(request("effect", #{ at: caster.target, fx: "alert_ping", scale: 1.0 }));
-        rope.cooldown_s = global::WARN_INTERVAL_S;
+    if caster.telegraphing {
+        this.requests.push(mark(0, caster.target, [44.0, 44.0], caster.telegraph_progress, "round", 0.0, 0.0));
     }
     if caster.pressed && !rope.thrown {
         // The loop drops where you are; whoever is in it is hauled to him.
@@ -287,6 +309,14 @@ fn high_noon() {
             noon.mark_x = caster.target[0];
             noon.mark_y = caster.target[1];
             this.requests.push(request("sound", #{ cue: "enemy.chicken.tell", at: caster.target }));
+        }
+        if noon.marked {
+            // The line he fires down, on past the mark.
+            let gun = muzzle(caster);
+            let way = aim(gun, [noon.mark_x, noon.mark_y]);
+            let long = 1.4 * sqrt(way[0] * way[0] + way[1] * way[1]);
+            this.requests.push(mark(0, [gun[0] + way[0] * 0.7, gun[1] + way[1] * 0.7], [long * 0.5, 9.0],
+                                    caster.telegraph_progress, "band", atan(way[1], way[0]), 0.0));
         }
         if noon.marked && noon.cooldown_s <= 0.0 {
             this.requests.push(request("effect", #{ at: [noon.mark_x, noon.mark_y], fx: "alert_ping", scale: 1.4 }));

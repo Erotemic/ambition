@@ -252,6 +252,8 @@ pub struct HudStanding {
     /// The portrait in other colours: degrees that its hue turns, then a
     /// multiplier of its saturation and of its value. `None` draws it as it is.
     pub portrait_colors: Option<bevy::math::Vec3>,
+    /// The colour (sRGB) its text is drawn in, in place of its slot's: a team's.
+    pub tint: Option<[f32; 3]>,
     /// HOW HARD this readout was just hit, `0..=1`, decaying on its own.
     ///
     /// A presentation PRIMITIVE like the two above: the renderer scales the

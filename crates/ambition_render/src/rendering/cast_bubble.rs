@@ -137,7 +137,7 @@ pub fn present_cast_bubbles(
                 continue;
             };
             let centre = bubble_on_edge(frame.output.logical_size * 0.5, offscreen, radius);
-            let [r, g, b, a] = bubble.rings[index % bubble.rings.len()];
+            let [r, g, b, a] = bubble.rings[framed.place(index) % bubble.rings.len()];
             let [red, green, blue, alpha] = bubble.backdrop;
             let screen_center = frame.view_centre_hud + Vec2::new(centre.x, -centre.y);
             let draw = BubbleDraw {
@@ -388,7 +388,7 @@ mod tests {
             size: Vec2::splat(24.0),
             ..Default::default()
         }).id();
-        world.insert_resource(FramedCast(vec![onstage, fighter]));
+        world.insert_resource(FramedCast(vec![onstage, fighter], Vec::new()));
         let discs = |world: &mut World| {
             world.query_filtered::<(&Visibility, &Node), With<CastBubbleDisc>>()
                 .iter(world)

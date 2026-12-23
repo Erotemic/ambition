@@ -86,6 +86,20 @@ pub struct BodyHitFeel {
     /// of dying — and this branch returns before the damaging path's beat, so without a number here
     /// it had none.
     pub armor_hitstop_time: f32,
+    /// How long a blocked hit freezes the defender: see [`block_hitlag`].
+    pub block_hitlag_s: f32,
+}
+
+/// The freeze a guard owes for the hit it blocked, from the one hitlag law.
+///
+/// Only where hitlag is per body: both bodies of a contact hold for the same
+/// time, so the attacker does not pay a freeze that the defender skips. Where a
+/// connect stops the world, a block does not stop it.
+pub fn block_hitlag(feel: &ambition_combat::feel::FeelTuning, damage: i32, hitlag_scale: f32, heavy: bool) -> f32 {
+    if feel.world_freezes_on_hit {
+        return 0.0;
+    }
+    ae::hit_response::hitlag_duration(damage, &ambition_combat::hit_reaction::hit_response_tuning(feel, heavy)) * hitlag_scale
 }
 
 /// A raised guard, and everything a block costs the body behind it.
@@ -400,6 +414,7 @@ pub fn resolve_body_hit(
             combat.hit_flash = feel.block_hit_flash;
         }
         combat.damage_invuln_timer = combat.damage_invuln_timer.max(feel.block_invuln_floor);
+        combat.hitstop_timer = combat.hitstop_timer.max(feel.block_hitlag_s);
         if let Some(guard) = shield {
             // Before the spend: a blow that breaks the guard is a blocked blow too.
             guard.state.note_blocked_blow(impact_pos - body_pos);
@@ -651,6 +666,7 @@ pub(crate) fn handle_player_damage_events(
                 block_hit_flash: 0.0,
                 block_invuln_floor: 0.12,
                 armor_hitstop_time: 0.070,
+                block_hitlag_s: block_hitlag(&feel, damage.damage, damage.properties.hitlag_scale, heavy_attacker),
             },
             // The player's knockback i-frames are 0.75s — the longest window in the
             // game, armed by the very launch that throws them off the stage.

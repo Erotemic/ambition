@@ -41,6 +41,9 @@ The Curator: Welcome to the Painter's Plaza. Mind the easel. It is also the gate
     The Curator: Because of what comes through it. Strangers who make a thousand pictures before lunch and sign none of them.
     The Curator: The exhibitors have asked me to refuse anything without a named artist. Some of our own painters work under assumed names.
     The Curator: Frida brought me a collage with six names on the back. I had to ask which one to put on the wall label.
+-> Is there a museum here?
+    The Curator: Yes. Through my studio. You see that terrible scribble on the right? Take the eraser to it.
+    The Curator: Geppetto asked me to put the scribble back when you leave. He'd like to exhibit it.
 -> And you? What do you make?
     The Curator: I paint in oils. I've got a half-finished portrait of Peckasso in my room. He wants to know why I've only given him two eyes.
 -> The gate in the garden. The one with the shapes.
@@ -337,8 +340,40 @@ Geppetto: Welcome to the Museum of Superseded Things! Do come in. You're just in
 -> May I see the storeroom?
     Geppetto: Of course. Just to the left. I used to keep it locked.
     Geppetto: Then I realised I'd built a museum for things nobody could see any more.
+-> What's that ticking?
+    Geppetto: Eight little pictures going round and round. Through the stores to your left.
+    Geppetto: There's a matinee next door, and at the very end there's a room where you can climb all the way to the sun.
 -> Where do I start?
     Geppetto: To the right. The pictures learn to walk in the second room. In the third you can walk into one.
+===
+
+title: art_museum_strip
+---
+Geppetto: Watch the back foot. Now look up.
+-> Which one is the first drawing?
+    Geppetto: The one with the red dot on the left. Follow the dots across the strip.
+    Geppetto: When you get to the end, look straight back at the first foot. That's the join.
+    Geppetto: I used to sit here waiting for him to trip over it.
+-> Where is he going?
+    Geppetto: Next door, to fight the last boss. It's a very short film.
+    Geppetto: We found them in two different boxes marked May the third. I gave them a sunset and put them on the same bill.
+-> May I walk on the stage?
+    Geppetto: Certainly. If you're standing between them when the lights come up, you're in the picture.
+===
+
+title: art_museum_orrery
+---
+Geppetto: Ah. Would you mind standing between those two for a moment?
+-> Right here?
+    Geppetto: Perfect. The little one on your left is Zero. On your right, Two. We put One up at the top.
+    Geppetto: The brass steps will take your weight. I've tested every one of them myself.
+-> The case is empty.
+    Geppetto: Yes. We went straight from Zero to Two.
+    Geppetto: I ordered the cases before I knew. For a while I kept my lunch in that one.
+    Geppetto: Then I saw somebody get all the way up there, turn around, and look down at the others.
+    Geppetto: For just a moment there were three.
+-> What did you keep?
+    Geppetto: The antenna. Look at how much of that little body is devoted to listening.
 ===
 
 title: art_museum_early

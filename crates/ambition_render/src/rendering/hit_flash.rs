@@ -145,6 +145,13 @@ const FROZEN_TINT: Vec3 = Vec3::new(0.66, 0.9, 1.0);
 const FROZEN_INTENSITY: f32 = 0.6;
 /// A paralyzed body: an electric yellow-white that flickers.
 const CRACKLE_TINT: Vec3 = Vec3::new(1.0, 1.0, 0.55);
+/// A body in a helpless fall goes dark, and pulses about twice a second. It is
+/// the one cue that takes light away: the body has nothing left to do, and
+/// each bright cue says that something occurs.
+const HELPLESS_TINT: Vec3 = Vec3::new(0.05, 0.05, 0.14);
+const HELPLESS_BASE_INTENSITY: f32 = 0.38;
+const HELPLESS_PEAK_INTENSITY: f32 = 0.62;
+const HELPLESS_PERIOD_TICKS: u64 = 28;
 
 /// How long a parry flash stays at full, as a fraction of the published beat,
 /// and the beat it normalizes against.
@@ -549,8 +556,8 @@ pub struct OverlayFacts {
     /// How hard the hit that freezes this body was, `0..=1`; `0.0` when no
     /// hitlag runs. Resolved sim-side from the hitlag the hit set.
     pub hit_strength: f32,
-    /// The victim reaction holding this body, which has a look of its own
-    /// (a paralysis crackles, a freeze is ice).
+    /// The state that has this body's control away and has a look of its own
+    /// (a paralysis crackles, a freeze is ice, a helpless fall dims).
     pub hold: ambition_sim_view::ReactionHold,
     /// A held smash charge, normalized `0..=1`, from
     /// `MovePlayback::smash_charge_fraction`; `None` on release. Do not derive
@@ -616,7 +623,10 @@ fn overlay_facts_for_source(
     let mut facts = feature
         .map(|view| overlay_facts_from_feature(view, defense_policy))
         .unwrap_or_default();
-    facts.move_charge = actor_frame.and_then(|frame| frame.move_charge);
+    if let Some(frame) = actor_frame {
+        facts.move_charge = frame.move_charge;
+        facts.hold = frame.hold;
+    }
     facts
 }
 
@@ -712,6 +722,7 @@ fn overlay_look(
         ambition_sim_view::ReactionHold::Paralyzed => return (crackle_intensity(tick), CRACKLE_TINT),
         ambition_sim_view::ReactionHold::Buried
         | ambition_sim_view::ReactionHold::Crumpling
+        | ambition_sim_view::ReactionHold::Helpless
         | ambition_sim_view::ReactionHold::None => {}
     }
     // Armor: a cool steel sheen while a heavy swing cannot be staggered.
@@ -726,7 +737,18 @@ fn overlay_look(
     if let Some(charge) = facts.move_charge {
         return (charge_pulse_intensity(charge, tick), CHARGE_TINT);
     }
+    // Last: a helpless fall is long, and each cue above is about this moment.
+    if facts.hold == ambition_sim_view::ReactionHold::Helpless {
+        return (helpless_intensity(tick), HELPLESS_TINT);
+    }
     (0.0, FLASH_TINT)
+}
+
+/// The dimming of a helpless fall at one sim tick: a slow triangle wave that
+/// never clears, so the body is dark for the whole fall.
+fn helpless_intensity(tick: u64) -> f32 {
+    let phase = (tick % HELPLESS_PERIOD_TICKS) as f32 / HELPLESS_PERIOD_TICKS as f32;
+    HELPLESS_BASE_INTENSITY + (HELPLESS_PEAK_INTENSITY - HELPLESS_BASE_INTENSITY) * (1.0 - (2.0 * phase - 1.0).abs())
 }
 
 /// A paralysis's crackle at one sim tick: bright and dim on alternate pairs
@@ -1297,6 +1319,7 @@ mod tests {
         assert!(crackle.iter().all(|(_, tint)| *tint == CRACKLE_TINT));
         assert_ne!(crackle[0].0, crackle[2].0, "the crackle flickers");
         assert_eq!(overlay_look(held(ReactionHold::Buried), 7, None).0, 0.0);
+        assert!((0..60).all(|tick| overlay_look(held(ReactionHold::Helpless), tick, None).1 == HELPLESS_TINT));
         let struck = OverlayFacts { hit_flash_secs: Some(10.0), ..held(ReactionHold::Frozen) };
         assert_eq!(overlay_look(struck, 7, None).1, FLASH_TINT, "the hit shows over the ice");
     }

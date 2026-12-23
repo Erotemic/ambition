@@ -51,6 +51,7 @@ fn frame(passage_look: Option<PassageLookView>) -> ActorAnimFrame {
         gravity_dir: ae::DEFAULT_GRAVITY_DIR,
         clip: None,
         move_charge: None,
+        hold: Default::default(),
         passage_look,
         stop: Default::default(),
         turn: Default::default(),

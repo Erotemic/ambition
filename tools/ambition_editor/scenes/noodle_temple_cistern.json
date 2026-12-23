@@ -67,7 +67,7 @@
         -360
       ],
       "scale": 1.02,
-      "tint": "#8c9d91"
+      "tint": "#d2c7b5"
     },
     {
       "id": "rear-arch-0",
@@ -85,7 +85,7 @@
         -360
       ],
       "scale": 0.87,
-      "tint": "#758d86",
+      "tint": "#d2c7b5",
       "paint": 1
     },
     {
@@ -105,7 +105,7 @@
       ],
       "scale": 1.04,
       "paint": 1,
-      "tint": "#748b87"
+      "tint": "#d2c7b5"
     },
     {
       "id": "rear-foundation-1",
@@ -123,7 +123,7 @@
         -360
       ],
       "scale": 1.02,
-      "tint": "#8c9d91"
+      "tint": "#d2c7b5"
     },
     {
       "id": "rear-arch-1",
@@ -141,7 +141,7 @@
         -360
       ],
       "scale": 0.87,
-      "tint": "#758d86",
+      "tint": "#d2c7b5",
       "paint": 1
     },
     {
@@ -161,7 +161,7 @@
       ],
       "scale": 1.04,
       "paint": 1,
-      "tint": "#748b87"
+      "tint": "#d2c7b5"
     },
     {
       "id": "rear-foundation-2",
@@ -179,7 +179,7 @@
         -360
       ],
       "scale": 1.02,
-      "tint": "#8c9d91"
+      "tint": "#d2c7b5"
     },
     {
       "id": "rear-arch-2",
@@ -197,7 +197,7 @@
         -360
       ],
       "scale": 0.87,
-      "tint": "#758d86",
+      "tint": "#d2c7b5",
       "paint": 1
     },
     {
@@ -217,7 +217,7 @@
       ],
       "scale": 1.04,
       "paint": 1,
-      "tint": "#748b87"
+      "tint": "#d2c7b5"
     },
     {
       "id": "rear-foundation-3",
@@ -235,7 +235,7 @@
         -360
       ],
       "scale": 1.02,
-      "tint": "#8c9d91"
+      "tint": "#d2c7b5"
     },
     {
       "id": "rear-arch-3",
@@ -253,7 +253,7 @@
         -360
       ],
       "scale": 0.87,
-      "tint": "#758d86",
+      "tint": "#d2c7b5",
       "paint": 1
     },
     {
@@ -290,7 +290,7 @@
         -190
       ],
       "scale": 1.31,
-      "tint": "#9fa58a",
+      "tint": "#ffe7bf",
       "paint": 1
     },
     {
@@ -310,7 +310,7 @@
       ],
       "scale": 0.52,
       "paint": 3,
-      "tint": "#9eb2a5"
+      "tint": "#ffdc99"
     },
     {
       "id": "middle-foundation-1",
@@ -346,7 +346,7 @@
         -190
       ],
       "scale": 1.31,
-      "tint": "#9fa58a",
+      "tint": "#ffe7bf",
       "paint": 1
     },
     {
@@ -366,7 +366,7 @@
       ],
       "scale": 0.52,
       "paint": 3,
-      "tint": "#9eb2a5"
+      "tint": "#ffdc99"
     },
     {
       "id": "middle-foundation-2",
@@ -402,7 +402,7 @@
         -190
       ],
       "scale": 1.31,
-      "tint": "#839786",
+      "tint": "#ffe7bf",
       "paint": 1
     },
     {
@@ -422,7 +422,7 @@
       ],
       "scale": 0.52,
       "paint": 3,
-      "tint": "#9eb2a5"
+      "tint": "#ffdc99"
     },
     {
       "id": "floor-0-0",
@@ -1523,7 +1523,7 @@
         -190
       ],
       "scale": 0.93,
-      "tint": "#aaa78a",
+      "tint": "#ffe7bf",
       "paint": 1
     },
     {
@@ -1542,7 +1542,7 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#878e77",
+      "tint": "#ffe7bf",
       "paint": 2
     },
     {
@@ -1561,7 +1561,7 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#878e77",
+      "tint": "#ffe7bf",
       "paint": 2
     },
     {
@@ -1580,7 +1580,7 @@
         -190
       ],
       "scale": 0.93,
-      "tint": "#aaa78a",
+      "tint": "#ffe7bf",
       "paint": 1
     },
     {
@@ -1599,7 +1599,7 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#878e77",
+      "tint": "#ffe7bf",
       "paint": 2
     },
     {
@@ -1618,7 +1618,7 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#878e77",
+      "tint": "#ffe7bf",
       "paint": 2
     },
     {
@@ -1637,7 +1637,7 @@
         -190
       ],
       "scale": 0.93,
-      "tint": "#849b87",
+      "tint": "#ffe7bf",
       "paint": 1
     },
     {
@@ -1656,7 +1656,7 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#788b7e",
+      "tint": "#ffe7bf",
       "paint": 2
     },
     {
@@ -1675,7 +1675,7 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#778d7e",
+      "tint": "#ffe7bf",
       "paint": 2
     },
     {
@@ -2084,7 +2084,7 @@
         -267
       ],
       "scale": 0.84,
-      "tint": "#81968a",
+      "tint": "#ffe7bf",
       "paint": 0
     },
     {
@@ -2103,7 +2103,7 @@
         -264
       ],
       "scale": 0.71,
-      "tint": "#b1ab85",
+      "tint": "#ffe7bf",
       "paint": 2
     },
     {
@@ -2122,7 +2122,7 @@
         -230
       ],
       "scale": 0.76,
-      "tint": "#b0af8b",
+      "tint": "#ffe7bf",
       "paint": 3
     },
     {
@@ -2141,7 +2141,7 @@
         -230
       ],
       "scale": 0.68,
-      "tint": "#d2c7a1",
+      "tint": "#ffe7bf",
       "paint": 4
     },
     {
@@ -2160,7 +2160,7 @@
         -249
       ],
       "scale": 0.64,
-      "tint": "#9cab96",
+      "tint": "#ffe7bf",
       "paint": 2
     },
     {
@@ -2179,7 +2179,7 @@
         -249
       ],
       "scale": 0.64,
-      "tint": "#9cab96",
+      "tint": "#ffe7bf",
       "paint": 2
     },
     {
@@ -2198,7 +2198,7 @@
         -230
       ],
       "scale": 0.52,
-      "tint": "#a2a38a",
+      "tint": "#ffe7bf",
       "paint": 4
     },
     {
@@ -2217,7 +2217,7 @@
         -230
       ],
       "scale": 0.56,
-      "tint": "#9da694",
+      "tint": "#ffe7bf",
       "paint": 4
     },
     {
@@ -2542,7 +2542,7 @@
         -360
       ],
       "scale": 0.4,
-      "tint": "#7b9489",
+      "tint": "#ffe7bf",
       "paint": 5
     },
     {
@@ -2580,7 +2580,7 @@
         -360
       ],
       "scale": 0.4,
-      "tint": "#7b9489",
+      "tint": "#ffe7bf",
       "paint": 5
     },
     {
@@ -2618,7 +2618,7 @@
         -360
       ],
       "scale": 0.83,
-      "tint": "#8b9b89",
+      "tint": "#ffe7bf",
       "paint": 5
     },
     {
@@ -3922,6 +3922,120 @@
       "flip": true,
       "tint": "#577c78",
       "opacity": 0.58
+    },
+    {
+      "id": "central-chapel-back",
+      "target": "noodle_sanctuary_mosaic_panel",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "chapel-windows",
+      "pos": [
+        -72,
+        48,
+        -155
+      ],
+      "scale": 0.64,
+      "tint": "#fff3db",
+      "paint": 0
+    },
+    {
+      "id": "central-chapel-banner-left",
+      "target": "noodle_sanctuary_banner",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "chapel-windows",
+      "pos": [
+        -224,
+        270,
+        -155
+      ],
+      "scale": 0.72,
+      "tint": "#fff3db",
+      "paint": 2
+    },
+    {
+      "id": "central-chapel-banner-right",
+      "target": "noodle_sanctuary_banner",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "chapel-windows",
+      "pos": [
+        80,
+        270,
+        -155
+      ],
+      "scale": 0.72,
+      "tint": "#fff3db",
+      "paint": 2
+    },
+    {
+      "id": "east-chapel-back",
+      "target": "noodle_sanctuary_mosaic_panel",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "chapel-windows",
+      "pos": [
+        608,
+        28,
+        -155
+      ],
+      "scale": 0.69,
+      "tint": "#fff3db",
+      "paint": 0
+    },
+    {
+      "id": "east-chapel-banner-left",
+      "target": "noodle_sanctuary_banner",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "chapel-windows",
+      "pos": [
+        421,
+        266,
+        -155
+      ],
+      "scale": 0.84,
+      "tint": "#fff3db",
+      "paint": 2
+    },
+    {
+      "id": "east-chapel-banner-right",
+      "target": "noodle_sanctuary_banner",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "chapel-windows",
+      "pos": [
+        759,
+        266,
+        -155
+      ],
+      "scale": 0.84,
+      "tint": "#fff3db",
+      "paint": 2
     }
   ],
   "supports": [

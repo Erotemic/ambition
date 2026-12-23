@@ -124,8 +124,10 @@ wards are the example (`capital_wards.py`).
 ## Example and limits
 
 `noodle_temple_cistern` follows the authored cistern bounds, four water pits,
-three wheel positions, plumbing, upper gallery and Pesto Key recess. The study
-shows the default open-gate configuration. Wheels operate dry gates, not water.
+three wheel positions, plumbing, upper gallery and Pesto Key recess. The editor
+uses the `dry-gates` and `fixtures` bands to show the initial gate positions,
+pipes and key. Exclude both bands from the room. The game supplies these
+objects and moves the gates when a player turns a wheel.
 This is a source-rendered **visual** editor: no collision editing,
 simulation, or asset publication. A saved composition reaches a room as its
 `SceneryCard`s through `room_scenery.json` and `scripts/regen/scenery.sh`

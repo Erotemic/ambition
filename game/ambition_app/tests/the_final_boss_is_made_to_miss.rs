@@ -250,3 +250,40 @@ fn his_second_part_is_a_checkpoint() {
     assert_ne!(room_banked_at(80).as_deref(), Some("boss_main_stage"), "the first part banks nothing");
     assert_eq!(room_banked_at(50).as_deref(), Some("boss_main_stage"), "his transition banks the stage");
 }
+
+/// A beaten agent does not die: it goes down on one knee, out of the fight,
+/// and stays there.
+#[test]
+fn a_beaten_agent_kneels_and_stays() {
+    let mut fight = Fight::new(Some(1), 420.0);
+    // His second part calls Geppetto.
+    let boss = fight.boss;
+    fight.sim.world_mut().get_mut::<BodyHealth>(boss).unwrap().health.current = 60;
+    fight.sim.rebase_rollback_history().unwrap();
+    let agent = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        world
+            .query::<(Entity, &ambition_platformer2d::combat::components::FeatureId)>()
+            .iter(world)
+            .find(|(_, id)| id.0.contains("bossofthegame_agent") && id.0.ends_with('0'))
+            .map(|(body, _)| body)
+            .expect("Geppetto is on the stage")
+    };
+    let geppetto = agent(&mut fight.sim);
+    let fights = |fight: &Fight| !fight.sim.world().get::<BodyHealth>(geppetto).unwrap().health.invulnerable.any();
+    let mut frames = 0;
+    while !fights(&fight) {
+        fight.sim.step(AgentAction::default());
+        frames += 1;
+        assert!(frames < 60 * 40, "Geppetto was not called");
+    }
+    fight.sim.world_mut().get_mut::<BodyHealth>(geppetto).unwrap().health.current = 1;
+    fight.sim.rebase_rollback_history().unwrap();
+    fight.sim.step_n(AgentAction::default(), 60 * 6);
+    let world = fight.sim.world();
+    let health = world.get::<BodyHealth>(geppetto).expect("he is still there");
+    assert_eq!(health.health.current, 1);
+    assert!(health.health.invulnerable.any(), "he is out of the fight");
+    let row = world.get::<ambition_platformer2d::sprite_sheet::character::PinnedRow>(geppetto).expect("he is posed");
+    assert!(format!("{row:?}").contains("kneel_hurt"), "{row:?}");
+}

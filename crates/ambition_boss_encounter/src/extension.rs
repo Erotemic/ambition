@@ -509,6 +509,8 @@ fn lower_boss_performances(
             if !parent || feature.0 != id {
                 continue;
             }
+            // Derived state, before any hit of this tick reads it.
+            commands.entity(body).try_insert(ambition_combat::components::HealthFloor(i32::from(submitted.value.spared)));
             match (&submitted.value.row, performing) {
                 (Some(row), _) => {
                     let since = performing.map_or(tick.get(), |performing| performing.since);

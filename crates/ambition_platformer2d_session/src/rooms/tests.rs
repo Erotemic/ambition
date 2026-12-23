@@ -867,6 +867,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
         darkness_pct: None,
         unaided_light_radius: Some(0),
         ambient: None,
+        scatter_decor: None,
     };
     let b = RoomVisualProfile {
         id: Some("conflict".into()),
@@ -881,6 +882,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
         darkness_pct: Some(70),
         unaided_light_radius: Some(100),
         ambient: None,
+        scatter_decor: Some(true),
     };
     a.backdrop_layers.sky = Some("sky_a".into());
     let mut b = b;
@@ -897,6 +899,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
     assert_eq!(a.foreground_treatment.as_deref(), Some("dust"));
     assert_eq!(a.unaided_light_radius, Some(0));
     assert_eq!(a.sky_scroll_px_s, Some(-600));
+    assert_eq!(a.scatter_decor, Some(true));
 }
 
 #[test]

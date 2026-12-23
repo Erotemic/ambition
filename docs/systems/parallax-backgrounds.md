@@ -398,7 +398,9 @@ block/fixture artwork remains.
   continuous patterns. `anchored_pieces` owns the slicing rules.
 - `TerrainKeepOut` prevents decorative props from occupying authored doors,
   spawns and other reserved locations. `TerrainDecorDensity` controls spacing;
-  zero disables decor.
+  zero disables decor. Its `rooms` says whether each room gets the scattered
+  decor or only one that sets the level field `scatter_decor`. Ambition uses
+  the second: its props are placed by hand.
 - Decorative glows are authored sprites, not simulation lights. Decorations
   must not be mistaken for interactive world objects.
 - Optional water backplates sit behind gameplay and in front of parallax.

@@ -482,6 +482,9 @@ OPTIONAL_LEVEL_FIELDS = (
     "darkness",
     "unaided_light_radius",
     "ambient",
+    # Small things of the theme along the open ground, by dice
+    # (`RoomVisualProfile::scatter_decor`).
+    "scatter_decor",
 )
 
 

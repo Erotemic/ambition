@@ -27,9 +27,8 @@ pub struct DeveloperPowers {
     /// A projectile from a driven body takes a boss at least to its next
     /// phase boundary (to death after its last phase).
     pub phase_skipping_shots: bool,
-    /// Every locked door is used as if open, and every condition-gated lock
-    /// wall stands open. The lock and the condition stay as they were, so a
-    /// save made in god mode keeps the world's locks.
+    /// Bypass door locks at room transitions. Keep the lock state and
+    /// the collision of physical gates. Use Blink to pass through walls.
     pub open_locked_doors: bool,
     /// Every gate terminal lists every address, as if each were known. It
     /// sets no knowledge flag, so a save made in god mode keeps what the

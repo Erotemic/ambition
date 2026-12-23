@@ -48,8 +48,8 @@ pub struct GodMode {
     pub overwhelming_damage: bool,
     /// A controlled body's shot takes a boss to its next phase.
     pub phase_skipping_shots: bool,
-    /// Every locked door and gated lock wall is used as if open; its lock
-    /// stays as it was.
+    /// Bypass door locks at room transitions. Keep the lock state and
+    /// the collision of physical gates. Use Blink to pass through walls.
     pub open_locked_doors: bool,
     /// Every gate terminal lists every address; no knowledge is written.
     pub every_address: bool,

@@ -15,7 +15,7 @@ first: it must be good to play with no story in it.
 | 4 | [Tables and bands](tables-and-bands.md) | Poker, War and playable songs in the world, alone or together |
 | 5 | [Engine and release](engine-and-release.md) | Less contention between agents, and a build that we can trust |
 
-**Staffed now:** agents 1 and 2 only (Jon, 2026-12-23). Pages 3, 4 and 5 have
+**Staffed now:** agents 1, 2 and 4 (Jon, 2026-12-23). Pages 3 and 5 have
 no agent. If your item waits for one of them, do the blocking part yourself:
 write it in the **In hand** line of that page first.
 
@@ -94,7 +94,6 @@ work is on `origin/main` and the files are quiet.
 |---|---|
 | Wolfenstein, the shared danger marks, and fighter training tools (this checkout, 2026-12-23) | boss scripts, `attack_mark*`, fighter brains, `game/ambition_demo_smash` |
 | Outer space travel: agent 1's items 11 to 13 (session "Ambition_story missing engine mechanics") | the files of the [space design](../engine/continuous-space-travel-spike.md) |
-| The final boss and its rhythm show | `game/ambition_rhythm`, `bevy_note_highway*`, `bossofthegame*` |
 
 ## Rules
 

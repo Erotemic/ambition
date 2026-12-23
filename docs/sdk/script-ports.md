@@ -174,6 +174,16 @@ Port `ambition.boss.perform@1`, request: `this.requests.push(request("<alias>", 
 | `serial` | list of integer (u32) | required |  |
 | `row` | text or () | `()` | The row of its sheet the minion plays. Omit the row to let it go into the fight. |
 
+## `size_summon`
+
+Port `ambition.boss.size_summon@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `label` | text | required |  |
+| `serial` | list of integer (u32) | required |  |
+| `height` | number | required | How tall it stands, in world units. |
+
 ## `boss_drive`
 
 Port `ambition.boss.drive@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.

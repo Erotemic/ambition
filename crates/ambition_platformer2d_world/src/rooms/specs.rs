@@ -426,9 +426,9 @@ pub struct EncounterTriggerSpec {
     pub camera_zoom: Option<f32>,
 }
 
-/// A part of a room whose ground has a look of its own: a barn on a hill, the
-/// mouth of a mine under it. Presentation only. The room's theme
-/// (`RoomMetadata`) is the look of the rest.
+/// A part of a room with a look, and if it names one a music track, of its
+/// own: a barn on a hill, the mouth of a mine under it. Presentation only. The
+/// room's theme and music (`RoomMetadata`) are those of the rest.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LookZoneSpec {
     pub aabb: ae::Aabb,
@@ -438,6 +438,20 @@ pub struct LookZoneSpec {
     /// room, or a place where it would read as a thing of the play.
     #[serde(default)]
     pub bare: bool,
+    /// The track heard while a listener stands inside, in place of the room's
+    /// own music. A fight, a scene and the radio outrank it as they do the
+    /// room's.
+    #[serde(default)]
+    pub music_track: Option<String>,
+}
+
+/// The track of the first zone with music that holds `at`.
+pub fn zone_music(zones: &[LookZoneSpec], at: ae::Vec2) -> Option<&str> {
+    let holds = |zone: &&LookZoneSpec| {
+        let (lo, hi): (ae::Vec2, ae::Vec2) = (zone.aabb.min.into(), zone.aabb.max.into());
+        at.cmpge(lo).all() && at.cmplt(hi).all()
+    };
+    zones.iter().filter(holds).find_map(|zone| zone.music_track.as_deref())
 }
 
 /// The parts of the block `min..max` by the look zone they are in, in order,
@@ -478,7 +492,7 @@ mod look_tests {
     #[test]
     fn a_floor_is_cut_at_the_edge_of_a_look_zone() {
         let v = ae::Vec2::new;
-        let barn = LookZoneSpec { aabb: ae::Aabb { min: v(0.0, 0.0).into(), max: v(100.0, 80.0).into() }, terrain: "barn".into(), bare: false };
+        let barn = LookZoneSpec { aabb: ae::Aabb { min: v(0.0, 0.0).into(), max: v(100.0, 80.0).into() }, terrain: "barn".into(), bare: false, music_track: None };
         let pieces = look_pieces(std::slice::from_ref(&barn), v(0.0, 50.0), v(160.0, 90.0));
         assert_eq!(pieces, [
             (Some(0), v(0.0, 50.0), v(100.0, 80.0)),
@@ -487,6 +501,20 @@ mod look_tests {
         ]);
         assert_eq!(look_pieces(&[barn], v(200.0, 0.0), v(210.0, 10.0)), [(None, v(200.0, 0.0), v(210.0, 10.0))]);
         assert_eq!(look_pieces(&[], v(0.0, 0.0), v(9.0, 9.0)), [(None, v(0.0, 0.0), v(9.0, 9.0))]);
+    }
+
+    #[test]
+    fn a_zone_s_music_is_heard_inside_it_only() {
+        let v = ae::Vec2::new;
+        let zone = |max: f32, music: Option<&str>| LookZoneSpec {
+            aabb: ae::Aabb { min: v(0.0, 0.0).into(), max: v(max, 80.0).into() },
+            terrain: "barn".into(),
+            bare: false,
+            music_track: music.map(str::to_owned),
+        };
+        let zones = [zone(200.0, None), zone(100.0, Some("workshop"))];
+        assert_eq!(zone_music(&zones, v(50.0, 40.0)), Some("workshop"));
+        assert_eq!(zone_music(&zones, v(150.0, 40.0)), None);
     }
 }
 

@@ -152,7 +152,7 @@ to downtown. A road west from downtown reaches the mill.
 
 | Room | Purpose |
 |---|---|
-| `intro_wake_room`, `intro_hobford_lane` | Workshop and survey lane. The recharge station has a separate rest control. The mine opens at the foot of the cliff. |
+| `intro_wake_room` | The workshop, its yard, the ridge over them, the survey lane and the mine's gallery, in one room. The recharge station has a separate rest control. The mine opens at the foot of the cliff. |
 | `intro_woods`, `hobford_lower_meadow` | Woodland brook, canopy route, and the public approach to town. |
 | `intro_high_meadow`, `intro_gate_clearing` | The uphill path, Authority barrier, gate terminal, and bear arena. |
 | `intro_hobford`, `hobford_plough` | Upper street, smithy, and the Drover's Rest. Alice and Bob use the inn as their meeting place. |
@@ -161,7 +161,7 @@ to downtown. A road west from downtown reaches the mill.
 | `intro_moor`, `intro_barrow` | Moor and the first entrance to the Barrows. |
 | `intro_barrow_tally_vault`, `intro_barrow_gaol`, `intro_barrow_royal_tomb` | The seals, Bob's cell, and the king's arena and key. |
 | `intro_freight_yard`, `hobford_eastern_pass` | The optional eastern raider camp and the closed pass beyond it. |
-| `intro_salt_run` | The salt mine. The crew examines the seam above the brine cavern. |
+| `intro_salt_adit`, `intro_salt_run` | The salt mine: a shaft down from the gallery, then the workings. The crew examines the seam above the brine cavern. |
 
 ## Scene by scene
 
@@ -170,7 +170,7 @@ What is built. Ids of dialogue nodes are in
 `assets/data/cutscenes/intro.ron`, fights in
 `assets/data/encounters/goblin_encounter.ron`.
 
-### The workshop (`intro_wake_room`)
+### The workshop and the lane (`intro_wake_room`)
 
 A converted barn, one floor, and its yard: the loft at the west end (a
 crate up to its one-way boards, the torque gauge at the far end), the test
@@ -194,16 +194,17 @@ of it (staging rules: [level design guide](../../authoring/level-design-guide.md
 4. When one brute falls, the survivor orders the retreat. He knocks the
    group back and draws a charge. Dennis moves to stop him. The bomb wounds
    Dennis. The brute takes the bench case. The remaining raiders run out
-   through the yard as he carries it to the far end. The case keeps its
+   down the lane as he carries it to the yard's far end. The case keeps its
    identity when the save places it at the outbound shipment anchor.
 5. The camera returns to Garrett. He asks Scout to stay for a moment and
    dies. His death persists. The fade advances the clock to dawn.
 
-### Hobford Lane (`intro_hobford_lane`)
-
-Alice walks up the lane to see Garrett. The west end of Pine Ridge meets
-the upper landing. Stone ledges lead down the cliff to the mine entrance.
-The road continues east through the woods.
+The yard goes on into the lane with no exit between them. Alice walks up
+the lane to see Garrett. The night falls once she is out of the yard. The
+west end of Pine Ridge meets the upper landing. Stone ledges lead down the
+cliff to the mine. Its gallery goes back west under the barn, to a shaft down
+to the salt workings. The road continues east through the woods. The barn
+has music of its own (`LookZone`, field `music_track`).
 
 ### The upper meadow and the gate precinct
 

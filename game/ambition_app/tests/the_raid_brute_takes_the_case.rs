@@ -117,7 +117,7 @@ fn put_dennis_behind_the_brute(world: &mut World) {
         let x = match form.id() {
             "npc_raid_brute" => { brute = Some(entity); 1300.0 }
             "npc_creator" => { dennis = Some(entity); 1318.0 }
-            // An outward hit from the left would send Scout through the lane exit.
+            // Out in the yard. The lane past it is the same room.
             "player_robot_v3" => 1850.0,
             _ => continue,
         };
@@ -183,7 +183,7 @@ impl crate::common::walk::Walker for Watching<'_, '_> {
                 if self.dennis_starts_behind_brute {
                     let (_, scout) = world.query::<(&CharacterForm, &BodyKinematics)>().iter(world)
                         .find(|(form, _)| form.id() == "player_robot_v3").unwrap();
-                    assert!(scout.pos.x < 1850.0, "the hammer sends Scout back into the workshop: {:?}", scout.pos);
+                    assert!((scout.pos.x - 1850.0).abs() > 60.0, "the hammer throws Scout: {:?}", scout.pos);
                 }
                 assert!(world.query::<(&CharacterForm, &Posed)>().iter(world)
                     .any(|(form, pose)| form.id() == "player_robot_v3" && pose.row == "injured"),
@@ -377,7 +377,7 @@ fn the_creator_lies_where_he_fell_when_scout_comes_back() {
     }
     assert!(flag(pad.world(), "intro_creator_fragment_seen"), "his last words played");
     assert_eq!(creator_health(pad.world_mut()), Some(0), "he fell in the scene");
-    walk_through(&mut pad, "intro_hobford_lane").unwrap_or_else(|why| panic!("out to the lane: {why}"));
+    walk_through(&mut pad, "intro_woods").unwrap_or_else(|why| panic!("out to the woods: {why}"));
     walk_through(&mut pad, "intro_wake_room").unwrap_or_else(|why| panic!("back into the workshop: {why}"));
     for _ in 0..30 {
         pad.step(Press::default());

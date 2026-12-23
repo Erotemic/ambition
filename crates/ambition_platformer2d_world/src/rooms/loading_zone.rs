@@ -76,6 +76,10 @@ pub enum LoadingZonePresentation {
 /// a forest beside the public road).
 pub const BYWAY_ZONE_PREFIX: &str = "byway_";
 
+/// A zone whose id starts with this leads nowhere on purpose: a body that a
+/// scene sends out through it leaves the scene there (`actor.group_exit`).
+pub const WAY_OUT_ZONE_PREFIX: &str = "way_out_";
+
 /// A side of a room.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RoomSide {

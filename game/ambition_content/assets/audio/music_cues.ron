@@ -560,7 +560,7 @@
         (room_id: "frontier_clinker_works", cue_id: "clinker_flats", state: "works"),
         (room_id: "frontier_clinker_row", cue_id: "clinker_flats", state: "row"),
         (room_id: "frontier_clinker_railhead", cue_id: "clinker_flats", state: "row"),
-        (room_id: "intro_hobford_lane", cue_id: "hobford_goblins", state: "lurking"),
+        (room_id: "intro_wake_room", cue_id: "hobford_goblins", state: "lurking"),
         (room_id: "intro_high_meadow", cue_id: "hobford_goblins", state: "lurking"),
         (room_id: "intro_millstream", cue_id: "hobford_goblins", state: "lurking"),
         (room_id: "intro_woods", cue_id: "hobford_goblins", state: "shadowed"),

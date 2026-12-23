@@ -403,3 +403,10 @@ end), and its `idle` strum between.
 - **Q176** (2026-11-26): the bar is his resolve, and emptying it leads to a
   noncombat scene. The Early Early Access scene leaves the boss in office.
   See queue FINAL-BOSS for the full ending.
+
+## An agent met in the world (Jon, 2026-12-23)
+
+An agent that the player meets early, such as Wren in Hobford, fights back when
+attacked and has far more health than an early player can remove (500 for Wren).
+The player must be able to try, and not succeed. The boss fight states its own,
+small health for the same agents; it will be tuned later.

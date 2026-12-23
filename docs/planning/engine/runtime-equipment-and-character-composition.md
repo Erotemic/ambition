@@ -875,6 +875,51 @@ runs.
 - **Compatibility is declared, not guessed.** A list that names an unsupported
   pair is refused when it is prepared.
 
+#### First population: the History residents (measured 2026-12-23)
+
+Jon, 2026-12-23: many people of the History dimension can use much less space
+if they share parts. The 147 `history_*` residents are the first population:
+
+| Today | |
+| --- | --- |
+| Published files, all tiers | 252.6 MB |
+| Part pages, all tiers | 77.8 MB |
+| Part tables (RON) | 142.3 MB |
+| Residents with the same 27 rows | 137 of 147 |
+| Bases in use / different body settings | 7 / 126 |
+| Part area with the same pixels as another resident | 0% |
+
+Then each recipe was given the standard height and age of its base, and the
+shapes of the side view were compared (145 residents; two overlays name a part
+that a standard body does not draw). The area that stays, as a part of the
+area today:
+
+| Region | Part of all area | Stays, color applied by the game | Stays, colors baked |
+| --- | --- | --- | --- |
+| Bare body and head | 39% | 12% | 41% |
+| Fitted clothes | 35% | 25% | 82% |
+| Outer clothes, belts, hats | 14% | 49% | 97% |
+| Hand-drawn extras | 7% | 100% | 100% |
+| Hair | 3% | 75% | 91% |
+| Faces | 1% | 52% | 82% |
+| **All** | | **31%** | **70%** |
+
+So color from the game is most of the gain. A draw already has a `tint`, which
+multiplies the raster. In a comparison of eight residents (today, standard
+body, standard body with neutral rasters and tints) the three are almost the
+same. World size comes from the placement (`npc(spec, x, floor, h)`), so a
+standard height does not make all people equally tall.
+
+Consequences:
+
+- A named resident can use a standard body when its look survives. The
+  hand-drawn extras carry the identity; they stay private parts.
+- A tint needs to know which recipe color a part takes. The track name is not
+  sufficient: the sleeves of a robe are `__top` parts in the robe's color. The
+  generator must state the color role of each part.
+- The shared motion must be one table for each body. The size of a resident's
+  own table is not measured yet.
+
 **Exit:** a room with at least 20 different people from one profile, with one
 copy of the body motion and rasters in memory; the cost of one more person is
 measured.

@@ -629,17 +629,21 @@ pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str) -> Result<(
         let mut seats: Vec<_> = drivers.iter().map(|(_, _, driver)| driver.0).collect();
         seats.sort_unstable();
         seats.dedup();
-        let Some(initiator) = drivers
+        let Some((initiator, initiator_box)) = drivers
             .iter()
             .filter(|(body, ..)| dialogue.rooms.of(*body) == room)
             .min_by(|a, b| {
                 let far = |aabb: &CenteredAabb| aabb.center.distance_squared(talker_box.center);
                 far(a.1).total_cmp(&far(b.1)).then_with(|| a.2 .0.cmp(&b.2 .0))
             })
-            .map(|(body, ..)| body)
+            .map(|(body, aabb, _)| (body, *aabb))
         else {
             return Err("no seat drives a body in the talker's room".into());
         };
+        // It would open and break on the next tick.
+        if !ambition_conversation::within_earshot(initiator_box.aabb(), talker_box.aabb()) {
+            return Err(format!("the talker is out of earshot ({} px) of the player; walk one to the other first", ambition_conversation::EARSHOT));
+        }
         let Some(speaker_id) = dialogue.speaker_id(initiator, None, None) else {
             return Err("the driven body speaks as no character".into());
         };

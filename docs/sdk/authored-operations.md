@@ -905,6 +905,12 @@ true once the named breakable is broken: its live body is broken, or it is gone 
 
 - `<occurrence>` (Reference): the authored breakable (`placement:intro_barn_door`)
 
+### `conversation.has <character>`
+
+a body of this character is in a live conversation (a scene that opens a talk waits for `not` this, and does not start again over its own talk)
+
+- `<character>` (Name): the catalog character id the body wears or was placed as (`npc_alice`)
+
 ### `costume.worn <costume>`
 
 true while a player wears the costume

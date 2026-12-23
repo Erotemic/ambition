@@ -61,6 +61,7 @@
         // each document are the mapping. A fighter drawn on an archetype's rig
         // `borrows` the archetype's table (`director.ron`).
         (path: "data/movesets/alice.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/papa_bear.ron", schema: "moveset", version: 1),
         (path: "data/movesets/fia.ron", schema: "moveset", version: 1),
         (path: "data/movesets/mallory.ron", schema: "moveset", version: 1),
         (path: "data/movesets/eve.ron", schema: "moveset", version: 1),

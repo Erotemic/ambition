@@ -76,7 +76,7 @@ pub(crate) fn centre_of<F: bevy::prelude::Component>(sim: &mut Platformer2dSimHa
 /// the garden are a loop, and so are the plaza, the caverns and the garden.
 #[test]
 pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
-    const WAYS: [(&str, &str); 17] = [
+    const WAYS: [(&str, &str); 18] = [
         ("art_painters_plaza", "art_sketchbook_cliffs"),
         ("art_painters_plaza", "art_sculpture_garden"),
         ("art_sketchbook_cliffs", "art_sculpture_garden"),
@@ -95,6 +95,7 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
         ("art_resonant_reach", "art_concert_hall"),
         ("art_workshop_deeps", "art_loom_hall"),
         ("art_painters_plaza", "art_curators_studio"),
+        ("art_curators_studio", "museum_first_gallery"),
         ("art_amphitheatre", "art_picture_palace"),
     ];
     let manifest = ambition_content::worlds::world_manifest();
@@ -110,6 +111,7 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
 
 /// The cast each room places: the kinds, and how many of each.
 pub(crate) const CAST: &[(&str, &[(&str, usize)])] = &[
+    ("museum_first_gallery", &[("npc_geppetto", 1)]),
     ("art_painters_plaza", &[("npc_art_curator", 1), ("npc_art_pablo_peckasso", 1), ("npc_art_rob_boss", 1)]),
     ("art_sketchbook_cliffs", &[("doodle_imp", 7), ("origami_bird", 3)]),
     ("art_sculpture_garden", &[("npc_art_frida_collage", 1), ("living_statue", 2), ("brush_knight", 1)]),

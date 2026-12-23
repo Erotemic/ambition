@@ -89,6 +89,7 @@ work is on `origin/main` and the files are quiet.
 | Work | Files |
 |---|---|
 | Wolfenstein, the shared danger marks, and fighter training tools (this checkout, 2026-12-23) | boss scripts, `attack_mark*`, fighter brains, `game/ambition_demo_smash` |
+| Outer space travel: agent 1's items 11 to 13 (session "Ambition_story missing engine mechanics") | the files of the [space design](../engine/continuous-space-travel-spike.md) |
 | The final boss and its rhythm show | `game/ambition_rhythm`, `bevy_note_highway*`, `bossofthegame*` |
 
 ## Rules

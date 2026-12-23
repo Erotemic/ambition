@@ -85,9 +85,12 @@ and correct the cast.
 
 ## Sky and space
 
-The [space design](../engine/continuous-space-travel-spike.md) starts with
-Western. Build it after items 1 to 3. Until then, items 6 to 10 must not block
-it: keep the ring closed, and give each outdoor place an open sky.
+Another session has items 11 to 13 now
+([sessions without a number](README.md#sessions-without-a-number)); the
+[space design](../engine/continuous-space-travel-spike.md) is the owner. The
+land must not block it: keep the ring closed at its present size, and give each
+outdoor place an open sky. That session sends agent 1 requests for changes to
+`frontier.ldtk`.
 
 11. **Up from one stretch.** Fly up from the road until the sky becomes space,
     turn, and come down on another part of the same stretch, with no cut.
@@ -99,7 +102,6 @@ it: keep the ring closed, and give each outdoor place an open sky.
 ## Order
 
 Do 1 and 2, then 6. Then alternate: one railway or place item, one story part.
-Start 11 after 3.
 
 ## Acceptance
 

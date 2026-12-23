@@ -1,6 +1,8 @@
 # Agent 1: Western
 
-**In hand:** nothing.
+**In hand:** items 1 and 2, station stops and the first real line (2026-12-23,
+the main checkout). Files: `kinematic_path.rs`, `trains.rs`, `frontier.ldtk`,
+`sandbox.ldtk`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,

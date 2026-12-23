@@ -632,7 +632,7 @@
           "min_points": 2,
           "on_invalid": "refused",
           "sample": "0,0;100,0",
-          "note": "semicolon-separated `x,y` pairs in level-local pixels"
+          "note": "semicolon-separated `x,y` pairs in level-local pixels; `x,y,seconds` makes a platform or a hazard wait there, slowing down to it and pulling away"
         },
         {
           "name": "speed",
@@ -649,7 +649,8 @@
             "Once",
             "Loop",
             "PingPong",
-            "Timetable"
+            "Timetable",
+            "Shuttle"
           ],
           "normalize": "lowercase_underscore",
           "on_invalid": "silent_default",

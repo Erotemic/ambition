@@ -209,7 +209,7 @@ pub struct KinematicPathSpec {
     pub aabb: ae::Aabb,
     pub path: ambition_platformer2d_core::KinematicPath,
     /// The path keeps a timetable (LDtk `mode: "Timetable"`, story mechanics
-    /// SM1 T4): it loops, and a platform on it takes its place from the day
+    /// SM1 T4, or `"Shuttle"`): it comes round, and a platform on it takes its place from the day
     /// clock when its room is built, so a train off screen keeps time.
     #[serde(default)]
     pub timetable: bool,

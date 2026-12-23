@@ -127,7 +127,7 @@ pub use input_stream::{
     INPUT_STREAM_VERSION,
 };
 pub use kinematic_path::{
-    resolve_kinematic_path, KinematicPath, KinematicPathMode, PathFault, PathInterval, PathPhase, PreparedPath,
+    resolve_kinematic_path, KinematicPath, KinematicPathMode, PathFault, PathInterval, PathPhase, PathStop, PreparedPath,
 };
 pub use ledge_grab::{
     LedgeCatchGate, LedgeCatchProtection, LedgeContact, LedgeGetupKind, LedgeGrabState, LedgeRules, LEDGE_CLIMB_TIME,

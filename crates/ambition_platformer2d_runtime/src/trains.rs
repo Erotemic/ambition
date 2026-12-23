@@ -15,10 +15,16 @@
 //! The state is a save flag, so it outlasts the room, and a train in a room
 //! that loads later obeys it from its first tick.
 //!
-//! A train on a timetabled path (LDtk `mode: "Timetable"`, SM1 T4) takes its
+//! A train on a timetabled path (LDtk `mode: "Timetable"` for a loop, SM1 T4,
+//! or `"Shuttle"` for a line that goes out and back) takes its
 //! place from the day clock on its room's first tick: it is where a loop that
 //! never stopped would be, so a train keeps time while no room shows it, and a
 //! wait moves it on. The day clock's total seconds are its timetable.
+//!
+//! A station is a waypoint with a wait (`x,y,seconds` in the path's `points`).
+//! Give each car its own copy of the path, moved by the car's place in the
+//! train: the cars then stop, stand and leave together. Give each room its own
+//! copy of the line, moved by the room's place: all rooms then agree.
 
 use ambition_platformer2d_shared_tangle::authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor,

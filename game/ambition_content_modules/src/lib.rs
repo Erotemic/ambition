@@ -13,6 +13,7 @@
 pub mod beam;
 pub mod bossofthegame;
 pub mod contextual_blink;
+mod danger;
 pub mod dive;
 pub mod echo_fan;
 pub mod eye_beam;

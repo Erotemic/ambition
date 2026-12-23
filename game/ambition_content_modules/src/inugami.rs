@@ -62,7 +62,7 @@ use ambition_boss_special_port::{
     WearPort, Wearer,
 };
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, HeldRay,
+    AttackMarkPort, BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, HeldRay,
     HeldRayPort, Effect, EffectPort, Lightning, LightningPort, Place, RidingHitbox, RidingHitboxPort, RidingKnockback, Spot,
 };
 use ambition_extension_sdk::{
@@ -71,7 +71,7 @@ use ambition_extension_sdk::{
 };
 use bevy_math::Vec2;
 
-use crate::wolfenstein;
+use crate::{danger, wolfenstein};
 mod chase;
 
 /// The behaviour id of the boss it conducts.
@@ -256,6 +256,12 @@ const SLOT_SHOCK: [u32; 2] = [0, 1];
 const SLOT_LEASH: u32 = 2;
 const SLOT_STORM: [u32; 3] = [3, 4, 5];
 const SLOT_RUN_BOLT: u32 = 6;
+/// Mark slots (`crate::danger`), apart from the volumes': the move's own box,
+/// and the run's jaws.
+const MARK_MOVE: u32 = 7;
+const MARK_JAWS: u32 = 8;
+/// In the run its jaws show from this near you.
+const JAWS_SEEN: f32 = 150.0;
 
 const HOWL_DAMAGE: i32 = 1;
 const HOWL_KNOCKBACK: f32 = 2.2;
@@ -597,6 +603,7 @@ pub fn module() -> ModuleDescriptor {
                 ConductedPosePort::KEY,
                 DrawnRowPort::KEY,
                 BurstPort::KEY,
+                AttackMarkPort::KEY,
                 CameraShakePort::KEY,
                 RidingHitboxPort::KEY,
                 HeldDamageBoxPort::KEY,
@@ -750,7 +757,7 @@ fn bolt_down_with_launch(inv: &mut Invocation<'_>, slot: u32, generation: u32, x
         knockback: BOLT_KNOCKBACK,
         launch_dir,
         lifetime_s: life,
-        look: "strike".into(),
+        look: "true_strike".into(),
         damage_types: Vec::new(),
         jump: None,
     })?;
@@ -763,6 +770,88 @@ fn mark(inv: &mut Invocation<'_>, x: f32, floor: f32, k: u32, ticks: u32) -> Res
     if ticks % 3 == k % 3 {
         let across = ((ticks / 3 + k * 5) % 5) as f32 / 4.0 * 2.0 - 1.0;
         burst(inv, Vec2::new(x + across * BOLT_WIDTH * 0.5, floor - 3.0), 3, 90.0, ARC, "spark")?;
+    }
+    Ok(())
+}
+
+/// The column its lightning will strike down (`crate::danger`).
+fn bolt_ahead(inv: &mut Invocation<'_>, slot: u32, x: f32, floor: f32, high: f32, told: f32) -> Result<(), Fault> {
+    danger::area(inv, slot, danger::column(x, BOLT_WIDTH, floor - high, floor), told)
+}
+
+/// Where the howl's two bolts strike, for a head at `x`.
+fn howl_bolts(x: f32, height: f32, hall: Hall) -> [(u32, f32); 2] {
+    let out = height * HOWL_RADIUS + 60.0;
+    [(SLOT_STORM[0], x - out), (SLOT_STORM[2], x + out)].map(|(slot, x)| (slot, within(x, hall.left + 40.0, hall.right - 40.0)))
+}
+
+/// A dive's end at `x`: its teeth in the floor.
+fn dive_end(h: Head, x: f32, floor: f32) -> Vec2 {
+    let (centre, half) = h.jaws_down();
+    Vec2::new(x, floor - centre.y - half.y + h.len(SINK_PX))
+}
+
+/// The floor a shock still has to roll, from `x` to the wall at `end`.
+fn shock_path(inv: &mut Invocation<'_>, key: &str, floor: f32, x: f32, end: f32) -> Result<(), Fault> {
+    let y = floor - SHOCK_HALF.y;
+    danger::path(inv, key, &[Vec2::new(x, y), Vec2::new(end, y)], SHOCK_HALF, floor)
+}
+
+/// What its live move is about to hit (`crate::danger`), from its tell until
+/// it has hit. `bite_to` is where a bite goes, struck now: until the strike it
+/// follows you.
+#[allow(clippy::too_many_arguments)]
+fn warn(inv: &mut Invocation<'_>, c: &Conductor, h: Head, height: f32, hall: Hall, part: Part, pos: Vec2, side: f32, bite_to: Vec2) -> Result<(), Fault> {
+    let Part { mv, striking, t, dur } = part;
+    let told = if striking { 1.0 } else { t / dur };
+    let from = if striking { Vec2::new(c.from_x, c.from_y) } else { pos };
+    let to = Vec2::new(c.to_x, c.to_y);
+    // Nothing it does reaches under the floor.
+    let (lo, hi) = (Vec2::new(hall.left, f32::MIN), Vec2::new(hall.right, hall.floor));
+    match mv {
+        Move::Bite => {
+            let to = if striking { to } else { bite_to };
+            let side = if to.x < from.x { -1.0 } else { 1.0 };
+            let (centre, half) = h.jaws();
+            let off = Vec2::new(centre.x * side, centre.y);
+            danger::path(inv, "bite", &[from + off, to + off], half, hall.floor)?;
+            danger::area(inv, MARK_MOVE, danger::within((to + off, half), lo, hi), told)?;
+        }
+        Move::Dive => {
+            // Its drop, from over you, and the shocks it sends along the floor.
+            let over = if striking { from } else { to };
+            let end = dive_end(h, over.x, hall.floor);
+            let (centre, half) = h.jaws_down();
+            let off = Vec2::new(centre.x * side, centre.y);
+            danger::path(inv, "dive", &[over + off, end + off], half, hall.floor)?;
+            danger::area(inv, MARK_MOVE, danger::within((end + off, half), lo, hi), told)?;
+            for (key, wall) in [("shock_left", hall.left), ("shock_right", hall.right)] {
+                shock_path(inv, key, hall.floor, over.x, wall)?;
+            }
+        }
+        Move::Storm if !striking || t < BOLT_S => {
+            for (k, x) in c.marks.iter().enumerate() {
+                bolt_ahead(inv, SLOT_STORM[k.min(2)], *x, c.marks_floor, STORM_HIGH, told)?;
+            }
+        }
+        Move::Howl if !striking || t < 0.3 => {
+            danger::ring(inv, "howl", pos, height * HOWL_RADIUS, hall.floor)?;
+            if c.frenzied {
+                for (slot, x) in howl_bolts(pos.x, height, hall) {
+                    bolt_ahead(inv, slot, x, hall.floor, STORM_HIGH, told)?;
+                }
+            }
+        }
+        Move::Leash => {
+            // The floor its tip sweeps, and the tip: it starts behind it.
+            let half = LEASH_TIP_HALF * c.scale;
+            let y = hall.floor - LEASH_TIP_HALF.y;
+            let along = |u: f32| Vec2::new(pos.x + side * LEASH_REACH * height * (2.0 * u - 1.0), y);
+            let u = if striking { ease(t / dur) } else { 0.0 };
+            danger::path(inv, "leash", &[along(u), along(1.0)], half, hall.floor)?;
+            danger::area(inv, MARK_MOVE, danger::within((along(u), half), lo, hi), told)?;
+        }
+        _ => {}
     }
     Ok(())
 }
@@ -1071,6 +1160,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             within(p.y, top, hall.floor - half.y - 8.0),
         )
     };
+    // A bite from `at`: straight at where you are now, a little past you, and
+    // the side it faces.
+    let bite_to = |at: Vec2, side: f32| {
+        let aim = (target - at).normalize_or(Vec2::X * side);
+        let reach = ((target - at).length() + 120.0).min(BITE_REACH);
+        (clamp(at + aim * reach), if aim.x < 0.0 { -1.0 } else { 1.0 })
+    };
     let room_bottom = inu.room.map_or(hall.floor, |room| room[1]);
     // On the run it is a spirit that stone does not hold: only its middle
     // keeps in the room, so a head swollen to fill the passage still reaches
@@ -1233,17 +1329,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 } else {
                     match mv {
                         Move::Bite => {
-                            // Straight at where you are now, a little past you.
-                            let aim = (target - at).normalize_or(Vec2::X * side);
-                            let reach = ((target - at).length() + 120.0).min(BITE_REACH);
-                            let to = clamp(at + aim * reach);
+                            let (to, bite_side) = bite_to(at, side);
                             c.to_x = to.x;
                             c.to_y = to.y;
-                            side = if aim.x < 0.0 { -1.0 } else { 1.0 };
+                            side = bite_side;
                         }
                         Move::Dive => {
                             c.to_x = at.x;
-                            c.to_y = hall.floor - h.jaws_down().0.y - h.jaws_down().1.y + h.len(SINK_PX);
+                            c.to_y = dive_end(h, at.x, hall.floor).y;
                         }
                         Move::Storm => {
                             c.bolt_generation = c.bolt_generation.wrapping_add(1);
@@ -1378,14 +1471,20 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
             let forward = route.at(c.run_head).1;
             // It reaches you: its jaws close, and throw you on along your way.
-            if c.set_off && c.bitten.is_none() && c.run_you - c.run_head - half.x < chase::BITE_NEAR {
+            let across = forward.x.abs() > 0.7;
+            let (offset, jaws) = if across {
+                (Vec2::new(half.x, 0.0), Vec2::new(RUN_JAWS, half.y + JAWS_LOW))
+            } else {
+                (Vec2::new(0.0, half.y), Vec2::new(half.x, RUN_JAWS))
+            };
+            let gap = c.run_you - c.run_head - half.x;
+            if c.set_off && c.bitten.map_or(gap < JAWS_SEEN, |b| b < RUN_SNAP_S) {
+                // Its jaws open at your back: the bar fills as they reach you.
+                let offset = offset * if across { forward.x.signum() } else { 1.0 };
+                danger::area(inv, MARK_JAWS, (at + offset, jaws), 1.0 - (gap - chase::BITE_NEAR) / (JAWS_SEEN - chase::BITE_NEAR))?;
+            }
+            if c.set_off && c.bitten.is_none() && gap < chase::BITE_NEAR {
                 c.bitten = Some(0.0);
-                let across = forward.x.abs() > 0.7;
-                let (offset, jaws) = if across {
-                    (Vec2::new(half.x, 0.0), Vec2::new(RUN_JAWS, half.y + JAWS_LOW))
-                } else {
-                    (Vec2::new(0.0, half.y), Vec2::new(half.x, RUN_JAWS))
-                };
                 inv.submit::<RidingHitboxPort>(RidingHitbox {
                     offset: (offset * if across { forward.x.signum() } else { 1.0 }).into(),
                     half_extent: jaws.into(),
@@ -1431,6 +1530,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
             if let Some(b) = c.run_bolt {
                 let b = b + dt;
+                if b < RUN_BOLT_TELL_S + BOLT_S {
+                    bolt_ahead(inv, SLOT_RUN_BOLT, c.run_bolt_x, c.run_bolt_floor, RUN_BOLT_HIGH, b / RUN_BOLT_TELL_S)?;
+                }
                 if b < RUN_BOLT_TELL_S {
                     mark(inv, c.run_bolt_x, c.run_bolt_floor, 0, c.ticks)?;
                 } else if b < RUN_BOLT_TELL_S + BOLT_S {
@@ -1806,9 +1908,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 // side of it.
                 if c.frenzied {
                     c.bolt_generation = c.bolt_generation.wrapping_add(1);
-                    let out = radius + 60.0;
-                    for (slot, x) in [(SLOT_STORM[0], pos.x - out), (SLOT_STORM[2], pos.x + out)] {
-                        let x = within(x, hall.left + 40.0, hall.right - 40.0);
+                    for (slot, x) in howl_bolts(pos.x, inu.size[1], hall) {
                         bolt_down(inv, slot, c.bolt_generation, x, hall.floor, STORM_HIGH, BOLT_S)?;
                     }
                     play(inv, SFX_STRIKE, pos)?;
@@ -1846,6 +1946,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             continue;
         }
         let x = *x;
+        let (key, wall) = if dir < 0.0 { ("shock_left", hall.left) } else { ("shock_right", hall.right) };
+        shock_path(inv, key, c.shock_floor, x, wall)?;
+        danger::area(inv, slot, (Vec2::new(x, c.shock_floor - SHOCK_HALF.y), SHOCK_HALF), 1.0)?;
         if c.ticks % 2 == 0 {
             burst(inv, Vec2::new(x, c.shock_floor - 8.0), 5, 200.0, DUST, "dust")?;
             burst(inv, Vec2::new(x, c.shock_floor - 8.0), 2, 160.0, FIRE, "spark")?;
@@ -1859,6 +1962,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             knockback: SHOCK_KNOCKBACK,
             lifetime_s: SHOCK_LIFETIME_S,
         })?;
+    }
+
+    if let Some(part) = part {
+        warn(inv, &c, h, inu.size[1], hall, part, pos, side, bite_to(pos, side).0)?;
     }
 
     // Its storm's tell: the marks spark, and his lightning crawls over it.

@@ -113,6 +113,10 @@ impl LightningLook {
         ghost: None,
     };
 
+    /// A bolt that hurts all along a warned band: [`Self::STRIKE`] with its
+    /// path held inside the band, so the light lands where the hit does.
+    pub const TRUE_STRIKE: LightningLook = LightningLook { jag: 0.02, forks: 0, contact_glow: 34.0, ..Self::STRIKE };
+
     /// Short arcs between two close points (a pair of neck bolts).
     pub const SPARK_GAP: LightningLook = LightningLook {
         glow: [0.45, 0.7, 1.0, 0.6],
@@ -157,6 +161,23 @@ impl LightningLook {
         grow_s: 0.14,
         contact_glow: 8.0,
         tint_core: false,
+        ghost: None,
+    };
+
+    /// A warning line: the edge of a place that is about to be hit. Steady,
+    /// straight and one colour at every detail level (the halo is drawn only
+    /// at the richer ones), so it is never taken for a bolt that hurts.
+    pub const WARNING: LightningLook = LightningLook {
+        glow: [1.0, 0.5, 0.1, 0.32],
+        core: [1.0, 0.5, 0.1, 0.9],
+        width: 1.6,
+        glow_scale: 3.0,
+        jag: 0.0,
+        forks: 0,
+        flicker_s: 3600.0,
+        grow_s: 0.0,
+        contact_glow: 0.0,
+        tint_core: true,
         ghost: None,
     };
 
@@ -232,10 +253,12 @@ impl LightningLook {
     pub fn named(name: &str) -> Option<LightningLook> {
         Some(match name {
             "strike" => Self::STRIKE,
+            "true_strike" => Self::TRUE_STRIKE,
             "force" => Self::FORCE,
             "spark_gap" => Self::SPARK_GAP,
             "aura" => Self::AURA,
             "sight" => Self::SIGHT,
+            "warning" => Self::WARNING,
             "tether" => Self::TETHER,
             "ghost" => Self::GHOST,
             "ghost_surge" => Self::GHOST_SURGE,
@@ -309,7 +332,7 @@ mod tests {
 
     #[test]
     fn every_named_look_is_found_and_an_unknown_one_is_not() {
-        for name in ["strike", "force", "spark_gap", "aura", "sight", "tether", "ghost", "ghost_surge"] {
+        for name in ["strike", "true_strike", "force", "spark_gap", "aura", "sight", "warning", "tether", "ghost", "ghost_surge"] {
             assert!(LightningLook::named(name).is_some(), "{name}");
         }
         assert_eq!(LightningLook::named("plasma"), None);

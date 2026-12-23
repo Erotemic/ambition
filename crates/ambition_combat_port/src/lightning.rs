@@ -12,8 +12,8 @@ use crate::ray::Spot;
 ///
 /// Port card:
 ///
-/// * **Operation** — draw a bolt of the named `look` (`"strike"`, `"force"`,
-///   `"spark_gap"`, `"sight"`, `"tether"`, or `"ghost"` / `"ghost_surge"`:
+/// * **Operation** — draw a bolt of the named `look` (`"strike"`, `"true_strike"`, `"force"`,
+///   `"spark_gap"`, `"sight"`, `"warning"`, `"tether"`, or `"ghost"` / `"ghost_surge"`:
 ///   a ghostly line drawn wholly in its `glow`, swaying, breathing, light
 ///   drifting along it; the surge emerges from its middle) from `from` to
 ///   `to`, held `hold_s` seconds. LEASED

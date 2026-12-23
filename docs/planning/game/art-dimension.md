@@ -146,17 +146,70 @@ The art is `targets/props/art_studio_props.py` in the renderer.
 
 ## The Museum of Superseded Things
 
-Use the eraser in the Curator's studio. The door in the storeroom leads
-to `museum_first_gallery` in `museum.ldtk`. Geppetto gives a tour on
-request. The return door leads to the same storeroom.
+Use the eraser in the Curator's studio. The door in the studio
+storeroom leads to the Grand Hall (`museum_first_gallery`) in
+`museum.ldtk`. The return door is below the featured picture.
+The Curator in the plaza gives directions to the door. Ask Geppetto
+about the ticking sound to start the west tour.
 
-The first four pictures show the cart, the Creator, the puppy slug and
-GNU-ton. Each picture plays one loop from the old sprite. The cart has
-a new background that uses the colours and pipes of the old lab.
+Walk west to **Open Stores** to see the rest of the rotating collection.
+The first selection shows the flying shark in the hall and the two pirate
+portraits in storage. The shark comes from `a842e24bf2`. The pirate portraits
+use the idle poses from `663bd66a36`.
 
-Walk east past GNU-ton to `museum_alice_and_bob`. In **In Step**,
-follow Alice on the teal line and Bob on the gold line. Each column
+The labels for the shark, Zeta and the compact robot say “Likely
+GPT-5.5”. The creator recalls that GPT probably made the unsigned
+works. The May 13 session in `54bf91b54f` identifies GPT-5.5 for
+story work. None of the three art commits confirms that model.
+
+To change the display for a release, set `FEATURED` to a key in
+`COLLECTION` in `game/ambition_map_assets/ambition_content/generators/museum/make_specs.py`.
+Run that script with `--apply`. Each remaining work gets one bay in
+Open Stores. The room grows to the west. The selection stays the same
+until the next map revision. To extend the museum, put a gallery at
+the start of `WEST` or at the end of `EAST`. The generator keeps the
+hall at the origin. It aligns the floors and makes the exits and the
+directory. Keep the generated `museum.scenery.json` with the map.
+
+Continue west through the stores to **Eight Steps**. The light table
+shows the eight frames of the walk in `12501aacd8`. Each red dot marks
+a frame. The projector plays the same drawings at 95 ms per frame.
+
+In **The Matinee**, jump onto the footlights to stand between the
+goblin and AI Slop Zeta. The stage and the sunset are new. The boss
+uses the rest loop from `aba08ca516`. The projection faces left. Keep
+the pixel grid when you enlarge the frames.
+
+At the west end, **The Missing Model** shows two robot designs. The
+cases use the scout and compact designs with seed 7. Their dates
+refer to the first designs in `12501aacd8` and `5bfd5e4346`. The
+empty case at the top is intentional. See `configs/player_robot_v2.yaml`
+in the sprite renderer. Both rows of brass steps lead to it. The chest
+is on the west side. The floor route stays open under the steps.
+
+Walk east from the hall to **Early Works**. Geppetto gives a tour of
+the cart, the Creator, the puppy slug and GNU-ton. Each picture plays
+one loop from the old sprite. The cart has a new background that uses
+the colours and pipes of the old lab.
+
+Walk east past GNU-ton to `museum_alice_and_bob`. In **The Ascent of Sprite**,
+follow A on the teal line and B on the gold line. Each column
 compares one stage of their designs. The last pair walks in place.
+
+Continue east to **The First Morning** in `museum_first_morning`.
+The lab uses the room size, equipment locations and music from
+`8e0efb6e09`. The `museum_first_morning` backdrop uses the four lab
+layers from the same revision. The sprite renderer keeps their source
+in `backgrounds/first_morning.py`. The terrain uses the two 32 px
+tiles from the same map. The floor, ceiling and walls use `wall_plain`.
+The cart deck uses the plate from `platform_single`. Its length and
+height fit the exhibit cart. To rebuild the scene and terrain, run
+`./scripts/regen/backgrounds.sh --theme museum_first_morning --skin museum_first_morning`.
+
+The cart and the Creator use the loops from `ce23f46dd4`.
+The scout uses the classic side renderer. The figures are exhibits.
+The opening quest does not run here. Jump onto the cart to take the
+scout's place. Talk to Geppetto at the east wall.
 
 The first three pairs in `museum/procession/` are SVG studies of walk
 poses. The sprite renderer's `DrawRecorder` captured the shapes from

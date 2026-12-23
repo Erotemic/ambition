@@ -106,7 +106,7 @@ def _parse_points(points: str) -> list[tuple[int, int]]:
         if not part.strip():
             continue
         xy = part.split(",")
-        if len(xy) != 2:
+        if len(xy) < 2:
             continue
         try:
             out.append((int(float(xy[0])), int(float(xy[1]))))

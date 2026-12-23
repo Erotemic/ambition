@@ -115,6 +115,23 @@ pub(super) fn parse_points(value: &str) -> Vec<ae::Vec2> {
         .collect()
 }
 
+/// The waits of a `points` value: `x,y,seconds` makes a mover stand at that
+/// point. An index counts the points that [`parse_points`] keeps.
+pub(super) fn parse_path_stops(value: &str) -> Result<Vec<ambition_platformer2d_core::PathStop>, String> {
+    let mut stops = Vec::new();
+    let mut point = 0;
+    for pair in value.split(';').filter(|pair| !parse_points(pair).is_empty()) {
+        if let Some(wait) = pair.split(',').nth(2).map(str::trim) {
+            let seconds = wait
+                .parse::<f32>()
+                .map_err(|_| format!("the wait of the point `{}` must be a number of seconds", pair.trim()))?;
+            stops.push(ambition_platformer2d_core::PathStop { point, seconds });
+        }
+        point += 1;
+    }
+    Ok(stops)
+}
+
 pub(super) fn parse_path_mode(value: &str) -> ambition_platformer2d_core::KinematicPathMode {
     match value.trim().to_ascii_lowercase().replace('-', "_").as_str() {
         "once" => ambition_platformer2d_core::KinematicPathMode::Once,
@@ -136,7 +153,7 @@ pub(super) fn parse_optional_path(
         mode: parse_path_mode(
             &field_string(entity, "path_mode").unwrap_or_else(|| "PingPong".to_string()),
         ),
-        start_offset_seconds: 0.0,
+        start_offset_seconds: 0.0, stops: Vec::new(),
     })
 }
 

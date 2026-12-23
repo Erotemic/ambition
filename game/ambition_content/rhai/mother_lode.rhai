@@ -78,6 +78,9 @@ fn rows_for(key) {
     }
 }
 
+// The light where its blows will land: its own crystal.
+fn light_() { [0.12, 0.65, 1.0, 1.0] }
+
 // What the hammer and the split look like where they land (`beats::boxes_with`).
 fn look(key) {
     switch key {
@@ -123,7 +126,7 @@ fn fault(frame, regions, anchor) {
     let requests = [];
     if frame.beat.stage == "warning" {
         for i in 0..regions.len() {
-            requests.push(beats::show_box(i, regions[i], frame.progress, false));
+            requests.push(beats::show_box(i, regions[i], frame.progress, false, light_()));
         }
     } else if frame.entered {
         for side in [-1.0, 1.0] {
@@ -159,7 +162,7 @@ fn shed(frame, regions, dt) {
         // Warn over the column until its crystal falls; the center falls first.
         if warning || !launched {
             let progress = if warning { frame.progress } else { 1.0 };
-            requests.push(beats::show_box(i, lane, progress, false));
+            requests.push(beats::show_box(i, lane, progress, false, light_()));
         }
         // The crystal shatters where it lands.
         let lands = delay + 0.6;
@@ -224,7 +227,7 @@ fn perform() {
             _ => {
                 let split = beat.key == "lode_split";
                 let boxes = beats::boxes_with(frame, seam.regions, false, if split { 3 } else { 2 }, 0.76,
-                                              look(beat.key));
+                                              look(beat.key), light_());
                 requests += boxes.requests;
                 if boxes.fired != () {
                     requests += floor_impact(seam.regions, seam.anchor, split);

@@ -31,6 +31,11 @@ commit for each task.
 
 Every agent-authored commit must carry a `Co-authored-by:` trailer naming the exact model (and weights/config variant, when known) that produced it, per its own runtime identification — never copied from earlier commits; if undeterminable, say so. It must also contain the appropriate email identifier, see docs/standards/commit-co-author.md for the model-family → email map
 
+## If the user says "you are agent N"
+
+Read [`docs/planning/queues/README.md`](docs/planning/queues/README.md). It
+gives the page for each agent (1 to 5) and the rules for work with the others.
+
 ## Cold start
 
 For non-trivial work, localize in this order:

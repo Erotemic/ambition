@@ -983,7 +983,7 @@ mod tests {
     fn route_progress_advances_only_on_arrival() {
         let mut route = PatrolRoute::new(&ae::KinematicPath {
             points: vec![ae::Vec2::new(520.0, 650.0), ae::Vec2::new(820.0, 650.0)],
-            speed: 95.0, mode: ae::KinematicPathMode::PingPong, start_offset_seconds: 0.0,
+            speed: 95.0, mode: ae::KinematicPathMode::PingPong, start_offset_seconds: 0.0, stops: Vec::new(),
         }).unwrap();
         assert_eq!(route.target().x, 520.0, "a new route heads for its first waypoint");
         assert!(route.arrive(ae::Vec2::new(522.0, 600.0)));

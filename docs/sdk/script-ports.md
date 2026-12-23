@@ -222,7 +222,7 @@ Port `ambition.presentation.drawn_row@5`, request: `this.requests.push(request("
 
 ## `attack_mark`
 
-Port `ambition.feedback.attack_mark@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+Port `ambition.feedback.attack_mark@2`, request: `this.requests.push(request("<alias>", #{ .. }))`.
 
 | field | value | when absent | meaning |
 |---|---|---|---|
@@ -231,6 +231,9 @@ Port `ambition.feedback.attack_mark@1`, request: `this.requests.push(request("<a
 | `half_extent` | [x, y] | required |  |
 | `progress` | number | required | Progress within the warning or strike, from zero to one. |
 | `active` | bool | required | Show the strike treatment when true. This has no effect on damage. |
+| `shape` | text | `"ground"` | How the light lies: "ground" wells up from the box's lower edge, "band" is a streak along the box (a beam, a sweep), "round" is a halo as wide as the box. Another word is refused and logged. |
+| `angle` | number | `0.0` | The turn of a band about its center, in radians. |
+| `color` | list of number | `[1.0, 0.34, 0.07, 1.0]` | The light's colour, linear RGBA: alpha is its strength. |
 
 ## `held_damage_box`
 

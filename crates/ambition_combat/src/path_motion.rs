@@ -62,7 +62,7 @@ mod path_motion_tests {
     use ambition_platformer2d_core::KinematicPathMode;
 
     fn path(points: Vec<ae::Vec2>, mode: KinematicPathMode) -> KinematicPath {
-        KinematicPath { points, speed: 1.0, mode, start_offset_seconds: 0.0 }
+        KinematicPath { points, speed: 1.0, mode, start_offset_seconds: 0.0, stops: Vec::new() }
     }
 
     #[test]
@@ -86,7 +86,7 @@ mod path_motion_tests {
         let a = ae::Vec2::new(0.0, 0.0);
         let b = ae::Vec2::new(300.0, 0.0);
         let mut motion = PathMotion::new(&KinematicPath {
-            points: vec![a, b], speed: 600.0, mode: KinematicPathMode::Loop, start_offset_seconds: 0.0,
+            points: vec![a, b], speed: 600.0, mode: KinematicPathMode::Loop, start_offset_seconds: 0.0, stops: Vec::new(),
         }).unwrap();
         let dt = 1.0 / 60.0;
         let step = 600.0 * dt;

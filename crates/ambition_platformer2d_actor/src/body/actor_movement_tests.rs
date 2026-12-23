@@ -390,7 +390,7 @@ fn patrol_enemy_respects_world_collision_against_a_wall() {
         points: vec![ae::Vec2::new(100.0, 536.0), ae::Vec2::new(400.0, 536.0)],
         speed: 120.0,
         mode: ambition_platformer2d_core::KinematicPathMode::PingPong,
-        start_offset_seconds: 0.0,
+        start_offset_seconds: 0.0, stops: Vec::new(),
     };
     let paths = vec![("skitter_path".to_string(), path)];
     let mut enemy = ambition_body_seed::ActorClusterSeed::new(&sprite_content,

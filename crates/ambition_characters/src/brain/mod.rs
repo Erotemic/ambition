@@ -19,6 +19,7 @@ pub mod action_set;
 pub mod attack_kit;
 pub mod boss_pattern;
 /// The advanced fighter brain (fighter-brain.md): L1's situation classifier today.
+pub mod dummy;
 pub mod fighter;
 pub mod player;
 pub mod profile;
@@ -342,6 +343,7 @@ impl Brain {
             Brain::StateMachine(cfg) => match cfg {
                 StateMachineCfg::StandStill => "stand_still",
                 StateMachineCfg::TurnToVisitors => "turn_to_visitors",
+                StateMachineCfg::Dummy { .. } => "dummy",
                 StateMachineCfg::Patrol { .. } => "patrol",
                 StateMachineCfg::Wanderer { .. } => "wanderer",
                 StateMachineCfg::MeleeBrute { .. } => "melee_brute",
@@ -385,6 +387,7 @@ impl Brain {
             (Brain::StateMachine(a), Brain::StateMachine(b)) => match (a, b) {
                 (C::StandStill, C::StandStill) => true,
                 (C::TurnToVisitors, C::TurnToVisitors) => true,
+                (C::Dummy { habit: x }, C::Dummy { habit: y }) => x == y,
                 (C::Patrol { cfg: x, .. }, C::Patrol { cfg: y, .. }) => x == y,
                 (C::Wanderer { cfg: x }, C::Wanderer { cfg: y }) => x == y,
                 (C::MeleeBrute { cfg: x, .. }, C::MeleeBrute { cfg: y, .. }) => x == y,
@@ -610,6 +613,9 @@ pub enum CharacterBrainTemplate {
     /// Stand, and turn to a visitor who comes near. Opt-in: see
     /// [`StateMachineCfg::TurnToVisitors`].
     TurnToVisitors,
+    /// A training dummy: it does its profile's [`BrainProfile::dummy`] and
+    /// nothing else.
+    Dummy,
     /// Surface-walking idle wanderer.
     Wanderer,
     /// Approach-then-strike melee policy. Variety comes from the

@@ -1,4 +1,6 @@
-# Queue: story spine
+# Agent 2: story spine
+
+**In hand:** nothing.
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.
@@ -29,7 +31,7 @@ keep their cursors. A milestone is a declared fact that they share.
    can continue.
 5. **Outcomes from activities.** A song, a card table or a fight gives a named
    result that a milestone can use.
-6. **Close Act Zero.** Make one continuous recorded run, correct what the run
+6. **Close Act Zero.** Start after agent 5's item 3. Make one continuous recorded run, correct what the run
    shows, and close the list in [its owner](../game/act-zero.md).
 7. **Then move Act Zero to milestones.** The two recorded orders of the opening
    must give the same scenes before and after.
@@ -40,3 +42,7 @@ keep their cursors. A milestone is a declared fact that they share.
   of other scenes.
 - A broken link in the story fails the content check and names the row.
 - The route test can start at each milestone.
+
+## Requests
+
+None.

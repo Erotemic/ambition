@@ -221,6 +221,11 @@ const SHOCK_KNOCKBACK: f32 = 1.1;
 const SHOCK_LIFETIME_S: f32 = 4.0;
 /// Their boxes' mark slots, past those of the move he makes meanwhile.
 const SHOCK_MARKS: u32 = 3;
+/// The marks of the floor each shock still has to roll, of the lash, and of the
+/// ring that keeps you off his serum.
+const LANE_MARKS: u32 = 5;
+const LASH_MARK: u32 = 7;
+const KEEP_OFF_MARK: u32 = 8;
 /// His fists stay in the floor this long after the strike, then he pulls them
 /// out (`attack_down` frames 8-9).
 const STUCK_S: f32 = 0.7;
@@ -297,11 +302,6 @@ impl Leap {
     /// In the air as long as [`LEAP_SPEED`] takes, inside `(least, most)`.
     fn new(from: Vec2, to: Vec2, (least, most): (f32, f32)) -> Self {
         Self { from, to, air: ((to.x - from.x).abs() / LEAP_SPEED).clamp(least, most) }
-    }
-
-    /// The places it goes through, `off` from his position.
-    fn arc(self, off: Vec2) -> [Vec2; 6] {
-        std::array::from_fn(|k| self.at(self.air * k as f32 / 5.0) + off)
     }
 
     fn at(self, t: f32) -> Vec2 {
@@ -805,28 +805,25 @@ fn warn(inv: &mut Invocation<'_>, c: &Conductor, b: Body, hall: Hall, part: Part
         // The shocks draw their own ground once they roll.
         Move::Hammer if !striking => {
             danger::area(inv, 0, placed(b.fists_box(), from, side), told)?;
-            for (key, end) in [("shock_left", hall.left), ("shock_right", hall.right)] {
-                shock_path(inv, key, b, hall, from.x + side * b.fists_x(), end)?;
+            for (slot, end) in [(0, hall.left), (1, hall.right)] {
+                shock_path(inv, slot, b, hall, from.x + side * b.fists_x(), end, told)?;
             }
         }
         Move::Lunge => {
             let to = if striking { c.lunge_to } else { aim };
             let leap = Leap::new(from, Vec2::new(to, stand_y), LUNGE_AIR_S);
-            // He crouches into the strike: the bar fills as he leaves the floor.
+            // He crouches into the strike: the light closes as he leaves the floor.
             let told = if striking { 0.7 + 0.3 * t / (dur - leap.air).max(1e-3) } else { 0.7 * u };
-            leap_ahead(inv, "lunge", 0, b, leap, side, told, lo, hi)?;
+            leap_ahead(inv, 0, b, leap, side, told, lo, hi)?;
         }
         Move::Bound => {
             let perch = Vec2::new(c.wall_x, perch_y);
             let out = Leap::new(from, perch, BOUND_AIR_S);
             let back = Leap { from: perch, to: Vec2::new(c.bound_back_x, stand_y), air: BOUND_BACK_S };
             let off = (dur - BOUND_BACK_S).max(out.air);
-            if !striking || t < out.air {
-                leap_ahead(inv, "bound_out", 0, b, out, side, told, lo, hi)?;
-            }
             let back_side = if c.wall_x > c.bound_back_x { -1.0 } else { 1.0 };
             let told = if striking { 0.4 + 0.6 * t / off } else { 0.4 * u };
-            leap_ahead(inv, "bound_back", 1, b, back, back_side, told, lo, hi)?;
+            leap_ahead(inv, 1, b, back, back_side, told, lo, hi)?;
         }
         Move::Stab if !striking || u < STAB_LIVE.1 => {
             let to = if striking { c.lunge_to } else { aim };
@@ -847,27 +844,25 @@ fn warn(inv: &mut Invocation<'_>, c: &Conductor, b: Body, hall: Hall, part: Part
             // To the wall, at most.
             let room = if dir.x < 0.0 { hand.x - hall.left } else { hall.right - hand.x };
             let reach = LASH_REACH.min(room.max(0.0) / dir.x.abs().max(1e-3));
-            danger::beam(inv, "lash", hand, hand + dir * reach, b.len(LASH_WIDTH), striking || u >= LASH_LOCK)?;
+            // It draws in to a line as its aim locks.
+            danger::beam(inv, LASH_MARK, hand, hand + dir * reach, b.len(LASH_WIDTH), if striking { 1.0 } else { (u / LASH_LOCK).min(1.0) })?;
         }
         _ => {}
     }
     Ok(())
 }
 
-/// The way of a leap, and where it lands: the bite rides it all.
+/// Where a leap lands: his body in the air is its own warning.
 #[allow(clippy::too_many_arguments)]
-fn leap_ahead(inv: &mut Invocation<'_>, key: &str, slot: u32, b: Body, leap: Leap, side: f32, told: f32, lo: Vec2, hi: Vec2) -> Result<(), Fault> {
+fn leap_ahead(inv: &mut Invocation<'_>, slot: u32, b: Body, leap: Leap, side: f32, told: f32, lo: Vec2, hi: Vec2) -> Result<(), Fault> {
     let (centre, half) = b.lunge_box();
     let off = Vec2::new(centre.x * side, centre.y);
-    danger::path(inv, key, &leap.arc(off), half, hi.y)?;
     danger::area(inv, slot, danger::within((leap.to + off, half), lo, hi), told)
 }
 
 /// The floor a shock still has to roll, from `x` to the wall at `end`.
-fn shock_path(inv: &mut Invocation<'_>, key: &str, b: Body, hall: Hall, x: f32, end: f32) -> Result<(), Fault> {
-    let half = SHOCK_HALF * b.grown();
-    let y = hall.floor - half.y;
-    danger::path(inv, key, &[Vec2::new(x, y), Vec2::new(end, y)], half, hall.floor)
+fn shock_path(inv: &mut Invocation<'_>, slot: u32, b: Body, hall: Hall, x: f32, end: f32, told: f32) -> Result<(), Fault> {
+    danger::lane(inv, LANE_MARKS + slot, x, end, hall.floor, b.len(SHOCK_HALF.y) * 2.0, told)
 }
 
 /// The current jumping between his neck bolts, for `hold` seconds.
@@ -1217,7 +1212,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             burst(inv, bolt_at, 3, 120.0, SERUM, "spark")?;
         }
         c.keep_off = (c.keep_off - dt).max(0.0);
-        danger::ring(inv, "keep_off", at, b.len(SERUM_KEEP_OFF), hall.floor)?;
+        danger::ring(inv, KEEP_OFF_MARK, at, b.len(SERUM_KEEP_OFF), 1.0)?;
         if let Some(you) = wolf.target.map(Vec2::from) {
             if c.keep_off <= 0.0 && (you - at).length() < b.len(SERUM_KEEP_OFF) {
                 c.keep_off = SERUM_THROW_EVERY_S;
@@ -1544,8 +1539,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             continue;
         }
         let x = *x;
-        let (key, end) = if dir < 0.0 { ("shock_left", hall.left) } else { ("shock_right", hall.right) };
-        shock_path(inv, key, b, hall, x, end)?;
+        shock_path(inv, slot, b, hall, x, if dir < 0.0 { hall.left } else { hall.right }, 0.0)?;
         danger::area(inv, SHOCK_MARKS + slot, (Vec2::new(x, hall.floor - b.len(SHOCK_HALF.y)), SHOCK_HALF * b.grown()), 1.0)?;
         if c.ticks % 2 == 0 {
             burst(inv, Vec2::new(x, hall.floor - 8.0), 6, 200.0, DUST, "dust")?;

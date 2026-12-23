@@ -1663,6 +1663,16 @@ snapshot_unit_enum!(crate::brain::CharacterBrainTemplate {
     Smash = 7,
     Aerial = 8,
     Fighter = 9,
+    Dummy = 10,
+});
+
+snapshot_unit_enum!(crate::brain::dummy::DummyHabit {
+    Crouch = 0,
+    Jump = 1,
+    Guard = 2,
+    Jab = 3,
+    InfluenceIn = 4,
+    InfluenceOut = 5,
 });
 
 snapshot_unit_enum!(crate::brain::CounterVerb { Melee = 0, Special = 1 });
@@ -1791,6 +1801,7 @@ impl SnapshotState for crate::brain::BrainProfile {
             navigates,
             fighter_level,
             raises_guard,
+            dummy,
             smash_heavy,
             smash_sprint_to_close,
             smash_duelist,
@@ -1811,6 +1822,7 @@ impl SnapshotState for crate::brain::BrainProfile {
         put_bool(out, *navigates);
         put_u8(out, *fighter_level);
         put_bool(out, *raises_guard);
+        dummy.encode(out);
         put_bool(out, *smash_heavy);
         put_bool(out, *smash_sprint_to_close);
         put_bool(out, *smash_duelist);
@@ -1833,6 +1845,7 @@ impl SnapshotState for crate::brain::BrainProfile {
             navigates: reader.bool()?,
             fighter_level: reader.u8()?,
             raises_guard: reader.bool()?,
+            dummy: SnapshotState::decode(reader)?,
             smash_heavy: reader.bool()?,
             smash_sprint_to_close: reader.bool()?,
             smash_duelist: reader.bool()?,

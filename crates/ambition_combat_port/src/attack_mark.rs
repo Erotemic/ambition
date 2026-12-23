@@ -1,10 +1,13 @@
-//! The attack-mark port: a module shows a warning or strike rectangle in its
-//! body's room.
+//! The attack-mark port: a module shows where a blow will land, as light in
+//! its body's room.
 
 use ambition_extension_sdk::wire::{WireError, WireReader};
 use ambition_extension_sdk::{structure, Port, PortKey, PortRole};
 
-/// Show a rectangular attack mark in the body's room during `boss_conduct`.
+/// The colour of a mark that states none (linear RGBA): ember.
+pub const EMBER: [f32; 4] = [1.0, 0.34, 0.07, 1.0];
+
+/// Show where a blow will land in the body's room during `boss_conduct`.
 /// Submit again to keep it visible. Each entry and body has its own slots.
 pub struct AttackMarkPort;
 
@@ -15,6 +18,9 @@ pub struct AttackMark {
     pub half_extent: [f32; 2],
     pub progress: f32,
     pub active: bool,
+    pub shape: String,
+    pub angle: f32,
+    pub color: [f32; 4],
 }
 
 ambition_extension_sdk::port_record! {
@@ -27,11 +33,19 @@ ambition_extension_sdk::port_record! {
         progress: f32,
         /// Show the strike treatment when true. This has no effect on damage.
         active: bool,
+        /// How the light lies: "ground" wells up from the box's lower edge,
+        /// "band" is a streak along the box (a beam, a sweep), "round" is a
+        /// halo as wide as the box. Another word is refused and logged.
+        shape: String = "ground".to_string(),
+        /// The turn of a band about its center, in radians.
+        angle: f32 = 0.0,
+        /// The light's colour, linear RGBA: alpha is its strength.
+        color: [f32; 4] = EMBER,
     }
 }
 
 impl Port for AttackMarkPort {
-    const KEY: PortKey = PortKey::new("ambition.feedback.attack_mark", 1);
+    const KEY: PortKey = PortKey::new("ambition.feedback.attack_mark", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = AttackMark;
 

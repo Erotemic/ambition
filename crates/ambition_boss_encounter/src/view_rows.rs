@@ -246,6 +246,9 @@ pub fn rebuild_boss_frame_index(
             .pop()
             .map(|volume| HazardLaneFact {
                 striking: in_strike,
+                progress: (attack_state.telegraph_elapsed
+                    / (attack_state.telegraph_elapsed + attack_state.telegraph_remaining).max(0.001))
+                    .clamp(0.0, 1.0),
                 center: volume.center(),
                 size: volume.half_size() * 2.0,
             })

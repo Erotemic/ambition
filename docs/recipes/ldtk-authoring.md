@@ -411,6 +411,13 @@ Use `--output /tmp/review.ldtk` for a non-destructive review file and
 Moving platforms are authored in LDtk. The converter lowers position and size,
 `speed`, horizontal `sweep_dx`, a referenced `KinematicPath`, and vertical
 wrapping fields such as `loop_dy` and `loop_min_y` into `MovingPlatformSpec`.
+
+A `KinematicPath` point can carry a wait: `x,y,seconds`. The platform slows
+down to that point, stands there and pulls away. For a train, use the mode
+`Timetable` (a loop) or `Shuttle` (out and back): the day clock then says where
+it is, so each room that shows the line agrees. Give each car a copy of the
+path moved by its place in the train.
+
 Open work is in
 [`../planning/engine/ldtk-authoring-and-world-tools.md`](../planning/engine/ldtk-authoring-and-world-tools.md)
 and

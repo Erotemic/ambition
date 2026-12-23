@@ -2378,6 +2378,33 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
          The builder of a candidate session reads it; the simulation does not",
     ),
     (
+        "ambition_combat::exchange::ExchangeLog",
+        "the training display's log of combos and frame advantage: an observer that \
+         no simulation system reads. It runs after the simulation and ignores a \
+         tick that a rollback plays again, so a restored copy would count that \
+         tick twice",
+    ),
+    (
+        "ambition_abilities::mana::flight::FlightFuel",
+        "the game's flight cost, a copy of `ambition_rules.ron`'s `flight_fuel` \
+         that `hold_flight_fuel` compares with `AmbitionTuning` on every tick. \
+         The tuning changes only at the publication boundary of a content reload, \
+         which rebases the local timeline, so every frame of a rewind window \
+         holds the same value. The Mana that flight spends is registered",
+    ),
+    (
+        "ambition_demo_sanic::select::Cursor",
+        "the highlighted row of Sanic's runner select: written by `choose` in \
+         `Update`, on a route that has no session, and read only by that screen",
+    ),
+    (
+        "ambition_demo_sanic::select::SelectedRunner",
+        "the runner that Sanic's select screen chose: written by `choose` in \
+         `Update`, on a route that has no session. Its one other reader prepares \
+         the session's source before the session is live; the simulation does not \
+         read it",
+    ),
+    (
         "ambition_demo_smash::select::SmashRoster",
         "WHICH fighters the character-select grid can offer in this composition.          Assembled once in `Startup` from the catalog — the demo's own four plus          every row tagged `smash` — and never written again; the only mutable          reference in the workspace is that one assembler. Composition identity,          decided before any session exists, and the MATCH reads the          `MatchParticipantRoster` this eventually produces rather than this",
     ),

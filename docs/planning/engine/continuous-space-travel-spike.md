@@ -1,9 +1,12 @@
 # Continuous surface-to-space travel: the design spike
 
-**State:** ACTIVE (Jon, 2026-12-23). [The first slice](#the-first-slice) is
-built and waits for Jon to fly it: `./run_game.sh -- --start-room
-sky_trial/western`. That flight decides S2 and the steps after it. An earlier
-set of measurements ran on 2026-12-22. Story mechanics SM18,
+**State:** ACTIVE, **selected for Western (Jon, 2026-12-23),** and in the hands
+of the space travel session; see the
+[Western queue](../queues/western.md#sky-and-space).
+[The first slice](#the-first-slice) is built: `./run_game.sh -- --start-room
+sky_trial/western`. S2 is next. An agent judges each step from traces and
+captured frames; no step waits for a person to fly it. A first set of
+measurements ran on 2026-12-22. Story mechanics SM18,
 [`../game/story-mechanics.md`](../game/story-mechanics.md).
 
 **Customer:** the story's Ship of the Imagination voyages: a learned
@@ -179,8 +182,7 @@ with God Mode's All Abilities, which also lifts the Mana cost of flight.
    stretch.
 
 One planet is enough. It is a trial to look at, so placeholder art will do,
-and it may be thrown away. Jon flies it, and then S2, the full seam and the
-rest are worth planning in detail or are dropped.
+and it may be thrown away.
 
 **Built 2026-12-23.** `game/ambition_content/src/sky_trial.rs` (the room and
 its geometry) and `presentation/sky_trial.rs` (the picture). To fly it: start

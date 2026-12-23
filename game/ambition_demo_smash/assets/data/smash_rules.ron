@@ -119,6 +119,17 @@
     // policy plays at (a test holds the two together).
     cpu_levels: [1, 2, 3, 4, 5, 6, 7, 8, 9],
     default_cpu_level: 5,
+    // The training dummies the same button offers after the last level: a
+    // published policy and what the button reads.
+    dummies: [
+        (policy: "stand_still", label: "Stand"),
+        (policy: "dummy_crouch", label: "Crouch"),
+        (policy: "dummy_jump", label: "Jump"),
+        (policy: "dummy_guard", label: "Shield"),
+        (policy: "dummy_jab", label: "Jab"),
+        (policy: "dummy_influence_in", label: "DI in"),
+        (policy: "dummy_influence_out", label: "DI out"),
+    ],
     // How long Back is held on the select screen before it leaves (seconds).
     // A tap moves a token; a hold leaves.
     back_hold_to_leave_seconds: 0.55,

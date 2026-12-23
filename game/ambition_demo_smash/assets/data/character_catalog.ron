@@ -78,6 +78,14 @@
             patrol_effort: 0.0,
             chase_effort: 0.0,
         ),
+        // The other dummies the CPU button offers (`smash_rules.ron`): each
+        // does one thing, for a person to practise against.
+        "dummy_crouch": (template: Dummy, dummy: Crouch, aggro_radius: 0.0, attack_range: 0.0),
+        "dummy_jump": (template: Dummy, dummy: Jump, aggro_radius: 0.0, attack_range: 0.0),
+        "dummy_guard": (template: Dummy, dummy: Guard, aggro_radius: 0.0, attack_range: 0.0),
+        "dummy_jab": (template: Dummy, dummy: Jab, aggro_radius: 0.0, attack_range: 0.0),
+        "dummy_influence_in": (template: Dummy, dummy: InfluenceIn, aggro_radius: 0.0, attack_range: 0.0),
+        "dummy_influence_out": (template: Dummy, dummy: InfluenceOut, aggro_radius: 0.0, attack_range: 0.0),
     },
     brain_presets: {
         "stand_still": StandStill,

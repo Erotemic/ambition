@@ -79,9 +79,14 @@ pub(crate) fn project_rows(rows: &[crate::baked_part_flipbooks::PartFlipbookRow]
         let (mut tables, mut looks) = kept.unwrap_or_default();
         for (key, table, _) in rows.iter().filter(|(key, ..)| crate::quality_variant_marker(key).is_none()) {
             if matches!(table, BakedPartFlipbook::File(_)) { continue; }
-            match table.published().ok().and_then(|published| projected(key, &published)) {
+            match table.published().ok().and_then(|published| projected(key, published)) {
                 Some(Projected::Table(bytes)) => tables.push(((*key).to_owned(), bytes)),
                 Some(Projected::Look { base }) => looks.push(((*key).to_owned(), base)),
+                Some(Projected::Worn { base, published }) => {
+                    let wardrobe = rows.binary_search_by(|(row, ..)| (*row).cmp(base.as_str())).ok()
+                        .and_then(|index| rows[index].1.published().ok());
+                    tables.extend(wardrobe.and_then(|wardrobe| dressed_landmarks(*published, &wardrobe)).map(|bytes| ((*key).to_owned(), bytes)));
+                }
                 None => {}
             }
         }
@@ -105,14 +110,27 @@ enum Projected {
     Table(Vec<u8>),
     /// A look, with the key of its base.
     Look { base: String },
+    /// A character that draws from the wardrobe with this key.
+    Worn { base: String, published: Box<ambition_sprite_part_format::parts::Published> },
 }
 
-fn projected(key: &str, published: &ambition_sprite_part_format::parts::Published) -> Option<Projected> {
+fn projected(key: &str, published: ambition_sprite_part_format::parts::Published) -> Option<Projected> {
+    if let Some(worn) = &published.worn {
+        let base = crate::baked_part_flipbooks::base_key(key, &worn.base);
+        return Some(Projected::Worn { base, published: Box::new(published) });
+    }
     if let Some(over) = &published.over {
         return Some(Projected::Look { base: crate::baked_part_flipbooks::base_key(key, &over.base) });
     }
-    let table = crate::sprite_tree::landmarks_of(published)?;
+    let table = crate::sprite_tree::landmarks_of(&published)?;
     bincode::serialize(&table).ok().map(Projected::Table)
+}
+
+/// The landmark table of a character that draws from `wardrobe`. The shared
+/// tracks hold its hands and feet, so the two tables are joined first.
+fn dressed_landmarks(published: ambition_sprite_part_format::parts::Published, wardrobe: &ambition_sprite_part_format::parts::Published) -> Option<Vec<u8>> {
+    let whole = published.dressed(wardrobe).ok()?;
+    bincode::serialize(&crate::sprite_tree::landmarks_of(&whole)?).ok()
 }
 
 /// The landmark tables of the published full-resolution flipbooks `full`
@@ -123,6 +141,7 @@ fn projected(key: &str, published: &ambition_sprite_part_format::parts::Publishe
 fn project(full: Vec<(&'static str, String)>) -> (Vec<(String, Vec<u8>)>, Vec<(String, String)>) {
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 6);
     let chunk = full.len().div_ceil(threads).max(1);
+    let texts: std::collections::HashMap<&str, &str> = full.iter().map(|(key, text)| (*key, text.as_str())).collect();
     let found: Vec<(String, Projected)> = std::thread::scope(|scope| {
         let workers: Vec<_> = full
             .chunks(chunk)
@@ -133,7 +152,7 @@ fn project(full: Vec<(&'static str, String)>) -> (Vec<(String, Vec<u8>)>, Vec<(S
                             // A table that does not read is refused where a
                             // sheet realizes it; it has no landmarks here.
                             let published = ambition_sprite_part_format::read_ron(text).ok()?;
-                            Some(((*key).to_owned(), projected(key, &published)?))
+                            Some(((*key).to_owned(), projected(key, published)?))
                         })
                         .collect::<Vec<_>>()
                 })
@@ -142,8 +161,17 @@ fn project(full: Vec<(&'static str, String)>) -> (Vec<(String, Vec<u8>)>, Vec<(S
         workers.into_iter().flat_map(|worker| worker.join().expect("a landmark projection thread")).collect()
     });
     let (mut tables, mut looks) = (Vec::new(), Vec::new());
+    // Each wardrobe is read once for all the characters that draw from it.
+    let mut wardrobes = std::collections::BTreeMap::new();
     for (key, found) in found {
         match found {
+            Projected::Worn { base, published } => {
+                let wardrobe = wardrobes.entry(base).or_insert_with_key(|base| {
+                    texts.get(base.as_str()).and_then(|text| ambition_sprite_part_format::read_ron(text).ok())
+                });
+                let table = wardrobe.as_ref().and_then(|wardrobe| dressed_landmarks(*published, wardrobe));
+                tables.extend(table.map(|bytes| (key, bytes)));
+            }
             Projected::Table(bytes) => tables.push((key, bytes)),
             Projected::Look { base } => looks.push((key, base)),
         }
@@ -391,6 +419,10 @@ mod tests {
             let table = body_landmarks(&content, target).expect("a listed target decodes");
             let flipbook = RiggedSpriteAsset::baked(&content, target).expect("a landmark table has a flipbook");
             let mut source = baked_part_flipbook(content, target).unwrap().published().unwrap();
+            if let Some(worn) = &source.worn {
+                let base = crate::baked_part_flipbooks::base_key(target, &worn.base);
+                source = source.dressed(&baked_part_flipbook(content, &base).unwrap().published().unwrap()).unwrap();
+            }
             if let Some(over) = &source.over {
                 // A look has the landmarks of its base.
                 let base = crate::baked_part_flipbooks::base_key(target, &over.base);

@@ -1,4 +1,6 @@
-# Queue: tables and bands
+# Agent 4: tables and bands
+
+**In hand:** nothing.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
@@ -30,7 +32,7 @@ to 3 do not need them.
 4. **Scout sits in with the band.** Use an instrument on a stage where a band
    plays. The player takes that part, the NPC gives it up or waits, and the
    highway opens for that player. First stage: the Hobford inn. Second: the
-   Western saloon.
+   Western saloon, where agent 1 places the stage.
 5. **A second player joins the song.** See the rules below.
 6. **Poker and War in a peer session** (MG4, MG5), after the local ones.
 
@@ -54,3 +56,7 @@ the main player leaves, the song continues for the other.
   that the rules give.
 - A War game and a poker night each change something that a character later
   speaks about, and the change survives a save.
+
+## Requests
+
+None.

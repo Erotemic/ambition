@@ -1097,6 +1097,9 @@ fn the_cpu_level_button_offers_published_levels_starting_on_the_duelist() {
             .unwrap_or_else(|| panic!("the level button offers {level}, and no policy publishes `{key}`"));
         assert_eq!(profile.fighter_level, *level, "`{key}` publishes another level");
     }
+    for dummy in &rules.dummies {
+        assert!(profiles.contains_key(&dummy.policy), "the button offers `{}`, which no policy publishes", dummy.policy);
+    }
     let duelist = profiles.get(SMASH_DUELIST_BRAIN).expect("the stage publishes its CPU policy");
     assert_eq!(
         rules.default_cpu_level, duelist.fighter_level,

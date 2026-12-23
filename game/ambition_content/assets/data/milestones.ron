@@ -1,0 +1,32 @@
+// The points of Ambition's story (schema `milestones`, owned by
+// `ambition_persistence::story`).
+//
+// A milestone is reached on the tick its `when` line holds, if each milestone
+// in `after` is reached. The save keeps it. `when` is any condition line that a
+// scene can start on. `replaced_by` names the milestones that end it.
+//
+// A scene, a door or a conversation asks for one with `story.now <id>` (from
+// the time it is reached until it is replaced) or `story.reached <id>` (from
+// then on). Ask for the point that a scene belongs to: do not list the facts
+// that its neighbours leave behind.
+[
+    // The West. Alice and Bob come out of the ring behind Scout, gate-sick.
+    (
+        id: "west.arrival",
+        when: "world.flag_set intro_alice_at_station and world.flag_set intro_bob_at_station",
+        replaced_by: ["west.walk_to_the_inn"],
+    ),
+    // They walk to the Lie-Down Inn while Scout plays on.
+    (
+        id: "west.walk_to_the_inn",
+        after: ["west.arrival"],
+        when: "world.flag_set intro_siding_arrival_seen",
+        replaced_by: ["west.at_the_inn"],
+    ),
+    // Both have a cot.
+    (
+        id: "west.at_the_inn",
+        after: ["west.walk_to_the_inn"],
+        when: "world.flag_set intro_arrived_siding and world.flag_set intro_bob_at_the_inn",
+    ),
+]

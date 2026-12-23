@@ -66,6 +66,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         ambition_audio::content_schema::dialogue_voiceprints_schema(),
         // Quests belong with the quest capability that registers them.
         ambition_persistence::quest::content_schema::quest_book_schema(),
+        ambition_persistence::story::milestones_schema(),
         ambition_cutscene::content_schema::cutscene_library_schema(),
         ambition_cutscene::content_schema::cutscene_settings_schema(),
         ambition_dialog::dialogue_settings_schema(),

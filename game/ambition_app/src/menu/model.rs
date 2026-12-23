@@ -917,7 +917,7 @@ fn detail_lines(
     } else if items.category(item) == Some(ItemCategory::PresentationToggle) {
         let enabled = settings
             .zip(items.id(item))
-            .is_none_or(|(settings, id)| settings.presentation_item_enabled(id));
+            .is_none_or(|(settings, id)| settings.presentation_item_enabled(id, items.starts_on(item)));
         line(if enabled { "menu.items.activate_to_disable" } else { "menu.items.activate_to_enable" })
     } else if equipped.contains(item) && items.is_costume(item) {
         line("menu.items.activate_to_take_off")

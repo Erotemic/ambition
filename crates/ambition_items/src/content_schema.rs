@@ -214,6 +214,18 @@ fn declare(facet: &FacetSource<'_>, rows: &[ItemMeta], out: &mut FacetOutcome) {
                     .fix("only a consumable is used up: make it a Consumable, or remove `use_effect`"),
             );
         }
+        if row.starts_off && row.category != crate::ItemCategory::PresentationToggle {
+            out.report(
+                facet
+                    .diagnostic(
+                        DiagnosticCode::MalformedProviderBinding,
+                        format!("item `{item_id}` is not a PresentationToggle, and it names `starts_off`"),
+                    )
+                    .about(id.clone())
+                    .at_field("starts_off")
+                    .fix("only an item the menu turns on and off starts off: make it a PresentationToggle, or remove `starts_off`"),
+            );
+        }
         if row.restock_at_rest > row.stack {
             out.report(
                 facet

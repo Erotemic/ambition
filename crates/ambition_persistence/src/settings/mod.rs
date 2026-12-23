@@ -3,7 +3,7 @@
 //! This module owns typed, serializable settings. Menu/page/rendering IR lives
 //! above this crate and mutates these shapes through explicit helpers.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -47,21 +47,23 @@ pub struct UserSettings {
     pub controls: ControlSettings,
     #[serde(default)]
     pub gameplay: GameplaySettings,
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
-    disabled_presentation_items: BTreeSet<String>,
+    /// The on/off choices made for presentation items, by catalog ID. An item
+    /// with no entry has its authored state.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    presentation_items: BTreeMap<String, bool>,
 }
 
 impl UserSettings {
-    /// Get the local display preference for an item by its catalog ID.
-    pub fn presentation_item_enabled(&self, id: &str) -> bool {
-        !self.disabled_presentation_items.contains(id)
+    /// Whether a presentation item is on. `starts_on` is its authored state,
+    /// which applies until the player makes a choice.
+    pub fn presentation_item_enabled(&self, id: &str, starts_on: bool) -> bool {
+        self.presentation_items.get(id).copied().unwrap_or(starts_on)
     }
 
-    /// Change the local display preference for an item by its catalog ID.
-    pub fn toggle_presentation_item(&mut self, id: &str) {
-        if !self.disabled_presentation_items.remove(id) {
-            self.disabled_presentation_items.insert(id.to_owned());
-        }
+    /// Turn a presentation item on or off.
+    pub fn toggle_presentation_item(&mut self, id: &str, starts_on: bool) {
+        let on = self.presentation_item_enabled(id, starts_on);
+        self.presentation_items.insert(id.to_owned(), !on);
     }
 
     /// Re-clamp every value into its valid range. Useful right after
@@ -83,13 +85,16 @@ mod tests {
         let mut s = UserSettings::default();
         let old_settings = serde_json::to_string(&s).expect("serialize");
         let defaults: UserSettings = serde_json::from_str(&old_settings).expect("deserialize");
-        assert!(defaults.presentation_item_enabled("lantern"));
+        assert!(defaults.presentation_item_enabled("lantern", true));
+        assert!(!defaults.presentation_item_enabled("metaldetector", false));
 
-        s.toggle_presentation_item("lantern");
+        s.toggle_presentation_item("lantern", true);
+        s.toggle_presentation_item("metaldetector", false);
         let serialized = serde_json::to_string(&s).expect("serialize");
         let restored: UserSettings = serde_json::from_str(&serialized).expect("deserialize");
         assert_eq!(s, restored);
-        assert!(!restored.presentation_item_enabled("lantern"));
+        assert!(!restored.presentation_item_enabled("lantern", true));
+        assert!(restored.presentation_item_enabled("metaldetector", false));
     }
 
     #[test]

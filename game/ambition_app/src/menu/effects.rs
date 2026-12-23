@@ -260,7 +260,7 @@ pub(crate) fn dispatch_item_confirm(
     let action = decide(items, item, &body.inventory(&body_source.bag(owned)), &body.equipped);
     if let MenuAction::TogglePresentation(item) = action {
         if let Some(id) = items.id(item) {
-            settings.toggle_presentation_item(id);
+            settings.toggle_presentation_item(id, items.starts_on(item));
         }
     } else {
         apply_menu_action(body.participant, action, requests);

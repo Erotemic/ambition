@@ -92,7 +92,7 @@ impl DoorLockRegistry {
 
     /// Whether a body can cross `zone_id` now: a zone with no lock always
     /// lets a body through, a locked one only while its lock is fully open,
-    /// and any while `bypass` (god mode's "open locked doors") is on.
+    /// and any while `bypass` (god mode's "Bypass Door Locks") is on.
     pub fn lets_through(&self, phases: &DoorLockPhases, bypass: bool, zone_id: &str) -> bool {
         bypass || !self.locks.contains_key(zone_id) || phases.phase(zone_id).is_open()
     }

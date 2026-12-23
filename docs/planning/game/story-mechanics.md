@@ -76,7 +76,7 @@ unit test beside its code.
 
 | ID | What landed | Author with | Still open |
 |---|---|---|---|
-| SM0 | `start_profiles.ron` and `--start-profile story`; god-mode rows Gate Addresses, Light and Every Item; Locked Doors also opens gated lock walls | `--start-profile story` | — (the map's F key and Every Item are its overrides) |
+| SM0 | `start_profiles.ron` and `--start-profile story`; god-mode rows Gate Addresses, Light and Every Item; Bypass Door Locks applies to room exits | `--start-profile story` | — (the map's F key and Every Item are its overrides) |
 | SM1 | T1: the Number 9 freight under the Halfway trestle, four path-following car platforms on one closed track; a body on a car rides with it. T3: `world.set_train_speed TRAIN FRACTION` and `world.train_stopped TRAIN` (a train is the cars whose id or name starts with its name). T4: a `KinematicPath` with `mode: "Timetable"` loops, and its cars take their place from the day clock when their room is built, so a train keeps time off screen and a wait moves it on; the Number 9 runs on one | `KinematicPath` + `MovingPlatform path_id` in the frontier generator; `world.set_train_speed frontier_siding_trestle_freight_car 0` | — (T2 landed: the sandbox's train lab, `train_lab_west` and `train_lab_east`, holds one timetabled track in both rooms; a rider carried into the deck-height edge exit arrives on the same car and rides on. The Frontier slice keeps its staged rail belt) |
 | SM2 | `world.travel_players ROOM ZONE`; the `story_knockout_demo` scene composes power-off, travel, `world.wait` and power-on | `data/cutscenes/story.ron` | — (a train knockout is composed the same way: a fall or hit on the train lab or the freight, then `world.travel_players` and `world.wait`) |
 | SM3 | item `unlocks` (a liftable access limit on the controlled body); dash, blink and the new Air Jump item gate their verbs; possession needs the new Neural Link (`unlocks: ["possession"]`, read by the possession trigger, so no rollback change) | `unlocks: [...]` in `items.ron` | — |
@@ -186,7 +186,7 @@ These block the next story slice after Act Zero.
   |---|---|---|
   | Ability or possession not learned yet | All Abilities, or Every Item for a verb an item unlocks (exists) | SM3 |
   | Lantern not in the bag | Light (exists) | SM0 |
-  | Prepared `LockWall` condition false | Locked Doors opens gated walls too (exists) | SM0 |
+  | Prepared `LockWall` condition false | Use Blink to cross the wall. The puzzle still controls the wall. | SM0 |
   | Map not revealed, no map item, no map writer | the map page's F key, or Every Item (exists) | SM0, SM16 |
   | Gate address unknown, no dial authority | Gate Addresses: know and dial every address (exists) | SM0, SM8 |
   | Station locked before the lesson | station always works | Act Zero, SM6 |

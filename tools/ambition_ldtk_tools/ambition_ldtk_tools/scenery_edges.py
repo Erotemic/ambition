@@ -6,7 +6,8 @@ A picture of a hill is cut off somewhere: a landform goes on in the world, its
 frame does not. `Cuts` measures the cuts from the published art, so a repainted
 picture needs no new note: a side is cut where the art's outermost column is
 straight for a long way, the top where a hanging mass is flat (`Heads`), the
-foot where a landform is (`Feet`). A picture whose straight side is its real
+foot where a landform is (`Feet`). A card's skirt, its foot row carried on
+down, has straight sides under every picture, whatever its shape. A picture whose straight side is its real
 shape (a wall, a ladder, a crate) says so in `ART_EDGES`, once for every room.
 
 `exposed` looks at the room from the cameras a player can have and reports the
@@ -58,6 +59,25 @@ class Cuts:
         self._read, self._heads, self._feet = read, heads, feet
         self._finished = is_finished or finished()
         self._cache: dict = {}
+        self._rows: dict = {}
+
+    def skirt(self, kind: str, frame: int, foot: float) -> list[tuple[str, float]]:
+        """The sides of the skirt under the frame's row `foot`: `(side, at)`
+        where the row's art starts and ends, `at` normalized to the frame."""
+        if self._finished(kind):
+            return []
+        key = (kind, frame, round(foot, 5))
+        if key not in self._rows:
+            import numpy as np
+
+            image = self._read(kind, frame)
+            found: list[tuple[str, float]] = []
+            if image is not None:
+                row = np.asarray(image.getchannel("A"))[min(image.height - 1, int(foot * image.height))] >= 128
+                steps = np.flatnonzero(np.diff(np.concatenate(([0], row.astype(int), [0]))))
+                found = [("right" if n % 2 else "left", at / image.width) for n, at in enumerate(steps)]
+            self._rows[key] = found
+        return self._rows[key]
 
     def __call__(self, kind: str, frame: int = 0):
         key = (kind, frame)
@@ -109,6 +129,38 @@ def side_cuts(image) -> list[tuple[str, float, float, float]]:
     return out
 
 
+def _lines(card: dict, cuts) -> list[tuple[str, float, float, float]]:
+    """The card's cuts as it is drawn, mirror, repeats and skirt with it:
+    `(name, at, start, end)` normalized to the card. The name's last word is
+    the side; a skirt's own sides are `skirt left` and `skirt right`."""
+    f = card["fields"]
+    kind, frame, flip = f["kind"], int(f.get("frame", 0)), bool(f.get("flip_x"))
+    nx, ny = int(f.get("repeat_x", 1)), int(f.get("repeat_y", 1))
+    skirt = float(f.get("skirt") or 0.0) / max(1e-6, card["size"][1])
+    turned = {"left": "right", "right": "left"}
+    out = []
+    for side, at, a, b in cuts(kind, frame):
+        if side in turned:
+            if flip:
+                side, at = turned[side], 1 - at
+            # The outermost copy's: an inner one meets its neighbour.
+            out.append((side, (at if side == "left" else nx - 1 + at) / nx, a / ny, (ny - 1 + b) / ny))
+        elif side == "top":
+            out.append((side, at / ny, 0.0, 1.0))
+        else:
+            out.append((side, (ny - 1 + at) / ny + skirt, 0.0, 1.0))
+    if skirt > 0:
+        foot = float(f.get("foot", 1.0))
+        for side, at in cuts.skirt(kind, frame, foot):
+            if flip:
+                side, at = turned[side], 1 - at
+            for n in range(nx):
+                # Where a copy's row runs to its frame's end it meets the next.
+                if not (side == "left" and at < 0.002 and n or side == "right" and at > 0.998 and n < nx - 1):
+                    out.append((f"skirt {side}", (n + at) / nx, foot, 1.0 + skirt))
+    return out
+
+
 def cameras(level: dict, view_height: float = VIEW_HEIGHT):
     """The view centres a clamped camera takes across the room."""
     width, height = view_height * 16 / 9, view_height
@@ -136,7 +188,7 @@ def exposed(cards: list[dict], level: dict, read, cuts, view_height: float = VIE
         f = card["fields"]
         if f.get("plane", "xy") != "xy" or f.get("clip") or float(f.get("opacity", 1.0)) < 0.5:
             continue
-        lines = cuts(f["kind"], int(f.get("frame", 0)))
+        lines = _lines(card, cuts)
         if lines:
             marked.append((i, card, lines))
     if not marked:
@@ -164,23 +216,18 @@ def exposed(cards: list[dict], level: dict, read, cuts, view_height: float = VIE
             sw, sh = w * scale * PIXELS, h * scale * PIXELS
             if x > wide or y > high or x + sw < 0 or y + sh < -float(f.get("skirt") or 0) * scale * PIXELS:
                 continue
-            nx, ny = int(f.get("repeat_x", 1)), int(f.get("repeat_y", 1))
-            for side, line, a, b in lines:
-                name = side
+            for name, line, a, b in lines:
+                side = name.split()[-1]
                 if side in ("left", "right"):
-                    if f.get("flip_x"):
-                        name, line = {"left": "right", "right": "left"}[side], 1 - line
-                    # The outermost copy's: an inner one meets its neighbour.
-                    u = line / nx if name == "left" else (nx - 1 + line) / nx
-                    across = x + u * sw
-                    rows = np.arange(max(0, math.ceil(y + a * sh / ny)), min(high, math.floor(y + (ny - 1 + b) * sh / ny)))
-                    step = 2 if name == "left" else -2
+                    across = x + line * sw
+                    rows = np.arange(max(0, math.ceil(y + a * sh)), min(high, math.floor(y + b * sh)))
+                    step = 2 if side == "left" else -2
                     inside, outside = round(across + step), round(across - step)
                     if not (0 <= inside < wide and 0 <= outside < wide) or not len(rows):
                         continue
                     ins, outs = (rows, np.full(len(rows), inside)), (rows, np.full(len(rows), outside))
                 else:
-                    down = y + line * sh / ny if side == "top" else y + (ny - 1 + line) * sh / ny + float(f.get("skirt") or 0) * scale * PIXELS
+                    down = y + line * sh
                     columns = np.arange(max(0, math.ceil(x)), min(wide, math.floor(x + sw)))
                     step = 2 if side == "top" else -2
                     inside, outside = round(down + step), round(down - step)
@@ -188,8 +235,9 @@ def exposed(cards: list[dict], level: dict, read, cuts, view_height: float = VIE
                         continue
                     ins, outs = (np.full(len(columns), inside), columns), (np.full(len(columns), outside), columns)
                 beyond = owners[outs]
-                deeper = (beyond == BARE) | ((beyond >= 0) & (depth[np.clip(beyond, 0, None)] < z))
-                shows = (owners[ins] == i) & deeper & (np.abs(colour[ins] - colour[outs]).max(axis=1) >= CONTRAST)
+                deeper = (beyond == BARE) | ((beyond >= 0) & (depth[np.clip(beyond, 0, None)] < z)) | (z > 0) & (beyond == ROCK)
+                differs = (beyond == ROCK) | (np.abs(colour[ins] - colour[outs]).max(axis=1) >= CONTRAST)
+                shows = (owners[ins] == i) & deeper & differs
                 run = best = 0
                 for hit in shows:
                     run = run + 1 if hit else 0
@@ -220,20 +268,18 @@ def _in_view(card, line, at, eye, view_height, rock) -> bool:
     z = float(f["depth"])
     if eye - z <= 1.0:
         return False
-    side, place, a, b = line
+    if z > 0:
+        rock = rock[0], rock[1] & False  # drawn before the ground
+    name, place, a, b = line
     scale = eye / (eye - z)
     (px, py), (w, h) = card["px"], card["size"]
-    nx, ny = int(f.get("repeat_x", 1)), int(f.get("repeat_y", 1))
     x, y = (px - at[0]) * scale, (py - at[1]) * scale
     w, h = w * scale, h * scale
     half_w, half_h = view_height * 8 / 9, view_height / 2
-    if side in ("left", "right"):
-        if f.get("flip_x"):
-            side, place = ("right" if side == "left" else "left"), 1 - place
-        across = x + (place if side == "left" else nx - 1 + place) / nx * w
-        low, high = y + a * h / ny, y + (ny - 1 + b) * h / ny
-        return abs(across) < half_w and _clear(rock, at, across, None, max(low, -half_h), min(high, half_h))
-    down = y + place * h / ny if side == "top" else y + (ny - 1 + place) * h / ny + float(f.get("skirt") or 0) * scale
+    if name.split()[-1] in ("left", "right"):
+        across = x + place * w
+        return abs(across) < half_w and _clear(rock, at, across, None, max(y + a * h, -half_h), min(y + b * h, half_h))
+    down = y + place * h
     return abs(down) < half_h and _clear(rock, at, None, down, max(x, -half_w), min(x + w, half_w))
 
 

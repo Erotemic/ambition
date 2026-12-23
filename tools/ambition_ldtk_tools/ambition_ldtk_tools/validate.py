@@ -1410,11 +1410,16 @@ def validate_project(
     # (`data/room_sources.ron`): no authored link names them.
     templates = set(room_source_templates(path))
     for source_level, area, zone_id in arrival_only_zones:
+        if zone_id.startswith("way_out_"):
+            # Leads nowhere on purpose: a scene's bodies leave there
+            # (`WAY_OUT_ZONE_PREFIX`).
+            continue
         if (area, zone_id) not in arrived_through and area not in templates:
             errors.append(
                 f"LoadingZone {zone_id!r} in {source_level!r} names no target and "
-                "nothing arrives through it; give it a target_room/target_zone or "
-                "point a zone at it"
+                "nothing arrives through it; give it a target_room/target_zone, "
+                "point a zone at it, or begin its id with way_out_ if only a "
+                "scene sends bodies out there"
             )
 
     for area, level_names in levels_by_area.items():

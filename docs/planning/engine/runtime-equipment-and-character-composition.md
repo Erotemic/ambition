@@ -924,6 +924,23 @@ Consequences:
 copy of the body motion and rasters in memory; the cost of one more person is
 measured.
 
+**One skeleton for each standard body.** Measured 2026-12-23, with one
+resident for each pair of body and jaw (23 builds, 147 residents). Residents on
+the same standard body get the same joints, except where the jaw changes the
+height of the head: 130 residents share their body's main skeleton and 17 do
+not (16 with a long jaw, one slim woman with a square jaw). The generator keeps
+the total height, so a taller head makes the trunk shorter. A shared body must
+hold its trunk and let the head change the height.
+
+In six men on one body, clothes changed only the paint order of the clips, not
+the motion. A person thus needs a paint order, and not a motion table.
+
+A part with two colours must be two parts. If not, the tint of a robe also
+colours its border.
+
+A shared set must not depend on the History rooms. Any dimension can place
+these characters.
+
 ### EQ7 — Later customers, conditional on a demonstrated need
 
 A flowing witch's robe (joint-crossing deformation), mount and rider

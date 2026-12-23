@@ -162,6 +162,7 @@ to downtown. A road west from downtown reaches the mill.
 | `intro_barrow_tally_vault`, `intro_barrow_gaol`, `intro_barrow_royal_tomb` | The seals, Bob's cell, and the king's arena and key. |
 | `intro_freight_yard`, `hobford_eastern_pass` | The optional eastern raider camp and the closed pass beyond it. |
 | `intro_salt_adit`, `intro_salt_run` | The salt mine: a shaft down from the gallery, then the workings. The crew examines the seam above the brine cavern. |
+| `hobford_iron_mine` | The old iron mine under the meadow's low road, by a grate: a rat's spur, and a flooded stope crossed to a pay box. Optional, one jump. |
 
 ## Scene by scene
 

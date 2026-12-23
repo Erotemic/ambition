@@ -89,9 +89,8 @@
                                 ),
                             ],
                             gates: (
-                                grounded: None,
+                                stance: Either,
                                 recovery: r#None,
-                                forbidden_while_held: false,
                                 roots_steering: false,
                                 recovery_route: None,
                                 costs: [],
@@ -179,9 +178,8 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
-                                forbidden_while_held: false,
                                 roots_steering: false,
                                 recovery_route: None,
                                 costs: [],
@@ -260,9 +258,8 @@
                                 ),
                             ],
                             gates: (
-                                grounded: None,
+                                stance: Either,
                                 recovery: r#None,
-                                forbidden_while_held: false,
                                 roots_steering: false,
                                 recovery_route: None,
                                 costs: [],
@@ -341,9 +338,8 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
-                                forbidden_while_held: false,
                                 roots_steering: false,
                                 recovery_route: None,
                                 costs: [],

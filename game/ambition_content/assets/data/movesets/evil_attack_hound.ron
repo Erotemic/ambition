@@ -25,7 +25,7 @@
                     events: [
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 ),
                 (
                     id: "hound_lunge",
@@ -54,7 +54,7 @@
                         (at_s: 0.35, kind: HoldVelocity(seconds: 0.35)),
                         (at_s: 0.78, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 ),
             ],
         ))),

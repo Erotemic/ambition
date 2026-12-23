@@ -1909,15 +1909,37 @@ impl MoveLedgeCatch {
     }
 }
 
+/// Where a move can start.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MoveStance {
+    Grounded,
+    Airborne,
+    #[default]
+    Either,
+}
+
+/// Whether a move can start while something else owns the body's pose.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WhileHeld {
+    #[default]
+    Allowed,
+    Refused,
+}
+
+impl WhileHeld {
+    pub fn is_allowed(&self) -> bool {
+        *self == Self::Allowed
+    }
+}
+
 /// Activation gates for a move. Narrow on purpose — add knobs when real
 /// moves need them.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MoveGates {
-    /// `Some(true)` = grounded only; `Some(false)` = airborne only;
-    /// `None` = either.
+    /// Where the owner must be for the move to start.
     #[serde(default)]
-    pub grounded: Option<bool>,
+    pub stance: MoveStance,
     /// The owner must grip a ceiling when the move starts.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub requires_ceiling_grip: bool,
@@ -1928,7 +1950,7 @@ pub struct MoveGates {
     /// owner afterwards.
     ///
     /// Without a recovery budget nothing limits a repeated rising special, and
-    /// a fighter could press it forever. `grounded` cannot tell the second use
+    /// a fighter could press it forever. `stance` cannot tell the second use
     /// in one airtime from the first.
     ///
     /// Authored, not inferred from a name or an impulse. For a smash fighter,
@@ -1936,7 +1958,7 @@ pub struct MoveGates {
     /// `UpSpecial`.
     #[serde(default)]
     pub recovery: RecoveryUse,
-    /// This move refuses to start while something else owns the body's pose
+    /// Whether this move can start while something else owns the body's pose
     /// (a saddle, a lift, a grab).
     ///
     /// It is a start condition, not a late veto. Once a move starts, its
@@ -1948,15 +1970,15 @@ pub struct MoveGates {
     /// Not a [`RecoveryUse`] arm: cost and permission to begin are separate.
     /// This applies to non-recovery moves too, and a recovery can be castable
     /// from a saddle.
-    #[serde(default)]
-    pub forbidden_while_held: bool,
+    #[serde(default, skip_serializing_if = "WhileHeld::is_allowed")]
+    pub while_held: WhileHeld,
     /// While this move plays, its owner has no steering authority: the
     /// controller's locomotion intent is zeroed and the body keeps only the
     /// motion the move gives it.
     ///
     /// This is the platform-fighter rule for a grounded attack: you cannot
     /// walk out of a jab, a tilt or a smash, and a dash attack slides only on
-    /// its own impulse. It is a gate beside `grounded`, not a per-window
+    /// its own impulse. It is a gate beside `stance`, not a per-window
     /// number, because it is a fact about the stance.
     ///
     /// Default `false`: an action-adventure protagonist that keeps walking
@@ -2027,9 +2049,10 @@ impl MoveGates {
     /// grounded-only move is skipped for an airborne body (and vice versa) so
     /// directional resolution falls through to a permitted fallback.
     pub fn permits(&self, grounded: bool) -> bool {
-        match self.grounded {
-            Some(required) => required == grounded,
-            None => true,
+        match self.stance {
+            MoveStance::Grounded => grounded,
+            MoveStance::Airborne => !grounded,
+            MoveStance::Either => true,
         }
     }
 }
@@ -3495,12 +3518,12 @@ impl MoveSpec {
                 },
                 // A move that needs the ground is used from the ground: it
                 // is no way home, whatever it lifts.
-                None if lift_speed > 0.0 && self.gates.grounded != Some(true) => RecoveryRoute::Burst {
+                None if lift_speed > 0.0 && self.gates.stance != MoveStance::Grounded => RecoveryRoute::Burst {
                     speed: lift_speed,
                     side: lift_side,
                     at_s: lift_at_s,
                 },
-                None if self.gates.grounded != Some(true) && self.gates.overhead_anchor.is_none() => {
+                None if self.gates.stance != MoveStance::Grounded && self.gates.overhead_anchor.is_none() => {
                     self.events.iter().find_map(|event| {
                         let MoveEventKind::Effect(effect) = &event.kind else { return None };
                         if effect.key != smash_flyline::FLYLINE { return None; }

@@ -4544,7 +4544,7 @@ fn grounded_capture_moveset() -> MovesetContract {
     let mut contract = capture_context_moveset();
     for spec in &mut contract.moves {
         if matches!(spec.id.as_str(), "grab" | "pummel" | "fthrow") {
-            spec.gates.grounded = Some(true);
+            spec.gates.stance = ambition_entity_catalog::MoveStance::Grounded;
         }
     }
     contract

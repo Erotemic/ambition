@@ -22,7 +22,7 @@
                     (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     (at_s: 0.30, kind: Sfx(cue: "swing.light")),
                 ],
-                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
             ), (
                 id: "shaman_ward",
                 display_name: Some("Seal Pulse"),
@@ -44,7 +44,7 @@
                     (at_s: 0.60, kind: Vfx(effect: "ward_pulse", at: (55.0, 7.0), scale: 0.81,
                         sfx: Some("vfx.generic_exotic.rune_burst"))),
                 ],
-                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
             )],
         ))),
     )],

@@ -50,7 +50,7 @@
                                 (start_s: 0.116667, end_s: 0.316667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.033333, kind: Sfx(cue: "swing.light"))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_attack_side",
@@ -63,7 +63,7 @@
                                 (start_s: 0.2, end_s: 0.5, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.1, kind: Sfx(cue: "swing.light"))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_attack_up",
@@ -76,7 +76,7 @@
                                 (start_s: 0.166667, end_s: 0.416667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.066667, kind: Sfx(cue: "swing.light"))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_attack_down",
@@ -89,7 +89,7 @@
                                 (start_s: 0.183333, end_s: 0.466667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.083333, kind: Sfx(cue: "swing.light"))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_dash_attack",
@@ -102,7 +102,7 @@
                                 (start_s: 0.25, end_s: 0.6, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.116667, kind: Sfx(cue: "swing.light"))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             start_impulse: Some((130.0, 0.0)),
                         ),
                         (
@@ -116,7 +116,7 @@
                                 (start_s: 0.35, end_s: 0.816667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.233333, kind: Sfx(cue: "swing.heavy"))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.45,
                             move_charge: Some((hold_at_s: 0.216667, max_hold_s: 1.0)),
                         ),
@@ -131,7 +131,7 @@
                                 (start_s: 0.316667, end_s: 0.733333, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.183333, kind: Sfx(cue: "swing.heavy"))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.45,
                             move_charge: Some((hold_at_s: 0.166667, max_hold_s: 1.0)),
                         ),
@@ -146,7 +146,7 @@
                                 (start_s: 0.3, end_s: 0.766667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.166667, kind: Sfx(cue: "swing.heavy"))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.45,
                             move_charge: Some((hold_at_s: 0.15, max_hold_s: 1.0)),
                         ),
@@ -161,7 +161,7 @@
                                 (start_s: 0.25, end_s: 0.566667, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [(at_s: 0.066667, kind: Sfx(cue: "swing.aerial"))],
-                            gates: (grounded: Some(false)),
+                            gates: (stance: Airborne),
                             landing_lag_s: Some(0.15),
                         ),
                         (
@@ -175,7 +175,7 @@
                                 (start_s: 0.25, end_s: 0.683333, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [(at_s: 0.133333, kind: Sfx(cue: "swing.aerial"))],
-                            gates: (grounded: Some(false)),
+                            gates: (stance: Airborne),
                             landing_lag_s: Some(0.216667),
                         ),
                         (
@@ -189,7 +189,7 @@
                                 (start_s: 0.216667, end_s: 0.583333, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [(at_s: 0.1, kind: Sfx(cue: "swing.aerial"))],
-                            gates: (grounded: Some(false)),
+                            gates: (stance: Airborne),
                             landing_lag_s: Some(0.183333),
                         ),
                         (
@@ -203,7 +203,7 @@
                                 (start_s: 0.2, end_s: 0.533333, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [(at_s: 0.083333, kind: Sfx(cue: "swing.aerial"))],
-                            gates: (grounded: Some(false)),
+                            gates: (stance: Airborne),
                             landing_lag_s: Some(0.15),
                         ),
                         (
@@ -217,7 +217,7 @@
                                 (start_s: 0.316667, end_s: 0.716667, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [(at_s: 0.183333, kind: Sfx(cue: "swing.aerial"))],
-                            gates: (grounded: Some(false)),
+                            gates: (stance: Airborne),
                             landing_lag_s: Some(0.283333),
                         ),
                         (
@@ -231,7 +231,7 @@
                                 (start_s: 0.4, end_s: 0.866667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.283333, kind: Sfx(cue: "swing.heavy"))],
-                            gates: (forbidden_while_held: true),
+                            gates: (while_held: Refused),
                         ),
                         (
                             id: "npc_mallory_special_side",
@@ -244,7 +244,7 @@
                                 (start_s: 0.316667, end_s: 0.716667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.166667, kind: Sfx(cue: "swing.heavy")), (at_s: 0.2, kind: Impulse(local: (210.0, 0.0), mode: Add))],
-                            gates: (forbidden_while_held: true, stops_at_ledge: true),
+                            gates: (while_held: Refused, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_special_up",
@@ -257,7 +257,7 @@
                                 (start_s: 0.3, end_s: 0.916667, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [(at_s: 0.15, kind: Sfx(cue: "swing.heavy")), (at_s: 0.183333, kind: Impulse(local: (95.0, -820.0), mode: Set))],
-                            gates: (forbidden_while_held: true, recovery: SpendAndFreefall),
+                            gates: (while_held: Refused, recovery: SpendAndFreefall),
                         ),
                         (
                             id: "npc_mallory_special_down",
@@ -270,7 +270,7 @@
                                 (start_s: 0.433333, end_s: 0.95, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.3, kind: Sfx(cue: "swing.heavy"))],
-                            gates: (forbidden_while_held: true),
+                            gates: (while_held: Refused),
                         ),
                         (
                             id: "npc_mallory_grab",
@@ -278,7 +278,7 @@
                             clip: (clip: "grab"),
                             duration_s: 0.583333,
                             windows: [(start_s: 0.0, end_s: 0.116667, tag: Startup, motion_scale: 0.4), (start_s: 0.116667, end_s: 0.15, tag: Active, motion_scale: 0.25, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [18.0, 23.0], "hold_offset": [32.0, 0.0], "offset": [23.0, 3.0]})))), (start_s: 0.15, end_s: 0.583333, tag: Recovery, motion_scale: 0.6)],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_grab_dash",
@@ -286,7 +286,7 @@
                             clip: (clip: "grab_dash"),
                             duration_s: 0.683333,
                             windows: [(start_s: 0.0, end_s: 0.166667, tag: Startup, motion_scale: 0.8), (start_s: 0.166667, end_s: 0.2, tag: Active, motion_scale: 0.25, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [18.0, 23.0], "hold_offset": [32.0, 0.0], "offset": [23.0, 3.0]})))), (start_s: 0.2, end_s: 0.683333, tag: Recovery, motion_scale: 0.6)],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             start_impulse: Some((120.0, 0.0)),
                         ),
                         (
@@ -296,7 +296,7 @@
                             duration_s: 0.283333,
                             windows: [],
                             events: [(at_s: 0.083333, kind: Effect((key: "smash.capture_pummel", params: ({"damage": 2}))))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_throw_forward",
@@ -305,7 +305,7 @@
                             duration_s: 0.566667,
                             windows: [],
                             events: [(at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [1.0, -0.32]}))))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_throw_back",
@@ -314,7 +314,7 @@
                             duration_s: 0.633333,
                             windows: [],
                             events: [(at_s: 0.283333, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [-1.0, -0.38]}))))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_throw_up",
@@ -323,7 +323,7 @@
                             duration_s: 0.6,
                             windows: [],
                             events: [(at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [0.08, -1.0]}))))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_throw_down",
@@ -332,14 +332,14 @@
                             duration_s: 0.666667,
                             windows: [],
                             events: [(at_s: 0.283333, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [0.64, -0.76]}))))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_taunt",
                             clip: (clip: "taunt"),
                             duration_s: 0.9,
                             windows: [(start_s: 0.0, end_s: 0.9, tag: Startup)],
-                            gates: (grounded: Some(true)),
+                            gates: (stance: Grounded),
                         ),
                     ],
                 )),
@@ -382,7 +382,7 @@
                                 (start_s: 0.4, end_s: 0.866667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.283333, kind: Sfx(cue: "swing.heavy")), (at_s: 0.316667, kind: Vfx(effect: "mallory_malice_burst", at: (34.0, -9.0), scale: 0.85, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (forbidden_while_held: true),
+                            gates: (while_held: Refused),
                             charge_mult: 1.38,
                             move_charge: Some((hold_at_s: 0.266667, max_hold_s: 0.8)),
                             charge_gesture: Special,
@@ -398,7 +398,7 @@
                                 (start_s: 0.316667, end_s: 0.716667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.166667, kind: Sfx(cue: "swing.heavy")), (at_s: 0.2, kind: Impulse(local: (210.0, 0.0), mode: Add)), (at_s: 0.2, kind: Vfx(effect: "mallory_malice_lunge", at: (18.0, 0.0), scale: 0.96, sfx: Some("swing.heavy"), follows: true))],
-                            gates: (forbidden_while_held: true, stops_at_ledge: true),
+                            gates: (while_held: Refused, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_malice_special_up",
@@ -411,7 +411,7 @@
                                 (start_s: 0.3, end_s: 0.916667, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [(at_s: 0.15, kind: Sfx(cue: "swing.heavy")), (at_s: 0.183333, kind: Impulse(local: (95.0, -820.0), mode: Set)), (at_s: 0.183333, kind: Vfx(effect: "mallory_malice_ascent", at: (3.0, -12.0), scale: 1.1, sfx: Some("swing.heavy"), follows: true))],
-                            gates: (forbidden_while_held: true, recovery: SpendAndFreefall),
+                            gates: (while_held: Refused, recovery: SpendAndFreefall),
                         ),
                         (
                             id: "npc_mallory_malice_special_down",
@@ -424,7 +424,7 @@
                                 (start_s: 0.433333, end_s: 0.95, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.3, kind: Sfx(cue: "swing.heavy")), (at_s: 0.333333, kind: Vfx(effect: "mallory_malice_wave", at: (0.0, 9.0), scale: 1.3, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (forbidden_while_held: true),
+                            gates: (while_held: Refused),
                         ),
                         (
                             id: "npc_mallory_malice_pummel",
@@ -433,7 +433,7 @@
                             duration_s: 0.283333,
                             windows: [],
                             events: [(at_s: 0.083333, kind: Effect((key: "smash.capture_pummel", params: ({"damage": 2})))), (at_s: 0.083333, kind: Vfx(effect: "mallory_malice_burst", at: (27.0, 4.0), scale: 0.42, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_malice_throw_forward",
@@ -442,7 +442,7 @@
                             duration_s: 0.566667,
                             windows: [],
                             events: [(at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [1.0, -0.32]})))), (at_s: 0.25, kind: Vfx(effect: "mallory_malice_burst", at: (27.0, 4.0), scale: 0.64, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_malice_throw_back",
@@ -451,7 +451,7 @@
                             duration_s: 0.633333,
                             windows: [],
                             events: [(at_s: 0.283333, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [-1.0, -0.38]})))), (at_s: 0.283333, kind: Vfx(effect: "mallory_malice_burst", at: (-27.0, 4.0), scale: 0.64, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_malice_throw_up",
@@ -460,7 +460,7 @@
                             duration_s: 0.6,
                             windows: [],
                             events: [(at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [0.08, -1.0]})))), (at_s: 0.25, kind: Vfx(effect: "mallory_malice_burst", at: (0.0, -24.0), scale: 0.64, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_malice_throw_down",
@@ -469,7 +469,7 @@
                             duration_s: 0.666667,
                             windows: [],
                             events: [(at_s: 0.283333, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [0.64, -0.76]})))), (at_s: 0.283333, kind: Vfx(effect: "mallory_malice_burst", at: (27.0, 4.0), scale: 0.64, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                     ],
                 )),
@@ -512,7 +512,7 @@
                                 (start_s: 0.4, end_s: 0.866667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.283333, kind: Sfx(cue: "swing.heavy")), (at_s: 0.316667, kind: Vfx(effect: "mallory_heart_burst", at: (34.0, -9.0), scale: 0.85, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (forbidden_while_held: true),
+                            gates: (while_held: Refused),
                             charge_mult: 1.38,
                             move_charge: Some((hold_at_s: 0.266667, max_hold_s: 0.8)),
                             charge_gesture: Special,
@@ -528,7 +528,7 @@
                                 (start_s: 0.316667, end_s: 0.716667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.166667, kind: Sfx(cue: "swing.heavy")), (at_s: 0.2, kind: Impulse(local: (210.0, 0.0), mode: Add)), (at_s: 0.2, kind: Vfx(effect: "mallory_heart_lunge", at: (18.0, 0.0), scale: 0.96, sfx: Some("swing.heavy"), follows: true))],
-                            gates: (forbidden_while_held: true, stops_at_ledge: true),
+                            gates: (while_held: Refused, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_heart_of_gold_special_up",
@@ -541,7 +541,7 @@
                                 (start_s: 0.3, end_s: 0.916667, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [(at_s: 0.15, kind: Sfx(cue: "swing.heavy")), (at_s: 0.183333, kind: Impulse(local: (95.0, -820.0), mode: Set)), (at_s: 0.183333, kind: Vfx(effect: "mallory_heart_ascent", at: (3.0, -12.0), scale: 1.1, sfx: Some("swing.heavy"), follows: true))],
-                            gates: (forbidden_while_held: true, recovery: SpendAndFreefall),
+                            gates: (while_held: Refused, recovery: SpendAndFreefall),
                         ),
                         (
                             id: "npc_mallory_heart_of_gold_special_down",
@@ -554,7 +554,7 @@
                                 (start_s: 0.433333, end_s: 0.95, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.3, kind: Sfx(cue: "swing.heavy")), (at_s: 0.333333, kind: Vfx(effect: "mallory_heart_wave", at: (0.0, 9.0), scale: 1.3, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (forbidden_while_held: true),
+                            gates: (while_held: Refused),
                         ),
                         (
                             id: "npc_mallory_heart_of_gold_pummel",
@@ -563,7 +563,7 @@
                             duration_s: 0.283333,
                             windows: [],
                             events: [(at_s: 0.083333, kind: Effect((key: "smash.capture_pummel", params: ({"damage": 2})))), (at_s: 0.083333, kind: Vfx(effect: "mallory_heart_burst", at: (27.0, 4.0), scale: 0.42, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_heart_of_gold_throw_forward",
@@ -572,7 +572,7 @@
                             duration_s: 0.566667,
                             windows: [],
                             events: [(at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [1.0, -0.32]})))), (at_s: 0.25, kind: Vfx(effect: "mallory_heart_burst", at: (27.0, 4.0), scale: 0.64, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_heart_of_gold_throw_back",
@@ -581,7 +581,7 @@
                             duration_s: 0.633333,
                             windows: [],
                             events: [(at_s: 0.283333, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [-1.0, -0.38]})))), (at_s: 0.283333, kind: Vfx(effect: "mallory_heart_burst", at: (-27.0, 4.0), scale: 0.64, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_heart_of_gold_throw_up",
@@ -590,7 +590,7 @@
                             duration_s: 0.6,
                             windows: [],
                             events: [(at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [0.08, -1.0]})))), (at_s: 0.25, kind: Vfx(effect: "mallory_heart_burst", at: (0.0, -24.0), scale: 0.64, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_mallory_heart_of_gold_throw_down",
@@ -599,7 +599,7 @@
                             duration_s: 0.666667,
                             windows: [],
                             events: [(at_s: 0.283333, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 124.0, "knockback_growth": 2.2, "launch_dir": [0.64, -0.76]})))), (at_s: 0.283333, kind: Vfx(effect: "mallory_heart_burst", at: (27.0, 4.0), scale: 0.64, sfx: Some("swing.heavy"), follows: false))],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                     ],
                 )),

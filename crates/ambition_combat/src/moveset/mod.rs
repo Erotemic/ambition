@@ -2976,7 +2976,7 @@ fn afford_recovery(spec: &ambition_entity_catalog::MoveSpec, charges_left: Optio
 /// asked in the same breath, because a move that passes one and fails the other
 /// after acceptance has already spent what it cost.
 fn permitted_while_held(spec: &ambition_entity_catalog::MoveSpec, held: bool) -> bool {
-    !(held && spec.gates.forbidden_while_held)
+    !held || spec.gates.while_held.is_allowed()
 }
 
 /// May this body START this move, as far as its METER is concerned?
@@ -3625,7 +3625,7 @@ pub fn trigger_moveset_moves(
                 // IS SOMETHING ELSE HOLDING THIS BODY — a saddle, a lift, a grab.
                 // Read as a bare fact rather than by asking WHO, because the domains
                 // that hold a body are ones this crate does not depend on and should
-                // not. See `MoveGates::forbidden_while_held`.
+                // not. See `MoveGates::while_held`.
                 bevy::prelude::Has<ambition_platformer2d_core::PoseOwnedExternally>,
                 // A body with no left/right variant plays every move toward `+x`.
                 bevy::prelude::Has<ambition_platformer2d_core::Unmirrored>,

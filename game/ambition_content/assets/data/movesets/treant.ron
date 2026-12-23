@@ -25,7 +25,7 @@
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         (at_s: 0.88, kind: Sfx(cue: "swing.heavy")),
                     ],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 ), (
                     id: "treant_uproot",
                     display_name: Some("Uproot"),
@@ -50,7 +50,7 @@
                         // Existing low thud, dirt spray and ground resonance.
                         (at_s: 0.48, kind: Sfx(cue: "boss.gnu_ton.stomp")),
                     ],
-                    gates: (grounded: Some(true), forbidden_while_held: true,
+                    gates: (stance: Grounded, while_held: Refused,
                             roots_steering: true, stops_at_ledge: true),
                 )],
             )),

@@ -18,7 +18,7 @@
                     (at_s: 0.144, kind: Sfx(cue: "projectile.arrow.draw")),
                     (at_s: 0.48, kind: Ranged),
                 ],
-                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
             ), (
                 id: "desert_bow_shove",
                 display_name: Some("Bow Shove"),
@@ -40,7 +40,7 @@
                     (at_s: 0.384, kind: HoldVelocity(seconds: 0.18)),
                     (at_s: 0.564, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                 ],
-                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
             )],
         ))),
     )],

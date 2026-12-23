@@ -215,7 +215,7 @@ mod tests {
         // box: its box is the drawn reaching hand. Its reach is the box plus
         // the ground a held lunge covers while the box is open.
         let collar = set.moves.iter().find(|m| m.id == "polygon_brawler_collar").unwrap();
-        assert_eq!(collar.gates.grounded, Some(true));
+        assert_eq!(collar.gates.stance, ambition_entity_catalog::MoveStance::Grounded);
         let open = collar
             .windows
             .iter()

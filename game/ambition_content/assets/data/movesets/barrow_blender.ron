@@ -30,7 +30,7 @@
                         (start_s: 0.78, end_s: 1.43, tag: Recovery, volumes: [], motion_scale: 0.0),
                     ],
                     events: [],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 )],
             )),
         ),

@@ -50,7 +50,7 @@
                                 )]),
                                 (start_s: 0.36, end_s: 0.66, tag: Recovery),
                             ],
-                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.75,
                         ),
                         (
@@ -65,7 +65,7 @@
                             ],
                             gates: (
                                 recovery: SpendWithoutFreefall,
-                                forbidden_while_held: true,
+                                while_held: Refused,
                                 recovery_route: Some(SustainedAuthority(seconds: 0.75, reach: 282.0)),
                             ),
                             events: [
@@ -146,9 +146,8 @@
                                 (at_s: 0.2, kind: Sfx(cue: "player.robot.slash.air")),
                             ],
                             gates: (
-                                grounded: None,
+                                stance: Either,
                                 recovery: SpendAndFreefall,
-                                forbidden_while_held: false,
                                 roots_steering: false,
                                 recovery_route: None,
                                 costs: [],
@@ -207,9 +206,8 @@
                                 ),
                             ],
                             gates: (
-                                grounded: None,
+                                stance: Either,
                                 recovery: r#None,
-                                forbidden_while_held: false,
                                 roots_steering: false,
                                 recovery_route: None,
                                 costs: [],

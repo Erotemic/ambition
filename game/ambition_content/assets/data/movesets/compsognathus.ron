@@ -22,7 +22,7 @@
                         (start_s: 0.34, end_s: 0.476, tag: Recovery, volumes: [], motion_scale: 0.0),
                     ],
                     events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
-                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 )],
             )),
         ),

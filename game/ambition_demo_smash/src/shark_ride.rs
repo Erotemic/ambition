@@ -9,7 +9,7 @@
 //! owns the rest (ADR 0020): the saddle, the lease, steering the shark by
 //! its rider's stick while she keeps her attacks and specials, and boarding.
 //! The "no recast from the saddle" rule is the move's gate
-//! (`MoveGates::forbidden_while_held`).
+//! (`MoveGates::while_held`).
 //!
 //! What stays here is the shark's id, which a save test reads; the tests of
 //! the ride this game authors are the app's (`smash_ride`).

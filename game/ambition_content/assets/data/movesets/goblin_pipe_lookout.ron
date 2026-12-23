@@ -22,7 +22,7 @@
                     (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     (at_s: 0.217, kind: Sfx(cue: "swing.light")),
                 ],
-                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
             ), (
                 id: "pipe_lookout_thrust",
                 display_name: Some("Pipe Thrust"),
@@ -44,7 +44,7 @@
                     (at_s: 0.31, kind: Sfx(cue: "swing.light")),
                     (at_s: 0.43, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                 ],
-                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
             )],
         ))),
     )],

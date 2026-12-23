@@ -54,7 +54,7 @@
                             ]),
                             (start_s: 0.24, end_s: 0.42, tag: Recovery, volumes: [], motion_scale: 0.45),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, while_held: Refused, stops_at_ledge: true),
                     ),
                     (
                         id: "dennis_wrench_swing", display_name: Some("Workshop Wrench"),
@@ -67,7 +67,7 @@
                             ]),
                             (start_s: 0.35, end_s: 0.64, tag: Recovery, volumes: [], motion_scale: 0.45),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, while_held: Refused, stops_at_ledge: true),
                     ),
                     (
                         id: "dennis_push_kick", display_name: Some("Push Kick"),
@@ -80,7 +80,7 @@
                             ]),
                             (start_s: 0.33, end_s: 0.6, tag: Recovery, volumes: [], motion_scale: 0.4),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, while_held: Refused, stops_at_ledge: true),
                     ),
                     // The hand sweeps up over his head and behind: the tip peaks at (-6, -41).
                     (
@@ -94,7 +94,7 @@
                             ]),
                             (start_s: 0.37, end_s: 0.56, tag: Recovery, volumes: [], motion_scale: 0.45),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, while_held: Refused, stops_at_ledge: true),
                     ),
                     // Shoulder first from a run; the tip leads at (28, 1).
                     (
@@ -109,7 +109,7 @@
                             (start_s: 0.29, end_s: 0.62, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
                         events: [(at_s: 0.15, kind: Impulse(local: (140.0, 0.0), mode: Add))],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, while_held: Refused, stops_at_ledge: true),
                     ),
                     // Aerials: an ordinary man's kicks and swats, small landing lag.
                     (
@@ -123,7 +123,7 @@
                             ]),
                             (start_s: 0.26, end_s: 0.5, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
-                        gates: (grounded: Some(false), roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        gates: (stance: Airborne, roots_steering: false, stops_at_ledge: false),
                         landing_lag_s: Some(0.14),
                     ),
                     (
@@ -137,7 +137,7 @@
                             ]),
                             (start_s: 0.37, end_s: 0.56, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
-                        gates: (grounded: Some(false), roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        gates: (stance: Airborne, roots_steering: false, stops_at_ledge: false),
                         landing_lag_s: Some(0.16),
                     ),
                     (
@@ -151,7 +151,7 @@
                             ]),
                             (start_s: 0.31, end_s: 0.5, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
-                        gates: (grounded: Some(false), roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        gates: (stance: Airborne, roots_steering: false, stops_at_ledge: false),
                         landing_lag_s: Some(0.16),
                     ),
                     // The air_up row's reach holds from its first frame; the window sits mid-row.
@@ -166,7 +166,7 @@
                             ]),
                             (start_s: 0.3, end_s: 0.48, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
-                        gates: (grounded: Some(false), roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        gates: (stance: Airborne, roots_steering: false, stops_at_ledge: false),
                         landing_lag_s: Some(0.14),
                     ),
                     (
@@ -180,7 +180,7 @@
                             ]),
                             (start_s: 0.36, end_s: 0.6, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
-                        gates: (grounded: Some(false), roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        gates: (stance: Airborne, roots_steering: false, stops_at_ledge: false),
                         landing_lag_s: Some(0.2),
                     ),
                     // Smashes: his heaviest swings, charged. Still a workshop's numbers, not a brawler's.
@@ -195,7 +195,7 @@
                             ]),
                             (start_s: 0.46, end_s: 0.9, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, while_held: Refused, stops_at_ledge: true),
                         charge_mult: 1.6,
                     ),
                     (
@@ -209,7 +209,7 @@
                             ]),
                             (start_s: 0.55, end_s: 0.86, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, while_held: Refused, stops_at_ledge: true),
                         charge_mult: 1.6,
                     ),
                     // The smash_down row strikes forward at chest height: (26, -8) at its peak.
@@ -224,7 +224,7 @@
                             ]),
                             (start_s: 0.45, end_s: 0.9, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, while_held: Refused, stops_at_ledge: true),
                         charge_mult: 1.6,
                     ),
                     // Specials: workshop habits, no powers. Each works on the floor or in the air
@@ -243,7 +243,7 @@
                             ]),
                             (start_s: 0.5, end_s: 0.78, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
-                        gates: (grounded: None, roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        gates: (stance: Either, roots_steering: false, stops_at_ledge: false),
                     ),
                     (
                         id: "dennis_tool_rush", display_name: Some("Tool Rush"),
@@ -257,7 +257,7 @@
                             (start_s: 0.43, end_s: 0.8, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
                         events: [(at_s: 0.26, kind: Impulse(local: (280.0, -30.0), mode: Set))],
-                        gates: (grounded: None, roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        gates: (stance: Either, roots_steering: false, stops_at_ledge: false),
                     ),
                     // His recovery: a scrambling climb, then the reach at its top (tip (2, -46) at
                     // 0.73 of the row). A weaker lift than a trained fighter's.
@@ -273,7 +273,7 @@
                             (start_s: 0.75, end_s: 0.95, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
                         events: [(at_s: 0.18, kind: Impulse(local: (40.0, -560.0), mode: Set))],
-                        gates: (grounded: None, recovery: SpendAndFreefall, roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        gates: (stance: Either, recovery: SpendAndFreefall, roots_steering: false, stops_at_ledge: false),
                         landing_lag_s: Some(0.2),
                     ),
                     // A short punch to the gut (the special_down row strikes forward at chest
@@ -289,7 +289,7 @@
                             ]),
                             (start_s: 0.42, end_s: 0.84, tag: Recovery, volumes: [], motion_scale: 1.0),
                         ],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, while_held: Refused, stops_at_ledge: true),
                     ),
                     // Capture kit: a firm hand, nothing fancy.
                     (
@@ -297,7 +297,7 @@
                         clip: (clip: "grab", fallbacks: ["attack_side", "idle"]),
                         duration_s: 0.42,
                         windows: [(start_s: 0.0, end_s: 0.12, tag: Startup, volumes: [], motion_scale: 1.0), (start_s: 0.12, end_s: 0.2, tag: Active, volumes: [], motion_scale: 1.0, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [16.0, 16.0], "hold_offset": [16.0, 0.0], "offset": [19.0, -4.0]})))), (start_s: 0.2, end_s: 0.42, tag: Recovery, volumes: [], motion_scale: 0.45)],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "dennis_grab_dash", display_name: Some("Running Grab"),
@@ -305,7 +305,7 @@
                         duration_s: 0.56,
                         windows: [(start_s: 0.0, end_s: 0.15, tag: Startup, volumes: [], motion_scale: 1.0), (start_s: 0.15, end_s: 0.23, tag: Active, volumes: [], motion_scale: 1.0, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [16.0, 16.0], "hold_offset": [16.0, 0.0], "offset": [19.0, -4.0]})))), (start_s: 0.23, end_s: 0.56, tag: Recovery, volumes: [], motion_scale: 0.45)],
                         events: [(at_s: 0.04, kind: Impulse(local: (120.0, 0.0), mode: Add))],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "dennis_pummel", display_name: Some("Knuckle"),
@@ -313,7 +313,7 @@
                         duration_s: 0.22,
                         windows: [],
                         events: [(at_s: 0.09, kind: Effect((key: "smash.capture_pummel", params: ({"damage": 1}))))],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "dennis_throw_forward", display_name: Some("Shove Out"),
@@ -321,7 +321,7 @@
                         duration_s: 0.36,
                         windows: [],
                         events: [(at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 3, "knockback": 100.0, "knockback_growth": 1.6, "launch_dir": [0.85, -0.45]}))))],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "dennis_throw_back", display_name: Some("Over the Bench"),
@@ -329,7 +329,7 @@
                         duration_s: 0.36,
                         windows: [],
                         events: [(at_s: 0.2, kind: Effect((key: "smash.capture_throw", params: ({"damage": 3, "knockback": 105.0, "knockback_growth": 1.6, "launch_dir": [-0.9, -0.4]}))))],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "dennis_throw_up", display_name: Some("Heave"),
@@ -337,7 +337,7 @@
                         duration_s: 0.38,
                         windows: [],
                         events: [(at_s: 0.27, kind: Effect((key: "smash.capture_throw", params: ({"damage": 3, "knockback": 100.0, "knockback_growth": 1.6, "launch_dir": [0.05, -1.0]}))))],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "dennis_throw_down", display_name: Some("Floor Drop"),
@@ -345,14 +345,14 @@
                         duration_s: 0.34,
                         windows: [],
                         events: [(at_s: 0.12, kind: Effect((key: "smash.capture_throw", params: ({"damage": 2, "knockback": 85.0, "knockback_growth": 1.5, "launch_dir": [0.4, -0.9]}))))],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                     (
                         id: "dennis_taunt", display_name: Some("Wipe the Glasses"),
                         clip: (clip: "taunt", fallbacks: ["idle"]),
                         duration_s: 1.0,
                         windows: [(start_s: 0.0, end_s: 1.0, tag: Recovery, volumes: [], motion_scale: 0.0)],
-                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                        gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
                 ],
             )),

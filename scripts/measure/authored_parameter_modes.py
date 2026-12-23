@@ -64,8 +64,8 @@ REPO = Path(__file__).resolve().parent.parent.parent
 #: ⛔⛔ `ambition_characters` IS ON THIS LIST, and leaving it off is why the
 #: first version reported two gameplay-critical gates as unauthored. In this
 #: repo CONTENT CALLS AUTHORING HELPERS AND THE HELPERS SET THE GATES:
-#: `smash_ride::author_summon_ride` writes `spec.gates.forbidden_while_held =
-#: true` (the rule that stops a rider recasting his up-B from the saddle), and
+#: `smash_ride::author_summon_ride` writes `spec.gates.while_held =
+#: WhileHeld::Refused` (the rule that stops a rider recasting his up-B from the saddle), and
 #: `smash_repertoire` applies `roots_steering` centrally per slot family because
 #: it is a fact about the STANCE rather than about any one move. No content file
 #: names either field. ⇒ a corpus restricted to `game/` is blind to every field
@@ -154,8 +154,8 @@ def authored_corpus(*, with_helpers: bool) -> tuple[str, int]:
 
     `with_helpers=True` (FIELD axis) includes `ambition_characters`, because in
     this repo content calls AUTHORING HELPERS and the helpers SET the gates:
-    `smash_ride::author_summon_ride` writes `spec.gates.forbidden_while_held =
-    true` and no content file names it. Without them the census reports engine
+    `smash_ride::author_summon_ride` writes `spec.gates.while_held =
+    WhileHeld::Refused` and no content file names it. Without them the census reports engine
     RULES as unauthored.
 
     `with_helpers=False` (VARIANT axis) excludes them, because a helper that
@@ -419,7 +419,7 @@ def main() -> int:
     # ⛔⛔ THE CALIBRATION PAIR IS ASYMMETRIC ON PURPOSE, and only one half can
     # be an assertion.
     #
-    #   known FALSE dormant  — `forbidden_while_held` IS set, by an authoring
+    #   known FALSE dormant  — `while_held` IS set, by an authoring
     #     helper. STABLE: a false positive is a defect in this census and stays
     #     fixed once fixed. This is the assertion below.
     #   known TRUE dormant   — PERISHABLE, and cannot be asserted on. A true
@@ -429,9 +429,9 @@ def main() -> int:
     #     Director's counter), `VolumeReaction::Windbox` (the Officer's neutral
     #     special, the first on the roster), and `close_on_transit` (implemented
     #     rather than authored). Each flip is the instrument working.
-    # ⛔ A HELPER-ONLY MARKER. `forbidden_while_held` is NAMED in `game/` too, so
+    # ⛔ A HELPER-ONLY MARKER. `while_held` is NAMED in `game/` too, so
     # its presence proves nothing; the ASSIGNMENT only exists in the helper.
-    if "spec.gates.forbidden_while_held = true" not in corpus:
+    if "spec.gates.while_held = WhileHeld::Refused" not in corpus:
         print(
             "authored corpus has lost the authoring helpers in "
             "`ambition_characters` — every gate they apply will be reported as "

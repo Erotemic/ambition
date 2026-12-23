@@ -213,7 +213,7 @@ landed 2026-12-14).
 
 | Feature | Status | Effort | Engine | Notes |
 |---|---:|---:|---:|---|
-| Fighter movement in Ultimate's band | ◐ | M | E1 | 2026-10-18. Before, 21 of 23 fighters moved on the wandering-enemy body (fall cap 2.6× Ultimate's, short hop half its smallest, run speed leaking in from NPC wander speeds, as low as 110 px/s). Now every fighter plays on Smash's default fighter (`base_body`, `match_rules.ron`), unless its `smash_fighter` facet states differences or its catalog row brings a whole feel (Mary-O). The jump squat decides the hop (`AxisJumpLaw::SquatDecided`); a launch slows at Ultimate's rate (`launch_decay`); an air dodge is weightless and its push runs down to nothing; the spot dodge owes recovery. Measure with `fighter_motion`, against `docs/related-work/smash-ultimate-fighter-reference.md`. Per-fighter shapes: 14 fighters' facets carry a body derived from an Ultimate archetype at 60% strength (`scripts/measure/smash_fighter_shape.py`; the anchor and command are in each facet's comment). Robot v3, George, Mary-O, Sanic and the easter eggs keep their own or the default. **Open:** the anchors are a first pass for Jon; directional vs neutral air dodge timing (one number serves both); air dodge landing lag; a short-hop button (a 3-frame release is hard on a keyboard, which is why Ultimate added one). |
+| Fighter movement in Ultimate's band | ◐ | M | E1 | 2026-10-18. Before, 21 of 23 fighters moved on the wandering-enemy body (fall cap 2.6× Ultimate's, short hop half its smallest, run speed leaking in from NPC wander speeds, as low as 110 px/s). Now every fighter plays on Smash's default fighter (`base_body`, `match_rules.ron`), unless its `smash_fighter` facet states differences or its catalog row brings a whole feel (Mary-O). The jump squat decides the hop (`AxisJumpLaw::SquatDecided`); a launch slows at Ultimate's rate (`launch_decay`); an air dodge is weightless and its push runs down to nothing; the spot dodge owes recovery. Measure with `fighter_motion`, against `docs/related-work/smash-ultimate-fighter-reference.md`. Per-fighter shapes: 14 fighters' facets carry a body derived from an Ultimate archetype at 60% strength (`scripts/measure/smash_fighter_shape.py`; the anchor and command are in each facet's comment). Robot v3, George, Mary-O, Sanic and the easter eggs keep their own or the default. **Open:** the anchors are a first pass for Jon; directional vs neutral air dodge timing (one number serves both); air dodge landing lag. A short-hop button ships (`SHORT_HOP`). |
 | Walk distinct from run | ◐ | S | E1 | Analog continuum plus a keyboard `Walk` cap. A D-pad-only pad player still cannot walk. |
 | Initial dash, foxtrot, dash dance | ✔ | M | E1 | One direction-change edge. A dash may only speed a body up. |
 | Turnaround / pivot | ✔ | M | E1 | Arm on the request edge, not the condition. |
@@ -337,7 +337,7 @@ eventually will, but not right now."*). The machinery is built and tested.
 | Right-stick tilt/smash mode | ✔ | S | E1 | `ControlSettings::right_stick_mode`. |
 | Smash-input sensitivity options | ◐ | S | — | Expose `AttackGestureTuning` presets. |
 | Tap-jump option | ✔ | S/M | E1 | Re-measured 2026-11-20: `controls.tap_jump` (settings menu `TapJump`) makes stick-up emit the ordinary Jump semantic (`ambition_input::control`). |
-| Short-hop aerial macro | ▢ | S/M | E1 | Use the ordinary short-hop path plus a buffered attack. |
+| Short-hop aerial macro | ✔ 2026-12-23 | S/M | E1 | An attack pressed with the jump, or in its three-frame squat, is an aerial on a short hop (`AxisManeuverState::jump_squat_attack`; the posture in `resolve_attack_gestures`). It used to start the standing jab, which rode a full hop up. An up smash keeps the floor's move. Measure with `whiff_drill --with-jump LEAD`. Not playtested yet. |
 | Alternate costume per seat | ▢ | M | — | Presentation variant; identity unchanged. |
 | Player tags | ▢ | S/M | — | Not simulation identity. |
 | Ready/start polish | ◐ | S/M | — | |
@@ -359,7 +359,7 @@ stage beside the others rather than editing one, and keep the shared envelope
 | Moving-platform / hazard stage | ▢ | S/M | — | Existing mechanics; author a stage. |
 | Hazards on/off knob | ▢ | M | E1 | Hazards read match rules. |
 | Standardized stage forms | ▢ | M | — | Authored variants first. |
-| Per-stage blast/respawn/camera tuning | ◐ | M | E1 | Stage-owned facts. Q87 (2026-10-04): on `smash_platform_stage` the respawn platforms (y 164–176) sit 4 px above the top tier (y 180–196), so a fighter whose respawn platform expires lands on the tier. Fix the authored layout (move the tier or the respawn point, whichever looks better) until the spawn is clearly valid; do not add runtime spawn avoidance. Re-take the flat-versus-platforms measurement in `fighter-brain.md` in the same change. |
+| Per-stage blast/respawn/camera tuning | ◐ | M | E1 | Stage-owned facts. Q87 done 2026-12-23: the respawn platforms hang 44 px over the top tier of `smash_platform_stage` (the respawn point rose 40 px on every stage). |
 | Training-grid stage | ▢ | S/M | — | |
 
 ## 11. Match rules, modes, and ceremony

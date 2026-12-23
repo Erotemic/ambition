@@ -41,7 +41,7 @@
     // stay within 224 px of the centre on a 480 px platform). Each stands on
     // a `platform` (width, height) under its feet: three body widths across
     // and thin, so it reads as a ledge to step off and not as stage.
-    respawn: (rise: 160.0, protection_seconds: 2.0, seat_spacing: 64.0, platform: (96.0, 12.0)),
+    respawn: (rise: 200.0, protection_seconds: 2.0, seat_spacing: 64.0, platform: (96.0, 12.0)),
     // The stages the select screen offers, in the order its stage button walks
     // them. The first is the default: the stage recorded measurements used.
     offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage"],
@@ -90,14 +90,9 @@
         // `the_tiers_sit_inside_the_fighters_measured_jump_arc` recomputes
         // both from the engine constants. Each tier is 168 by 16.
         //
-        // Known issue: the top tier (y 180 to 196, x 236 to 404) is 10 under
-        // the respawn platforms (a respawning body is put at y 140 with its
-        // platform near y 170). A fighter whose respawn platform expires lands
-        // on the tier, not the stage. Q87 rules that the authored layout
-        // changes (the tier or the respawn point), not the runtime spawn
-        // logic. The flat-versus-platforms comparison in `fighter-brain.md`
-        // used this geometry, so change the geometry and the measurement
-        // together.
+        // The respawn platforms hang near y 130, 44 px over the top tier (y 180
+        // to 196), so a returning fighter reads its own ledge apart from the
+        // stage's (Q87).
         "smash_platform_stage": (
             name: "Smash Stage (platforms)",
             label: "Platforms",

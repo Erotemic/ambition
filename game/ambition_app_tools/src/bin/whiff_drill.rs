@@ -75,6 +75,10 @@ struct Args {
     /// guarding dummy of the select screen.
     #[arg(long, default_value = ambition_demo_smash::SMASH_IDLE_BRAIN)]
     place_dummy: String,
+    /// Press jump this many ticks before the verb (0: on the same tick) and
+    /// hold it, to see what an attack out of the jump squat does.
+    #[arg(long, value_name = "LEAD")]
+    with_jump: Option<usize>,
 }
 
 /// Put both fighters at rest around the middle of the stage, `gap` apart.
@@ -166,6 +170,18 @@ fn trace_cpu_move(app: &mut App, before_running: bool, tick: u64, took: i32, gap
     motion.running
 }
 
+/// The controls `tick` ticks after the press began.
+fn verb_frame(args: &Args, verb: &move_exercise::Verb, tick: usize, facing: f32) -> ambition_platformer2d::sim::ControlFrame {
+    use ambition_platformer2d::sim::ControlButton;
+    let Some(lead) = args.with_jump else {
+        return verb.frame(tick == 0, facing);
+    };
+    let mut frame = if (lead..lead + 3).contains(&tick) { verb.frame(tick == lead, facing) } else { Default::default() };
+    frame.set_pressed(ControlButton::JUMP, tick == 0);
+    frame.set_held(ControlButton::JUMP, tick < 30);
+    frame
+}
+
 fn trace_bodies(app: &mut App, tick: u64) {
     use ambition_platformer2d::{actor::{BodyKinematics, MatchSeat}, characters::actor::BodyCombat, combat::moveset::MovePlayback};
     let world = app.world_mut();
@@ -175,7 +191,7 @@ fn trace_bodies(app: &mut App, tick: u64) {
     let cells: Vec<String> = rows.iter().map(|(seat, kin, combat, playback, shield)| format!(
         "s{} {:.0},{:.0} v{:.0},{:.0} freeze {:.3} stun {:.3} guard {}/{:.3} {}",
         seat.0, kin.pos.x, kin.pos.y, kin.vel.x, kin.vel.y, combat.hitstop_timer, combat.hitstun_timer, u8::from(shield.active), shield.stun_timer,
-        playback.map_or("-".to_string(), |p| format!("{:.3}", p.t)),
+        playback.map_or("-".to_string(), |p| format!("{} {:.3}", p.spec.id, p.t)),
     )).collect();
     eprintln!("  tick {tick}: {}", cells.join(" | "));
 }
@@ -334,12 +350,12 @@ fn main() {
                     });
                 }
             }
-            if n >= 2 {
+            if n >= 2 + args.with_jump.unwrap_or(0) + if args.with_jump.is_some() { 60 } else { 0 } {
                 press_tick = None;
             }
             // One press, released at once: an uncharged swing (the exercise's
             // own schedule holds the button long enough to charge a smash).
-            verb.frame(n == 0, my_facing)
+            verb_frame(&args, verb, n, my_facing)
         } else if swing.is_none() && my_move.is_none() {
             if toward != 0.0 && toward != my_facing.signum() {
                 let mut turn = ambition_platformer2d::sim::ControlFrame::default();
@@ -351,7 +367,7 @@ fn main() {
                 Default::default()
             } else if rest == 0 && args.press_gap.is_none_or(|limit| gap <= limit) {
                 press_tick = Some(tick);
-                verb.frame(true, my_facing)
+                verb_frame(&args, verb, 0, my_facing)
             } else {
                 rest = rest.saturating_sub(1);
                 Default::default()

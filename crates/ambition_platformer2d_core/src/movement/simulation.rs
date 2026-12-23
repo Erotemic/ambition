@@ -59,6 +59,7 @@ fn tick_jump_squat(
     tuning: AxisSweptParams,
     events: &mut FrameEvents,
 ) {
+    state.jump_squat_attack |= input.attack_pressed;
     state.jump_squat_timer = (state.jump_squat_timer - dt).max(0.0);
     // an authored squat is a WHOLE NUMBER OF FRAMES times `dt`, and f32
     // subtraction does not land on zero: a 3-frame squat leaves ~3e-9s behind
@@ -68,6 +69,7 @@ fn tick_jump_squat(
         return;
     }
     state.jump_squat_timer = 0.0;
+    let attacked = std::mem::take(&mut state.jump_squat_attack);
     // a squat is a COMMITMENT, and the thing you can be knocked out of.
     // Losing the floor mid-crouch (struck, platform gone) voids the leap rather
     // than owing it in the air; that is the whole point of the startup existing.
@@ -85,7 +87,8 @@ fn tick_jump_squat(
         events,
     );
     // Honour it now through the body's own jump law.
-    if !input.jump_held() {
+    let attack_hop = attacked && matches!(tuning.locomotion.jump_law, super::tuning::AxisJumpLaw::SquatDecided(_));
+    if !input.jump_held() || attack_hop {
         super::abilities::short_hop_at_takeoff(kinematics, state, abilities, frame, tuning);
     }
 }
@@ -283,6 +286,7 @@ pub fn handle_jump_buffer_clusters(
         // left to crouch on.
         if tuning.locomotion.jump_squat_time > 0.0 && ground.on_ground {
             state.jump_squat_timer = tuning.locomotion.jump_squat_time;
+            state.jump_squat_attack = false;
             state.buffer_jump = 0.0;
             state.coyote_timer = 0.0;
             // the press tick is the FIRST crouch frame, not a free one before

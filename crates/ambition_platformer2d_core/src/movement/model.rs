@@ -267,6 +267,10 @@ pub struct AxisManeuverState {
     /// means the press is ALREADY SPENT and the leap is owed — it is the
     /// opposite of `buffer_jump`, which means a press is waiting to be spent.
     pub jump_squat_timer: f32,
+    /// An attack was pressed in this squat. Where the squat decides the hop
+    /// ([`crate::AxisJumpLaw::SquatDecided`]), that press makes it a short hop:
+    /// jump and attack together is the short-hop aerial.
+    pub jump_squat_attack: bool,
     pub dash_timer: f32,
     pub blink_hold_active: bool,
     pub blink_hold_timer: f32,
@@ -528,6 +532,7 @@ impl Default for AxisManeuverState {
             ledge_grabs: 0,
             buffer_jump: 0.0,
             jump_squat_timer: 0.0,
+            jump_squat_attack: false,
             buffer_burst: 0.0,
             buffer_blink: 0.0,
             dash_timer: 0.0,
@@ -1178,6 +1183,7 @@ pub fn catch_the_wire(
     // `integrate_submerged_clusters` states for the trapdoor.
     axis.state.dash_timer = 0.0;
     axis.state.jump_squat_timer = 0.0;
+    axis.state.jump_squat_attack = false;
     true
 }
 
@@ -1237,6 +1243,7 @@ pub fn catch_the_grapple(
     });
     axis.state.dash_timer = 0.0;
     axis.state.jump_squat_timer = 0.0;
+    axis.state.jump_squat_attack = false;
     axis.state.buffer_jump = 0.0;
     true
 }

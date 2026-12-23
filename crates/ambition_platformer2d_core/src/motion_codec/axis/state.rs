@@ -111,6 +111,7 @@ axis_fields!(crate::AxisManeuverState {
     ledge_grabs,
     buffer_jump,
     jump_squat_timer,
+    jump_squat_attack,
     buffer_burst,
     buffer_blink,
     dash_timer,

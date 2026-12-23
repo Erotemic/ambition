@@ -2330,6 +2330,19 @@ pub fn resolve_attack_gestures(
             frame.melee_released,
             frame.melee_strength_hint,
         );
+        // AN ATTACK PRESSED IN THE JUMP SQUAT IS AN AERIAL. The body has
+        // committed to leave the floor, so the press asks for the air's move
+        // and waits in its buffer for the takeoff; a standing move started here
+        // would ride the jump up. An up smash keeps the floor: a flick up may
+        // be both the jump and the smash (tap jump).
+        if motion.is_some_and(|m| m.jump_squatting) {
+            if let Some(press) = resolved.pressed.as_mut()
+                .filter(|press| !(press.strength == AttackStrength::Smash && press.direction == AttackDir::Up))
+            {
+                press.posture = AttackPosture::Airborne;
+                state.active = Some(*press);
+            }
+        }
     }
 }
 

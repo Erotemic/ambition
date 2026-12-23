@@ -547,7 +547,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // seconds left of it (`link_pull`, `link_left`).
 // 609 -> 610: A hit's clash policy may be `Cuttable` (a note that a strike
 // cuts), a third code of `ClashPolicy`.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 610;
+// 610 -> 611: The maneuver state keeps an attack pressed in the jump squat
+// (`jump_squat_attack`), which makes the hop short.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 611;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

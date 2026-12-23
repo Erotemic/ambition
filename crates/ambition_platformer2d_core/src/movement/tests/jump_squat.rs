@@ -266,3 +266,29 @@ fn a_squat_decided_jump_is_short_only_when_the_button_is_up_at_takeoff() {
         "the control is vacuous: a VelocityCut release did not cut ({cut_released} vs {cut_held})"
     );
 }
+
+/// Jump and attack together is a short hop with the jump still held: the
+/// platform fighter's short-hop aerial.
+#[test]
+fn an_attack_in_a_deciding_squat_makes_the_hop_short() {
+    let mut law = TEST_TUNING;
+    law.jump_squat_time = 3.0 * DT;
+    law.jump_law = crate::AxisJumpLaw::SquatDecided(crate::SquatDecidedJumpTuning { short_hop_speed_frac: 0.69 });
+    let takeoff = |attack_at: Option<usize>| -> f32 {
+        let (world, mut body) = grounded_body();
+        for i in 0..12 {
+            let mut input = jump_input(i == 0, true, false);
+            input.attack_pressed = attack_at == Some(i);
+            update_player_with_tuning_scratch(&world, &mut body, input, DT, law);
+            if !body.ground.on_ground {
+                return -body.kinematics.vel.y;
+            }
+        }
+        panic!("the body never took off");
+    };
+    let full = takeoff(None);
+    for tick in 0..3 {
+        let short = takeoff(Some(tick));
+        assert!((short / full - 0.69).abs() < 0.03, "attack on squat tick {tick}: {short} against {full}");
+    }
+}

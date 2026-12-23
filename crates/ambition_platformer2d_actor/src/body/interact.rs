@@ -167,10 +167,10 @@ impl TalkableBodies<'_, '_> {
         let speaker = self.speaker(subject);
         self.bodies
             .iter()
-            .filter(|(entity, aabb, disposition, health, (out_of_play, plane, requires_facing, aggression), _)| {
+            .filter(|(entity, aabb, disposition, health, (out_of_play, plane, requires_facing, aggression), (_, interaction, _))| {
                 *entity != subject
                     && reach.can_talk_to(|| self.rooms.of(*entity), aabb, *requires_facing)
-                    && ambition_combat::util::talk_refusal(**disposition, *aggression, *health, *out_of_play, *plane).is_none()
+                    && ambition_combat::util::talk_refusal(**disposition, *aggression, *health, *out_of_play, *plane, interaction.is_some_and(ActorInteraction::has_a_conversation)).is_none()
                     && !InteractReach::a_door_keeps_the_press(door, aabb.center.distance(reach.pos()))
             })
             .filter(|(entity, .., (identity, interaction, worn))| {
@@ -434,7 +434,7 @@ pub fn interact_ecs_actors_and_switches(
             // A hostile actor gates dialogue off (an ally fighting beside the
             // player still talks); a dead one is an intangible corpse and
             // cannot be talked to.
-            if ambition_combat::util::talk_refusal(*disposition, aggression, health, out_of_play, plane).is_some() {
+            if ambition_combat::util::talk_refusal(*disposition, aggression, health, out_of_play, plane, interaction_payload.is_some_and(ActorInteraction::has_a_conversation)).is_some() {
                 continue;
             }
             if actor_entity == subject || !reach.can_talk_to(|| live_rooms.of(actor_entity), aabb, requires_facing)

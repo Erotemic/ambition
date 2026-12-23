@@ -244,6 +244,13 @@ pub struct ActorInteraction {
     pub interactable: ambition_interaction::Interactable,
 }
 
+impl ActorInteraction {
+    /// Whether its author gave this body a conversation by name.
+    pub fn has_a_conversation(&self) -> bool {
+        matches!(&self.interactable.kind, ambition_interaction::InteractionKind::Npc { dialogue_id: Some(_), .. })
+    }
+}
+
 /// Per-actor current targeting read-model.
 ///
 /// `select_actor_targets` derives `entity` each tick from the targeting policy. `pos` is

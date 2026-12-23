@@ -473,7 +473,7 @@ fn lower_boss_summon_sizes(
 }
 
 /// The writer of a performer's row pin, and the key of the hold on it.
-const PERFORMER: &str = "boss_performer";
+pub(crate) const PERFORMER: &str = "boss_performer";
 
 /// Start, keep or end each performance a boss asked for: a body whose id is
 /// the one the boss minted for it and that the simulation made with the boss

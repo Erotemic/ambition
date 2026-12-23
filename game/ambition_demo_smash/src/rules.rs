@@ -36,6 +36,8 @@ pub struct SmashRules {
     pub stand_ins: Vec<StandIn>,
     /// How long the results card stays before the select screen, in seconds.
     pub return_to_select_seconds: f32,
+    /// The sounds of the match itself, which no fighter makes.
+    pub cues: MatchCues,
     /// Seconds one press burns off a sleep.
     pub sleep_mash_seconds: f32,
     /// Seconds one press burns off a paralysis.
@@ -83,6 +85,22 @@ pub struct SmashRules {
     /// and kit. By fighter id.
     #[serde(default)]
     pub skins: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+/// The sounds of a match, each the id of a cue in the sound bank.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MatchCues {
+    /// Each number of the opening count.
+    pub count: String,
+    /// The release after it.
+    pub go: String,
+    /// The clock ran out on a tie.
+    pub sudden_death: String,
+    /// A side won.
+    pub winner: String,
+    /// Everybody fell.
+    pub draw: String,
 }
 
 /// A copy of a character another pack owns, on this demo's grid.

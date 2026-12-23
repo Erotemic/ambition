@@ -1,6 +1,7 @@
 # Agent 5: engine and release
 
-**In hand:** nothing.
+**In hand:** item 3, the open test failures (agent 2, 2026-12-23, the main
+checkout). The generated art is lost and is being regenerated.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.

@@ -15,6 +15,10 @@ first: it must be good to play with no story in it.
 | 4 | [Tables and bands](tables-and-bands.md) | Poker, War and playable songs in the world, alone or together |
 | 5 | [Engine and release](engine-and-release.md) | Less contention between agents, and a build that we can trust |
 
+**Staffed now:** agents 1 and 2 only (Jon, 2026-12-23). Pages 3, 4 and 5 have
+no agent. If your item waits for one of them, do the blocking part yourself:
+write it in the **In hand** line of that page first.
+
 ## You are agent N
 
 1. Read `AGENTS.md`, this page and your page. Read an owner page when you start
@@ -31,7 +35,7 @@ first: it must be good to play with no story in it.
    and take the next one. Do not ask between items. For an open choice, use
    [decision principles](../decision-principles.md) and record the choice.
 7. Stop when each item left is gated. Report what is done, what is gated and
-   by what. Do not start another agent's queue.
+   by what. Do not start the queue of a staffed agent.
 
 If **In hand** on your page names an item that you did not start, and it has
 commits from the last day, another session has it. Take a different item.

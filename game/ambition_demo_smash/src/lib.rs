@@ -587,6 +587,13 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
         let remove_the_eliminated = take_eliminated_fighters_out_of_play
             .in_set(ambition_platformer2d::platformer::schedule::CombatSet::Settle)
             .after(ambition_platformer2d::combat::stocks::MatchOutcomeDecided);
+        app.add_systems(
+            sim,
+            sound_the_match
+                .in_set(ambition_platformer2d::platformer::schedule::CombatSet::Settle)
+                .after(ambition_platformer2d::combat::stocks::MatchOutcomeDecided)
+                .run_if(gate.clone()),
+        );
         app.add_systems(sim, placement.run_if(gate.clone()));
         app.add_systems(sim, protection.run_if(gate.clone()));
         app.add_systems(sim, remove_the_eliminated.run_if(gate));
@@ -1266,6 +1273,66 @@ fn return_to_the_select_screen_when_the_match_ends(
             ambition_platformer2d::game_shell::ShellRouteId::new(SMASH_SELECT_ROUTE),
         ));
     }
+}
+
+/// Sound the count, the release, sudden death and the result.
+///
+/// It runs in the simulation, on the tick of each: a sound asked there waits
+/// for its frame to be confirmed, and a replay does not repeat it.
+fn sound_the_match(
+    active: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::ActiveMatch>>,
+    prepared: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::PreparedMatch>>,
+    tick: Option<bevy::prelude::Res<ambition_platformer2d::time::SimTick>>,
+    mut sudden_death: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<ambition_platformer2d::runtime::stocks_match::SuddenDeathBegan>,
+    mut decided: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<ambition_platformer2d::actor::StocksMatchDecided>,
+    mut sfx: ambition_platformer2d::sfx::SfxWriter,
+    packs: ambition_platformer2d::content::SelectedPacks,
+) {
+    use ambition_platformer2d::actor::MatchVerdict;
+    let selected = packs.of(&crate::smash_pack::PACK);
+    let cues = &crate::rules::smash_rules_in(&selected).cues;
+    let mut play = |cue: &str| {
+        sfx.write(ambition_platformer2d::sfx::SfxMessage::Play {
+            id: ambition_platformer2d::sfx::SfxId::new(cue),
+            emitter: ambition_platformer2d::sfx::SfxEmitter::Global,
+        });
+    };
+    let elapsed = active.zip(tick).and_then(|(active, tick)| active.ticks_since_activation(tick.get()));
+    if let Some((elapsed, prepared)) = elapsed.zip(prepared) {
+        if let Some(cue) = opening_cue(prepared.rules(), elapsed, cues) {
+            play(cue);
+        }
+    }
+    for _ in sudden_death.read() {
+        play(&cues.sudden_death);
+    }
+    for message in decided.read() {
+        match message.outcome {
+            MatchVerdict::Winner(_) => play(&cues.winner),
+            MatchVerdict::Draw => play(&cues.draw),
+            // Jon's call, as for its card: the player who left knows.
+            MatchVerdict::NoContest => {}
+        }
+    }
+}
+
+/// The cue of the opening that starts `elapsed` ticks into a match.
+fn opening_cue<'a>(
+    rules: &ambition_platformer2d::versus_match::MatchRules,
+    elapsed: u64,
+    cues: &'a crate::rules::MatchCues,
+) -> Option<&'a str> {
+    use ambition_platformer2d::versus_match::OpeningPhase;
+    if !rules.opens_suspended || rules.opening_countdown_ticks == 0 {
+        return None;
+    }
+    // The cast is built on tick 0, and the first tick it is seen on is 1.
+    let phase = rules.opening_phase(elapsed);
+    let starts = elapsed == 1 || (elapsed > 1 && phase != rules.opening_phase(elapsed - 1));
+    starts.then_some(match phase {
+        OpeningPhase::Counting { .. } => cues.count.as_str(),
+        OpeningPhase::Live => cues.go.as_str(),
+    })
 }
 
 /// A line per fighter: its knockouts, its falls and the damage it dealt. The

@@ -84,6 +84,14 @@
     // seconds: long enough for the winner and a line per fighter, so the
     // players read it.
     return_to_select_seconds: 6.0,
+    // The sounds of the match, by their ids in the sound bank.
+    cues: (
+        count: "ui.toggle.on",
+        go: "boss.new_car.horn",
+        sudden_death: "show.reveal_crash",
+        winner: "show.crowd_cheer",
+        draw: "show.crowd_aww",
+    ),
     // Seconds one press burns off a sleep (the Performer's song, the Shadow
     // Oni's seal: every sleep shares it). Against a mash of about ten presses
     // a second, a sleep decays at about 1.0 + 10 * 0.05 = 1.5 times the clock,

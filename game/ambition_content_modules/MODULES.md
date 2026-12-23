@@ -7,7 +7,6 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`beam`](src/beam.rs) | Focus Beam: Attack while holding the beam fires a short line of damage along the aim, snapped to the body's horizontal or vertical axis. |
-| [`bossofthegame`](src/bossofthegame.rs) | The final boss's techniques: the bossofthegame and Full Stack, the giant amp-stack robot he stands on (`docs/planning/game/final-boss.md`). |
 | [`contextual_blink`](src/contextual_blink.rs) | Contextual Blink: a press of the Blink slot puts the body behind the nearest foe in reach, on the foe's footing and facing it. |
 | [`danger`](src/danger.rs) | One picture of danger for Wolfenstein and for his head: what a move is about to hit, drawn from the volumes it hits with. |
 | [`dive`](src/dive.rs) | Overflow Crash: Attack while holding the dive gauntlet lunges the body up to [`LUNGE`] along the aim, snapped to its larger body axis, walls permitting, and hits everything in the corridor it crossed. |

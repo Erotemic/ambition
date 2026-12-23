@@ -647,6 +647,19 @@ pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::Spr
             // planted, as the retraction does.
             let base_size = form.collision;
             scope.queue_entity_edit(move |mut body| {
+                if body.contains::<ambition_body_seed::SizeStatedByRole>() {
+                    // The role's size stays: put back what this grant displaced.
+                    let displaced = body.get_mut::<ProjectedCharacterKit>().and_then(|mut kit| kit.granted.form_body.take());
+                    if let Some(displaced) = displaced {
+                        if let (Some(size), Some(mut base)) = (displaced.base_size, body.get_mut::<ambition_platformer2d_core::BodyBaseSize>()) {
+                            base.base_size = size;
+                        }
+                        if let (Some(size), Some(mut render)) = (displaced.render_size, body.get_mut::<ambition_combat::components::ActorRenderSize>()) {
+                            render.0 = size;
+                        }
+                    }
+                    return;
+                }
                 let gravity_dir = body
                     .get::<ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>()
                     .map_or(ambition_platformer2d_core::DEFAULT_GRAVITY_DIR, |frame| frame.down());

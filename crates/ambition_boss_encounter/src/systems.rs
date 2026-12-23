@@ -25,10 +25,30 @@ pub const BOSS_BODY_FORM: IntrinsicForm = IntrinsicForm {
     free_flight: true,
 };
 
+/// Make the size a boss had in its encounter the size of its body. Its base
+/// size and its spawn size become the size it has, so its dismount and its
+/// stance keep it. Its drawn quad was built at its character's own size, and
+/// the encounter's `scale` is on the boss's sheet alone until now.
+fn keep_boss_size(world: &mut World, boss: Entity, scale: f32) {
+    let mut sizes = world.query::<(
+        &ae::BodyKinematics,
+        &mut ae::BodyBaseSize,
+        Option<&mut ambition_combat::components::ActorRenderSize>,
+        Option<&mut ambition_combat::components::ActorSpriteOffset>,
+        Option<&mut ambition_platformer2d_shared_tangle::body::SpawnBaseline>,
+    )>();
+    let Ok((kin, mut base, render, offset, spawn)) = sizes.get_mut(world, boss) else { return; };
+    base.base_size = kin.canonical_size;
+    if let Some(mut spawn) = spawn { spawn.size = kin.canonical_size; }
+    if let Some(mut render) = render { render.0 *= scale; }
+    if let Some(mut offset) = offset { offset.0 *= scale; }
+}
+
 fn release_retreating_boss(
     commands: &mut Commands,
     boss: Entity,
     definition: Option<&ambition_characters::prepared::PreparedCharacterDefinition>,
+    scale: f32,
 ) {
     use ambition_characters::{
         actor::ActorFaction,
@@ -46,6 +66,7 @@ fn release_retreating_boss(
         )>()
         .insert((ActorFaction::Npc, ActorDisposition::Peaceful, ActorControl::default()));
     commands.queue(move |world: &mut World| {
+        keep_boss_size(world, boss, scale);
         let mut bodies = world.query::<(
             &mut ae::AbilityBase, &ae::AbilityContributions, &mut ae::ActorSurfaceState,
             &mut ActorConfig, &mut ae::BodyFlightState,
@@ -498,7 +519,7 @@ pub fn update_boss_encounters(
                 if let Some(scene) = feature.config.behavior.retreat_scene.as_deref().filter(|_| retreats) {
                     health.health.current = health.current().max(1);
                     let definition = cast.get().and_then(|cast| cast.get(&feature.config.behavior.character));
-                    release_retreating_boss(&mut commands, boss_entity, definition);
+                    release_retreating_boss(&mut commands, boss_entity, definition, feature.config.seed.encounter.scale);
                     if let (Some(queue), Some(room)) = (cutscene_queue.as_deref_mut(), rooms.live().of(boss_entity)) {
                         queue.request_in(scene, room.ordinal());
                     }

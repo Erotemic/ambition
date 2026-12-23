@@ -309,6 +309,8 @@ pub fn build_boss_body<'w, 's, 'a>(
     // The role's free flight above is the boss's, not its character's: a
     // change of form keeps it (FORM-REBIND).
     scope.insert(ambition_body_seed::FlightStatedByRole);
+    // Its size is its encounter's too (`BossEncounterSpec::scale`).
+    scope.insert(ambition_body_seed::SizeStatedByRole);
     scope.insert(ambition_platformer2d_core::movement::MotionModel::default());
     scope.insert((
         // Shared actor combat read models. Boss-specific encounter

@@ -258,6 +258,11 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         lower_boss_performances,
     );
+    app.install_extension_submitted_request::<ambition_boss_special_port::BossSizeSummonPort, _>(
+        BOSS_CONDUCT,
+        "ambition_boss_encounter",
+        lower_boss_summon_sizes,
+    );
 }
 
 fn lower_boss_summons<L: LowersIn>(
@@ -399,6 +404,65 @@ fn lower_boss_placements(
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Performing {
     pub since: u64,
+}
+
+/// Stand each minion as tall as its boss asks. The body's box, its base
+/// size and its quad stay in proportion, so nothing else keeps the ratio.
+#[allow(clippy::type_complexity)]
+fn lower_boss_summon_sizes(
+    mut outbox: ResMut<ExtensionOutbox>,
+    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId)>,
+    mut minions: Query<(
+        &ambition_combat::components::FeatureId,
+        &ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
+        &mut ambition_platformer2d_core::BodyBaseSize,
+        &mut ambition_platformer2d_core::BodyKinematics,
+        Option<&mut ambition_combat::components::ActorRenderSize>,
+        Option<&mut ambition_combat::components::ActorSpriteOffset>,
+        Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
+        Option<&mut ambition_combat::moveset::ActorMoveset>,
+    )>,
+) {
+    for submitted in outbox.drain::<ambition_boss_special_port::BossSizeSummonPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
+        let Ok((boss, boss_sim)) = bosses.get(submitted.scope) else {
+            warn!("extension entry {} sized a minion for {:?}, which is not a boss; refused", submitted.entry, submitted.scope);
+            continue;
+        };
+        let height = submitted.value.height;
+        let Some(id) = submitted.value.id(&boss.id).filter(|_| height.is_finite() && height > 1.0) else {
+            continue;
+        };
+        for (feature, origin, mut base, mut kin, render, offset, frame, moveset) in &mut minions {
+            let parent = matches!(
+                origin,
+                ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, .. } if parent == boss_sim
+            );
+            if !parent || feature.0 != id || base.base_size.y <= 0.0 {
+                continue;
+            }
+            let ratio = height / base.base_size.y;
+            if (ratio - 1.0).abs() < 1e-3 {
+                continue;
+            }
+            let down = frame.map_or(ambition_platformer2d_core::DEFAULT_GRAVITY_DIR, |frame| frame.down());
+            let size = kin.canonical_size * ratio;
+            if let Err(fault) = ambition_platformer2d_core::resize_feet_planted(&mut kin, size, down) {
+                warn!(?fault, "a minion's size is refused");
+                continue;
+            }
+            base.base_size *= ratio;
+            if let Some(mut render) = render {
+                render.0 *= ratio;
+            }
+            if let Some(mut offset) = offset {
+                offset.0 *= ratio;
+            }
+            // Its arms are longer too.
+            if let Some(mut moveset) = moveset {
+                moveset.0.scale_reach(ratio);
+            }
+        }
+    }
 }
 
 /// The writer of a performer's row pin, and the key of the hold on it.

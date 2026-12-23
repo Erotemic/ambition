@@ -1,8 +1,9 @@
 // Both concert stages have a floor 64 units above the room's bottom.
-// The jets cross the side risers. The centre stays clear for the giant's climb.
+// The jets stand on the two trusses, at the height of the giant's top. The
+// giant's top stays clear.
 const FLOOR_INSET = 64.0;
 const JET_X = [0.1875, 0.3125, 0.6875, 0.8125];
-const RISER_HEIGHT = [224.0, 96.0, 96.0, 224.0];
+const TRUSS_HEIGHT = 480.0;
 const WARNING_INTERVAL_S = 0.25;
 const PULSE_INTERVAL_S = 0.12;
 const JET_SPEED = 720.0;
@@ -32,7 +33,7 @@ fn jets() {
     let floor = caster.room_size[1] - global::FLOOR_INSET;
     if caster.telegraphing && beat.cooldown_s <= 0.0 {
         for jet in 0..4 {
-            let at = [width * global::JET_X[jet], floor - global::RISER_HEIGHT[jet] - 20.0];
+            let at = [width * global::JET_X[jet], floor - global::TRUSS_HEIGHT - 20.0];
             this.requests.push(request("effect", #{
                 at: at, fx: "alert_ping", scale: 1.25,
             }));
@@ -47,10 +48,10 @@ fn jets() {
         if beat.cooldown_s <= 0.0 && beat.pulses < global::MAX_PULSES {
             let pair = if beat.pulses % 2 == 0 { [0, 3] } else { [1, 2] };
             for jet in pair {
-                let at = [width * global::JET_X[jet], floor - global::RISER_HEIGHT[jet] - 20.0];
+                let at = [width * global::JET_X[jet], floor - global::TRUSS_HEIGHT - 20.0];
                 this.requests.push(request("projectile", #{
                     origin: at, dir: [0.0, -1.0], speed: global::JET_SPEED,
-                    damage: 1, max_lifetime: global::JET_LIFETIME_S,
+                    damage: 5, max_lifetime: global::JET_LIFETIME_S,
                     half_extent: [14.0, 18.0], visual_id: "stage_pyro",
                 }));
                 this.requests.push(request("effect", #{ at: at, fx: "ember_wisp", scale: 1.0 }));

@@ -174,10 +174,52 @@ side and a lighting truss over the stage. From the high riser a jump reaches
 the Boss. Jon prefers tiered rooms to shafts; this room is tiers, with no
 ladder.
 
+## The fight (rewritten 2026-12-23)
+
+Jon: *"it would be fun if I was playing guitar hero, in the fight, and your
+job was to make me mess up."* And of the first fight: *"It's currently not fun
+at all."* Measured then: he stood still and was open the whole time, each of
+his hits took 1 of the player's 60 health, and about 25 blows ended the fight.
+
+**The rule.** He plays a song at the player. Each note the player cuts out of
+the air, and each blow that lands, is a mistake. Enough mistakes (6, then 7,
+then 8) break his streak: he falls down for eight beats and is open. Then he
+gets up, clears his stage with a blast, and plays on with all of his nerve.
+
+**The lane.** The fight is at the height of Full Stack's top, which is also
+the height of the two trusses: one level of ground about 1840 units wide with
+two gaps. The floor under it is where a player lands who falls. The stage's
+camera has a view of its own there, which opens to 1.7 and looks up.
+
+**He moves.** He stands on one shoulder of Full Stack, and the knee slide
+takes him to the other.
+
+**The song's time.** Every time in the pattern is a whole beat of *Make No
+Mistakes* (0.4 s). A half beat is 12 ticks, and each note leaves on a line of
+that grid, which starts when he wakes, as the song does. Ticks and music both
+go on through a hit stop. A pause of the game holds the record: the music runs
+down, and goes on from the same place (`MusicHold`).
+
+| Move | What it does | The answer |
+| --- | --- | --- |
+| The solo (`boss_solo`) | Triangle notes down the lane on the beat, at the knees or over the head. | Cut them. Or jump the low ones and stay down for the high ones. |
+| The knee slide (`boss_knee_slide`) | He crosses the top on his knees. The lane he takes is marked. | Jump him. He rests at the end of it. |
+| The power chord (`stack_power_chord`) | A ring of sound runs the lane both ways. It can not be cut. Two rings from the second part. | Jump it. |
+| The keystroke rain (`boss_keystroke_rain`) | What he types falls beside the player, one key a beat, each place marked. | Move, or cut the keys. |
+| The stage jets (`boss_stage_pyro`) | The encore. Jets stand on both trusses. | Be on Full Stack's top. |
+| The last solo (`boss_last_solo`) | At 8 health: see below. | Cut it. |
+| The blast | Four blows in a row while he plays, and at the end of a fall. A warning of 0.6 s round him. | Step back. |
+
+`rhai/bossofthegame.rhai` is the whole fight, and it can be edited while the
+game runs ([the recipe](../../recipes/scripted-stage-attacks.md)). The order
+and the times of the moves are his row of `boss_profiles.ron`. A shot that a
+swing can cut is the projectile property `clash: "cuttable"`
+([hit properties](../../systems/hit-properties.md)).
+
 ## The phases
 
-The health bar measures the Boss's resolve. When it runs out, he leaves
-the stage. The phase thresholds use a maximum of 60.
+The health bar measures the Boss's resolve (110). When it runs out, he leaves
+the stage.
 
 ### Intro — "Vibe Kill" (cinematic)
 
@@ -196,21 +238,9 @@ The name card adds *or retires* after *Until the day he dies…*.
 
 ### Phase 1 — "Make No Mistakes" (100% to 66%)
 
-The agent does the work. The Boss stands on its shoulders and types prompts
-(his idle barks are prompts: *"Make it right."*, *"Why is the player still
-alive?"*, *"Do not ask me for input."*, *"You're absolutely sure? Check
-again."*). Full Stack's moves:
-
-- **Power chord** (`stack_power_chord`): it strums; a shock wave rolls out
-  along the floor from its feet to each side. Jump it, or be on a riser.
-- **Feedback** (`stack_feedback`): its grille locks on the player's height
-  in the tell, then a level beam of sound crosses the stage at that height.
-  Change height in the tell.
-- **Riff** (`stack_riff`): a fan of notes from the guitar's head, at the
-  player, that arcs and falls.
-
-He is open while he types: the player on the giant's top can strike him at
-any time. A blow sends a bark (*"Hey. HEY. That's my shoulder."*).
+The solo, the knee slide and the power chord, one at a time, with a long rest
+after the slide and the chord. A blow sends a bark (*"Hey. HEY. That's my
+shoulder."*).
 
 ### Transition — "Fine. I'll Do It Myself."
 
@@ -220,44 +250,59 @@ myself."* He swings the keyboard round from his back.
 
 ### Phase 2 — "Manual Override" (66% to 30%)
 
-As the phase opens he calls Geppetto in (`boss_call_geppetto`, the
-phase's `OnPhaseEnter` interrupt, once): Geppetto drops onto the stage left
-of Full Stack, on the open stage clear of the guitar, and fights the player
-as a melee brute (8 health): his master types while he orchestrates. Then he types, and what he types falls on
-the player:
-
-- **Keystroke rain** (`boss_keystroke_rain`): keycaps fall from the top of
-  the stage, each one a letter, a word's letters side by side; each word
-  starts at a golden-ratio place across the stage and no key falls on him.
-  The letters spell what he types (`KILL`, `GG`, `RM`, `DIE`, `GIT PUSH
-  FORCE`, ...; the module's `WORDS`).
-- **Backspace** (`boss_backspace`): the tell locks the player's height;
-  a row of three backspace keys flies at that height from him toward the
-  player's side. Jump it or drop under it.
-- Full Stack goes on with the power chord and the riff, less often.
+As the phase opens he calls Geppetto out of the band (`boss_call_geppetto`),
+who fights the player with his own moves (18 health). Then he types too: the
+keystroke rain spells what he says to his agent (`TYPED`). The solo mixes low
+and high notes.
 
 ### Enrage — "The Encore" (under 30%)
 
-*"Okay, new plan. Spawn subagents. Parallelize the kill."* The music goes up
-a level and:
+He calls Clause (16 health) and Wren (14 health), and the stage jets fire. The solo is
+sixteen beats long. It has notes on the half beat, and pairs that must be cut
+or passed between.
 
-- **Clause and Wren** (`boss_call_clause_wren`, the phase's `OnPhaseEnter`
-  interrupt, once): Clause drops in left of Full Stack and Wren right of it,
-  6 health each; Wren is the quicker. With Geppetto, if he still stands, the
-  player now fights his three named agents under him.
-- **Subagents** (`boss_subagents`): two Agent Swarm bodies drop onto the
-  stage (`npc_agent_swarm`, `BossSummon`), again on its cooldown.
-- **The solo**: power chord, backspace, feedback, keystroke rain and riff
-  one after another with short rests (the enrage steps of the profile row).
-- **Stage jets** (`boss_stage_pyro`): the encore entrance warns for 1.4
-  seconds at four points across the side risers. Two outer jets and two
-  inner jets fire in alternating pairs for 1.1 seconds. The central climb
-  stays clear. A 1.3-second rest follows. The beat also runs once per normal
-  encore cycle, after the riff. The
-  [Rhai script](../../../game/ambition_content/rhai/boss_stage_pyro.rhai)
-  owns the warning and pulse sequence. Native projectile collision owns
-  the damage. The [authoring recipe](../../recipes/scripted-stage-attacks.md)
-  describes live edits and measurement.
+### The last solo
+
+Jon, 2026-12-23: required, and forgiving. At 8 health everything else stops:
+the agents go back to their instruments, and no blow hurts him. He plays one
+long phrase, one note at a time. Cut 11 of its notes and the last goes back at
+him: he is down for thirteen beats, and the player ends it. If not, he plays it
+again and needs 9, then 7, then 5. Its notes deal 2.
+
+### The agents as fighters
+
+Jon, 2026-12-23: *"Ultimately the 3 agents should be full smash fighters with
+sweet smash moves."* Each has its own table and is on the Smash roster. What a
+table does not state comes from the Smash archetype it borrows. They think with
+the Smash fighter brain (level 6) and take turns at the player.
+
+| Agent | Borrows | Its own moves |
+| --- | --- | --- |
+| Clause (`movesets/clause.ron`) | the brawler | Jon's comic of Clause and Fia is the reference. An open palm that sends shots back, a palm pulse that holds a body, one finger that stops a blow, a step behind and a chop that puts you to sleep for 0.8 s, and an exit through a triangle. |
+| Geppetto (`movesets/geppetto.ron`) | the ranged one | Three shots on three beats, a thread that hauls you to him, a snare on the floor, and the downbeat. |
+| Wren (`movesets/wren.ron`) | the sword | A dash that finds you, a full turn of the wrench, a slam that cracks the floor, and an updraft of feathers. |
+
+On this stage they are about as wide as the player: 108 to 118 tall, and the
+Boss is 128. `size_summon` sets that, and their reach grows with them. In the
+rest of the game they have their own size.
+
+**Geppetto is handed over** (Jon, 2026-12-23: GPT does the rest of his work).
+What is there, for whoever goes on:
+
+- Moves: `data/movesets/geppetto.ron` states seven (`Cue`, `Downbeat`, `Token
+  Stream`, `No Strings Attached`, `On Your Mark`, `Strung Up`, `Takes a Bow`)
+  and borrows the rest from `projectile_polygon`. His Smash clocks and damage
+  are `data/fighters/npc_geppetto.ron`. He is on the roster in
+  `smash_rules.ron`, and the roster tests pass with him.
+- Art, in the renderer: his poses are `geppetto_clips` in
+  `targets/characters/_agent_moves.py`, his effects are the `geppetto_*` rows
+  of `targets/props/agent_combat_fx.py`, and his strikes are
+  `geppetto_strike_fx.py`.
+- In this fight: his row of `AGENTS` in `rhai/bossofthegame.rhai` (health,
+  height, instrument), and his brain in `character_catalog.ron`.
+- Seen in a Smash match: the thread hauls its target in and the three shots
+  fly. Not looked at: his snare, his lift, his bow and each borrowed move with
+  his art.
 
 ### The Early Early Access endpoint
 
@@ -266,7 +311,9 @@ pause.
 
 On the main stage, the fight uses his resolve. When it runs out, the
 encounter records the defeat and removes the boss controller from his body.
-He falls, gets up, and walks through the green room door. The door opens on
+He staggers, sits down hard, talks from the floor, gets up, and walks through
+the green room door. A released boss is a character like any other: he keeps
+the size of the fight, and the character road draws him. The door opens on
 `boss.cleared boss_stage.bossofthegame`. The Hall practice fight has its own
 result and does not start this scene.
 
@@ -293,24 +340,24 @@ Jon's bar for it (2026-12-03): "really really good, gnutons is already
 fantastic, so we would have to outdo ourselves." Edit the composer and
 republish with `scripts/regen/music.sh --cue make_no_mistakes`.
 
-## The note highway (planned, 2026-12-22)
+## The note highway (2026-12-23)
 
-Jon's idea (story repo, `original_brainstorm.md`): *"it would be fun if I was
-playing guitar hero, in the fight, and your job was to make me mess up."*
-[The note highway](../engine/note-highway.md) owns the crate and the order of
-work. This section owns its use in the fight.
+[The note highway](../engine/note-highway.md) owns the crate.
+`ambition_rhythm::final_boss` puts it in the fight.
 
-- The highway is a lit 3D ramp behind the band, in the 2.5D view only. It must
-  stay clear of Full Stack, who stands at the centre.
-- The Boss's band plays the chart of *Make No Mistakes*.
-- When the player hits the Boss, he misses the next notes. His instrument
-  stops in the mix for that time, and the rock meter goes down.
-- The missed notes are presentation. They do not change his attacks or his
-  resolve.
-- The 2D view has no highway. It keeps the sound of the miss and the
-  reactions of the band.
-- If notes become attacks later, each attack must keep a warning that the 2D
-  view shows: a pose, a sound or a marker on the stage.
+- It is a lit 3D ramp over the LED wall, behind Full Stack's head, in the
+  2.5D perspective view. That view's own camera sees it. There is no other
+  camera.
+- The Boss's band plays the chart of *Make No Mistakes* at the music's place.
+- A mistake in the fight makes him miss the next notes on it. The guitar and
+  the keytar stop in the music for that time (`MusicLayerDuck`). While he is
+  down he misses all of them.
+- The track takes quasar power while his solo comes at the player.
+- The front rows (`boss_crowd`, a prop under each truss) wave pink for him.
+  They go quiet when he misses and then roar for the player. After two broken
+  streaks they are the player's.
+- It reads the fight and never changes it. The 2D view has no highway, and
+  every warning of an attack is on the stage in both views.
 
 ## Art
 
@@ -319,7 +366,9 @@ work. This section owns its use in the fight.
   derived from `director.svg` by `scripts/svg_art/director_boss_art.py`), his
   clips under the boss slots: `Rest` (`idle`), `FloorSlam` (`smash_down`),
   `SideSweep` (`smash_forward`), `SpikeHalo` (`smash_up`, the pen raised),
-  `Hit`, and `Death` (the `knockdown` pose). His library has no sitting clip. The first drawing of him
+  `Hit`, and `Death` (`stage_stagger_fall`). His show has rows of its own
+  (`devtools/boss_stage_keys.py`): `shred`, `slide_tell`, `knee_slide`,
+  `type_rage`, `amp_smash`, `sit_slump`, `sit_talk` and `sit_rise`. The first drawing of him
   (a developer in a hoodie and headset) is kept, unworn, as
   `hoodie_developer`.
 - **Full Stack** (renderer target `full_stack_giant`): a square amp stack on
@@ -332,8 +381,9 @@ work. This section owns its use in the fight.
   `wren`): each is drawn by the character generator (`chargen`), as Alice v2
   is, so each has the standard views (front, front three-quarter, side, back
   three-quarter, back, and their mirrors: eight angles), the turns through
-  the front and the back, the generator's whole fighter vocabulary, and the
-  band's rows. A spec per agent (`data/characters/<name>/<name>.chargen.yaml`)
+  the front and the back, the generator's whole fighter vocabulary, the
+  band's rows, and the rows of its own moves (`_agent_moves.py`; their effects
+  are `agent_combat_fx`). A spec per agent (`data/characters/<name>/<name>.chargen.yaml`)
   draws the body and clothes; `targets/characters/_band_agents_gear.py`
   draws what makes each that agent, in 3D in every view; the instruments
   and the rows that play them are `_band_instruments.py`; the sheet is
@@ -342,13 +392,15 @@ work. This section owns its use in the fight.
   terrain skin, decor, door, motes; bound in `authored/catalog.json`
   (`background.parallax.boss_stage.*`, `room.dressing.boss_stage.*`), so
   `--only-missing` builds them as `theme:boss_stage` units.
-- **Projectile looks:** `keycap_a` to `keycap_z` and `keycap_back`
-  (renderer target `boss_keycaps`, one row a key); the chord, the riff and
-  the feedback use the shot kit's `sound_ring`.
+- **Projectile looks:** `boss_note_0` to `boss_note_4` (renderer target
+  `boss_notes`, a cut triangle in each lane's colour), `keycap_a` to
+  `keycap_z` (`boss_keycaps`, one row a key); the chord uses the shot kit's
+  `sound_ring`.
 
 ## Where it is built
 
-- The techniques: `game/ambition_content_modules/src/bossofthegame.rs`.
+- The moves: `game/ambition_content/rhai/bossofthegame.rhai`, with
+  `boss_stage_pyro.rhai` and `boss_stage_feedback.rhai`.
 - The fight: `boss_profiles.ron` and `boss_encounters/bossofthegame.ron`
   (`bossofthegame`); the sheets `boss_sheets.ron`, `boss_art_keys.ron`; the
   catalog rows `npc_full_stack`, `npc_bossofthegame`, `npc_geppetto`,
@@ -373,10 +425,9 @@ work. This section owns its use in the fight.
   `regen/assets.sh --only-missing` builds them.
 - Witness: `the_final_boss_stands_on_full_stack` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
 
-Full Stack is drawn by the Boss's move: the module's conductor (`conduct`,
-`BossConductPort`) pins its `strum` row on the power chord, `riff` on the
-riff and `feedback` on the feedback (each from the tell to the strike's
-end), and its `idle` strum between.
+Full Stack is drawn by the Boss's move: the script draws its `strum` row on
+the power chord, `riff` on the solo and `feedback` on the keystroke rain, and
+its `idle` strum between.
 
 ## Not in this design (later work)
 

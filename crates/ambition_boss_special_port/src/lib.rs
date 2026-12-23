@@ -241,6 +241,16 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::script_port!(BossPerformPort);
 
+ambition_extension_sdk::port_record! {
+    BossSizeSummon {
+        label: String,
+        serial: Vec<u32>,
+        /// How tall it stands, in world units.
+        height: f32,
+    }
+}
+ambition_extension_sdk::script_port!(BossSizeSummonPort);
+
 /// Read the current phase and the bodies this boss summoned in its live room.
 /// Only actual constructed bodies are included, not submitted requests.
 /// Entries are in label and serial order. Dead bodies can still be present.
@@ -511,6 +521,50 @@ impl Port for BossPerformPort {
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<BossPerform, WireError> {
+        ambition_extension_sdk::structure::read(r)
+    }
+}
+
+/// The boss domain's request port for how tall a minion stands.
+///
+/// Port card (`docs/planning/engine/extension-domain-contracts.md`):
+///
+/// * **Operation** — the boss's minion named by `label` and `serial` stands
+///   `height` world units tall, with its width, its drawing and its hurt
+///   volumes in proportion and its feet where they were. A character has one
+///   size in the world; this is its size on one boss's stage.
+/// * **Owner** — `ambition_boss_encounter::extension`.
+/// * **Scope and grant** — only a BOSS, and only a body it summoned (as
+///   [`BossDismissSummonPort`]). A request that names no such body changes
+///   nothing, so a boss can ask before the summon is built.
+/// * **Time** — `boss_conduct`. A repeated request changes nothing.
+/// * **Result** — submitted is not applied: no acknowledgement port.
+pub struct BossSizeSummonPort;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BossSizeSummon {
+    pub label: String,
+    pub serial: Vec<u32>,
+    pub height: f32,
+}
+
+impl BossSizeSummon {
+    /// The minion's id for the boss `boss_id`, as [`BossSummon::id`] gives it.
+    pub fn id(&self, boss_id: &str) -> Option<String> {
+        BossDismissSummon { label: self.label.clone(), serial: self.serial.clone() }.id(boss_id)
+    }
+}
+
+impl Port for BossSizeSummonPort {
+    const KEY: PortKey = PortKey::new("ambition.boss.size_summon", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = BossSizeSummon;
+
+    fn encode(v: &BossSizeSummon, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(v, out)
+    }
+
+    fn decode(r: &mut WireReader<'_>) -> Result<BossSizeSummon, WireError> {
         ambition_extension_sdk::structure::read(r)
     }
 }

@@ -25,7 +25,7 @@
             "stomp",                // GNU-ton's gnu: a shock rolling out along the floor
             "noodle_lash",          // the FSM: one noodle whipped out at ledge height, toward you
             "inu_leash", // the Inugami: a ghost chain from its neck, its tip cracks the floor from behind it to in front of it
-            "stack_power_chord", // Full Stack (the bossofthegame): a chord of sound rings rolls out each way and bounces along the floor
+            "stack_power_chord", // the bossofthegame: a ring of sound runs the lane at your feet, both ways (two of them from his second part)
             "lode_hammer",
             "lode_fault",
             "barrow_reap",
@@ -181,7 +181,7 @@
             "fluxions_pair", // …and its reflection, together
             "orbit",         // GNU-ton's fists orbit him for 4.5s: slip between them
             "sl_mandate", // the Supreme Leader: the orb's beam swept from high in front of him to the floor at his feet; behind him is safe
-            "boss_stage_pyro", // the Boss's encore: four jets pulse up from the side risers; the centre stays clear for the climb
+            "boss_stage_pyro", // the Boss's encore: four jets pulse up from the two trusses; the giant's top stays clear
         ],
         recipes: [
             (
@@ -212,8 +212,8 @@
         skill_tested: "Move unpredictably; read arrival, not launch.",
         fair_counters: [Jump, Dash, WalkOut, Blink],
         threat: Light,
-        telegraph: (min_s: 0.50, max_s: 1.40),
-        active: (min_s: 0.28, max_s: 4.20),
+        telegraph: (min_s: 0.50, max_s: 1.60),
+        active: (min_s: 0.28, max_s: 6.40),
         instances: [
             "wolf_galvanize", // Wolfenstein: sparks mark three places, one under you; lightning strikes them, then he goes flat
             "lode_shed",
@@ -222,7 +222,9 @@
             "overflow_flood", // a falling wall with ONE gap (78px half-width)
             "mockingbird_strafe", // the Mockingbird, enraged: a run along the top of the sky raining fire on the flock, and back low
             "inu_storm", // the Inugami: three marks, then bolts from the vault strike them
-            "boss_keystroke_rain", // the bossofthegame: keycaps fall in the order of the words he types
+            "boss_solo", // the bossofthegame: his solo comes down the lane, one note on each beat, at your knees or over your head; cut them and he misses
+            "boss_last_solo", // the bossofthegame, at the end: one long phrase straight at you; cut enough of it and he falls
+            "boss_keystroke_rain", // the bossofthegame: keycaps fall beside you on the beat, in the order of what he types; you can cut them
             "gallus_tumbleweeds", // Marshal Gallus: tumbleweeds bound in from both docks, a pair each wave
             "sl_decree", // the Supreme Leader: reticles under you and either side; shells fall from the ceiling on them
         ],
@@ -265,7 +267,6 @@
             "mockingbird_fireballs", // the Mockingbird: three fireballs spat in a fan at you
             "mockingbird_fire_fan", // the Mockingbird, wounded: five, wider
             "mockingbird_lightsabers", // the Mockingbird, on fire: three burning lightsabers spat in a fan at you, that come back
-            "stack_riff", // Full Stack (the bossofthegame): a fan of notes at you that arcs and falls
             "gallus_quickdraw", // Marshal Gallus: three shots from the hip, each aimed where you are as it leaves
             "sl_precision", // the Supreme Leader: the sceptre levelled; bolts that lead you (a guard turns them back on him)
         ],
@@ -293,13 +294,11 @@
         fair_counters: [Jump, Descend, Dash],
         threat: Light,
         telegraph: (min_s: 0.55, max_s: 1.10),
-        active: (min_s: 0.22, max_s: 0.60),
+        active: (min_s: 0.22, max_s: 0.50),
         instances: [
             "wolf_lash", // Wolfenstein: a hand on a bolt, the other points; current down the line he aims at you
             "eye_beam", // smirking behemoth; 780px/s shot, 1 damage
             "noodly_grasp", // the FSM: one noodle reaches along a line and drags whoever is at its tip into the bell
-            "stack_feedback", // Full Stack (the bossofthegame): the tell locks your height; a level beam of sound crosses the stage there
-            "boss_backspace", // the bossofthegame: the tell locks you; a row of backspace keys flies at that height toward you
             "gallus_lasso", // Marshal Gallus: the loop drops where you stand and hauls you to his spurs
             "gallus_high_noon", // Marshal Gallus, at noon: he marks where you stand, and fans the hammer down that line
             "sl_crossfire", // the Supreme Leader: the uplink's high pod tracks you, locks, and fires along the lock
@@ -328,8 +327,9 @@
         fair_counters: [Jump, Dash, WalkOut],
         threat: Medium,
         telegraph: (min_s: 0.40, max_s: 1.15),
-        active: (min_s: 0.45, max_s: 3.60),
+        active: (min_s: 0.40, max_s: 3.60),
         instances: [
+            "boss_knee_slide", // the bossofthegame: on his knees from one shoulder of Full Stack to the other
             "inu_bite", // the Inugami: it gathers back, darts straight through where you are, and skids past
             "wolf_lunge", // Wolfenstein: low, then a bite across most of the room; he skids
             "wolf_bound", // Wolfenstein, unleashed: a lunge into the wall behind you, a kick off it and back; he lands winded
@@ -365,7 +365,6 @@
             "gradient_cascade", // 2 × npc_ai_slop per cast
             "lesser_appendages", // the FSM: 2 × npc_fsm_noodling, once it is wounded
             "trex_call",         // the T-rex: his kin, parrots from the high corners (and raptors, enraged)
-            "boss_subagents",       // the bossofthegame, at his encore: two Agent Swarm bodies drop onto the stage
             "boss_call_geppetto",   // the bossofthegame, phase 2 opens: Geppetto puts down the guitar and drops in
             "boss_call_clause_wren", // the bossofthegame, his encore opens: Clause and Wren leave the band and drop in
         ],

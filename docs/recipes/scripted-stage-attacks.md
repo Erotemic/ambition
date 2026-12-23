@@ -29,7 +29,7 @@ The trigger gives settled body and combat-box positions, facing, projectile offs
 `effect` describes the existing `EffectPort`. Its `at` is a world point or `()` for the invocation's body at lowering. It accepts an authored effect id, scale, and clockwise angle in radians. It is presentation only. The effect cannot deal damage, change collision, or confirm a hit.
 
 Both contracts already have native and portable Rust consumers. The
-[native boss techniques](../../game/ambition_content_modules/src/bossofthegame.rs)
+[native boss techniques](../../game/ambition_content_modules/src/minima_trap.rs)
 use the boss trigger; the [mark/recall module](../../game/ambition_content_modules/src/mark_recall.rs)
 uses the effect request for travel feedback. Rhai uses the same port keys
 and value codecs. The new aliases add descriptions, not separate domain
@@ -37,7 +37,7 @@ authority. The [generated reference](../sdk/script-ports.md) lists their fields.
 
 Jets submit ordinary `projectile` requests. The native path assigns identity and allegiance, moves each projectile, casts collision, applies guard rules, and resolves damage. A request is not an accepted hit. The script's warning creates no projectile. A dead caster creates no warning or shot. The pattern supplies a rest after the strike. Each beat has a finite pulse count and request limit.
 
-The stage floor and jet locations are named game content. Both stage generators define a floor 64 units above the room bottom. The jet fractions put them on the middle and low side risers, 224 and 96 units above the floor. The emitters start above those platforms; overhead collision can stop each jet. The central span remains clear for the climb. A different arena must author its own layout; this script is not a general floor detector.
+The stage floor and jet locations are named game content. Both stage generators define a floor 64 units above the room bottom. The jets stand on the two trusses, 480 units above the floor. The giant's top between them remains clear. A different arena must author its own layout; this script is not a general floor detector.
 
 ## Measure before promotion
 

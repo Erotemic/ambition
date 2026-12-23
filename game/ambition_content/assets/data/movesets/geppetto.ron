@@ -1,0 +1,165 @@
+// Geppetto, the Orchestrator, as a fighter. He keeps you away with small shots, and
+// when you are where he wants you his thread brings you in.
+//
+// His other normals, grab and throws are the ranged archetype's; its grab is a line,
+// and his is thread.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_geppetto",
+            contracts: (
+                borrows: Some((
+                    archetype: "projectile_polygon",
+                    prefixes: ["polygon_projectile", "projectile_polygon", "polygon"],
+                )),
+                moveset: Some((
+                    verbs: {
+                        "attack_forward": "npc_geppetto_tilt_forward",
+                        "smash_forward": "npc_geppetto_smash_forward",
+                        "special": "npc_geppetto_tokens",
+                        "special_forward": "npc_geppetto_strings",
+                        "special_down": "npc_geppetto_cue_mark",
+                        "special_up": "npc_geppetto_strung_up",
+                        "taunt": "npc_geppetto_taunt",
+                    },
+                    moves: [
+                        // The end of the baton, at arm's length.
+                        (
+                            id: "npc_geppetto_tilt_forward",
+                            display_name: Some("Cue"),
+                            clip: (clip: "geppetto_tokens", fallbacks: ["attack_side"]),
+                            duration_s: 0.36,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.1, end_s: 0.1667, tag: Active, motion_scale: 0.2, volumes: [
+                                    (shape: Rect(offset: (38.0, -10.0), half_extents: (28.0, 9.0)), damage: 4, knockback: 82.0, knockback_growth: Some(1.3), launch_dir: Some((1.0, -0.34)), vfx: Some("slash_poke")),
+                                ]),
+                                (start_s: 0.1667, end_s: 0.36, tag: Recovery, motion_scale: 0.6),
+                            ],
+                            events: [
+                                (at_s: 0.0833, kind: Sfx(cue: "swing.light")),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
+                        // The whole band comes in on this one.
+                        (
+                            id: "npc_geppetto_smash_forward",
+                            display_name: Some("Downbeat"),
+                            clip: (clip: "geppetto_downbeat", fallbacks: ["smash_forward"]),
+                            duration_s: 0.66,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2667, tag: Startup, motion_scale: 0.2),
+                                (start_s: 0.2667, end_s: 0.35, tag: Active, motion_scale: 0.0, volumes: [
+                                    (shape: Rect(offset: (42.0, -2.0), half_extents: (34.0, 24.0)), damage: 8, knockback: 158.0, knockback_growth: Some(3.0), launch_dir: Some((1.0, -0.4)), vfx: Some("slash_poke")),
+                                ]),
+                                (start_s: 0.35, end_s: 0.66, tag: Recovery, motion_scale: 0.3),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.2667, kind: Vfx(effect: "geppetto_downbeat_ring", at: (52.0, 4.0), scale: 0.62, sfx: Some("vfx.magic.seal_break"))),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            charge_mult: 1.6,
+                            move_charge: Some((hold_at_s: 0.2, max_hold_s: 1.0)),
+                        ),
+                        // Three small shots on three beats. Each one looks for you.
+                        (
+                            id: "npc_geppetto_tokens",
+                            display_name: Some("Token Stream"),
+                            clip: (clip: "geppetto_tokens", fallbacks: ["shoot"]),
+                            duration_s: 0.74,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.3),
+                                (start_s: 0.2, end_s: 0.74, tag: Recovery, motion_scale: 0.2),
+                            ],
+                            events: [
+                                (at_s: 0.2, kind: Effect((key: "smash.seeker", params: ({"speed": 330.0, "lifetime_s": 1.1, "turn_rate_deg": 70.0, "lock_range": 460.0, "damage": 2, "knockback": 0.5, "radius": 8.0, "hit_s": 0.06, "offset": [30.0, -16.0], "trail_vfx": "geppetto_snap", "trail_every_s": 0.12})))),
+                                (at_s: 0.2, kind: Sfx(cue: "swing.light")),
+                                (at_s: 0.34, kind: Effect((key: "smash.seeker", params: ({"speed": 330.0, "lifetime_s": 1.1, "turn_rate_deg": 70.0, "lock_range": 460.0, "damage": 2, "knockback": 0.5, "radius": 8.0, "hit_s": 0.06, "offset": [30.0, -8.0], "trail_vfx": "geppetto_snap", "trail_every_s": 0.12})))),
+                                (at_s: 0.34, kind: Sfx(cue: "swing.light")),
+                                (at_s: 0.48, kind: Effect((key: "smash.seeker", params: ({"speed": 330.0, "lifetime_s": 1.1, "turn_rate_deg": 70.0, "lock_range": 460.0, "damage": 2, "knockback": 0.5, "radius": 8.0, "hit_s": 0.06, "offset": [30.0, -22.0], "trail_vfx": "geppetto_snap", "trail_every_s": 0.12})))),
+                                (at_s: 0.48, kind: Sfx(cue: "swing.light")),
+                            ],
+                            gates: (stops_at_ledge: true),
+                        ),
+                        // His thread goes out along the floor of the stage, and he hauls it in: the
+                        // body it meets comes to him.
+                        (
+                            id: "npc_geppetto_strings",
+                            display_name: Some("No Strings Attached"),
+                            clip: (clip: "geppetto_strings", fallbacks: ["attack_side"]),
+                            duration_s: 0.7,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.25, tag: Startup, motion_scale: 0.2),
+                                (start_s: 0.25, end_s: 0.35, tag: Active, motion_scale: 0.0, volumes: [
+                                    (shape: Rect(offset: (88.0, -6.0), half_extents: (74.0, 9.0)), damage: 3, knockback: 150.0, knockback_growth: Some(1.6), launch_dir: Some((-1.0, -0.36)), depicted_by_owner: true, hit_sfx: Some("hit.slash")),
+                                ]),
+                                (start_s: 0.35, end_s: 0.7, tag: Recovery, motion_scale: 0.2),
+                            ],
+                            events: [
+                                (at_s: 0.05, kind: Sfx(cue: "fighter.gunner.tether_cast")),
+                                (at_s: 0.23, kind: Vfx(effect: "geppetto_thread", at: (84.0, -6.0), scale: 0.82, sfx: None)),
+                                (at_s: 0.36, kind: Vfx(effect: "geppetto_snap", at: (24.0, -6.0), scale: 0.4, sfx: None)),
+                            ],
+                            gates: (stops_at_ledge: true),
+                        ),
+                        // A snare of thread on the floor before him. It snaps shut and throws up.
+                        (
+                            id: "npc_geppetto_cue_mark",
+                            display_name: Some("On Your Mark"),
+                            clip: (clip: "geppetto_cue_mark", fallbacks: ["special_down"]),
+                            duration_s: 0.66,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.3333, tag: Startup, motion_scale: 0.0),
+                                (start_s: 0.3333, end_s: 0.4333, tag: Active, motion_scale: 0.0, volumes: [
+                                    (shape: Rect(offset: (30.0, 20.0), half_extents: (40.0, 14.0)), damage: 7, knockback: 150.0, knockback_growth: Some(2.2), launch_dir: Some((0.1, -1.0)), depicted_by_owner: true),
+                                ]),
+                                (start_s: 0.4333, end_s: 0.66, tag: Recovery, motion_scale: 0.3),
+                            ],
+                            events: [
+                                (at_s: 0.05, kind: Sfx(cue: "fighter.gunner.tether_cast")),
+                                (at_s: 0.3167, kind: Vfx(effect: "geppetto_snap", at: (30.0, 16.0), scale: 0.85, sfx: Some("vfx.magic.seal_break"))),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
+                        // His own thread takes him up.
+                        (
+                            id: "npc_geppetto_strung_up",
+                            display_name: Some("Strung Up"),
+                            clip: (clip: "geppetto_strung_up", fallbacks: ["jump"]),
+                            duration_s: 0.58,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1667, tag: Startup, motion_scale: 0.2),
+                                (start_s: 0.1667, end_s: 0.25, tag: Active, motion_scale: 0.4, volumes: [
+                                    (shape: Rect(offset: (6.0, -30.0), half_extents: (20.0, 22.0)), damage: 4, knockback: 104.0, knockback_growth: Some(1.4), launch_dir: Some((0.1, -1.0)), depicted_by_owner: true),
+                                ]),
+                                (start_s: 0.25, end_s: 0.58, tag: Recovery, motion_scale: 0.8),
+                            ],
+                            events: [
+                                (at_s: 0.05, kind: Sfx(cue: "fighter.gunner.tether_cast")),
+                                (at_s: 0.1333, kind: Vfx(effect: "geppetto_lift_thread", at: (4.0, -30.0), scale: 0.8, sfx: None)),
+                                (at_s: 0.1667, kind: Impulse(local: (90.0, -810.0), mode: Set)),
+                            ],
+                            gates: (recovery: SpendAndFreefall),
+                        ),
+                        // For the audience.
+                        (
+                            id: "npc_geppetto_taunt",
+                            display_name: Some("Takes a Bow"),
+                            clip: (clip: "geppetto_bow", fallbacks: ["taunt"]),
+                            duration_s: 1.33,
+                            windows: [
+                                (start_s: 0.0, end_s: 1.33, tag: Recovery, motion_scale: 0.0),
+                            ],
+                            events: [
+                                (at_s: 0.4, kind: Vfx(effect: "geppetto_downbeat_ring", at: (0.0, 30.0), scale: 0.4, sfx: None)),
+                            ],
+                            gates: (grounded: Some(true)),
+                        ),
+                    ],
+                )),
+            ),
+        ),
+    ],
+)

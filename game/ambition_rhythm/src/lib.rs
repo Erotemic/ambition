@@ -15,6 +15,7 @@
 
 mod controls;
 pub mod deck;
+pub mod final_boss;
 mod hud;
 mod loading;
 mod menu;
@@ -149,7 +150,10 @@ impl Plugin for AmbitionRhythmPlugin {
             ]),
         );
         let recording = Recording::from_env();
-        app.add_plugins(NoteHighwayPlugin)
+        if !app.is_plugin_added::<NoteHighwayPlugin>() {
+            app.add_plugins(NoteHighwayPlugin);
+        }
+        app
             .insert_resource(recording)
             .insert_resource(HighwayStep(recording.step))
             .insert_resource(Choices::load())

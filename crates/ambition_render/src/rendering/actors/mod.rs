@@ -1031,6 +1031,12 @@ pub fn upgrade_actor_sprites(
             BoundSpriteQuality::of(character_asset),
             BoundActorArt(art_identity.unwrap_or_default().to_string()),
         ));
+        // A boss that its encounter released is a character now. With its boss
+        // animator on it, `animate_characters` leaves it to `animate_bosses`,
+        // which has no row for it, and it holds one frame.
+        commands
+            .entity(entity)
+            .try_remove::<(ambition_sprite_sheet::boss::BossAnimator, ambition_sprite_sheet::boss::BossDrawnCell)>();
     }
 }
 

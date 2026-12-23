@@ -11,7 +11,7 @@
 (
     id: "bossofthegame",
     name: "the bossofthegame",
-    max_hp: 60,
+    max_hp: 110,
     phase1_to_transition_hp: 0.66,
     phase2_to_enrage_hp: 0.30,
     intro_seconds: 2.4,
@@ -19,14 +19,13 @@
     // myself."
     transition_seconds: 2.5,
     enrage_seconds: 2.0,
-    // Music: his own anthem is wanted (an electric guitar; intro, a fight
-    // loop, an outro). Until it is rendered he plays GNU-ton's adaptive cue,
-    // bound to his phases in `assets/audio/music_cues.ron` (`boss_bindings`).
+    // Music: his anthem, Make No Mistakes, is bound to his phases in
+    // `assets/audio/music_cues.ron` (`boss_bindings`).
     music_intro: "",
     music_phase1: "",
     music_phase2: "",
     music_enrage: "",
     // His character stands 48 tall, the size he is everywhere else; on his
-    // own stage he is the boss of the game, 112 tall (the green room's body).
-    scale: 2.3375,
+    // own stage he is the boss of the game, 128 tall.
+    scale: 2.67,
 )

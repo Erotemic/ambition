@@ -82,7 +82,7 @@ fn feedback() {
             this.requests.push(request("held_ray", #{
                 slot: i, generation: charge.generation, from: #{ world: from },
                 toward: [dx, dy], reach: sqrt(dx * dx + dy * dy),
-                width: global::RAY_WIDTH, damage: 1, lifetime_s: global::LIVE_S,
+                width: global::RAY_WIDTH, damage: 4, lifetime_s: global::LIVE_S,
                 look: "force",
             }));
         }

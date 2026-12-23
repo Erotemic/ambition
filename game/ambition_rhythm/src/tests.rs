@@ -78,7 +78,7 @@ fn track(app: &mut App) -> (f64, Run) {
 
 /// Play each note on its beat until `until`, and hold the held ones.
 fn play_until(app: &mut App, until: f64) {
-    const KEYS: [KeyCode; 5] = [KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyJ, KeyCode::KeyK, KeyCode::KeyL];
+    const KEYS: [KeyCode; 5] = [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3, KeyCode::Digit4, KeyCode::Digit5];
     loop {
         let (now, run) = track(app);
         if now >= until {
@@ -158,7 +158,7 @@ fn each_song_is_chosen_from_the_menu_and_starts() {
     }
 }
 
-/// Each keyboard preset names the lanes by the fingers' keys, and a pad by its
+/// Each keyboard preset names the lanes by the numbers, and a pad by its
 /// own buttons. No key of the preset stays on a lane.
 #[test]
 fn the_lanes_are_named_for_the_device() {
@@ -171,7 +171,7 @@ fn the_lanes_are_named_for_the_device() {
         app.update();
         let bindings = app.world().resource::<SeatBindings>().for_profile(controls::PLAYER.slot(), InputProfile::Gameplay);
         let names = |device| controls::LANES.map(|lane| bindings.label_for(&lane, device).unwrap());
-        assert_eq!(names(ActiveDevice::Keyboard), ["A", "S", "J", "K", "L"], "{preset:?}");
+        assert_eq!(names(ActiveDevice::Keyboard), ["1", "2", "3", "4", "5"], "{preset:?}");
         assert_eq!(names(ActiveDevice::Gamepad(GamepadStyle::PlayStation))[4], "Cross", "{preset:?}");
         assert_eq!(bindings.label_for(&controls::STAR, ActiveDevice::Keyboard).unwrap(), "Space");
     }

@@ -73,9 +73,22 @@ fn arbitrate_attack_clashes(
         Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
         ClashContender<'_>,
     )> = Vec::new();
+    // The shots that a swing cuts, which enter no contest.
+    let mut cuttables: Vec<(
+        Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+        ClashContender<'_>,
+    )> = Vec::new();
 
+    // The rooms with a shot in them that a swing can cut. Their swings are
+    // collected where nothing clanks too.
+    let cut_rooms: Vec<_> = shots.iter()
+        .filter(|(_, _, game, ..)| game.properties.clash == ambition_hit_spec::ClashPolicy::Cuttable)
+        .map(|(shot, ..)| tuning.room_of(shot))
+        .collect();
     for (hitbox, volume, sim_id) in strikes.iter() {
-        if tuning.in_room(tuning.room_of(volume.owner)).unwrap_or_default().clank_damage_window <= 0.0 { continue; }
+        let room = tuning.room_of(volume.owner);
+        let clanks = tuning.in_room(room).unwrap_or_default().clank_damage_window > 0.0;
+        if !clanks && !cut_rooms.contains(&room) { continue; }
         let Ok(kin) = owner_pos.get(volume.owner) else {
             continue;
         };
@@ -122,7 +135,8 @@ fn arbitrate_attack_clashes(
         // `AttackAllegiance` rather than the owner.
         let Some(side) = allegiance else { continue; };
         let room = tuning.room_of(entity);
-        if tuning.in_room(room).unwrap_or_default().clank_damage_window <= 0.0 { continue; }
+        let cuttable = game.properties.clash == ambition_hit_spec::ClashPolicy::Cuttable;
+        if !cuttable && tuning.in_room(room).unwrap_or_default().clank_damage_window <= 0.0 { continue; }
         let Ok(domain) = kin.canonical_material() else { continue; };
         let Ok(to_world) = kin.material_map() else { continue; };
         let material = ae::frame::thread::MaterialPrimitive { domain: &domain, to_world };
@@ -133,7 +147,8 @@ fn arbitrate_attack_clashes(
             }),
         };
         let Ok(pieces) = pieces else { continue; };
-        contenders.push((room, ClashContender {
+        let entrants = if cuttable { &mut cuttables } else { &mut contenders };
+        entrants.push((room, ClashContender {
             order: ClashOrder::Shot(seq.0),
             attack: ClashAttack::Shot(entity),
             // An ownerless environmental volley still fights; it just has no
@@ -156,12 +171,24 @@ fn arbitrate_attack_clashes(
     for (room, contender) in contenders {
         by_room.entry(room).or_default().push(contender);
     }
+    let mut cut_by_room: std::collections::BTreeMap<_, Vec<ClashContender<'_>>> =
+        std::collections::BTreeMap::new();
+    for (room, shot) in cuttables {
+        cut_by_room.entry(room).or_default().push(shot);
+    }
     let mut resolution = ambition_combat::clank::ClashResolution {
         defeated: Vec::new(),
         clanked: Vec::new(),
     };
     for (room, mut contenders) in by_room {
         let rules = tuning.in_room(room).unwrap_or_default();
+        if let Some(mut shots) = cut_by_room.remove(&room) {
+            shots.sort_by(|a, b| a.order.cmp(&b.order));
+            // The order puts every swing before every shot.
+            contenders.sort_by(|a, b| a.order.cmp(&b.order));
+            let swings = contenders.partition_point(|entrant| entrant.family != ClashFamily::Shot);
+            resolution.defeated.extend(ambition_combat::clank::cut_shots(&contenders[..swings], &shots, rules));
+        }
         let room_resolution = resolve_clashes(&mut contenders, rules.clank_damage_window, rules);
         resolution.defeated.extend(room_resolution.defeated);
         resolution.clanked.extend(room_resolution.clanked);
@@ -575,6 +602,28 @@ mod tests {
         assert!(spent(&app, a) && spent(&app, b), "two opposed bolts met and both flew on");
         let clanks = app.world().resource::<Messages<AttacksClanked>>().iter_current_update_messages().count();
         assert_eq!(clanks, 1, "a shot trade announced {clanks} clanks; it is one event");
+    }
+
+    /// A swing cuts a cuttable shot where nothing clanks, and goes on. It
+    /// does not cut an ordinary shot there, or one of its own side.
+    #[test]
+    fn a_swing_cuts_a_cuttable_shot_in_a_room_that_does_not_clank() {
+        use ambition_hit_spec::ClashPolicy;
+        for (policy, team, cut) in [
+            (ClashPolicy::Cuttable, "b", true),
+            (ClashPolicy::Normal, "b", false),
+            (ClashPolicy::Cuttable, "a", false),
+        ] {
+            let mut app = an_arena(0.0);
+            let fighter = a_swinging_fighter(&mut app, ae::Vec2::ZERO, "a", true);
+            a_strike_volume(&mut app, fighter, "swing", 1);
+            let owner = app.world_mut().spawn_empty().id();
+            let shot = a_shot(&mut app, ae::Vec2::ZERO, 9, owner, team);
+            app.world_mut().get_mut::<ambition_platformer2d_shared_tangle::projectile::ProjectileGameplay>(shot).unwrap().properties.clash = policy;
+            app.update();
+            assert_eq!(spent(&app, shot), cut, "{policy:?} of side {team}");
+            assert!(app.world().get::<ambition_combat::moveset::MovePlayback>(fighter).is_some(), "the swing goes on");
+        }
     }
 
     #[test]

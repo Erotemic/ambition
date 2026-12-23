@@ -126,7 +126,12 @@ impl Kit {
             fading_tail: meshes.add(tail(style, true, color)),
             splinter: meshes.add(geometry::splinter(color)),
             blade: Fade::new(materials, |opacity| light(Color::from(color.to_linear().mix(&LinearRgba::WHITE, 0.2) * opacity * 2.2), Some(blade.clone()), 0.0)),
-            button: materials.add(StandardMaterial { base_color: color.darker(0.15), perceptual_roughness: 0.35, ..default() }),
+            button: materials.add(StandardMaterial {
+                base_color: color.darker(0.15),
+                perceptual_roughness: 0.35,
+                alpha_mode: if look.blended { AlphaMode::Blend } else { AlphaMode::Opaque },
+                ..default()
+            }),
             glow: Fade::new(materials, |opacity| light(Color::from(color.to_linear() * opacity * 1.3), Some(glow.clone()), GLOW_BIAS)),
             ring: Fade::new(materials, |opacity| light(Color::from(color.to_linear() * opacity * 1.6), Some(ring.clone()), GLOW_BIAS)),
             light: materials.add(light(Color::BLACK, None, LIGHT_BIAS)),
@@ -215,7 +220,7 @@ impl Kit {
                 base_color: Color::WHITE.with_alpha(opacity),
                 perceptual_roughness: 0.2,
                 reflectance: 0.85,
-                alpha_mode: if opacity >= 1.0 { AlphaMode::Opaque } else { AlphaMode::Blend },
+                alpha_mode: if opacity >= 1.0 && !look.blended { AlphaMode::Opaque } else { AlphaMode::Blend },
                 ..default()
             }),
             line: Fade::new(materials, |opacity| StandardMaterial {

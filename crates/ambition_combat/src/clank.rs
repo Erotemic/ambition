@@ -255,6 +255,27 @@ pub fn resolve_clashes(
     resolution
 }
 
+/// The shots of `shots` that an opposed swing of `swings` touches
+/// ([`ambition_hit_spec::ClashPolicy::Cuttable`]). This is not a contest: the
+/// damage does not count, and the swing goes on.
+pub fn cut_shots(
+    swings: &[ClashContender<'_>],
+    shots: &[ClashContender<'_>],
+    rules: crate::rules::ResolvedCombatTuning,
+) -> Vec<ClashAttack> {
+    shots
+        .iter()
+        .filter(|shot| {
+            swings.iter().any(|swing| {
+                swing.owner != shot.owner
+                    && sides_are_opposed(swing, shot, rules)
+                    && swing.pieces.iter().any(|a| shot.pieces.iter().any(|b| a.meets(b)))
+            })
+        })
+        .map(|shot| shot.attack)
+        .collect()
+}
+
 /// May these two ATTACKS meet at all?
 ///
 /// The same question the damage sweep asks about an attack and a victim, asked

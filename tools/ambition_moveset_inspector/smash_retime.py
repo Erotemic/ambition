@@ -155,6 +155,10 @@ TEMPLATES = {
 # moves at the Smash clocks and restate them in their facets by hand
 # (docs/planning/demos/oiler-two-sided-fighter.md); a template would undo them.
 ARCHETYPES = {
+    # The bossofthegame's agents, by the archetype each borrows.
+    "npc_clause": "falcon",
+    "npc_geppetto": "zoner",
+    "npc_wren": "sword",
     "player_robot_v3": "mid",
     "sanic": "fast",
     "npc_pirate_admiral": "heavy",  # King Dedede

@@ -71,28 +71,3 @@ What changes: (a) adds a parity bit to each view's chart and to every
 reader that assumes a positive basis (windows, parallax, HUD anchoring);
 (b) adds a transition to the continuity state and keeps the basis positive;
 (c) does both and adds the setting.
-
-## Q195 — What timing policy does the first fighter's floor recovery (tech and getup roll) follow?
-
-**Context.** ACT1 and ACT2 have landed, so
-[ACT3](engine/body-action-execution.md#act3--give-floor-recovery-its-own-episode)'s
-technical precondition holds. Its acceptance needs authored values that no
-ruling gives: for one fighter's floor tech and getup roll, the action
-duration, the exit and cancel windows, the motion rule (how it brakes, what
-leaving support does), and an invulnerability window that is independently
-shorter or longer than the motion. Today one shared constant stands for all
-four meanings, and ordinary steering can replace a roll's velocity on the
-next step. Making the roll its own episode therefore changes how a getup
-plays, even with today's numbers. The plan forbids importing a reference
-game's frame table. Not blocking: ACT3 is also below flagship work by
-selection, and today's recovery stands until this is ruled. Owner: ACT3.
-
-* **(a) Keep today's numbers, own the motion.** The episode takes the shared
-  constant for every window, and the roll keeps its velocity for that time
-  (no steering takeover). The smallest feel change; the acceptance arm with
-  an independent invulnerability window is deferred.
-* **(b) Author one fighter's policy.** The maintainer names the fighter and
-  its durations, windows and invulnerability (or approves values proposed in
-  a headless trace and a capture), and ACT3 lands in full against them.
-* **(c) Leave ACT3 below flagship work.** No episode until Smash floor
-  recovery is selected; today's behaviour stays.

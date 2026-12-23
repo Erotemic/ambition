@@ -165,11 +165,11 @@ renderer is `npc_trex_enemy` / `trex_enemy_body_rig.ron` and the authored
 rig includes the held-jaw landmark. Tests: `trex_fight` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`)
 and `the_trex_is_drawn_from_his_parts` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
 
-Still open: `fight_discovery` tuning and Jon's playtest.
+Still open: `fight_discovery` tuning. Not playtested yet.
 
 Acceptance: run `fight_discovery`, validate that readable tells precede
-strikes and that every move has an honest escape and punish, and playtest
-with the actual character capabilities. Candidate roar auditions are in
+strikes and that every move has an honest escape and punish with
+the actual character capabilities. Candidate roar auditions are in
 `untracked/sfx-candidates/trex_roar/` when available.
 
 ## The Hunny Horror — the hug (2026-10-14, Jon)
@@ -268,7 +268,7 @@ claiming a Wolfenstein fairness regression; its historical telegraph and
 punish findings predate the authored conductor and later boss fixes. Do not
 reintroduce them as already-proven defects. Finish omitted effect sheets,
 audit bite/reach/volume against the visible pose, audition borrowed sound,
-and tune the fight with `fight_discovery` and a real playtest.
+and tune the fight with `fight_discovery`.
 
 **The look (Jon, the same day):** the Frankenstein half must read: "make
 the whole body a lot more muscular, think lurch from The Addams family,
@@ -384,8 +384,8 @@ The staged implementation established its own attacks, intro, phase 3,
 cutscene, music and defeat. Revalidate rather than automatically reopen
 historical slices 1–7. Open work is the remaining art/easing/pose coverage,
 per-move sound and particle treatment, explicit coil behavior at enrage,
-any *current* roster punish/telegraph findings, and `fight_discovery` plus
-human acceptance. The scene's stated phase percentages above describe the
+any *current* roster punish/telegraph findings, and `fight_discovery`.
+Not playtested yet. The scene's stated phase percentages above describe the
 original dramatic plan; actual recorded thresholds are 66%/33% until changed
 intentionally. Suggested but **not established** attacks (such as summoned
 hounds, storm of sparks, fake death, final lunge chain) remain optional

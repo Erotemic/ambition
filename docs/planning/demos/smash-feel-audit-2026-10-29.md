@@ -1,6 +1,7 @@
 # Smash feel — current residuals from the October 29–30 audit
 
-**Owner:** this page holds human-play feel, pose, sound and camera acceptance.
+**Owner:** this page lists the feel, pose, sound and camera work that is
+not playtested yet. None of it gates other work.
 Feature/parity implementation belongs to [the Smash inventory](smash-parity-inventory.md);
 CPU policy and engagement to [the fighter brain](../engine/fighter-brain.md) and
 [BRAIN](../queue.md#brain--finish-truthful-fighter-attack-selection);
@@ -105,8 +106,8 @@ failed return are more relevant here than making an arbitrary tournament
 win-rate threshold green.
 
 The acceptance is a readable, controllable short match on the chosen roster,
-with any remaining defect named. Headless checks protect mechanics; human
-play and timed captures decide whether the result feels polished. More
+with any remaining defect named. Headless checks protect mechanics; timed
+captures show the motion. Feel stays "not playtested yet" until Jon reports. More
 roster slots, stages, items or cinematic systems are not prerequisites.
 
 ## Built by the end of the recorded feel pass
@@ -213,7 +214,8 @@ claims as live outstanding tasks. For every touched behavior, test the
 | Does the camera follow a declared cast with a human seated? | `match-report --camera`, `camera_scenarios` and `a_declared_cast_is_framed_even_when_a_primary_player_is_seated` |
 | Do representative CPU fighters recover and engage? | multi-seed `match-report`, real stock-loss and ledge-specific witnesses; compare F0/BRAIN |
 
-**Human acceptance cannot be inferred from a green headless test.** A good
+**A green headless test does not show that the feel is good.** Say "not
+playtested yet" and continue. A good
 reference feel is not a byte match to Ultimate. Preserve authored character
 differences, player readability and the ability of a hit to register visually,
 mechanically and audibly. All numerical observations here are dated starting

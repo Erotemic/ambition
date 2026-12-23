@@ -27,8 +27,8 @@ his rulings, both kits and the open quality pass. Each demo crate pair is `game/
 `run_game.sh` demo target for its sim-only shell.
 
 The [Smash feel audit](smash-feel-audit-2026-10-29.md) is a compact
-record of completed October feel changes and their remaining human-play,
-posing, camera and CPU acceptance. The shipped-features inventory remains
+record of completed October feel changes and the posing, camera and CPU
+work that is not playtested yet. The shipped-features inventory remains
 [Smash parity](smash-parity-inventory.md), not the old feel roadmap.
 
 The [Smash defect review](smash-defect-review-2026-10-31.md) records source

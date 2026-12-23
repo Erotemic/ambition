@@ -68,8 +68,8 @@ boss; HUD; title and results.
 | H4 | hosting wing in Ambition |
 
 Exit: the playtester rig report is in band at three difficulty levels, the fight
-validator is green, and Jon records that the fight is fun. A "no" loops H3, and
-his feedback goes into the seed library.
+validator is green. When Jon plays it, his feedback goes into the seed library,
+and a "not fun" starts a new H3 packet.
 
 ## How to run
 

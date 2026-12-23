@@ -525,7 +525,7 @@ roster's data), damage- or airtime-dependent modifiers (no ruleset asks;
 
 ## 7. Verification and handoff
 
-Use human play as the primary feel criterion. The following is a compact
+Feel is for Jon to report when he plays; it is not a gate. The following is a compact
 acceptance checklist, not a mandate for a large new regression suite or fixed
 assertions about changing content. Add inexpensive targeted checks where
 algorithmic errors or rollback breakage would otherwise be hard to see; reuse

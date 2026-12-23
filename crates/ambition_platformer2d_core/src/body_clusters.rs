@@ -741,6 +741,11 @@ pub struct BodyFlightState {
     pub pending_launch_flinchless: bool,
     /// Tech permission travels with the pending launch.
     pub pending_launch_tech: ambition_hit_spec::TechPolicy,
+    /// The part of the body's velocity that an autolink pulse lent it to close
+    /// the gap to its follow point (world space), and the seconds left of it.
+    /// See [`Self::stage_link`].
+    pub link_pull: crate::Vec2,
+    pub link_left: f32,
 }
 
 /// A launch waiting at the gateway, and what KIND of thing it is.
@@ -778,6 +783,33 @@ impl BodyFlightState {
         self.pending_launch = velocity;
         self.pending_launch_flinchless = flinchless;
         self.pending_launch_tech = tech;
+        // A new launch replaces the velocity that a link's pull was part of.
+        self.link_pull = crate::Vec2::ZERO;
+        self.link_left = 0.0;
+    }
+
+    /// [`Self::stage_launch`] for an autolink pulse: `pull` of `velocity` lasts
+    /// for `seconds`, and then the body gives it back ([`Self::settle_link`]).
+    pub fn stage_link(&mut self, velocity: crate::Vec2, (pull, seconds): (crate::Vec2, f32), tech: ambition_hit_spec::TechPolicy) {
+        self.stage_launch(velocity, false, tech);
+        self.link_pull = pull;
+        self.link_left = seconds;
+    }
+
+    /// One tick of the link's clock, before the body moves. On the tick nearest
+    /// to the closed gap, `vel` gives back what is left of the pull.
+    pub fn settle_link(&mut self, vel: &mut crate::Vec2, dt: f32) {
+        if self.link_left <= 0.0 || dt <= 0.0 {
+            return;
+        }
+        self.link_left -= dt;
+        if self.link_left > dt * 0.5 {
+            return;
+        }
+        let along = self.link_pull.normalize_or_zero();
+        *vel -= along * vel.dot(along).clamp(0.0, self.link_pull.length());
+        self.link_pull = crate::Vec2::ZERO;
+        self.link_left = 0.0;
     }
 
     /// READ the waiting launch without spending it.

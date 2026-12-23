@@ -166,6 +166,13 @@ fn walk_right_into(from_x: f32, rings: i32, super_form: bool, frames: usize) -> 
     };
     for _ in 0..frames {
         hold_right(&mut app);
+        // A run with no rings stays with none: the run-in passes rings, and
+        // one of them would pay for the hit.
+        if rings == 0 {
+            if let Some(mut wallet) = app.world_mut().get_mut::<BodyWallet>(body) {
+                wallet.balance = 0;
+            }
+        }
         app.update();
         let at = pos(&mut app);
         out.max_right = out.max_right.max(at.x + half_width);

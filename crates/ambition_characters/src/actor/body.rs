@@ -293,7 +293,9 @@ pub struct BodyCombat {
     /// multihit several displacements out of a single freeze, which is a
     /// different mechanic and not this one.
     pub asdi_owed: bool,
-    /// The SDI scale of the contact that owns the remaining freeze.
+    /// The SDI scale of the contact that owns the remaining freeze. `None` is
+    /// a freeze that no hit on this body owns (its own hit landed): the body
+    /// does not shift.
     pub hitlag_sdi_scale: Option<f32>,
     /// Landing lag: the authored recovery an aerial move owes for touching
     /// down before it finished.

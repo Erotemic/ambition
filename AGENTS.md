@@ -348,6 +348,11 @@ build runs if the assigned checkout permits it; do not create a worktree solely
 to avoid waiting. Nested standalone workspaces have their own `target/` stores;
 check available space before a substantial build.
 
+Build one profile: the one your work needs. Do not build a second one, or keep a
+binary fresh, in case Jon copies it. He usually does not run the game from a VM.
+Build a release copy for him (`scripts/run_vm_recent.sh`) only when he asks for
+one in this session.
+
 ## Test placement
 
 Tests live at the narrowest scope owning the invariant. Never widen a production API merely to move a test. See `docs/concepts/test-placement.md`.

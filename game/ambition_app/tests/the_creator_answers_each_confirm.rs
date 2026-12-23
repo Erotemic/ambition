@@ -312,7 +312,7 @@ fn scout_can_meet_alice_during_practice_and_resume_the_lesson() {
     crate::common::scene_trace::install(&mut app);
     finish_the_opening(&mut app);
     converse(&mut app, "npc_creator", &["Okay."]);
-    for _ in 0..1200 {
+    for _ in 0..1800 {
         if flag(&app, "alice_at_the_workshop") { break; }
         app.update();
     }

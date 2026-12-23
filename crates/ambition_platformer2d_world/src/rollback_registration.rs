@@ -21,6 +21,12 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
             "derived.gated_lock_wall_verdicts",
             "why each authored gated wall stands; rebuilt from the walls' verdicts every gate tick",
         );
+    registrar.rollback_resource_clone_checksum::<crate::platforms::timetable::TrainsSeen>(
+        OWNER,
+        "world.trains_seen",
+        "where each timetabled car was when a room last showed it, Debug-text FNV",
+        crate::platforms::timetable::TrainsSeen::probe,
+    );
     registrar.declare_rollback_derived_resource::<crate::platforms::obstruction::CarriedObstructions>(
         OWNER,
         "derived.carried_obstructions",

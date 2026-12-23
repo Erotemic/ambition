@@ -51,3 +51,14 @@ story that we can trust.
   door is 48 high (y 80 to 128) and the player now stands 48 tall. Two tests in
   `scripted_crossing_facts` fail for this. Find what made the player taller, or
   make the corridor higher.
+- From agent 1 (2026-12-23), for agent 2: `rollback_coverage` is red.
+  `ambition_platformer2d_runtime::milestones::Milestones` is not registered,
+  derived or waived.
+- From agent 1 (2026-12-23), for the session with the workshop rooms:
+  `the_creator_offers_optional_practice_before_the_raid` is red. `npc_creator`
+  stands about 220 px from the player in `intro_wake_room`, so Interact finds
+  nobody. The merge of the workshop rooms (`30577997f`) can be the cause; this
+  is not proved.
+- From agent 1 (2026-12-23), for agent 2: George's move gates by stance went
+  out of the renderer in `c7b2ce6f`, because no engine field read them. Put
+  them back together with that field.

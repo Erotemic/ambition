@@ -294,6 +294,11 @@ impl PreparedPath {
         self.reduce((f64::from(self.start_offset_seconds) + seconds) * f64::from(self.speed))
     }
 
+    /// The phase `seconds` after `from`, on a path that nothing holds.
+    pub fn phase_from(&self, from: PathPhase, seconds: f64) -> PathPhase {
+        self.reduce(from.0 + seconds * f64::from(self.speed))
+    }
+
     /// The phase a NEW prescribed mover starts at: its authored offset in
     /// seconds of travel, reduced under the mode. Initial placement, not travel
     /// before the object existed; a restore keeps its own phase and never

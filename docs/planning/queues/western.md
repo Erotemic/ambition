@@ -1,7 +1,7 @@
 # Agent 1: Western
 
-**In hand:** item 4, then the bridge, train, fall and repair (2026-12-23, the
-main checkout). Files: `generators/frontier/`, `frontier.ldtk`,
+**In hand:** the bridge, train, fall and repair (2026-12-23, the main
+checkout). Files: `generators/frontier/`, `frontier.ldtk`,
 `frontier_line_train.py`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
@@ -20,11 +20,19 @@ resident lives, `KinematicPath` and the train code.
   stations (`rail_line.py`): Halfway Siding to Dry Dock, Dry Dock to the
   Capital, and the Capital to the dunes behind Halfway Siding. A rider can go
   the whole way. The parked Number 9 closes the ring between the two ends.
-- **Two stretches have their own land:** Cinder Reach (a burnt cut, a hill with
-  a crater, a lava tube) and Red Mesa (a mine through a mountain, a halt in the
-  rail tunnel, a climb to its top). The base kit goes each way through both
+- **The ride is a level.** A trunk on the flat car goes up to the roofs. Low
+  bridges sweep a standing rider off; ropes warn of each one, and a crouch or a
+  drop between the cars passes it. Mail cranes hold a bag that a jump from a
+  roof takes (`rail_line.TRACKSIDE`). Two passengers sit in the first coach of
+  each train, talk to each other, and answer a traveler. A talk goes on while
+  the train crosses into the next room.
+- **Three stretches have their own land:** Cinder Reach (a burnt cut, a hill
+  with a crater, a lava tube), Red Mesa (a mine through a mountain, a halt in
+  the rail tunnel, a climb to its top) and the Capital Rail Cut (the wreckers'
+  yard: a stack of carriages that the road goes up through, a sorting pit with
+  a magnet crane, a drain below). The base kit goes each way through all three
   (`the_western_line.rs`).
-- **Twelve belt rooms are still one flat road** under an empty viaduct, and three
+- **Eleven belt rooms are still one flat road** under an empty viaduct, and three
   more hold the freight. A stretch gets its land from a module in
   `generators/frontier/` that `rail_belt.LANDS` lists.
 - **A scene can go on through the side of a room:** a body that crosses a
@@ -33,8 +41,6 @@ resident lives, `KinematicPath` and the train code.
 
 ## Railway
 
-4. **The ride is a level.** Roofs, gaps, couplings, low bridges, signals and
-   cargo. Inside a passenger car, people sit and talk.
 5. **The line has a state.** A closed section stops its trains and the road
    becomes the way round. The state survives a save.
 
@@ -44,8 +50,8 @@ Give each stretch its own land and its own problem. The land makes the
 obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
 
-7. **The other stretches,** one at a time, to the standard of Cinder Reach and
-   Red Mesa: Sage Basin (herds to ride or avoid),
+7. **The other stretches,** one at a time, to the standard of Cinder Reach,
+   Red Mesa and the wreckers' yard: Sage Basin (herds to ride or avoid),
    Glass Flats, the dunes, the salt plains, the freight yard. No two share
    their collision. Quiet stretches are good when they are a choice.
 8. **Ways between the levels.** Mesas, bridges, caves and mines join the road,
@@ -63,7 +69,7 @@ waits only for the items named here.
 
 | Part | Needs | Leaves behind |
 |---|---|---|
-| Bridge, train, fall and repair | 4 | A yard and a workshop to come back to |
+| Bridge, train, fall and repair | nothing more | A yard and a workshop to come back to |
 | A home in the capital | 10 | Neighbors who keep hours |
 | The saloon outing | [tables and bands](tables-and-bands.md) | A table and a stage in regular use |
 | Local politics and the crisis | 5 | A capital that reacts |

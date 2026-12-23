@@ -404,7 +404,7 @@ fn drive_room_transition_presentation(
     contributed: Res<ContributedRoomAssets>,
     mut presentation: MessageWriter<LoadPresentationCommand>,
     mut loads: ResMut<LoadCoordinator>,
-    mut next_mode: ResMut<NextState<GameMode>>,
+    (mode, mut next_mode): (Res<State<GameMode>>, ResMut<NextState<GameMode>>),
     mut telemetry: ResMut<RoomTransitionTelemetry>,
 ) {
     runtime.update_serial = runtime.update_serial.saturating_add(1);
@@ -550,7 +550,8 @@ fn drive_room_transition_presentation(
         loads.retire(&active_snapshot.barrier.load_id);
         transitions.retire_presentation(sequence);
         runtime.entries.remove(&sequence);
-        if transitions.active.is_none() {
+        // A talk that went on across the edge keeps its mode.
+        if transitions.active.is_none() && *mode.get() != GameMode::Dialogue {
             crate::platformer::world_log::note_game_mode_request(GameMode::Playing, "room_transition_retire");
             next_mode.set(GameMode::Playing);
         }

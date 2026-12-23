@@ -5623,6 +5623,69 @@ Dolores: Name, origin, cargo.
     Dolores: Send a copy to the office down the line. I'm two weeks behind. Gallus keeps borrowing my pencil.
 ===
 
+title: hall_npc_frontier_piano_tuner
+---
+Hester: Listen to that wheel. B flat.
+-> What is in the case?
+    Hester: Hammers, felts, and a fork I trust more than my ears.
+-> How do you know when a piano is right?
+    Hester: The people in the room stop leaning.
+===
+
+title: hall_npc_frontier_seed_salesman
+---
+Clem: Beans, squash, bluebonnets.
+-> What grows in the Frontier?
+    Clem: Beans, if you water them. Squash, if you leave them alone. Complaints, either way.
+-> Do you have a garden?
+    Clem: I have a window box. The horse across the street has it by Thursday.
+===
+
+title: hall_npc_frontier_schoolteacher
+---
+Prudence: I have marked eleven essays since Dry Dock.
+-> What do you teach?
+    Prudence: Reading, sums, and how to tell which of the two a contract is hiding behind.
+-> Why the capital?
+    Prudence: They have a cupboard of slates in the land office. I have seen the inventory.
+===
+
+title: hall_npc_frontier_shearer
+---
+Ike: Watch for the ropes.
+-> Is it hard work?
+    Ike: The first hundred is work. After that your hands do it and you can think about lunch.
+-> Who shears you?
+    Ike: My sister. She charges full price.
+===
+
+title: hall_npc_frontier_wrecker
+---
+Odile: If it has bolts, I can have it flat by supper.
+-> What do you do with the pieces?
+    Odile: Brass goes to the capital, wood goes to the stove, and the seats go to anybody with a porch.
+-> Is it sad, taking trains apart?
+    Odile: No. They were built to be used, and somebody used them. It's the new ones left out in the rain that bother me.
+===
+
+title: hall_npc_frontier_salt_raker
+---
+Barnaby: White as far as you can see. Then more.
+-> What does a salt raker do?
+    Barnaby: Rakes it, turns it, and carries it to the rail. If it rains, starts again.
+-> Do you miss the sea?
+    Barnaby: I have most of it here. Somebody only took the water out.
+===
+
+title: hall_npc_frontier_telegraphist
+---
+Tess: Dot dot. Sorry. Habit.
+-> What is the news?
+    Tess: Two births, a lost hat, and the price of tin. The hat has been found.
+-> Can you tell who is sending?
+    Tess: Copper drags his dashes. Siding West sends as if somebody were chasing her.
+===
+
 title: hall_npc_frontier_liveryman
 ---
 Gus: Mules by the day.

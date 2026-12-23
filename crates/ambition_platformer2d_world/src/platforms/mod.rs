@@ -7,6 +7,7 @@
 //! The authoritative state lives here in the world crate; the Bevy visual is a
 //! read-model projection of it.
 
+pub mod timetable;
 pub mod obstruction;
 mod simulation;
 pub use simulation::{
@@ -834,12 +835,30 @@ impl MovingPlatformState {
     /// (story mechanics SM1 T4). It is a placement, not travel: a rider is
     /// not carried by it.
     pub fn keep_timetable(&mut self, seconds: f64) {
+        self.take_its_place(|path| path.phase_after(seconds));
+    }
+
+    /// Take the place of a train that another room had at `phase` `seconds`
+    /// ago, in place of the one the clock gives ([`Self::keep_timetable`]).
+    pub fn go_on_from(&mut self, phase: ae::PathPhase, seconds: f64) {
+        self.take_its_place(|path| path.phase_from(phase, seconds));
+    }
+
+    /// Where it is on its path.
+    pub fn path_phase(&self) -> Option<ae::PathPhase> {
+        match &self.motion {
+            MovingPlatformMotion::Path { phase, .. } => Some(*phase),
+            _ => None,
+        }
+    }
+
+    fn take_its_place(&mut self, place: impl FnOnce(&ae::PreparedPath) -> ae::PathPhase) {
         if !self.timetable_due {
             return;
         }
         self.timetable_due = false;
         if let MovingPlatformMotion::Path { path, phase } = &mut self.motion {
-            *phase = path.phase_after(seconds);
+            *phase = place(path);
             self.pos = path.position(*phase);
             self.last_delta = ae::Vec2::ZERO;
         }

@@ -227,8 +227,9 @@ fn routed_exit(
 /// Attacks may still advance on the detection frame, but replay fixtures confirm
 /// player-position determinism because attacks do not push the player.
 ///
-/// Gated by `gameplay_allowed` at the registration site: transitions must not
-/// fire while paused or in dialogue. The host coordinator is unconditional and
+/// Gated by `crossings_allowed` at the registration site: transitions must not
+/// fire while paused. In dialogue only a side exit that the scene goes on
+/// through does: a train carries the talkers out of the room. The host coordinator is unconditional and
 /// is a no-op when no transition transaction is active.
 pub fn detect_room_transition_system(
     // The room the crossing body is in: its own live room's definition, so
@@ -275,7 +276,11 @@ pub fn detect_room_transition_system(
     // (not-rollback-registered) multi-tick load machine on a speculative frame.
     // And the step now running: a body's path is read only if it is this
     // step's (M1a); a body whose step was skipped did not travel it now.
-    (boundary, tick): (Option<Res<ae::ConfirmedFrameBoundary>>, Option<Res<ambition_time::SimTick>>),
+    (boundary, tick, mode): (
+        Option<Res<ae::ConfirmedFrameBoundary>>,
+        Option<Res<ambition_time::SimTick>>,
+        Option<Res<bevy::prelude::State<ambition_platformer2d_shared_tangle::schedule::GameMode>>>,
+    ),
     mut pending_lifecycle: ResMut<crate::lifecycle_commit::PendingLifecycleCommit>,
     // What each seat's press is selected for, at the input cut.
     selection: Option<Res<ambition_platformer2d_interaction::InteractSelection>>,
@@ -292,6 +297,7 @@ pub fn detect_room_transition_system(
     use ambition_platformer2d_core::party_controls::PartyTravelMode;
 use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
     let zone_routes = zone_routes.as_deref().unwrap_or(&ambition_platformer2d_world::rooms::NO_ZONE_ROUTES);
+    let talking = mode.is_some_and(|mode| *mode.get() == ambition_platformer2d_shared_tangle::schedule::GameMode::Dialogue);
     let mut party = parties.single_mut().ok();
     let members = party.as_ref().filter(|(party, _)| party.rules().mode != PartyTravelMode::Independent)
         .map(|(party, admitted)| party.members(admitted)).unwrap_or_default();
@@ -455,6 +461,15 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             }
             continue;
         };
+        // A talk goes on where the scene does, and only on a host that does not
+        // stop the world for a crossing.
+        if talking
+            && (boundary.is_none()
+                || zone.zone.presentation != ambition_platformer2d_world::rooms::LoadingZonePresentation::Continuous
+                || !zone.zone.is_side_exit())
+        {
+            continue;
+        }
         // A door takes the press only when the press is selected for it
         // (`select_interactions`, interaction I2): a body to talk to nearer
         // than the door, a switch or a chest in reach, or a mount a body on

@@ -8,6 +8,7 @@
 //! — the previous attempt's session-scoped residue. See
 //! `ambition_platformer2d_session::rooms::retire_the_previous_attempt`.
 
+use ambition_platformer2d_core as ae;
 use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::schedule::GameplayGated;
@@ -34,6 +35,36 @@ pub(crate) fn hold_crossing_bodies(
     for entity in ambition_platformer2d_shared_tangle::lifecycle::custody_closure(travellers, &edges) {
         if let Ok(mut step) = steps.get_mut(entity) {
             step.released = 0.0;
+        }
+    }
+}
+
+/// A held traveller goes on with the platform that it stands on: a passenger
+/// does not lose the train while the next room is prepared.
+pub(crate) fn carry_crossing_bodies(
+    pending: Res<ambition_platformer2d_session::lifecycle_commit::PendingLifecycleCommit>,
+    bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
+    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    rooms: Query<(Entity, &ambition_platformer2d_world::collision::MovingPlatformSet)>,
+    mut kinematics: Query<(&mut ae::BodyKinematics, &ae::BodyGroundState)>,
+) {
+    use ae::AabbExt as _;
+    let Some(operation) = pending.peek().filter(|op| op.kind.edge_exit()) else {
+        return;
+    };
+    for entity in operation.kind.transfers().filter_map(|transfer| bodies.entity_of(&transfer.subject)) {
+        let Ok((mut kin, ground)) = kinematics.get_mut(entity) else { continue };
+        if !ground.on_ground {
+            continue;
+        }
+        let (body, room) = (kin.aabb(), live.of(entity));
+        let carried = rooms.iter().filter(|(root, _)| live.of(*root) == room).flat_map(|(_, set)| &set.0).find_map(|platform| {
+            let delta = platform.last_delta();
+            let was = platform.aabb().translated(-delta);
+            ((was.top() - body.bottom()).abs() <= 2.0 && was.left() < body.right() && was.right() > body.left()).then_some(delta)
+        });
+        if let Some(delta) = carried {
+            kin.pos += delta;
         }
     }
 }
@@ -87,7 +118,7 @@ impl Plugin for RoomTransitionSchedulePlugin {
                     .in_set(GameplayGated)
                     .in_set(ambition_platformer2d_shared_tangle::schedule::FeatureWorldOverlayContributions),
                 ambition_platformer2d_session::rooms::detect_room_transition_system
-                    .in_set(GameplayGated)
+                    .run_if(ambition_platformer2d_shared_tangle::schedule::crossings_allowed)
                     .in_set(RoomTransitionSet::Detect),
                 // Observe a live transfer before the passage checks its room.
                 ambition_platformer2d_session::rooms::exit::advance_directed_exits

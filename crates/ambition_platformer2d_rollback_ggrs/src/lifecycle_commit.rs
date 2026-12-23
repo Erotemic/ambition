@@ -693,6 +693,13 @@ fn retire_committed_room_transition(world: &mut World, commit_duration: std::tim
     {
         state.active = None;
     }
+    // A talk that went on across the edge keeps its mode.
+    let talking = world
+        .get_resource::<bevy::prelude::State<ambition_platformer2d_shared_tangle::schedule::GameMode>>()
+        .is_some_and(|mode| *mode.get() == ambition_platformer2d_shared_tangle::schedule::GameMode::Dialogue);
+    if talking {
+        return;
+    }
     ambition_platformer2d_shared_tangle::world_log::note_game_mode_request(
         ambition_platformer2d_shared_tangle::schedule::GameMode::Playing,
         "room_commit_confirmed",

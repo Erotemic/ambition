@@ -180,7 +180,7 @@ pub fn edge_crossing_arrival(
         }
         // Where the scene goes on, the body is as far past this side as it is
         // past the side that it left, so what carries it keeps its place.
-        let past = if near.aabb.center().x > body.center().x { near.aabb.left() - body.center().x } else { body.center().x - near.aabb.right() }.max(0.0);
+        let past = past_a_side(near, body.center());
         let y = (feet - half.y).max(half.y + SPAWN_MARGIN);
         if near.presentation == far.presentation {
             let x = match far.continuing_side(world.size.x) {
@@ -303,6 +303,19 @@ fn clamp_spawn_to_room(world: &ae::World, pos: ae::Vec2, half: ae::Vec2) -> ae::
         pos.y
             .clamp(half.y + SPAWN_MARGIN, world.size.y - half.y - SPAWN_MARGIN),
     )
+}
+
+/// How far past the side exit `near` a body's `center` is.
+fn past_a_side(near: &LoadingZone, center: ae::Vec2) -> f32 {
+    if near.aabb.center().x > center.x { near.aabb.left() - center.x } else { center.x - near.aabb.right() }.max(0.0)
+}
+
+/// The arrival `at` in a room `width` wide of a body that something carried
+/// on while the room was prepared: as far past the side that it comes in by
+/// as `center` is now past the exit `near` that it left by.
+pub fn arrival_carried_on(near: &LoadingZone, width: f32, at: ae::Vec2, center: ae::Vec2) -> ae::Vec2 {
+    let past = past_a_side(near, center);
+    ae::Vec2::new(if at.x < width * 0.5 { past } else { width - past }, at.y)
 }
 
 /// Whether a body at `center` stands clear in `world`, when it may stand

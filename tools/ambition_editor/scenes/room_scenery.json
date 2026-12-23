@@ -1424,12 +1424,8 @@
   {
    "room": "frontier_capital_rail_cut",
    "world": "frontier.ldtk",
-   "recipe": "frontier_western_capital_overview_study",
-   "fit": {
-    "x": -3840,
-    "walk": -680,
-    "repeat": false
-   },
+   "recipe": "frontier_western_capital_outskirts_study",
+   "fit": true,
    "backdrop": {
     "base": "frontier",
     "layers": {
@@ -1437,27 +1433,10 @@
     },
     "sky_at_infinity": true
    },
-   "only_bands": [
-    "basin",
-    "basin-vegetation",
-    "civic-heights",
-    "cliff",
-    "desert-approach",
-    "distant-skyline",
-    "district-civic-crown",
-    "district-east-spur",
-    "district-midcity-terrace-0",
-    "district-midcity-terrace-1",
-    "district-west-spur",
-    "far-mesas",
-    "geology",
-    "metro-geology",
-    "midcity-terraces",
-    "rail-belt-outer",
-    "rear-terraces",
-    "terrain"
+   "exclude_ids": [
+    "far-eastern-mesa",
+    "east-far"
    ],
-   "drop_play_plane": true,
    "exclude_bands": [
     "sky"
    ]

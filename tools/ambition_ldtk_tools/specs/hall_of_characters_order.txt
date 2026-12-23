@@ -207,6 +207,15 @@ npc_frontier_barkeep
 npc_frontier_prospector
 npc_frontier_foreman
 
+[Passengers on the Frontier's railway]
+npc_frontier_piano_tuner
+npc_frontier_seed_salesman
+npc_frontier_schoolteacher
+npc_frontier_shearer
+npc_frontier_wrecker
+npc_frontier_salt_raker
+npc_frontier_telegraphist
+
 [Halfway Siding and Clinker Flats, west of Dry Dock]
 npc_frontier_station_agent
 npc_frontier_innkeeper

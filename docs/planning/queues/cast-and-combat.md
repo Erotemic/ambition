@@ -22,7 +22,7 @@ not that session, start with item 5.
    are done. A body still never tumbles, and its acceleration and fall are not
    compared with the body that the brain is tuned on. Follow
    [the owner](../game/smash-fighters-in-ambition.md#rules-that-differ-at-home).
-3. **The fight on the moving train.** Needs agent 1's items 2 and 4. The place
+3. **The fight on the moving train.** Agent 1 finished the train that it needs (`rail_line.py`). The place
    moves, the edge is a danger, and a loss continues the story.
 4. **Companions who help.** An ally follows, picks a useful target, stays out
    of the player's way, and recovers. Use the bear fight of Act Zero and the

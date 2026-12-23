@@ -465,7 +465,18 @@ impl RoomTransitionApplication<'_, '_> {
                 ambition_platformer2d_session::lifecycle_commit::RoomArrival::Spawn => Some(plan.definition().spec().world.spawn),
                 _ => None,
             };
-            if let Some(at) = transfer.arrival.point().or(through) {
+            if let Some(mut at) = transfer.arrival.point().or(through) {
+                if continuous && matches!(transfer.arrival, ambition_platformer2d_session::lifecycle_commit::RoomArrival::At(_)) {
+                    // What it stands on took it on while the room was
+                    // prepared (`carry_crossing_bodies`).
+                    let member = &members[index];
+                    let near = self.definitions.iter().find(|(_, definition)| definition.id() == member.left)
+                        .and_then(|(_, definition)| definition.spec().loading_zones.iter().find(|zone| Some(zone.id.as_str()) == intent.source_zone()));
+                    let body = self.bodies.clusters.get(member.subject).expect("the member was checked");
+                    if let Some(near) = near {
+                        at = world_rooms::arrival_carried_on(near, plan.spec().world.size.x, at, body.kinematics.pos);
+                    }
+                }
                 if let ambition_platformer2d_session::lifecycle_commit::RoomArrival::Pose { material, .. } = transfer.arrival {
                     let body = self.bodies.clusters.get(members[index].subject).expect("the member was checked");
                     let desired = ae::BodyKinematics { material, pos: at,
@@ -767,9 +778,13 @@ impl RoomTransitionFinalize<'_, '_> {
         // participant's crossing leaves it alone, so a peer coming into a room
         // does not close the conversation of the player already in it. One
         // that names no body has nobody in the world to keep it, and ends with
-        // any crossing.
+        // any crossing. Where the scene goes on across the edge the person
+        // talked to can be on the other side too, and the conversation decides
+        // on its next step (`pass_the_talk_to_the_next_room`).
         #[cfg(feature = "dialogue")]
-        self.close_the_conversation_a_crossing_ends(&staged.members);
+        if !staged.continuous {
+            self.close_the_conversation_a_crossing_ends(&staged.members);
+        }
     }
 
     #[cfg(feature = "dialogue")]

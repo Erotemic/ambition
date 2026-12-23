@@ -86,7 +86,7 @@ pub fn space_the_talkers(
     pets: Query<(), With<super::PetBeat>>,
     mut spacings: Query<(Entity, &mut TalkSpacing)>,
     mut bodies: Query<&mut BodyKinematics>,
-    walks: Query<&CommandedMove>,
+    mut walks: Query<&mut CommandedMove>,
     talkers: Query<(Option<&ambition_characters::brain::Brain>, Has<ambition_characters::control::DrivingParticipant>)>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {
@@ -127,6 +127,15 @@ pub fn space_the_talkers(
             let Ok([mut initiator_kin, mut other_kin]) = bodies.get_many_mut([initiator, other]) else {
                 continue;
             };
+            // The mark is beside the other body, which a train can carry on
+            // with the initiator: it goes where that body goes.
+            if let (Ok(other_box), Ok(mut walk)) = (boxes.get(other), walks.get_mut(initiator)) {
+                let mark = mark_beside(other_box, &initiator_kin, frame.side, spacing.side);
+                if mark != spacing.mark {
+                    walk.target += frame.side * (mark - spacing.mark);
+                    spacing.mark = mark;
+                }
+            }
             // The walk says when it is on its mark; a walk taken off the body
             // has ended.
             let arrived = walks.get(initiator).ok().is_none_or(|walk| walk.arrived_on(initiator_kin.pos, frame.side));
@@ -155,13 +164,7 @@ pub fn space_the_talkers(
         };
         let on_side = |pos: Vec2| pos.dot(frame.side);
         let here = on_side(initiator_kin.pos);
-        let mark_for = |side: f32| {
-            on_side(other_box.center)
-                + side
-                    * (super::pet::half_on(other_box.half_size, frame.side)
-                        + initiator_kin.size().x * 0.5
-                        + TALK_GAP)
-        };
+        let mark_for = |side: f32| mark_beside(other_box, &initiator_kin, frame.side, side);
         let level = initiator_kin.pos.dot(frame.down);
         let place = |mark: f32| frame.side * mark + frame.down * level;
         let half = initiator_kin.half_extent();
@@ -212,6 +215,12 @@ pub fn space_the_talkers(
             walking,
         });
     }
+}
+
+/// Where `initiator` stands to talk to the body in `other`, on its `side` along
+/// the axis `along`.
+fn mark_beside(other: &CenteredAabb, initiator: &BodyKinematics, along: Vec2, side: f32) -> f32 {
+    other.center.dot(along) + side * (super::pet::half_on(other.half_size, along) + initiator.size().x * 0.5 + TALK_GAP)
 }
 
 /// Whether a body with half extents `half` can walk on the floor from `from`

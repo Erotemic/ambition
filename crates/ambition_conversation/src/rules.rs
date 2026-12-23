@@ -73,6 +73,49 @@ type BreakBodies<'w, 's> = Query<
     ),
 >;
 
+/// A conversation goes on across a room edge when the person talked to is in
+/// the next room too: a passenger of a train that several rooms show has a
+/// body in each. The talk passes to the body of the same character that is in
+/// talk reach of the initiator, and the narrative goes on; with no such body
+/// the talk ends.
+pub fn pass_the_talk_to_the_next_room(
+    mut conversation: ResMut<ActiveConversation>,
+    rooms: LiveRooms,
+    initiators: Query<(&ambition_platformer2d_core::BodyKinematics, Option<&ambition_platformer2d_core::SweepSample>)>,
+    bodies: Query<(), bevy::prelude::With<CenteredAabb>>,
+    people: Query<(Entity, &ambition_characters::actor::CharacterForm, &CenteredAabb, Option<&BodyHealth>)>,
+) {
+    let mut passed = Vec::new();
+    for live in conversation.conversations() {
+        let (Some(initiator), Some(talker)) = (live.initiator, live.talker) else { continue };
+        let Some(room) = rooms.of(initiator) else { continue };
+        // The old room's people are gone, or in a room of their own.
+        if bodies.contains(talker) && rooms.of(talker) == Some(room) {
+            continue;
+        }
+        let Ok((kin, step)) = initiators.get(initiator) else { continue };
+        let reach = ambition_interaction::talk_reach(kin.aabb(), step.map_or(ambition_platformer2d_core::Vec2::ZERO, |step| step.down));
+        let who = live.context().listener_id;
+        let next = people
+            .iter()
+            .filter(|(body, form, at, health)| {
+                *body != initiator && form.id() == who && health.is_none_or(|health| health.alive())
+                    && rooms.of(*body) == Some(room) && reach.strict_intersects(at.aabb())
+            })
+            .min_by(|a, b| a.2.center.distance(kin.pos).total_cmp(&b.2.center.distance(kin.pos)));
+        passed.push((initiator, next.map(|(next, ..)| next)));
+    }
+    for (initiator, next) in passed {
+        let Some(next) = next else {
+            conversation.leave(initiator);
+            continue;
+        };
+        for live in conversation.conversations_mut().filter(|live| live.initiator == Some(initiator)) {
+            live.talker = Some(next);
+        }
+    }
+}
+
 /// Each live conversation loses the bodies that were struck, are gone, or
 /// walked out of reach; each conversation by its own members.
 pub fn break_dialogue_on_hit_or_separation(

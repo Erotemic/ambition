@@ -416,7 +416,15 @@ A `KinematicPath` point can carry a wait: `x,y,seconds`. The platform slows
 down to that point, stands there and pulls away. For a train, use the mode
 `Timetable` (a loop) or `Shuttle` (out and back): the day clock then says where
 it is, so each room that shows the line agrees. Give each car a copy of the
-path moved by its place in the train.
+path moved by its place in the train, and the same name in each room: a train
+that was stopped or delayed goes on in the next room from where it was
+(`TrainsSeen`), and a rider keeps it.
+
+To put a person on such a car, draw the `NpcSpawn` on the car's box and set
+`rides` to the car's id. The body starts on the car, wherever the train is.
+`pose` is the row that it holds (a passenger who sits: `chair_sit_idle`) and
+`facing` the way that it looks. Put the same character in each room's copy of
+the car: a conversation then goes on across the room edge.
 
 Open work is in
 [`../planning/engine/ldtk-authoring-and-world-tools.md`](../planning/engine/ldtk-authoring-and-world-tools.md)

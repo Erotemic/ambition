@@ -19,7 +19,9 @@
 //! or `"Shuttle"` for a line that goes out and back) takes its
 //! place from the day clock on its room's first tick: it is where a loop that
 //! never stopped would be, so a train keeps time while no room shows it, and a
-//! wait moves it on. The day clock's total seconds are its timetable.
+//! wait moves it on. The day clock's total seconds are its timetable. A train
+//! that something put off its timetable stays off it from room to room
+//! ([`TrainsSeen`]).
 //!
 //! A station is a waypoint with a wait (`x,y,seconds` in the path's `points`).
 //! Give each car its own copy of the path, moved by the car's place in the
@@ -35,10 +37,11 @@ use ambition_platformer2d_shared_tangle::authored_logic::{
 };
 use ambition_platformer2d_world::collision::MovingPlatformSet;
 use ambition_platformer2d_world::placements::BodyStart;
+use ambition_platformer2d_world::platforms::timetable::TrainsSeen;
 use ambition_platformer2d_world::platforms::MovingPlatformState;
 use ambition_platformer2d_actor::body::direction::Posed;
 use ambition_platformer2d_core as ae;
-use bevy::prelude::{Commands, Entity, Query, Res, World};
+use bevy::prelude::{Commands, Entity, Query, Res, ResMut, World};
 
 const DOMAIN: &str = "world";
 
@@ -197,11 +200,12 @@ pub fn timetable_seconds(clock: &ambition_time::DayClock, cycle: &ambition_time:
 }
 
 /// Each tick, before the platforms advance: a timetabled platform that has
-/// not yet taken its place takes it from the day clock (seconds 0 without
-/// one).
+/// not yet taken its place goes on from where a room last showed it, or takes
+/// it from the day clock (seconds 0 without one).
 pub fn keep_timetables(
     clock: Option<Res<ambition_time::DayClock>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
+    mut seen: ResMut<TrainsSeen>,
     mut rooms: Query<&mut MovingPlatformSet>,
 ) {
     let seconds = match (clock, cycle) {
@@ -210,11 +214,10 @@ pub fn keep_timetables(
     };
     for mut set in &mut rooms {
         if set.0.iter().any(MovingPlatformState::timetable_due) {
-            for platform in set.0.iter_mut() {
-                platform.keep_timetable(seconds);
-            }
+            seen.place(&mut set.0, seconds);
         }
     }
+    seen.see(rooms.iter().flat_map(|set| &set.0), seconds);
 }
 
 /// Each tick, after the timetables: a body that has just been built starts
@@ -223,10 +226,10 @@ pub fn keep_timetables(
 pub fn start_placed_bodies(
     rooms: Query<(Entity, &MovingPlatformSet)>,
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    mut bodies: Query<(Entity, &BodyStart, &mut ae::BodyKinematics)>,
+    mut bodies: Query<(Entity, &BodyStart, &mut ae::BodyKinematics, Option<&mut ae::CenteredAabb>)>,
     mut commands: Commands,
 ) {
-    for (body, start, mut kin) in &mut bodies {
+    for (body, start, mut kin, bounds) in &mut bodies {
         let mut entity = commands.entity(body);
         entity.remove::<BodyStart>();
         if let Some(row) = &start.pose {
@@ -244,6 +247,10 @@ pub fn start_placed_bodies(
         if let Some(platform) = platform {
             let top = platform.pos.y - platform.size.y * 0.5;
             kin.pos = ae::Vec2::new(platform.pos.x + ride.along, top - kin.size().y * 0.5);
+            // A talk that came over the edge reads the box on this tick.
+            if let Some(mut bounds) = bounds {
+                bounds.center = kin.pos;
+            }
         }
     }
 }

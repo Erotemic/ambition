@@ -21692,6 +21692,132 @@
             ),
             hall_dialogue_id: Some("hall_npc_frontier_clerk"),
         ),
+        "npc_frontier_piano_tuner": (
+            display_name: "Hester Lowe",
+            // A passenger on the railway: a tortoise, a piano tuner who rides from town to town with her forks and hammers in a case on her knees.
+            manifest: "sprites/full/frontier_piano_tuner_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 152 cm.
+            standing_height: Some(58.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Listen to that wheel. B flat.", "Mind the case, please."],
+                hall: ["Forty hammers, two forks and a felt knife. I weigh the case every morning.", "I can hear a flat piano from the platform."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_piano_tuner"),
+        ),
+        "npc_frontier_seed_salesman": (
+            display_name: "Clem Ansel",
+            // A passenger on the railway: a rabbit, a seed salesman with a sample book and an opinion of every garden on the line.
+            manifest: "sprites/full/frontier_seed_salesman_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 171 cm.
+            standing_height: Some(66.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Beans, squash, bluebonnets.", "Nothing grows out here until it does."],
+                hall: ["Every packet has my picture on it. My mother drew it. She was being kind.", "I sold a man turnips and he thanked me. I still think about it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_seed_salesman"),
+        ),
+        "npc_frontier_schoolteacher": (
+            display_name: "Prudence Vane",
+            // A passenger on the railway: an owl, a schoolteacher on her way to the capital to ask for twenty slates.
+            manifest: "sprites/full/frontier_schoolteacher_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 165 cm.
+            standing_height: Some(63.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["I have marked eleven essays since Dry Dock.", "Whom. He means whom."],
+                hall: ["Nineteen pupils, six slates and one very good stick of chalk.", "I told them the railway was four hundred miles long. They asked me who counted."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_schoolteacher"),
+        ),
+        "npc_frontier_shearer": (
+            display_name: "Ike Dunmore",
+            // A passenger on the railway: a ram, a shearer who follows the flocks up and down the line.
+            manifest: "sprites/full/frontier_shearer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Watch for the ropes.", "Three hundred head by Friday."],
+                hall: ["Yes, I shear sheep. No, it is not strange. A barber has hair.", "Good shears, a flat floor, and do not talk to them about the weather."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_shearer"),
+        ),
+        "npc_frontier_wrecker": (
+            display_name: "Odile Grist",
+            // The breaker of the wreckers' yard in the Capital Rail Cut: an elephant.
+            manifest: "sprites/full/frontier_wrecker_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 188 cm.
+            standing_height: Some(72.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Mind the magnet.", "That one's holding the other one up."],
+                hall: ["Screws first, then glass, then wood. People always want to start with the hammer.", "I rode in that coach to my sister's wedding. The springs were bad then."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_wrecker"),
+        ),
+        "npc_frontier_salt_raker": (
+            display_name: "Barnaby Tull",
+            // A passenger on the railway: a walrus, a raker from the salt plains going home with a new rake.
+            manifest: "sprites/full/frontier_salt_raker_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 183 cm.
+            standing_height: Some(70.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["White as far as you can see. Then more.", "New rake. Ash handle."],
+                hall: ["People say the salt plains are empty. They say it standing on nine feet of salt.", "You lick your lips for a year after."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_salt_raker"),
+        ),
+        "npc_frontier_telegraphist": (
+            display_name: "Tess Ollery",
+            // A passenger on the railway: a finch, a telegraph operator sent out to find where the salt line keeps going quiet.
+            manifest: "sprites/full/frontier_telegraphist_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 158 cm.
+            standing_height: Some(61.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Dot dot. Sorry. Habit.", "The wire is fine as far as Copper."],
+                hall: ["I know everybody on this line by their hand. I have met four of them.", "The key is quicker than talking and nobody asks you to repeat it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_telegraphist"),
+        ),
         "npc_frontier_liveryman": (
             display_name: "Gus Bell",
             // A horse who keeps the livery and hires out mules by the day.

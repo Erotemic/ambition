@@ -222,5 +222,42 @@
                 ("npc_hobford_goose", "The morning. It's biting very well."),
             ],
         ),
+        // The passengers of the Frontier's three lines, one pair to a coach.
+        (
+            id: "the_flat_piano",
+            speakers: ["npc_frontier_piano_tuner", "npc_frontier_seed_salesman"],
+            earshot: 260.0,
+            lines: [
+                ("npc_frontier_seed_salesman", "You've had your hand on that case since the Siding."),
+                ("npc_frontier_piano_tuner", "Forty hammers and two forks. The piano in Dry Dock has been flat since spring."),
+                ("npc_frontier_seed_salesman", "Does anybody there notice?"),
+                ("npc_frontier_piano_tuner", "The singer does. He has been singing low to meet it."),
+                ("npc_frontier_seed_salesman", "I had a customer like that. His beans came up crooked, so he moved the fence."),
+            ],
+        ),
+        (
+            id: "ropes_on_the_line",
+            speakers: ["npc_frontier_schoolteacher", "npc_frontier_shearer"],
+            earshot: 260.0,
+            lines: [
+                ("npc_frontier_shearer", "There go the ropes."),
+                ("npc_frontier_schoolteacher", "I beg your pardon?"),
+                ("npc_frontier_shearer", "They hang over the line in front of a low bridge. Anybody on the roof gets slapped, and gets down."),
+                ("npc_frontier_schoolteacher", "Is there often somebody on the roof?"),
+                ("npc_frontier_shearer", "Listen for a thump. If there isn't one, they knew about the ropes."),
+            ],
+        ),
+        (
+            id: "nine_feet_of_salt",
+            speakers: ["npc_frontier_salt_raker", "npc_frontier_telegraphist"],
+            earshot: 260.0,
+            lines: [
+                ("npc_frontier_telegraphist", "Is the salt really nine feet deep?"),
+                ("npc_frontier_salt_raker", "Where I work. I dropped a shovel down a crack in it and heard it land on Tuesday."),
+                ("npc_frontier_telegraphist", "When did you drop it?"),
+                ("npc_frontier_salt_raker", "Tuesday. It was not much of a crack."),
+                ("npc_frontier_telegraphist", "I'm going to send that to Copper as soon as we stop."),
+            ],
+        ),
     ],
 )

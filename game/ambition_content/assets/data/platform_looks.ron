@@ -99,6 +99,8 @@
     "frontier_line_coach_2": (row: "idle", frame_px: (1256.0, 496.0), span_px: (28.0, 1244.0), top_px: 272.0),
     "frontier_line_flat": (row: "idle", frame_px: (1096.0, 368.0), span_px: (28.0, 1084.0), top_px: 144.0),
     "frontier_line_box": (row: "idle", frame_px: (1016.0, 496.0), span_px: (28.0, 988.0), top_px: 16.0),
+    // The wreckers' magnet (`targets/props/frontier_wreckers_cut.py`), under its chain.
+    "frontier_yard_magnet": (row: "idle", frame_px: (320.0, 464.0), span_px: (8.0, 312.0), top_px: 352.0),
     "frontier_line_engine": (row: "idle", frame_px: (1544.0, 784.0), span_px: (24.0, 484.0), top_px: 400.0),
     "history_congo_steamer": (row: "idle", frame_px: (512.0, 320.0), span_px: (118.0, 476.0), top_px: 236.0),
     "history_nawi": (row: "idle", frame_px: (384.0, 160.0), span_px: (60.0, 324.0), top_px: 112.0),

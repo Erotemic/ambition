@@ -670,6 +670,13 @@ impl Plugin for WorldPrepSchedulePlugin {
         );
         app.add_systems(
             sim,
+            crate::room_schedule::carry_crossing_bodies
+                .after(ambition_platformer2d_world::platforms::MovingPlatformStep)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),
+        );
+        app.add_systems(
+            sim,
             crate::trains::hold_rail_sections
                 .before(ambition_platformer2d_world::platforms::MovingPlatformStep)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),

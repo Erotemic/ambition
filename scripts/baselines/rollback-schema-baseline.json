@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v609",
+    "version": "ggrs-rollback-schema-v610",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -211,7 +211,8 @@
       "session.party_travel\tcomponent-clone-custom-checksum\tPartyTravel\tbevy_ggrs clone snapshot + party travel rules and pending zone agreements",
       "session.room_entries\tcomponent-clone-custom-checksum\tRoomEntries\tbevy_ggrs clone snapshot + the room ids live at the last look and the rooms entered on this tick",
       "session.room_preparation\tcomponent-clone-custom-checksum\tCapturedRoomPreparation\tbevy_ggrs clone snapshot + the admitted room operation and its immutable continuity inputs",
-      "smash.hold_state\tcomponent-canonical\tSmashHoldState"
+      "smash.hold_state\tcomponent-canonical\tSmashHoldState",
+      "world.trains_seen\tresource-clone-custom-checksum\tTrainsSeen\tbevy_ggrs clone snapshot + where each timetabled car was when a room last showed it, Debug-text FNV"
     ]
   },
   "encoded_types": [

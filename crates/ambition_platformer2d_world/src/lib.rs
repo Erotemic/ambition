@@ -60,6 +60,7 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for WorldDomain {
     fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
         session
             .reset_with_each_session::<rooms::GatePortalPhases>()
+            .reset_with_each_session::<platforms::timetable::TrainsSeen>()
             .reset_with_each_session::<rooms::GateNetworkState>()
             .reset_with_each_session::<rooms::DoorLockPhases>();
     }

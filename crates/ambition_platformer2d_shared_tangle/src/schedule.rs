@@ -599,6 +599,16 @@ pub fn gameplay_allowed(mode: Res<State<GameMode>>) -> bool {
     mode.get().allows_gameplay()
 }
 
+/// Run condition for the detection of a room crossing: play, and a talk that
+/// does not stop the world, in which a train can carry a talker out of the
+/// room.
+pub fn crossings_allowed(mode: Res<State<GameMode>>, dialogue_policy: Option<Res<DialogueStopsTheWorld>>) -> bool {
+    match mode.get() {
+        GameMode::Dialogue => !dialogue_policy.is_some_and(|policy| policy.0),
+        mode => mode.allows_gameplay(),
+    }
+}
+
 /// Run condition for modes that stop simulation time. Dialogue follows
 /// [`DialogueStopsTheWorld`].
 pub fn gameplay_suspended(

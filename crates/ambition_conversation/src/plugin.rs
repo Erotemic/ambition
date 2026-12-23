@@ -10,7 +10,9 @@ use ambition_platformer2d_shared_tangle::schedule::{FeatureInteractionSet, SimSc
 use super::authority::ActiveConversation;
 use super::hold::project_conversation_hold;
 use super::ledger::NarrativeInputPlugin;
-use super::rules::{break_dialogue_on_hit_or_separation, interrupt_a_conversation_on_a_threat, ConversationCutBark};
+use super::rules::{
+    break_dialogue_on_hit_or_separation, interrupt_a_conversation_on_a_threat, pass_the_talk_to_the_next_room, ConversationCutBark,
+};
 use super::ui_bridge::{
     a_conversation_is_live, a_conversation_is_live_or_shown, close_conversation_on_narrative_end,
     project_the_dialog_ui_from_the_conversation, publish_the_narrative_end, ConversationEnded,
@@ -101,7 +103,7 @@ impl Plugin for ConversationPlugin {
         app.init_resource::<ambition_dialog::DialogueNodeIndex>();
         app.add_systems(
             sim,
-            (interrupt_a_conversation_on_a_threat, break_dialogue_on_hit_or_separation)
+            (pass_the_talk_to_the_next_room, interrupt_a_conversation_on_a_threat, break_dialogue_on_hit_or_separation)
                 .chain()
                 .run_if(a_conversation_is_live)
                 .in_set(ConversationSimulation)

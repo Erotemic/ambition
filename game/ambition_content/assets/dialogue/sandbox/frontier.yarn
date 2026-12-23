@@ -429,3 +429,81 @@ Galwah: The railway has put up the freight rates again. I thought I'd add the fi
     Galwah: Long enough for Rima to send me a roll on a broom handle. There are worse ways to get reminded to eat.
 -> ‹go›
 ===
+title: frontier_piano_tuner
+---
+<<present_speaker "npc_frontier_piano_tuner">>
+Hester: Sit anywhere you like. Not on the case.
+-> Where are you headed?
+    Hester: Dry Dock. The Wet Whistle has a piano that nobody has loved since spring.
+    Hester: I tune it going out and I tune it coming back. The smoke undoes the middle.
+-> What's the train like to listen to?
+    Hester: B flat on the straight. It goes sharp on the trestle.
+    Hester: If it ever goes quiet, hold on to something.
+-> ‹go›
+===
+title: frontier_seed_salesman
+---
+<<present_speaker "npc_frontier_seed_salesman">>
+Clem: Beans, squash, bluebonnets. You look like a squash person.
+-> Do people buy seeds out here?
+    Clem: Every spring. Then they buy them again in May, when the goats have been.
+-> What are the ropes by the track for?
+    Clem: For people on the roof. The ropes slap you, and then there is a bridge. You want to be lying low by the bridge.
+    Clem: I know it because a conductor told me. I have never been on a roof. I have samples.
+-> ‹go›
+===
+title: frontier_schoolteacher
+---
+<<present_speaker "npc_frontier_schoolteacher">>
+Prudence: Good day. Mind the essays. They are in order.
+-> What are you going to the capital for?
+    Prudence: Slates. I have nineteen pupils and six slates, so each lesson begins with an argument about fractions.
+-> Are the essays any good?
+    Prudence: One is about a horse. It was meant to be about the railway. The horse is very well described.
+-> ‹go›
+===
+title: frontier_shearer
+---
+<<present_speaker "npc_frontier_shearer">>
+Ike: Afternoon. If you hear a thump up top, that is only the bridge meeting somebody.
+-> People ride on the roof?
+    Ike: Most days. The sensible ones crouch when the ropes touch them. Or they drop down between the cars and come in here.
+-> Is there anything up there worth having?
+    Ike: The mail cranes hang a bag out by the line. A good jump would take it off the hook.
+    Ike: I didn't say that. Prudence is listening.
+-> ‹go›
+===
+title: frontier_wrecker
+---
+<<present_speaker "npc_frontier_wrecker">>
+Odile: Morning. Don't lean on the stack.
+-> How do I get through?
+    Odile: Up through the hatch in the green one, along the mail car, and down. I keep meaning to clear the road, but the bottom one is flat now and the others are sitting on it.
+-> Can I ride the magnet?
+    Odile: On top of it, yes. If you're made of iron, stay on top of it.
+-> What happened to that engine?
+    Odile: Came off the bridge one night with nobody in it. The railway said it was my property if I'd stop asking.
+-> ‹go›
+===
+title: frontier_salt_raker
+---
+<<present_speaker "npc_frontier_salt_raker">>
+Barnaby: Going out to the white? Bring water. Then bring more.
+-> What's out there?
+    Barnaby: Salt. Nine feet of it where I work. It creaks at night when the ground cools.
+    Barnaby: People say it is empty. I have three neighbors.
+-> Is that a new rake?
+    Barnaby: Ash handle. The last one was pine and the salt ate it.
+-> ‹go›
+===
+title: frontier_telegraphist
+---
+<<present_speaker "npc_frontier_telegraphist">>
+Tess: Hello. If I tap on the seat, ignore it. I am only thinking.
+-> What are you looking for out here?
+    Tess: A quiet spot. The line drops out for a minute, most evenings, somewhere past Copper.
+    Tess: I shall ride it until it happens, then get off and look at a pole.
+-> Can you hear the messages go by?
+    Tess: I can feel them when the train stops under the wire. That one was somebody's birthday.
+-> ‹go›
+===

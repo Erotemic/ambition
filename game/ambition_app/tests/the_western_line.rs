@@ -16,10 +16,15 @@ const PLATFORM: f32 = 620.0;
 const ROAD: f32 = 1408.0;
 
 const LINE: &str = "frontier_siding_line";
+const MESA_LINE: &str = "frontier_mesa_line";
 
 /// The middle and the travel this tick of one surface of the train in `room`.
 fn car(sim: &mut Platformer2dSimHarness, room: &str, name: &str) -> ((f32, f32), f32) {
-    let id = format!("{LINE}_{room}_{name}");
+    car_of(sim, LINE, room, name)
+}
+
+fn car_of(sim: &mut Platformer2dSimHarness, line: &str, room: &str, name: &str) -> ((f32, f32), f32) {
+    let id = format!("{line}_{room}_{name}");
     let world = sim.world_mut();
     let mut rooms = world.query::<&MovingPlatformSet>();
     let car = rooms.iter(world).find_map(|set| set.0.iter().find(|platform| platform.id == id)).expect("the room has the train");
@@ -116,6 +121,78 @@ fn a_traveler_rides_from_halfway_siding_to_dry_dock_and_walks_back() {
     assert!((feet(&mut sim) - ROAD).abs() < 40.0, "she is on the road in Cinder Reach: feet {}", feet(&mut sim));
 }
 
+/// Climb from Dry Dock's platform to a coach's roof while the mesa line's
+/// train stands there, ride into Sage Basin as `rides` says, and return her
+/// feet past its low bridge, with her place along the coach before and after.
+fn ride_the_roof_under_the_low_bridge(rides: AgentAction) -> (f32, f32, f32) {
+    const SAGE: &str = "frontier_belt_sage_basin";
+    const BRIDGE: f32 = 1480.0;
+    let mut sim = fixed_60hz_room_sim(DRY_DOCK);
+    sim.step_n(base(), 30);
+    the_base_kit(&mut Pad::new(&mut sim));
+    hold(&mut sim, 1.0, 600, "she walks to the platform's end", |sim| sim.observation().player_pos.0 > 1395.0);
+    let on_the_roof = (0..3).any(|_| {
+        for _ in 0..60 * 140 {
+            let (at, moved) = car_of(&mut sim, MESA_LINE, DRY_DOCK, "coach_1");
+            if (at.0 - 518.0).abs() < 1.0 && moved == 0.0 { break; }
+            sim.step(base());
+        }
+        for (axis, x, top) in [(1.0, 1480.0, 544.0), (-1.0, 1330.0, 480.0)] {
+            sim.step(AgentAction { move_x: axis, jump: true, jump_held: true, ..base() });
+            for _ in 0..70 {
+                let short = (x - sim.observation().player_pos.0) * axis > 0.0;
+                sim.step(AgentAction { move_x: if short { axis } else { 0.0 }, jump_held: true, ..base() });
+            }
+            if (feet(&mut sim) - top).abs() > 2.0 {
+                eprintln!("she missed the step at {top}: feet {} at {:?}", feet(&mut sim), sim.observation().player_pos);
+                return false;
+            }
+        }
+        true
+    });
+    assert!(on_the_roof, "she climbs by the trunk to the coach's roof");
+
+    let mut before = None;
+    for _ in 0..60 * 60 {
+        let seen = sim.observation();
+        let warned = seen.active_room == SAGE && seen.player_pos.0 > BRIDGE - 620.0;
+        if warned && before.is_none() {
+            let coach = car_of(&mut sim, MESA_LINE, SAGE, "coach_2_roof").0.0;
+            before = Some(seen.player_pos.0 - coach);
+        }
+        let ((tail, _), _) = car_of(&mut sim, MESA_LINE, &seen.active_room, "coach_1");
+        if seen.active_room == SAGE && tail > BRIDGE + 500.0 { break; }
+        sim.step(if warned { rides.clone() } else { base() });
+    }
+    let coach = car_of(&mut sim, MESA_LINE, SAGE, "coach_2_roof").0.0;
+    (feet(&mut sim), before.expect("she rode as far as the ropes"), sim.observation().player_pos.0 - coach)
+}
+
+#[test]
+fn a_low_bridge_sweeps_a_rider_off_the_roof_unless_she_crouches() {
+    let (feet, before, after) = ride_the_roof_under_the_low_bridge(AgentAction { move_y: 1.0, ..base() });
+    assert!((feet - 480.0).abs() < 2.0 && (after - before).abs() < 8.0, "crouched, she stays: feet {feet}, {before} to {after}");
+    let (feet, before, after) = ride_the_roof_under_the_low_bridge(base());
+    assert!(before - after > 100.0, "standing, she is swept back: feet {feet}, {before} to {after}");
+}
+
+/// The people in the coach are where the timetable has it, in every room.
+#[test]
+fn the_passengers_ride_in_their_coach() {
+    let mut sim = fixed_60hz_room_sim("frontier_belt_glass_flats");
+    for wait in [2, 60 * 30, 60 * 60] {
+        sim.step_n(base(), wait);
+        let ((coach, floor), _) = car_of(&mut sim, MESA_LINE, "frontier_belt_glass_flats", "coach_1");
+        let world = sim.world_mut();
+        let mut bodies = world.query::<(&ambition_platformer2d::characters::actor::CharacterForm, &ae::BodyKinematics)>();
+        for (who, seat) in [("npc_frontier_schoolteacher", 20.0), ("npc_frontier_shearer", 73.0)] {
+            let kin = bodies.iter(world).find(|(form, _)| form.id() == who).unwrap_or_else(|| panic!("{who} is in the room")).1;
+            let (along, feet) = (kin.pos.x - coach, kin.pos.y + kin.size().y * 0.5);
+            assert!((along - seat).abs() < 30.0 && (feet - (floor - 8.0)).abs() < 2.0, "{who} after {wait} ticks: {along} along the coach, feet {feet}");
+        }
+    }
+}
+
 /// Walk `room` from its halt to each place in turn, with the base kit.
 fn the_base_kit_walks(room: &str, places: &[((f32, f32), &str)]) {
     let mut sim = fixed_60hz_room_sim(room);
@@ -146,5 +223,18 @@ fn the_base_kit_goes_through_red_mesa_and_over_it() {
         ((100.0, ROAD), "back over the fall in the adit"),
         ((1700.0, 80.0), "up to the top of the mesa"),
         ((1640.0, PLATFORM), "down to the halt"),
+    ]);
+}
+
+/// `generators/frontier/wreckers_cut.py`.
+#[test]
+fn the_base_kit_goes_through_the_wreckers_yard() {
+    the_base_kit_walks("frontier_capital_rail_cut", &[
+        ((3900.0, ROAD), "from the rails to the road past the engine"),
+        ((100.0, ROAD), "back over the engine, the pit and the stack"),
+        ((1240.0, 928.0), "to the top of the stack"),
+        ((900.0, 1664.0), "down into the drain"),
+        ((2290.0, 1664.0), "along the drain to the pit"),
+        ((3900.0, ROAD), "and up the haul road"),
     ]);
 }

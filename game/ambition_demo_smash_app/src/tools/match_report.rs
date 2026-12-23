@@ -73,6 +73,7 @@
 use crate::build_demo_app;
 use ambition_platformer2d::actor::MatchSeat;
 use ambition_platformer2d::characters::actor::{BodyCombat, BodyHealth};
+use ambition_platformer2d::combat::exchange::ExchangeLog;
 use ambition_platformer2d::combat::moveset::MovePlayback;
 use ambition_platformer2d::engine_core as ae;
 use bevy::prelude::*;
@@ -247,6 +248,10 @@ pub struct MatchReportArgs {
     /// The ladder rung both seats play at (1..=9).
     #[arg(long, default_value_t = 5)]
     pub level: u8,
+    /// Drive seat 1 by one of the select screen's training dummies: a policy
+    /// of `dummies` in `smash_rules.ron`, such as `dummy_guard`.
+    #[arg(long, value_name = "POLICY")]
+    pub dummy: Option<String>,
     /// How many runs to average over. Zero is treated as one, as it always was.
     #[arg(long, default_value_t = 1)]
     pub runs: usize,
@@ -320,9 +325,10 @@ pub fn run_with(args: MatchReportArgs, build: fn() -> App) {
         }
     );
     let mut cameras: Vec<CameraTally> = Vec::new();
+    let mut exchanges: Vec<ExchangeLog> = Vec::new();
     let all: Vec<Vec<Tally>> = (0..runs)
         .map(|i| {
-            let (tallies, camera) = run_one(
+            let (tallies, camera, exchange) = run_one(
                 build,
                 &character,
                 &opponent,
@@ -337,8 +343,10 @@ pub fn run_with(args: MatchReportArgs, build: fn() -> App) {
                 args.sim_writers,
                 args.recycle_ids,
                 &args.also,
+                args.dummy.as_deref(),
             );
             cameras.push(camera);
+            exchanges.push(exchange);
             tallies
         })
         .collect();
@@ -372,6 +380,7 @@ pub fn run_with(args: MatchReportArgs, build: fn() -> App) {
     } else {
         report_spread(&label, seconds, &all, &carried);
     }
+    report_exchanges(&exchanges);
     if args.camera {
         for camera in &cameras {
             report_camera(camera);
@@ -473,7 +482,8 @@ fn run_one(
     sim_writers: bool,
     recycle_ids: usize,
     also: &[String],
-) -> (Vec<Tally>, CameraTally) {
+    dummy: Option<&str>,
+) -> (Vec<Tally>, CameraTally, ExchangeLog) {
     let mut app = build();
     // ⛔⛔ ONE `update()` IS ONE SIM TICK, WHATEVER COMPOSITION BUILT THE APP.
     // The demo builder pins this itself; the shipped composition
@@ -539,7 +549,12 @@ fn run_one(
     let characters: Vec<&str> =
         [character, opponent].into_iter().chain(also.iter().map(String::as_str)).take(4).collect();
     let levels = vec![level; characters.len()];
-    let roster = ambition_demo_smash::smash_roster_at_levels(&ambition_demo_smash::smash_pack::PACK.prepared(), characters.clone(), &levels);
+    let mut roster = ambition_demo_smash::smash_roster_at_levels(&ambition_demo_smash::smash_pack::PACK.prepared(), characters.clone(), &levels);
+    if let Some(policy) = dummy {
+        roster.participants[1].controller = ambition_platformer2d::actor::ControllerBinding::Cpu {
+            brain_profile: Some(policy.to_string()),
+        };
+    }
     app.world_mut().insert_resource(roster);
     app.world_mut()
         .write_message(ambition_platformer2d::game_shell::ShellCommand::GoTo(
@@ -675,6 +690,7 @@ fn run_one(
     let mut writers: std::collections::BTreeMap<&'static str, usize> = Default::default();
     let mut idle_frames = 0usize;
     let mut render_sizes: std::collections::BTreeMap<usize, Option<bevy::math::Vec2>> = Default::default();
+    let mut exchange = ExchangeLog::default();
     for _ in 0..ticks {
         let before = probes.as_ref().map(|p| (sim_tick_of(&app), p.census_all(app.world_mut())));
         let room_entities = probes.as_ref().map(|_| room_instance_entities(&mut app));
@@ -721,6 +737,8 @@ fn run_one(
         if trace_camera {
             sample_camera(&mut app, &mut camera);
         }
+        let fighters = ambition_platformer2d::combat::exchange::sample(app.world_mut());
+        exchange.observe(sim_tick_of(&app), &fighters);
         sample(
             &mut app,
             &mut totals,
@@ -741,7 +759,7 @@ fn run_one(
         }
     }
 
-    (totals, camera)
+    (totals, camera, exchange)
 }
 
 /// Every room-instance entity and its component names, short.
@@ -1027,6 +1045,37 @@ fn report_camera(camera: &CameraTally) {
     );
     for event in &cut_off_events {
         println!("{event}");
+    }
+}
+
+/// The combos and the frame advantage of every run, pooled.
+fn report_exchanges(logs: &[ExchangeLog]) {
+    let mut lengths: std::collections::BTreeMap<u32, usize> = Default::default();
+    let (mut damage, mut count, mut best) = (0, 0, (0, 0));
+    for (_, combo) in logs.iter().flat_map(|log| &log.combos) {
+        *lengths.entry(combo.hits).or_default() += 1;
+        damage += combo.damage;
+        count += 1;
+        best = best.max((combo.damage, combo.hits as i32));
+    }
+    println!("\ncombos (every hit before the victim could act):");
+    println!(
+        "  {count} of two hits or more, mean damage {:.1}, best {} in {} hits; by length {lengths:?}",
+        damage as f32 / (count as f32).max(1.0), best.0, best.1,
+    );
+    for (name, blocked) in [("hit", false), ("block", true)] {
+        let mut ticks: Vec<i64> = logs.iter().flat_map(|log| &log.advantages)
+            .filter(|advantage| advantage.blocked == blocked).map(|advantage| advantage.ticks).collect();
+        ticks.sort_unstable();
+        if ticks.is_empty() {
+            println!("  frame advantage on {name}: no contact resolved");
+            continue;
+        }
+        let at = |share: usize| ticks[(ticks.len() - 1) * share / 100];
+        println!(
+            "  frame advantage on {name}: p10 {:+}  median {:+}  p90 {:+}  over {} contacts",
+            at(10), at(50), at(90), ticks.len(),
+        );
     }
 }
 

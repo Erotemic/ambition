@@ -6,7 +6,8 @@ archive. Before you treat a locally absent commit as lost evidence, read
 
 A planning document is here because it answers one of four questions:
 
-1. What must happen next? → [`queue.md`](queue.md)
+1. What must happen next? → [`queues/`](queues/README.md), one page for each
+   of five agents
 2. Which durable design owns that work? → a focused owner document under
    `engine/`, `game/` or `demos/`
 3. Which explicit maintainer ruling constrains it? →
@@ -24,7 +25,7 @@ Accepted ADRs can be revisited deliberately; an agent-written roadmap is not an 
 
 ## Where the open work is
 
-[`queue.md`](queue.md) is the one live engineering execution ledger. Work that is
+The five pages in [`queues/`](queues/README.md) are the live execution ledger. Work that is
 not executable yet goes in a focused owner document or in the maintainer decision
 ledger, not in a second queue.
 Give each selected item a result and a check the assigned environment can
@@ -40,7 +41,10 @@ links to.
 
 ### Control plane
 
-- [`queue.md`](queue.md) — live execution order.
+- [`queues/README.md`](queues/README.md) — live execution order: five queues,
+  one for each agent, and how the agents work together.
+- [`queue.md`](queue.md) — old rows, kept for detail until they close. It
+  selects no work.
 - [`status.md`](status.md) — orientation snapshot.
 - [`tracks.md`](tracks.md) — standing backlog and trigger-based work.
 - [`roadmap.md`](roadmap.md) — Ambition and Engine 1.0 direction.
@@ -131,6 +135,7 @@ links to.
   doors that ends at the Flying Spaghetti Monster.
 - [`game/ability-loadout.md`](game/ability-loadout.md) — the inventory's
   ability variants: equipped into a slot, one variant per slot.
+- [`game/quine.md`](game/quine.md) — Quine, the house band of QED-TV.
 - [`game/robot-combat-feel.md`](game/robot-combat-feel.md) — the robot's
   blade in Ambition: Hollow Knight feel (Jon's ruling), the moves that are
   built, and how the Smash game keeps a fighter's moves.
@@ -541,7 +546,7 @@ correctness.
 There is no permanent maintainer-observation log. When Jon reports something,
 triage it immediately:
 
-- reproducible engineering defect → `queue.md`, plus the owner plan if design is
+- reproducible engineering defect → the page in `queues/` that owns it, plus the owner plan if design is
   necessary;
 - product or design choice → `awaiting-maintainer-decision.md`;
 - explicit ruling → `maintainer-decisions.md`;
@@ -551,7 +556,8 @@ triage it immediately:
 
 ## Queue contract
 
-`queue.md` contains only executable work.
+The pages in `queues/` contain only executable work. Their own rules are in
+[`queues/README.md`](queues/README.md).
 
 - `P0/P1/P2/P3` are priority bands, not permanent identifiers.
 - A row names the current failure, the owner, the next action and the

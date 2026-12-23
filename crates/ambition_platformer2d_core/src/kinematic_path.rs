@@ -16,7 +16,26 @@ pub struct KinematicPath {
     pub speed: f32,
     pub mode: KinematicPathMode,
     pub start_offset_seconds: f32,
+    /// Where a prescribed mover waits on the way. Empty: it never stops.
+    /// Only a mover that keeps a [`PathPhase`] honors them; a patrol walks
+    /// from point to point by its own rule.
+    #[serde(default)]
+    pub stops: Vec<PathStop>,
 }
+
+/// A wait at one waypoint. The mover slows down into it and pulls away from
+/// it at [`STOP_ACCELERATION`].
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PathStop {
+    /// The index of the waypoint in [`KinematicPath::points`].
+    pub point: usize,
+    /// How long it stands there.
+    pub seconds: f32,
+}
+
+/// How fast a mover gains and loses speed at a [`PathStop`], in px/s². A body
+/// that stands on the mover keeps its feet.
+pub const STOP_ACCELERATION: f64 = 160.0;
 
 impl KinematicPath {
     pub fn line(a: Vec2, b: Vec2, speed: f32) -> Self {
@@ -25,6 +44,7 @@ impl KinematicPath {
             speed,
             mode: KinematicPathMode::PingPong,
             start_offset_seconds: 0.0,
+            stops: Vec::new(),
         }
     }
 
@@ -74,6 +94,8 @@ pub enum PathFault {
     Offset,
     /// Every leg has zero length: nothing to travel along.
     ZeroLength,
+    /// A stop names no waypoint, or its wait is negative or not finite.
+    Stop,
 }
 
 impl std::fmt::Display for PathFault {
@@ -84,6 +106,7 @@ impl std::fmt::Display for PathFault {
             Self::Speed => "the speed must be positive",
             Self::Offset => "the start offset must not be negative",
             Self::ZeroLength => "every leg has zero length, so there is nothing to travel along",
+            Self::Stop => "a stop must name a waypoint and wait for zero or more seconds",
         })
     }
 }
@@ -101,12 +124,19 @@ pub struct PreparedPath {
     speed: f32,
     mode: KinematicPathMode,
     start_offset_seconds: f32,
+    /// How a route with stops turns its phase into distance. `None`: the
+    /// phase is the distance.
+    #[serde(default)]
+    pace: Option<Pace>,
 }
 
-/// Where a prescribed mover is along its prepared path: the distance travelled
-/// within one cycle. `Once` holds `[0, total]`, `Loop` `[0, total)`, and
-/// `PingPong` `[0, 2 * total)` (outward, then back). Its direction follows
-/// from the phase, so a restore needs nothing else.
+/// Where a prescribed mover is along its prepared path: its running time in
+/// one cycle, counted as the distance that time is worth at the authored
+/// speed. With no stops that is the distance travelled: `Once` holds
+/// `[0, total]`, `Loop` `[0, total)`, and `PingPong` `[0, 2 * total)`
+/// (outward, then back). A stop adds the time it costs, so the phase also says
+/// how much of a wait is over. Position and direction follow from the phase,
+/// so a restore needs nothing else.
 #[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PathPhase(pub f64);
 
@@ -165,13 +195,54 @@ impl PreparedPath {
         if !(total.is_finite() && total > 0.0) {
             return Err(PathFault::ZeroLength);
         }
-        Ok(Self {
+        let mut prepared = Self {
             points,
             cumulative,
             speed: path.speed,
             mode: path.mode,
             start_offset_seconds: path.start_offset_seconds,
-        })
+            pace: None,
+        };
+        prepared.pace = prepared.pace_for(path)?;
+        Ok(prepared)
+    }
+
+    /// The pace of `path`'s stops along this route.
+    fn pace_for(&self, path: &KinematicPath) -> Result<Option<Pace>, PathFault> {
+        let total = self.length();
+        let mut halts: Vec<(f64, f64)> = Vec::with_capacity(path.stops.len());
+        for stop in &path.stops {
+            let place = *path.points.get(stop.point).ok_or(PathFault::Stop)?;
+            if !(stop.seconds.is_finite() && stop.seconds >= 0.0) {
+                return Err(PathFault::Stop);
+            }
+            // Repeated points were dropped, so find the kept one: as many
+            // changes of point lie before it as before the authored one.
+            let kept = path.points[..=stop.point].windows(2).filter(|pair| pair[0] != pair[1]).count();
+            // A loop that spells its closing point again closes on point 0.
+            let at = if kept < self.points.len() { self.cumulative[kept] } else { 0.0 };
+            debug_assert!(self.points.get(kept).is_none_or(|point| *point == place));
+            halts.push((at, f64::from(stop.seconds)));
+        }
+        if halts.is_empty() {
+            return Ok(None);
+        }
+        if self.mode == KinematicPathMode::PingPong {
+            // Each stop on the way out is a stop on the way back. An end is
+            // passed once in a cycle.
+            let back: Vec<_> =
+                halts.iter().filter(|(at, _)| *at > 0.0 && *at < total).map(|(at, wait)| (2.0 * total - at, *wait)).collect();
+            halts.extend(back);
+        }
+        halts.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // Two waits at one place are one stop.
+        halts.dedup_by(|next, kept| next.0 == kept.0 && { kept.1 += next.1; true });
+        let speed = f64::from(self.speed);
+        Ok(Some(match self.mode {
+            KinematicPathMode::Once => Pace::through(&halts, total, speed),
+            KinematicPathMode::PingPong => Pace::round(&halts, 2.0 * total, speed),
+            KinematicPathMode::Loop => Pace::round(&halts, total, speed),
+        }))
     }
 
     pub fn speed(&self) -> f32 {
@@ -189,18 +260,26 @@ impl PreparedPath {
         *self.cumulative.last().expect("a prepared path has a leg")
     }
     /// Distance of one cycle of the mode: `PingPong` goes out and back.
-    fn cycle(&self) -> f64 {
+    fn round_trip(&self) -> f64 {
         match self.mode {
             KinematicPathMode::PingPong => 2.0 * self.length(),
             _ => self.length(),
         }
+    }
+    /// The phase of one whole cycle: its distance, and what its stops cost.
+    fn cycle(&self) -> f64 {
+        self.pace.as_ref().map_or_else(|| self.round_trip(), |pace| pace.seconds * f64::from(self.speed))
+    }
+    /// The distance into one cycle that `phase` has reached.
+    fn travelled(&self, phase: PathPhase) -> f64 {
+        self.pace.as_ref().map_or(phase.0, |pace| pace.distance(phase.0 / f64::from(self.speed)))
     }
 
     /// Reduce unwrapped distance to the phase it lands on. Work is constant
     /// in the number of laps: one remainder, never a walk lap by lap.
     fn reduce(&self, distance: f64) -> PathPhase {
         match self.mode {
-            KinematicPathMode::Once => PathPhase(distance.clamp(0.0, self.length())),
+            KinematicPathMode::Once => PathPhase(distance.clamp(0.0, self.cycle())),
             _ => {
                 let phase = distance.rem_euclid(self.cycle());
                 // `rem_euclid` can round up to the modulus itself.
@@ -209,16 +288,16 @@ impl PreparedPath {
         }
     }
 
-    /// The phase a NEW prescribed mover starts at: its authored offset in
-    /// seconds of travel, reduced under the mode. Initial placement, not travel
-    /// before the object existed; a restore keeps its own phase and never
-    /// applies the offset again.
     /// The phase `seconds` after the seed, as a loop that never stopped
     /// would have it (a timetable).
     pub fn phase_after(&self, seconds: f64) -> PathPhase {
         self.reduce((f64::from(self.start_offset_seconds) + seconds) * f64::from(self.speed))
     }
 
+    /// The phase a NEW prescribed mover starts at: its authored offset in
+    /// seconds of travel, reduced under the mode. Initial placement, not travel
+    /// before the object existed; a restore keeps its own phase and never
+    /// applies the offset again.
     pub fn seed(&self) -> PathPhase {
         self.reduce(f64::from(self.start_offset_seconds) * f64::from(self.speed))
     }
@@ -235,9 +314,10 @@ impl PreparedPath {
 
     /// Where `phase` is on the route.
     pub fn position(&self, phase: PathPhase) -> Vec2 {
+        let travelled = self.travelled(phase);
         let along = match self.mode {
-            KinematicPathMode::PingPong if phase.0 > self.length() => self.cycle() - phase.0,
-            _ => phase.0,
+            KinematicPathMode::PingPong if travelled > self.length() => self.round_trip() - travelled,
+            _ => travelled,
         }
         .clamp(0.0, self.length());
         // The leg whose span holds `along`: binary search, not a walk.
@@ -253,7 +333,152 @@ impl PreparedPath {
 
     /// Playback direction at `phase`: `-1` on a ping-pong's way back, else `+1`.
     pub fn direction(&self, phase: PathPhase) -> i32 {
-        if self.mode == KinematicPathMode::PingPong && phase.0 > self.length() { -1 } else { 1 }
+        if self.mode == KinematicPathMode::PingPong && self.travelled(phase) > self.length() { -1 } else { 1 }
+    }
+}
+
+/// The distance a mover with stops has travelled at each second of one cycle:
+/// parts of constant acceleration, in order.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+struct Pace {
+    parts: Vec<PacePart>,
+    seconds: f64,
+}
+
+/// From second `at`, distance `from + speed * t + accel * t² / 2`.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+struct PacePart {
+    at: f64,
+    from: f64,
+    speed: f64,
+    accel: f64,
+}
+
+impl Pace {
+    /// A route that ends: at full speed from 0 to `total`, but for `halts`
+    /// (distance, seconds), which are in order.
+    fn through(halts: &[(f64, f64)], total: f64, speed: f64) -> Self {
+        let mut pace = Self { parts: Vec::new(), seconds: 0.0 };
+        let (mut from, mut rolling) = (0.0, true);
+        for &(at, wait) in halts {
+            pace.run(from, at, speed, rolling, false);
+            pace.wait(at, wait);
+            (from, rolling) = (at, false);
+        }
+        pace.run(from, total, speed, rolling, true);
+        pace
+    }
+
+    /// A route that comes round every `cycle`. The parts begin at distance 0,
+    /// which can be in the middle of a run, so the first run is cut there.
+    fn round(halts: &[(f64, f64)], cycle: f64, speed: f64) -> Self {
+        let mut turn = Self { parts: Vec::new(), seconds: 0.0 };
+        for (index, &(at, wait)) in halts.iter().enumerate() {
+            let next = halts.get(index + 1).map_or(halts[0].0 + cycle, |next| next.0);
+            turn.wait(at, wait);
+            turn.run(at, next, speed, false, false);
+        }
+        // `turn` runs from the first stop to its next arrival there. Its parts
+        // from distance `cycle` on come first in a cycle that begins at 0.
+        let split = turn.second_at(cycle);
+        let mut parts: Vec<PacePart> = Vec::with_capacity(turn.parts.len() + 1);
+        for (index, part) in turn.parts.iter().enumerate() {
+            let end = turn.parts.get(index + 1).map_or(turn.seconds, |next| next.at);
+            if end > split {
+                let t = (split - part.at).max(0.0);
+                parts.push(PacePart {
+                    at: part.at + t - split,
+                    from: part.after(t) - cycle,
+                    speed: part.speed + part.accel * t,
+                    accel: part.accel,
+                });
+            }
+        }
+        let lead = turn.seconds - split;
+        parts.extend(
+            turn.parts.iter().filter(|part| part.at < split).map(|part| PacePart { at: part.at + lead, ..*part }),
+        );
+        Self { parts, seconds: turn.seconds }
+    }
+
+    fn push(&mut self, from: f64, speed: f64, accel: f64, seconds: f64) {
+        if seconds > 0.0 {
+            self.parts.push(PacePart { at: self.seconds, from, speed, accel });
+            self.seconds += seconds;
+        }
+    }
+
+    fn wait(&mut self, at: f64, seconds: f64) {
+        self.push(at, 0.0, 0.0, seconds);
+    }
+
+    /// Travel from `from` to `to`, from full speed or from rest, and to full
+    /// speed or to rest. A run too short for full speed turns to braking at
+    /// the speed it has.
+    fn run(&mut self, from: f64, to: f64, speed: f64, rolling_out: bool, rolling_in: bool) {
+        let length = to - from;
+        if length <= 0.0 {
+            return;
+        }
+        let a = STOP_ACCELERATION;
+        let ends = f64::from(u8::from(!rolling_out)) + f64::from(u8::from(!rolling_in));
+        // Full speed costs `speed² / 2a` at each end at rest.
+        if ends * speed * speed / (2.0 * a) <= length {
+            let ramp = speed * speed / (2.0 * a);
+            let (up, down) = (if rolling_out { 0.0 } else { ramp }, if rolling_in { 0.0 } else { ramp });
+            self.push(from, 0.0, a, if rolling_out { 0.0 } else { speed / a });
+            self.push(from + up, speed, 0.0, (length - up - down) / speed);
+            self.push(to - down, speed, -a, if rolling_in { 0.0 } else { speed / a });
+            return;
+        }
+        match (rolling_out, rolling_in) {
+            // From rest to rest: half up, half down.
+            (false, false) => {
+                let peak = (a * length).sqrt();
+                self.push(from, 0.0, a, peak / a);
+                self.push(from + length / 2.0, peak, -a, peak / a);
+            }
+            // The route's open end is closer than the ramp. It leaves at the
+            // speed it reaches, or arrives at the speed it can lose.
+            (false, true) => self.push(from, 0.0, a, (2.0 * length / a).sqrt()),
+            (true, false) => {
+                let entry = (2.0 * a * length).sqrt();
+                self.push(from, entry, -a, entry / a);
+            }
+            (true, true) => self.push(from, speed, 0.0, length / speed),
+        }
+    }
+
+    /// The distance at `seconds` into the cycle.
+    fn distance(&self, seconds: f64) -> f64 {
+        let index = self.parts.partition_point(|part| part.at <= seconds).saturating_sub(1);
+        let part = &self.parts[index];
+        let end = self.parts.get(index + 1).map_or(self.seconds, |next| next.at);
+        part.after(seconds.clamp(part.at, end) - part.at)
+    }
+
+    /// When the mover first reaches `distance`.
+    fn second_at(&self, distance: f64) -> f64 {
+        let ends = |index: usize| self.parts.get(index + 1).map_or(self.seconds, |next| next.at);
+        for (index, part) in self.parts.iter().enumerate() {
+            let length = ends(index) - part.at;
+            if part.after(length) >= distance {
+                let away = distance - part.from;
+                if away <= 0.0 {
+                    return part.at;
+                }
+                // The first root of `accel t² / 2 + speed t = away`.
+                let root = (part.speed * part.speed + 2.0 * part.accel * away).max(0.0).sqrt();
+                return part.at + (2.0 * away / (part.speed + root)).min(length);
+            }
+        }
+        self.seconds
+    }
+}
+
+impl PacePart {
+    fn after(&self, t: f64) -> f64 {
+        self.from + (self.speed + 0.5 * self.accel * t) * t
     }
 }
 
@@ -318,7 +543,7 @@ mod prepared_path_tests {
 
     fn path(points: &[(f32, f32)], mode: KinematicPathMode, offset: f32) -> KinematicPath {
         KinematicPath { points: points.iter().map(|&(x, y)| Vec2::new(x, y)).collect(), speed: 10.0, mode,
-            start_offset_seconds: offset }
+            start_offset_seconds: offset, stops: Vec::new() }
     }
 
     /// Two coincident waypoints used to spin a looping cursor forever: a
@@ -371,6 +596,92 @@ mod prepared_path_tests {
         let once = PreparedPath::prepare(&path(&line, KinematicPathMode::Once, 7.0)).unwrap();
         assert_eq!(once.position(once.seed()), Vec2::new(10.0, 0.0));
         assert_eq!(PreparedPath::prepare(&path(&line, KinematicPathMode::Once, -1.0)), Err(PathFault::Offset));
+    }
+
+    fn with_stops(points: &[(f32, f32)], speed: f32, mode: KinematicPathMode, stops: &[(usize, f32)]) -> PreparedPath {
+        PreparedPath::prepare(&KinematicPath {
+            speed,
+            stops: stops.iter().map(|&(point, seconds)| PathStop { point, seconds }).collect(),
+            ..path(points, mode, 0.0)
+        })
+        .unwrap()
+    }
+
+    /// A mover with stops stands at each for its wait, never passes its
+    /// authored speed or the braking rate, and comes round to where it began.
+    #[test]
+    fn a_mover_waits_at_its_stops_and_moves_smoothly_between_them() {
+        let route = [(0.0, 0.0), (1000.0, 0.0), (1100.0, 0.0), (3000.0, 0.0)];
+        for (mode, stops) in [
+            (KinematicPathMode::PingPong, &[(0, 5.0), (1, 3.0), (2, 0.0), (3, 5.0)][..]),
+            (KinematicPathMode::PingPong, &[(1, 3.0)][..]),
+            (KinematicPathMode::Loop, &[(1, 3.0), (3, 2.0)][..]),
+            (KinematicPathMode::Loop, &[(0, 4.0)][..]),
+            (KinematicPathMode::Once, &[(1, 3.0), (3, 2.0)][..]),
+        ] {
+            let prepared = with_stops(&route, 240.0, mode, stops);
+            let dt = 1.0 / 60.0;
+            let cycle = prepared.cycle() / 240.0;
+            let mut phase = prepared.seed();
+            let mut at = prepared.position(phase);
+            let mut step = None::<f32>;
+            let mut stood = vec![0.0; stops.len()];
+            for _ in 0..(cycle * 60.0).round() as usize {
+                phase = prepared.propose(phase, dt).unwrap().end(&prepared);
+                let next = prepared.position(phase);
+                let moved = (next - at).length();
+                assert!(moved <= 240.0 * dt + 1e-2, "{mode:?} {stops:?}: moved {moved} at {at:?}");
+                // The two turns of the braking rate are the most a step changes by.
+                let limit = 2.0 * STOP_ACCELERATION as f32 * dt * dt + 1e-2;
+                if let Some(before) = step.filter(|_| mode != KinematicPathMode::PingPong || stops.len() > 1) {
+                    assert!((moved - before).abs() <= limit, "{mode:?} {stops:?}: a jerk of {} at {at:?}", moved - before);
+                }
+                for (stood, (point, _)) in stood.iter_mut().zip(stops) {
+                    if (next - Vec2::new(route[*point].0, 0.0)).length() < 0.05 {
+                        *stood += dt;
+                    }
+                }
+                (at, step) = (next, Some(moved));
+            }
+            for (stood, (point, wait)) in stood.iter().zip(stops) {
+                let inner = *point != 0 && *point != route.len() - 1;
+                let visits = if mode == KinematicPathMode::PingPong && inner { 2.0 } else { 1.0 };
+                assert!((stood - wait * visits).abs() < 0.2, "{mode:?} {stops:?}: stood {stood} s at {point}");
+            }
+            if mode != KinematicPathMode::Once {
+                assert!((at - prepared.position(prepared.seed())).length() < 4.5, "{mode:?} {stops:?}: ends at {at:?}");
+            }
+        }
+    }
+
+    /// Where a train is after a long time does not depend on how the time
+    /// passed: the clock's word and the live steps agree.
+    #[test]
+    fn a_stopping_train_is_where_the_clock_says() {
+        let route = [(0.0, 0.0), (1000.0, 0.0), (3000.0, 0.0)];
+        let train = with_stops(&route, 240.0, KinematicPathMode::PingPong, &[(0, 8.0), (1, 6.0), (2, 8.0)]);
+        let mut live = train.seed();
+        for tick in 1..=60 * 200 {
+            live = train.propose(live, 1.0 / 60.0).unwrap().end(&train);
+            if tick % 600 == 0 {
+                let told = train.position(train.phase_after(f64::from(tick) / 60.0));
+                assert!((train.position(live) - told).length() < 0.1, "tick {tick}: {:?} vs {told:?}", train.position(live));
+            }
+        }
+    }
+
+    /// A stop keeps its waypoint when a repeated point before it is dropped,
+    /// and a stop that names no waypoint is refused.
+    #[test]
+    fn a_stop_names_the_authored_waypoint() {
+        let train = with_stops(&[(0.0, 0.0), (0.0, 0.0), (500.0, 0.0), (900.0, 0.0)], 100.0, KinematicPathMode::Once, &[(2, 9.0)]);
+        // 5 s at speed, and the braking loses half of 100/160 s.
+        assert!((train.position(train.phase_after(8.0)) - Vec2::new(500.0, 0.0)).length() < 0.01);
+        let bad = KinematicPath {
+            stops: vec![PathStop { point: 7, seconds: 1.0 }],
+            ..path(&[(0.0, 0.0), (1.0, 0.0)], KinematicPathMode::Loop, 0.0)
+        };
+        assert_eq!(PreparedPath::prepare(&bad), Err(PathFault::Stop));
     }
 
     /// A step across many laps costs one reduction and lands where the same

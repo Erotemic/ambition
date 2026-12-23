@@ -517,7 +517,10 @@ pub fn resolve_follow_camera_snapshot(
                         input.ease_tuning.zoom_in_rate
                     };
                     let delta = (target_scale - state.live_scale).abs();
-                    let step = (rate * dt).min(delta);
+                    let step = match active_zone.and_then(|zone| zone.composition.zoom_hz) {
+                        Some(hz) => delta * (1.0 - (-hz.max(0.0) * dt).exp()),
+                        None => (rate * dt).min(delta),
+                    };
                     state.live_scale = if target_scale > state.live_scale {
                         state.live_scale + step
                     } else {
@@ -4791,6 +4794,72 @@ mod zone_blend_tests {
             clamp_mode: clamp,
             scroll_policy: CameraScrollPolicy::Free,
         }
+    }
+
+    /// A body flies up at full speed through a region whose zoom goes from 2
+    /// to 11 with its height. With the region's `zoom_hz` the zoom keeps up;
+    /// at the view's own rate it falls far behind (the control).
+    #[test]
+    fn a_region_with_its_own_zoom_rate_keeps_up_with_a_fast_body() {
+        let world = ae::World::new("sky", ae::Vec2::new(8000.0, 8000.0), ae::Vec2::ZERO, Vec::new());
+        let behind = |zoom_hz: Option<f32>| {
+            let mut zones = [
+                zone("space", 0.0, 8000.0, 0.0, Some(11.0), CameraClampMode::None),
+                zone("road", 0.0, 8000.0, 0.0, Some(2.0), CameraClampMode::None),
+            ];
+            for zone in &mut zones {
+                zone.aabb = ae::aabb_from_min_size(ae::Vec2::ZERO, ae::Vec2::new(8000.0, 8000.0));
+                zone.composition.zoom_hz = zoom_hz;
+            }
+            zones[1].aabb = ae::aabb_from_min_size(ae::Vec2::new(0.0, 5400.0), ae::Vec2::new(8000.0, 2600.0));
+            zones[1].priority = zones[0].priority + 1;
+            zones[1].composition.selection = ambition_platformer2d_world::rooms::CameraRegionSelection::BlendY;
+            zones[1].composition.blend_width = 2250.0;
+            let mut ease = CameraEaseState::default();
+            let mut worst = 0.0f32;
+            for k in 0..240 {
+                let at = ae::Vec2::new(4000.0, 7900.0 - 760.0 / 60.0 * k as f32);
+                let resolve = |mode, ease: Option<&mut CameraEaseState>| {
+                    resolve_follow_camera_snapshot(
+                        CameraSnapshotResolveInput {
+                            policy: None,
+                            cutscene: None,
+                            world: &world,
+                            camera_zones: &zones,
+                            focus: CameraFocus2d { center_world: at, tick_center_world: at, grounded: false, size: ae::Vec2::new(30.0, 48.0), base_size: ae::Vec2::new(30.0, 48.0), facing: 1.0, velocity_world: ae::Vec2::new(0.0, -760.0), look: 0.0, scale: 1.0 },
+                            base_view: default_base_view(),
+                            viewport_px: ae::Vec2::new(1280.0, 720.0),
+                            aspect_policy: CameraAspectPolicy::FixedHeight,
+                            framing: CameraFramingPreset::default(),
+                            overview_scale: 1.0,
+                            room_zoom_scale: 1.0,
+                            overview_camera: false,
+                            snap_camera: false,
+                            blink: None,
+                            dt: 1.0 / 60.0,
+                            mode,
+                            extra_clamp_center_world: None,
+                            chart_transit: None,
+                            must_frame_world: None,
+                            view_box: None,
+                            screen_framing: None,
+                            reference_frame: CameraReferenceFrame::default(),
+                            subject_down: None,
+                            ease_tuning: Default::default(),
+                        },
+                        ease,
+                    )
+                    .zoom_multiplier
+                };
+                let goal = resolve(CameraSnapshotResolveMode::Instant, None);
+                let shown = resolve(CameraSnapshotResolveMode::Eased, Some(&mut ease));
+                worst = worst.max((goal - shown).abs());
+            }
+            worst
+        };
+        let (own, control) = (behind(Some(12.0)), behind(None));
+        assert!(own < 1.0, "the zoom falls {own} behind");
+        assert!(control > 2.0, "control: at the view's rate it does not fall behind: {control}");
     }
 
     /// A body walks out of an arena (a clamped zone, at the legacy breath

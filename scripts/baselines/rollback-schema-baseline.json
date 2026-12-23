@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v607",
+    "version": "ggrs-rollback-schema-v608",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -240,6 +240,7 @@
     "ambition_characters::brain::boss_pattern::BossEncounterPhase",
     "ambition_characters::brain::boss_pattern::BossMacroState",
     "ambition_characters::brain::boss_pattern::BossPatternStep",
+    "ambition_characters::brain::dummy::DummyHabit",
     "ambition_characters::control::ActorControl",
     "ambition_characters::control::SlotInteractionState",
     "ambition_characters::control::brain_binding::AuthoredBrainContext",

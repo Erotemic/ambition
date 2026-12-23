@@ -221,6 +221,8 @@ pub struct CharacterBodyBlueprint<'a> {
     /// [`PreparedCharacterDefinition::actor_abilities`]: resolved, so a
     /// constructor has no default to reach for.
     pub abilities: ambition_platformer2d_core::AbilitySet,
+    /// [`PreparedCharacterDefinition::actor_footwork`].
+    pub footwork: ambition_platformer2d_core::ActorFootwork,
     /// What this body's ranged verb LOOKS like. See
     /// [`CharacterDefinition::ranged_vfx`].
     pub ranged_vfx: Option<&'a str>,
@@ -346,6 +348,7 @@ impl PreparedCharacterDefinition {
             knockback_weight: self.vitals.knockback_weight,
             resting_armor: self.vitals.resting_armor(),
             abilities: self.actor_abilities,
+            footwork: self.actor_footwork,
             ranged_vfx: self.ranged_vfx.as_deref(),
             body: self.body.as_ref(),
             environmental_profile: self.environmental_profile,
@@ -1297,6 +1300,8 @@ pub struct PreparedCharacterDefinition {
     /// seat still read [`Self::abilities`], because each has its own answer
     /// for silence.
     pub actor_abilities: ambition_platformer2d_core::AbilitySet,
+    /// The footwork its provider declared for its actors.
+    pub actor_footwork: ambition_platformer2d_core::ActorFootwork,
     /// How this body moves, as the character authored it. `None` leaves a
     /// legacy source (an archetype row, a construction default) in charge.
     pub locomotion: Option<crate::actor::CharacterLocomotion>,
@@ -2111,6 +2116,9 @@ fn finalize_character(
             .unwrap_or(AbilitySet::NONE);
         catalog_row.map_or(base, |row| base.union(AbilitySet::compose(&row.actor_default_grants)))
     });
+    let actor_footwork = authorities.declarations.as_ref()
+        .map(|d| d.actor_footwork(&provider))
+        .unwrap_or_default();
     // The policy a provocation installs: the character's own, else its
     // provider's declared default, else none, and a character with none is not
     // provokable. Resolved here like every other silent-character answer.
@@ -2257,6 +2265,7 @@ fn finalize_character(
         death_traits,
         abilities,
         actor_abilities,
+        actor_footwork,
         // A prepared definition that still needs the catalog to say whether a body flies is only
         // partly prepared.
         //

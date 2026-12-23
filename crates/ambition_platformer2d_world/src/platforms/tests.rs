@@ -175,7 +175,7 @@ fn path_driven_platform_advances_along_authored_path() {
         points: vec![ae::Vec2::new(100.0, 200.0), ae::Vec2::new(180.0, 200.0)],
         speed: 80.0,
         mode: ambition_platformer2d_core::KinematicPathMode::PingPong,
-        start_offset_seconds: 0.0,
+        start_offset_seconds: 0.0, stops: Vec::new(),
     };
     let mut platform =
         MovingPlatformState::from_path("lift_a", "Lift A", ae::Vec2::new(64.0, 16.0), &path).unwrap();
@@ -191,7 +191,7 @@ fn a_timetabled_platform_takes_its_place_from_the_clock_once() {
         points: vec![ae::Vec2::new(0.0, 0.0), ae::Vec2::new(100.0, 0.0)],
         speed: 10.0,
         mode: ambition_platformer2d_core::KinematicPathMode::Loop,
-        start_offset_seconds: 0.0,
+        start_offset_seconds: 0.0, stops: Vec::new(),
     };
     let mut platform =
         MovingPlatformState::from_path("car", "car", ae::Vec2::new(32.0, 8.0), &path).unwrap().on_timetable(true);
@@ -214,7 +214,7 @@ fn moving_platform_spec_resolves_path_id_against_room_paths() {
         points: vec![ae::Vec2::new(20.0, 30.0), ae::Vec2::new(120.0, 30.0)],
         speed: 50.0,
         mode: ambition_platformer2d_core::KinematicPathMode::PingPong,
-        start_offset_seconds: 0.0,
+        start_offset_seconds: 0.0, stops: Vec::new(),
     };
     let spec = KinematicPathSpec::new(
         "intro_lift_path",
@@ -309,7 +309,7 @@ fn a_two_point_looping_path_circulates_instead_of_spinning() {
             points: vec![bottom, top],
             speed: 600.0,
             mode: ambition_platformer2d_core::KinematicPathMode::Loop,
-            start_offset_seconds: 0.0,
+            start_offset_seconds: 0.0, stops: Vec::new(),
         },
     )
     .unwrap();
@@ -356,7 +356,7 @@ fn loop_mode_closes_the_circuit_back_to_its_first_point() {
             points: vec![a, b, c],
             speed: 600.0,
             mode: ambition_platformer2d_core::KinematicPathMode::Loop,
-            start_offset_seconds: 0.0,
+            start_offset_seconds: 0.0, stops: Vec::new(),
         },
     )
     .unwrap();

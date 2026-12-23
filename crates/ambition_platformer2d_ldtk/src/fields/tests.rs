@@ -19,6 +19,15 @@ fn parse_points_reads_semicolon_pairs_and_skips_malformed() {
 }
 
 #[test]
+fn a_third_number_is_a_wait_at_its_point() {
+    let route = "10,20,8; bad; 30,40; 50,60, 2.5";
+    assert_eq!(parse_points(route).len(), 3);
+    let stops: Vec<_> = parse_path_stops(route).unwrap().iter().map(|stop| (stop.point, stop.seconds)).collect();
+    assert_eq!(stops, vec![(0, 8.0), (2, 2.5)]);
+    assert!(parse_path_stops("0,0;100,0,soon").is_err());
+}
+
+#[test]
 fn parse_path_mode_is_case_and_dash_insensitive_with_pingpong_default() {
     assert!(matches!(parse_path_mode("Once"), KinematicPathMode::Once));
     assert!(matches!(parse_path_mode("LOOP"), KinematicPathMode::Loop));

@@ -214,8 +214,6 @@ pub(crate) use actors::refresh_prop_sprites_on_game_assets_change;
 // `BoundFeatureKind` lives with the foundation feature taxonomy;
 // re-exported so render call sites resolve unchanged.
 pub use ambition_platformer2d_shared_tangle::feature_kind::BoundFeatureKind;
-// `manage_gradient_lane_visual` and `GradientLaneVisual` stay private; the
-// schedule uses `actors::manage_gradient_lane_visual` directly.
 pub use ambition_sim_view::camera_snapshot::{CameraSnapshot2d, SceneCaptureRequest};
 #[cfg(feature = "portal_render")]
 pub use camera::publish_portal_camera_clamp;
@@ -792,10 +790,6 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 #[cfg(not(target_os = "android"))]
                 hit_flash::cleanup_hit_flash_overlays,
                 actors::animate_feature_sprites,
-                // HazardColumn column visual: yellow during telegraph, red during
-                // strike. After `animate_bosses`, so it reads the `BossAttackState`
-                // read model.
-                actors::manage_gradient_lane_visual.run_if(actors::a_gradient_lane_is_owed),
                 // Provider-authored over-hand item sprites, from the wielded-item
                 // read model and the app-local visual catalog.
                 wielded_item_visuals::sync_wielded_item_visuals

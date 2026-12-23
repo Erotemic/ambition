@@ -462,10 +462,8 @@ pub fn surface_ramp_points(
 pub(super) fn convert_kinematic_path(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, name, min, size) = ctx.parts();
     let offset = ctx.offset;
-    let points = offset_points(
-        parse_points(&field_string(entity, "points").unwrap_or_default()),
-        offset,
-    );
+    let route = field_string(entity, "points").unwrap_or_default();
+    let points = offset_points(parse_points(&route), offset);
     if points.len() < 2 {
         return Err("KinematicPath requires at least two points".to_string());
     }
@@ -474,23 +472,28 @@ pub(super) fn convert_kinematic_path(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmis
         return Err("KinematicPath speed must be positive".to_string());
     }
     // `Timetable` is a loop that keeps the day clock's time (story mechanics
-    // SM1 T4).
+    // SM1 T4). `Shuttle` keeps it too, and goes out and back.
     let mode_name = field_string(entity, "mode").unwrap_or_else(|| "PingPong".to_string());
-    let timetable = mode_name.trim().eq_ignore_ascii_case("timetable");
+    let timetabled = match mode_name.trim().to_ascii_lowercase().as_str() {
+        "timetable" => Some(ambition_platformer2d_core::KinematicPathMode::Loop),
+        "shuttle" => Some(ambition_platformer2d_core::KinematicPathMode::PingPong),
+        _ => None,
+    };
     let path = ambition_platformer2d_core::KinematicPath {
         points,
         speed,
-        mode: if timetable { ambition_platformer2d_core::KinematicPathMode::Loop } else { parse_path_mode(&mode_name) },
+        mode: timetabled.unwrap_or_else(|| parse_path_mode(&mode_name)),
         start_offset_seconds: field_f32(entity, "start_offset_seconds")
             .or_else(|| field_f32(entity, "start_offset"))
             .unwrap_or(0.0)
             .max(0.0),
+        stops: parse_path_stops(&route).map_err(|fault| format!("KinematicPath `{name}` field `points`: {fault}"))?,
     };
     ambition_platformer2d_core::PreparedPath::prepare(&path)
         .map_err(|fault| format!("KinematicPath `{name}` fields `points`/`speed`/`start_offset_seconds`: {fault}"))?;
     Ok(RoomEmission::kinematic_path(
         KinematicPathSpec::new(kinematic_path_lookup_id(entity, &name), name, object_aabb(min, size), path)
-            .with_timetable(timetable),
+            .with_timetable(timetabled.is_some()),
     ))
 }
 
@@ -1453,6 +1456,7 @@ pub(super) fn convert_camera_zone(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissio
         },
         bounds: bounds("view_bounds")?,
         transition_bounds: bounds("transition_bounds")?,
+        zoom_hz: field_f32(entity, "zoom_hz").filter(|hz| *hz > 0.0),
         transition_seconds: field_f32(entity, "transition_seconds")
             .filter(|seconds| *seconds > 0.0),
         selection: match word("selection").as_str() {

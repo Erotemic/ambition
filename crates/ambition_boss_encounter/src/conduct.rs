@@ -1462,7 +1462,7 @@ pub fn lower_attack_marks(
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
     use ambition_combat_port::AttackMarkPort;
-    use ambition_vfx::vfx::{AttackMark, AttackMarkKey};
+    use ambition_vfx::vfx::{AttackMark, AttackMarkKey, MarkShape};
 
     let requests = outbox.drain::<AttackMarkPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT);
     if time.sim_dt() <= 0.0 || (requests.is_empty() && marks.0.is_empty()) {
@@ -1477,10 +1477,14 @@ pub fn lower_attack_marks(
             continue;
         };
         if !center.is_finite() || !half.is_finite() || half.min_element() <= 0.0
-            || !mark.progress.is_finite()
+            || !mark.progress.is_finite() || !mark.angle.is_finite()
         {
             continue;
         }
+        let Some(shape) = MarkShape::named(&mark.shape) else {
+            bevy::log::warn_once!("an attack mark has no shape `{}`", mark.shape);
+            continue;
+        };
         marks.0.push(AttackMark {
             key: AttackMarkKey { owner: submitted.scope, entry: submitted.entry, slot: mark.slot },
             room,
@@ -1488,6 +1492,9 @@ pub fn lower_attack_marks(
             half,
             progress: mark.progress.clamp(0.0, 1.0),
             active: mark.active,
+            shape,
+            angle: mark.angle,
+            color: mark.color,
         });
     }
 }

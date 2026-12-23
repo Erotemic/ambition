@@ -464,6 +464,7 @@ impl ActorClusterSeed {
             // Whether it stands by its centre of gravity is its character's.
             movement: ambition_combat::components::BodyMovementTuning {
                 balance: authored_body.as_ref().and_then(|body| body.locomotion.balance),
+                footwork: prepared_character.map(|character| character.actor_footwork).unwrap_or_default(),
                 ..Default::default()
             },
             weight: physical
@@ -671,6 +672,7 @@ impl ActorClusterSeed {
             practice_target,
             autonomous_profile,
             abilities,
+            footwork,
             ranged_vfx,
             body: body_source,
             environmental_profile,
@@ -726,6 +728,7 @@ impl ActorClusterSeed {
             // Whether it stands by its centre of gravity is its character's.
             movement: ambition_combat::components::BodyMovementTuning {
                 balance: locomotion.balance,
+                footwork,
                 ..Default::default()
             },
             // Touching a body hurts only if its CHARACTER says so. A fighter
@@ -913,6 +916,7 @@ pub fn fixture_body_blueprint(
         knockback_weight: None,
         resting_armor: ambition_characters::actor::ArmorPolicy::None,
         abilities: ae::AbilitySet::classic_actor(),
+        footwork: Default::default(),
         ranged_vfx: None,
         body: None,
         environmental_profile: Default::default(),
@@ -979,7 +983,7 @@ mod tests {
     fn route_progress_advances_only_on_arrival() {
         let mut route = PatrolRoute::new(&ae::KinematicPath {
             points: vec![ae::Vec2::new(520.0, 650.0), ae::Vec2::new(820.0, 650.0)],
-            speed: 95.0, mode: ae::KinematicPathMode::PingPong, start_offset_seconds: 0.0,
+            speed: 95.0, mode: ae::KinematicPathMode::PingPong, start_offset_seconds: 0.0, stops: Vec::new(),
         }).unwrap();
         assert_eq!(route.target().x, 520.0, "a new route heads for its first waypoint");
         assert!(route.arrive(ae::Vec2::new(522.0, 600.0)));
@@ -1019,6 +1023,7 @@ mod tests {
             knockback_weight: None,
             resting_armor: ambition_characters::actor::ArmorPolicy::None,
             abilities: ae::AbilitySet::classic_actor(),
+            footwork: Default::default(),
             ranged_vfx: None,
             body: None,
             environmental_profile: Default::default(),

@@ -1519,9 +1519,10 @@ mod tests {
 
 #[derive(Clone, Copy, Debug)]
 pub struct HazardLaneFact {
-    /// `true` during the strike window (red solid); `false` during
-    /// telegraph (yellow pulsing).
+    /// `true` during the strike window; `false` during telegraph.
     pub striking: bool,
+    /// How much of the telegraph has run, 0 to 1.
+    pub progress: f32,
     pub center: ae::Vec2,
     pub size: ae::Vec2,
 }

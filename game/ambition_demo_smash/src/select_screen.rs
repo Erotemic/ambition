@@ -1605,7 +1605,8 @@ pub(crate) fn drive_the_cursor(
                 }
                 // And a CPU card's level, as for its handicap.
                 (None, None, Some(SelectTarget::CardCpuLevel(slot))) => {
-                    select.cycle_cpu_level(slot, &crate::rules::smash_rules_in(selected_pack).cpu_levels);
+                    let rules = crate::rules::smash_rules_in(selected_pack);
+                    select.cycle_cpu_level(slot, &rules.cpu_levels, rules.dummies.len());
                 }
                 // Any seat may cycle the stage, as for roles; the match is not
                 // player one's.
@@ -1996,7 +1997,12 @@ pub fn sync_card_buttons(
     for (label, text) in &mut level_labels {
         let card = select.slot(label.0);
         if card.occupant == SlotOccupant::Cpu {
-            say(text, cpu_level_button_text(selected_pack, card.cpu_level));
+            let dummy = card.dummy
+                .and_then(|at| crate::rules::smash_rules_in(selected_pack).dummies.get(usize::from(at)));
+            say(text, match dummy {
+                Some(dummy) => dummy.label.clone(),
+                None => cpu_level_button_text(selected_pack, card.cpu_level),
+            });
         }
     }
 }

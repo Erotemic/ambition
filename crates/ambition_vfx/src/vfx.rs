@@ -691,7 +691,29 @@ pub struct AttackMarkKey {
     pub slot: u32,
 }
 
-/// The warning or strike mark for a rectangle in world space.
+/// How the light of a mark lies in its box.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MarkShape {
+    /// It wells up from the lower edge.
+    Ground,
+    /// A streak along the box, which may be turned.
+    Band,
+    /// A halo as wide as the box.
+    Round,
+}
+
+impl MarkShape {
+    pub fn named(name: &str) -> Option<Self> {
+        Some(match name {
+            "ground" => Self::Ground,
+            "band" => Self::Band,
+            "round" => Self::Round,
+            _ => return None,
+        })
+    }
+}
+
+/// The warning or strike mark for a box in world space.
 #[derive(Clone, Debug)]
 pub struct AttackMark {
     pub key: AttackMarkKey,
@@ -700,6 +722,10 @@ pub struct AttackMark {
     pub half: ae::Vec2,
     pub progress: f32,
     pub active: bool,
+    pub shape: MarkShape,
+    pub angle: f32,
+    /// Linear RGBA: alpha is its strength.
+    pub color: [f32; 4],
 }
 
 /// The attack marks from the latest gameplay step.

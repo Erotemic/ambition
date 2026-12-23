@@ -84,6 +84,7 @@ fn lower_policy(
     match policy.template {
         CharacterBrainTemplate::StandStill => Brain::StateMachine(StateMachineCfg::StandStill),
         CharacterBrainTemplate::TurnToVisitors => Brain::StateMachine(StateMachineCfg::TurnToVisitors),
+        CharacterBrainTemplate::Dummy => Brain::StateMachine(StateMachineCfg::Dummy { habit: policy.dummy }),
         CharacterBrainTemplate::Fighter => {
             let level = policy.fighter_level;
             let mut cfg = ambition_characters::brain::fighter::FighterCfg::new(

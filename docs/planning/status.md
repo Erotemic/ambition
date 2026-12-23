@@ -9,7 +9,7 @@ have receipts for their named native cases. Those results do not establish
 every mechanic under independent room replay or complete the persistent-world
 product. Keep each receipt's scope when extending the architecture.
 This page is a short orientation snapshot. Live execution is in
-[`queue.md`](queue.md). Rulings are in
+[`queues/`](queues/README.md). Rulings are in
 [`maintainer-decisions.md`](maintainer-decisions.md). Open choices are in
 [`awaiting-maintainer-decision.md`](awaiting-maintainer-decision.md). Durable
 architecture is in
@@ -241,12 +241,10 @@ answered at their real outcome, durable save sections and one crossing road;
 its follow-ups are at their owners. Model evaluation was not run
 (maintainer, 2026-12-10).
 
-Read the rows in `queue.md` before you pick up work; the queue is the only list
-of selected executable rows, and this page does not copy it. The active queue
-currently uses one P0 section; the numbered **Current order and selection**
-section at its top supplies the actual cross-campaign order. Do not infer a
-separate P1 tier from historical plans. Customer-gated work belongs in
-[`tracks.md`](tracks.md) until its prerequisite is met.
+Read your page in [`queues/`](queues/README.md) before you pick up work. The
+five pages are the only list of selected work, and this page does not copy
+them. [`queue.md`](queue.md) keeps old rows for their detail. Customer-gated
+work belongs in [`tracks.md`](tracks.md) until its prerequisite is met.
 
 A row that waits on a maintainer ruling names it in its `**Blocked by:**`
 field. `scripts/checks/check_blocking_set_names_every_gate.py` keeps those fields and
@@ -268,7 +266,7 @@ campaign observability, not quality budgets.
 
 Use the planning tree as [`README.md`](README.md) says:
 
-- `queue.md` — executable work only;
+- `queues/` — executable work only;
 - `awaiting-maintainer-decision.md` — open maintainer choices only;
 - `maintainer-decisions.md` — rulings;
 - focused owner documents — current authority, shape, open work and acceptance;

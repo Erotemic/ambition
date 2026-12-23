@@ -1,11 +1,11 @@
 # Tracks — standing backlog and work reservoir
 
 **Role:** preserve worthwhile unresolved work that is not the current executable
-queue. [`queue.md`](queue.md) owns execution order. Focused plans own design and
+queue. The pages in [`queues/`](queues/README.md) own execution order. Focused plans own design and
 measurement detail.
 
 A track row should state only the enduring claim, the trigger for promotion and
-its owner. Revalidate all three against HEAD before moving a row to `queue.md`.
+its owner. Revalidate all three against HEAD before moving a row to a queue page.
 Do not copy campaign history, volatile counts or closed-work receipts here.
 
 **Selected work moved out of the reservoir (2026-11-06):** the Radiant NPC planner, per-game network-authority experiment, boss cinematic census, GNU2 finale and GNU motion diagnosis now have explicit [`queue.md`](queue.md) entries and owner plans. Do not maintain parallel task checklists here. Room-level rollback (SIMULATION-ISLANDS) was selected on 2026-11-10 under the hybrid direction.
@@ -282,7 +282,7 @@ there is no all-crates extraction program.
 The [extension model](engine/extension-model.md) owns independent authoring,
 loadable artifacts and procedural SDK architecture. Its
 [packet catalog](engine/fast-iteration-implementation.md) owns implementation
-slices. Only `queue.md` promotes them.
+slices. Only a page in `queues/` promotes them.
 
 ## Authoring and content reservoir
 
@@ -690,7 +690,7 @@ Before promoting a card:
 2. prefer the focused plan that already owns the design;
 3. state the product, authority or dependency payoff;
 4. give one inspectable acceptance criterion;
-5. promote only executable work to `queue.md`.
+5. promote only executable work to the page in `queues/` that owns it.
 
 ## Deferred Smash semantics
 

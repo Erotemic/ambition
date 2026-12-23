@@ -36,7 +36,7 @@ pub struct CharacterCatalogFragment {
 /// that declares nothing gives a silent character nothing. Resolved into every
 /// prepared character at the barrier, so no constructor or runtime road asks
 /// again.
-#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
 pub struct ProviderDeclaration {
     /// The verbs an unauthored character wears as an actor body. See
     /// [`CharacterCatalogFragment::with_actor_default_abilities`].
@@ -44,6 +44,9 @@ pub struct ProviderDeclaration {
     /// The policy a character that names none is driven by once provoked. See
     /// [`CharacterCatalogFragment::with_default_provoked_profile`].
     pub provoked_profile: Option<crate::brain::BrainProfileRef>,
+    /// The footwork of this provider's actors. See
+    /// [`CharacterCatalogFragment::with_actor_footwork`].
+    pub actor_footwork: ambition_platformer2d_core::ActorFootwork,
 }
 
 impl CharacterCatalogFragment {
@@ -189,6 +192,13 @@ impl CharacterCatalogFragment {
         abilities: ambition_platformer2d_core::AbilitySet,
     ) -> Self {
         self.declaration.actor_abilities = Some(abilities);
+        self
+    }
+
+    /// Declare the footwork of every actor this provider builds: whether it
+    /// keeps its facing in the air, and what its roll costs.
+    pub fn with_actor_footwork(mut self, footwork: ambition_platformer2d_core::ActorFootwork) -> Self {
+        self.declaration.actor_footwork = footwork;
         self
     }
 
@@ -494,10 +504,15 @@ impl CharacterCatalogDefaults {
 }
 
 /// Each provider's [`ProviderDeclaration`], keyed by provider id.
-#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct ProviderDeclarations(pub BTreeMap<String, ProviderDeclaration>);
 
 impl ProviderDeclarations {
+    /// The footwork `provider_id` declared for its actors.
+    pub fn actor_footwork(&self, provider_id: &str) -> ambition_platformer2d_core::ActorFootwork {
+        self.0.get(provider_id).map(|declared| declared.actor_footwork).unwrap_or_default()
+    }
+
     pub fn actor_abilities(&self, provider_id: &str) -> Option<ambition_platformer2d_core::AbilitySet> {
         self.0.get(provider_id)?.actor_abilities
     }

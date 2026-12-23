@@ -259,9 +259,10 @@ const SLOT_RUN_BOLT: u32 = 6;
 /// Mark slots (`crate::danger`), apart from the volumes': the move's own box,
 /// and the run's jaws.
 const MARK_MOVE: u32 = 7;
-const MARK_JAWS: u32 = 8;
-/// In the run its jaws show from this near you.
-const JAWS_SEEN: f32 = 150.0;
+/// The way it goes, the floor each shock still has to roll, and the howl.
+const MARK_WAY: u32 = 8;
+const MARK_LANES: u32 = 9;
+const MARK_HOWL: u32 = 11;
 
 const HOWL_DAMAGE: i32 = 1;
 const HOWL_KNOCKBACK: f32 = 2.2;
@@ -792,9 +793,8 @@ fn dive_end(h: Head, x: f32, floor: f32) -> Vec2 {
 }
 
 /// The floor a shock still has to roll, from `x` to the wall at `end`.
-fn shock_path(inv: &mut Invocation<'_>, key: &str, floor: f32, x: f32, end: f32) -> Result<(), Fault> {
-    let y = floor - SHOCK_HALF.y;
-    danger::path(inv, key, &[Vec2::new(x, y), Vec2::new(end, y)], SHOCK_HALF, floor)
+fn shock_path(inv: &mut Invocation<'_>, side: u32, floor: f32, x: f32, end: f32, told: f32) -> Result<(), Fault> {
+    danger::lane(inv, MARK_LANES + side, x, end, floor, SHOCK_HALF.y * 2.0, told)
 }
 
 /// What its live move is about to hit (`crate::danger`), from its tell until
@@ -814,7 +814,7 @@ fn warn(inv: &mut Invocation<'_>, c: &Conductor, h: Head, height: f32, hall: Hal
             let side = if to.x < from.x { -1.0 } else { 1.0 };
             let (centre, half) = h.jaws();
             let off = Vec2::new(centre.x * side, centre.y);
-            danger::path(inv, "bite", &[from + off, to + off], half, hall.floor)?;
+            danger::beam(inv, MARK_WAY, from + off, to + off, half.y * 2.0, told)?;
             danger::area(inv, MARK_MOVE, danger::within((to + off, half), lo, hi), told)?;
         }
         Move::Dive => {
@@ -823,10 +823,10 @@ fn warn(inv: &mut Invocation<'_>, c: &Conductor, h: Head, height: f32, hall: Hal
             let end = dive_end(h, over.x, hall.floor);
             let (centre, half) = h.jaws_down();
             let off = Vec2::new(centre.x * side, centre.y);
-            danger::path(inv, "dive", &[over + off, end + off], half, hall.floor)?;
+            danger::beam(inv, MARK_WAY, over + off, end + off, half.x * 2.0, told)?;
             danger::area(inv, MARK_MOVE, danger::within((end + off, half), lo, hi), told)?;
-            for (key, wall) in [("shock_left", hall.left), ("shock_right", hall.right)] {
-                shock_path(inv, key, hall.floor, over.x, wall)?;
+            for (side, wall) in [(0, hall.left), (1, hall.right)] {
+                shock_path(inv, side, hall.floor, over.x, wall, told)?;
             }
         }
         Move::Storm if !striking || t < BOLT_S => {
@@ -835,7 +835,7 @@ fn warn(inv: &mut Invocation<'_>, c: &Conductor, h: Head, height: f32, hall: Hal
             }
         }
         Move::Howl if !striking || t < 0.3 => {
-            danger::ring(inv, "howl", pos, height * HOWL_RADIUS, hall.floor)?;
+            danger::ring(inv, MARK_HOWL, pos, height * HOWL_RADIUS, told)?;
             if c.frenzied {
                 for (slot, x) in howl_bolts(pos.x, height, hall) {
                     bolt_ahead(inv, slot, x, hall.floor, STORM_HIGH, told)?;
@@ -848,7 +848,7 @@ fn warn(inv: &mut Invocation<'_>, c: &Conductor, h: Head, height: f32, hall: Hal
             let y = hall.floor - LEASH_TIP_HALF.y;
             let along = |u: f32| Vec2::new(pos.x + side * LEASH_REACH * height * (2.0 * u - 1.0), y);
             let u = if striking { ease(t / dur) } else { 0.0 };
-            danger::path(inv, "leash", &[along(u), along(1.0)], half, hall.floor)?;
+            danger::lane(inv, MARK_WAY, along(u).x, along(1.0).x, hall.floor, half.y * 2.0, told)?;
             danger::area(inv, MARK_MOVE, danger::within((along(u), half), lo, hi), told)?;
         }
         _ => {}
@@ -1478,11 +1478,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 (Vec2::new(0.0, half.y), Vec2::new(half.x, RUN_JAWS))
             };
             let gap = c.run_you - c.run_head - half.x;
-            if c.set_off && c.bitten.map_or(gap < JAWS_SEEN, |b| b < RUN_SNAP_S) {
-                // Its jaws open at your back: the bar fills as they reach you.
-                let offset = offset * if across { forward.x.signum() } else { 1.0 };
-                danger::area(inv, MARK_JAWS, (at + offset, jaws), 1.0 - (gap - chase::BITE_NEAR) / (JAWS_SEEN - chase::BITE_NEAR))?;
-            }
             if c.set_off && c.bitten.is_none() && gap < chase::BITE_NEAR {
                 c.bitten = Some(0.0);
                 inv.submit::<RidingHitboxPort>(RidingHitbox {
@@ -1946,8 +1941,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             continue;
         }
         let x = *x;
-        let (key, wall) = if dir < 0.0 { ("shock_left", hall.left) } else { ("shock_right", hall.right) };
-        shock_path(inv, key, c.shock_floor, x, wall)?;
+        let (side, wall) = if dir < 0.0 { (0, hall.left) } else { (1, hall.right) };
+        shock_path(inv, side, c.shock_floor, x, wall, 0.0)?;
         danger::area(inv, slot, (Vec2::new(x, c.shock_floor - SHOCK_HALF.y), SHOCK_HALF), 1.0)?;
         if c.ticks % 2 == 0 {
             burst(inv, Vec2::new(x, c.shock_floor - 8.0), 5, 200.0, DUST, "dust")?;

@@ -82,17 +82,20 @@ pub(crate) fn base_key(key: &str, base: &str) -> String {
 }
 
 /// The flipbook of one row of `rows`, checked, and the key of its base when
-/// the row is a look. A look is joined with its base here, so no other code
-/// sees a table without its base parts.
+/// the row is a look or draws from a wardrobe. The two tables are joined here,
+/// so no other code sees a table without its base parts.
 pub fn decode_row(rows: &[PartFlipbookRow], row: &PartFlipbookRow) -> Result<(RiggedSpriteAsset, Option<String>), RiggedSpriteError> {
     let published = row.1.published()?;
-    let Some(over) = &published.over else {
+    let worn = published.worn.as_ref().map(|worn| worn.base.as_str());
+    let Some(base) = worn.or(published.over.as_ref().map(|over| over.base.as_str())) else {
         return RiggedSpriteAsset::from_published(published).map(|asset| (asset, None));
     };
-    let base = base_key(row.0, &over.base);
+    let dressed = worn.is_some();
+    let base = base_key(row.0, base);
     let index = rows.binary_search_by(|(key, ..)| (*key).cmp(base.as_str()))
         .map_err(|_| RiggedSpriteError::Look(format!("its base `{base}` is not published")))?;
-    let whole = published.over(rows[index].1.published()?).map_err(RiggedSpriteError::Look)?;
+    let shared = rows[index].1.published()?;
+    let whole = if dressed { published.dressed(&shared) } else { published.over(shared) }.map_err(RiggedSpriteError::Look)?;
     RiggedSpriteAsset::from_published(whole).map(|asset| (asset, Some(base)))
 }
 

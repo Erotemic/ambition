@@ -1,95 +1,21 @@
-# The queue — live execution order
+# The queue — old rows, kept for detail
 
-This file contains **executable, unresolved engineering work**, not a work log.
-An item remains here only with a reproducible defect or concrete customer,
-a next action, and a checkable acceptance condition. Re-measure the source
-before starting a row; retire it upon completion. Focused owner documents
-carry architecture, measurements and implementation history; Git history
-carries closed campaigns. Unselected or customer-gated plans live in
-[`tracks.md`](tracks.md), and product questions in
-[`awaiting-maintainer-decision.md`](awaiting-maintainer-decision.md).
-
-How to read this page: **Current order** says what to pick next. The
-**active rows** each have a next step an agent can take now. **Waiting** rows
-have a next step only a person or a particular machine can take: look again
-when that changes. **Receipts** keep a closed row only while something links
-to it. A finished row is deleted, not marked; its history stays in its owner
-page and in Git.
+**This page selects no work (2026-12-23).** The five pages in
+[`queues/`](queues/README.md) select it. The rows below keep their detail until
+agent 5 closes them. Do not add a row here: add an item to the queue that owns
+it. Measure a row again before you use it.
 
 ## Current order and selection
 
-Take the first item with an actionable next step. Skip a gated step without
-calling it done, and go on to the next.
-
-1. **Portals (Jon, 2026-11-26 and 2026-11-27).** [PORTAL-SIMILARITY](#portal-similarity--canonical-parts-and-scaled-mirror-portals)
-   waits on Q189 (2026-12-15): every review row has landed, and the
-   reflection camera policy is the maintainer's to name.
-2. **Hobford polish (Jon, 2026-11-14; human playtest 2026-12-13).**
-   Follow the [Act Zero production plan](game/act-zero.md) through the
-   first playable Western arrival. Start with [the rejected Hobford exits](engine/room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes)
-   and [Duckworth at the workshop exit](engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
-   Use the [playtest guide](game/act-zero-playtest.md) for current behavior
-   and regression checks.
-   [Hobford polish](game/hobford-polish.md)
-   with [LEVEL-1](#level-1--the-lab-raid-and-the-first-level-after-it) and [LEVEL-TRUTH](#level-truth--authored-level-data-in-the-map-submodule-one-owner-per-room) for the level data. Story
-   sequences SS1–SS8 (SS7/SS8 landed 2026-11-21) and dark rooms and tunnels
-   (DR1–DR3, TN1–TN3) are done. The open story item (no general policy
-   when a required command is refused) is kept in
-   [story sequences](engine/story-sequences.md).
-3. **Script-first gameplay (Jon, 2026-11-20).** New flagship gameplay follows
-   the [capability program](engine/script-first-ambition-gameplay.md); the
-   [capability census](engine/script-first-capability-census.md) records the
-   contracts and the next gaps, and its P0/P1 gaps are closed.
-   [CONTENT-AS-DATA](#content-as-data--content-still-written-as-rust) and [I2/I3](#i2i3--finish-independent-content-authoring-and-safe-reload) hold the remaining authoring
-   work. Keep working native mechanics, and do not use port counts as
-   acceptance. The [authoring recipe](../recipes/scripted-stage-attacks.md)
-   describes the built-host edit loop. **Retained receipt:**
-   [first-class procedural game authoring](engine/first-class-procedural-game-authoring.md)
-   proves A1–A10 on desktop Linux (`9c1ccf62d`); keep its fixtures. The older
-   [runtime authoring audit](engine/runtime-authoring-audit-2026-11-14/README.md)
-   proposes migrations that need their own product benefit first.
-4. **Architecture and correctness.** [LOCAL-REASONABILITY](#local-reasonability--semantic-ownership-and-reliable-composition)
-   (Jon's 2026-12-12 campaign) comes first. [SEMANTIC-AUTHORABILITY](#semantic-authorability--make-correct-changes-require-less-nonlocal-knowledge)
-   is done (2026-12-10); its next operations, scheduling contract and
-   crossing roads are at their owners. Do not defer the earlier product
-   priorities.
-   [ARCHITECTURE-COMPOSITION](#architecture-composition--link-owned-facts-and-preserve-causal-boundaries) (the
-   2026-11-21 plan),
-   [AP14](#ap14--actor-kernel-decomposition) and [TEST-LANES](#test-lanes--keep-required-test-lanes-executable)
-   (A7 closed 2026-12-14: every open item at its [owner](engine/item-custody-and-accounting.md#open-work) is done;
-   BUILD-BOUNDARIES closed 2026-12-14: CB1–CB4 landed at its
-   [owner](engine/compiler-boundaries-and-build-products.md), and its
-   conditional curved-search experiment is in [`tracks.md`](tracks.md#build-platform-and-performance-reservoir);
-   EXECUTION-COST closed 2026-12-14: packets E2–E6 landed at their
-   [owner](engine/execution-specialization-and-work-selection.md#selected-domain-packets),
-   and E1 is the portal row's). The
-   [reassessment](engine/architecture-reassessment-and-composable-multiplayer.md)
-   does not by itself authorize networking, physics or rollback rewrites.
-5. **Network (direction set 2026-11-10).** A hybrid world: rollback inside a
-   room, hosted authority around it. [SIMULATION-ISLANDS](#simulation-islands--room-level-rollback-inside-a-hybrid-world)
-   and [NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs)
-   are done (2026-12-15); the windowed play waits as
-   [HOSTED-PLAY](#hosted-play--a-person-plays-a-host-and-a-guest). Smash keeps
-   its bounded rollback.
-6. **Gameplay and presentation.** [DOOR-LOCKS](#door-locks--lock-a-door-until-a-condition-or-a-key),
-   [GNUTON-POLISH](#gnuton-polish--the-gnu-ton-fight-presentable-jon-2026-11-21), [FINAL-BOSS](#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant),
-   [ABILITY-VARIANTS](#ability-variants--finish-the-authored-loadout-through-shared-capability-seams) (Q179's press-hold-release blink),
-   [POSE-CONTINUITY](#pose-continuity--one-visual-transition-path-after-the-completed-base-poses), [PRESENTATION-COMPOSITION](#presentation-composition--order-appearances-and-add-a-25d-view),
-   [MOUNT-RIDER-CUSTOMER](#mount-rider-customer--a-shipped-rider-controls-a-shipped-mount) and [ASSET-AUTHORING](#asset-authoring--edit-owned-sources-and-prepare-the-meaning-once).
-   These are bounded rows, not a second priority list.
-
-Moved to [`tracks.md`](tracks.md#moved-from-the-queue-2026-11-27) on
-2026-11-27: Smash parity (D72), whose broad feature work stays later;
-the bounded fighter combat quality pass now precedes broad NPC attack
-production (2026-12-07), with the GNU-ton boss duel and Alice-to-Fia
-chargen reuse as early customers; small-viewport UI, which waits (Jon, 2026-11-17); and
-the rig-impostor remainder, which waits for a body that carries a `PartPose`
-or a GPU lane.
-
-Cross-version saved-content compatibility is deferred to 2027; current-session
-rollback and native reconstruction keep their obligations. The source may be
-ahead of a row: re-measure before starting, and do not redo finished work
-because an old measurement says so.
+| Rows | Who has the open part |
+|---|---|
+| LEADENSADDLE, SIDING | Agent 1 |
+| LEVEL-1 | Agent 2, when it closes Act Zero |
+| FIGHTERS-AT-HOME | Agent 3 |
+| TEST-LANES, AP14 | Agent 5 |
+| PORTAL-SIMILARITY, PRESENTATION-COMPOSITION, GNU-MOTION-PARTS, GATE-STARTUP-FLICKER, MOUNT-RIDER-CUSTOMER, MULTIPLAYER-SEAMS, HOSTED-PLAY | Agent 5: choose a default and close the row |
+| FINAL-BOSS | The session that has the final boss |
+| LOCAL-REASONABILITY, ARCHITECTURE-COMPOSITION, DOOR-LOCKS, GNUTON-POLISH, ABILITY-VARIANTS, ASSET-AUTHORING, LEVEL-TRUTH, POSE-CONTINUITY, CONTENT-AS-DATA, I2/I3, ASSET-PREVIEW, ASSET-PRODUCT-LAYOUT | Nobody. Correct a defect when a queue item meets it. |
 
 **Automation/link contracts:** `scripts/checks/check_blocking_set_names_every_gate.py`
 reads each `**Blocked by:**` field through its next blank line, plus
@@ -2548,17 +2474,19 @@ Each row names who or what it waits for in its **Next action**. An agent re-read
 **State (2026-12-22):** the later pulses of one strike use reach Scout
 through the mercy window that its first pulse opened, and Ambition's drivers
 do not raise the fighter shield. A strike throws its victim to the side where
-the victim stands. Not playtested yet.
+the victim stands. An actor's brain knows when its body is stunned, and holds
+still until it can act. The training tools are done
+([inventory §13](demos/smash-parity-inventory.md#13-training-and-tuning-tools)).
+Not playtested yet.
 **Next action**, in this order:
 
-1. **The body.** An NPC fighter moves on `BodyMovementTuning::BASELINE` over
-   `DEFAULT_TUNING`: its roll has no recovery, and it never tumbles. Smash
-   replaced that body on 2026-10-18 and its brain is tuned on the new one.
-   Give the fighter-driven NPCs one shared body at Ambition's scale.
-2. **Training tools.** A combo counter, a frame-advantage readout and dummy
-   behaviors ([inventory §13](demos/smash-parity-inventory.md#13-training-and-tuning-tools)).
-   Build them on `MoveFrameReadout` and the resolved-hit facts.
-3. **The press.** The CPU presses the best admitted attack whatever its score
+1. **The body, the rest.** The air facing and the roll's recovery are done
+   (`ActorFootwork`). An actor still never tumbles. Measure the launch speeds
+   of Scout's hits on residents before a threshold: Smash's 250 px/s can lay
+   a resident down on most hits. Check the knockdown art of the cast first.
+   Compare acceleration and fall with the Smash body that the brain is tuned
+   on.
+2. **The press.** The CPU presses the best admitted attack whatever its score
    ([F6](engine/fighter-brain.md#f6--move-distribution-readability)). Trace a
    missed punish first; two score changes moved no stock.
 

@@ -43,7 +43,7 @@ pub mod technique;
 pub mod think;
 pub mod whereabouts;
 pub mod wielded;
-pub use attack_mark::{AttackMark, AttackMarkPort};
+pub use attack_mark::{AttackMark, AttackMarkPort, EMBER};
 pub use blast::{Blast, BlastPort, CreditPort};
 pub use force::{GravityWell, HeldForce, HeldForcePort};
 pub use reaction::{AnswerParry, AnswerParryPort, Parried, ParriedPort, Struck, StruckPort};

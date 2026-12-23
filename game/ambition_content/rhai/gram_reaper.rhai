@@ -164,18 +164,6 @@ fn link(key, from, to, glow) {
                            glow: glow, look: "tether", hold_s: 0.05 })
 }
 
-fn safe_lane(regions, progress) {
-    let left = regions[0].center[0]+regions[0].half[0];
-    let right = regions[1].center[0]-regions[1].half[0];
-    let floor = regions[0].center[1]+regions[0].half[1];
-    let glow = [0.40,0.94,0.85,0.45+0.35*progress];
-    [
-        link("null.safe.left", [left,floor-5.0], [left,floor-141.0], glow),
-        link("null.safe.right", [right,floor-5.0], [right,floor-141.0], glow),
-        link("null.safe.floor", [left,floor-8.0], [right,floor-8.0], glow),
-    ]
-}
-
 fn projection_axis(regions, progress) {
     let row = regions[0];
     let col = regions[1];
@@ -1290,11 +1278,11 @@ fn perform() {
                             else { [[boss.position[0]+cut.side*40.0, boss.position[1]]] };
             requests += volley(frame, cut, positions);
         } else {
-            let boxes = beats::boxes_with(frame, cut.regions, beat.key == "reaper_projection", damage, 0.8, look(beat.key, cut.side));
+            let boxes = beats::boxes_with(frame, cut.regions, beat.key == "reaper_projection", damage, 0.8, look(beat.key, cut.side), [0.5, 0.14, 1.0, 1.0]);
             requests += boxes.requests;
             if beat.key == "reaper_null_space" {
                 requests += constellations(frame, cut.regions);
-                requests += safe_lane(cut.regions, frame.progress);
+                // The gap between them stays dark: that is the safe place.
             } else if beat.key == "reaper_projection" {
                 requests += projection_axis(cut.regions, frame.progress);
             }

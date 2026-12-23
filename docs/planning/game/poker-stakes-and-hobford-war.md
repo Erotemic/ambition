@@ -34,7 +34,7 @@ load.
 | Results | A session ends in flags only: `poker.<table>.played` plus one of `.won`, `.lost`, `.left`. Chips are table-local constants (for example a 1000 stack). The system doc lists the gap plainly: "The table has no stake in the player's wallet. A win changes only flags." |
 | Card characters | The character catalog carries poker table talk for characters (`poker.won`, `poker.all_in`, and other occasions), and `card_shark` sits as a computer player. |
 | War | Nothing. No rules, no art, no content. |
-| Money | Nothing. No purse, no currency, no shop transactions anywhere in the engine. |
+| Money | A body has a wallet (`BodyWallet`), shops charge it, and `wallet.can_afford` reads it. The poker table does not use it. (Corrected 2026-12-22; P0's storage question is answered.) |
 
 ## Gaps
 

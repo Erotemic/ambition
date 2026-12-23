@@ -993,7 +993,8 @@ fn perform() {
             slot: 1, generation: car.gen, center: ring.center, half_extent: ring.half,
             damage: damage_(), knockback: 1.3, lifetime_s: 0.08 }));
         requests.push(request("attack_mark", #{ slot: 1, center: ring.center, half_extent: ring.half,
-                                                progress: min(1.0, car.t / 1.7), active: true }));
+                                                progress: min(1.0, car.t / 1.7), active: true,
+                                                color: [1.0, 0.62, 0.14, 1.0] }));
         // The ring is its smoke: a puff at each edge, never the same twice.
         if car.puff_t <= 0.0 {
             let n = (car.t * 10.0).floor().to_int();
@@ -1101,7 +1102,8 @@ fn perform() {
             beats::box_between(min(car.exit_x, reach), floor - 90.0, max(car.exit_x, reach), floor)
         };
         requests.push(request("attack_mark", #{ slot: 2, center: band.center, half_extent: band.half,
-                                                progress: frame.progress, active: false }));
+                                                progress: frame.progress, active: false,
+                                                color: [1.0, 0.62, 0.14, 1.0] }));
     }
 
     if hurts { requests.push(body_box(car, x, y, w, h, car.gen)); }

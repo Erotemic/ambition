@@ -272,6 +272,8 @@ pub struct BodyMovementTuning {
     /// ([`ae::MovementTuning::balance`]): its character's answer
     /// (`CharacterLocomotion::balance`).
     pub balance: Option<ae::Balance>,
+    /// Its game's footwork for actors.
+    pub footwork: ae::ActorFootwork,
 }
 
 impl BodyMovementTuning {
@@ -282,6 +284,7 @@ impl BodyMovementTuning {
         jump_speed: 520.0,
         double_jump_speed: 430.0,
         balance: None,
+        footwork: ae::ActorFootwork { holds_facing_in_air: false, dodge_roll_endlag: 0.0, evade_cancel_tail: 0.0 },
     };
 
     /// Apply the body's movement settings to the common defaults.
@@ -295,6 +298,9 @@ impl BodyMovementTuning {
             max_run_speed,
             max_fall_speed: self.max_fall_speed,
             balance: self.balance,
+            holds_facing_in_air: self.footwork.holds_facing_in_air,
+            dodge_roll_endlag: self.footwork.dodge_roll_endlag,
+            evade_cancel_tail: self.footwork.evade_cancel_tail,
             jump_speed: self.jump_speed,
             double_jump_speed: self.double_jump_speed,
             ..ae::DEFAULT_TUNING
@@ -329,6 +335,7 @@ impl BodyMovementPatch {
             jump_speed: self.jump_speed.unwrap_or(base.jump_speed),
             double_jump_speed: self.double_jump_speed.unwrap_or(base.double_jump_speed),
             balance: base.balance,
+            footwork: base.footwork,
         }
     }
 }

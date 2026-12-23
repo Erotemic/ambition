@@ -69,7 +69,7 @@ pub(crate) fn default_true() -> bool {
     true
 }
 
-pub use abilities::{AbilityGrant, AbilitySet, MatchAbilities, MatchBody};
+pub use abilities::{AbilityGrant, AbilitySet, ActorFootwork, MatchAbilities, MatchBody};
 pub use developer_powers::DeveloperPowers;
 pub use ability_projection::{project_body_abilities, AbilityContribution, AbilityContributions};
 pub use bevy_math::Vec2;
@@ -127,7 +127,7 @@ pub use input_stream::{
     INPUT_STREAM_VERSION,
 };
 pub use kinematic_path::{
-    resolve_kinematic_path, KinematicPath, KinematicPathMode, PathFault, PathInterval, PathPhase, PreparedPath,
+    resolve_kinematic_path, KinematicPath, KinematicPathMode, PathFault, PathInterval, PathPhase, PathStop, PreparedPath,
 };
 pub use ledge_grab::{
     LedgeCatchGate, LedgeCatchProtection, LedgeContact, LedgeGetupKind, LedgeGrabState, LedgeRules, LEDGE_CLIMB_TIME,

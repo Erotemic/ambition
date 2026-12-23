@@ -37,6 +37,7 @@ The shared resolve has four steps:
 | `cinematic_lock` or `lock_to_zone` | Use the activation box center as the target |
 | `tracking` | `follow` (default) or `grounded` |
 | `easing_hz` | Exponential response rate after composition |
+| `zoom_hz` | Exponential rate at which the zoom follows the zone's; without it the zoom moves at the view's fixed rate, which falls behind a fast body in a wide blend |
 | `transition_seconds` | Optional timed transition on region entry, from the current view |
 | `cut` | Apply the new composition at once |
 | `allow_look` | Allow held look input; default true |

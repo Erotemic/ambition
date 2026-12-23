@@ -48,6 +48,7 @@ pub mod death_rules;
 pub mod defeats_since_checkpoint;
 pub mod dormancy_rule;
 pub mod events;
+pub mod exchange;
 pub mod extension;
 pub mod fade;
 pub mod telegraph_rows;

@@ -37,6 +37,8 @@ pub enum StateMachineCfg {
     /// `turnaround` row would snap round, so turning is not the default
     /// (Jon, 2026-11-24).
     TurnToVisitors,
+    /// Do one thing, for a person to practise against.
+    Dummy { habit: super::dummy::DummyHabit },
     /// `aggressiveness` controls engagement.
     Patrol { cfg: PatrolCfg, state: PatrolState },
     /// Move forward in `actor_facing`. Drives the puppy slug today. Surface
@@ -119,7 +121,7 @@ impl StateMachineCfg {
     /// brain has melee capability but is in a peaceful sub-state.
     pub fn is_hostile(&self) -> bool {
         match self {
-            Self::StandStill | Self::TurnToVisitors => false,
+            Self::StandStill | Self::TurnToVisitors | Self::Dummy { .. } => false,
             Self::Patrol { cfg, .. } => cfg.aggressiveness > 0.0,
             Self::Wanderer { cfg, .. } => cfg.aggressiveness > 0.0,
             Self::MeleeBrute { cfg, .. } => cfg.aggressiveness > 0.0,
@@ -165,6 +167,8 @@ impl StateMachineCfg {
             // Reads `target_pos` with no foe, which is then where the player
             // is: the snapshot fills it whatever the belief holds.
             Self::TurnToVisitors => Need::None,
+            // Which side its foe is on, and how near.
+            Self::Dummy { .. } => Need::TargetBelief,
             // Steers by wall contact and its own facing; names no target.
             Self::Wanderer { .. } => Need::None,
             // Roam reads the navigation advice for its company and its goal.
@@ -203,6 +207,7 @@ pub fn tick_simple_state_machine(
     match sm {
         StateMachineCfg::StandStill => *out = sm.fixed_control().expect("fixed brain control"),
         StateMachineCfg::TurnToVisitors => tick_turn_to_visitors(snapshot, out),
+        StateMachineCfg::Dummy { habit } => super::dummy::tick_dummy(*habit, snapshot, out),
         StateMachineCfg::Patrol { cfg, state } => tick_patrol(cfg, state, snapshot, out),
         StateMachineCfg::Wanderer { cfg } => tick_wanderer(cfg, snapshot, out),
         StateMachineCfg::MeleeBrute { cfg, state } => tick_melee_brute(cfg, state, snapshot, out),

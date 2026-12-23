@@ -362,6 +362,7 @@ pub fn tick_actor_brains(
             Option<&ae::AuthoredMovementTuning>,
             Option<&ambition_combat::guard::GuardState>,
             Option<(&ae::ActorSurfaceState, &ae::BodyFlightState)>,
+            Option<&BodyCombat>,
         )>,
         Query<ambition_body_seed::clusters::ActorClusterQueryDataReadOnly>,
         // Only a brain that evaluates a decision reads the action kit.
@@ -665,7 +666,7 @@ pub fn tick_actor_brains(
                     // move the pair: the saddle holds it.
                     let aerial = match riding
                         .and_then(|riding| bodies.get(riding.mount).ok())
-                        .and_then(|(.., carrier)| carrier)
+                        .and_then(|(_, _, _, _, carrier, _)| carrier)
                     {
                         Some((surface, flight)) => steers_in_flight(surface, flight),
                         None => steers_in_flight(body.surface, body.flight),
@@ -816,7 +817,11 @@ pub fn tick_actor_brains(
                             }
                         }
                     }
-                    if let Some(guard) = bodies.get(this_actor_entity).ok().and_then(|(_, _, _, guard, _)| guard) {
+                    if let Some(combat) = bodies.get(this_actor_entity).ok().and_then(|(.., combat)| combat) {
+                        snapshot.stun_remaining =
+                            combat.hitstun_timer.max(combat.hit_lock_timer()).max(combat.hitstop_timer);
+                    }
+                    if let Some(guard) = bodies.get(this_actor_entity).ok().and_then(|(_, _, _, guard, ..)| guard) {
                         snapshot.guard = ambition_characters::brain::GuardFact {
                             deflects: guard.deflects,
                             broken: guard.broken(),

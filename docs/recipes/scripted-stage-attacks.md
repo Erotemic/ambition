@@ -135,9 +135,13 @@ or `spot`. A layer picks an effect, a scale between `lo` and `hi`, a turn and
 a spacing for each point. The pick depends on the beat's generation, so the
 same strike looks the same in a replay but different strikes vary. Warning
 layers play when the warning starts and strike layers play where the strike
-lands. The marks are still sent: the warning stays an orange box, and a live
-mark is drawn as a faint outline under the strike's own effects. Declare the
-`effect` request alias. The Gram Reaper, the Barrow King and the Mother Lode
+lands. The warning is light, not a box: it wells up from the lower edge of the
+rectangle, tongues climb in it, and two glints run in from its ends and meet
+when the blow lands. Give the light the boss's own color as the last argument
+of `boxes_with` or `show_box` (`[r, g, b, strength]`, linear). An `attack_mark` can also
+be a `"band"` (a beam or a sweep, with an `angle`) or `"round"`. Never draw an
+outline or a meter: a mark is a part of the scene. Declare the `effect` request
+alias. The Gram Reaper, the Barrow King and the Mother Lode
 each give their strikes their own looks.
 When the body needs its ordinary animation again, clear a pinned row with
 `beats::pose("", 0.0)`.

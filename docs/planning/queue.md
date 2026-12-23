@@ -11,7 +11,6 @@ it. Measure a row again before you use it.
 |---|---|
 | LEADENSADDLE, SIDING | Agent 1 |
 | LEVEL-1 | Agent 2, when it closes Act Zero |
-| FIGHTERS-AT-HOME | Agent 3 |
 | TEST-LANES, AP14 | Agent 5 |
 | PORTAL-SIMILARITY, PRESENTATION-COMPOSITION, GNU-MOTION-PARTS, GATE-STARTUP-FLICKER, MOUNT-RIDER-CUSTOMER, MULTIPLAYER-SEAMS, HOSTED-PLAY | Agent 5: choose a default and close the row |
 | FINAL-BOSS | The session that has the final boss |
@@ -2467,27 +2466,6 @@ dismount the mount runs the brain it had before; the same after a rewind.
 ## Waiting — a person or a machine takes the next step
 
 Each row names who or what it waits for in its **Next action**. An agent re-reads it only when that has happened.
-
-### FIGHTERS-AT-HOME — fighter kits under Ambition's rules
-
-**Owner:** [Smash fighters in Ambition](game/smash-fighters-in-ambition.md#rules-that-differ-at-home).
-**State (2026-12-22):** the later pulses of one strike use reach Scout
-through the mercy window that its first pulse opened, and Ambition's drivers
-do not raise the fighter shield. A strike throws its victim to the side where
-the victim stands. An actor's brain knows when its body is stunned, and holds
-still until it can act. The training tools are done
-([inventory §13](demos/smash-parity-inventory.md#13-training-and-tuning-tools)).
-Not playtested yet.
-**Next action**, in this order:
-
-1. **The body, the rest.** The air facing, the roll's recovery and the
-   knockdown are done (`ActorFootwork`). Compare acceleration and fall with the
-   Smash body that the brain is tuned on.
-The press is measured and stays as it is
-([F6](engine/fighter-brain.md#f6--move-distribution-readability)).
-
-**Acceptance:** each step has a headless trace of an ordinary Ambition fight
-before and after, and the Smash suites pass.
 
 ### HOSTED-PLAY — a person plays a host and a guest
 

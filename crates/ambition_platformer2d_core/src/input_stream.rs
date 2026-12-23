@@ -6,6 +6,7 @@
 //! field order, fixed-width integer types, and a checked version so recordings
 //! are platform-stable.
 
+#[cfg(test)]
 use crate::{ControlButton, ControlButtons};
 use serde::{Deserialize, Serialize};
 

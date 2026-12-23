@@ -1,7 +1,9 @@
 //! Seat input, interaction, gesture windows, and room cooldowns.
 //! Runtime orders these systems around input publication and control acceptance.
 
-use ambition_platformer2d_core::{ControlButton, ControlButtons};
+use ambition_platformer2d_core::ControlButton;
+#[cfg(test)]
+use ambition_platformer2d_core::ControlButtons;
 use ambition_platformer2d_core as ae;
 use bevy::prelude::*;
 

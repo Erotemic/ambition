@@ -9,6 +9,7 @@
 //! brains.
 
 use crate::ControlButton;
+#[cfg(test)]
 use crate::ControlButtons;
 use bevy_ecs::prelude::Resource;
 

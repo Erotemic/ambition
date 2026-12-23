@@ -10,8 +10,8 @@
 //!
 //! For a recording, `AMBITION_RHYTHM_START` is the second of the song to
 //! start at, with the scripted band, and `AMBITION_RHYTHM_STEP` is the seconds each frame stands for,
-//! without sound. `AMBITION_RHYTHM_SONG` is the cue of the song. `AMBITION_RHYTHM_STAR` is the second at which the star power
-//! starts, with a full meter.
+//! without sound. `AMBITION_RHYTHM_SONG` is the cue of the song. `AMBITION_RHYTHM_STAR` is the second at which the quasar power
+//! starts, with a full meter. `AMBITION_RHYTHM_LOOK` is `Prism` or `Classic`.
 
 mod controls;
 pub mod deck;
@@ -30,7 +30,7 @@ use ambition_platformer2d::game_shell::{
     ExperienceRegistration, ShellCommand, ShellExperienceRegistry, ShellPauseMenu, ShellRouteCatalog, ShellRouteSpec, ShellRouter,
 };
 use ambition_platformer2d::input::participant::{context_priority, ContextClaim, InputContextId};
-use ambition_platformer2d::input::{InputParticipant, InputSet, ParticipantContexts};
+use ambition_platformer2d::input::{DeclareGameControls as _, InputAction, InputParticipant, InputSet, MenuControlFrame, ParticipantContexts, VerbReader};
 use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_UNDER_HUD_CAMERA_ORDER};
 use ambition_platformer2d::render::ui_fonts::UiFonts;
 use ambition_platformer2d::sfx::{ids, SfxEmitter, SfxMessage, SfxWriter};
@@ -39,10 +39,9 @@ use bevy_kira_audio::{AudioOutput, AudioSource};
 use bevy_note_highway::core::{Performer, RunEvent};
 use bevy_note_highway::{Highway, HighwayClock, HighwayEvent, HighwayHands, HighwayPerformer, HighwayStep, HighwaySystems, NoteHighwayPlugin};
 
-use controls::Controls;
 use deck::{Deck, Tape, LEAD_IN};
 use loading::SongLoad;
-use menu::{Choices, Row};
+use menu::{Choices, Look, Row};
 use songs::Songs;
 
 /// The launcher route of the game.
@@ -92,17 +91,15 @@ pub(crate) struct Show {
     /// The next run to start: with a player, or with the scripted band.
     begin: Option<Player>,
     player: Player,
-    /// Whether the player's last press was on a pad.
-    on_pad: bool,
     /// The song's sound. `None` where there is no device.
     tape: Option<Arc<Tape>>,
     /// The last run is the best of its song and level.
     record: bool,
     /// What is left of a miss's shake, from 1 to 0.
     shake: f32,
-    /// What is left of the star power's start, from 1 to 0.
+    /// What is left of the quasar power's start, from 1 to 0.
     surge: f32,
-    /// The star power, which comes and goes in a moment: 0 is off, 1 is on.
+    /// The quasar power, which comes and goes in a moment: 0 is off, 1 is on.
     power: f32,
 }
 
@@ -112,6 +109,7 @@ struct Recording {
     start: Option<f64>,
     step: Option<f32>,
     star: Option<f64>,
+    look: Option<Look>,
 }
 
 impl Recording {
@@ -119,7 +117,12 @@ impl Recording {
         fn read<T: std::str::FromStr>(name: &str) -> Option<T> {
             std::env::var(name).ok()?.trim().parse().ok()
         }
-        Self { start: read("AMBITION_RHYTHM_START"), step: read("AMBITION_RHYTHM_STEP"), star: read("AMBITION_RHYTHM_STAR") }
+        Self {
+            start: read("AMBITION_RHYTHM_START"),
+            step: read("AMBITION_RHYTHM_STEP"),
+            star: read("AMBITION_RHYTHM_STAR"),
+            look: std::env::var("AMBITION_RHYTHM_LOOK").ok().and_then(|name| ron::from_str(&name).ok()),
+        }
     }
 }
 
@@ -135,11 +138,7 @@ impl Plugin for AmbitionRhythmPlugin {
                 .with_description("The band plays its songs on a note highway")
                 .with_launcher_look("boss_stage"),
         );
-        {
-            // The highway reads its own lanes and has no verb of a platformer.
-            use ambition_platformer2d::input::{DeclareGameControls as _, GameControls};
-            app.declare_game_controls(RHYTHM_EXPERIENCE, GameControls::speaking([]));
-        }
+        app.declare_game_controls(RHYTHM_EXPERIENCE, controls::controls());
         // The deck plays the song, so the route has no music of its own.
         app.declare_route_frontend_audio(
             RHYTHM_ROUTE,
@@ -217,7 +216,7 @@ fn open_on_arrival(
     let stage = if named.is_some() || recording.start.is_some() { load_of(&songs, song) } else { Stage::Choosing };
     let camera = stage::build(&mut commands, server.as_deref(), catalog.as_deref(), meshes.as_deref_mut(), materials.as_deref_mut());
     hud::build(&mut commands, camera, fonts.as_deref());
-    commands.insert_resource(Show { activation, song, songs: songs.0.len(), stage, paused: false, row: 0, begin: None, player: Player::Script, on_pad: false, tape: None, record: false, shake: 0.0, surge: 0.0, power: 0.0 });
+    commands.insert_resource(Show { activation, song, songs: songs.0.len(), stage, paused: false, row: 0, begin: None, player: Player::Script, tape: None, record: false, shake: 0.0, surge: 0.0, power: 0.0 });
 }
 
 /// Load the song's layers, then open the menu. With no device to play on, the
@@ -279,7 +278,7 @@ fn start_the_run(
         Player::Hands => Arc::new(chart.at_level(choices.level)),
         Player::Script => chart.clone(),
     };
-    let mut highway = commands.spawn((RhythmOwned, Name::new("note highway"), Highway::starting_at(chart, from), HighwayClock(from), stage::layer()));
+    let mut highway = commands.spawn((RhythmOwned, Name::new("note highway"), Highway::starting_at(chart, from), HighwayClock(from), recording.look.unwrap_or(choices.look).highway(), stage::layer()));
     match player {
         Player::Hands => highway.insert(HighwayHands::default()),
         Player::Script => highway.insert(HighwayPerformer(Performer::with_mistakes(song.mistakes.iter().map(|&(from, to)| from..to)))),
@@ -322,7 +321,8 @@ fn drive_the_menu(
     mut choices: ResMut<Choices>,
     songs: Res<Songs>,
     shell_menu: Option<Res<ShellPauseMenu>>,
-    controls: Controls,
+    verbs: VerbReader,
+    menu: Option<Res<MenuControlFrame>>,
     highways: Query<Entity, (With<Highway>, With<RhythmOwned>)>,
     mut shell: MessageWriter<ShellCommand>,
     mut sfx: SfxWriter,
@@ -331,17 +331,13 @@ fn drive_the_menu(
     if shell_menu.is_some_and(|menu| menu.open) {
         return;
     }
-    if let Some(on_pad) = controls.on_pad().filter(|on_pad| *on_pad != show.on_pad) {
-        show.on_pad = on_pad;
-    }
-    let press = controls.menu();
-    if press == controls::MenuPress::default() {
-        return;
-    }
+    let press = menu.map_or_else(MenuControlFrame::default, |menu| *menu);
+    // A pad's Start closes a menu too.
+    let back = press.back || press.start;
     let rows = show.rows();
     let row = rows.get(show.row).copied();
     let sideways = i32::from(press.right) - i32::from(press.left);
-    let chosen = if press.back {
+    let chosen = if back {
         match show.stage {
             Stage::Playing if show.paused => Some(Row::Resume),
             Stage::Playing => None,
@@ -351,7 +347,7 @@ fn drive_the_menu(
     } else {
         row.filter(|_| press.select)
     };
-    let sound = if press.pause && rows.is_empty() && matches!(show.stage, Stage::Playing) {
+    let sound = if rows.is_empty() && matches!(show.stage, Stage::Playing) && verbs.just_pressed(controls::PLAYER, InputAction::Start) {
         (show.paused, show.row) = (true, 0);
         ids::UI_MENU_ACCEPT
     } else if let Some(chosen) = chosen {
@@ -360,7 +356,7 @@ fn drive_the_menu(
             Row::Watch => show.begin = Some(Player::Script),
             Row::Again => show.begin = Some(show.player),
             Row::Resume => show.paused = false,
-            Row::Level | Row::Timing => {
+            Row::Level | Row::Look | Row::Timing => {
                 choices.step(chosen, 1);
                 choices.save();
             }
@@ -383,7 +379,7 @@ fn drive_the_menu(
                 shell.write(ShellCommand::QuitToHome);
             }
         }
-        if press.back { ids::UI_MENU_BACK } else { ids::UI_MENU_ACCEPT }
+        if back { ids::UI_MENU_BACK } else { ids::UI_MENU_ACCEPT }
     } else if press.up != press.down && !rows.is_empty() {
         show.row = (show.row + if press.down { 1 } else { rows.len() - 1 }) % rows.len();
         ids::UI_MENU_MOVE
@@ -425,23 +421,23 @@ fn turn_the_record(
 
 /// The player's hands on the track. For the scripted band, the fumble button.
 fn play_the_notes(
-    controls: Controls,
+    verbs: VerbReader,
     show: Option<ResMut<Show>>,
     deck: Option<Res<Deck>>,
     mut highways: Query<(&mut Highway, &HighwayClock, &mut HighwayPerformer, Option<&mut HighwayHands>), With<RhythmOwned>>,
 ) {
     let Some(mut show) = show else { return };
     let going = matches!(show.stage, Stage::Playing) && deck.is_some_and(|deck| deck.is_going());
-    let (pressed, down) = controls.lanes();
+    let (pressed, down) = controls::lanes(&verbs);
     for (mut highway, clock, mut performer, hands) in &mut highways {
         match hands {
             Some(mut hands) => {
                 *hands = HighwayHands { pressed: if going { pressed } else { 0 }, down };
-                if going && controls.star() && highway.run.start_star() {
+                if going && verbs.just_pressed(controls::PLAYER, controls::STAR) && highway.run.start_star() {
                     show.surge = 1.0;
                 }
             }
-            None if going && controls.fumble() => performer.0.fumble(clock.0, FUMBLE),
+            None if going && verbs.just_pressed(controls::PLAYER, controls::FUMBLE) => performer.0.fumble(clock.0, FUMBLE),
             None => {}
         }
     }

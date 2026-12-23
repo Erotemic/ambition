@@ -252,7 +252,7 @@ pub(crate) fn build(
 }
 
 /// The lights come up on each beat, and with the crowd. A missed note nudges
-/// the camera. The star power turns the lights to its colour, and pulls the
+/// the camera. The quasar power turns the lights to its colour, and pulls the
 /// view back once, with no bounce.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn follow_the_song(

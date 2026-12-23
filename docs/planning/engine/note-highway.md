@@ -43,7 +43,10 @@ A **performer** plays the notes. It is one of these:
   that burns while it is held.
 - Fret targets go down on a press. A hit makes a flame.
 - A missed note becomes grey and continues past the targets.
-- The multiplier, the rock meter and the star-power state are visible.
+- The multiplier, the rock meter and the quasar-power state are visible.
+- `HighwayLook` has two note styles. `Prism` is the default and our own: cut
+  crystals with an outline for each lane, which fit their targets and break
+  when they are hit. `Classic` is the round buttons and flames of the genre.
 
 The textures and gem art are authored assets. Do not copy art or code from
 another game.

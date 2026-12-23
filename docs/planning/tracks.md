@@ -520,10 +520,6 @@ for the work beyond that first crossing.
   culture while poker stays Western. Trigger: the P0 currency decision, or a
   selected Act Zero social scene. Owner:
   [`game/poker-stakes-and-hobford-war.md`](game/poker-stakes-and-hobford-war.md).
-- ▢ **Scenery edge-visibility audit.** Kind-level hidden/attachment region
-  metadata plus an analytic camera-sampling checker over the lowered room IR,
-  calibrated with `capture_scene`. Diagnostic, not a gate.
-  Owner: [`game/scenery-edge-visibility-audit.md`](game/scenery-edge-visibility-audit.md).
 - ▢ **Player-facing authored-art repairs.** Treat morph-ball, shrine/glider and
   similar fixes as product work unless a reproduced defect demonstrates a
   reusable renderer or authoring-system problem.

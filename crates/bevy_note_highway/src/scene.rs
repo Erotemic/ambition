@@ -9,9 +9,9 @@ use bevy_note_highway_core::{Note, NoteKind, NoteState, RunEvent, MAX_LANES};
 
 use crate::geometry::{lane_x, GemShape};
 use crate::kit::{Kit, FORMS, NEAR_END};
-use crate::{Highway, HighwayClock, HighwayEvent, HighwayLook, HighwayStep, HighwaySystems};
+use crate::{Highway, HighwayClock, HighwayEvent, HighwayLook, HighwayStep, HighwaySystems, NoteStyle};
 
-/// Seconds that the light takes up the track when the star power starts.
+/// Seconds that the light takes up the track when the quasar power starts.
 const SURGE: f32 = 0.6;
 /// Seconds that the star colour takes to go back down when it ends.
 const EBB: f32 = 0.45;
@@ -40,6 +40,7 @@ pub(crate) fn build(app: &mut App) {
 enum Piece {
     Gem { note: usize, lane: usize },
     Glow { note: usize, lane: usize },
+    Quasar { note: usize, lane: usize },
     Tail { note: usize, lane: usize },
     Beat(usize),
 }
@@ -68,18 +69,18 @@ struct HitLight {
 /// How the track feels: what is left of the things that happened to it.
 #[derive(Component, Default)]
 struct Mood {
-    /// The star power, from 0 when it is off to 1 when it is on.
+    /// The quasar power, from 0 when it is off to 1 when it is on.
     star: f32,
     was_star: bool,
     /// How much of the track has the star colour, from the fret targets.
     front: f32,
-    /// Seconds since the star power started, while it has effects to start.
+    /// Seconds since the quasar power started, while it has effects to start.
     surge: Option<f32>,
     /// A miss, from 1 down to 0.
     miss: f32,
 }
 
-/// The star power's streaks. They cover the track as far as its front.
+/// The quasar power's streaks. They cover the track as far as its front.
 #[derive(Component)]
 struct Current(Entity);
 
@@ -114,6 +115,8 @@ enum FireLook {
     Glow,
     Ring,
     Spark,
+    /// A splinter of a broken crystal.
+    Splinter,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -147,11 +150,11 @@ fn build_tracks(
             for (lane, art) in kit.lanes.iter().enumerate() {
                 let at = Vec3::X * lane_x(lane, lanes);
                 let ring = kit.gem.at(1.0).expect("a whole gem has a material").clone();
-                parts.spawn((Mesh3d(art.target.clone()), MeshMaterial3d(ring), Transform::from_translation(at), layers.clone()));
+                parts.spawn((Mesh3d(kit.targets[lane].clone()), MeshMaterial3d(ring), Transform::from_translation(at), layers.clone()));
                 parts.spawn((Mesh3d(kit.lane_light.clone()), MeshMaterial3d(art.light.clone()), Transform::from_translation(at), layers.clone()));
                 parts.spawn((
                     Button { highway, lane, down: 0.0, kick: 0.0 },
-                    Mesh3d(kit.button.clone()),
+                    Mesh3d(kit.buttons[lane].clone()),
                     MeshMaterial3d(art.button.clone()),
                     Transform::from_translation(at),
                     layers.clone(),
@@ -264,13 +267,28 @@ fn laid_out(track: &Highway, now: f64, look: &HighwayLook, kit: &Kit, front: f32
                 _ if star => &kit.star,
                 _ => &kit.lanes[lane],
             };
-            let gems = if star && state != NoteState::Missed { &kit.star_gems[lane] } else { &art.gems };
+            let gems = match state {
+                NoteState::Missed => &kit.dead_gems[lane],
+                _ if star => &kit.star_gems[lane],
+                _ => &kit.gems[lane],
+            };
             let x = lane_x(lane, chart.lanes);
             if matches!(state, NoteState::Ahead | NoteState::Missed) {
                 if let Some(material) = kit.gem.at(visible_at(z, look.length)) {
                     let mut at = Transform::from_xyz(x, 0.0, z);
                     if note.star && state == NoteState::Ahead {
-                        at.rotate_y(now as f32 * 3.2 + lane as f32);
+                        let turn = now as f32 * 3.2 + lane as f32;
+                        match kit.style {
+                            NoteStyle::Classic => at.rotate_y(turn),
+                            // The crystal keeps the outline of its socket, and its disc turns.
+                            NoteStyle::Prism => {
+                                let tilt = Quat::from_euler(EulerRot::XZY, 0.30, 0.22, turn * 1.6);
+                                let around = Transform::from_xyz(x, 0.30, z).with_rotation(tilt);
+                                if let Some(light) = art.glow.at(visible_at(z, look.length)) {
+                                    pieces.insert(Piece::Quasar { note: index, lane }, Drawn { mesh: kit.quasar.clone(), material: light.clone(), at: around });
+                                }
+                            }
+                        }
                     }
                     if state == NoteState::Ahead {
                         let strong = if note.star { 0.8 + 0.2 * (now as f32 * 9.0).sin() } else { 0.75 };
@@ -404,7 +422,7 @@ fn start_fires(
             fire(highway, lane, FireLook::Spark, 0.5 + 0.35 * chance(), 0.13, at, velocity, 0.0);
         }
     }
-    // The star power starts: every target erupts, and the fountains go off up
+    // The quasar power starts: every target erupts, and the fountains go off up
     // the track.
     for (highway, lane) in erupts {
         let at = place(highway, lane);
@@ -431,7 +449,16 @@ fn start_fires(
             fire(highway, lane, FireLook::Flame, 0.16, 0.55 + 0.35 * chance(), at + aside, Vec3::ZERO, chance());
             fire(highway, lane, FireLook::Glow, 0.10, 1.8, at, Vec3::ZERO, 0.0);
         }
-        for _ in 0..if hit { 6 } else { 2 } {
+        // A crystal breaks where a button burns.
+        let breaks = looks.get(highway).is_ok_and(|look| look.style == NoteStyle::Prism);
+        if breaks {
+            for _ in 0..if hit { 9 } else { 1 } {
+                let angle = chance() * std::f32::consts::TAU;
+                let velocity = Vec3::new(angle.sin() * 3.0, 3.6 + 3.6 * chance(), angle.cos() * 2.0 + 0.8);
+                fire(highway, lane, FireLook::Splinter, 0.45 + 0.30 * chance(), 0.16 + 0.16 * chance(), at + velocity * 0.03, velocity, chance());
+            }
+        }
+        for _ in 0..if breaks { 1 } else if hit { 6 } else { 2 } {
             let angle = chance() * std::f32::consts::TAU;
             let velocity = Vec3::new(angle.sin() * 2.4, 3.2 + 3.0 * chance(), angle.cos() * 1.2);
             fire(highway, lane, FireLook::Spark, 0.3 + 0.25 * chance(), 0.10, at, velocity, chance());
@@ -443,7 +470,7 @@ fn start_fires(
     }
 }
 
-/// The board, the rails and the star power follow the run.
+/// The board, the rails and the quasar power follow the run.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn feel(
     (time, step): (Res<Time>, Res<HighwayStep>),
@@ -540,13 +567,20 @@ fn burn(
         }
         let star = track.run.star_active();
         let art = if star { &kit.star } else { &kit.lanes[fire.lane] };
-        let flame = if star { &kit.star_flame[fire.form] } else { &kit.flame[fire.form] };
+        let flame = match kit.style {
+            NoteStyle::Prism => &art.blade,
+            NoteStyle::Classic if star => &kit.star_flame[fire.form],
+            NoteStyle::Classic => &kit.flame[fire.form],
+        };
         let left = 1.0 - t;
         let (shape, fade) = match fire.look {
             FireLook::Flame => {
                 let grown = 1.0 - (1.0 - t).powi(3);
-                let wide = 1.65 - 0.5 * t;
-                transform.scale = Vec3::new(if fire.turned { -wide } else { wide }, 0.7 + 0.8 * grown, 1.0) * fire.size;
+                let (wide, high) = match kit.style {
+                    NoteStyle::Prism => (0.95 - 0.7 * t, 1.0 + 0.9 * grown),
+                    NoteStyle::Classic => (1.65 - 0.5 * t, 0.7 + 0.8 * grown),
+                };
+                transform.scale = Vec3::new(if fire.turned { -wide } else { wide }, high, 1.0) * fire.size;
                 transform.rotation = Quat::from_rotation_x(-0.25);
                 (&kit.upright, flame.at(left.sqrt()))
             }
@@ -558,7 +592,19 @@ fn burn(
             }
             FireLook::Ring => {
                 transform.scale = Vec3::splat(fire.size * (0.35 + 0.65 * (1.0 - left * left)));
-                (&kit.plate, art.ring.at(left))
+                // A shape of light takes the plain light, and a plate its picture.
+                match kit.style {
+                    NoteStyle::Prism => (&kit.rings[fire.lane], art.glow.at(left)),
+                    NoteStyle::Classic => (&kit.rings[fire.lane], art.ring.at(left)),
+                }
+            }
+            FireLook::Splinter => {
+                transform.scale = Vec3::splat(fire.size * left.sqrt());
+                let axis = Vec3::new(fire.velocity.z, 1.5, fire.velocity.x).normalize_or(Vec3::Y);
+                transform.rotate(Quat::from_axis_angle(axis, 11.0 * dt));
+                transform.translation += fire.velocity * dt;
+                fire.velocity.y -= 15.0 * dt;
+                (&art.splinter, kit.gem.at(1.0))
             }
             FireLook::Spark => {
                 // A streak along its flight.

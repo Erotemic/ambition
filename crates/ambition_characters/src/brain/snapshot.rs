@@ -24,6 +24,7 @@
 //! Add new fields by name when a new brain template needs them; don't grow this into a pile of
 //! `Option<…>`s without a real consumer.
 
+#[cfg(test)]
 use ambition_platformer2d_core::ControlButton;
 use ambition_platformer2d_core as ae;
 

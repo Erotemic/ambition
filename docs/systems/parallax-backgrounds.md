@@ -142,6 +142,7 @@ scripts/regen/scenery.sh apply --room ROOM   # replace the room's saved cards
 scripts/regen/scenery.sh check               # rooms whose cards are not what apply writes now, and which cards differ (exit 1)
 scripts/regen/scenery.sh audit               # cards whose foot shows in the air, or that cover a feature (exit 1)
 scripts/regen/scenery.sh seams               # side edges where two rooms draw different landscapes (exit 1; --out DIR for pictures)
+scripts/regen/scenery.sh edges               # straight cut edges of pictures that show in play (exit 1; --out DIR for pictures)
 scripts/regen/scenery.sh ledges              # near ground drawn as a ledge where the room has no walk (a census)
 scripts/checks/prop_support.sh                # props whose foot rests on nothing (exit 1)
 scripts/checks/play_cover.sh                  # features under a prop drawn over the cast (exit 1)
@@ -153,6 +154,20 @@ a view `--view-height` tall, 22 degrees), with collision and features over
 it, and says how much of the room's open view no card covers. Judge a
 scenery change with it before a capture; a capture needs a binary as new
 as the content.
+
+**A cut edge must not show.** A landform goes on in the world; its picture
+stops at a straight cut. `edges` measures the cuts from the published art and
+names those a player's camera sees: the card on one side of the line, something
+deeper and different on the other. `apply --room` runs it on the rooms it
+wrote, and `dress.sh` on the cards an edit touched. To repair one, cover it,
+move the card, leave it out (`exclude_ids`), or give the room's row
+`"carry_on": {"card id": {"left": 1}}`, which continues the mass past its cut
+with its mirror image (`"lap": 50` overlaps them more, where a slit shows). A
+picture whose straight side is its real shape (a wall, a tablet) goes in
+`tools/ambition_editor/scenes/art_edges.json`, once for every room; a cut that
+someone looked at and kept goes in the row's `edges_ok`
+(`{"card id side": why}`). It reads the cards, not the light or the backdrop.
+Background: the [calibration](../planning/game/scenery-edge-visibility-audit.md).
 
 **A path that crosses a room edge crosses one landscape.** `seams` looks at
 each side edge that two rooms share by a pair of `EdgeExit`s from one world

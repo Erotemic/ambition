@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 use bevy_note_highway::core::Level;
+use bevy_note_highway::{HighwayLook, NoteStyle};
 use serde::{Deserialize, Serialize};
 
 use crate::songs::Songs;
@@ -13,11 +14,38 @@ use crate::{Show, Stage};
 const TIMING_STEP: i32 = 5;
 const TIMING_LIMIT: i32 = 300;
 
+/// How the notes and the track look.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) enum Look {
+    #[default]
+    Prism,
+    Classic,
+}
+
+impl Look {
+    const ALL: [Self; 2] = [Self::Prism, Self::Classic];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Prism => "Prism",
+            Self::Classic => "Classic",
+        }
+    }
+
+    pub fn highway(self) -> HighwayLook {
+        match self {
+            Self::Prism => HighwayLook { style: NoteStyle::Prism, ..default() },
+            Self::Classic => HighwayLook::classic(),
+        }
+    }
+}
+
 /// What a player keeps between songs, in `rhythm.ron` beside the settings.
 #[derive(Resource, Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct Choices {
     pub level: Level,
+    pub look: Look,
     /// Milliseconds between the game's sound and the player's ear. The track
     /// waits this long, so that what is seen agrees with what is heard.
     pub timing: i32,
@@ -67,6 +95,10 @@ impl Choices {
                 let place = Level::ALL.iter().position(|level| *level == self.level).unwrap_or(0) as i32;
                 self.level = Level::ALL[(place + by).rem_euclid(Level::ALL.len() as i32) as usize];
             }
+            Row::Look => {
+                let place = Look::ALL.iter().position(|look| *look == self.look).unwrap_or(0) as i32;
+                self.look = Look::ALL[(place + by).rem_euclid(Look::ALL.len() as i32) as usize];
+            }
             Row::Timing => self.timing = (self.timing + by * TIMING_STEP).clamp(-TIMING_LIMIT, TIMING_LIMIT),
             _ => return false,
         }
@@ -80,6 +112,7 @@ pub(crate) enum Row {
     Song(usize),
     Play,
     Level,
+    Look,
     Timing,
     /// The band plays the song itself.
     Watch,
@@ -103,6 +136,7 @@ impl Row {
             }
             Self::Play => "Play".into(),
             Self::Level => format!("Level:  < {} >", choices.level.name()),
+            Self::Look => format!("Look:  < {} >", choices.look.name()),
             Self::Timing => format!("Timing:  < {:+} ms >", choices.timing),
             Self::Watch => "Watch the band".into(),
             Self::Resume => "Play on".into(),
@@ -120,7 +154,7 @@ impl Show {
         match self.stage {
             Stage::Choosing => (0..self.songs).map(Row::Song).chain([Row::Leave]).collect(),
             Stage::Loading(_) => vec![],
-            Stage::Ready => vec![Row::Play, Row::Level, Row::Timing, Row::Watch, Row::Songs],
+            Stage::Ready => vec![Row::Play, Row::Level, Row::Look, Row::Timing, Row::Watch, Row::Songs],
             Stage::Playing if self.paused => vec![Row::Resume, Row::Again, Row::Timing, Row::Change, Row::Songs, Row::Leave],
             Stage::Playing => vec![],
             Stage::Done => vec![Row::Again, Row::Change, Row::Songs, Row::Leave],
@@ -139,6 +173,11 @@ mod tests {
         assert_eq!(choices.level, Level::Expert);
         assert!(choices.step(Row::Level, 1));
         assert_eq!(choices.level, Level::Easy);
+        assert_eq!(choices.look, Look::Prism);
+        assert!(choices.step(Row::Look, 1));
+        assert_eq!(choices.look, Look::Classic);
+        // A file from before the looks has the first one.
+        assert_eq!(ron::from_str::<Choices>("(level:Hard,timing:5)").unwrap().look, Look::Prism);
         for _ in 0..100 {
             choices.step(Row::Timing, 1);
         }

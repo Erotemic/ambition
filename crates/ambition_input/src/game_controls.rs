@@ -108,6 +108,42 @@ impl DeclareGameControls for bevy::app::App {
     }
 }
 
+/// What a participant presses, for a game that reads its verbs itself and has
+/// no body to send a `ControlFrame` to (a rhythm game's lanes).
+///
+/// It reads each press in every context. A game with a menu over its play says
+/// itself which of the two has the press; the menu reads
+/// [`crate::MenuControlFrame`].
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct VerbReader<'w, 's> {
+    actions: Query<'w, 's, (&'static InputParticipant, &'static leafwing_input_manager::prelude::ActionState<InputAction>)>,
+    bindings: Option<Res<'w, crate::SeatBindings>>,
+    devices: Option<Res<'w, crate::SeatActiveDevices>>,
+}
+
+impl VerbReader<'_, '_> {
+    fn of(&self, who: ParticipantId) -> Option<&leafwing_input_manager::prelude::ActionState<InputAction>> {
+        self.actions.iter().find(|(participant, _)| participant.id == who).map(|(_, actions)| actions)
+    }
+
+    pub fn pressed(&self, who: ParticipantId, action: InputAction) -> bool {
+        self.of(who).is_some_and(|actions| actions.pressed(&action))
+    }
+
+    pub fn just_pressed(&self, who: ParticipantId, action: InputAction) -> bool {
+        self.of(who).is_some_and(|actions| actions.just_pressed(&action))
+    }
+
+    /// The name of the control that `action` is on, for the device in the
+    /// participant's hands. Empty when nothing binds it.
+    pub fn name(&self, who: ParticipantId, action: InputAction) -> String {
+        let device = self.devices.as_ref().map_or_else(Default::default, |devices| devices.for_seat(who.slot()));
+        self.bindings.as_ref()
+            .and_then(|seats| seats.for_profile(who.slot(), crate::InputProfile::Gameplay).label_for(&action, device))
+            .unwrap_or_default()
+    }
+}
+
 /// Publish the controls of `experience` as the ones in force.
 pub fn speak_the_controls_of(
     experience: Option<&str>,

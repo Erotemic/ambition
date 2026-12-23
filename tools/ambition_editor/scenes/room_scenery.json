@@ -3,6 +3,7 @@
  "rooms": [
   {
    "room": "intro_wake_room",
+   "edges_ok": {"fantasy_mountain_ascent/path-2~ground foot": "grass on grass, a thin lip behind the props"},
    "joins": [{"room": "fantasy_mountain_ascent", "until": 550, "above": 760, "backdrop_only": true, "exclude_ids": ["path-4", "near-broken-shelf-right", "rear-detail-5", "pass-rubble-right", "path-5"], "keep_ids": ["roof-landform-6", "roof-landform-3"]}],
    "ground_floating": false,
    "floats_ok": {
@@ -68,6 +69,7 @@
   },
   {
    "room": "intro_barrow_cairnfield",
+   "carry_on": {"snow-east": {"left": 1}},
    "joins": [{"room": "intro_moor", "until": 0}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_barrow_cairnfield_layered",
@@ -326,6 +328,8 @@
   },
   {
    "room": "noodly_nave",
+   "edges_ok": {"deep-pasta-ceiling top": "the nave keeps its colander sky", "deep-pasta-ceiling~left1 top": "the nave keeps its colander sky", "deep-pasta-ceiling~right1 top": "the nave keeps its colander sky"},
+   "carry_on": {"deep-pasta-ceiling": {"left": 1, "right": 1, "lap": 50}},
    "world": "noodle.ldtk",
    "recipe": "noodle_temple_sanctuary",
    "crown": false,
@@ -346,6 +350,7 @@
   },
   {
    "room": "noodly_scullery",
+   "carry_on": {"cavern-deep-mantle": {"right": 1, "lap": 50}},
    "world": "noodle.ldtk",
    "recipe": "noodle_spring_gallery_ambient",
    "ground_in_play": false,
@@ -455,6 +460,7 @@
   },
   {
    "room": "frontier_belt_glass_flats",
+   "carry_on": {"west-high-rim": {"left": 1}, "horizon-5": {"right": 1, "left": 1}, "east-high-rim": {"right": 1}, "horizon-5@2": {"left": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_recessed_desert_flats_study",
    "fit": true,
@@ -471,6 +477,7 @@
   },
   {
    "room": "frontier_belt_sage_basin",
+   "carry_on": {"west-rim": {"left": 1}, "horizon-5": {"left": 1}, "horizon-5@1": {"right": 1}, "east-rim": {"right": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_recessed_oasis_study",
    "fit": true,
@@ -487,6 +494,7 @@
   },
   {
    "room": "frontier_belt_siding_platform",
+   "carry_on": {"west-plateau": {"left": 1}, "horizon-5": {"left": 1, "right": 1}, "horizon-5@1": {"right": 1}, "east-plateau": {"right": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_high_rail_belt_study",
    "fit": {
@@ -505,6 +513,7 @@
   },
   {
    "room": "fantasy_mountain_shelter",
+   "carry_on": {"fissure-0": {"right": 1}},
    "world": "fantasy.ldtk",
    "recipe": "fantasy_cave_storm_shelter_layered",
    "crown": false,
@@ -521,6 +530,7 @@
   },
   {
    "room": "fantasy_dragon_cave",
+   "edges_ok": {"fissure-2 left": "a short straight reach of the crevice's own wall"},
    "world": "fantasy.ldtk",
    "recipe": "fantasy_cave_dragon_layered",
    "origin": [
@@ -552,9 +562,10 @@
   },
   {
    "room": "fantasy_slatewater_reservoir",
+   "crown": false,
+   "edges_ok": {"rear-vault-0 top": "a two-unit lip of rock right under the ceiling rock", "rear-vault-1 top": "a two-unit lip of rock right under the ceiling rock", "rear-vault-2 top": "a two-unit lip of rock right under the ceiling rock"},
    "world": "fantasy.ldtk",
    "recipe": "fantasy_cave_slatewater_reservoir_layered",
-   "crown": false,
    "origin": [
     0,
     0
@@ -956,6 +967,7 @@
   },
   {
    "room": "hobford_east_farm",
+   "exclude_ids": ["left-foreground-bank"],
    "joins": [{"room": "intro_fell", "until": 2000}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
@@ -1010,6 +1022,7 @@
   },
   {
    "room": "intro_freight_yard",
+   "carry_on": {"range-1": {"left": 1}},
    "joins": [{"room": "intro_barrow_cairnfield", "until": 350}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
@@ -1107,6 +1120,7 @@
   },
   {
    "room": "frontier_refinery",
+   "carry_on": {"distant-basin-floor": {"left": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_mesa_mining_route_study",
    "fit": true,
@@ -1139,6 +1153,7 @@
   },
   {
    "room": "frontier_siding_trestle",
+   "carry_on": {"west-plateau": {"left": 1}, "horizon-5": {"left": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_high_rail_belt_study",
    "fit": {
@@ -1189,6 +1204,7 @@
   },
   {
    "room": "frontier_rustler_head",
+   "carry_on": {"west-rim": {"left": 1}, "horizon-5": {"left": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_recessed_oasis_study",
    "fit": true,
@@ -1269,6 +1285,7 @@
   },
   {
    "room": "frontier_belt_west_salt",
+   "carry_on": {"west-high-rim": {"left": 1}, "horizon-5": {"right": 1, "left": 1}, "east-high-rim": {"right": 1}, "horizon-5@2": {"left": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_recessed_desert_flats_study",
    "fit": true,
@@ -1285,6 +1302,7 @@
   },
   {
    "room": "frontier_belt_siding_west",
+   "carry_on": {"west-rim": {"left": 1}, "horizon-5": {"left": 1}, "horizon-5@1": {"right": 1}, "east-rim": {"right": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_recessed_oasis_study",
    "fit": true,
@@ -1301,6 +1319,7 @@
   },
   {
    "room": "frontier_belt_dry_dock_platform",
+   "carry_on": {"west-plateau": {"left": 1}, "horizon-5": {"left": 1, "right": 1}, "horizon-5@1": {"right": 1}, "east-plateau": {"right": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_high_rail_belt_study",
    "fit": {
@@ -1319,6 +1338,7 @@
   },
   {
    "room": "frontier_belt_east_dunes",
+   "carry_on": {"west-high-rim": {"left": 1}, "horizon-5": {"right": 1, "left": 1}, "east-high-rim": {"right": 1}, "horizon-5@2": {"left": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_recessed_desert_flats_study",
    "fit": true,
@@ -1785,6 +1805,7 @@
   },
   {
    "room": "magical_gate_garden",
+   "exclude_ids": ["biome-interface-root-0", "biome-interface-root-1"],
    "world": "magical.ldtk",
    "recipe": "magical_gate_garden_layered",
    "origin": [
@@ -1860,6 +1881,7 @@
   },
   {
    "room": "magical_lilypad_dell",
+   "exclude_ids": ["biome-interface-root-0", "biome-interface-root-1"],
    "world": "magical.ldtk",
    "recipe": "magical_lilypad_dell_layered",
    "origin": [

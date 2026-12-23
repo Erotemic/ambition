@@ -154,6 +154,16 @@ The first four pictures show the cart, the Creator, the puppy slug and
 GNU-ton. Each picture plays one loop from the old sprite. The cart has
 a new background that uses the colours and pipes of the old lab.
 
+Walk east past GNU-ton to `museum_alice_and_bob`. In **In Step**,
+follow Alice on the teal line and Bob on the gold line. Each column
+compares one stage of their designs. The last pair walks in place.
+
+The first three pairs in `museum/procession/` are SVG studies of walk
+poses. The sprite renderer's `DrawRecorder` captured the shapes from
+the old Python generators. The fourth pair uses the original SVG art
+of Alice in white and Bob with the wrench. Each SVG identifies its
+source commit. The last pair uses the current Alice and Bob rigs.
+
 To add a picture, select a loop that shows a distinct design. Keep its
 drawing code and source commit in the sprite renderer's
 `ambition_sprite2d_renderer/museum/` directory. Add the loop to

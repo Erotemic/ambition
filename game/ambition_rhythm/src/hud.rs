@@ -2,10 +2,11 @@
 //! the left, the crowd at the right, and the song above it.
 
 use ambition_platformer2d::render::ui_fonts::{UiFontWeight, UiFonts};
+use ambition_platformer2d::input::VerbReader;
 use bevy::prelude::*;
 use bevy_note_highway::{Highway, HighwayClock};
 
-use crate::controls::LANE_NAMES;
+use crate::controls::{LANES, PLAYER, STAR as STAR_POWER};
 use crate::menu::{Choices, Row};
 use crate::songs::Songs;
 use crate::stage::StageCamera;
@@ -20,7 +21,7 @@ pub(crate) enum Word {
     Band,
     Section,
     Message,
-    /// The star power's name, as it starts.
+    /// The quasar power's name, as it starts.
     Star,
 }
 
@@ -41,7 +42,7 @@ const QUIET: Color = Color::srgb(0.72, 0.72, 0.85);
 /// The colour of each multiplier, from 1.
 const MULTIPLIERS: [Color; 4] = [Color::srgb(0.75, 0.75, 0.85), Color::srgb(1.0, 0.82, 0.2), Color::srgb(0.3, 0.95, 0.4), Color::srgb(0.95, 0.35, 1.0)];
 
-/// A panel whose edge takes the star power's colour.
+/// A panel whose edge takes the quasar power's colour.
 #[derive(Component)]
 pub(crate) struct Framed;
 
@@ -102,7 +103,7 @@ pub(crate) fn build(commands: &mut Commands, camera: Entity, fonts: Option<&UiFo
                         BackgroundColor(Color::WHITE),
                     ));
                 });
-                panel.spawn(label("STAR POWER", 2.4));
+                panel.spawn(label("QUASAR POWER", 2.4));
                 panel.spawn((track(1.8), trough)).with_child(fill(Bar::Star, STAR));
             });
             root.spawn(Node { position_type: PositionType::Absolute, top: vh(3), right: vw(3), align_items: AlignItems::End, flex_direction: FlexDirection::Column, padding: UiRect::axes(vh(1.6), vh(0.8)), border_radius: BorderRadius::all(vh(1.4)), ..default() })
@@ -112,7 +113,7 @@ pub(crate) fn build(commands: &mut Commands, camera: Entity, fonts: Option<&UiFo
                     top.spawn(word(Word::Band, 2.6, QUIET));
                     top.spawn(word(Word::Section, 2.6, EDGE));
                 });
-            for lane in 0..LANE_NAMES[0].len() {
+            for lane in 0..LANES.len() {
                 root.spawn((LaneKey(lane), Node { position_type: PositionType::Absolute, width: vh(LANE_KEY), height: vh(LANE_KEY), justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..default() }, Visibility::Hidden))
                     .with_child((LaneKeyWord(lane), Text::default(), font(3.2), TextColor(Color::WHITE)));
             }
@@ -159,6 +160,7 @@ pub(crate) fn name_the_lanes(
     highways: Query<&Highway>,
     mut keys: Query<(&LaneKey, &mut Node, &mut Visibility)>,
     mut words: Query<(&LaneKeyWord, &mut Text)>,
+    verbs: VerbReader,
 ) {
     let playing = show.player == Player::Hands && matches!(show.stage, Stage::Playing) && !show.paused;
     let place = cameras.single().ok().zip(highways.single().ok()).filter(|_| playing);
@@ -174,9 +176,9 @@ pub(crate) fn name_the_lanes(
         }
     }
     for (word, mut text) in &mut words {
-        let name = LANE_NAMES[usize::from(show.on_pad)][word.0];
+        let name = verbs.name(PLAYER, LANES[word.0]);
         if text.0 != name {
-            text.0 = name.into();
+            text.0 = name;
         }
     }
 }
@@ -214,6 +216,7 @@ pub(crate) fn show(
     mut bars: Query<(&Bar, &mut Node), (Without<LoadingTrough>, Without<MessageBox>)>,
     mut messages: Query<&mut Node, (With<MessageBox>, Without<LoadingTrough>)>,
     mut trough: Query<&mut Node, With<LoadingTrough>>,
+    verbs: VerbReader,
 ) {
     let track = highways.single().ok();
     let loading = match &show.stage {
@@ -255,8 +258,8 @@ pub(crate) fn show(
             lines.push(choices.best(&song.cue).map_or_else(|| format!("No score on {level} yet"), |best| format!("Best on {level}: {}", grouped(best))));
         }
         (Stage::Ready, _) => {
-            let (names, star) = (LANE_NAMES[usize::from(show.on_pad)].join("  "), if show.on_pad { "Y" } else { "Space" });
-            lines.push(format!("{names}  play the lanes, {star} is star power"));
+            let (names, star) = (LANES.map(|lane| verbs.name(PLAYER, lane)).join("  "), verbs.name(PLAYER, STAR_POWER));
+            lines.push(format!("{names}  play the lanes, {star} is quasar power"));
         }
         (_, Some(late)) if !rows.is_empty() => {
             let ms = (late * 1000.0).round() as i32;
@@ -283,7 +286,7 @@ pub(crate) fn show(
         border.set_if_neq(edge);
     }
     for (word, mut text, mut color, mut place) in &mut words {
-        // The star power's name lands from a larger size.
+        // The quasar power's name lands from a larger size.
         let scale = match word {
             Word::Multiplier => 1.0 + 0.25 * pop.1 * pop.1,
             Word::Star => 1.0 + 0.7 * ((show.surge - 0.88) / 0.12).clamp(0.0, 1.0).powi(2),
@@ -302,7 +305,7 @@ pub(crate) fn show(
                 // White as it comes, and gone before the notes need the view.
                 let left = ((show.surge - 0.25) / 0.35).clamp(0.0, 1.0);
                 color.set_if_neq(TextColor(Color::WHITE.mix(&STAR, 1.0 - show.surge.powi(4)).with_alpha(left)));
-                if left > 0.0 { "STAR POWER".into() } else { String::new() }
+                if left > 0.0 { "QUASAR POWER".into() } else { String::new() }
             }
             (Word::Title, _) => chart.title.clone(),
             (Word::Band, _) => song.band.clone(),

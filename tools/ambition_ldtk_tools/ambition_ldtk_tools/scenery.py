@@ -7,6 +7,7 @@ The cards are written to the world's card file (`<world>.scenery.json`, see
     scenery plan  [--room ROOM]     what each room would receive, why a card is left out, and its cost
     scenery check [--room ROOM]     the rooms whose cards are not what apply would write now
     scenery audit [--room ROOM]     the cards whose foot shows in the air from some view, or that cover a feature (slow)
+    scenery edges [--room ROOM]     where a picture's straight cut edge shows in play (`scenery_edges`); `apply --room` also reports it
     scenery ledges [--room ROOM]    near ground that draws a ledge where the room has no walk, not in the row's `ledges_ok`
     scenery view --room ROOM [--at X,Y]   the room's saved cards from a play camera, gaps in magenta (`scenery_view`)
     scenery apply [--room ROOM]     replace the room's SceneryCards with the composition's
@@ -25,7 +26,9 @@ interaction plane; `drop_play_plane` leaves it out instead; and
 in front of the play plane that rises above it. `"ground_in_play": false`
 leaves out a floating card whose ground copy would draw a ledge in the play
 where the room has no walk (`false_ground`; `scenery ledges` lists such
-ledges in every room).
+ledges in every room). `carry_on` (`{card id: {"right": 1}}`) continues a
+landform past its cut side with its mirror image (`scenery_edges.carry_on`), and
+`edges_ok` (`{"card id side": why}`) keeps a cut that someone looked at.
 Cards of a `SINGLETON_BANDS` band (`sky`: a planet, clouds) are not repeated
 by `copies`. `light_from_composition` lowers the room's `darkness` to the light its
 composition declares (`card_ambient`). `only_bands` takes only the named bands (a composition whose other bands
@@ -1521,24 +1524,34 @@ def seam_share(cards: list[list[dict]], levels: list[dict], edge: dict, read, vi
     return sum(counts[25:]) / sum(counts), pictures
 
 
-def compose(row: dict, project: dict, art: dict, *, joins: bool = True) -> tuple[dict, list[dict], list[tuple[str, str]]]:
+def readers() -> dict:
+    """The readers of the published art that `compose` takes, new."""
+    from . import scenery_edges, scenery_view
+
+    crowns = Crowns()
+    heads, feet = Heads(crowns), Feet(crowns)
+    return {"sizes": Sizes(), "crowns": crowns, "cores": Cores(crowns), "covers": Covers(crowns), "feet": feet,
+            "heads": heads, "cuts": scenery_edges.Cuts(scenery_view.frames(crowns._assets), heads, feet)}
+
+
+def compose(row: dict, project: dict, art: dict, *, joins: bool = True, scenes: Path = SCENES) -> tuple[dict, list[dict], list[tuple[str, str]]]:
     """`(fitted row, entities, left_out)`: every card the row puts in its
-    room of `project`. `art` holds the readers of the published art
-    (`sizes`, `crowns`, `cores`, `covers`, `feet`, `heads`)."""
+    room of `project`. `art` holds the `readers` of the published art;
+    `scenes` holds the compositions."""
     level = _level(project, row["room"])
     size = (level["pxWid"], level["pxHei"])
     floors = open_columns(level)
     crowns, feet = art["crowns"], art["feet"]
-    row = fit_row(row, json.loads((SCENES / f"{row['recipe']}.json").read_text()), level, floors)
+    row = fit_row(row, json.loads((scenes / f"{row['recipe']}.json").read_text()), level, floors)
     lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
-    entities, left_out = resolve(row, art["sizes"], floors=floors, crowns=crowns, cores=art["cores"], covers=art["covers"],
+    entities, left_out = resolve(row, art["sizes"], scenes, floors=floors, crowns=crowns, cores=art["cores"], covers=art["covers"],
                                  feet=feet, lit=lit, room_size=size)
     for join in row.get("joins", ()) if joins else ():
         other = next((r for r in load_table() if r["room"] == join["room"]), None)
         offset = _side_offset(level, _level(project, join["room"])) if other and other["world"] == row["world"] else None
         if offset is None:
             raise SystemExit(f"{row['room']}: joins {join['room']!r}, which is not a dressed room at its side in {row['world']}")
-        _, carried, _ = compose(other, project, art, joins=False)
+        _, carried, _ = compose(other, project, art, joins=False, scenes=scenes)
         carried = [e for e in carried if e["fields"]["id"] not in join.get("exclude_ids", ())]
         left_out += join_neighbour(entities, carried, offset, float(join["until"]), join["room"], size,
                                    join.get("keep_behind"), join.get("above"), join.get("below"), join.get("keep_ids", ()), join.get("backdrop_only", False))
@@ -1547,6 +1560,12 @@ def compose(row: dict, project: dict, art: dict, *, joins: bool = True) -> tuple
         # ground that draws a ledge in the play (`false_ground`).
         guard = None if row.get("ground_in_play", True) else walk_tops(level)
         left_out += ground_the_floating(entities, floors, size, crowns, feet, guard)
+    if row.get("carry_on"):
+        from . import scenery_edges
+
+        missing = scenery_edges.carry_on(entities, row["carry_on"], art["cuts"])
+        if missing:
+            raise SystemExit(f"{row['room']}: carry_on names no cut: {', '.join(missing)}")
     if row.get("crown", True):
         crown_the_cut(entities, size, art["heads"], feet)
     # A card in front that covers a feature is left out, as one that hides
@@ -1732,6 +1751,60 @@ def seams(rows: list[dict], only: list[str] | None, out: str | None) -> int:
     return 1 if broken else 0
 
 
+_EDGE_READERS: dict = {}
+
+
+def _room_edges(job: tuple[dict, str | None]) -> tuple[str, list[dict]]:
+    """One room's exposed cuts, from its saved cards; a worker of `edges`."""
+    from . import scenery_edges, scenery_view
+    from .ldtk.io import load_project
+    from .ldtk.scenery_file import read as read_cards
+
+    row, out = job
+    if "cuts" not in _EDGE_READERS:
+        crowns = Crowns()
+        read = scenery_view.frames(crowns._assets)
+        _EDGE_READERS.update(read=read, cuts=scenery_edges.Cuts(read, Heads(crowns), Feet(crowns)))
+    if row["world"] not in _EDGE_READERS:
+        world = WORLDS / row["world"]
+        _EDGE_READERS[row["world"]] = (load_project(world), read_cards(world))
+    project, saved = _EDGE_READERS[row["world"]]
+    level, cards = _level(project, row["room"]), saved.get(row["room"]) or []
+    kept = row.get("edges_ok") or {}
+    found = [e for e in scenery_edges.exposed(cards, level, _EDGE_READERS["read"], _EDGE_READERS["cuts"])
+             if f"{e['id']} {e['side']}" not in kept]
+    for n, entry in enumerate(found if out else ()):
+        picture = scenery_edges.picture(cards, level, _EDGE_READERS["read"], entry)
+        folder = REPO / out
+        folder.mkdir(parents=True, exist_ok=True)
+        picture.save(folder / f"{row['room']}-{n}.png")
+    return row["room"], found
+
+
+def edges(rows: list[dict], out: str | None) -> int:
+    """Report each straight cut that shows in play, room by room."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    # The rooms with the most cards first, so no worker ends on a long one.
+    from .ldtk.scenery_file import read as read_cards
+
+    saved = {world: read_cards(WORLDS / world) for world in {row["world"] for row in rows}}
+    jobs = sorted(((row, out) for row in rows), key=lambda job: -len(saved[job[0]["world"]].get(job[0]["room"]) or []))
+    if len(jobs) > 1:
+        with ProcessPoolExecutor(min(6, len(jobs))) as pool:
+            results = list(pool.map(_room_edges, jobs))
+    else:
+        results = [_room_edges(job) for job in jobs]
+    for room, found in results:
+        if found:
+            print(f"{room}: {len(found)} cut edge(s) show" + "".join(
+                f"\n    - {e['id']} ({e['kind']}): its {e['side']} cut, {e['length']:.0f} units long,"
+                f" from {e['share']:.0%} of views; worst at {e['at'][0]:.0f},{e['at'][1]:.0f}" for e in found))
+    clean = sum(1 for _, found in results if not found)
+    print(f"{clean} of {len(results)} rooms show no cut edge")
+    return 1 if clean < len(results) else 0
+
+
 def _rows(args) -> list[dict]:
     rows = load_table()
     if args.room:
@@ -1745,7 +1818,7 @@ def _rows(args) -> list[dict]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="scenery", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("list", "plan", "check", "audit", "ledges", "seams", "apply", "view"):
+    for name in ("list", "plan", "check", "audit", "ledges", "edges", "seams", "apply", "view"):
         sp = sub.add_parser(name)
         sp.add_argument("--room", action="append", help="limit to this room (repeat for more)")
         if name == "view":
@@ -1754,6 +1827,8 @@ def main(argv=None) -> int:
             sp.add_argument("--out", default=".agent/scenery_view", help="directory for the pictures")
         if name == "seams":
             sp.add_argument("--out", help="directory for each failing edge's two views, left room over right")
+        if name == "edges":
+            sp.add_argument("--out", help="directory for a picture of each cut that shows")
         if name == "apply":
             sp.add_argument("--dry-run", action="store_true")
         if name == "plan":
@@ -1778,13 +1853,10 @@ def main(argv=None) -> int:
         return 0
     if args.action == "seams":
         return seams(rows, args.room, args.out)
-    sizes = Sizes()
-    crowns = Crowns()
-    cores = Cores(crowns)
-    covers = Covers(crowns)
-    feet = Feet(crowns)
-    heads = Heads(crowns)
-    art = {"sizes": sizes, "crowns": crowns, "cores": cores, "covers": covers, "feet": feet, "heads": heads}
+    if args.action == "edges":
+        return edges(rows, args.out)
+    art = readers()
+    crowns, feet = art["crowns"], art["feet"]
     from ambition_ldtk_tools.ldtk.io import load_project
     projects: dict[str, dict] = {}
     touched: set[str] = set()
@@ -1853,6 +1925,9 @@ def main(argv=None) -> int:
             write_project(WORLDS / world, projects[world])
         order = [backdrop_name(row) for row in load_table()]
         write_backdrops({name: recipes[name] for name in order if name in recipes})
+        if args.room:
+            # What the new cards show at their cuts, while they are in hand.
+            edges(rows, None)
     if args.action == "audit":
         bad = [room for room, floating in audit.items() if floating]
         print(f"{len(audit) - len(bad)} of {len(audit)} rooms have no floating card and no card over the play")

@@ -6,11 +6,15 @@
 //! combat domain owns the entity.
 
 use ambition_boss_special_port::{BossCaster, BossSpecialCast};
-use ambition_combat_port::{HeldDamageBox, HeldDamageBoxPort};
+use ambition_combat_port::{AttackMark, AttackMarkPort, HeldDamageBox, HeldDamageBoxPort};
 use ambition_extension_sdk::{
     phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy,
     Invocation, Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
 };
+
+use bevy_math::Vec2;
+
+use crate::danger;
 
 /// The special-action key in `boss_profiles.ron`.
 pub const KEY: &str = "saddle_point";
@@ -20,6 +24,8 @@ const ARM_THICKNESS: f32 = 36.0;
 const AXIS_PERIOD_S: f32 = 1.2;
 const DAMAGE: i32 = 2;
 const KNOCKBACK: f32 = 1.6;
+/// How long before a turn the next arm is lit.
+const TURN_WARNING_S: f32 = 0.6;
 /// The module's one held box.
 const ARM: u32 = 0;
 
@@ -58,15 +64,28 @@ pub fn module() -> ModuleDescriptor {
             },
             reads: Vec::new(),
             writes: vec![Cross::KEY],
-            requests: vec![HeldDamageBoxPort::KEY],
+            requests: vec![HeldDamageBoxPort::KEY, AttackMarkPort::KEY],
             after: Vec::new(),
-            limits: Limits { max_requests: 1 },
+            limits: Limits { max_requests: 5 },
             // An idle tick ends the strike: the records go back to initial and,
             // with nothing submitted, the combat domain takes the arm away.
             on_idle: IdlePolicy::ResetState,
             run: EntryCode::Native(cross),
         }],
     }
+}
+
+/// Light along an arm, out from its middle both ways, in `slot` and the next.
+fn arm_light(inv: &mut Invocation<'_>, slot: u32, center: [f32; 2], horizontal: bool, progress: f32, live: bool) -> Result<(), Fault> {
+    let way = if horizontal { Vec2::X } else { Vec2::Y };
+    for (side, out) in [way, -way].into_iter().enumerate() {
+        let half = Vec2::new(ARM_LENGTH * 0.5, ARM_THICKNESS);
+        inv.submit::<AttackMarkPort>(AttackMark {
+            angle: out.to_angle(),
+            ..danger::technique(slot + side as u32, (Vec2::from(center) + out * half.x, half), progress, "band", live)
+        })?;
+    }
+    Ok(())
 }
 
 fn cross(inv: &mut Invocation<'_>) -> Result<(), Fault> {
@@ -102,6 +121,16 @@ fn cross(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
     c.store(inv)?;
 
+    // Each arm is lit before it hurts and while it does: the first through the
+    // telegraph, each next one at the end of the arm before it.
+    if caster.alive && caster.telegraphing {
+        arm_light(inv, 0, caster.position, true, caster.telegraph_progress, false)?;
+    } else if c.holding {
+        arm_light(inv, 0, c.arm_center, c.axis_horizontal, 0.0, true)?;
+        if c.axis_remaining_s < TURN_WARNING_S {
+            arm_light(inv, 2, caster.position, !c.axis_horizontal, 1.0 - c.axis_remaining_s / TURN_WARNING_S, false)?;
+        }
+    }
     if c.holding {
         let half_extent = if c.axis_horizontal {
             [ARM_LENGTH, ARM_THICKNESS]

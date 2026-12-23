@@ -213,6 +213,9 @@ npc_frontier_seed_salesman
 npc_frontier_schoolteacher
 npc_frontier_shearer
 npc_frontier_wrecker
+npc_frontier_engine_driver
+npc_frontier_engine_fireman
+npc_frontier_coal_heaver
 npc_frontier_salt_raker
 npc_frontier_telegraphist
 
@@ -890,6 +893,7 @@ npc_overflow
 npc_gram_reaper
 gram_reaper_basis_node
 npc_marshal_gallus
+npc_rocq
 npc_giant_gnu_whole
 npc_giant_gnu2
 

@@ -66,7 +66,7 @@ pub fn prop_over(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2) -> PropSpe
         flip_x: false, flip_y: false,
         draw: PropDraw::Decoration,
         draw_order: None,
-        scenery_depth: None,
+        scenery_depth: None, present_when: None,
     }
 }
 

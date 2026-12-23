@@ -292,9 +292,10 @@ impl TurnClock {
 /// is the same with the walk key held.
 const LOOK_UP_AXIS: f32 = 0.4;
 
-/// A victim reaction that takes a body's control away and has a look of its
-/// own (S0.8), resolved from `BodyCombat`. One at a time: a freeze is drawn
-/// over a paralysis over a burial, though a body rarely holds two.
+/// A state that takes a body's control away and has a look of its own: a
+/// victim reaction (S0.8), or the fall after a spent recovery. One at a time:
+/// a freeze is drawn over a paralysis over a burial, though a body rarely
+/// holds two.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ReactionHold {
     #[default]
@@ -309,9 +310,28 @@ pub enum ReactionHold {
     /// Sagging before a collapse (`BodyCombat::crumple_timer`); like a
     /// burial its look is a posture.
     Crumpling,
+    /// Falling with its recovery spent
+    /// (`ambition_combat::moveset::body_is_helpless`): it can drift, and can
+    /// do nothing else until it lands, takes a ledge or is hit.
+    Helpless,
 }
 
 impl ReactionHold {
+    /// The hold a body has now. The one resolver for both body read-models.
+    pub fn of_body(
+        combat: Option<&ambition_characters::actor::BodyCombat>,
+        jump: Option<&ambition_platformer2d_core::BodyJumpState>,
+        grounded: bool,
+        playback: Option<&ambition_combat::moveset::MovePlayback>,
+    ) -> Self {
+        match combat.map_or(Self::None, Self::of) {
+            Self::None if jump.is_some_and(|jump| ambition_combat::moveset::body_is_helpless(jump, grounded, playback)) => {
+                Self::Helpless
+            }
+            hold => hold,
+        }
+    }
+
     /// The hold `combat` has now.
     pub fn of(combat: &ambition_characters::actor::BodyCombat) -> Self {
         if combat.is_frozen() {
@@ -993,6 +1013,7 @@ type BodyPoseSources = (
         Option<&'static ambition_platformer2d_core::BodyBaseSize>,
         Option<&'static BodyHealth>,
         Option<&'static ambition_projectiles::PlayerProjectileState>,
+        Option<&'static ambition_platformer2d_core::BodyJumpState>,
     ),
     // Art inputs and the pose that this pass writes.
     (
@@ -1072,7 +1093,7 @@ pub(crate) fn rebuild_body_pose_views(
     let default_combat = BodyCombat::default();
     let publish = |(
         (entity, kinematics, ground, motion_facts, combat, anim_facts, body_frame, body_mode, shield),
-        (base_size, health, projectile_state),
+        (base_size, health, projectile_state, jump),
         (
             authored_render,
             authored_offset,
@@ -1252,7 +1273,7 @@ pub(crate) fn rebuild_body_pose_views(
                 .or_else(|| crate::anim_index::aim_over_legs(anim_facts.is_some_and(|f| f.aim_anim_active) && free, anim))
                 .or_else(|| crate::ClipRequest::air_jump(anim_facts, anim, free)), pinned, crouched(anim), Some(anim)),
             hit_flash_secs: combat.map_or(0.0, |c| c.hit_flash),
-            hold: combat.map_or(ReactionHold::None, ReactionHold::of),
+            hold: ReactionHold::of_body(combat, jump, ground.is_some_and(|ground| ground.on_ground), playback),
             parry_flash_secs: shield.map_or(0.0, |s| s.parry_caught_timer),
             hit_strength: crate::defense_view::hit_strength(
                 entity,

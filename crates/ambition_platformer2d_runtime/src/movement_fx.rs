@@ -455,8 +455,21 @@ pub fn emit_movement_fx(
                     kind: ParticleKind::Dust,
                 });
             }
+            // The catch that saves a recovery: heard, and a bright spark where
+            // the hands take the lip (ahead of the body, at its head).
             ae::MovementOp::LedgeGrab => {
-                vfx.write(VfxMessage::Dust { pos, facing });
+                let lip = pos + ae::Vec2::new(facing.signum() * size.x * 0.5, -size.y * 0.5);
+                sfx.write_for_body(
+                    source,
+                    SfxMessage::Play { id: ambition_sfx::ids::PLAYER_LEDGE_GRAB, emitter: lip.into() },
+                );
+                vfx.write(VfxMessage::Burst {
+                    pos: lip,
+                    count: 7,
+                    speed: 260.0,
+                    color: [1.0, 0.95, 0.72, 0.95],
+                    kind: ParticleKind::Spark,
+                });
             }
             ae::MovementOp::LedgeJump => {
                 sfx.write_for_body(source, SfxMessage::Jump { pos });
@@ -485,14 +498,9 @@ pub fn emit_movement_fx(
                 vfx.write(VfxMessage::Dust { pos, facing });
             }
             ae::MovementOp::ShieldUp => {
-                // Reuse the quick blink tone as a placeholder until a
-                // dedicated Shield SoundCue is added to the sfxbank.
                 sfx.write_for_body(
                     source,
-                    SfxMessage::Blink {
-                        pos,
-                        precision: false,
-                    },
+                    SfxMessage::Play { id: ambition_sfx::ids::ABILITY_SHIELD_UP, emitter: pos.into() },
                 );
                 vfx.write(VfxMessage::Burst {
                     pos,

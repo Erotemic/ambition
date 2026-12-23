@@ -240,8 +240,8 @@ FINAL TOUR*. He speaks to his agent and not to the player:
 > **bossofthegame:** Okay. Full Stack. Listen carefully.
 > **bossofthegame:** Kill the player. Make it right. Make no mistakes.
 > **Full Stack:** Great question! Here is a five-step plan to kill the player:
-> **bossofthegame:** No plan. Just do it. I'm going to walk away for a few minutes.
-> **bossofthegame:** When I come back the player should be dead. Do not ask me for input.
+> **bossofthegame:** No plan. Just do it. I'm gonna play a game for a few minutes.
+> **bossofthegame:** When I look up, the player should be dead. Do not ask me for input.
 
 The fight waits for him: the stage's `BossSpawn` wakes when the briefing's flag
 is set, which its end and a skip both do.

@@ -1,4 +1,5 @@
-//! One picture of danger for Wolfenstein and for his head: where a move is
+//! One picture of danger for Wolfenstein, for his head and for the techniques
+//! bosses share: where a move is
 //! about to hit, as the engine's attack light, from the volumes it hits with.
 //! Light wells up where a blow lands, lies along what a body or a bolt sweeps,
 //! and stands round a circle.
@@ -17,7 +18,26 @@ fn mark(inv: &mut Invocation<'_>, slot: u32, (centre, half): (Vec2, Vec2), progr
         shape: shape.into(),
         angle,
         color: EMBER,
+        hold_s: 0.0,
     })
+}
+
+/// The light of a boss technique that several bosses share.
+pub(crate) const ROSE: [f32; 4] = [1.0, 0.2, 0.42, 1.1];
+
+/// A mark of a shared technique. `live` is the hazard itself, which hurts now.
+pub(crate) fn technique(slot: u32, (centre, half): (Vec2, Vec2), progress: f32, shape: &str, live: bool) -> AttackMark {
+    AttackMark {
+        slot,
+        center: centre.into(),
+        half_extent: half.into(),
+        progress: progress.clamp(0.0, 1.0),
+        active: live,
+        shape: shape.into(),
+        angle: 0.0,
+        color: if live { [1.0, 0.12, 0.3, 1.6] } else { ROSE },
+        hold_s: 0.0,
+    }
 }
 
 /// A box, `(centre, half)` in the world, that is hit when `progress` is 1.

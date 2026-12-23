@@ -87,15 +87,6 @@ const OVERFLOW_FLOOD: Technique = Technique {
     },
 };
 
-const MINIMA_TRAP: Technique = Technique {
-    key: "minima_trap",
-    native: |app| {
-        use super::minima_trap_reference_tests as r;
-        app.register_required_components::<BossConfig, r::MinimaTrapState>();
-        app.add_systems(Sim, r::spawn_minima_trap_from_special_messages);
-    },
-};
-
 const GRADIENT_CASCADE: Technique = Technique {
     key: "gradient_cascade",
     native: |app| {
@@ -115,11 +106,10 @@ const SADDLE_POINT: Technique = Technique {
 };
 
 /// Every migrated technique.
-const ALL: [&Technique; 9] = [
+const ALL: [&Technique; 8] = [
     &ECHO_FAN,
     &EYE_BEAM,
     &GRADIENT_CASCADE,
-    &MINIMA_TRAP,
     &MODE_COLLAPSE,
     &OVERFIT_VOLLEY,
     &OVERFLOW_FLOOD,

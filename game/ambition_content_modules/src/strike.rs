@@ -59,6 +59,12 @@ pub fn once(inv: &mut Invocation<'_>, key: &SchemaKey, caster: &BossCaster) -> R
     Ok(true)
 }
 
+/// The point [`locked`] holds now, before the strike fires at it.
+pub fn lock(inv: &mut Invocation<'_>, key: &SchemaKey) -> Result<Option<[f32; 2]>, Fault> {
+    let held = inv.state(key)?.get(LOCKED_TARGET).map_err(|error| Fault::Schema { schema: key.clone(), error })?;
+    Ok(held.as_opt().flatten().and_then(Value::as_vec2))
+}
+
 const NEXT_NUMBER: FieldRef = FieldRef(0);
 
 /// The record schema of [`once_numbered`]'s number. An entry keeps it on an
@@ -83,11 +89,16 @@ pub fn once_numbered(
     if !once(inv, strike, caster)? {
         return Ok(None);
     }
+    Ok(Some(next_number(inv, number)?))
+}
+
+/// The next number of the entry, from 0, under `number`.
+pub fn next_number(inv: &mut Invocation<'_>, number: &SchemaKey) -> Result<u32, Fault> {
     let record = inv.state(number)?;
     let schema_fault = |error| Fault::Schema { schema: number.clone(), error };
     let n = record.get(NEXT_NUMBER).map_err(schema_fault)?.as_u32().unwrap_or(0);
     record.set(NEXT_NUMBER, Value::U32(n.wrapping_add(1))).map_err(schema_fault)?;
-    Ok(Some(n))
+    Ok(n)
 }
 
 /// The record schema for [`locked`].

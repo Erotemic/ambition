@@ -48,6 +48,10 @@ pub struct TitleReveal {
     pub seconds_after_wake: f32,
 }
 
+fn default_view_reach() -> f32 {
+    1000.0
+}
+
 /// Authored boss behavior: movement, contact/damage, attack geometry, and rewards.
 /// Encounter HP and phase thresholds are owned separately. Providers assemble rows
 /// into the App-local catalog; unknown authored bosses use the generic profile.
@@ -92,6 +96,11 @@ pub struct BossBehaviorProfile {
     /// Limit steering during a telegraph. An absent value leaves steering unchanged.
     #[serde(default)]
     pub telegraph_speed_scale: Option<f32>,
+    /// How far from the player the camera still keeps this boss in view while
+    /// they fight, in world units. Zero leaves the view to the room, for a
+    /// boss whose arena or conductor frames the fight.
+    #[serde(default = "default_view_reach")]
+    pub view_reach: f32,
     /// Optional `(amplitude_px, frequency_hz)` self-dodge while striking.
     #[serde(default)]
     pub self_dodge: Option<(f32, f32)>,

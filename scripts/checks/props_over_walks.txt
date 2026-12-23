@@ -177,6 +177,7 @@ neural_dendrite_tree scenery
 neural_echo_screens scenery
 neural_logic_gates scenery
 neural_red_herring_board scenery
+neural_register_cells scenery
 neural_training_bypass scenery
 neural_weights_circuit_walk scenery  # its signal lines are the theme's circuitry
 neural_weights_racks scenery

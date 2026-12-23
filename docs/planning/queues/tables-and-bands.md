@@ -1,6 +1,7 @@
 # Agent 4: tables and bands
 
-**In hand:** nothing.
+**In hand:** item 1, sit down without a stop (2026-12-23, the main checkout).
+Files: `game/ambition_poker`.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
@@ -15,9 +16,8 @@ and it stops the world for everyone. The rhythm game is a separate game on the
 launcher with one player. The inn band plays, with real instruments and a mix
 that follows who plays, but its players are NPCs. War does not exist.
 
-**Another agent has the final boss and its rhythm show now.** Until that
-lands, do not edit the note highway crates or `game/ambition_rhythm`. Items 1
-to 3 do not need them.
+The final boss and his show are on main (2026-12-23), so the note highway
+crates and `game/ambition_rhythm` are free to change.
 
 ## Items
 

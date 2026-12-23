@@ -8,6 +8,7 @@ use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt as _;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
+use ambition_sim_view::camera_snapshot::FrameAlongside;
 use ambition_sim_view::{
     BossFrameIndex, BossFrameView, BossRenderIndex, BossRenderView, BossStageView, DefenseCueCauses, DomainFeatureRows, FeatureView,
     HazardLaneFact, RowView, StatedFeatureViews,
@@ -29,6 +30,53 @@ pub(crate) fn install(app: &mut App) {
         )
             .in_set(DomainFeatureRows),
     );
+    app.add_systems(
+        Update,
+        keep_the_boss_in_view
+            .run_if(any_with_component::<BossConfig>)
+            .before(ambition_sim_view::camera_snapshot::CameraObservationSet),
+    );
+}
+
+/// Seconds the view stays on a boss that falls.
+const VIEW_HOLDS_THE_FALL_S: f32 = 2.0;
+
+/// Room the view keeps around a boss, past its body.
+const VIEW_PAD: ae::Vec2 = ae::Vec2::new(40.0, 36.0);
+
+/// Keep each boss in the views of the players near it, from when it wakes
+/// until it has fallen, so that a blow is seen where it starts. A boss with
+/// no `view_reach` is framed by its room or its conductor, and is not touched.
+fn keep_the_boss_in_view(
+    mut commands: Commands,
+    bosses: Query<(Entity, &BossConfig, &BossEncounter, Option<&FrameAlongside>)>,
+) {
+    for (entity, config, status, framed) in &bosses {
+        let reach = config.behavior.view_reach;
+        if reach <= 0.0 {
+            continue;
+        }
+        let shown = !config.seed.encounter.escort
+            && match status.encounter_phase() {
+                BossEncounterPhase::Dormant => false,
+                // A corpse the room was built with has no fall to watch.
+                BossEncounterPhase::Death => status
+                    .encounter
+                    .as_ref()
+                    .is_some_and(|state| state.phase_elapsed > 0.0 && state.phase_elapsed < VIEW_HOLDS_THE_FALL_S),
+                _ => true,
+            };
+        let want = shown.then(|| FrameAlongside { pad: VIEW_PAD, ..FrameAlongside::body(None, reach) });
+        match (want, framed) {
+            (Some(want), have) if have != Some(&want) => {
+                commands.entity(entity).try_insert(want);
+            }
+            (None, Some(_)) => {
+                commands.entity(entity).try_remove::<FrameAlongside>();
+            }
+            _ => {}
+        }
+    }
 }
 
 /// A boss view is rebuilt while a boss exists or the view still holds rows,

@@ -90,6 +90,11 @@ pub struct RoomVisualProfile {
     /// The colour of the darkness, `#rrggbb` (level field `ambient`); unset,
     /// a deep blue-black.
     pub ambient: Option<String>,
+    /// Whether small things of the theme (a barrel, a crystal) are put along
+    /// the room's open ground by dice (level field `scatter_decor`). Unset,
+    /// the game decides for each of its rooms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scatter_decor: Option<bool>,
 }
 
 impl RoomVisualProfile {
@@ -106,6 +111,7 @@ impl RoomVisualProfile {
             && self.darkness_pct.is_none()
             && self.unaided_light_radius.is_none()
             && self.ambient.is_none()
+            && self.scatter_decor.is_none()
     }
 
     pub fn merge(&mut self, other: RoomVisualProfile) {
@@ -142,6 +148,9 @@ impl RoomVisualProfile {
         }
         if self.ambient.is_none() {
             self.ambient = other.ambient;
+        }
+        if self.scatter_decor.is_none() {
+            self.scatter_decor = other.scatter_decor;
         }
     }
 

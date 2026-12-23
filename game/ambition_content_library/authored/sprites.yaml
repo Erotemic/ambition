@@ -42,6 +42,7 @@ baked_pages:
   gnu_ton_scholar_fighter: "Shared scholar sheet: the rider still uses baked boss pages."
   gram_reaper: "Boss art (boss_art_keys.ron): publishes no part flipbook."
   marshal_gallus: "Boss art (boss_art_keys.ron): publishes no part flipbook."
+  rocq: "Boss art (boss_art_keys.ron): publishes no part flipbook."
   supreme_leader: "Boss art (boss_art_keys.ron): publishes no part flipbook."
 
 # The clips a part-first target's flipbook tweens, where they differ from

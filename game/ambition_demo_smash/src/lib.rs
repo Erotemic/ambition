@@ -316,6 +316,7 @@ pub fn stage_room(stages: &crate::stages::SmashStages, id: &str) -> RoomSpec {
     world.edges.rise = Some(stages.blast.rise);
 
     let mut room = RoomSpec::new(id, world);
+    room.moving_platforms = stage.moving.iter().map(crate::stages::MovingStagePlatform::platform).collect();
     room.metadata.mode = Some(SMASH_MODE.to_string());
     // Label every fighter the same way. The presentation default hides the
     // plate on a driven body, which is right for exploration but singles out
@@ -996,26 +997,47 @@ fn hold_the_respawn_platforms(
         ),
         bevy::prelude::With<ambition_platformer2d::actor::RespawnGrace>,
     >,
+    mut sfx: ambition_platformer2d::sfx::SfxWriter,
+    mut vfx: ambition_platformer2d::vfx::vfx::VfxWriter,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
+    use ambition_platformer2d::vfx::vfx::{sfx_space, ParticleKind, VfxMessage};
     let selected_generation = packs.of(&crate::smash_pack::PACK);
     let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
     for (room, mut platforms) in &mut rooms {
-        hold_the_respawn_platforms_of_one_room(selected_pack, 
+        let changes = hold_the_respawn_platforms_of_one_room(selected_pack, 
             &mut platforms,
             protected
                 .iter()
                 .filter(|(body, _, _)| live.of(*body) == Some(*room))
                 .map(|(_, seat, kin)| (seat.0, kin.pos)),
         );
+        // It arrives in a ring of light and goes in a puff, so the end of the
+        // protection is seen.
+        for (centre, placed) in changes {
+            if placed {
+                sfx.in_space(sfx_space(Some(*room))).write(ambition_platformer2d::sfx::SfxMessage::Play {
+                    id: ambition_platformer2d::sfx::ids::PLAYER_RESPAWN,
+                    emitter: centre.into(),
+                });
+            }
+            let (count, speed, color, kind) = if placed {
+                (18, 340.0, [0.75, 0.92, 1.0, 0.95], ParticleKind::Streak)
+            } else {
+                (10, 130.0, [0.75, 0.92, 1.0, 0.7], ParticleKind::Dust)
+            };
+            vfx.write_in(Some(*room), VfxMessage::Burst { pos: centre, count, speed, color, kind });
+        }
     }
 }
 
 /// [`hold_the_respawn_platforms`] for one live room: `protected` is the seat
-/// and the position of each protected body in that room.
+/// and the position of each protected body in that room. Returns the centre of
+/// each platform that came (`true`) or went.
 fn hold_the_respawn_platforms_of_one_room(selected_pack: &ambition_platformer2d::content::PreparedContentPack, platforms: &mut ambition_platformer2d::world::collision::MovingPlatformSet,
     protected: impl Iterator<Item = (usize, Vec2)>,
-) {
+) -> Vec<(Vec2, bool)> {
+    let mut changes = Vec::new();
     let mut wanted: Vec<(String, Vec2)> = Vec::new();
     for (seat, pos) in protected {
         wanted.push((
@@ -1032,14 +1054,19 @@ fn hold_the_respawn_platforms_of_one_room(selected_pack: &ambition_platformer2d:
     // so it vetoes every verb (`D-BRAIN-PLATFORM-FLOOR`). A respawn platform
     // is somewhere you leave.
     platforms.0.retain(|platform| {
-        !is_respawn_platform_id(&platform.id)
-            || wanted.iter().any(|(id, _)| *id == platform.id)
+        let kept = !is_respawn_platform_id(&platform.id)
+            || wanted.iter().any(|(id, _)| *id == platform.id);
+        if !kept {
+            changes.push((platform.pos, false));
+        }
+        kept
     });
     for (id, centre) in wanted {
         // Already placed: leave it where it is.
         if platforms.0.iter().any(|platform| platform.id == id) {
             continue;
         }
+        changes.push((centre, true));
         platforms.0.push(
             ambition_platformer2d::world::platforms::MovingPlatformState::from_sweep(
                 id,
@@ -1049,9 +1076,11 @@ fn hold_the_respawn_platforms_of_one_room(selected_pack: &ambition_platformer2d:
                 // Stationary: a zero-width sweep at zero speed.
                 0.0,
                 0.0,
-            ),
+            )
+            .with_visual(RESPAWN_PLATFORM_SPRITE),
         );
     }
+    changes
 }
 
 /// Attacking gives up the respawn protection (the genre's anti-camping rule).
@@ -1141,6 +1170,10 @@ const RESPAWN_PLATFORM_PREFIX: &str = "respawn_platform_";
 fn is_respawn_platform_id(id: &str) -> bool {
     id.starts_with(RESPAWN_PLATFORM_PREFIX)
 }
+
+/// The sheet a respawn platform is drawn as: a row of the pack's
+/// `prop_sheets.ron` and `platform_looks.ron`.
+const RESPAWN_PLATFORM_SPRITE: &str = "smash_respawn_platform";
 
 /// The platform a returning fighter materialises on (`respawn.platform` in
 /// `smash_stages.ron`).
@@ -2141,6 +2174,10 @@ impl bevy::prelude::Plugin for SmashExperiencePlugin {
         let selected_generation = crate::smash_pack::PACK.selected_in(app.world());
         let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
         install_smash_content(app);
+        // The respawn platform's sheet, and how it is laid on the platform.
+        crate::smash_pack::PACK.register_prop_sheets(app, SMASH_EXPERIENCE);
+        #[cfg(feature = "render")]
+        crate::smash_pack::PACK.state_platform_looks(app, SMASH_EXPERIENCE);
         ambition_platformer2d::input::DeclareGameControls::declare_game_controls(
             app, SMASH_EXPERIENCE, crate::input_bindings::controls(),
         );

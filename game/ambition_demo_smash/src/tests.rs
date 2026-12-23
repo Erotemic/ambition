@@ -107,6 +107,7 @@ fn the_respawn_platform_lives_exactly_as_long_as_the_grant() {
 
     let mut app = bevy::prelude::App::new();
     ambition_platformer2d::session::insert_live_room_component(app.world_mut(), MovingPlatformSet::default());
+    hears_and_sees_effects(&mut app);
     app.add_systems(bevy::prelude::Update, hold_the_respawn_platforms);
     let fighter = app
         .world_mut()
@@ -156,6 +157,7 @@ fn each_respawn_platform_is_in_its_fighters_own_live_room() {
     use ambition_platformer2d::world::collision::MovingPlatformSet;
 
     let mut app = bevy::prelude::App::new();
+    hears_and_sees_effects(&mut app);
     app.add_systems(bevy::prelude::Update, hold_the_respawn_platforms);
     let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next()];
     let roots = rooms.map(|room| {
@@ -207,6 +209,7 @@ fn holding_a_respawn_platform_does_not_touch_the_stages_own() {
         120.0,
         40.0,
     )]));
+    hears_and_sees_effects(&mut app);
     app.add_systems(bevy::prelude::Update, hold_the_respawn_platforms);
     app.update();
     let set = ambition_platformer2d::session::sole_live_room_component::<MovingPlatformSet>(app.world()).expect("the live room has moving platforms");
@@ -1209,6 +1212,7 @@ fn walking_off_the_respawn_platform_ends_the_protection() {
     let mut app = bevy::prelude::App::new();
     ambition_platformer2d::session::insert_live_room_component(app.world_mut(), MovingPlatformSet::default());
     use bevy::prelude::IntoScheduleConfigs as _;
+    hears_and_sees_effects(&mut app);
     app.add_systems(
         bevy::prelude::Update,
         (
@@ -1267,6 +1271,7 @@ fn falling_toward_the_respawn_platform_keeps_the_protection() {
     let mut app = bevy::prelude::App::new();
     ambition_platformer2d::session::insert_live_room_component(app.world_mut(), MovingPlatformSet::default());
     use bevy::prelude::IntoScheduleConfigs as _;
+    hears_and_sees_effects(&mut app);
     app.add_systems(
         bevy::prelude::Update,
         (
@@ -1317,6 +1322,7 @@ fn the_respawn_platform_stays_where_it_was_placed() {
 
     let mut app = bevy::prelude::App::new();
     ambition_platformer2d::session::insert_live_room_component(app.world_mut(), MovingPlatformSet::default());
+    hears_and_sees_effects(&mut app);
     app.add_systems(bevy::prelude::Update, hold_the_respawn_platforms);
     let fighter = app
         .world_mut()
@@ -1628,4 +1634,10 @@ fn a_paused_result_card_waits_for_the_game() {
     assert!(!gone_to_select(&mut app), "half the delay after the pause, the card is still up");
     step(&mut app, delay * 0.6);
     assert!(gone_to_select(&mut app), "the whole unpaused delay later, the stage goes back to select");
+}
+
+/// The channels the respawn platform's light and sound go out on.
+fn hears_and_sees_effects(app: &mut bevy::prelude::App) {
+    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::vfx::vfx::VfxInRoom>();
 }

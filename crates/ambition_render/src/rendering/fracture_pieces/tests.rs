@@ -189,7 +189,7 @@ fn ordinary_sprites_share_one_fracture_pose_across_two_atlas_pages() {
         let prop = PropSpec {
             id: "assembly".into(), name: "Assembly".into(), kind: format!("patch-{order}"),
             pos: center + Vec2::X * offset, size: nominal, rotation_radians: 0.0, flip_x: false, flip_y: false,
-            draw: PropDraw::Decoration, draw_order: None, scenery_depth: None,
+            draw: PropDraw::Decoration, draw_order: None, scenery_depth: None, present_when: None,
         };
         super::super::world::spawn_room_prop(&mut app.world_mut().commands(), scope, &geometry, &prop, order, None, None);
     }

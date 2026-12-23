@@ -45,6 +45,7 @@
         // Several files, one library: the schema merges them in this order.
         (path: "data/cutscenes/sandbox.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/intro.ron", schema: "cutscene_library", version: 1),
+        (path: "data/cutscenes/west.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/boss_stage.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/gnu_ton.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/story.ron", schema: "cutscene_library", version: 1),
@@ -319,6 +320,7 @@
         (path: "data/boss_encounters/wolfenstein_inugami.ron", schema: "boss_encounter", version: 1),
         (path: "data/boss_encounters/bossofthegame.ron", schema: "boss_encounter", version: 1),
         (path: "data/boss_encounters/marshal_gallus.ron", schema: "boss_encounter", version: 1),
+        (path: "data/boss_encounters/rocq.ron", schema: "boss_encounter", version: 1),
         (path: "data/boss_encounters/mother_lode.ron", schema: "boss_encounter", version: 1),
         (path: "data/boss_encounters/barrow_king.ron", schema: "boss_encounter", version: 1),
         (path: "data/boss_seeds.ron", schema: "boss_seed_library", version: 1),

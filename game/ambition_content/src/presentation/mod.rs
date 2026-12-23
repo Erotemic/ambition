@@ -63,6 +63,12 @@ impl Plugin for AmbitionPresentationPlugin {
     fn build(&self, app: &mut App) {
         ambition_sprite_fx::install_mesh_fragment_shader(app);
         app.add_plugins(dialog::AmbitionDialogUiPlugin);
+        // Ambition places its props by hand: a floor is a floor, and a room
+        // that wants the dice asks for them (level field `scatter_decor`).
+        app.insert_resource(ambition_render::rendering::terrain_skin::TerrainDecorDensity {
+            rooms: ambition_render::rendering::terrain_skin::DecorRooms::Asking,
+            ..Default::default()
+        });
         app.add_plugins(vanity_card_made_this_meme::MadeThisMemeCardPlugin);
         body_trail::install(app);
         cell_fields::install(app);

@@ -94,6 +94,7 @@ pub(crate) struct ActorClipData {
     motion_facts: &'static ae::BodyMotionFacts,
     frame: Option<&'static ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
     ground: &'static ae::BodyGroundState,
+    jump: Option<&'static ae::BodyJumpState>,
     shield: &'static ae::BodyShieldState,
     anim: Option<&'static ambition_characters::actor::BodyAnimFacts>,
     control_holds: Option<&'static ambition_characters::control::ControlHolds>,
@@ -152,6 +153,10 @@ pub struct ActorAnimFrame {
     /// ⛔ presentation must not re-derive it from move names or Startup
     /// progress: a tapped smash and a fully held one share both.
     pub move_charge: Option<f32>,
+    /// The state that has this body's control away and has a look of its own:
+    /// the twin of `BodyPoseView::hold`, so a fighter on this road crackles,
+    /// is ice and dims as a player body does.
+    pub hold: crate::ReactionHold,
     /// How the body is drawn while it goes through a door or a gate: the twin
     /// of the `PassageLookView` beside a player body's `BodyPoseView`, here
     /// because a possessed body and an NPC take this road. `None` outside a
@@ -863,6 +868,7 @@ impl ActorAnimIndex {
                 gravity_dir: ae::DEFAULT_GRAVITY_DIR,
                 clip: None,
                 move_charge: None,
+                hold: crate::ReactionHold::None,
                 passage_look: None,
                 stop: crate::StopClock::default(),
                 turn: crate::TurnClock::default(),
@@ -1125,6 +1131,11 @@ pub(crate) fn rebuild_actor_anim_index(
         frame.opacity = a.death_beat.map_or(1.0, |beat| beat.opacity());
         frame.gravity_dir = a.frame.map_or(ae::DEFAULT_GRAVITY_DIR, |f| f.down());
         frame.move_charge = charge;
+        frame.hold = if a.death_beat.is_some_and(|beat| beat.since_s.is_some()) {
+            crate::ReactionHold::None
+        } else {
+            crate::ReactionHold::of_body(Some(a.combat), a.jump, a.ground.on_ground, a.playback)
+        };
         // A dead body draws its death: the chosen style's clip on the death's
         // own clock, or the plain `death` row its pose plays (no clip).
         if let Some(beat) = a.death_beat.filter(|beat| beat.since_s.is_some()) {

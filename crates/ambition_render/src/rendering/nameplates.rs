@@ -226,6 +226,7 @@ pub fn sync_actor_nameplates(
         With<ambition_sim_view::LocalView>,
     >,
     nameplate_index: Option<Res<NameplateIndex>>,
+    bosses: Option<Res<ambition_sim_view::BossRenderIndex>>,
     ui_fonts: Option<Res<UiFonts>>,
     doors: Query<(Entity, &DoorNameplateSource, Option<&Visibility>)>,
     mut plates: Query<(
@@ -279,7 +280,7 @@ pub fn sync_actor_nameplates(
         let focus_world = view_state.target_world;
         let mut candidates = Vec::new();
         if let Some(index) = nameplate_index.as_deref() {
-            collect_actor_candidates(&settings, rank_policy, index, view_room, focus_world, &mut candidates);
+            collect_actor_candidates(&settings, rank_policy, index, bosses.as_deref(), view_room, focus_world, &mut candidates);
         }
         collect_door_candidates(&settings, view_room, focus_world, &doors, &mut candidates);
 
@@ -356,10 +357,12 @@ pub fn sync_actor_nameplates(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn collect_actor_candidates<'a>(
     settings: &ActorNameplateSettings,
     rank_policy: ResolvedNameplateRankPolicy,
     index: &'a NameplateIndex,
+    bosses: Option<&ambition_sim_view::BossRenderIndex>,
     view_room: LiveRoomInstance,
     focus_world: ae::Vec2,
     candidates: &mut Vec<NameplateCandidate<'a>>,
@@ -367,6 +370,10 @@ fn collect_actor_candidates<'a>(
     for (id, fact) in index.iter() {
         // A body in another live room is not in this view's room.
         if fact.room != Some(view_room) {
+            continue;
+        }
+        // The health bar of a fought boss names it; a plate would lie on its face.
+        if bosses.and_then(|bosses| bosses.get(id)).is_some_and(|boss| boss.fighting) {
             continue;
         }
         // The room decides whether a driven body is labelled. Hiding it is

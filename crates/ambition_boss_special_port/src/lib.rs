@@ -43,7 +43,7 @@ use ambition_extension_sdk::{Port, PortKey, PortRole};
 pub struct BossSpecialCast;
 
 impl Port for BossSpecialCast {
-    const KEY: PortKey = PortKey::new("ambition.boss.special_cast", 4);
+    const KEY: PortKey = PortKey::new("ambition.boss.special_cast", 5);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = BossCaster;
 
@@ -63,6 +63,9 @@ pub struct BossCaster {
     pub pressed: bool,
     /// True while the boss's pattern telegraphs the selector key.
     pub telegraphing: bool,
+    /// How far through its telegraph the pattern is, zero to one: one when
+    /// the strike comes. Zero while it does not telegraph the selector key.
+    pub telegraph_progress: f32,
     /// False when the boss has no health left.
     pub alive: bool,
     /// The body's position.
@@ -91,6 +94,8 @@ ambition_extension_sdk::port_record! {
         pressed: bool,
         /// The pattern warns of this move now.
         telegraphing: bool,
+        /// How far through that telegraph the pattern is, from zero to one.
+        telegraph_progress: f32,
         /// The boss has health left.
         alive: bool,
         /// Body centre in world units, +Y down.
@@ -237,6 +242,8 @@ ambition_extension_sdk::port_record! {
         serial: Vec<u32>,
         /// The row of its sheet the minion plays. Omit the row to let it go into the fight.
         row: Option<String> = None,
+        /// Whether a hit leaves it at 1 health and does not end it.
+        spared: bool = false,
     }
 }
 ambition_extension_sdk::script_port!(BossPerformPort);
@@ -492,7 +499,8 @@ impl Port for BossPlaceSummonPort {
 ///   [`BossDismissSummonPort`]). A request that names no such body changes
 ///   nothing, so a boss can ask before the summon is built.
 /// * **Time** — `boss_conduct`. A performance continues until a request with
-///   no `row`; a repeated request changes nothing.
+///   no `row`; a repeated request changes nothing. `spared` holds for the tick
+///   of the request, so a boss that spares a minion asks on every tick.
 /// * **Result** — submitted is not applied: no acknowledgement port.
 pub struct BossPerformPort;
 
@@ -502,6 +510,7 @@ pub struct BossPerform {
     pub label: String,
     pub serial: Vec<u32>,
     pub row: Option<String>,
+    pub spared: bool,
 }
 
 impl BossPerform {
@@ -512,7 +521,7 @@ impl BossPerform {
 }
 
 impl Port for BossPerformPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.perform", 1);
+    const KEY: PortKey = PortKey::new("ambition.boss.perform", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = BossPerform;
 
@@ -657,8 +666,8 @@ mod roster_script_tests {
         let mut bytes = Vec::new();
         BossPlaceSummonPort::encode(&placed, &mut bytes);
         assert_eq!(BossPlaceSummonPort::decode(&mut WireReader::new(&bytes)).unwrap(), placed);
-        for row in [Some("band_drums".to_owned()), None] {
-            let plays = BossPerform { label: summon.label.clone(), serial: summon.serial.clone(), row };
+        for (row, spared) in [(Some("band_drums".to_owned()), false), (None, true)] {
+            let plays = BossPerform { label: summon.label.clone(), serial: summon.serial.clone(), row, spared };
             assert_eq!(BossPerformPort::from_script(&BossPerformPort::to_script(&plays)).unwrap(), plays);
             let mut bytes = Vec::new();
             BossPerformPort::encode(&plays, &mut bytes);

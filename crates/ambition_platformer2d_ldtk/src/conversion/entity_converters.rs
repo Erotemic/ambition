@@ -602,6 +602,7 @@ pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
         draw,
         draw_order: None,
         scenery_depth: field_f32(entity, "scenery_depth"),
+        present_when: placement_presence(entity)?,
     };
     let grounding = super::PropGrounding::parse(field_text(entity, "support_surface"), field_text(entity, "support_base"))?;
     if !field_bool(entity, "breakable").unwrap_or(false) {
@@ -634,6 +635,7 @@ pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
         object_aabb(min, size),
     );
     record.name = prop.name;
+    record.present_when = prop.present_when;
     Ok(RoomEmission::placement(record))
 }
 

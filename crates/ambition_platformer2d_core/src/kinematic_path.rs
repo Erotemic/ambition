@@ -299,6 +299,28 @@ impl PreparedPath {
         self.reduce(from.0 + seconds * f64::from(self.speed))
     }
 
+    /// Does a mover at `phase` stand at the first point, in the wait it has
+    /// there? Never true of a route that has no wait at its first point.
+    pub fn stands_at_the_start(&self, phase: PathPhase) -> bool {
+        phase.0 < self.pace.as_ref().map_or(0.0, Pace::first_wait) * f64::from(self.speed)
+    }
+
+    /// The phase that a mover at `phase` takes to come back to its timetable,
+    /// when it is not on it: it stands at the first point until the timetable
+    /// stands there too, `seconds` after the seed, and they leave together.
+    /// `None` under way, and on time.
+    pub fn rejoined(&self, phase: PathPhase, seconds: f64) -> Option<PathPhase> {
+        if !self.stands_at_the_start(phase) {
+            return None;
+        }
+        let due = self.phase_after(seconds);
+        let apart = (due.0 - phase.0).abs();
+        if apart.min(self.cycle() - apart) <= f64::from(self.speed) * 0.5 {
+            return None;
+        }
+        Some(if self.stands_at_the_start(due) { due } else { PathPhase(0.0) })
+    }
+
     /// The phase a NEW prescribed mover starts at: its authored offset in
     /// seconds of travel, reduced under the mode. Initial placement, not travel
     /// before the object existed; a restore keeps its own phase and never
@@ -404,6 +426,16 @@ impl Pace {
             turn.parts.iter().filter(|part| part.at < split).map(|part| PacePart { at: part.at + lead, ..*part }),
         );
         Self { parts, seconds: turn.seconds }
+    }
+
+    /// The seconds from the start of a cycle that the mover stands at distance 0.
+    fn first_wait(&self) -> f64 {
+        match self.parts.first() {
+            Some(part) if part.from == 0.0 && part.speed == 0.0 && part.accel == 0.0 => {
+                self.parts.get(1).map_or(self.seconds, |next| next.at)
+            }
+            _ => 0.0,
+        }
     }
 
     fn push(&mut self, from: f64, speed: f64, accel: f64, seconds: f64) {

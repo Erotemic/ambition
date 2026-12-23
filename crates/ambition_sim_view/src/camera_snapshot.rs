@@ -206,6 +206,31 @@ impl FrameAlongside {
     }
 }
 
+/// How fast a view takes in a body framed beside its subject, and lets it go.
+const ALONGSIDE_EASE_HZ: f32 = 3.0;
+
+/// The box a view holds for the bodies beside its `subject`: eased from the
+/// `held` one toward `wanted`, or back to the subject when there is none, and
+/// gone once it is the subject's own. The subject is always in it.
+fn ease_alongside(
+    held: Option<[ae::Vec2; 2]>,
+    wanted: Option<ae::Aabb>,
+    subject: ae::Aabb,
+    share: f32,
+) -> Option<[ae::Vec2; 2]> {
+    if held.is_none() && wanted.is_none() {
+        return None;
+    }
+    let corners = |bounds: ae::Aabb| -> [ae::Vec2; 2] { [bounds.min.into(), bounds.max.into()] };
+    let subject = corners(subject);
+    let from = held.unwrap_or(subject);
+    let to = wanted.map_or(subject, corners);
+    let min = from[0].lerp(to[0], share).min(subject[0]);
+    let max = from[1].lerp(to[1], share).max(subject[1]);
+    let over = (subject[0] - min).max(max - subject[1]).max_element();
+    (wanted.is_some() || over > 4.0).then_some([min, max])
+}
+
 /// The body/focus that a follow camera should frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CameraFocus2d {
@@ -2303,20 +2328,6 @@ pub fn resolve_camera_observation(
             bounds.min = bounds.min.min(framed_box.min);
             bounds.max = bounds.max.max(framed_box.max);
         }
-        let (base_view, must_frame_world) = if companions {
-            let span: ae::Vec2 = (bounds.max - bounds.min).into();
-            (
-                cast_view_target(
-                    base_view,
-                    span + ae::Vec2::splat(cast_framing_tuning.margin * 2.0),
-                    cast_framing_tuning.min_view_scale,
-                )
-                .max(base_view),
-                Some(bounds),
-            )
-        } else {
-            (base_view, must_frame_world)
-        };
         let active_spec = room_specs.rooms().spec(definition);
         let room_changed = match last_camera_room.iter_mut().find(|(seen, _)| *seen == view) {
             Some((_, last)) if *last == room => false,
@@ -2335,6 +2346,25 @@ pub fn resolve_camera_observation(
             camera_state.ground_subject = Some(framed);
             camera_state.blink_start = None;
         }
+        let subject = must_frame_world.unwrap_or_else(|| ae::Aabb::new(focus.center_world, focus.size * 0.5));
+        let adopt = subject_changed || room_changed || !camera_state.target_initialized;
+        camera_state.alongside = ease_alongside(
+            camera_state.alongside.filter(|_| !adopt),
+            companions.then_some(bounds),
+            subject,
+            if adopt { 1.0 } else { 1.0 - (-ALONGSIDE_EASE_HZ * time.delta_secs().max(0.0)).exp() },
+        );
+        let (base_view, must_frame_world) = match camera_state.alongside {
+            Some([min, max]) => {
+                // The zoom this view already has shows part of that room.
+                let span = (max - min + ae::Vec2::splat(cast_framing_tuning.margin * 2.0)) / camera_state.live_scale.max(1.0);
+                (
+                    cast_view_target(base_view, span, cast_framing_tuning.min_view_scale).max(base_view),
+                    Some(ae::Aabb { min: min.into(), max: max.into() }),
+                )
+            }
+            None => (base_view, must_frame_world),
+        };
         // A cast's frame was eased above at the match's pan rate; the follow
         // resolve adopts it rather than easing the centre a second time.
         let snap_camera = blink_snap || room_changed || frames_the_cast;

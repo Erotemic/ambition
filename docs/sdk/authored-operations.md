@@ -301,6 +301,13 @@ restore an erased placement; it is built again with its room
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<placement>` (Name): the authored placement id
 
+### `actor.retire <character>`
+
+remove one bound body at once: a resident who is the same person stands in its place
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
 ### `actor.shove <character> <radius>`
 
 throw back every other body near each body of a character in the asking room

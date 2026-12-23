@@ -255,10 +255,10 @@ fn his_second_part_is_a_checkpoint() {
 /// and stays there.
 #[test]
 fn a_beaten_agent_kneels_and_stays() {
-    let mut fight = Fight::new(Some(1), 420.0);
+    let mut fight = Fight::new(None, 420.0);
     // His second part calls Geppetto.
     let boss = fight.boss;
-    fight.sim.world_mut().get_mut::<BodyHealth>(boss).unwrap().health.current = 60;
+    fight.sim.world_mut().get_mut::<BodyHealth>(boss).unwrap().health.current = 45;
     fight.sim.rebase_rollback_history().unwrap();
     let agent = |sim: &mut Platformer2dSimHarness| {
         let world = sim.world_mut();

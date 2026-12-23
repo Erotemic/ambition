@@ -254,6 +254,46 @@ smaller), whether Western is a moon, a belt or a cloud world (the story keeps
 all three), and what stands in the sky over a place whose rooms
 are tall.
 
+## S2, the sky over the whole ring
+
+Planned from the map and the code, 2026-12-23. No code is written.
+
+**Measured.** Each place round the ring has an outdoor room with an open top:
+there is no gap. For 45,664 units of the 64,944 the first ground under the sky
+is a town roof or street (tops at y -2176 to -768); for 19,280 it is the road.
+A crossing through a top or bottom edge already keeps the body's place along
+the edge (`edge_crossing_arrival`), and a `Continuous` one has no fade.
+
+**The shape.**
+
+1. **One sky room, `sky/western`,** from a room source, as the trial is. It is
+   the ring wide, and its bottom follows the outdoor tops.
+2. **The openings are derived, not authored.** World preparation takes the
+   topmost outdoor room at each place from the map positions, and adds an edge
+   exit along the part of its top that nothing covers, with its twin in the
+   sky. New land needs no edit for the sky, and `frontier.ldtk` does not
+   change. An interior (a closed top) is never topmost.
+3. **The ends meet.** The sky's left and right edges are exits to each other,
+   as the salt plains are on the ground.
+4. **The planet shrinks as the ground bends.** At true size the radius is
+   10,336 and Scout is not visible beside it. The ground is drawn smaller about
+   the place under the body, down to about the trial's radius, so that place
+   does not move and the landing stays true.
+5. **Flight gets faster with height,** by the same amount that the ground gets
+   smaller, so that the ground passes at one speed on the screen. At 760 units
+   each second a turn of the ring takes 85 seconds; from full height, about 11.
+6. **The ground's picture** is one strip for each room, baked from the room, at
+   the size it has on the rim. The full art of 30 rooms is too much to load.
+
+**Passes when** a headless flight leaves from a road room and a town room,
+crosses the join, and lands in a different room at the place under it; the same
+flight under rewinds is the same; and frames on each side of an opening agree.
+
+**Not known:** whether the view can show the room below and the sky together
+while the body is near an opening. A room draws its own ground, so the sky draws
+the strip where the room was. If the two do not agree to the pixel, the change
+shows.
+
 ## S3, the second pass: the seam
 
 Prove sky to space to another sky before anything else.

@@ -89,8 +89,8 @@ Another session has items 11 to 13 now
 ([sessions without a number](README.md#sessions-without-a-number)); the
 [space design](../engine/continuous-space-travel-spike.md) is the owner. The
 land must not block it: keep the ring closed at its present size, and give each
-outdoor place an open sky. That session sends agent 1 requests for changes to
-`frontier.ldtk`.
+outdoor place an open sky. The sky finds its openings from the rooms'
+positions and open tops, so it needs no change to `frontier.ldtk`.
 
 11. **Up from one stretch.** Fly up from the road until the sky becomes space,
     turn, and come down on another part of the same stretch, with no cut.

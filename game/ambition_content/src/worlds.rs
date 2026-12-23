@@ -505,8 +505,9 @@ mod tests {
     fn manifest_names_the_shipped_worlds_and_the_hub_entry() {
         let manifest = world_manifest();
         assert_eq!(manifest.entry_room, "central_hub_complex");
-        assert_eq!(manifest.worlds.len(), 22);
+        assert_eq!(manifest.worlds.len(), 23);
         for (id, what) in [
+            ("world.alien_moon_ldtk", "the alien moon"),
             ("world.dinosaur_ldtk", "the dinosaur dimension"),
             ("world.noodle_ldtk", "the noodle dimension"),
             ("world.math_ldtk", "the Math dimension"),

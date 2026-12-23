@@ -307,6 +307,38 @@
             ],
         ),
         (
+            // The Twin Primes' song (scores/active/jenny_moved_up_one.music.yaml),
+            // in room 8675309 of Hylbert's Hotel: one layer for each player.
+            id: "jenny_moved_up_one",
+            media: Inline(
+                asset_root: "audio/music/generated/jenny_moved_up_one",
+                bpm: 144.0,
+                beats_per_bar: 4.0,
+                sections: [
+                    (id: "song", duration_beats: 352.0, looped: true, sources: [
+                        (layer_id: "guitar", path: "playback/song/song.guitar.ogg"),
+                        (layer_id: "bass", path: "playback/song/song.bass.ogg"),
+                        (layer_id: "drums", path: "playback/song/song.drums.ogg"),
+                    ]),
+                ],
+            ),
+            relative_volume: 0.55,
+            layers: [
+                (id: "guitar", slot: 0),
+                (id: "bass", slot: 1),
+                (id: "drums", slot: 2),
+            ],
+            states: [
+                (id: "twin_full", section_id: "song", gains: [(layer_id: "guitar", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "twin_no_guitar", section_id: "song", gains: [(layer_id: "bass", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "twin_no_bass", section_id: "song", gains: [(layer_id: "guitar", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "twin_no_drums", section_id: "song", gains: [(layer_id: "guitar", gain: 1.0), (layer_id: "bass", gain: 1.0)]),
+                (id: "twin_guitar", section_id: "song", gains: [(layer_id: "guitar", gain: 1.0)]),
+                (id: "twin_bass", section_id: "song", gains: [(layer_id: "bass", gain: 1.0)]),
+                (id: "twin_drums", section_id: "song", gains: [(layer_id: "drums", gain: 1.0)]),
+            ],
+        ),
+        (
             // Quine's song (scores/active/prints_itself.music.yaml): one layer
             // for each player. A state plays the layers of the instruments in
             // use (`npc_lives.ron`, `performance_scores`).

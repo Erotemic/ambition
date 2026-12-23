@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synchronize selected immutable content bundles, using rsync over SSH."""
+"""Synchronize selected immutable content bundles, using rsync over SSH or one file."""
 from __future__ import annotations
 
 import argparse
@@ -8,6 +8,7 @@ from contextlib import ExitStack, contextmanager
 import errno
 import fcntl
 from fnmatch import fnmatchcase
+import io
 import json
 import os
 from pathlib import Path
@@ -17,8 +18,10 @@ import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
+import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
@@ -164,7 +167,7 @@ def manifest_members(key, manifest):
         member = path_name(row["path"])
         if member in paths or member == "manifest.json" or not member.startswith(row["role"] + "/" + row["tier"] + "/"):
             raise ValueError(f"Invalid bundle member: {key}/{member}")
-        if row["role"] not in ("runtime", "review", "state") or row["tier"] not in ("full", "half", "quarter", "potato"):
+        if row["role"] not in ("runtime", "review", "state", "member") or row["tier"] not in ("full", "half", "quarter", "potato"):
             raise ValueError(f"Unsupported member role/tier: {key}/{member}")
         sha(row["sha256"])
         if not isinstance(row["bytes"], int) or row["bytes"] < 0:
@@ -750,22 +753,7 @@ def synchronize(source, destination, source_prefix, destination_prefix, args):
         rsync_paths(source_prefix + src["root"], destination_prefix + incoming["stage"], incoming["paths"])
     prepared = destination.call("prepare", plan=plan, objects_only=args.objects_only, mirror=args.mirror,
                                 take=args.take, keep=args.keep)
-    print(f"{len(prepared['paths'])} payloads to transfer ({prepared['bytes']:,} bytes); "
-          f"{prepared['reused']} already available; {prepared['bundles']} incoming bundles "
-          f"({len(missing)} new manifests).", flush=True)
-    print(f"Selection: {prepared['added']} added, {prepared['replaced']} replaced, {prepared['removed']} removed. "
-          "Stored bundles are never deleted.", flush=True)
-    print(f"Source generation: {plan['generation']}; destination before sync: {prepared['base_generation']}", flush=True)
-    if prepared["local_only"]:
-        print(f"Units that only the destination has, kept: {prepared['local_only']}", flush=True)
-    for name, note in (("kept", "Newer on the destination, kept"),
-                       ("held", "Held back, because they need files of units that were not taken; "
-                                "sync again after the conflicts, or regenerate them on the destination")):
-        if units := prepared[name]:
-            print(f"{note}: {', '.join(units[:20])}{f' and {len(units) - 20} more' if len(units) > 20 else ''}", flush=True)
-    report_conflicts(prepared["conflicts"])
-    if prepared["removed_examples"]:
-        print("Deselected units (up to 10): " + ", ".join(prepared["removed_examples"]), flush=True)
+    report_plan(plan, prepared, len(missing))
     if args.dry_run:
         print("Dry run: no destination store writes (manifests went to a temporary directory); "
               "sizes are before resumable rsync reuse.", flush=True)
@@ -779,9 +767,7 @@ def synchronize(source, destination, source_prefix, destination_prefix, args):
     result = destination.call("install")
     if not args.objects_only:
         source.call("shared", units=plan["units"])
-    print(f"Installed assets; active generation: {result['generation']}", flush=True)
-    if result["backup"]:
-        print(f"Previous selection: {result['backup']} (restore with --restore on destination)", flush=True)
+    report_installed(result)
     print("Destination readiness (quick status, not an exact producer check):", flush=True)
     try:
         if destination.call("status")["status"]:
@@ -791,6 +777,122 @@ def synchronize(source, destination, source_prefix, destination_prefix, args):
     print("For exact regeneration planning on destination: ./scripts/regen/assets.sh --plan")
 
 
+def report_plan(plan, prepared, missing):
+    print(f"{len(prepared['paths'])} payloads to transfer ({prepared['bytes']:,} bytes); "
+          f"{prepared['reused']} already available; {prepared['bundles']} incoming bundles "
+          f"({missing} new manifests).", flush=True)
+    print(f"Selection: {prepared['added']} added, {prepared['replaced']} replaced, {prepared['removed']} removed. "
+          "Stored bundles are never deleted.", flush=True)
+    print(f"Source generation: {plan['generation']}; destination before sync: {prepared['base_generation']}", flush=True)
+    if prepared["local_only"]:
+        print(f"Units that only the destination has, kept: {prepared['local_only']}", flush=True)
+    for name, note in (("kept", "Newer on the destination, kept"),
+                       ("held", "Held back, because they need files of units that were not taken; "
+                                "sync again after the conflicts, or regenerate them on the destination")):
+        if units := prepared[name]:
+            print(f"{note}: {', '.join(units[:20])}{f' and {len(units) - 20} more' if len(units) > 20 else ''}", flush=True)
+    report_conflicts(prepared["conflicts"])
+    if prepared["removed_examples"]:
+        print("Deselected units (up to 10): " + ", ".join(prepared["removed_examples"]), flush=True)
+
+
+def report_installed(result):
+    print(f"Installed assets; active generation: {result['generation']}", flush=True)
+    if result["backup"]:
+        print(f"Previous selection: {result['backup']} (restore with --restore on destination)", flush=True)
+
+
+#: The first member of an export: the source's plan.
+PLAN_MEMBER = "ambition-sync.json"
+
+
+def held_bundles(store):
+    """The bundles that this store holds, one key a line."""
+    return sorted(path.parent.name for path in (store.root / "bundles").glob("*/manifest.json"))
+
+
+def export_file(store, path, families=(), have=()):
+    """Write the selected bundles to one file that ``import_file`` reads.
+
+    The file holds the plan, each manifest, then each payload once. The
+    payloads of the bundles in ``have`` are left out."""
+    plan = snapshot(store, families)
+    keys = sorted(set(plan["units"].values()))
+    inline, have = set(plan["inline_pngs"]), set(have)
+    payloads = {}
+    for key in set(keys) - have:
+        for logical, row in manifest_members(key, store.bundle(key, cache=False)):
+            name = f"bundles/{key}/{row['path']}"
+            linked = row["role"] == "runtime" and logical.endswith(".png") and name not in inline
+            payloads[object_name(row) if linked else name] = row["bytes"]
+    progress = Progress("writing the export", sum(payloads.values()), "bytes")
+    partial = path.with_name(path.name + ".partial")
+    # The lowest level: tables shrink many times over, and pictures do not.
+    with tarfile.open(os.fspath(partial), "w|gz", compresslevel=1, dereference=True) as archive:
+        header = json.dumps(dict(plan, protocol=PROTOCOL)).encode()
+        info = tarfile.TarInfo(PLAN_MEMBER)
+        info.size = len(header)
+        archive.addfile(info, io.BytesIO(header))
+        for name in [f"bundles/{key}/manifest.json" for key in keys] + sorted(payloads):
+            archive.add(store.root / name, name, recursive=False)
+            progress.step(payloads.get(name, 0))
+    os.replace(partial, path)
+    progress.done()
+    record_shared(store, plan["units"])
+    return plan, len(payloads)
+
+
+def import_file(destination, path, *, dry_run=False, objects_only=False, mirror=False, take=(), keep=()):
+    """Install an export. It reads the file once, from the start to the end,
+    and takes only the members that the plan names. ``None`` for a dry run."""
+    def receive(archive, member, name):
+        if not member.isreg():
+            raise ValueError(f"Unexpected export member: {member.name!r}")
+        target = destination.incoming / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with archive.extractfile(member) as source, open(target, "wb") as out:
+            shutil.copyfileobj(source, out, 1 << 20)
+
+    try:
+        with tarfile.open(os.fspath(path), "r|gz") as archive, destination.session(dry_run):
+            first = archive.next()
+            if first is None or first.name != PLAN_MEMBER or not first.isreg():
+                raise ValueError(f"{path} is not an asset export")
+            plan = json.load(archive.extractfile(first))
+            if plan.pop("protocol") != PROTOCOL:
+                raise ValueError("The export is from another version of the sync tool; pull both checkouts")
+            keys = set(plan["units"].values())
+            missing = {f"bundles/{key}/manifest.json" for key in keys
+                       if not (destination.root / "bundles" / sha(key) / "manifest.json").is_file()}
+            destination.incoming_manifests(sorted(name.split("/")[1] for name in missing))
+            member = archive.next()
+            for _ in keys:
+                if member is None:
+                    raise ValueError(f"{path} ends early; export it again")
+                if member.name in missing:
+                    receive(archive, member, member.name)
+                member = archive.next()
+            prepared = destination.prepare(plan, objects_only, mirror, take, keep)
+            report_plan(plan, prepared, len(missing))
+            if dry_run:
+                return None
+            wanted = set(prepared["paths"])
+            progress = Progress("reading the export", prepared["bytes"], "bytes")
+            while member is not None:
+                if member.name in wanted:
+                    receive(archive, member, member.name)
+                    wanted.discard(member.name)
+                    progress.step(member.size)
+                member = archive.next()
+            progress.done()
+            if wanted:
+                raise ValueError(f"{path} lacks {len(wanted)} payloads that this store needs, such as {min(wanted)}; "
+                                 "export it again with the inventory of this store, or without one")
+            return destination.install()
+    except (tarfile.TarError, EOFError, zlib.error) as error:
+        raise ValueError(f"Cannot read {path}: {error}") from error
+
+
 def main():
     if sys.argv[1:] == ["--endpoint"]:
         return endpoint()
@@ -798,6 +900,9 @@ def main():
     direction = parser.add_mutually_exclusive_group(required=True)
     direction.add_argument("--from", dest="pull", metavar="HOST", help="pull from SSH host")
     direction.add_argument("--to", dest="push", metavar="HOST", help="push to SSH host")
+    direction.add_argument("--export", type=Path, metavar="FILE", help="write the selected bundles to one file, for a host that SSH cannot reach")
+    direction.add_argument("--import", dest="unpack", type=Path, metavar="FILE", help="install an export")
+    direction.add_argument("--inventory", type=Path, metavar="FILE", help="write the list of the bundles here, for --have")
     direction.add_argument("--restore", metavar="GENERATION", help="restore a retained local selection")
     parser.add_argument("--remote-root", help="absolute remote checkout path (default ~/code/ambition)")
     parser.add_argument("--only", action="append", choices=(*FAMILIES, "audio"), help="select a family (repeatable); backgrounds and variants travel together")
@@ -809,6 +914,8 @@ def main():
     parser.add_argument("--keep", action="append", default=[], metavar="UNIT",
                         help="settle a conflict with the destination's bundle (repeatable; accepts patterns)")
     parser.add_argument("--objects-only", action="store_true", help="import immutable bundles without selecting them")
+    parser.add_argument("--have", type=Path, metavar="FILE",
+                        help="with --export: leave out what the inventory of the other host names")
     args = parser.parse_args()
     try:
         if args.restore:
@@ -822,6 +929,30 @@ def main():
             return 0
         if (args.take or args.keep) and (args.mirror or args.objects_only):
             parser.error("--take and --keep settle conflicts of a merge, not of --mirror or --objects-only")
+        if args.have and not args.export:
+            parser.error("--have is for --export")
+        if args.export or args.inventory:
+            if args.remote_root or args.dry_run or args.objects_only or args.mirror or args.take or args.keep:
+                parser.error("--export and --inventory take only --only and --have")
+            _library, store = open_store(ROOT)
+            if args.inventory:
+                args.inventory.write_text("".join(key + "\n" for key in held_bundles(store)))
+                print(f"Wrote {args.inventory}")
+                return 0
+            have = map(sha, args.have.read_text().split()) if args.have else ()
+            plan, payloads = export_file(store, args.export, families_for(args.only), have)
+            print(f"Wrote {args.export}: {len(plan['units']):,} bundles, {payloads:,} payloads, "
+                  f"{amount(args.export.stat().st_size, 'bytes')}")
+            return 0
+        if args.unpack:
+            if args.only or args.remote_root:
+                parser.error("--import does not take --only or --remote-root")
+            library, store = open_store(ROOT, True)
+            result = import_file(Destination(store, library), args.unpack, dry_run=args.dry_run,
+                                 objects_only=args.objects_only, mirror=args.mirror, take=args.take, keep=args.keep)
+            if result:
+                report_installed(result)
+            return 0
         host = args.pull or args.push
         if not host or host.startswith("-") or any(c.isspace() or c in ":/" for c in host):
             parser.error("use an SSH host alias or user@host (configure ports and IPv6 aliases in SSH config)")

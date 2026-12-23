@@ -26,12 +26,18 @@ use ambition_platformer2d::world::rooms::{
 };
 use ambition_platformer2d_core::{self as ae, AabbExt as _};
 
+pub mod chart;
+pub mod rocks;
+pub mod warp;
+
 /// The address prefix of the skies and of space.
 pub const DOMAIN: &str = "sky/";
 /// The sky over the Western.
 pub const WESTERN: &str = "sky/western";
 /// The sky over the science dimension's planet.
 pub const SCIENCE: &str = "sky/science";
+/// The sky over the little moon, where the aliens live.
+pub const ALIEN_MOON: &str = "sky/alien_moon";
 /// The space that the planets are in.
 pub const SPACE: &str = "sky/space";
 
@@ -46,19 +52,16 @@ pub struct Planet {
     road: &'static str,
     /// How far it is round the planet, in the sky's own units.
     pub ring: f32,
-    /// Where its middle is in [`SPACE`].
-    pub at: [f32; 2],
 }
 
 /// The planets, in the order that [`Planet::index`] states.
-pub static PLANETS: [Planet; 2] = [
+pub static PLANETS: [Planet; 3] = [
     Planet {
         sky: WESTERN,
         title: "The Western",
         is_land: |id| id.starts_with("frontier_"),
         road: "frontier_belt_sage_basin",
         ring: 8192.0,
-        at: [7000.0, 9000.0],
     },
     Planet {
         sky: SCIENCE,
@@ -77,12 +80,16 @@ pub static PLANETS: [Planet; 2] = [
         },
         road: "eureka_quad",
         ring: 4096.0,
-        at: [21000.0, 8000.0],
+    },
+    Planet {
+        sky: ALIEN_MOON,
+        title: "The Little Moon",
+        is_land: |id| id.starts_with("alien_moon_"),
+        road: "alien_moon_flats",
+        ring: 2048.0,
     },
 ];
 
-/// How large space is.
-const SPACE_SIZE: [f32; 2] = [28000.0, 17000.0];
 /// How far a planet pulls past the top of its sky.
 const PULL: f32 = 1800.0;
 /// How far under the top of the sky, in space, the way into the sky begins.
@@ -110,6 +117,16 @@ impl Planet {
         PLANETS.iter().position(|planet| planet.sky == self.sky).expect("the planets are the ones listed")
     }
 
+    /// Where its middle is in [`SPACE`], as the chart states.
+    pub fn at(&self) -> ae::Vec2 {
+        chart::chart().planets[self.sky].into()
+    }
+
+    /// How far from its middle it pulls, in space.
+    pub fn pull(&self) -> f32 {
+        self.radius() + TOP + PULL
+    }
+
     /// The radius of the planet when the picture is a full circle.
     pub fn radius(&self) -> f32 {
         self.ring / std::f32::consts::TAU
@@ -124,12 +141,12 @@ impl Planet {
     /// The place in space of a place in this planet's sky.
     pub fn to_space(&self, at: ae::Vec2) -> ae::Vec2 {
         let (sin, cos) = ((at.x - self.home_x()) / self.radius()).sin_cos();
-        ae::Vec2::from(self.at) + ae::Vec2::new(sin, -cos) * (self.radius() + GROUND_Y - at.y)
+        self.at() + ae::Vec2::new(sin, -cos) * (self.radius() + GROUND_Y - at.y)
     }
 
     /// The place in this planet's sky, on its home turn, of a place in space.
     pub fn to_sky(&self, at: ae::Vec2) -> ae::Vec2 {
-        let out = at - ae::Vec2::from(self.at);
+        let out = at - self.at();
         let round = out.x.atan2(-out.y);
         ae::Vec2::new(self.home_x() + round * self.radius(), GROUND_Y - (out.length() - self.radius()))
     }
@@ -158,6 +175,9 @@ struct SkyView {
 const COUNTRY: SkyView = SkyView { zoom: 4.0, lean: 500.0 };
 const NEAR_SPACE: SkyView = SkyView { zoom: 11.0, lean: 1500.0 };
 const FAR_SPACE: SkyView = SkyView { zoom: 15.0, lean: 1900.0 };
+/// Among the rocks, and how far past the edge of a field that view begins.
+const FIELD: SkyView = SkyView { zoom: 5.0, lean: 0.0 };
+const FIELD_VIEW_EDGE: f32 = 800.0;
 /// Between the planets.
 const OPEN_SPACE: SkyView = SkyView { zoom: 18.0, lean: 0.0 };
 
@@ -371,9 +391,14 @@ fn boundary(id: String, name: &str, aabb: ae::Aabb) -> LoadingZone {
 /// The room source of the skies.
 pub struct Skies;
 
-/// The digest of this file, which is all that [`Skies`] resolves with.
+/// The digest of the files that make the rooms, which is all that [`Skies`] resolves with.
 pub const IMPLEMENTATION: u64 =
-    ambition_platformer2d::world::rooms::implementation_digest(&[include_bytes!("sky.rs")]);
+    ambition_platformer2d::world::rooms::implementation_digest(&[
+        include_bytes!("sky.rs"),
+        include_bytes!("sky/chart.rs"),
+        include_bytes!("sky/chart.ron"),
+        include_bytes!("sky/rocks.rs"),
+    ]);
 
 impl RoomSource for Skies {
     fn domain(&self) -> &str {
@@ -381,7 +406,7 @@ impl RoomSource for Skies {
     }
 
     fn identity(&self) -> String {
-        format!("skies v1; implementation {IMPLEMENTATION:016x}")
+        format!("skies v2; implementation {IMPLEMENTATION:016x}")
     }
 
     fn openings(&self, authored: &[RoomSpec]) -> Vec<RoomOpening> {
@@ -414,7 +439,7 @@ impl RoomSource for Skies {
         match (from, to) {
             (sky, SPACE) => {
                 let planet = Planet::with_sky(sky)?;
-                let out = arrival - ae::Vec2::from(planet.at);
+                let out = arrival - planet.at();
                 Some(out.x.atan2(-out.y))
             }
             (SPACE, sky) => {
@@ -488,14 +513,14 @@ fn rim_zone(planet: &Planet, nth: usize) -> String {
 }
 
 /// How far apart the charts of the planets' things are in the space room:
-/// each planet's things have the places that they have in its sky, and that
-/// much more for each planet before it. The picture puts them on the planet.
+/// the space itself is before the first of them, and each planet's things have
+/// the places that they have in its sky, that much farther on. The picture puts them on the planet.
 pub const CHART_WIDTH: f32 = 100_000.0;
 
 /// The space room: the planets of this world, each a round well with a way
 /// into its sky all round it.
 fn space(world: &RoomSet) -> Result<ResolvedRoom, String> {
-    let size = ae::Vec2::from(SPACE_SIZE);
+    let size = ae::Vec2::from(chart::chart().size);
     let rings: Vec<Ring> = PLANETS.iter().filter_map(|planet| Ring::of(planet, world.rooms().iter())).collect();
     let first = rings.first().ok_or("no planet is in this world")?;
     let past = ae::Vec2::splat(400.0);
@@ -510,10 +535,18 @@ fn space(world: &RoomSet) -> Result<ResolvedRoom, String> {
     let mut exits = Vec::new();
     let view = |id: &str, aabb: ae::Aabb, priority: i32, view: &SkyView| view_zone(id, aabb, priority, view, size);
     spec.camera_zones.push(view("space_open", ae::aabb_from_min_size(ae::Vec2::ZERO, size), 0, &OPEN_SPACE));
+    // Among the rocks the view is near, to fly and fight in.
+    for field in &chart::chart().fields {
+        let reach = ae::Vec2::from(field.reach) + ae::Vec2::splat(FIELD_VIEW_EDGE);
+        let mut near = view(&field.id, ae::Aabb::new(field.middle.into(), reach), 2, &FIELD);
+        near.composition.selection = CameraRegionSelection::BlendEdge;
+        near.composition.blend_width = FIELD_VIEW_EDGE * 2.0;
+        spec.camera_zones.push(near);
+    }
     for ring in &rings {
         let planet = ring.planet;
-        let centre = ae::Vec2::from(planet.at);
-        let reach = planet.radius() + TOP + PULL;
+        let centre = planet.at();
+        let reach = planet.pull();
         spec.gravity_zones.push(GravityZoneSpec {
             id: format!("{}/well", planet.sky),
             name: planet.title.to_string(),
@@ -536,8 +569,10 @@ fn space(world: &RoomSet) -> Result<ResolvedRoom, String> {
         near.composition.selection = CameraRegionSelection::BlendEdge;
         near.composition.blend_width = PULL - 100.0;
         spec.camera_zones.push(near);
-        picture(ring, CHART_WIDTH * planet.index() as f32, &mut spec);
+        picture(ring, CHART_WIDTH * (planet.index() + 1) as f32, &mut spec);
     }
+    let wells: Vec<_> = rings.iter().map(|ring| (ring.planet.at(), ring.planet.pull())).collect();
+    spec.placements = chart::chart().rocks(&wells).iter().map(rocks::placement).collect();
     spec.metadata = RoomMetadata {
         view_frame: Some(ae::CameraReferenceFrame::SubjectFrame),
         ..high_metadata(first, "Space".to_string())
@@ -712,7 +747,7 @@ mod tests {
                 let out = planet.to_space(at);
                 let turn = Skies.turned(planet.sky, SPACE, out).unwrap();
                 let falls = ae::Vec2::new(-turn.sin(), turn.cos());
-                assert!((falls - (ae::Vec2::from(planet.at) - out).normalize()).length() < 1.0e-3, "{falls:?}");
+                assert!((falls - (planet.at() - out).normalize()).length() < 1.0e-3, "{falls:?}");
                 assert!((turn + Skies.turned(SPACE, planet.sky, at).unwrap()).abs() < 1.0e-3);
             }
         }

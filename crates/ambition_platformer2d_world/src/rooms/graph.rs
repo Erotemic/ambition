@@ -191,6 +191,8 @@ impl RoomSet {
     }
 
     /// The room that declares this anchor. Each name must identify one anchor.
+    /// An anchor of a template is in the room that its source makes from it
+    /// ([`Self::travel_address`]): no body is in the template.
     pub fn anchor_room(&self, name: &str) -> Option<&str> {
         let index = self.anchor_rooms.get_or_init(|| {
             let mut names = std::collections::BTreeMap::new();
@@ -199,9 +201,16 @@ impl RoomSet {
                     names.entry(label.name.clone()).and_modify(|old| *old = None).or_insert(Some(index));
                 }
             }
-            names
+            let mut addresses = std::collections::BTreeMap::new();
+            names.into_iter().map(|(name, index): (String, Option<usize>)| {
+                let address = index.map(|index| addresses.entry(index).or_insert_with(|| {
+                    let id = self.rooms[index].id.as_str();
+                    self.travel_address(id).map_or_else(|| id.to_owned(), std::borrow::Cow::into_owned)
+                }).clone());
+                (name, address)
+            }).collect()
         });
-        index.get(name).copied().flatten().map(|index| self.rooms[index].id.as_str())
+        index.get(name)?.as_deref()
     }
 
     /// How many rooms this set's sources resolved are alive now, anywhere

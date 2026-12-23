@@ -404,7 +404,8 @@ pub fn attach_lives(
     specs: LiveRoomSpecs,
     bodies: Query<
         (Entity, &CharacterForm, Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>),
-        Without<Life>,
+        // The match owns the schedule and costume of each seat.
+        (Without<Life>, Without<ambition_platformer2d_shared_tangle::markers::MatchSeat>),
     >,
 ) {
     use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;

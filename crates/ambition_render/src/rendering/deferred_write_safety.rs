@@ -539,6 +539,7 @@ mod character_sprite_passes {
             name: ACTOR_NAME.to_string(),
             is_sandbag: false,
             render_size: None,
+            skin_fit: None,
             dream_seed: None,
             geometry: ambition_sim_view::PoseGeometry::Settled,
         };

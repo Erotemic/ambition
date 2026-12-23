@@ -149,20 +149,43 @@ The art is `targets/props/art_studio_props.py` in the renderer.
 Use the eraser in the Curator's studio. The door in the studio
 storeroom leads to the Grand Hall (`museum_first_gallery`) in
 `museum.ldtk`. The return door is below the featured picture.
-Talk to Geppetto for directions.
+The Curator in the plaza gives directions to the door. Ask Geppetto
+about the ticking sound to start the west tour.
 
 Walk west to **Open Stores** to see the rest of the rotating collection.
 The first selection shows the flying shark in the hall and the two pirate
-portraits in storage. The shark comes from `a842e24bf2`. Its commit
-does not identify the artist. The pirate portraits use the idle poses
-from `663bd66a36`.
+portraits in storage. The shark comes from `a842e24bf2`. The pirate portraits
+use the idle poses from `663bd66a36`.
+
+The labels for the shark, Zeta and the compact robot say “Likely
+GPT-5.5”. The creator recalls that GPT probably made the unsigned
+works. The May 13 session in `54bf91b54f` identifies GPT-5.5 for
+story work. None of the three art commits confirms that model.
 
 To change the display for a release, set `FEATURED` to a key in
 `COLLECTION` in `game/ambition_map_assets/ambition_content/generators/museum/make_specs.py`.
 Run that script with `--apply`. Each remaining work gets one bay in
 Open Stores. The room grows to the west. The selection stays the same
-until the next map revision. To extend the east wing, append a gallery
-to `ROOMS`. The generator aligns the floors and makes both edge exits.
+until the next map revision. To extend the museum, put a gallery at
+the start of `WEST` or at the end of `EAST`. The generator keeps the
+hall at the origin. It aligns the floors and makes the exits and the
+directory. Keep the generated `museum.scenery.json` with the map.
+
+Continue west through the stores to **Eight Steps**. The light table
+shows the eight frames of the walk in `12501aacd8`. Each red dot marks
+a frame. The projector plays the same drawings at 95 ms per frame.
+
+In **The Matinee**, jump onto the footlights to stand between the
+goblin and AI Slop Zeta. The stage and the sunset are new. The boss
+uses the rest loop from `aba08ca516`. The projection faces left. Keep
+the pixel grid when you enlarge the frames.
+
+At the west end, **The Missing Model** shows two robot designs. The
+cases use the scout and compact designs with seed 7. Their dates
+refer to the first designs in `12501aacd8` and `5bfd5e4346`. The
+empty case at the top is intentional. See `configs/player_robot_v2.yaml`
+in the sprite renderer. Both rows of brass steps lead to it. The chest
+is on the west side. The floor route stays open under the steps.
 
 Walk east from the hall to **Early Works**. Geppetto gives a tour of
 the cart, the Creator, the puppy slug and GNU-ton. Each picture plays

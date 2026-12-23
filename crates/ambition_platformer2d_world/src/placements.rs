@@ -47,6 +47,43 @@ pub struct PlacementRecord {
     /// plane.
     #[serde(default, skip_serializing_if = "crate::rooms::SpawnPlane::is_default")]
     pub arrives_in: crate::rooms::SpawnPlane,
+    /// How the placement's body starts, when its author says.
+    #[serde(default, skip_serializing_if = "BodyStart::is_default")]
+    pub starts: BodyStart,
+}
+
+/// What a placed body is on, how it is drawn and which way it looks when it
+/// starts. The body carries it until its first tick, which does what it says
+/// and takes it off.
+#[derive(bevy_ecs::component::Component, Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct BodyStart {
+    /// It stands on a moving platform of its room, wherever the platform is
+    /// when the body is built: a passenger on a train that keeps a timetable.
+    pub rides: Option<Ride>,
+    /// The animation row it holds, looped, until something else directs it.
+    pub pose: Option<String>,
+    /// Which way it looks. `None`: as its character is built.
+    pub facing: Option<crate::rooms::SpawnFacing>,
+}
+
+/// A place on a moving platform.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Ride {
+    /// The platform's id.
+    pub platform: String,
+    /// The body's middle, from the platform's middle, along x.
+    pub along: f32,
+}
+
+impl BodyStart {
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// One number for the rollback probe.
+    pub fn probe(&self) -> u64 {
+        ae::snapshot::checksum_bytes(format!("{self:?}").as_bytes())
+    }
 }
 
 impl PlacementRecord {
@@ -59,6 +96,7 @@ impl PlacementRecord {
             aabb,
             present_when: None,
             arrives_in: crate::rooms::SpawnPlane::Playable,
+            starts: BodyStart::default(),
         }
     }
 

@@ -494,6 +494,11 @@ impl LdtkProject {
             })
             .collect();
 
+        errors.extend(
+            entity_converters::settle_riders(&mut placements, &moving_platforms)
+                .into_iter()
+                .map(|problem| format!("area '{area_id}' NpcSpawn {problem}")),
+        );
         let mut resolved_moving_platforms = Vec::new();
         for platform in moving_platforms {
             match platform.resolve(&kinematic_paths) {

@@ -247,6 +247,9 @@ pub(crate) fn lower_interactable_placement(
         &ctx.context.forced_brains,
         fate,
     );
+    if !record.starts.is_default() {
+        ctx.scope.insert(record.starts.clone());
+    }
 }
 
 #[cfg(feature = "portal")]

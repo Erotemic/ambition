@@ -5011,22 +5011,23 @@
             // 182 cm on the character generator's scale (185 cm stands 71.6).
             standing_height: Some(70.4),
             composition: None,
-            default_action_set: "striker_swipe",
+            default_action_set: "bare_hands",
+            attack_vfx: Some("geppetto_strike_fx"),
             // A row that states how its body moves is a character the game
             // builds: the Boss's summon needs a built character.
             locomotion: Some((run_speed: 260.0, move_style: Walk)),
             contact_damage: Some((strength: 0.5, amount: 1)),
+            // A full fighter: its own table (`movesets/geppetto.ron`) and the
+            // brain of the Smash cast. In the Boss's fight the three take
+            // turns at the player.
             autonomous_profile: Some((
-                template: MeleeBrute,
-                aggro_radius: 1400.0,
-                attack_range: 44.0,
-                patrol_effort: 0.6,
-                chase_effort: 1.0,
-                navigates: true,
-                shares_sightings: true,
-                retreat_after_swing_s: 0.4,
-                tactics: (waits_its_turn: true, flinch_back_s: 0.3),
+                template: Fighter, fighter_level: 6,
+                aggro_radius: 1400.0, attack_range: 90.0,
+                patrol_effort: 0.6, chase_effort: 0.85,
+                navigates: true, shares_sightings: true,
+                tactics: (notice_s: 0.30, waits_its_turn: true),
             )),
+            actor_default_grants: [Dodge, Grab],
             max_health: Some(8),
             tags: ["enemy", "agent", "boss_summon"],
             barks: (

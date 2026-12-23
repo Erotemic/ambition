@@ -223,8 +223,8 @@ myself."* He swings the keyboard round from his back.
 As the phase opens he calls Geppetto in (`boss_call_geppetto`, the
 phase's `OnPhaseEnter` interrupt, once): Geppetto drops onto the stage left
 of Full Stack, on the open stage clear of the guitar, and fights the player
-as a melee brute (8 health): his master types while he orchestrates. Then he types, and what he types falls on
-the player:
+with [his Smash moves](geppetto.md) and 8 health. Full Stack types. The
+keys fall on the player.
 
 - **Keystroke rain** (`boss_keystroke_rain`): keycaps fall from the top of
   the stage, each one a letter, a word's letters side by side; each word

@@ -41,6 +41,7 @@
         // are symbols written at arm's length from him (his own table,
         // `movesets/ramen_nujan.ron`). His grab is his scarf.
         "npc_ramen_nujan",
+        "npc_geppetto",
         // The deliberately simple SVG-rigged humanoid reference fighter: a
         // real character owned by Ambition content.
         "pointed_polygon",

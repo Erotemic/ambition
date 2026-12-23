@@ -15,7 +15,7 @@ use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use bevy::prelude::*;
 
 const ROOM: &str = "castle_godwin_throne";
-/// The way west starts in the shaft, below the way east's floor (832).
+/// The way west starts under the shaft's first ledge (1088).
 const UNDER: f32 = 1100.0;
 const FINAL_HALL_EAST: f32 = 1600.0;
 
@@ -25,7 +25,7 @@ struct Run {
     seconds: f32,
     arrived: bool,
     /// The boards on its way still whole at the end.
-    boards: usize,
+    boards: Vec<String>,
 }
 
 fn boss(sim: &mut Platformer2dSimHarness, id: &str) -> Entity {
@@ -62,6 +62,18 @@ fn solid_at(sim: &mut Platformer2dSimHarness, p: ae::Vec2) -> bool {
     }))
 }
 
+/// What a body can stand on under `p`, no more than `deep` down: stone, a
+/// platform, or a board that still holds.
+fn footing_at(sim: &mut Platformer2dSimHarness, p: ae::Vec2, deep: f32) -> bool {
+    let under = |b: ae::Aabb| p.x > b.min.x && p.x < b.max.x && b.min.y >= p.y - 6.0 && b.min.y <= p.y + deep;
+    let world = sim.world_mut();
+    if world.query::<&ae::RoomGeometry>().iter(world).any(|room| room.0.blocks.iter().any(|b| under(b.aabb))) {
+        return true;
+    }
+    world.query::<(&ambition_platformer2d::breakables::BreakableFeature, &ae::CenteredAabb)>()
+        .iter(world).any(|(board, at)| !board.broken() && under(at.aabb()))
+}
+
 /// Run the chase on foot. `stops`: at these x's on the way (the way east, or
 /// the way west when `.1`), stand still for this many seconds.
 fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
@@ -82,7 +94,7 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
     }
     wound(&mut sim, WOLFENSTEIN_ID, 0.0);
     until(&mut sim, 16, "the head to rise", |c| c.woke());
-    sim.teleport_player((7760.0, 808.0));
+    sim.teleport_player((7180.0, 808.0));
     wound(&mut sim, INUGAMI_ID, 0.45);
     until(&mut sim, 10, "the hunt", |c| c.running());
     heal(&mut sim);
@@ -93,7 +105,7 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
             .find_map(|room| room.spec().kinematic_paths.iter().find(|p| p.matches_id(INUGAMI_ID)).map(|p| p.path.points.clone()));
         specs.expect("the room authors the hunt's route")
     };
-    let mut out = Run { bites: 0, blows: 0, seconds: 0.0, arrived: false, boards: 0 };
+    let mut out = Run { bites: 0, blows: 0, seconds: 0.0, arrived: false, boards: Vec::new() };
     let mut waited = vec![0.0_f32; stops.len()];
     let mut last_bite: Option<f32> = None;
     let mut hold_jump = 0;
@@ -114,7 +126,16 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
             c.set_off && c.run_bolt.is_some() && (0.0..95.0).contains(&((c.run_bolt_x - kin.pos.x) * dir))
         });
         let foot = kin.pos + ae::Vec2::new(dir * 70.0, kin.size().y * 0.5 - 12.0);
-        let jump = hold_jump == 0 && !stand && solid_at(&mut sim, foot);
+        // Over stone in the way, off the last of the footing (a drop of one
+        // step of the passage is run off), and up to a platform or a stone's
+        // step ahead.
+        let feet = kin.pos + ae::Vec2::new(0.0, kin.size().y * 0.5);
+        let standing = kin.vel.y.abs() < 1.0;
+        let wall = solid_at(&mut sim, foot);
+        let edge = !footing_at(&mut sim, feet + ae::Vec2::new(dir * 12.0, 0.0), 60.0)
+            && !(west && kin.pos.x < 2620.0) && kin.pos.x < 9800.0;
+        let step_up = (3..6).any(|up| footing_at(&mut sim, feet + ae::Vec2::new(dir * 60.0, -(up as f32) * 16.0), 4.0));
+        let jump = hold_jump == 0 && !stand && (wall || (standing && (edge || step_up)));
         hold_jump = if jump { 22 } else { (hold_jump as i32 - 1).max(0) };
         sim.step(AgentAction { move_x: if stand { 0.0 } else { dir }, jump, jump_held: hold_jump > 0, ..AgentAction::default() });
         out.blows += u32::from(heal(&mut sim) > 0);
@@ -152,8 +173,8 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
     }
     let world = sim.world_mut();
     out.boards = world.query::<(&ambition_platformer2d::combat::components::FeatureId, &ambition_platformer2d::breakables::BreakableFeature)>()
-        .iter(world).filter(|(id, board)| id.as_str().contains("boards") && !board.broken()).count();
-    println!("boards whole {}", out.boards);
+        .iter(world).filter(|(id, board)| id.as_str().contains("boards") && !board.broken()).map(|(id, _)| id.as_str().to_string()).collect();
+    println!("boards whole {:?}", out.boards);
     println!("arrived {} in {:.1} s, bites {}, blows {}, nearest {closest:.0}", out.arrived, out.seconds, out.bites, out.blows);
     out
 }
@@ -162,18 +183,18 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
 fn a_clean_runner_arrives_unbitten() {
     let run = run(&[], 75.0);
     assert!(run.arrived && run.bites == 0, "bites {}", run.bites);
-    assert_eq!(run.boards, 0, "the head goes through the boards and leaves none whole");
+    assert!(run.boards.is_empty(), "the head goes through the boards, and left {:?} whole", run.boards);
 }
 
 #[test]
 fn a_runner_who_makes_two_mistakes_arrives_hurt() {
-    let run = run(&[(9000.0, false, 3.0), (6000.0, true, 3.0)], 90.0);
+    let run = run(&[(8560.0, false, 3.0), (6150.0, true, 3.0)], 90.0);
     assert!(run.arrived && run.blows > 0, "arrived {}, blows {}", run.arrived, run.blows);
 }
 
 #[test]
 fn a_runner_who_stops_is_caught() {
-    let run = run(&[(8800.0, false, 60.0)], 20.0);
+    let run = run(&[(8560.0, false, 60.0)], 20.0);
     assert!(!run.arrived && run.bites >= 3 && run.blows >= 2, "bites {}, blows {}", run.bites, run.blows);
 }
 

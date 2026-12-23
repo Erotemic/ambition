@@ -455,15 +455,14 @@ volley `great_seal_volley`); the Inugami draws the ring round its head
 (`great_seal_wrap`, then `great_seal_hold` while it lies guttered, sized from
 its own box) and the killing blow bursts it (`great_seal_break`) as it burns
 away in `hellfire_death`, held to its empty last frame. In the chase it wears
-`ward_ring_green`.
+`ssj2_green` under `ward_ring`.
 
 - `wolfenstein_inugami` layer rows (drawn as the ward's layers are: about
   the head at rest, carried by the `skull` track, `behind` tracks under the
   head): `ssj2_full` (blue and green aura and bolts, the burst) and
-  `ssj2_green` (green), each a 12 x 40 ms loop; and `ward_ring_green`
-  (32 x 35 ms, one turn): the spirits of `ward_ring`, frame for frame, with
-  the green lightning in the same layer. The chase draws it in place of
-  `ward_ring`, because the game draws one layer over a row at a time.
+  `ssj2_green` (green), each a 12 x 40 ms loop. The flame in them stands on
+  the edge of the drawn head. The chase draws `ssj2_green` in layer slot 0 and
+  `ward_ring` in slot 1, each on its own clock.
 - `wolfenstein_inugami` row `hellfire_death` (28 x 70 ms): struck, hell's
   fire burns it from its chin up, it goes up in embers and pale wisps, and
   the last frame is empty. The old `death` row is unchanged.

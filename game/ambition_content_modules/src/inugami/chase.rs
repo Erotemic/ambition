@@ -11,7 +11,7 @@ use bevy_math::Vec2;
 /// (px/s). A little under a clean run (`tuning::MAX_RUN_SPEED`, 270: a runner
 /// who dashes too gets well clear), and under a fall from ledge to ledge.
 const PACE_ACROSS: f32 = 250.0;
-const PACE_DOWN: f32 = 300.0;
+const PACE_DOWN: f32 = 250.0;
 /// The end of the route, where it gains on a runner whatever they do.
 const LAST_STRETCH: f32 = 1500.0;
 const PACE_LAST: f32 = 320.0;
@@ -43,17 +43,18 @@ const MARK_FAR: f32 = 340.0;
 const MARK_NEAR: f32 = 250.0;
 
 /// How far ahead the lightning marks with `left` of the route to go, or `None`
-/// where the stretch teaches something else. In the order they are met: the
-/// beat alone; boards over a trench, alone (`None`); both, one time; a rest;
-/// the beat again over the broken floor; and the last stretch, where only the
-/// head is after you.
+/// where the stretch asks something else. In the order they are met: the beat
+/// over one wide pit; the broken bridge, alone (`None`); boards over a pit with
+/// the beat where you will be, one time; the wall to climb, alone; the beat
+/// again; and the stair down, where only the head is after you. The room's
+/// course is `throne_course.py` of the castle's generators.
 pub(super) fn lightning(left: f32) -> Option<f32> {
     match left {
-        l if l > 8500.0 => None,
-        l if l > 6850.0 => Some(MARK_FAR),
+        l if l > 8100.0 => None,
+        l if l > 6950.0 => Some(MARK_FAR),
         l if l > 5000.0 => None,
-        l if l > 4000.0 => Some(MARK_NEAR),
-        l if l > 3300.0 => None,
+        l if l > 4100.0 => Some(MARK_NEAR),
+        l if l > 3350.0 => None,
         l if l > LAST_STRETCH => Some(MARK_FAR),
         _ => None,
     }

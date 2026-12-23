@@ -1248,13 +1248,6 @@
                 duration_secs: 0.07,
                 source: Some("hellfire_death"),
             )),
-            // ward_ring_green (a layer: the ward's spirits as `ward_ring`
-            // draws them, with the green lightning; the chase)
-            (Rest, (
-                frame_count: 32,
-                duration_secs: 0.035,
-                source: Some("ward_ring_green"),
-            )),
         ],
         collision_scale: 2.327,
         feet_anchor_y: -0.215,

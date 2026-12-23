@@ -57,19 +57,20 @@ Speeds and distances on this page are first values, for tuning in play.
 | The head's conductor, and its run | `game/ambition_content_modules/src/inugami.rs`, `inugami/chase.rs` |
 | Morinu | `game/ambition_content_modules/src/morinu.rs` |
 | Which move, when (tell, strike, rest) | `game/ambition_content/assets/data/boss_profiles.ron`, the `wolf_*` and `inu_*` patterns |
-| The room | `castle_godwin_throne`, 10480 x 2688, in `evil.ldtk`; its source is `game/ambition_map_assets/ambition_content/generators/castle_godwin/make_specs.py`. A copy, `hall_wolfenstein_arena`, is in `hall_of_bosses.ldtk`: change both |
+| The room | `castle_godwin_throne`, 10480 x 2688, in `evil.ldtk`; its course (collision, platforms, pits, boards, cameras, the head's route, what stands on the floor) is laid by `game/ambition_map_assets/ambition_content/generators/castle_godwin/throne_course.py`, in this room and in its copy `hall_wolfenstein_arena` of `hall_of_bosses.ldtk` |
 | Camera zones | that room's `CameraZone`s; types in `crates/ambition_platformer2d_world/src/rooms/camera.rs` |
 | A run of the whole fight | `cargo run -p ambition_app --example inugami_e2e -- --every 30` (headless), or `AMBITION_AUTOPLAY=wolfenstein` in the window |
 
-The room's route: the arena is in the middle (x 6000 to 7920). He crashes
-the gate at x 7904, you run east, fall the shaft (x 9840 to 10480), run west
+The room's route: the arena is in the middle and one picture wide (x 6032 to
+7248). He crashes the gate at x 7248, you run east, fall the shaft (x 9840 to 10480), run west
 along the passage, and end in the final hall (x 0 to 1600).
 
 ### F1 and F2: built
 
 - The route is the room's `KinematicPath` with the id `wolfenstein_inugami`
-  (`BossConduct::route`). Edit its points in LDtk, in both rooms. The rooms
-  are LDtk-owned: `make_specs.py` skips them.
+  (`BossConduct::route`). `ROUTE` of `throne_course.py` states its points.
+  `make_specs.py` skips the rooms, because LDtk owns them: the course script
+  writes only what it names, and an edit in LDtk of anything else stays.
 - The paces, the head start and the bite's rest are the constants of
   `inugami/chase.rs`, against a run of 270 px/s on foot. The head comes up to
   370 px behind and no nearer, and past that only by its own pace.
@@ -90,15 +91,25 @@ One idea each, taught before it is tested:
 
 1. **The break-out.** The ward kindles, it howls, the gate goes down, and the
    player has a clear head start.
-2. **The gallery, right.** Only running and one jump.
-3. **The shaft.** Two staggered ledges of boards. The head breaks them.
-4. **The passage, left.** Lightning marks ahead on a beat of 1.5 s, which
-   strike before a runner gets there; then boards over a trench that fall
-   under a player who stops; then both, one time, with the marks where the
-   runner will be (ease off, or dash through); then the far marks again.
-5. **The last stretch.** No lightning. It gains on the player, and its jaws
-   close as it comes into the hall.
+2. **The gallery, right.** A pit to jump, a wide pit with one floating stone,
+   a block, a wall with a step before it, and a last wide pit.
+3. **The shaft.** Two boards to drop from, the first to the right and the
+   second to the left, which is the way on. The head breaks them.
+4. **The passage, left.** Lightning marks ahead on a beat of 1.5 s, over a wide
+   pit with one stone; the broken bridge, up and down over a long pit, with no
+   lightning; boards that fall under a player who stops, with the marks where
+   the runner will be (ease off, or dash through); a wall with a step, alone;
+   then the far marks again over two pits.
+5. **The last stretch.** The stair down. No lightning. It gains on the player,
+   and its jaws close as it comes into the hall.
 6. **Morinu's spell.** Quiet, as before.
+
+Platforms float: nothing has to hold them up (Jon, 2026-12-22). A pit has a
+live rail in it, so a fall costs a hit and the climb out, and not the chase.
+`check()` in `throne_course.py` refuses a gap over 112 px or a rise over 80 px
+(a running jump carries 150 and rises 88). In `the_inugami_chase` a clean run
+on foot takes 47 s with no bite; a run with two stops of 3 s takes 56 s and
+five bites.
 
 Which stretch has lightning is `chase::lightning`, by the distance to the end
 of the route. The boards are `BreakablePlatform`s with the look

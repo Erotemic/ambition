@@ -5,6 +5,7 @@ use bevy::prelude::{Has, MessageWriter, Query, Res, ResMut};
 use ambition_match::{ActiveMatch, MatchInstance, StocksMatchSettled, SuddenDeathEntered};
 use ambition_time::time_control::{ClockRequester, ClockScaleRequest};
 use ambition_time::ClockDomain;
+use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 
 use ambition_combat::stocks::{
     last_side_standing, FighterEliminated, MatchVerdict, SidesOutcome, StocksMatchDecided,
@@ -24,6 +25,43 @@ pub struct SuddenDeathBegan {
     ///
     /// Side labels in `BTreeMap` order, so a replay names them the same way.
     pub contenders: Vec<String>,
+}
+
+/// Count this tick's damage and falls for the results of the live match. A
+/// decided match counts no more.
+pub fn tally_the_match(
+    mut tally: ResMut<ambition_match::MatchTally>,
+    active: Res<ActiveMatch>,
+    settled: Res<StocksMatchSettled>,
+    live: Res<ambition_match::live_match_clock::LiveMatchTicks>,
+    mut hits: ReplayMessageReader<ambition_damage::BodyHitResolved>,
+    mut grabs: ReplayMessageReader<ambition_combat::capture::CaptureDamaged>,
+    mut spent: ReplayMessageReader<ambition_combat::stocks::FighterStockSpent>,
+    seats: Query<(&ambition_match::MatchSeat, Option<&ambition_combat::targeting::MatchTeam>)>,
+) {
+    tally.begin(&active);
+    let counting = !settled.settled(&active);
+    let now = live.of(&active);
+    let damages = hits
+        .read()
+        .filter_map(|hit| Some((hit.attacker?, hit.body, hit.resolution.damage_applied())))
+        .chain(grabs.read().map(|grab| (grab.captor, grab.victim, grab.damage)));
+    for (attacker, victim, damage) in damages {
+        let (Ok(attacker), Ok(victim)) = (seats.get(attacker), seats.get(victim)) else {
+            continue;
+        };
+        let side = |(seat, team): (&ambition_match::MatchSeat, Option<&ambition_combat::targeting::MatchTeam>)| {
+            ambition_combat::stocks::side_label(seat.0, team)
+        };
+        if counting && damage > 0 && side(attacker) != side(victim) {
+            tally.damaged(attacker.0 .0, victim.0 .0, damage.unsigned_abs(), now);
+        }
+    }
+    for fall in spent.read() {
+        if let (true, Ok((seat, _))) = (counting, seats.get(fall.body)) {
+            tally.fell(seat.0, now);
+        }
+    }
 }
 
 /// Decide a stocks match, once.

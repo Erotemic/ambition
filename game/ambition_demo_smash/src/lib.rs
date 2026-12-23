@@ -606,6 +606,8 @@ pub const FIGHTER_HUD_SLOTS: [&str; 4] = [
 ];
 /// The winner card. One slot, because the stage says one thing at a time.
 pub const SMASH_ANNOUNCE_HUD_SLOT: &str = "smash_announce";
+/// Under the winner card: a line per fighter of what it did.
+pub const SMASH_RESULTS_HUD_SLOT: &str = "smash_results";
 
 /// What one remaining stock is drawn as, under the sprites asset root.
 ///
@@ -1202,6 +1204,7 @@ fn return_to_the_select_screen_when_the_match_ends(
         // to this visit.
         *countdown = None;
         readouts.clear_slot(SMASH_ANNOUNCE_HUD_SLOT);
+        readouts.clear_slot(SMASH_RESULTS_HUD_SLOT);
         return;
     }
     // A retired session's `ActiveMatch` outlives it by at least a frame.
@@ -1237,6 +1240,7 @@ fn return_to_the_select_screen_when_the_match_ends(
     if abandoned {
         *countdown = None;
         readouts.clear_slot(SMASH_ANNOUNCE_HUD_SLOT);
+        readouts.clear_slot(SMASH_RESULTS_HUD_SLOT);
         shell.write(ambition_platformer2d::game_shell::ShellCommand::GoTo(
             ambition_platformer2d::game_shell::ShellRouteId::new(SMASH_SELECT_ROUTE),
         ));
@@ -1264,6 +1268,31 @@ fn return_to_the_select_screen_when_the_match_ends(
     }
 }
 
+/// A line per fighter: its knockouts, its falls and the damage it dealt. The
+/// names are the prepared match's, as a fighter that lost is already gone.
+fn results_lines(
+    selected_pack: &ambition_platformer2d::content::PreparedContentPack,
+    prepared: &ambition_platformer2d::versus_match::PreparedMatch,
+    tally: &[ambition_platformer2d::versus_match::SeatTally],
+) -> String {
+    let text = crate::text::smash_text_in(selected_pack);
+    let lines: Vec<String> = prepared
+        .seats()
+        .iter()
+        .filter_map(|seat| {
+            let line = tally.get(seat.seat)?;
+            Some(text.fill("banner.seat", &[
+                ("number", &(seat.seat + 1)),
+                ("name", &seat.definition.display_name),
+                ("knockouts", &line.knockouts),
+                ("falls", &line.falls),
+                ("damage", &line.damage_dealt),
+            ]))
+        })
+        .collect();
+    lines.join("\n")
+}
+
 /// Announce the winner in the stage's persistent centered readout.
 ///
 /// The readout remains until the stage is left, so its lifetime follows the
@@ -1282,6 +1311,7 @@ fn announce_the_winner(
     // Whether a side is a person or a team comes from the prepared match; it
     // is the only record left once fighters are removed.
     prepared: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::PreparedMatch>>,
+    tally: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::MatchTally>>,
     // Which match already has its card; see the rising-edge note.
     mut announced: bevy::prelude::Local<Option<ambition_platformer2d::versus_match::MatchInstance>>,
     // Use surviving fighters only to resolve display names for the winning side.
@@ -1306,6 +1336,9 @@ fn announce_the_winner(
     }
     // Write on the rising edge only, not every tick the latch is true.
     let this_match = active.instance();
+    if settled.verdict(active).is_none() {
+        readouts.clear_slot(SMASH_RESULTS_HUD_SLOT);
+    }
     if announced.as_ref() == Some(&this_match) {
         return;
     }
@@ -1349,6 +1382,14 @@ fn announce_the_winner(
                 named.as_deref(),
             )),
         );
+        if let Some((tally, prepared)) = tally.as_deref().zip(prepared.as_deref()) {
+            readouts.set(
+                SMASH_RESULTS_HUD_SLOT,
+                ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadout::bare(
+                    results_lines(selected_pack, prepared, tally.seats(active)),
+                ),
+            );
+        }
     }
 }
 
@@ -2074,6 +2115,11 @@ impl bevy::prelude::Plugin for SmashExperiencePlugin {
                     .centered()
                     .with_font_size(34.0)
                     .with_color([1.0, 0.85, 0.3, 1.0]),
+            )
+            .slot(
+                ambition_platformer2d_shared_tangle::gameplay_presentation::HudSlotSpec::new(SMASH_RESULTS_HUD_SLOT)
+                    .centered()
+                    .with_font_size(20.0),
             )
         })
         .entered_at(SMASH_SELECT_ROUTE))

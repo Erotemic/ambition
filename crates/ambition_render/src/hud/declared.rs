@@ -375,6 +375,7 @@ pub fn place_declared_hud(
 ) {
     let mut offset_in_region: std::collections::BTreeMap<u8, f32> = Default::default();
     let mut overlay_offset = 0.0_f32;
+    let mut centred_offset = 0.0_f32;
 
     let ordered = active
         .0
@@ -387,10 +388,12 @@ pub fn place_declared_hud(
         // rectangle.
         if spec.centered {
             let gameplay = presentation.gameplay_rect;
-            for (slot, mut node, _) in &mut slots {
+            let mut measured = None;
+            for (slot, mut node, computed) in &mut slots {
                 if slot.0 != spec.id {
                     continue;
                 }
+                measured = computed.map(|computed| computed.size().y * computed.inverse_scale_factor());
                 // Span the gameplay rect and let the text centre itself
                 // (`JustifyText::Center`). `left: 50%` would put the node's left
                 // edge at the middle, so the card would run off to the right.
@@ -402,10 +405,14 @@ pub fn place_declared_hud(
                 if node.width != width {
                     node.width = width;
                 }
-                let y = gameplay.min.y + gameplay.height() * 0.38;
+                let y = gameplay.min.y + gameplay.height() * 0.38 + centred_offset;
                 if node.top != Val::Px(y) {
                     node.top = Val::Px(y);
                 }
+            }
+            // Cards shown together stack. One that is not up takes no room.
+            if readouts.holds(spec.id.clone()) {
+                centred_offset += slot_extent(spec, &readouts, measured);
             }
             continue;
         }

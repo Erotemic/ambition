@@ -706,6 +706,10 @@ impl Plugin for WorldPrepSchedulePlugin {
         // the KO was decided in Resolve, and spending is bookkeeping over it.
         app.init_resource::<ambition_match::StocksMatchSettled>();
         app.init_resource::<ambition_match::SuddenDeathEntered>();
+        app.init_resource::<ambition_match::MatchTally>();
+        app.add_message::<ambition_damage::BodyHitResolved>();
+        app.add_message::<ambition_combat::capture::CaptureDamaged>();
+        app.add_message::<ambition_combat::stocks::FighterStockSpent>();
         // Both are stamped with a match whose peer projection is the
         // session-relative ordinal, so a stale stamp would read as the next
         // session's first match: see `match_lifecycle::reset_match_with_each_session`.
@@ -768,6 +772,12 @@ impl Plugin for WorldPrepSchedulePlugin {
                     .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::stocks::BodyKnockedOut>)
                     .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::MatchStocks))
                     .in_set(ambition_combat::stocks::FighterStocksSpent),
+                // Before the decision: after it, a ruleset may despawn the
+                // fighter that fell, and its seat with it.
+                crate::stocks_match::tally_the_match
+                    .run_if(resource_exists::<ambition_match::ActiveMatch>)
+                    .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::MatchStocks))
+                    .before(ambition_combat::stocks::MatchOutcomeDecided),
                 // D192: the return is decided AFTER the spend and BEFORE any
                 // ruleset places a body. An interval of zero still resolves on
                 // this tick, so a mode that authored no beat is unchanged.

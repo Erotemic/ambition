@@ -3749,6 +3749,7 @@ pub fn release_interrupted_captures(
 /// to include this throw in the launch before the receiver runs.
 fn capture_damage(
     hits: &mut MessageWriter<crate::HitEvent>,
+    damaged: &mut Option<MessageWriter<super::CaptureDamaged>>,
     captor: Entity,
     victim: Entity,
     kin: &ae::BodyKinematics,
@@ -3757,7 +3758,12 @@ fn capture_damage(
     instance: Option<u32>,
 ) -> i32 {
     if !health.policy().kills_at_max() {
+        let before = health.damage_taken();
         health.damage(damage);
+        let dealt = health.damage_taken() - before;
+        if let Some(damaged) = damaged.as_mut().filter(|_| dealt > 0) {
+            damaged.write(super::CaptureDamaged { captor, victim, damage: dealt });
+        }
         return health.damage_taken();
     }
     hits.write(crate::HitEvent {
@@ -3786,6 +3792,7 @@ fn capture_damage(
 /// A pummel keeps the hold until release, interruption, or death.
 pub fn apply_capture_pummels(
     mut hits: MessageWriter<crate::HitEvent>,
+    mut damaged: Option<MessageWriter<super::CaptureDamaged>>,
     mut requests: ReplayMessageReader<crate::capture::CapturePummelRequested>,
     mut captives: Query<(
         &CapturedBy,
@@ -3814,7 +3821,7 @@ pub fn apply_capture_pummels(
             facts.capture_reaction = Some((ambition_characters::actor::body::CaptureReaction::Pummel, 0.0));
         }
         capture_damage(
-            &mut hits, request.captor, victim, kin, &mut health, request.damage, request.move_instance,
+            &mut hits, &mut damaged, request.captor, victim, kin, &mut health, request.damage, request.move_instance,
         );
         // Saturating: a hold long enough to overflow a u8 has other problems,
         // and wrapping to zero would tell a CPU policy the hold just started.
@@ -3839,6 +3846,7 @@ pub fn apply_capture_pummels(
 pub fn apply_capture_throws(
     mut hits: MessageWriter<crate::HitEvent>,
     mut commands: Commands,
+    mut damaged: Option<MessageWriter<super::CaptureDamaged>>,
     mut requests: ReplayMessageReader<crate::capture::CaptureThrowRequested>,
     // ⭐ THE CAPTOR'S OWN METER, FOR RAGE. A throw is the one launch in the
     // game whose attacker is not reachable from a hitbox entity, so the health
@@ -3946,7 +3954,7 @@ pub fn apply_capture_throws(
         // 1. Damage first: the meter this throw adds counts toward its own
         //    launch, which is what makes a throw at high percent a kill move.
         let victim_damage = capture_damage(
-            &mut hits, request.captor, victim, &kin, &mut health, damage, request.move_instance,
+            &mut hits, &mut damaged, request.captor, victim, &kin, &mut health, damage, request.move_instance,
         );
 
         // 2. The hold ends. Through the ONE release, so gravity and the control

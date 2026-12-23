@@ -275,6 +275,15 @@ pub struct CaptureCarryRequested {
     pub hold_point: Option<HoldPoint>,
 }
 
+/// A pummel or a throw put `damage` on the meter of its captive in a percent
+/// match. There it is no `HitEvent`, so no receiver reports it.
+#[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CaptureDamaged {
+    pub captor: Entity,
+    pub victim: Entity,
+    pub damage: i32,
+}
+
 /// A pummel impact targeting the captive already selected by the relationship.
 ///
 /// It carries no victim because pummels do not reacquire through collision.

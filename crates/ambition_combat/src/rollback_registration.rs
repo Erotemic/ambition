@@ -495,6 +495,10 @@ where
     registrar.clear_message_on_rollback::<crate::capture::GrabsParried>(
         OWNER,
         "message.grabs_parried");
+    registrar.clear_message_on_rollback::<crate::capture::CaptureDamaged>(
+        OWNER,
+        "message.capture_damaged",
+    );
     registrar.clear_message_on_rollback::<crate::capture::CapturePummelRequested>(
         OWNER,
         "message.capture_pummel_requested",

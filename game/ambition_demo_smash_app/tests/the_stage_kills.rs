@@ -766,6 +766,25 @@ fn a_match_whose_last_loser_is_removed_still_decides() {
          player sees as a stage that keeps going with one fighter on it \
          (peak {most_seats} seats, low {fewest_seats})"
     );
+
+    // The card has a line per fighter, the one that is gone too: one fall on
+    // it, and one knockout at most.
+    for _ in 0..5 {
+        app.update();
+    }
+    let lines = app
+        .world()
+        .resource::<ambition_platformer2d::presentation::HudReadouts>()
+        .get(&ambition_demo_smash::SMASH_RESULTS_HUD_SLOT.into())
+        .map(ambition_platformer2d::presentation::HudReadout::text)
+        .unwrap_or_default();
+    println!("{lines}");
+    let active = app.world().resource::<ambition_platformer2d::versus_match::ActiveMatch>().clone();
+    let tally = app.world().resource::<ambition_platformer2d::versus_match::MatchTally>().seats(&active).to_vec();
+    assert_eq!(lines.lines().count(), 2, "{lines}");
+    assert_eq!(tally.iter().map(|seat| seat.falls).sum::<u32>(), 1, "{lines}");
+    assert!(tally.iter().map(|seat| seat.knockouts).sum::<u32>() <= 1, "{lines}");
+    assert!(tally.iter().any(|seat| seat.damage_dealt > 0), "nobody's damage was counted: {lines}");
 }
 
 /// This demo's own CPU roster is seatable by its own composition.

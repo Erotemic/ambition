@@ -162,6 +162,7 @@
       "resource.gravity_turns_in_rooms\tresource-clone-custom-checksum\tGravityTurnsInRooms\tbevy_ggrs clone snapshot + the gravity turns rooms made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)",
       "resource.impact_hitstop\tresource-clone-custom-checksum\tImpactHitstop\tbevy_ggrs clone snapshot + the freeze's expiry tick, which decides the sim clock",
       "resource.live_match_ticks\tresource-canonical-custom-checksum\tLiveMatchTicks\tbevy_ggrs canonical codec snapshot + checksum over the elapsed micros, counted from the match's own start, and the peer match ordinal, excluding the host-local session and activation-tick stamps",
+      "resource.match_tally\tresource-clone-custom-checksum\tMatchTally\tbevy_ggrs clone snapshot + each seat's knockouts, falls, damage and last attacker, and the peer match ordinal, excluding the host-local session and activation-tick stamps",
       "resource.minted_item_baseline\tcomponent-clone-custom-checksum\tMintedItemBaseline\tbevy_ggrs clone snapshot + entity-free minted-instance-description checksum projection",
       "resource.occurrence_baseline\tcomponent-clone-custom-checksum\tOccurrenceBaseline\tbevy_ggrs clone snapshot + entity-free remembered-whereabouts checksum projection",
       "resource.outstanding_checkpoint_request\tcomponent-clone-custom-checksum\tOutstandingCheckpointRequest\tbevy_ggrs clone snapshot + whether the session is still owed a checkpoint restore",

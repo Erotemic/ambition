@@ -583,6 +583,7 @@ impl Plugin for CombatSchedulePlugin {
         app.add_message::<ambition_combat::capture::CaptureAttemptRequested>();
         app.add_message::<ambition_combat::capture::GrabsParried>();
         app.add_message::<ambition_combat::capture::CapturePummelRequested>();
+        app.add_message::<ambition_combat::capture::CaptureDamaged>();
         app.add_message::<ambition_combat::capture::CaptureThrowRequested>();
         app.add_message::<ambition_combat::capture::CaptureCarryRequested>();
         install_techniques(

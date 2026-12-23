@@ -1591,6 +1591,14 @@ fn every_gameplay_message_channel_is_rewound_on_rollback_or_named() {
             "a menu channel whose payload type lives in `ambition_game_shell`. The sim does          depend on `ambition_menu` — but not on the crate that owns this generic          argument, so it cannot name THIS instantiation and cannot hold a cursor into it",
         ),
         (
+            "ambition_menu::MenuActionActivated<ambition_demo_sanic::select::Action>",
+            "the speedster select screen of Sanic: its one reader (`select::choose`) runs in `Update`, on a route with no simulation",
+        ),
+        (
+            "ambition_menu::MenuActionPreviewed<ambition_demo_sanic::select::Action>",
+            "the speedster select screen of Sanic: its one reader (`select::choose`) runs in `Update`, on a route with no simulation",
+        ),
+        (
             "ambition_platformer2d_shared_tangle::lifecycle::session::SessionScopeRetired",
             "a session scope ENDED. Unlike the rest of this batch it lives in a sim crate, so          it got the individual check: its sole writer is          `translate_shell_session_lifecycle`, registered in literal `Update` (verified 2026-08-06 and RE-VERIFIED          2026-09-16) — the same system and schedule that make the `ActiveSessionScope`          waiver hold, so the two go stale together",
         ),

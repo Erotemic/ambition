@@ -65,6 +65,15 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
          peer match ordinal, excluding the host-local session and activation-tick stamps",
         crate::SuddenDeathEntered::peer_stable_checksum,
     );
+    // …and what each seat did in it: accumulated from messages, so a rewind
+    // must take back what the rewound ticks added.
+    registrar.rollback_resource_clone_checksum::<crate::MatchTally>(
+        OWNER,
+        "resource.match_tally",
+        "each seat's knockouts, falls, damage and last attacker, and the peer match ordinal, excluding the \
+         host-local session and activation-tick stamps",
+        crate::MatchTally::peer_stable_checksum,
+    );
     // …and HOW LONG it has been fought. Counted, not derived: the timeout and
     // the item cadence both read it, and "how many ticks was this paused" is
     // written nowhere a rewind could recompute it from.

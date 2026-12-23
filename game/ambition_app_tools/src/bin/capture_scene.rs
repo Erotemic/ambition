@@ -91,6 +91,9 @@ struct SceneCaptureConfig {
     /// `--skin`: on `--route smash_gameplay`, the second seat wears this look
     /// of `character` (a Smash skin), as the select screen seats one.
     skin: Option<String>,
+    /// `--stocks N`: the stocks of that match, and a CPU in each seat, so a
+    /// capture can reach its result.
+    stocks: Option<u32>,
     /// When the focus positional is the literal `player`, center the camera on
     /// the live player entity's position after warmup (no coordinate hunting).
     follow_player: bool,
@@ -2071,6 +2074,7 @@ impl SceneCaptureConfig {
         let mut fit_room = false;
         let mut character: Option<String> = None;
         let mut skin: Option<String> = None;
+        let mut stocks: Option<u32> = None;
         let mut route: Option<String> = None;
         let mut press: Vec<PressStep> = Vec::new();
         let mut press_during: Option<u32> = None;
@@ -2727,6 +2731,11 @@ impl SceneCaptureConfig {
                     character = Some(value.clone());
                     2
                 }
+                "--stocks" => {
+                    let count = args.get(i + 1).and_then(|value| value.parse().ok());
+                    stocks = Some(count.ok_or_else(|| "--stocks requires a count".to_string())?);
+                    2
+                }
                 "--skin" => {
                     let Some(value) = args.get(i + 1) else {
                         return Err("--skin requires a look's catalog id".to_string());
@@ -2933,6 +2942,7 @@ impl SceneCaptureConfig {
                 fit_room,
                 character,
                 skin,
+                stocks,
                 follow_player: false,
                 player_beside: None,
                 interact_on_arrival: false,
@@ -3044,6 +3054,7 @@ impl SceneCaptureConfig {
             fit_room,
             character,
             skin,
+            stocks,
             dev_overlays,
             geometry_overlay,
             geometry_subject,
@@ -3427,6 +3438,14 @@ fn go_to_route(
                 character.as_str(),
                 character.as_str(),
             ]);
+            if let Some(stocks) = config.stocks {
+                roster = ambition_demo_smash::smash_roster_at_levels(
+                    &ambition_demo_smash::smash_pack::PACK.prepared(),
+                    [character.as_str(), character.as_str()],
+                    &[9, 1],
+                );
+                roster.rules.stocks = Some(stocks);
+            }
             if let Some(skin) = config.skin.clone() {
                 eprintln!("capture_scene: the second seat wears the look '{skin}'");
                 roster.participants[1].skin = Some(skin.into());

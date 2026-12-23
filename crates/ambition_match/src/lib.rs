@@ -23,6 +23,7 @@ pub mod seating;
 pub mod settlement;
 mod snapshot_impls;
 pub mod staging;
+pub mod tally;
 
 pub use prepared::{
     effective_abilities, prepare_match, publish_seat_terms, seat_placement, ControlAuthority,
@@ -40,6 +41,7 @@ pub use staging::{
 };
 
 pub use settlement::{the_live_match_is_settled, StocksMatchSettled, SuddenDeathEntered};
+pub use tally::{MatchTally, SeatTally};
 pub use lifetime::{stamp_match_object, sweep_objects_from_ended_matches};
 
 pub mod live_match_clock;
@@ -60,6 +62,7 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for MatchDomain {
         session
             .reset_with_each_session::<StocksMatchSettled>()
             .reset_with_each_session::<SuddenDeathEntered>()
+            .reset_with_each_session::<MatchTally>()
             .reset_with_each_session::<live_match_clock::LiveMatchTicks>()
             .reset_with_each_session::<seating::SessionMatchOrdinal>();
     }

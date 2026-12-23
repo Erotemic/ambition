@@ -17,6 +17,7 @@
 //! A thrown item is the second free body: the last test throws one through the
 //! same authored pair.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use crate::common::{base, first_floor_authored_portal_pair, fixed_60hz_room_sim};
 
 use ambition_platformer2d::engine_core::{BodyKinematics, ControlFrame, Vec2};
@@ -68,7 +69,7 @@ fn a_hand_fired_shot_transits_an_authored_portal_in_the_real_app() {
     // `attack_pressed` with nothing after it is not an edge the item road can
     // read across an update boundary.
     let press = ControlFrame {
-        attack_pressed: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK),
         ..Default::default()
     };
     sim.step_frame(press);

@@ -19,6 +19,7 @@
 //! `central_hub_complex` into a session-scoped simulation world, and the two
 //! demo providers run their real generated worlds — all in ONE App.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::asset::AssetPlugin;
 use bevy::ecs::system::RunSystemOnce;
 use bevy::image::ImagePlugin;
@@ -1689,7 +1690,7 @@ fn two_local_histories_agree_about_the_sharp_unchecksummed_rows() {
                 app.world_mut(),
                 ambition_platformer2d::engine_core::ControlFrame {
                     axis_x: 1.0,
-                    attack_pressed: step >= presses_from && step % 10 == 0,
+                    buttons: ControlButtons::NONE.press_if(ControlButton::ATTACK, step >= presses_from && step % 10 == 0),
                     ..Default::default()
                 },
             );
@@ -2591,7 +2592,7 @@ fn what_a_session_spawned_and_cycled_does_not_reach_the_next_session() {
                 app.world_mut(),
                 ambition_platformer2d::engine_core::ControlFrame {
                     axis_x: 1.0,
-                    attack_pressed: step >= 20 && step % 10 == 0,
+                    buttons: ControlButtons::NONE.press_if(ControlButton::ATTACK, step >= 20 && step % 10 == 0),
                     ..Default::default()
                 },
             );

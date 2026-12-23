@@ -1,5 +1,6 @@
 //! Agent-facing action vocabulary and conversion into the engine-owned `ControlFrame`.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::sim::ControlFrame;
 
 /// Action emitted by an RL agent / scripted driver every tick.
@@ -58,7 +59,7 @@ pub struct AgentAction {
     /// The C-stick direction that press was thrown in, screen axes. Meaningless
     /// unless `attack_from_aim_stick`.
     pub attack_aim: (f32, f32),
-    /// Signature special (`InputAction::Special`). A dedicated slot since the
+    /// Signature special (`ambition_input::verbs::SPECIAL`). A dedicated slot since the
     /// `special_pressed = blink_pressed` alias was retired: pressing `blink` no
     /// longer fires a body's special, so an agent/scripted driver sets THIS to
     /// command the special (the folded player bubble_shield, a boss's authored
@@ -152,10 +153,6 @@ impl From<AgentAction> for ControlFrame {
             control_frame_modes: Default::default(),
             axis_x: a.move_x,
             axis_y: a.move_y,
-            jump_pressed: a.jump,
-            jump_held: a.jump_held,
-            jump_released: a.jump_released,
-            burst_pressed: a.dash,
             // up_pressed / down_pressed are edge-triggered (just- pressed) on the desktop input
             // pipeline. Auto-deriving them from move_y > 0.5 every frame breaks gestures that
             // depend on the edge: register_down_tap reads down_pressed each tick and treats
@@ -175,16 +172,6 @@ impl From<AgentAction> for ControlFrame {
             up_pressed: a.up_pressed,
             down_pressed: a.down_pressed,
             fast_fall_pressed: false,
-            blink_pressed: a.blink,
-            blink_held: a.blink_held,
-            blink_released: a.blink_released,
-            // Dedicated special slot (the alias `special_pressed = blink_pressed`
-            // is retired): agents fire the special through `a.special`, not blink.
-            special_pressed: a.special,
-            special_held: a.special_held,
-            attack_pressed: a.attack,
-            attack_held: a.attack_held,
-            attack_released: a.attack_released,
             // ⭐ CARRIED, NOT TRANSLATED. This narrowed a three-valued hint
             // through a bool and back, so `Tilt` came out `Auto` — and `Auto` at
             // full deflection resolves to `Smash`, silently turning a replayed
@@ -195,34 +182,46 @@ impl From<AgentAction> for ControlFrame {
             attack_from_aim_stick: a.attack_from_aim_stick,
             attack_aim_x: a.attack_aim.0,
             attack_aim_y: a.attack_aim.1,
-            pogo_pressed: a.pogo,
-            fly_toggle_pressed: a.fly_toggle,
-            interact_pressed: a.interact,
-            interact_held: a.interact_held,
             reset_pressed: a.reset && !a.return_to_leader,
             return_to_leader_pressed: a.return_to_leader,
             party_preference: a.party_preference,
             start_pressed: a.start,
-            projectile_pressed: a.projectile,
-            projectile_held: a.projectile_held,
-            projectile_released: a.projectile_released,
-            shield_held: false,
-            // false like `shield_held` beside it, and for the same reason: the
-            // RL action space does not carry this verb yet. Adding it means
-            // widening `AgentAction` and retraining against a larger space, which
-            // is a decision about the harness rather than a line in a converter.
-            grab_pressed: false,
-            // Same reason as `grab_pressed` above, and one more: an agent has
-            // nothing to gain from a taunt, which is what a taunt is.
-            taunt_pressed: false,
-            modifier_held: a.modifier_held,
-            modifier_pressed: a.modifier,
             aim_x: a.aim_x,
             aim_y: a.aim_y,
             confirm_pressed: a.confirm,
             cancel_held: a.cancel_held,
             // A scripted action is an eligible supply; it has no capture.
             input_interrupted: false,
+            buttons: ControlButtons::NONE
+                .press_if(ControlButton::JUMP, a.jump)
+                .hold_if(ControlButton::JUMP, a.jump_held)
+                .release_if(ControlButton::JUMP, a.jump_released)
+                .press_if(ControlButton::BURST, a.dash)
+                .press_if(ControlButton::BLINK, a.blink)
+                .hold_if(ControlButton::BLINK, a.blink_held)
+                .release_if(ControlButton::BLINK, a.blink_released)
+                // Dedicated special slot (the alias `special_pressed = blink_pressed`
+                // is retired): agents fire the special through `a.special`, not blink.
+                .press_if(ControlButton::SPECIAL, a.special)
+                .hold_if(ControlButton::SPECIAL, a.special_held)
+                .press_if(ControlButton::ATTACK, a.attack)
+                .hold_if(ControlButton::ATTACK, a.attack_held)
+                .release_if(ControlButton::ATTACK, a.attack_released)
+                .press_if(ControlButton::POGO, a.pogo)
+                .press_if(ControlButton::UTILITY, a.fly_toggle)
+                .press_if(ControlButton::INTERACT, a.interact)
+                .hold_if(ControlButton::INTERACT, a.interact_held)
+                .press_if(ControlButton::PROJECTILE, a.projectile)
+                .hold_if(ControlButton::PROJECTILE, a.projectile_held)
+                .release_if(ControlButton::PROJECTILE, a.projectile_released)
+                // false like `shield_held` beside it, and for the same reason: the
+                // RL action space does not carry this verb yet. Adding it means
+                // widening `AgentAction` and retraining against a larger space, which
+                // is a decision about the harness rather than a line in a converter.
+                // Same reason as `grab_pressed` above, and one more: an agent has
+                // nothing to gain from a taunt, which is what a taunt is.
+                .hold_if(ControlButton::MODIFIER, a.modifier_held)
+                .press_if(ControlButton::MODIFIER, a.modifier),
         }
     }
 }

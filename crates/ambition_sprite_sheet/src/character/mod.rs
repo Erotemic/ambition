@@ -18,7 +18,7 @@ pub mod rigged;
 pub mod rest_row;
 pub mod sheets;
 
-pub use anim::{non_looping, row_loops, stance_row, CROUCH_VARIANT_SUFFIX, ActorAnimOverride, claim_pose, release_pose, PoseClaims, PoseTerm, SCRIPT_POSE_PRIORITY, CharacterAnim, FollowThrough, PinnedLayer, PinnedRow, SwingToward};
+pub use anim::{non_looping, row_loops, stance_row, CROUCH_VARIANT_SUFFIX, ActorAnimOverride, claim_pose, release_pose, PoseClaims, PoseTerm, SCRIPT_POSE_PRIORITY, CharacterAnim, FollowThrough, PinnedLayer, PinnedRow, LAYER_SLOTS, SwingToward};
 pub use animator::{clip_trace_on, CharacterAnimator, RenderBasis};
 pub use color_shift::CharacterColorShift;
 pub use assets::{CharacterSheetState, CharacterSpriteAssets};

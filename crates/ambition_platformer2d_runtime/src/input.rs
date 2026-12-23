@@ -1,5 +1,6 @@
 //! Device input, participant seating, context claims, and frame publication adapters.
 
+use ambition_platformer2d_core::ControlButton;
 use bevy::input::mouse::MouseWheel;
 use bevy::prelude::*;
 use leafwing_input_manager::prelude::{ActionState, InputMap};
@@ -436,7 +437,7 @@ pub fn toggle_player_trail_emission_from_actions(
     else {
         return;
     };
-    if actions.just_pressed(&InputAction::TrailToggle) {
+    if actions.just_pressed(&ambition_input::verbs::TRAIL_TOGGLE) {
         enabled.enabled = !enabled.enabled;
     }
 }
@@ -519,7 +520,7 @@ fn modifier_sources(
     let mut down = false;
     let mut held = false;
     for input in map
-        .get_buttonlike(&InputAction::Modifier)
+        .get_buttonlike(&ambition_input::verbs::MODIFIER)
         .into_iter()
         .flatten()
     {
@@ -737,8 +738,8 @@ pub fn populate_seat_control_frames(
             next_frame.cancel_held = false;
         }
         if let Some((held, pressed)) = modifier {
-            next_frame.modifier_held = held;
-            next_frame.modifier_pressed = pressed;
+            next_frame.set_held(ControlButton::MODIFIER, held);
+            next_frame.set_pressed(ControlButton::MODIFIER, pressed);
         }
         // ⛔⛤ STAMPED ONTO THE FRAME, which is what makes it deterministic. The
         // table below is still written for anything that wants to ask the
@@ -1112,6 +1113,7 @@ pub fn populate_seat_menu_frames(
 
 #[cfg(test)]
 mod focus_gate_tests {
+    use ambition_platformer2d_core::ControlButton;
     use super::{
         declare_gameplay_input_context,
         input_suppressed_by_unfocus, spawn_primary_input_participant,
@@ -1216,7 +1218,7 @@ mod focus_gate_tests {
             if participant.id == ParticipantId::PRIMARY {
                 assert_eq!(
                     bindings
-                        .label(&InputAction::Jump)
+                        .label(&ambition_input::verbs::JUMP)
                         .as_deref(),
                     Some("Space"),
                     "the primary's live map follows the preset (WASD binds Jump to Space)"
@@ -1224,7 +1226,7 @@ mod focus_gate_tests {
             } else {
                 assert!(
                     !bindings
-                        .controls(&InputAction::Jump)
+                        .controls(&ambition_input::verbs::JUMP)
                         .iter()
                         .any(|control| matches!(control, PhysicalControl::Key(_))),
                     "a couch seat's map binds no key, whatever preset the keyboard player picked"
@@ -1282,7 +1284,7 @@ mod focus_gate_tests {
         let before = app
             .world()
             .resource::<SeatBindings>()
-            .label(0, &InputAction::Jump);
+            .label(0, &ambition_input::verbs::JUMP);
         assert_ne!(
             before.as_deref(),
             Some("F13"),
@@ -1300,7 +1302,7 @@ mod focus_gate_tests {
         assert_eq!(
             app.world()
                 .resource::<SeatBindings>()
-                .label(0, &InputAction::Jump)
+                .label(0, &ambition_input::verbs::JUMP)
                 .as_deref(),
             Some("F13"),
             "the primary's published label is the key the player just bound"
@@ -1312,7 +1314,7 @@ mod focus_gate_tests {
         )>();
         for (participant, map) in maps.iter(app.world()) {
             let bindings = ActionBindings::from_map(map);
-            let jump = bindings.controls(&InputAction::Jump);
+            let jump = bindings.controls(&ambition_input::verbs::JUMP);
             if participant.id == ParticipantId::PRIMARY {
                 // Behaviour: the map the router reads, not just the read-model.
                 assert_eq!(
@@ -1575,7 +1577,7 @@ mod focus_gate_tests {
             // downstream is the context — not what the player is doing. (Held
             // rather than an edge: `just_pressed` needs a tick this bare
             // `ActionState` never gets, and the question here is routing.)
-            actions.press(&InputAction::Jump);
+            actions.press(&ambition_input::verbs::JUMP);
             (
                 InputParticipant {
                     id: ParticipantId(slot),
@@ -1628,13 +1630,13 @@ mod focus_gate_tests {
 
         let slots = app.world().resource::<SlotControls>();
         assert_eq!(
-            slots.get(PlayerSlot(1)).jump_held,
+            slots.get(PlayerSlot(1)).held(ControlButton::JUMP),
             false,
             "the seat holding a menu claim must not drive its body — under the \
              global fold seat 1's own claim reached no router at all"
         );
         assert_ne!(
-            slots.get(PlayerSlot(2)).jump_held,
+            slots.get(PlayerSlot(2)).held(ControlButton::JUMP),
             false,
             "a seat that IS playing keeps playing while another seat browses"
         );
@@ -1647,7 +1649,7 @@ mod focus_gate_tests {
             app.world()
                 .resource::<SlotControls>()
                 .get(PlayerSlot(2))
-                .jump_held,
+                .held(ControlButton::JUMP),
             false,
             "a paused world stops every seat, whatever context each one owns"
         );
@@ -1702,7 +1704,7 @@ mod focus_gate_tests {
                     context_priority::GAMEPLAY,
                 ));
                 let mut actions = ActionState::<InputAction>::default();
-                actions.press(&InputAction::Jump);
+                actions.press(&ambition_input::verbs::JUMP);
                 app.world_mut().spawn((
                     InputParticipant {
                         id: ParticipantId(slot),
@@ -1741,7 +1743,7 @@ mod focus_gate_tests {
             off.world()
                 .resource::<SlotControls>()
                 .get(PlayerSlot(1))
-                .jump_held,
+                .held(ControlButton::JUMP),
             "precondition: with the guard OFF an unfocused window changes nothing, \
              so seat one is driving and the assertion below is about the guard",
         );
@@ -1752,7 +1754,7 @@ mod focus_gate_tests {
             !on.world()
                 .resource::<SlotControls>()
                 .get(PlayerSlot(1))
-                .jump_held,
+                .held(ControlButton::JUMP),
             "the window is unfocused and `pause_input_when_unfocused` is on, and \
              seat one is still holding jump. Seat zero stopped; a couch game just \
              kept walking player two into a pit while the player was reading their \
@@ -1867,7 +1869,7 @@ mod focus_gate_tests {
                 context_priority::GAMEPLAY,
             ));
             let mut actions = ActionState::<InputAction>::default();
-            actions.press(&InputAction::Jump);
+            actions.press(&ambition_input::verbs::JUMP);
             (
                 InputParticipant {
                     id: ParticipantId(slot),
@@ -1918,7 +1920,7 @@ mod focus_gate_tests {
             app.world()
                 .resource::<SlotControls>()
                 .get(PlayerSlot(1))
-                .jump_held,
+                .held(ControlButton::JUMP),
             "baseline: a seat that owns gameplay drives its body"
         );
 
@@ -1944,7 +1946,7 @@ mod focus_gate_tests {
             !app.world()
                 .resource::<SlotControls>()
                 .get(PlayerSlot(1))
-                .jump_held,
+                .held(ControlButton::JUMP),
             "and the router honours it without knowing what dialogue is"
         );
 
@@ -1978,7 +1980,7 @@ mod focus_gate_tests {
             app.world()
                 .resource::<SlotControls>()
                 .get(PlayerSlot(1))
-                .jump_held,
+                .held(ControlButton::JUMP),
             "ONE PLAYER READS A DIALOGUE BOX WHILE THE OTHER KEEPS RUNNING — the thing the \
              GameMode gate could not express, and the reason this moved"
         );
@@ -2005,7 +2007,7 @@ mod focus_gate_tests {
             context_priority::GAMEPLAY,
         ));
         let mut actions = ActionState::<InputAction>::default();
-        actions.press(&InputAction::Jump);
+        actions.press(&ambition_input::verbs::JUMP);
 
         let mut app = App::new();
         crate::fixture_catalog::install(&mut app);
@@ -2057,7 +2059,7 @@ mod focus_gate_tests {
             app.world()
                 .resource::<SlotControls>()
                 .get(PlayerSlot(1))
-                .jump_held,
+                .held(ControlButton::JUMP),
             "and it KEEPS PLAYING: a conversation claims the talker's attention, not the \
              world's clock. This assertion was inverted until 2026-08-06."
         );
@@ -2073,7 +2075,7 @@ mod focus_gate_tests {
             !app.world()
                 .resource::<SlotControls>()
                 .get(PlayerSlot(1))
-                .jump_held,
+                .held(ControlButton::JUMP),
             "a PAUSE still stops the world for every seat"
         );
 
@@ -2089,7 +2091,7 @@ mod focus_gate_tests {
             !app.world()
                 .resource::<SlotControls>()
                 .get(PlayerSlot(1))
-                .jump_held,
+                .held(ControlButton::JUMP),
             "an experience that asks for a world-stopping conversation gets the old behaviour \
              back — Jon's 2026-08-03 ruling was that BOTH must be expressible"
         );
@@ -2581,7 +2583,7 @@ mod modifier_toggle_tests {
             } else {
                 ambition_input::BindingSources::GamepadOnly
             }).build();
-            map.insert(InputAction::Modifier, GamepadButton::C);
+            map.insert(ambition_input::verbs::MODIFIER, GamepadButton::C);
             map.set_gamepad(pad);
             let mut contexts = ParticipantContexts::default();
             contexts.declare(ContextClaim::capturing(
@@ -2612,48 +2614,48 @@ mod modifier_toggle_tests {
         app.update();
 
         button(&mut app, pads[0], GamepadButton::RightThumb, 1.0);
-        assert!(!frame(&app, 0).modifier_held);
+        assert!(!frame(&app, 0).held(ControlButton::MODIFIER));
         assert!(app.world().get::<ActionState<InputAction>>(seats[0]).unwrap()
             .just_pressed(&InputAction::Inventory));
         button(&mut app, pads[0], GamepadButton::RightThumb, 0.0);
 
         button(&mut app, pads[0], GamepadButton::C, 1.0);
-        assert!(frame(&app, 0).modifier_held);
-        assert!(frame(&app, 0).modifier_pressed);
+        assert!(frame(&app, 0).held(ControlButton::MODIFIER));
+        assert!(frame(&app, 0).pressed(ControlButton::MODIFIER));
         assert!(
             !app.world()
                 .get::<ActionState<InputAction>>(seats[0])
                 .unwrap()
                 .just_pressed(&InputAction::Inventory)
         );
-        assert!(!frame(&app, 1).modifier_held);
+        assert!(!frame(&app, 1).held(ControlButton::MODIFIER));
         app.update();
-        assert!(frame(&app, 0).modifier_held);
-        assert!(!frame(&app, 0).modifier_pressed);
+        assert!(frame(&app, 0).held(ControlButton::MODIFIER));
+        assert!(!frame(&app, 0).pressed(ControlButton::MODIFIER));
         button(&mut app, pads[0], GamepadButton::C, 0.0);
-        assert!(frame(&app, 0).modifier_held);
+        assert!(frame(&app, 0).held(ControlButton::MODIFIER));
         button(&mut app, pads[0], GamepadButton::C, 1.0);
-        assert!(!frame(&app, 0).modifier_held);
+        assert!(!frame(&app, 0).held(ControlButton::MODIFIER));
         button(&mut app, pads[0], GamepadButton::C, 0.0);
 
         let key = crate::fixture_catalog::arrows_zxc().actions.modifier;
         key.press(app.world_mut());
         app.update();
-        assert!(frame(&app, 0).modifier_held);
+        assert!(frame(&app, 0).held(ControlButton::MODIFIER));
         key.release(app.world_mut());
         app.update();
-        assert!(!frame(&app, 0).modifier_held);
+        assert!(!frame(&app, 0).held(ControlButton::MODIFIER));
 
         button(&mut app, pads[0], GamepadButton::Select, 1.0);
         assert!(frame(&app, 0).reset_pressed);
         assert!(!frame(&app, 0).return_to_leader_pressed);
         button(&mut app, pads[0], GamepadButton::Select, 0.0);
-        assert!(!frame(&app, 0).modifier_held);
+        assert!(!frame(&app, 0).held(ControlButton::MODIFIER));
 
         button(&mut app, pads[1], GamepadButton::C, 1.0);
         button(&mut app, pads[1], GamepadButton::C, 0.0);
-        assert!(frame(&app, 1).modifier_held);
-        assert!(!frame(&app, 0).modifier_held);
+        assert!(frame(&app, 1).held(ControlButton::MODIFIER));
+        assert!(!frame(&app, 0).held(ControlButton::MODIFIER));
 
         button(&mut app, pads[0], GamepadButton::C, 1.0);
         button(&mut app, pads[0], GamepadButton::C, 0.0);
@@ -2665,7 +2667,7 @@ mod modifier_toggle_tests {
                 context_priority::LAUNCHER,
             ));
         app.update();
-        assert!(!frame(&app, 0).modifier_held);
+        assert!(!frame(&app, 0).held(ControlButton::MODIFIER));
         button(&mut app, pads[0], GamepadButton::C, 1.0);
         button(&mut app, pads[0], GamepadButton::C, 0.0);
         app.world_mut()
@@ -2673,8 +2675,8 @@ mod modifier_toggle_tests {
             .unwrap()
             .retract(ambition_input::LAUNCHER_CONTEXT);
         app.update();
-        assert!(frame(&app, 0).modifier_held);
-        assert!(!frame(&app, 0).modifier_pressed);
+        assert!(frame(&app, 0).held(ControlButton::MODIFIER));
+        assert!(!frame(&app, 0).pressed(ControlButton::MODIFIER));
         app.world_mut()
             .entity_mut(seats[0])
             .insert(ambition_input::Rebound);
@@ -2683,14 +2685,14 @@ mod modifier_toggle_tests {
             .entity_mut(seats[0])
             .remove::<ambition_input::Rebound>();
         app.update();
-        assert!(!frame(&app, 0).modifier_held);
+        assert!(!frame(&app, 0).held(ControlButton::MODIFIER));
         button(&mut app, pads[0], GamepadButton::C, 0.0);
         button(&mut app, pads[0], GamepadButton::C, 1.0);
         button(&mut app, pads[0], GamepadButton::C, 0.0);
-        assert!(frame(&app, 0).modifier_held);
+        assert!(frame(&app, 0).held(ControlButton::MODIFIER));
         app.world_mut().entity_mut(pads[0]).despawn();
         app.update();
-        assert!(!frame(&app, 0).modifier_held);
-        assert!(frame(&app, 1).modifier_held);
+        assert!(!frame(&app, 0).held(ControlButton::MODIFIER));
+        assert!(frame(&app, 1).held(ControlButton::MODIFIER));
     }
 }

@@ -538,10 +538,10 @@ pub fn compose_versus_experience(app: &mut App) {
 
     {
         // The duel's rules permit these and no more (`match_rules.ron`).
-        use ambition_platformer2d::input::{DeclareGameControls as _, GameControls, InputAction as Verb};
+        use ambition_platformer2d::input::{DeclareGameControls as _, GameControls, verbs};
         app.declare_game_controls(
             VERSUS_EXPERIENCE,
-            GameControls::speaking([Verb::Jump, Verb::ShortHop, Verb::Attack, Verb::Interact]),
+            GameControls::speaking([verbs::JUMP, verbs::SHORT_HOP, verbs::ATTACK, verbs::INTERACT]),
         );
     }
     PlatformerExperienceAuthoring::new(

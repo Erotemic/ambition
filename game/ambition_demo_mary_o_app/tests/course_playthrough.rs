@@ -7,6 +7,7 @@
 //! course with no pit has no numbers to go stale, and still exercises every seam
 //! the playthrough existed for.
 
+use ambition_platformer2d::sim::ControlButton;
 use bevy::prelude::*;
 
 use ambition_demo_mary_o::flag::{FlagPhase, FlagSequence};
@@ -195,8 +196,8 @@ fn move_x(dir: f32) -> ControlFrame {
 }
 
 fn with_jump(mut frame: ControlFrame) -> ControlFrame {
-    frame.jump_pressed = true;
-    frame.jump_held = true;
+    frame.set_pressed(ControlButton::JUMP, true);
+    frame.set_held(ControlButton::JUMP, true);
     frame
 }
 

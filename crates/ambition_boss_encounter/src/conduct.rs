@@ -1157,7 +1157,7 @@ pub fn draw_rows(
             DrawnPart::Body => Some(submitted.scope),
             DrawnPart::Mount => hosts.of(submitted.scope),
             DrawnPart::Limb(slot) => conducted_limb(submitted.scope, slot, &hosts, &rigs),
-            DrawnPart::Layer | DrawnPart::UpperBody => Some(submitted.scope),
+            DrawnPart::Layer(_) | DrawnPart::UpperBody => Some(submitted.scope),
         };
         let Some((part, Ok(row))) = part.map(|part| (part, rows.get_mut(part))) else {
             warn!(
@@ -1168,15 +1168,28 @@ pub fn draw_rows(
         };
         let names: Vec<&str> = drawn.names.iter().map(String::as_str).collect();
         // A layer is drawn over the body's row and leaves its pin as it is.
-        if drawn.on == DrawnPart::Layer {
-            match row {
-                Some(mut row) => row.pin_layer(&names, drawn.elapsed, drawn.looping),
-                None if !names.is_empty() => {
-                    let mut row = ambition_sprite_sheet::character::PinnedRow::default();
-                    row.pin_layer(&names, drawn.elapsed, drawn.looping);
-                    commands.entity(part).try_insert(row);
+        if let DrawnPart::Layer(slot) = drawn.on {
+            let slot = usize::from(slot);
+            // Written in place when the body has a pin already. A new pin
+            // is a deferred insert, so two layers of a body's first tick
+            // are put on the one the command finds.
+            let there = match row {
+                Some(mut row) => row.pin_layer(slot, &names, drawn.elapsed, drawn.looping),
+                None if !names.is_empty() && slot < ambition_sprite_sheet::character::LAYER_SLOTS => {
+                    let (names, elapsed, looping) = (drawn.names.clone(), drawn.elapsed, drawn.looping);
+                    commands.entity(part).queue_silenced(move |mut body: bevy::prelude::EntityWorldMut| {
+                        let mut row = body.take::<ambition_sprite_sheet::character::PinnedRow>().unwrap_or_default();
+                        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+                        row.pin_layer(slot, &names, elapsed, looping);
+                        body.insert(row);
+                    });
+                    true
                 }
-                None => {}
+                None => slot < ambition_sprite_sheet::character::LAYER_SLOTS,
+            };
+            if !there {
+                warn!("extension entry {} asked to draw layer {slot}, and a body wears {}; refused",
+                    submitted.entry, ambition_sprite_sheet::character::LAYER_SLOTS);
             }
             continue;
         }

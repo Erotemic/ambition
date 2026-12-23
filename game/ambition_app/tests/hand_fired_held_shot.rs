@@ -10,6 +10,7 @@
 //! produces a projectile owned by the presser, wearing the weapon's look and
 //! carrying the weapon's authored burst.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
 
 /// `(item id, expected visual, expected splash half-extent)`.
@@ -72,7 +73,7 @@ fn fire_from_the_hand(item: &str) -> (String, f32, f32) {
         ))
         .id();
     let press = ControlFrame {
-        attack_pressed: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK),
         ..Default::default()
     };
     ambition_platformer2d::sim::drive_slot_frame(app.world_mut(), PlayerSlot(0), press);

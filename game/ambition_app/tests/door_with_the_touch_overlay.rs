@@ -66,7 +66,7 @@ fn a_door_still_opens_with_the_touch_overlay_installed() {
             .iter(world)
             .next()
             .expect("the host spawns a primary input participant at boot");
-        map.get_buttonlike(&InputAction::Interact)
+        map.get_buttonlike(&ambition_platformer2d::input::verbs::INTERACT)
             .and_then(|bindings| bindings.iter().find(|binding| matches!(
                 // The keyboard's binding: the table lists a pad's first.
                 ambition_platformer2d::input::physical_control_of(binding.as_ref()),

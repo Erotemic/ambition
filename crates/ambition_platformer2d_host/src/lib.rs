@@ -574,7 +574,7 @@ mod clash_strategy_tests {
 
     #[test]
     fn chord_free_bindings_relax_to_press_all() {
-        let map = InputMap::new([(InputAction::Jump, KeyCode::Space)]);
+        let map = InputMap::new([(ambition_input::verbs::JUMP, KeyCode::Space)]);
         let mut app = app_with_map(map);
         app.update();
         assert_eq!(
@@ -585,7 +585,7 @@ mod clash_strategy_tests {
 
     #[test]
     fn authoring_a_chord_reenables_clash_resolution_same_frame() {
-        let map = InputMap::new([(InputAction::Jump, KeyCode::Space)]);
+        let map = InputMap::new([(ambition_input::verbs::JUMP, KeyCode::Space)]);
         let mut app = app_with_map(map);
         app.update();
         assert_eq!(
@@ -601,7 +601,7 @@ mod clash_strategy_tests {
             .get_mut::<InputMap<InputAction>>(entity)
             .unwrap()
             .insert(
-                InputAction::Interact,
+                ambition_input::verbs::INTERACT,
                 ButtonlikeChord::new([KeyCode::ControlLeft, KeyCode::KeyE]),
             );
         app.update();

@@ -1,5 +1,6 @@
 //! Shared input opinions. These are ordinary data declarations; games can replace them.
 
+use ambition_input::verbs;
 use ambition_input::{bind, ActionKeys, AxisBinding, AxisSource, Binding, BindingDefaults, BindingScheme, InputAction as Action, InputProfile as Context, KeyboardPreset, MovementKeys, OverrideControl, PresetId};
 use bevy::prelude::{GamepadButton as Pad, KeyCode as Key};
 use bevy::prelude::KeyCode;
@@ -39,14 +40,14 @@ const KEYBOARD_SESSION: &[Binding] = &[
 ];
 
 const GAMEPAD_GAMEPLAY: &[Binding] = &[
-    pad(Context::Gameplay, Pad::South,         Action::Jump),
-    pad(Context::Gameplay, Pad::East,          Action::Blink),
-    pad(Context::Gameplay, Pad::West,          Action::Attack),
-    pad(Context::Gameplay, Pad::North,         Action::Projectile),
-    pad(Context::Gameplay, Pad::LeftTrigger,   Action::Utility),
-    pad(Context::Gameplay, Pad::LeftTrigger2,  Action::Shield),
-    pad(Context::Gameplay, Pad::RightTrigger,  Action::Interact),
-    pad(Context::Gameplay, Pad::RightTrigger2, Action::Burst),
+    pad(Context::Gameplay, Pad::South,         verbs::JUMP),
+    pad(Context::Gameplay, Pad::East,          verbs::BLINK),
+    pad(Context::Gameplay, Pad::West,          verbs::ATTACK),
+    pad(Context::Gameplay, Pad::North,         verbs::PROJECTILE),
+    pad(Context::Gameplay, Pad::LeftTrigger,   verbs::UTILITY),
+    pad(Context::Gameplay, Pad::LeftTrigger2,  verbs::SHIELD),
+    pad(Context::Gameplay, Pad::RightTrigger,  verbs::INTERACT),
+    pad(Context::Gameplay, Pad::RightTrigger2, verbs::BURST),
     pad(Context::Gameplay, Pad::LeftThumb,     Action::Map),
     pad(Context::Gameplay, Pad::RightThumb,    Action::Inventory),
     pad(Context::Gameplay, Pad::Select,        Action::Reset),
@@ -116,17 +117,17 @@ const fn touch(context: Context, control: Touch, action: Action) -> Binding {
 }
 
 const TOUCH_GAMEPLAY: &[Binding] = &[
-    touch(Context::Gameplay, Touch::Jump,       Action::Jump),
-    touch(Context::Gameplay, Touch::Attack,     Action::Attack),
-    touch(Context::Gameplay, Touch::Special,    Action::Special),
-    touch(Context::Gameplay, Touch::Burst,      Action::Burst),
-    touch(Context::Gameplay, Touch::Blink,      Action::Blink),
-    touch(Context::Gameplay, Touch::Interact,   Action::Interact),
-    touch(Context::Gameplay, Touch::Projectile, Action::Projectile),
-    touch(Context::Gameplay, Touch::FlyToggle,  Action::Utility),
-    touch(Context::Gameplay, Touch::Shield,     Action::Shield),
-    touch(Context::Gameplay, Touch::Grab,       Action::Grab),
-    touch(Context::Gameplay, Touch::Modifier,   Action::Modifier),
+    touch(Context::Gameplay, Touch::Jump,       verbs::JUMP),
+    touch(Context::Gameplay, Touch::Attack,     verbs::ATTACK),
+    touch(Context::Gameplay, Touch::Special,    verbs::SPECIAL),
+    touch(Context::Gameplay, Touch::Burst,      verbs::BURST),
+    touch(Context::Gameplay, Touch::Blink,      verbs::BLINK),
+    touch(Context::Gameplay, Touch::Interact,   verbs::INTERACT),
+    touch(Context::Gameplay, Touch::Projectile, verbs::PROJECTILE),
+    touch(Context::Gameplay, Touch::FlyToggle,  verbs::UTILITY),
+    touch(Context::Gameplay, Touch::Shield,     verbs::SHIELD),
+    touch(Context::Gameplay, Touch::Grab,       verbs::GRAB),
+    touch(Context::Gameplay, Touch::Modifier,   verbs::MODIFIER),
     touch(Context::Gameplay, Touch::Start,      Action::Start),
     touch(Context::Gameplay, Touch::Reset,      Action::Reset),
 ];
@@ -143,8 +144,8 @@ const AXES: &[AxisBinding] = &[
     AxisBinding::new(AxisSource::LeftStick, Action::Move),
     AxisBinding::new(AxisSource::LeftStick, Action::MenuStick),
     AxisBinding::new(AxisSource::RightStick, Action::AimStick),
-    AxisBinding::paired(AxisSource::RightTrigger, Action::BurstAnalog,
-        OverrideControl::Button(Pad::RightTrigger2), Action::Burst),
+    AxisBinding::paired(AxisSource::RightTrigger, verbs::BURST_ANALOG,
+        OverrideControl::Button(Pad::RightTrigger2), verbs::BURST),
     AxisBinding::new(AxisSource::TouchStick, Action::Move),
     AxisBinding::new(AxisSource::TouchStick, Action::MenuStick),
 ];
@@ -167,16 +168,16 @@ pub fn defaults() -> BindingDefaults {
         for (control, action) in [
             (m.left, Action::MoveLeft), (m.right, Action::MoveRight),
             (m.up, Action::MoveUp), (m.down, Action::MoveDown),
-            (a.jump, Action::Jump), (a.short_hop, Action::ShortHop),
-            (a.attack, Action::Attack), (a.burst, Action::Burst),
-            (a.secondary, Action::Blink), (a.special, Action::Special),
-            (a.shield, Action::Shield), (a.grab, Action::Grab),
-            (a.taunt, Action::Taunt), (a.interact, Action::Interact),
+            (a.jump, verbs::JUMP), (a.short_hop, verbs::SHORT_HOP),
+            (a.attack, verbs::ATTACK), (a.burst, verbs::BURST),
+            (a.secondary, verbs::BLINK), (a.special, verbs::SPECIAL),
+            (a.shield, verbs::SHIELD), (a.grab, verbs::GRAB),
+            (a.taunt, verbs::TAUNT), (a.interact, verbs::INTERACT),
             (a.shift_layer[0], Action::ShiftLayer), (a.shift_layer[1], Action::ShiftLayer),
-            (a.modifier, Action::Modifier), (a.utility, Action::Utility),
-            (a.projectile, Action::Projectile), (a.trail_toggle, Action::TrailToggle),
+            (a.modifier, verbs::MODIFIER), (a.utility, verbs::UTILITY),
+            (a.projectile, verbs::PROJECTILE), (a.trail_toggle, verbs::TRAIL_TOGGLE),
         ] { buttons.push(key(Context::Gameplay, control, action)); }
-        if let Some(control) = a.dedicated_pogo { buttons.push(key(Context::Gameplay, control, Action::Pogo)); }
+        if let Some(control) = a.dedicated_pogo { buttons.push(key(Context::Gameplay, control, verbs::POGO)); }
         let additional = match preset.id {
             PresetId::ArrowsZxc => CLASSIC_UI, PresetId::WasdJkl => JKL_UI,
             PresetId::ArrowsQwer => QWER_UI, PresetId::WasdUipo => UIPO_UI,

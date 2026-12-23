@@ -1,3 +1,4 @@
+use ambition_platformer2d::sim::ControlButton;
 use super::*;
 use ambition_platformer2d::input::ControlFrame;
 
@@ -74,8 +75,8 @@ fn agent_action_to_control_frame_preserves_axes() {
     let frame: ControlFrame = action.into();
     assert!((frame.axis_x - 0.7).abs() < f32::EPSILON);
     assert!((frame.axis_y + 0.3).abs() < f32::EPSILON);
-    assert!(frame.jump_pressed);
-    assert!(!frame.jump_held);
+    assert!(frame.pressed(ControlButton::JUMP));
+    assert!(!frame.held(ControlButton::JUMP));
 }
 
 #[test]

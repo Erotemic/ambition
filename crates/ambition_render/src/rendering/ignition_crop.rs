@@ -11,9 +11,9 @@ pub(super) fn composed_body_bounds(
     presentation: &RiggedPresentation,
     frame: &FrameInSprite,
 ) -> Option<Rect> {
-    let draws = sample.parts()?;
     let flipbook = &presentation.pages.flipbook;
-    let extent = flipbook.draw_extent(draws)?;
+    let draws: Vec<_> = sample.parts()?.iter().filter(|draw| flipbook.in_outline(draw)).copied().collect();
+    let extent = flipbook.draw_extent(&draws)?;
     let units = (frame.max - frame.min) / flipbook.frame_size.as_vec2();
     let fringe = Vec2::splat(2.0);
     let lo = (frame.min + (extent.min - fringe) * units).max(Vec2::ZERO);

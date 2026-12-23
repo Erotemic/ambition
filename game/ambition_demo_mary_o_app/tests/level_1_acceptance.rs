@@ -10,6 +10,7 @@
 //! is therefore the last writer under a composed participant pipeline as well as the only one
 //! without it, so the acceptance run means the same thing in both compositions.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::engine_core::{self as ae, AabbExt};
 use ambition_platformer2d::input::ControlFrame;
@@ -168,7 +169,7 @@ fn move_x(dir: f32, run: bool) -> ControlFrame {
         axis_x: dir,
         right_pressed: dir > 0.0,
         left_pressed: dir < 0.0,
-        attack_held: run,
+        buttons: ControlButtons::NONE.hold_if(ControlButton::ATTACK, run),
         ..ControlFrame::default()
     }
 }
@@ -177,8 +178,8 @@ fn move_x(dir: f32, run: bool) -> ControlFrame {
 /// releasing while still rising cuts velocity to 0.54x — a released jump loses
 /// 46% of the apex and will not clear pit C.
 fn with_jump(mut f: ControlFrame) -> ControlFrame {
-    f.jump_pressed = true;
-    f.jump_held = true;
+    f.set_pressed(ControlButton::JUMP, true);
+    f.set_held(ControlButton::JUMP, true);
     f
 }
 

@@ -15,6 +15,7 @@
 //! Taking the gun up and putting it down are the ordinary held-item road's
 //! (`Attack` over it, `Shield + Attack`), not this adapter's.
 
+use ambition_platformer2d_core::ControlButton;
 use bevy::prelude::*;
 
 use ambition_characters::control::{DrivingParticipant, PlayerSlot, SlotControls};
@@ -96,7 +97,7 @@ pub fn portal_input_adapter_system(
         // (`PortalGeneratorToggled`), and `spend_accepted_toggle_presses`
         // spends the press only for a toggle that turned the generator, so a
         // refused toggle leaves it to the interaction road.
-        if control.interact_pressed {
+        if control.pressed(ControlButton::INTERACT) {
             let claimed = selection.as_deref().is_some_and(|selection| selection.of(subject).is_some());
             if !claimed {
                 toggle.write(TogglePortalGenerator { body: subject });
@@ -109,7 +110,7 @@ pub fn portal_input_adapter_system(
         // `resolve_portal_fire_intent`, after the generator answers (it refuses
         // one that is not `active`). The gun is a held item with no verb, so
         // the body has no swing for the press to reach either way.
-        if control.attack_pressed && !control.shield_held {
+        if control.pressed(ControlButton::ATTACK) && !control.held(ControlButton::SHIELD) {
             fire.write(FirePortalGenerator {
                 aim: pick_aim(&control, kin.facing),
                 body: subject,
@@ -150,7 +151,7 @@ mod tests {
 
         let mut slots = SlotControls::default();
         let mut frame = ambition_platformer2d_core::ControlFrame::default();
-        frame.attack_pressed = true;
+        frame.set_pressed(ControlButton::ATTACK, true);
         slots.set(PlayerSlot::PRIMARY, frame);
         app.insert_resource(slots);
 
@@ -244,7 +245,7 @@ mod tests {
 
         let mut slots = SlotControls::default();
         let mut frame = ambition_platformer2d_core::ControlFrame::default();
-        frame.attack_pressed = true;
+        frame.set_pressed(ControlButton::ATTACK, true);
         slots.set(PlayerSlot::PRIMARY, frame);
         slots.set(PlayerSlot(1), frame);
         app.insert_resource(slots);
@@ -315,7 +316,7 @@ mod tests {
             app.add_message::<PortalGeneratorToggled>();
             let mut slots = SlotControls::default();
             let mut frame = ambition_platformer2d_core::ControlFrame::default();
-            frame.interact_pressed = true;
+            frame.set_pressed(ControlButton::INTERACT, true);
             slots.set(PlayerSlot::PRIMARY, frame);
             app.insert_resource(slots);
             // The tap's buffer, as input fills it.

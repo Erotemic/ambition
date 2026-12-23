@@ -14,6 +14,7 @@
 //! toggle color → fire ORANGE aimed down (a floor portal at the feet) → standing
 //! on the floor portal teleports the player to the blue one on the far side.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use crate::common::{base, fixed_60hz_room_sim};
 
 use ambition_app::AgentAction;
@@ -153,8 +154,7 @@ fn the_portal_gun_is_in_the_hand_from_the_press_that_takes_it() {
     assert_eq!(holders, 1, "the holder is not a generator");
 
     sim.step_frame(ambition_platformer2d::engine_core::ControlFrame {
-        attack_pressed: true,
-        shield_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD),
         ..Default::default()
     });
     for _ in 0..30 {

@@ -122,10 +122,18 @@ impl BreakableFeature {
         self.break_banner
     }
 
-    /// Whether breaking it still releases something: a reward is authored
-    /// and it is not broken. A metal detector finds these.
-    pub fn holds_reward(&self) -> bool {
-        !matches!(self.reward, ambition_entity_catalog::placements::BreakableReward::None) && !self.broken()
+    /// Whether it is a buried find ([`BURIED_LOOK`]), dug up or not.
+    pub fn is_buried_find(&self) -> bool {
+        self.look() == Some(BURIED_LOOK)
+    }
+
+    /// Whether it is a buried find that is still in the ground with its
+    /// reward. A metal detector finds these, and no other breakable: a crate
+    /// or a cracked wall that holds a reward is in plain sight.
+    pub fn holds_buried_reward(&self) -> bool {
+        self.is_buried_find()
+            && !self.broken()
+            && !self.reward.is_none()
     }
 
     pub fn with_reward(mut self, reward: ambition_entity_catalog::placements::BreakableReward) -> Self {
@@ -151,6 +159,24 @@ pub use simulation::{
 };
 mod returns;
 pub use returns::{mirror_breakable_respawns, record_spent_breakables};
+
+#[cfg(test)]
+mod buried_tests {
+    use super::*;
+
+    /// A crate with a reward must not set off the metal detector.
+    #[test]
+    fn only_a_buried_find_holds_a_buried_reward() {
+        let holding = |look: Option<&str>| {
+            BreakableFeature::new(ambition_interaction::Breakable::new("find", 1))
+                .with_look(look.map(str::to_owned))
+                .with_reward(ambition_entity_catalog::placements::BreakableReward::ByDamage { currency: 5 })
+        };
+        assert!(holding(Some(BURIED_LOOK)).holds_buried_reward());
+        assert!(!holding(Some("breakable_wood_crate")).holds_buried_reward());
+        assert!(!holding(None).holds_buried_reward());
+    }
+}
 
 pub mod conditions;
 pub mod hits;

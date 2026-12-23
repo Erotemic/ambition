@@ -9,22 +9,28 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     4,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
     1,
     {
       "axis_y": -1.0,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [
@@ -54,22 +60,28 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     3,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
     1,
     {
       "axis_y": -1.0,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [
@@ -82,22 +94,28 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     4,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
     1,
     {
       "axis_y": -1.0,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [
@@ -110,22 +128,28 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     4,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
     1,
     {
       "axis_y": -1.0,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [
@@ -138,22 +162,28 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     2,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
     1,
     {
       "axis_y": -1.0,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [
@@ -166,22 +196,28 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     2,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
     1,
     {
       "axis_y": -1.0,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [
@@ -194,22 +230,28 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     2,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
     1,
     {
       "axis_y": -1.0,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [
@@ -222,22 +264,28 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     2,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
     1,
     {
       "axis_y": -1.0,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [
@@ -250,22 +298,28 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     2,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
     1,
     {
       "axis_y": -1.0,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [
@@ -278,22 +332,28 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     3,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
     1,
     {
       "axis_y": -1.0,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [
@@ -319,15 +379,19 @@
     1,
     {
       "axis_y": -1.0,
-      "jump_pressed": true,
-      "jump_held": true
+      "buttons": {
+        "pressed": 1,
+        "held": 1
+      }
     }
   ],
   [
     2,
     {
       "axis_y": -1.0,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
@@ -335,7 +399,9 @@
     {
       "axis_x": 0.70710677,
       "axis_y": -0.70710677,
-      "jump_held": true
+      "buttons": {
+        "held": 1
+      }
     }
   ],
   [
@@ -343,7 +409,9 @@
     {
       "axis_x": 0.70710677,
       "axis_y": -0.70710677,
-      "jump_released": true
+      "buttons": {
+        "released": 1
+      }
     }
   ],
   [

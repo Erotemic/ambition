@@ -76,7 +76,7 @@ fn a_timed_out_crossing_clears_the_host_load_and_its_cover() {
             .query_filtered::<&InputMap<InputAction>, With<InputParticipant>>()
             .iter(world)
             .next()
-            .and_then(|map| map.get_buttonlike(&InputAction::Interact))
+            .and_then(|map| map.get_buttonlike(&ambition_platformer2d::input::verbs::INTERACT))
             .and_then(|bindings| bindings.iter().find(|binding| matches!(
                 // The keyboard's binding: the table lists a pad's first.
                 ambition_platformer2d::input::physical_control_of(binding.as_ref()),

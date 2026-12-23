@@ -3,6 +3,7 @@
 
 #![cfg(feature = "rl_sim")]
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::AmbitionSim;
 use ambition_app::{AgentAction, Platformer2dSimHarness, TimestepMode};
 use ambition_platformer2d::actor::ActorFaction;
@@ -469,7 +470,7 @@ fn possess_two_seats(sprite_content: &ambition_platformer2d::sprite_sheet::Sprit
         .map_or(0, |stats| stats.lifetime_load_runs);
     let gesture = ae::ControlFrame {
         axis_y: 1.0,
-        interact_held: true,
+        buttons: ControlButtons::NONE.hold(ControlButton::INTERACT),
         ..Default::default()
     };
     for _ in 0..150 {
@@ -506,7 +507,7 @@ fn exercise_two_seat_handoffs(sprite_content: &ambition_platformer2d::sprite_she
     let (mut sim, [home_a, home_b], targets, loads_before) = possess_two_seats(&sprite_content, rollback);
     let gesture = ae::ControlFrame {
         axis_y: 1.0,
-        interact_held: true,
+        buttons: ControlButtons::NONE.hold(ControlButton::INTERACT),
         ..Default::default()
     };
     let before = targets.map(|body| sim.world().get::<BodyKinematics>(body).unwrap().pos.x);
@@ -632,8 +633,7 @@ fn releasing_a_seat_keeps_the_active_move_on_its_original_body() {
     sim.step_frame(ae::ControlFrame::default());
     sim.step_frame(ae::ControlFrame {
         axis_x: 1.0,
-        attack_pressed: true,
-        attack_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::ATTACK),
         ..Default::default()
     });
     let playing = sim
@@ -645,7 +645,7 @@ fn releasing_a_seat_keeps_the_active_move_on_its_original_body() {
     let elapsed = playing.t;
     sim.step_frame(ae::ControlFrame {
         axis_y: 1.0,
-        interact_held: true,
+        buttons: ControlButtons::NONE.hold(ControlButton::INTERACT),
         ..Default::default()
     });
     let playing = sim
@@ -681,7 +681,7 @@ fn possession_handoffs_do_not_advance_a_free_body_twice() {
     // Release includes a discrete transit. Measure free motion after that transit.
     for releasing in [None, Some(PlayerSlot::PRIMARY), Some(PlayerSlot(1))] {
         if let Some(slot) = releasing {
-            let release = ae::ControlFrame { axis_y: 1.0, interact_held: true, ..neutral };
+            let release = ae::ControlFrame { axis_y: 1.0, buttons: ControlButtons::NONE.hold(ControlButton::INTERACT), ..neutral };
             sim.drive_seat(1, if slot == PlayerSlot(1) { release } else { neutral });
             sim.step_frame(if slot == PlayerSlot::PRIMARY { release } else { neutral });
             assert_eq!(sim.world().get::<DrivingParticipant>(homes[slot.0 as usize]).unwrap().0, slot);

@@ -9,6 +9,7 @@
 //! `advance_time`, `tap_projectile`) live here so each submodule can
 //! reach them via `super::`.
 
+use ambition_platformer2d_core::ControlButton;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::{Block, World};
 use bevy::prelude::*;
@@ -306,22 +307,22 @@ fn tap_projectile(app: &mut App) {
     // semantics — pressed state lasts as long as held), released=false.
     // The system enters the press branch and starts charging.
     shape_primary(app, |frame| {
-        frame.projectile_pressed = true;
-        frame.projectile_held = true;
-        frame.projectile_released = false;
+        frame.set_pressed(ControlButton::PROJECTILE, true);
+        frame.set_held(ControlButton::PROJECTILE, true);
+        frame.set_released(ControlButton::PROJECTILE, false);
     });
     advance_time(app, 0.016);
     app.update();
     // Release frame: just_pressed=false, held=false, released=true.
     shape_primary(app, |frame| {
-        frame.projectile_pressed = false;
-        frame.projectile_held = false;
-        frame.projectile_released = true;
+        frame.set_pressed(ControlButton::PROJECTILE, false);
+        frame.set_held(ControlButton::PROJECTILE, false);
+        frame.set_released(ControlButton::PROJECTILE, true);
     });
     advance_time(app, 0.016);
     app.update();
     // Reset the edge for the next test step.
     shape_primary(app, |frame| {
-        frame.projectile_released = false;
+        frame.set_released(ControlButton::PROJECTILE, false);
     });
 }

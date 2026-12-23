@@ -2,6 +2,7 @@
 //! (`ambition_content::hotel`), entered and left through the ordinary
 //! crossing, publication and arrival of every other room.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::characters::control::PlayerSlot;
 use ambition_platformer2d::engine_core as ae;
 
@@ -655,7 +656,7 @@ mod lift {
         };
         crate::common::world::stand_body_at(&mut app, second, doors);
         for frame in 0..120 {
-            let press = ae::ControlFrame { interact_pressed: frame % 4 == 0, ..ae::ControlFrame::default() };
+            let press = ae::ControlFrame { buttons: ControlButtons::NONE.press_if(ControlButton::INTERACT, frame % 4 == 0), ..ae::ControlFrame::default() };
             ambition_platformer2d::rollback::drive_slot_frame(app.world_mut(), SECOND_SEAT, press);
             app.update();
             if app.world().get::<InRoomInstance>(second).copied() != cabin {
@@ -772,7 +773,7 @@ mod lift {
         let second_presses = |app: &mut bevy::prelude::App| {
             let mut shown = false;
             for frame in 0..8 {
-                let press = ae::ControlFrame { interact_pressed: frame % 2 == 0, ..ae::ControlFrame::default() };
+                let press = ae::ControlFrame { buttons: ControlButtons::NONE.press_if(ControlButton::INTERACT, frame % 2 == 0), ..ae::ControlFrame::default() };
                 ambition_platformer2d::rollback::drive_slot_frame(app.world_mut(), SECOND_SEAT, press);
                 app.update();
                 shown |= app
@@ -1124,6 +1125,7 @@ mod two_live {
 }
 
 mod carried {
+    use ambition_platformer2d::sim::{ControlButton, ControlButtons};
     use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
     use ambition_platformer2d::engine_core::{AabbExt as _, ControlFrame};
     use ambition_platformer2d::platformer::sim_id::SimId;
@@ -1222,7 +1224,7 @@ mod carried {
         };
         sim.teleport_player(middle);
         settle(&mut sim, 30);
-        sim.step_frame(ControlFrame { attack_pressed: true, shield_held: true, ..ControlFrame::default() });
+        sim.step_frame(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD), ..ControlFrame::default() });
         settle(&mut sim, 60);
         let item = occurrences(&mut sim, &authored)[0];
         assert!(custody(&sim, item).is_some_and(|custody| custody.in_world()), "put down in the cabin");
@@ -1437,7 +1439,7 @@ mod carried {
         assert_eq!(through(&mut sim, "corridor_west"), super::LOBBY);
         sim.teleport_player((600.0, 400.0));
         settle(&mut sim, 30);
-        sim.step_frame(ControlFrame { attack_pressed: true, shield_held: true, ..ControlFrame::default() });
+        sim.step_frame(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::SHIELD), ..ControlFrame::default() });
         settle(&mut sim, 60);
         assert!(custody(&sim, item).is_some_and(|custody| custody.in_world()), "put down in the lobby");
         let dropped = pos(&sim, item);

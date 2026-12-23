@@ -1,5 +1,6 @@
 //! Walk/run, the latch, and the shared movement kernel's response to the throttle.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use super::*;
 use ambition_platformer2d::characters::equipment::WornEquipment;
 use ambition_platformer2d::engine_core::ControlFrame;
@@ -102,23 +103,22 @@ fn the_held_run_survives_the_frame_to_tick_latch() {
     let mut latch = ControlFrameLatch::default();
     latch.accumulate(ControlFrame {
         axis_x: 1.0,
-        attack_held: true,
-        attack_pressed: true,
+        buttons: ControlButtons::NONE.hold(ControlButton::ATTACK).press(ControlButton::ATTACK),
         ..ControlFrame::default()
     });
 
     let first = latch.take();
-    assert!(first.attack_held, "the first tick sees the hold");
-    assert!(first.attack_pressed, "and the press edge");
+    assert!(first.held(ControlButton::ATTACK), "the first tick sees the hold");
+    assert!(first.pressed(ControlButton::ATTACK), "and the press edge");
 
     // A second tick in the same frame (the sim catching up) with no new sample.
     let second = latch.take();
     assert!(
-        second.attack_held,
+        second.held(ControlButton::ATTACK),
         "the HOLD is retained — she stays running through a catch-up tick"
     );
     assert!(
-        !second.attack_pressed,
+        !second.pressed(ControlButton::ATTACK),
         "but the press fires exactly once, so one tap is one spark"
     );
 }

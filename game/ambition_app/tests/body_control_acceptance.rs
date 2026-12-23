@@ -2,6 +2,7 @@
 
 #![cfg(feature = "rl_sim")]
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AmbitionSim, Platformer2dSimHarness, TimestepMode};
 use ambition_platformer2d::characters::action_scheme::{DrivenTechniques, ResolvedTechniqueEdges};
 use ambition_platformer2d::characters::control::{ActorControl, DrivingParticipant, PlayerSlot};
@@ -44,8 +45,7 @@ fn two_participants_route_a_room_granted_attack_through_the_same_gate() {
             }])),
         );
     let press = ControlFrame {
-        attack_pressed: true,
-        attack_held: true,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK).hold(ControlButton::ATTACK),
         ..Default::default()
     };
     sim.drive_seat(1, press);

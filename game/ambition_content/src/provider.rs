@@ -134,11 +134,11 @@ impl AmbitionExperiencePlugin {
 
 /// The controls of this game. There is no Special: a weapon or a tool is held and is on Attack.
 pub fn controls() -> ambition_platformer2d::input::GameControls {
-    use ambition_platformer2d::input::InputAction as Verb;
+    use ambition_platformer2d::input::verbs;
     ambition_platformer2d::input::GameControls::speaking([
-        Verb::Jump, Verb::ShortHop, Verb::Attack, Verb::Burst, Verb::Blink, Verb::Shield,
-        Verb::Grab, Verb::Taunt, Verb::Interact, Verb::Modifier, Verb::Utility, Verb::Pogo,
-        Verb::Projectile, Verb::TrailToggle,
+        verbs::JUMP, verbs::SHORT_HOP, verbs::ATTACK, verbs::BURST, verbs::BLINK, verbs::SHIELD,
+        verbs::GRAB, verbs::TAUNT, verbs::INTERACT, verbs::MODIFIER, verbs::UTILITY, verbs::POGO,
+        verbs::PROJECTILE, verbs::TRAIL_TOGGLE,
     ])
 }
 

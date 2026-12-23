@@ -8,6 +8,7 @@
 //! capture; keep coordinate recipes covered by host tests because the UI layout can
 //! move.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use std::path::PathBuf;
 
 use ambition_app::app::{PresentationSetupSet, StartRoomOverride};
@@ -1090,28 +1091,29 @@ impl HeldControls {
         ae::ControlFrame {
             axis_x: self.axis.x,
             axis_y: self.axis.y,
-            blink_held: self.blink,
-            blink_pressed: pressed(self.blink, |held| held.blink),
-            blink_released: !self.blink && before.is_some_and(|before| before.blink),
-            jump_held: self.jump,
-            jump_pressed: pressed(self.jump, |held| held.jump),
             confirm_pressed: pressed(self.confirm, |held| held.confirm),
-            attack_held: self.attack,
-            attack_pressed,
             attack_from_aim_stick: attack_aim != Vec2::ZERO,
             attack_aim_x: attack_aim.x,
             attack_aim_y: attack_aim.y,
-            grab_pressed: pressed(self.grab, |held| held.grab),
-            interact_held: self.interact,
-            interact_pressed: pressed(self.interact, |held| held.interact),
-            special_held: self.special,
-            special_pressed: pressed(self.special, |held| held.special),
-            shield_held: self.shield,
-            projectile_held: self.projectile,
-            projectile_pressed: pressed(self.projectile, |held| held.projectile),
-            // A charged shot fires on the release edge.
-            projectile_released: !self.projectile && before.is_some_and(|before| before.projectile),
-            burst_pressed: pressed(self.dash, |held| held.dash),
+            buttons: ControlButtons::NONE
+                .hold_if(ControlButton::BLINK, self.blink)
+                .press_if(ControlButton::BLINK, pressed(self.blink, |held| held.blink))
+                .release_if(ControlButton::BLINK, !self.blink && before.is_some_and(|before| before.blink))
+                .hold_if(ControlButton::JUMP, self.jump)
+                .press_if(ControlButton::JUMP, pressed(self.jump, |held| held.jump))
+                .hold_if(ControlButton::ATTACK, self.attack)
+                .press_if(ControlButton::ATTACK, attack_pressed)
+                .press_if(ControlButton::GRAB, pressed(self.grab, |held| held.grab))
+                .hold_if(ControlButton::INTERACT, self.interact)
+                .press_if(ControlButton::INTERACT, pressed(self.interact, |held| held.interact))
+                .hold_if(ControlButton::SPECIAL, self.special)
+                .press_if(ControlButton::SPECIAL, pressed(self.special, |held| held.special))
+                .hold_if(ControlButton::SHIELD, self.shield)
+                .hold_if(ControlButton::PROJECTILE, self.projectile)
+                .press_if(ControlButton::PROJECTILE, pressed(self.projectile, |held| held.projectile))
+                // A charged shot fires on the release edge.
+                .release_if(ControlButton::PROJECTILE, !self.projectile && before.is_some_and(|before| before.projectile))
+                .press_if(ControlButton::BURST, pressed(self.dash, |held| held.dash)),
             ..Default::default()
         }
     }

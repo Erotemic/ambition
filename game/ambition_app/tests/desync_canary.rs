@@ -7,6 +7,7 @@
 
 #![cfg(feature = "rl_sim")]
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::rl_sim::{
     AgentAction, AmbitionSim, Platformer2dSimHarness, TimestepMode,
 };
@@ -268,8 +269,7 @@ fn two_seats_drive_independent_streams_through_a_rewind() {
             1,
             ambition_platformer2d::engine_core::ControlFrame {
                 axis_x: if frame % 24 < 12 { -1.0 } else { 1.0 },
-                jump_pressed: frame % 13 == 0,
-                attack_pressed: frame % 7 == 3,
+                buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, frame % 13 == 0).press_if(ControlButton::ATTACK, frame % 7 == 3),
                 ..ambition_platformer2d::engine_core::ControlFrame::default()
             },
         );

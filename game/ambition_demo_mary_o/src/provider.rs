@@ -160,9 +160,9 @@ pub struct MaryOExperiencePlugin;
 
 /// The controls of this game. Run and jump. The run is on Attack, and a star form is on Utility.
 pub fn controls() -> ambition_platformer2d::input::GameControls {
-    use ambition_platformer2d::input::InputAction as Verb;
+    use ambition_platformer2d::input::verbs;
     ambition_platformer2d::input::GameControls::speaking([
-        Verb::Jump, Verb::ShortHop, Verb::Attack, Verb::Utility, Verb::Interact,
+        verbs::JUMP, verbs::SHORT_HOP, verbs::ATTACK, verbs::UTILITY, verbs::INTERACT,
     ])
 }
 

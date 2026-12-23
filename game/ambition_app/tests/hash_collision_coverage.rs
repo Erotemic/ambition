@@ -1,3 +1,4 @@
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use std::sync::{Arc, Mutex};
 
 use ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog;
@@ -146,8 +147,7 @@ fn hash_forecast_and_live_strikes_use_the_same_source_samples() {
         for tick in 0..75 {
             ambition_platformer2d::sim::drive_control_frame(app.world_mut(), ae::ControlFrame {
                 axis_y: if tick == 0 { 1.0 } else { 0.0 },
-                special_pressed: tick == 0,
-                special_held: tick == 0,
+                buttons: ControlButtons::NONE.press_if(ControlButton::SPECIAL, tick == 0).hold_if(ControlButton::SPECIAL, tick == 0),
                 ..Default::default()
             });
             app.update();

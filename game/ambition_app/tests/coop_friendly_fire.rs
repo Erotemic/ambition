@@ -10,6 +10,7 @@
 //! fresh health pool so one case's hit or invulnerability does not read as
 //! the next one's.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::Platformer2dSimHarness;
 use ambition_platformer2d::{combat, engine_core as ae};
 use ambition_platformer2d::actor::{BodyHealth, Health};
@@ -236,7 +237,7 @@ fn a_damage_box_keeps_its_emission_room_and_session_after_its_source_leaves() {
     let door = crate::two_players_two_live_rooms::door_of(&mut sim, ROOM, "central_hub_complex").aabb.center();
     crate::two_players_two_live_rooms::put_bob_at(&mut sim, door);
     for _ in 0..120 {
-        sim.drive_seat(1, ae::ControlFrame { interact_pressed: true, interact_held: true, ..Default::default() });
+        sim.drive_seat(1, ae::ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT), ..Default::default() });
         sim.step(base());
         if sim.world().get::<InRoomInstance>(bob).unwrap().0 == other_room { break; }
     }
@@ -281,7 +282,7 @@ fn scripted_strikes_use_body_contacts_for_either_participant() {
             for _ in 0..2 { sim.step(base()); }
             let before = damage_taken(&sim, victim);
             if source_slot == 1 {
-                sim.drive_seat(1, ae::ControlFrame { axis_x: 1.0, attack_pressed: true, ..Default::default() });
+                sim.drive_seat(1, ae::ControlFrame { axis_x: 1.0, buttons: ControlButtons::NONE.press(ControlButton::ATTACK), ..Default::default() });
                 sim.step(base());
                 sim.drive_seat(1, ae::ControlFrame::default());
             } else {

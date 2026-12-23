@@ -13,6 +13,7 @@
 //! this one opens character select, which is a frontend route of the provider's
 //! own, and the stage arrives only once the screen has decided.
 
+use ambition_platformer2d::sim::ControlButton;
 use bevy::asset::AssetPlugin;
 use bevy::image::ImagePlugin;
 use bevy::prelude::*;
@@ -4135,7 +4136,7 @@ fn on_the_smash_pad_y_starts_the_fighters_authored_grab() {
             .iter(world)
             .map(|map| {
                 ActionBindings::from_map(map)
-                    .controls(&InputAction::Grab)
+                    .controls(&ambition_platformer2d::input::verbs::GRAB)
                     .iter()
                     .filter(|control| matches!(control, PhysicalControl::Button(_)))
                     .cloned()
@@ -4271,13 +4272,13 @@ fn quitting_a_smash_match_gives_the_pad_back() {
     let (mut app, _pad, _body) = a_pad_player_fighting_as(OTHER_PREPARED_FIGHTER);
 
     assert_eq!(
-        pad_verbs(&mut app, InputAction::Jump),
+        pad_verbs(&mut app, ambition_platformer2d::input::verbs::JUMP),
         vec![PhysicalControl::Button(GamepadButton::East)],
         "inside a smash match Jump has to be on B, or nothing else here is a \
          measurement of anything"
     );
     assert_eq!(
-        pad_verbs(&mut app, InputAction::Special),
+        pad_verbs(&mut app, ambition_platformer2d::input::verbs::SPECIAL),
         vec![PhysicalControl::Button(GamepadButton::West)],
         "inside a smash match Special has to be on X"
     );
@@ -4295,14 +4296,14 @@ fn quitting_a_smash_match_gives_the_pad_back() {
     }
 
     assert_eq!(
-        pad_verbs(&mut app, InputAction::Jump),
+        pad_verbs(&mut app, ambition_platformer2d::input::verbs::JUMP),
         vec![PhysicalControl::Button(GamepadButton::South)],
         "⛔ ONE SMASH MATCH REDEFINED THE HOST'S PAD. A=Jump is Ambition's \
          default and a mode's layout is a LOAN: the declaration goes back when \
          its experience leaves, exactly like the stage's combat rules"
     );
     assert!(
-        pad_verbs(&mut app, InputAction::Special).is_empty(),
+        pad_verbs(&mut app, ambition_platformer2d::input::verbs::SPECIAL).is_empty(),
         "Special kept a gamepad button after the smash experience left. The \
          default pad is fully assigned and declines to double-bind one; only a \
          layout may claim one, and only for as long as it is declared"
@@ -4320,7 +4321,7 @@ fn only_smash_speaks_special_and_ambition_binds_no_control_to_it() {
 
     let (mut app, _pad, _body) = a_pad_player_fighting_as(OTHER_PREPARED_FIGHTER);
     let world = app.world();
-    assert!(world.resource::<GameControls>().speaks(InputAction::Special), "a smash match has lost Special");
+    assert!(world.resource::<GameControls>().speaks(ambition_platformer2d::input::verbs::SPECIAL), "a smash match has lost Special");
     let catalog = world.resource::<GameControlsCatalog>();
     let undeclared: Vec<_> = world
         .resource::<ShellExperienceRegistry>()
@@ -4331,7 +4332,7 @@ fn only_smash_speaks_special_and_ambition_binds_no_control_to_it() {
     assert!(undeclared.is_empty(), "these games never said what their controls are: {undeclared:?}");
     let special: Vec<_> = catalog
         .iter()
-        .filter(|(_, controls)| controls.speaks(InputAction::Special))
+        .filter(|(_, controls)| controls.speaks(ambition_platformer2d::input::verbs::SPECIAL))
         .map(|(experience, _)| experience)
         .collect();
     assert_eq!(special, [ambition_demo_smash::SMASH_EXPERIENCE]);
@@ -4355,8 +4356,8 @@ fn only_smash_speaks_special_and_ambition_binds_no_control_to_it() {
     for map in maps.iter(world) {
         seats += 1;
         let bindings = ActionBindings::from_map(map);
-        assert!(bindings.controls(&InputAction::Special).is_empty(), "Ambition binds Special");
-        assert!(!bindings.controls(&InputAction::Attack).is_empty(), "Ambition lost Attack");
+        assert!(bindings.controls(&ambition_platformer2d::input::verbs::SPECIAL).is_empty(), "Ambition binds Special");
+        assert!(!bindings.controls(&ambition_platformer2d::input::verbs::ATTACK).is_empty(), "Ambition lost Attack");
     }
     assert!(seats > 0, "no seat was looked at");
 }
@@ -4995,8 +4996,8 @@ fn visit_mary_o(app: &mut App) -> MaryOVisit {
         let mut press = ambition_platformer2d::input::ControlFrame::default();
         press.axis_x = 1.0;
         press.right_pressed = true;
-        press.jump_pressed = frame % 24 == 0;
-        press.jump_held = frame % 24 < 8;
+        press.set_pressed(ControlButton::JUMP, frame % 24 == 0);
+        press.set_held(ControlButton::JUMP, frame % 24 < 8);
         ambition_platformer2d::sim::drive_control_frame(app.world_mut(), press);
         app.update();
     }

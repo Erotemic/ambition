@@ -11,6 +11,7 @@
 //! host ends. The control is the sleeping guest, which shows Bob only where
 //! the host's rows put him: a round trip late.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use std::collections::VecDeque;
 
 use ambition_app::Platformer2dSimHarness;
@@ -926,7 +927,7 @@ fn a_guest_adopts_the_hosts_possession_and_its_release() {
     }
     let alice_releases: fn(i32) -> ControlFrame = |frame| {
         if frame == 150 {
-            ControlFrame { axis_y: 1.0, interact_pressed: true, interact_held: true, ..Default::default() }
+            ControlFrame { axis_y: 1.0, buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT), ..Default::default() }
         } else {
             ControlFrame::default()
         }
@@ -1415,7 +1416,10 @@ fn watch_shots(_: i32, host: &mut Platformer2dSimHarness, guest: &mut Platformer
 #[test]
 fn a_guest_adopts_the_host_shot_it_predicted() {
     fn bob_fires(frame: i32) -> ControlFrame {
-        ControlFrame { projectile_pressed: frame == 100, projectile_held: frame == 100, projectile_released: frame == 101, ..Default::default() }
+        ControlFrame { buttons: ControlButtons::NONE
+     .press_if(ControlButton::PROJECTILE, frame == 100)
+     .hold_if(ControlButton::PROJECTILE, frame == 100)
+     .release_if(ControlButton::PROJECTILE, frame == 101), ..Default::default() }
     }
     fn bob_fires_up(frame: i32) -> ControlFrame {
         ControlFrame { aim_y: if (98..102).contains(&frame) { -1.0 } else { 0.0 }, ..bob_fires(frame) }
@@ -1478,10 +1482,11 @@ fn a_guest_adopts_the_host_shot_it_predicted() {
 fn a_guest_retires_a_shot_the_host_refused() {
     fn bob_fires_up(frame: i32) -> ControlFrame {
         ControlFrame {
-            projectile_pressed: frame == 100,
-            projectile_held: frame == 100,
-            projectile_released: frame == 101,
             aim_y: if (98..102).contains(&frame) { -1.0 } else { 0.0 },
+            buttons: ControlButtons::NONE
+                .press_if(ControlButton::PROJECTILE, frame == 100)
+                .hold_if(ControlButton::PROJECTILE, frame == 100)
+                .release_if(ControlButton::PROJECTILE, frame == 101),
             ..Default::default()
         }
     }
@@ -1790,7 +1795,7 @@ fn a_guest_takes_its_own_seats_possession_from_the_host() {
     fn bob_possesses_and_releases(frame: i32) -> ControlFrame {
         let press = frame == 30 || frame == 172;
         let held = (30..160).contains(&frame) || (172..176).contains(&frame);
-        ControlFrame { axis_y: if held { 1.0 } else { 0.0 }, interact_pressed: press, interact_held: held, ..Default::default() }
+        ControlFrame { axis_y: if held { 1.0 } else { 0.0 }, buttons: ControlButtons::NONE.press_if(ControlButton::INTERACT, press).hold_if(ControlButton::INTERACT, held), ..Default::default() }
     }
     fn carl_is_driven(host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
         for (app, sim) in [("host", host), ("guest", guest)] {

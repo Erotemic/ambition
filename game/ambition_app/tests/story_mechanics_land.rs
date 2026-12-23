@@ -736,7 +736,7 @@ fn a_buried_find_is_dug_up_where_the_detector_sings() {
         let world = sim.world_mut();
         let mut finds = world.query::<(&FeatureId, &BreakableFeature)>();
         let (_, find) = finds.iter(world).find(|(id, _)| id.as_str() == FIND).unwrap();
-        assert_eq!(find.look(), Some(ambition_platformer2d::breakables::BURIED_LOOK));
+        assert!(find.holds_buried_reward(), "the detector sings for it");
     }
     // Stand just west of it, facing it, and strike low.
     sim.teleport_player((660.0, 380.0));

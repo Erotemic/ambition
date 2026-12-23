@@ -26,6 +26,7 @@
 #[path = "../probe_stage.rs"]
 mod probe_stage;
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use std::collections::BTreeMap;
 
 use ambition_platformer2d::engine_core::{
@@ -551,7 +552,7 @@ fn run_attacks(rig: &mut Rig, out: &mut BTreeMap<&'static str, f32>) {
             }
         }
         let from = rig.sample();
-        let press = ControlFrame { attack_pressed: true, ..if stick_on { hold(1.0, 0.0) } else { ControlFrame::default() } };
+        let press = ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK), ..if stick_on { hold(1.0, 0.0) } else { ControlFrame::default() } };
         let mut s = rig.step(press);
         let name = playing(rig);
         let mut frames = 1usize;
@@ -597,8 +598,8 @@ fn run_smash(rig: &mut Rig, out: &mut BTreeMap<&'static str, f32>) {
     let coast = rig.app.world().get::<ae::MotionModel>(rig.body)
         .map_or(0.0, ae::MotionModel::ground_coast_deceleration);
     let mut sample = rig.step(ControlFrame {
-        attack_pressed: true,
         attack_strength_hint: ae::AttackStrengthHint::Smash,
+        buttons: ControlButtons::NONE.press(ControlButton::ATTACK),
         ..hold(1.0, 0.0)
     });
     let Some(first) = rig.app.world().get::<MovePlayback>(rig.body) else { return; };
@@ -641,14 +642,14 @@ fn dash_cancels(rig: &mut Rig, out: &mut BTreeMap<&'static str, f32>) {
         let mut s = dash;
         let mut ticks = 0usize;
         if cancel == "jump" {
-            s = rig.step(ControlFrame { jump_pressed: true, jump_held: true, ..hold(1.0, 0.0) });
+            s = rig.step(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP), ..hold(1.0, 0.0) });
             for _ in 0..5 {
-                s = rig.step(ControlFrame { jump_held: true, ..hold(1.0, 0.0) });
+                s = rig.step(ControlFrame { buttons: ControlButtons::NONE.hold(ControlButton::JUMP), ..hold(1.0, 0.0) });
             }
             out.insert("dash_jump_speed", s.vel.x);
         } else {
             while ticks < 120 {
-                s = rig.step(ControlFrame { shield_held: true, ..ControlFrame::default() });
+                s = rig.step(ControlFrame { buttons: ControlButtons::NONE.hold(ControlButton::SHIELD), ..ControlFrame::default() });
                 ticks += 1;
                 if s.vel.x.abs() <= 2.0 {
                     break;
@@ -682,7 +683,7 @@ fn ledge_attacks(rig: &mut Rig) {
             }
         }
         let from = s;
-        let press = ControlFrame { attack_pressed: true, ..if stick_on { hold(1.0, 0.0) } else { ControlFrame::default() } };
+        let press = ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK), ..if stick_on { hold(1.0, 0.0) } else { ControlFrame::default() } };
         s = rig.step(press);
         let name = playing(rig);
         let mut left_ground = None;
@@ -726,9 +727,10 @@ fn hop(rig: &mut Rig, held: usize, air_jump_at_apex: bool) -> (f32, f32, usize, 
         }
         let holding = tick < held || pressed;
         let s = rig.step(ControlFrame {
-            jump_pressed: pressed,
-            jump_held: holding,
-            jump_released: tick == held,
+            buttons: ControlButtons::NONE
+                .press_if(ControlButton::JUMP, pressed)
+                .hold_if(ControlButton::JUMP, holding)
+                .release_if(ControlButton::JUMP, tick == held),
             ..ControlFrame::default()
         });
         if left_ground.is_none() && !s.on_ground && s.pos.y < floor - 0.5 {
@@ -843,13 +845,12 @@ fn evade(rig: &mut Rig, dir: Vec2, airborne: bool) -> (f32, f32, f32) {
     } else {
         rig.reset_at(x);
         for _ in 0..12 {
-            rig.step(ControlFrame { shield_held: true, ..ControlFrame::default() });
+            rig.step(ControlFrame { buttons: ControlButtons::NONE.hold(ControlButton::SHIELD), ..ControlFrame::default() });
         }
     }
     let start = rig.sample();
     let press = ControlFrame {
-        shield_held: true,
-        burst_pressed: true,
+        buttons: ControlButtons::NONE.hold(ControlButton::SHIELD).press(ControlButton::BURST),
         ..hold(dir.x, dir.y)
     };
     let (mut safe, mut busy, mut began) = (0usize, 0usize, false);

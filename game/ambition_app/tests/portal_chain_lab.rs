@@ -1,5 +1,6 @@
 #![cfg(all(feature = "portal", feature = "rl_sim"))]
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AmbitionSim, Platformer2dSimHarness};
 use ambition_platformer2d::engine_core::{self as ae, BodyKinematics, ControlFrame};
 use ambition_platformer2d::characters::actor::CharacterForm;
@@ -55,7 +56,7 @@ fn station(max_hops: u8) {
     let at = sim.world().get::<BodyKinematics>(axe).unwrap().pos;
     let half = sim.world().get::<BodyKinematics>(player).unwrap().half_extent();
     place(&mut sim, player, Vec2::new(at.x, FLOOR-half.y));
-    let press = ControlFrame { attack_pressed: true, ..Default::default() };
+    let press = ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK), ..Default::default() };
     sim.rebase_rollback_history().unwrap();
     sim.step_frame(press);
     for _ in 0..6 { sim.step_frame(ControlFrame::default()); }

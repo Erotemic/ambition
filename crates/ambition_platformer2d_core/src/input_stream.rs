@@ -6,6 +6,7 @@
 //! field order, fixed-width integer types, and a checked version so recordings
 //! are platform-stable.
 
+use crate::{ControlButton, ControlButtons};
 use serde::{Deserialize, Serialize};
 
 use crate::ControlFrame;
@@ -27,7 +28,10 @@ use crate::ControlFrame;
 /// Version 2 (IN1, 2026-11-24) moved the capture stage: a frame is the seat's ADMITTED input,
 /// before reset, gestures and interaction interpret it. A version-1 frame was the consumed
 /// frame after them (a spent reset press was absent), so it does not load as version 2.
-pub const INPUT_STREAM_VERSION: u32 = 2;
+///
+/// Version 3 (2026-12-22): the verbs are numbered buttons ([`crate::ControlButtons`]). A
+/// version-2 frame named each verb's edges as fields, which would load as no press at all.
+pub const INPUT_STREAM_VERSION: u32 = 3;
 
 /// Peer input compatibility identity for `PeerInput` and `ControlFrame`.
 ///
@@ -39,7 +43,10 @@ pub const INPUT_STREAM_VERSION: u32 = 2;
 /// 10 (IN5, 2026-11-24): `ControlFrame::input_interrupted`, a trailing bool.
 /// A version-2 stream recorded before it loads with the field false: it cannot
 /// say which ticks were captured, and does not claim to.
-pub const CONTROL_FRAME_WIRE_IDENTITY: u32 = 10;
+///
+/// 11 (2026-12-22): the verbs' bools are three `u32`s, `ControlFrame::buttons`. A new verb
+/// takes a number and does not move the wire.
+pub const CONTROL_FRAME_WIRE_IDENTITY: u32 = 11;
 
 /// Everything wrong with a stream, said precisely enough to act on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -276,9 +283,8 @@ mod tests {
 
     fn jump() -> ControlFrame {
         ControlFrame {
-            jump_pressed: true,
-            jump_held: true,
             axis_x: -0.5,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
             ..ControlFrame::default()
         }
     }
@@ -312,7 +318,7 @@ mod tests {
         let decoded: InputStream = serde_json::from_str(&text).expect("deserializes");
         assert_eq!(decoded, original, "the stream is the input, byte for byte");
         assert_eq!(decoded.control(1, 0).axis_x, -0.5);
-        assert!(decoded.control(1, 0).jump_pressed);
+        assert!(decoded.control(1, 0).pressed(ControlButton::JUMP));
     }
 
     /// A stream from a build that recorded fields this one has never heard of,
@@ -325,15 +331,15 @@ mod tests {
             r#"{{
             "version": {INPUT_STREAM_VERSION},
             "tick_hz": 60,
-            "frames": [{{ "tick": 7, "slots": [{{ "axis_x": 1.0, "jump_pressed": true }}] }}]
+            "frames": [{{ "tick": 7, "slots": [{{ "axis_x": 1.0, "buttons": {{ "pressed": 1 }} }}] }}]
         }}"#
         );
         let decoded: InputStream = serde_json::from_str(&text).expect("deserializes");
         assert_eq!(decoded.validate(), Ok(()));
         let frame = decoded.control(7, 0);
         assert_eq!(frame.axis_x, 1.0);
-        assert!(frame.jump_pressed);
-        assert!(!frame.shield_held, "an unrecorded field is neutral");
+        assert!(frame.pressed(ControlButton::JUMP));
+        assert!(!frame.held(ControlButton::SHIELD), "an unrecorded field is neutral");
         assert_eq!(frame.aim_y, 0.0);
     }
 
@@ -399,8 +405,8 @@ mod tests {
     fn primary_frames_walks_slot_zero_in_tick_order() {
         let frames: Vec<_> = stream().primary_frames().collect();
         assert_eq!(frames.len(), 3);
-        assert!(frames[1].jump_pressed);
-        assert!(!frames[0].jump_pressed);
+        assert!(frames[1].pressed(ControlButton::JUMP));
+        assert!(!frames[0].pressed(ControlButton::JUMP));
     }
 
     /// ⭐⭐ RE-RECORDING A TICK THE STREAM HAS ALREADY PASSED REWRITES FROM

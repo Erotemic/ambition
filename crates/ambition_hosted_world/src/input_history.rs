@@ -1,5 +1,6 @@
 //! Input prediction and retention for the hosted world.
 
+use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use ambition_platformer2d_core::ControlFrame;
 use std::collections::BTreeMap;
 
@@ -33,7 +34,7 @@ mod tests {
         };
         let pressed = ControlFrame {
             axis_x: 1.0,
-            jump_pressed: true,
+            buttons: ControlButtons::NONE.press(ControlButton::JUMP),
             ..ControlFrame::default()
         };
         let mut history = BTreeMap::from([(2, earlier), (5, pressed), (8, earlier)]);
@@ -43,7 +44,7 @@ mod tests {
         retain_input_from(&mut history, 7);
         assert_eq!(history.keys().copied().collect::<Vec<_>>(), [5, 8]);
         assert_eq!(predicted_input(&history, 7), pressed.levels_only());
-        assert!(!predicted_input(&history, 7).jump_pressed);
+        assert!(!predicted_input(&history, 7).pressed(ControlButton::JUMP));
         assert_eq!(predicted_input(&history, 8), earlier);
         assert_eq!(
             predicted_input(&BTreeMap::new(), 0),

@@ -259,7 +259,7 @@ pub fn rebuild_boss_frame_index(
                 room: rooms.of(entity),
                 anim,
                 opacity: death_beat.map_or(1.0, |beat| beat.opacity()),
-                pinned: pinned.filter(|pin| pin.is_pinned() || pin.layer.is_some()).cloned(),
+                pinned: pinned.filter(|pin| pin.is_pinned() || pin.has_layer()).cloned(),
                 cursor_anim,
                 cursor_frame,
                 hit_flash_secs: if health.alive() {

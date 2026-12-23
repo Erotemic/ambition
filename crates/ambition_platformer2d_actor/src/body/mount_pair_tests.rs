@@ -6,6 +6,7 @@
 //! through this crate's construction road — `ActorClusterSeed`,
 //! `ActorDisposition`, the boss systems — which is exactly what a mount crate
 //! does not have and should not grow.
+use ambition_platformer2d_core::ControlButton;
 use ambition_characters::actor::limb::LimbSlot;
 use ambition_characters::control::DrivingParticipant;
 use ambition_mount::*;
@@ -1311,7 +1312,7 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
     // under default gravity — the down-tilt).
     let mut controls = SlotControls::default();
     let mut input = ambition_platformer2d_core::ControlFrame::default();
-    input.attack_pressed = true;
+    input.set_pressed(ControlButton::ATTACK, true);
     input.axis_y = 1.0;
     controls.set(PlayerSlot(0), input);
     app.insert_resource(controls);

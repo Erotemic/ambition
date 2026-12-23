@@ -1,3 +1,4 @@
+use ambition_platformer2d_core::ControlButton;
 use crate::control::tick_controlled_brains;
 use ambition_platformer2d_core as ae;
 // The device→slot bridge lives in `crate::control` (R6c); these end-to-end
@@ -156,7 +157,7 @@ fn player_projectile_release_emits_ranged_bolt_action_message_end_to_end() {
     {
         let mut raw = app.world_mut().resource_mut::<SeatRawFrames>();
         raw.shape(PlayerSlot::PRIMARY, |cf| {
-            cf.projectile_released = true;
+            cf.set_released(ControlButton::PROJECTILE, true);
             // aim diagonally up-right; brain reads aim when present
             cf.aim_x = 0.8;
             cf.aim_y = -0.6;
@@ -246,7 +247,7 @@ fn player_attack_press_emits_swipe_action_message_end_to_end() {
     {
         let mut raw = app.world_mut().resource_mut::<SeatRawFrames>();
         raw.shape(PlayerSlot::PRIMARY, |cf| {
-            cf.attack_pressed = true;
+            cf.set_pressed(ControlButton::ATTACK, true);
             cf.axis_x = 1.0;
         });
     }

@@ -809,10 +809,9 @@ def test_the_input_payload_census_is_not_silently_empty():
 
     root = Path(__file__).resolve().parents[2]
     version, shape = contracts.input_payload_shape(root)
-    assert len(shape) >= 40, (
-        f"only {len(shape)} rows in the peer input payload; there were 42 when "
-        "this was written (39 `ControlFrame` fields and 3 `AttackStrengthHint` "
-        "variants), so the parser has stopped finding them"
+    assert len(shape) >= 35, (
+        f"only {len(shape)} rows in the peer input payload; there were 37 at "
+        "identity 11, so the parser has stopped finding them"
     )
     assert version.isdigit(), version
     # The field ORDER is part of the shape, because bincode encodes positionally
@@ -1280,4 +1279,4 @@ def test_the_live_payload_is_fixed_width_at_every_level():
 
     root = Path(__file__).resolve().parents[2]
     _, shape = contracts.input_payload_shape(root)
-    assert len(shape) >= 40, shape
+    assert len(shape) >= 35, shape

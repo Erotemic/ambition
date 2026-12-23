@@ -800,8 +800,18 @@ fn set_scale(c: &mut Conductor, inv: &mut Invocation<'_>, scale: f32) -> Result<
     Ok(())
 }
 
-/// Put it at `pos`, facing `side`, drawn with `row`, and its ward's `layer`
-/// over it (or none).
+/// A row drawn over its own: its name, seconds in, looping.
+type Layer = (&'static str, f32, bool);
+
+/// What it wears over its row, each on a clock of its own: its flame and
+/// lightning, and its ward's spirits over them.
+#[derive(Clone, Copy, Default)]
+struct Worn {
+    flame: Option<Layer>,
+    spirits: Option<Layer>,
+}
+
+/// Put it at `pos`, facing `side`, drawn with `row`, and `worn` over it.
 #[allow(clippy::too_many_arguments)]
 fn held_at(
     inv: &mut Invocation<'_>,
@@ -809,7 +819,7 @@ fn held_at(
     pos: Vec2,
     side: f32,
     row: (&'static str, f32, bool),
-    layer: Option<(&'static str, f32, bool)>,
+    worn: Worn,
     dt: f32,
 ) -> Result<(), Fault> {
     inv.submit::<ConductedPosePort>(ConductedPose {
@@ -817,8 +827,11 @@ fn held_at(
         side: Some(side),
     })?;
     inv.submit::<DrawnRowPort>(DrawnRow { names: drawn_names(row.0), ..DrawnRow::body(row.0, row.1, row.2) })?;
-    let (names, elapsed, looping) = layer.map_or((Vec::new(), 0.0, false), |(name, t, looping)| (drawn_names(name), t, looping));
-    inv.submit::<DrawnRowPort>(DrawnRow { on: ambition_boss_special_port::DrawnPart::Layer, names, elapsed, looping })
+    for (slot, layer) in [(0, worn.flame), (1, worn.spirits)] {
+        let (names, elapsed, looping) = layer.map_or((Vec::new(), 0.0, false), |(name, t, looping)| (drawn_names(name), t, looping));
+        inv.submit::<DrawnRowPort>(DrawnRow { on: ambition_boss_special_port::DrawnPart::Layer(slot), names, elapsed, looping })?;
+    }
+    Ok(())
 }
 
 /// Its finish (Jon, 2026-11-11: "'Killing' him or bringing him to 1 health
@@ -838,8 +851,8 @@ const FINISH_RISE: f32 = 40.0;
 const FINISH_LAYER: &str = "ssj2_full";
 const GREEN: [f32; 4] = [0.45, 1.0, 0.55, 1.0];
 /// In the chase its ward burns with green lightning through it (Jon,
-/// 2026-11-11): its spirits and the bolts, one layer on the ring's clock.
-const CHASE_RING: &str = "ward_ring_green";
+/// 2026-11-11): the flame and its bolts under the spirits' ring.
+const CHASE_FLAME: &str = "ssj2_green";
 /// The finishing blow burns it in hellfire and it evaporates into the ether
 /// (`hellfire_death`, 28 x 70 ms, its last frame empty): nothing is left to
 /// fall.
@@ -881,7 +894,7 @@ fn hold_seal(inv: &mut Invocation<'_>, sealed: f32, dt: f32, at: Vec2, half: Vec
 fn drawn_names(name: &str) -> Vec<String> {
     let instead = match name {
         HELLFIRE_ROW => Some("death"),
-        CHASE_RING | FINISH_LAYER => Some("ward_ring"),
+        FINISH_LAYER => Some("ward_ring"),
         _ => None,
     };
     std::iter::once(name).chain(instead).map(str::to_string).collect()
@@ -899,7 +912,7 @@ const RING_BEAT_S: f32 = RING_TURN_S / 4.0;
 /// last left them, so they circle on through every row the head is drawn
 /// in (Jon, 2026-10-25: the ring "jumping where one warded row hands over
 /// to the next").
-fn ward_layer(c: &Conductor) -> Option<(&'static str, f32, bool)> {
+fn ward_layer(c: &Conductor) -> Option<Layer> {
     let w = c.ward_t?;
     let at_dispel = crate::morinu::DISPEL_AT_S;
     if let Some(b) = c.binding.filter(|b| *b >= at_dispel) {
@@ -911,10 +924,15 @@ fn ward_layer(c: &Conductor) -> Option<(&'static str, f32, bool)> {
     }
     match c.rearing {
         Some(t) if c.rear_crash && t < FLARE_S => Some(("ward_ring_kindle", w, false)),
-        _ if c.warded && c.run.is_some() => Some((CHASE_RING, w, true)),
         _ if c.warded => Some(("ward_ring", w, true)),
         _ => None,
     }
+}
+
+/// The flame it hunts in: while its ward burns and the run is on.
+fn chase_flame(c: &Conductor) -> Option<Layer> {
+    let ring = ward_layer(c)?.0;
+    (ring == "ward_ring" && c.run.is_some()).then_some((CHASE_FLAME, c.ward_t?, true))
 }
 
 /// How long it takes to turn round (`turn`, 8 x 30 ms).
@@ -1138,7 +1156,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.warded = false;
         c.ward_t = None;
         let row = if hellfire { HELLFIRE_ROW } else { "death" };
-        held_at(inv, at, Vec2::new(x, y), side, (row, t, false), None, dt)?;
+        held_at(inv, at, Vec2::new(x, y), side, (row, t, false), Worn::default(), dt)?;
         return c.done(inv);
     }
     c.lived = true;
@@ -1574,7 +1592,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             hold_seal(inv, *s, dt, pos, half)?;
         }
         let row = turned(&mut c, side, row, dt);
-        held_at(inv, at, pos, side, row, layer, dt)?;
+        held_at(inv, at, pos, side, row, Worn { flame: layer, spirits: None }, dt)?;
         return c.done(inv);
     }
 
@@ -1859,8 +1877,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // for here is drawn from the next tick (filmed 2026-10-25: started on
     // the asking tick, the turn's first frame was drawn the old way round).
     let row = turned(&mut c, inu.side, row, dt);
-    let layer = ward_layer(&c);
-    held_at(inv, at, pos, side, row, layer, dt)?;
+    let worn = Worn { flame: chase_flame(&c), spirits: ward_layer(&c) };
+    held_at(inv, at, pos, side, row, worn, dt)?;
     c.done(inv)
 }
 
@@ -1879,7 +1897,7 @@ fn rise(
     let Some(t) = c.intro else {
         // Asleep: it is still his head, on his body.
         set_scale(c, inv, c.rise_scale)?;
-        return held_at(inv, at, from, side, ("unseen", 0.0, true), None, dt);
+        return held_at(inv, at, from, side, ("unseen", 0.0, true), Worn::default(), dt);
     };
     let start = rise_at(inu);
     let was = t - dt;
@@ -1891,7 +1909,7 @@ fn rise(
     }
     if t < start {
         set_scale(c, inv, c.rise_scale)?;
-        return held_at(inv, at, from, side, ("unseen", 0.0, true), None, dt);
+        return held_at(inv, at, from, side, ("unseen", 0.0, true), Worn::default(), dt);
     }
     let u = (t - start) / RISE_S;
     let grow = ((u - GROW_FROM) / (GROW_TO - GROW_FROM)).clamp(0.0, 1.0);
@@ -1912,7 +1930,7 @@ fn rise(
     }
     let pos = from - Vec2::new(0.0, RISE_UP * ease(u.min(1.0)));
     let row = if u < 1.0 { span("rise", 0.0, 22.0, 0.08, u) } else { ("idle", t, true) };
-    held_at(inv, at, pos, side, row, None, dt)
+    held_at(inv, at, pos, side, row, Worn::default(), dt)
 }
 
 /// The row it is drawn with: each phase of a move has its own row; then its

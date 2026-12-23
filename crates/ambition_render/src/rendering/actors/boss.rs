@@ -203,17 +203,17 @@ pub fn animate_bosses(
             color,
         };
         if let Some(mut drawn) = drawn {
-            let layer = view
+            let worn = |slot: usize| view
                 .pinned
                 .as_ref()
-                .and_then(|pin| pin.layer.as_ref())
+                .and_then(|pin| pin.layers[slot].as_ref())
                 .and_then(|layer| animator.pinned_cell(layer.rows.iter().map(String::as_str), layer.elapsed, layer.looping));
             let wounds = feature.filter(|f| f.hp_max > 0).map_or(0.0, |f| 1.0 - f.hp_current as f32 / f.hp_max as f32);
             drawn.set_if_neq(sprites::BossDrawnCell {
                 row,
                 frame,
                 hurt_face: hurt_face(&animator.spec, view.hit_flash_secs),
-                layer,
+                layers: std::array::from_fn(worn),
                 wounds: (wounds.clamp(0.0, 1.0) * 255.0).round() as u8,
                 quad: Some(sprites::BossDrawnQuad {
                     size: sample.size.unwrap_or(Vec2::ONE),
@@ -381,13 +381,12 @@ pub fn pose_boss_part_animators(
         if worn != face {
             animator.expression = face.map(|(row, frame)| (row.to_owned(), frame));
         }
-        // Its layer (a ward), over whatever row it is drawn in.
-        let layer = drawn.layer.and_then(|(row, frame)| {
+        // Its layers (a ward), over whatever row it is drawn in.
+        let layers = || drawn.layers.iter().flatten().filter_map(|&(row, frame)| {
             Some((boss.record.rows.get(row)?.animation.as_str(), frame, drawn.quad?.flips[0]))
         });
-        let worn = animator.layer.as_ref().map(|(row, frame, mirrored)| (row.as_str(), *frame, *mirrored));
-        if worn != layer {
-            animator.layer = layer.map(|(row, frame, mirrored)| (row.to_owned(), frame, mirrored));
+        if !animator.layers.iter().map(|(row, frame, mirrored)| (row.as_str(), *frame, *mirrored)).eq(layers()) {
+            animator.layers = layers().map(|(row, frame, mirrored)| (row.to_owned(), frame, mirrored)).collect();
         }
         let wounds = f32::from(drawn.wounds) / 255.0;
         if animator.wounds != wounds {

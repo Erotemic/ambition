@@ -697,6 +697,9 @@ pub fn stance_row(row: &str, crouched: bool) -> String {
     if crouched { format!("{row}{CROUCH_VARIANT_SUFFIX}") } else { row.to_owned() }
 }
 
+/// How many layers a body wears over its row at one time.
+pub const LAYER_SLOTS: usize = 3;
+
 /// A body drawn as a NAMED sheet row, pinned by content: the rows no picker can
 /// name — a scholar's tumble, a gnu's buck, a fist driven into the floor.
 ///
@@ -726,9 +729,10 @@ pub struct PinnedRow {
     /// this, and not the row, whether the pin is still its own: a conductor
     /// can pin the same row with its own clock.
     pub writer: Option<&'static str>,
-    /// A row drawn OVER the pinned one, on a clock of its own
-    /// ([`PinnedLayer`]); kept when the row is pinned again or cleared.
-    pub layer: Option<PinnedLayer>,
+    /// Rows drawn OVER the pinned one, each on a clock of its own
+    /// ([`PinnedLayer`]), a later slot over an earlier; kept when the row is
+    /// pinned again or cleared.
+    pub layers: [Option<PinnedLayer>; LAYER_SLOTS],
     /// The pinned row is the body above its hips: its legs keep the pose the
     /// body is in under it (it walks, runs, jumps or falls), as a held aim's
     /// do. A body that fires its eye laser while it walks keeps walking.
@@ -753,10 +757,18 @@ pub struct PinnedLayer {
 }
 
 impl PinnedRow {
-    /// Draw the first of `rows` the sheet has over the body's row, `elapsed`
-    /// seconds in; with no rows, draw none.
-    pub fn pin_layer(&mut self, rows: &[&str], elapsed: f32, looping: bool) {
-        self.layer = (!rows.is_empty()).then(|| PinnedLayer { rows: rows.iter().map(|r| (*r).to_string()).collect(), elapsed, looping });
+    /// Draw the first of `rows` the sheet has over the body's row, in layer
+    /// `slot`, `elapsed` seconds in; with no rows, draw none there. `false`
+    /// when there is no such slot.
+    pub fn pin_layer(&mut self, slot: usize, rows: &[&str], elapsed: f32, looping: bool) -> bool {
+        let Some(layer) = self.layers.get_mut(slot) else { return false };
+        *layer = (!rows.is_empty()).then(|| PinnedLayer { rows: rows.iter().map(|r| (*r).to_string()).collect(), elapsed, looping });
+        true
+    }
+
+    /// Whether any layer is drawn.
+    pub fn has_layer(&self) -> bool {
+        self.layers.iter().any(Option::is_some)
     }
 
     pub fn pin(&mut self, rows: &[&str], elapsed: f32, looping: bool) {

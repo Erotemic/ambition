@@ -1,5 +1,6 @@
 //! GGRS session/input bridge shared by the harness and future network hosts.
 
+use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 use bevy_ggrs::ggrs::{self, PlayerType, SessionBuilder};
 use bevy_ggrs::{
@@ -2669,8 +2670,7 @@ mod tests {
             latches.accumulate(
                 primary,
                 ControlFrame {
-                    jump_pressed: true,
-                    jump_held: true,
+                    buttons: ControlButtons::NONE.press(ControlButton::JUMP).hold(ControlButton::JUMP),
                     ..default()
                 },
             );
@@ -2688,10 +2688,10 @@ mod tests {
         app.world_mut().run_schedule(ReadInputs);
         let first = app.world().resource::<PendingSeatInputs>().get(0);
         assert!(
-            first.jump_pressed,
+            first.pressed(ControlButton::JUMP),
             "the short press must reach the next GGRS tick"
         );
-        assert!(!first.jump_held, "the latest button level is released");
+        assert!(!first.held(ControlButton::JUMP), "the latest button level is released");
         assert_eq!(app.world().resource::<PendingSeatInputs>().get(1), secondary);
 
         app.world_mut().run_schedule(ReadInputs);
@@ -2699,7 +2699,7 @@ mod tests {
             !app.world()
                 .resource::<PendingSeatInputs>()
                 .get(0)
-                .jump_pressed,
+                .pressed(ControlButton::JUMP),
             "the edge must be consumed exactly once"
         );
     }
@@ -2721,22 +2721,23 @@ mod tests {
             .insert_resource(ambition_platformer2d_runtime::SimStepPeriod(1.0 / 60.0))
             .add_systems(LocalInputSampling, |clock: Res<LocalInputClock>, mut samples: ResMut<SampledLocalInputs>| {
                 samples.set(PlayerSlot::PRIMARY, ControlFrame {
-                    axis_x: clock.now, jump_pressed: clock.now < 0.02, jump_held: true, ..default()
+                    axis_x: clock.now,
+ buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, clock.now < 0.02).hold(ControlButton::JUMP), ..default()
                 });
             });
         install_session_bridge(&mut app);
 
         app.world_mut().run_schedule(ReadInputs);
         let first = app.world().resource::<PendingSeatInputs>().get(0);
-        assert!(first.jump_pressed);
+        assert!(first.pressed(ControlButton::JUMP));
         app.world_mut().run_schedule(ReadInputs);
         assert_eq!(app.world().resource::<PendingSeatInputs>().get(0), first);
 
         app.world_mut().resource_mut::<RollbackFrameCount>().0 = 2;
         app.world_mut().run_schedule(ReadInputs);
         let next = app.world().resource::<PendingSeatInputs>().get(0);
-        assert!(!next.jump_pressed);
-        assert!(next.jump_held);
+        assert!(!next.pressed(ControlButton::JUMP));
+        assert!(next.held(ControlButton::JUMP));
         assert!(next.axis_x > first.axis_x);
     }
 }

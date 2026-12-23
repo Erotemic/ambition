@@ -1,3 +1,4 @@
+use ambition_platformer2d_core::ControlButton;
 use super::*;
 use crate::control::{blank_scripted_control_frames, publish_seat_controls_when_nobody_else_does};
 use ambition_characters::control::{PlayerSlot, SeatRawFrames};
@@ -49,9 +50,9 @@ fn player_brain_seam_translates_control_frame_to_actor_control() {
         let mut raw = app.world_mut().resource_mut::<SeatRawFrames>();
         raw.shape(PlayerSlot::PRIMARY, |cf| {
             cf.axis_x = 1.0;
-            cf.jump_pressed = true;
-            cf.attack_pressed = true;
-            cf.shield_held = true;
+            cf.set_pressed(ControlButton::JUMP, true);
+            cf.set_pressed(ControlButton::ATTACK, true);
+            cf.set_held(ControlButton::SHIELD, true);
         });
     }
     app.update();
@@ -129,7 +130,7 @@ fn a_possessed_actor_is_driven_by_the_controlled_brain_producer() {
         let mut raw = app.world_mut().resource_mut::<SeatRawFrames>();
         raw.shape(PlayerSlot::PRIMARY, |cf| {
             cf.axis_x = 1.0;
-            cf.jump_pressed = true;
+            cf.set_pressed(ControlButton::JUMP, true);
         });
     }
     app.update();
@@ -215,7 +216,7 @@ fn a_scripted_sequence_silences_a_possessed_body() {
         let mut raw = app.world_mut().resource_mut::<SeatRawFrames>();
         raw.shape(PlayerSlot::PRIMARY, |cf| {
             cf.axis_x = 1.0;
-            cf.jump_pressed = true;
+            cf.set_pressed(ControlButton::JUMP, true);
         });
     }
     app.update();

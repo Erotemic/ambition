@@ -2,6 +2,7 @@
 //! `docs/planning/engine/hosted-world-networking-experiment.md`): the scene,
 //! the inputs of its two players, and the guest's sleeping simulation.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use std::collections::BTreeMap;
 
 use ambition_app::Platformer2dSimHarness;
@@ -19,21 +20,20 @@ pub(crate) fn bobs(frame: i32) -> ControlFrame {
     let right = (frame / 13) % 2 == 0;
     ControlFrame {
         axis_x: if right { 1.0 } else { -1.0 },
-        jump_pressed: frame % 29 == 0,
-        jump_held: frame % 29 < 6,
+        buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, frame % 29 == 0).hold_if(ControlButton::JUMP, frame % 29 < 6),
         ..Default::default()
     }
 }
 
 /// Alice holds right and presses attack every ten frames from frame 20.
 pub(crate) fn alice_fights(frame: i32) -> ControlFrame {
-    ControlFrame { axis_x: 1.0, attack_pressed: frame >= 20 && frame % 10 == 0, ..Default::default() }
+    ControlFrame { axis_x: 1.0, buttons: ControlButtons::NONE.press_if(ControlButton::ATTACK, frame >= 20 && frame % 10 == 0), ..Default::default() }
 }
 
 /// Alice presses interact on frame 30: she leaves through the hub door and
 /// Bob stays, so the rest of the run has two live rooms.
 pub(crate) fn alice_leaves(frame: i32) -> ControlFrame {
-    ControlFrame { interact_pressed: frame == 30, interact_held: (30..33).contains(&frame), ..Default::default() }
+    ControlFrame { buttons: ControlButtons::NONE.press_if(ControlButton::INTERACT, frame == 30).hold_if(ControlButton::INTERACT, (30..33).contains(&frame)), ..Default::default() }
 }
 
 /// Put Alice on the door to the hub, which crosses at once.

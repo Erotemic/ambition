@@ -7,6 +7,7 @@
 //! (`write_host_intent`); everything else is the player's own input on the
 //! shipped simulation. No step here puts the body in another room.
 
+use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::engine_core::AabbExt as _;
@@ -433,7 +434,7 @@ pub(crate) fn a_second_participant_can_follow_the_connection_and_return_without_
     for frame in 0..240 {
         let press = frame % 10 < 2;
         sim.drive_seat(1, ae::ControlFrame {
-            interact_pressed: press, interact_held: press, ..Default::default()
+            buttons: ControlButtons::NONE.press_if(ControlButton::INTERACT, press).hold_if(ControlButton::INTERACT, press), ..Default::default()
         });
         sim.step(base());
         if where_they_are(&mut sim).1 == Some(Some(destination)) { break; }

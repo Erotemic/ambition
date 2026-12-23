@@ -71,7 +71,7 @@ fn the_pause_rebind_page_captures_the_next_raw_press() {
             buttons: vec![bind(
                 InputProfile::Gameplay,
                 OverrideControl::Key(KeyCode::KeyZ),
-                InputAction::Jump,
+                ambition_input::verbs::JUMP,
             )],
             ..default()
         },

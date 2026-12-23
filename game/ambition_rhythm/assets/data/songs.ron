@@ -46,6 +46,16 @@
         mistakes: [(28.0, 29.0), (84.0, 85.2)],
     ),
     (
+        // The stage of QED Studios loops the show. The curtain is the ending.
+        cue: "prints_itself",
+        band: "Quine",
+        sections: [("show", 0.0), ("curtain", 187.5)],
+        part: ["guitar"],
+        backing: ["vocals", "bass", "drums"],
+        gain: 0.72,
+        mistakes: [(37.5, 38.6), (111.0, 112.2)],
+    ),
+    (
         // The version of the fight: its intro, its loop one time, and its outro. The
         // ring of each part goes on under the next.
         cue: "standing_on_shoulders_v2_adaptive",

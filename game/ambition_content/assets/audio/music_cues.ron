@@ -313,10 +313,10 @@
             id: "prints_itself",
             media: Inline(
                 asset_root: "audio/music/generated/prints_itself",
-                bpm: 116.0,
+                bpm: 128.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "show", duration_beats: 192.0, looped: true, sources: [
+                    (id: "show", duration_beats: 400.0, looped: true, sources: [
                         (layer_id: "vocals", path: "playback/show/show.vocals.ogg"),
                         (layer_id: "guitar", path: "playback/show/show.guitar.ogg"),
                         (layer_id: "bass", path: "playback/show/show.bass.ogg"),

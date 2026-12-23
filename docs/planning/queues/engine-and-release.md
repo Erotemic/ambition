@@ -52,14 +52,12 @@ story that we can trust.
   `scripted_crossing_facts` fail for this. Find what made the player taller, or
   make the corridor higher.
 - From agent 2 (2026-12-23): seven tests of the opening fail on `4e38b6d7f9`,
-  with and without item 7. Two find no portrait image; this machine has no
-  generated art (`the_creators_cutscene_uses_one_press`,
-  `the_creators_conversation_reveals`). Five do not need art. The workshop
-  became one room in `30577997fb`; that is a possible cause, not a known one.
-  Interact does not reach Garrett (`the_creator_offers_optional_practice`,
-  `scout_can_meet_alice_during_practice`), the jab misses the bag
-  (`the_practice_bag_dies_to_a_smash`), and the brute's bomb does not hurt
-  Garrett (`the_raid_brute_takes_the_case_and_bombs_the_creator`,
-  `a_skipped_brute_scene_ends_the_raid`). `cargo test -p ambition_app
-  --features rl_sim --test app_it -- the_creator_answers intro_training
-  the_raid_brute`
+  with and without item 7. Restore the generated art before you look for a
+  cause: `game/ambition_content_library/generated` is missing on this checkout.
+  Two tests find no portrait image. The other five can have the same cause (not
+  proved): the reach of an attack and the size of a posed body come from the
+  published sheets (`attack_hitbox.rs`, `posed_body.rs`). Interact does not
+  reach Garrett, the jab misses the bag, and the brute's bomb does not hurt
+  Garrett. The taller player in agent 1's request can also be this. Then run
+  `cargo test -p ambition_app --features rl_sim --test app_it --
+  the_creator_answers intro_training the_raid_brute scripted_crossing_facts`.

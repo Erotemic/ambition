@@ -14,8 +14,10 @@ keep their cursors. A milestone is a declared fact that they share.
 
 ## Items
 
-6. **Close Act Zero.** Start after agent 5's item 3. Make one continuous recorded run, correct what the run
-   shows, and close the list in [its owner](../game/act-zero.md).
+6. **Close Act Zero.** Start after agent 5's item 3, on a checkout with the
+   generated art: a recorded run without it shows placeholders, and bodies and
+   attacks can have the wrong size. Make one continuous recorded run, correct
+   what the run shows, and close the list in [its owner](../game/act-zero.md).
 
 ## Acceptance
 

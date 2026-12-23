@@ -79,11 +79,12 @@ along the passage, and end in the final hall (x 0 to 1600).
 - The head is still a ghost in the run (`BossIntangible`): at 560 px tall it
   does not fit under each step of the vault. A box at its middle breaks the
   breakables it goes through.
-- The camera zones show about 850 px ahead and 430 behind.
+- The camera zones of the chase show 909 x 512 (zoom 1.6 of the default view,
+  568 x 320): about 670 px ahead and 240 behind.
   `frame_the_pursuit` also held the head in the view on the run, which took
   the way ahead away. It stops at the run now.
-- The arena is one picture: the zoom of the chase (1.6, 1280 x 720), which
-  holds still until you run through the gate.
+- The arena is one picture, wall to wall (`ARENA_ZOOM`), which holds still
+  until you run through the gate. The final hall has the same zoom.
 - The hall behind it all is three repeated `SceneryCard`s (`HALL` in
   `throne_course.py`). While he sleeps, `boss_stage.rs` dims the room.
 

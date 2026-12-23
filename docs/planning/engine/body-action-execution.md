@@ -1,9 +1,8 @@
 # Body action execution: permission, time and recovery
 
-**State:** ACT1 and ACT2 LANDED; ACT3 not started, by selection.
-**Blocked by:** [Q195](../awaiting-maintainer-decision.md#q195--what-timing-policy-does-the-first-fighters-floor-recovery-tech-and-getup-roll-follow)
-(2026-12-11): its acceptance needs an authored timing policy, and the
-episode changes how a getup plays, which needs approval.
+**State:** ACT1, ACT2 and ACT3 LANDED (ACT3 2026-12-14). No open item.
+The floor recovery times are authored in `floor_recovery` in Smash's
+`match_rules.ron`. They are not playtested yet.
 Re-read 2026-12-11 against the receipts below. The contextual selector is
 shared: the trigger, `attack_kit_of` and `capture_candidate` all resolve
 through `MoveRequest::select` and `resolve_press`, with one fallback
@@ -13,11 +12,10 @@ kit's own branches are deleted. The out-of-shield gate is read by the kit
 reaction clock landed with its native acceptance on 2026-12-04. One open
 finding was a feel decision, ruled 2026-12-11 (Q193): an attack pressed as
 the guard comes down is buffered through the guard's release. It landed
-the same day: the drop lag holds the body's buffer clock (below). ACT3 (floor recovery) stays below flagship work; see its
-selection.
+the same day: the drop lag holds the body's buffer clock (below).
 **Selection:** ACT1/ACT2 are shared correctness work under
 [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
-ACT3 is a later floor-recovery customer under
+ACT3 was the floor-recovery customer under
 [Smash's execution order](../demos/smash-parity-inventory.md#17-current-implementation-order).
 It does not raise Smash above the main Ambition work.
 **Related owners:** [combat](combat-model.md),
@@ -1414,7 +1412,7 @@ resume at the release.
 Witnesses: `an_evading_or_lying_body_is_not_captured` (capture) and
 `a_held_pose_ends_a_recovery` (kernel).
 
-ACT3 has no open item. The times are a first pass for a controller review.
+ACT3 has no open item. The times are a first pass and are not playtested yet.
 
 ### Acceptance and selection
 

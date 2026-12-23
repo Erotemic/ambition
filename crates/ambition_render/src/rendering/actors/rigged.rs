@@ -782,6 +782,25 @@ impl RiggedPresentation {
         }
     }
 
+    /// The quad of each part of the body's outline that is more than `faint`,
+    /// as a centred unit square placed in the scene, for a body whose root
+    /// stands at `root`. `None` when it is not drawn from parts.
+    pub(crate) fn outline_quads<'a>(
+        &'a self,
+        sample: &'a RiggedLocalSample,
+        root: &Transform,
+        faint: f32,
+    ) -> Option<impl Iterator<Item = Transform> + 'a> {
+        let feet = root.mul_transform(sample.feet?);
+        Some(sample.parts()?.iter()
+            .filter(move |draw| self.pages.flipbook.in_outline(draw) && draw.opacity() > faint)
+            .filter_map(move |draw| {
+                let image = self.part_image(draw)?;
+                Some(ambition_sprite_fx::place_anchored_quad(
+                    &feet.mul_transform(part_local_transform(draw, 0.0)), image.anchor, image.size))
+            }))
+    }
+
     /// Get the position and generation of the last draw to the atlas.
     pub fn atlas_draw_stamp(&self) -> Option<(Vec3, u64)> {
         match self.shown.as_ref()?.target {

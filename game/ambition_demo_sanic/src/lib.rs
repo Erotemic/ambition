@@ -1114,7 +1114,7 @@ pub fn scatter_rings_on_hit(
         // arms 1.10s) must not be cut short.
         let loss = crate::rules::sanic_rules(&packs).ring_loss;
         if let Some(mut combat) = combat {
-            combat.damage_invuln_timer = combat.damage_invuln_timer.max(loss.invulnerable_seconds);
+            combat.grant_protection(loss.invulnerable_seconds);
         }
         let scattered = (event.amount.max(0) as usize).min(loss.max_scattered);
         if scattered == 0 {

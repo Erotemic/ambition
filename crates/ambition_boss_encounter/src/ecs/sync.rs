@@ -153,6 +153,7 @@ mod boss_combat_rebuild_contract {
             hit_flash: _,
             struck_recently: _,
             damage_invuln_timer: _,
+            damage_invuln_use: _,
             hitstun_timer: _,
             recoil_lock_timer: _,
             // A lock a ledge trump owes; the trump writes it, nothing here does.

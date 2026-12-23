@@ -24,6 +24,7 @@
 //! white-hot core alone and an aura is not drawn. A ray's core is drawn on
 //! every device: it is the tell.
 
+mod outline;
 pub mod strands;
 
 use ambition_platformer2d_shared_tangle::body::geometry::PartSource;
@@ -383,6 +384,7 @@ fn lay_out_lines(
     quality: Option<Res<ResolvedVisualQuality>>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     owners: Query<&PresentedPose>,
+    bodies: outline::DrawnBodies,
     mut visuals: Query<(Entity, &mut LineVisual, &mut FoldedMesh)>,
 ) {
     let dt = time.delta_secs();
@@ -432,7 +434,17 @@ fn lay_out_lines(
             };
             v.intensity = v.rng.range(0.7, 1.0);
         }
-        let place = |p: Vec2| origin + ax * p.x + ay * p.y;
+        // An aura's arcs go over the body as it is drawn, not over its box:
+        // the box says how big the aura is against it.
+        let round = match v.shape {
+            Shape::Aura { owner, center, half } => outline::Reach::of(owner, center, v.look.loose(), &bodies)
+                .map(|reach| ((half.y / reach.half_height().max(1.0)).clamp(0.9, 1.25), reach)),
+            Shape::Line { .. } => None,
+        };
+        let place = |p: Vec2| match &round {
+            Some((size, reach)) => origin + reach.place(p) * *size,
+            None => origin + ax * p.x + ay * p.y,
+        };
         let k = v.intensity * v.fade.clamp(0.0, 1.0);
         let mut tris = Tris::default();
         match v.look {

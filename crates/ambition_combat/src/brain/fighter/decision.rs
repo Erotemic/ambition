@@ -641,6 +641,9 @@ fn decide(
         &snapshot.attack_kit,
         &cfg.profile.utility_weights,
     );
+    if !cfg.raises_guard {
+        options.movement.retain(|option| option.verb != MovementVerb::Shield);
+    }
     // THE TACTICAL INTENT (`tactics` profiles only): the objective held
     // across decisions narrows the lists the ranking below chooses from. It
     // never adds a move the scorer did not offer, save the plain approach a

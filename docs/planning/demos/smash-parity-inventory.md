@@ -6,7 +6,7 @@ also the Smash execution order; [`queue.md`](../queue.md) row D72 points here.
 Product intent is in [`super-smash-siblings.md`](super-smash-siblings.md).
 Body-generic combat ownership is in
 [`../engine/combat-model.md`](../engine/combat-model.md). Do not copy open rows
-into another Smash plan. **The remaining human-play and presentation acceptance** is in
+into another Smash plan. **What is not playtested yet** is in
 [`smash-feel-audit-2026-10-29.md`](smash-feel-audit-2026-10-29.md).
 That audit's original implementation roadmap was substantially shipped in
 October; a wired row here is still not proof of game feel.
@@ -137,9 +137,9 @@ Preserve these and build new features on their seams.
 | Charge storage | ✔ | M | E1 | `MoveChargeSpec::stores`, opt-in; decided in `cancel_move_playback`. Customer: Projectile Polygon's power ball. |
 | Jab 1 → 2 → 3 chains | ✔ | — | E1 | Held Attack continues only to a successor the window names. |
 | Rapid jab + finisher | ✔ | — | E1 | `MoveSpec::repeat: Option<MoveLoop>`. |
-| Combat action buffer | ◐ | M | E1 | Storage and spend through `BodyActionBuffer` are built. Current body restrictions do not all reach move admission; ACT1 closes that crossing. |
-| Reaction interruption and action admission | ◐ | M | E2 | [ACT1](../engine/body-action-execution.md#act1--accept-and-interrupt-actions-at-the-owning-cut): accepted reaction, live permission and landing settlement must agree with move starts and teardown. |
-| Local hitlag and proper-time execution | ◐ | M | E2 | [ACT2](../engine/body-action-execution.md#act2--resolve-body-action-time-once-per-step): per-body movement and move clocks disagree; a primary-body global freeze can mask it. |
+| Combat action buffer | ✔ | M | E1 | Storage and spend through `BodyActionBuffer`; [ACT1](../engine/body-action-execution.md#act1--accept-and-interrupt-actions-at-the-owning-cut) made the body restrictions reach move admission. |
+| Reaction interruption and action admission | ✔ | M | E2 | [ACT1](../engine/body-action-execution.md#act1--accept-and-interrupt-actions-at-the-owning-cut) landed 2026-12-02. |
+| Local hitlag and proper-time execution | ✔ | M | E2 | [ACT2](../engine/body-action-execution.md#act2--resolve-body-action-time-once-per-step) landed 2026-12-04. |
 | Move invulnerability windows | ✔ | S | E1 | `WindowTag::Invuln` → `Invulnerability::MOVE`; teleports author it via `TeleportParams::intangible_s`. |
 | Move super-armor windows | ✔ | M | E1 | `ArmorPolicy::Super`. |
 | Damage-threshold armor | ✔ | M | E1 | `S0.5`: `WindowTag::ArmorUnder`. |
@@ -169,10 +169,9 @@ Preserve these and build new features on their seams.
 
 ## 2. Defense, shield, evade, and tech
 
-Floor tech/getup contacts are built. Their full timed execution is partial:
-[ACT3](../engine/body-action-execution.md#act3--give-floor-recovery-its-own-episode)
-separates action duration, travel and vulnerability. This does not reopen
-ordinary dodge commitment or the S0 hit-property work.
+Floor tech and getup are timed episodes with their own action, travel and
+vulnerability ([ACT3](../engine/body-action-execution.md#act3--give-floor-recovery-its-own-episode),
+landed 2026-12-14).
 
 | Feature | Status | Effort | Engine | Notes |
 |---|---:|---:|---:|---|
@@ -397,10 +396,10 @@ acceptance follows those distinctions.
 | Dizzy stars | ✔ | — | — | |
 | Shield-break pose sequence | ◐ | M | E1 | Publish one break phase from the break occurrence. |
 | Ledge-grab spark, respawn-platform FX | ▢ | S | — | |
-| Offscreen indicators | ▢ | M | E1 | |
+| Offscreen indicators | ✔ | M | E1 | `ambition_render::rendering::cast_bubble`: a bubble on the edge of the view for a cast member outside it. |
 | Screen/star KO variants | ▢ | M | E1 | Resolve the kind from trajectory; stock authority unchanged. |
 | Directional taunts, voice families, announcer | ▢ | S/M | — | |
-| Rumble/haptics | ▢ | M | E1 | Through the input backend, from resolved impacts. |
+| Rumble/haptics | ▢ later | M | E1 | Deferred (Jon, 2026-12-22): he plays on the keyboard, and turns rumble off on a pad. Some players will want it. Through the input backend, from resolved impacts, with an off switch. |
 
 ## 13. Training and tuning tools
 

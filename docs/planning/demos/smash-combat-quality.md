@@ -1,7 +1,7 @@
 # Smash combat quality campaign
 
 **State.** The bounded implementation and simulation review are complete.
-Human play review remains open. Smash is the controlled test of combat
+It is not playtested yet; that blocks nothing. Smash is the controlled test of combat
 quality for Ambition. The main result is reusable combat for the flagship,
 especially fighters in boss encounters. The wider D72 work stays open.
 
@@ -656,7 +656,7 @@ main-arena replay produced the same report after this change.
 The [follow-up measurements](../../../dev/ambition_dev_measurements/summaries/smash-playtest-follow-up-2026-12-08.md)
 give the motion, art, and encounter probes.
 
-The remaining acceptance tests are human input feel and control, visible
+Not playtested yet: input feel and control, visible
 foot contact during transitions, the quality of sustained exchanges,
 and GNU-ton's defense and punishment in the full encounter. The Scout
 and Goblin match must show better exchanges, with meaningful attack
@@ -1334,7 +1334,7 @@ following in a real match, with the intended control scheme and camera:
   defense and misses as distinct events. Review at normal game scale.
 
 A headless trace proves mechanics only. A rendered take proves a selected
-view and scenario only. Human play remains the final feel review. Report
+view and scenario only. Say "not playtested yet" where that is so. Report
 unrun checks, reference limitations and open issues. A difference from Melee
 needs a reason if it matters to a selected exchange, not a blanket parity
 waiver. Do not claim a fighter is polished because an agent produced a green
@@ -1370,7 +1370,7 @@ The campaign succeeds when:
   improvements. Show the effect under home rules.
 
 The agent can close implemented packets with reproducible input, rendered
-and trace evidence, and explicitly identify remaining human feel review.
-Do not make a subjective claim of final polish without that review. More
+and trace evidence. Jon plays the game and reports problems when he can;
+no packet waits for that. Do not claim that a person approved the feel. More
 stages, menus, a full-roster rewrite, complete balance, new mechanics for
 their own sake, and a perfect CPU ladder are not prerequisites.

@@ -784,6 +784,20 @@ pub struct HitEvent {
 }
 
 impl HitEvent {
+    /// Which use of whose move this strike belongs to, the same number on each
+    /// of its pulses and on each peer. `None` for a hit no move made, and for a
+    /// shot: a shot is a thing of its own, so each one meets the repeat window.
+    pub fn strike_use(&self) -> Option<u64> {
+        let instance = self.attacker_move_instance?;
+        let origin = self.origin.as_ref().filter(|origin| origin.projectile.is_none())?;
+        let id = origin.attacker.as_ref()?.id.as_ref()?;
+        let mut bytes = Vec::new();
+        ambition_platformer2d_core::snapshot::put_str(&mut bytes, id.as_str());
+        ambition_platformer2d_core::snapshot::put_u32(&mut bytes, instance);
+        // Zero is "no use" on the body.
+        Some(ambition_platformer2d_core::snapshot::checksum_bytes(&bytes).max(1))
+    }
+
     /// A long strike can put its tip behind the guard. Use the source
     /// for the side of the blow and the contact for its height.
     /// A shot can return to its owner, so keep its local impact.

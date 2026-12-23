@@ -178,6 +178,11 @@ pub struct BrainProfile {
     /// every other template.
     #[serde(default = "default_fighter_level")]
     pub fighter_level: u8,
+    /// The driver raises the body's guard against a swing. Read by the
+    /// `Fighter` and `Smash` templates. Off by default: a body can own a shield
+    /// that only a person uses. The seats of a match turn it on.
+    #[serde(default)]
+    pub raises_guard: bool,
     /// Smash-template heavy base: longer reach + slower chase
     /// (`SmashCfg::BRUTE_DEFAULT`) vs the lighter striker default.
     #[serde(default)]
@@ -338,6 +343,7 @@ impl Default for BrainProfile {
             chase_effort: default_chase_effort(),
             navigates: false,
             fighter_level: default_fighter_level(),
+            raises_guard: false,
             smash_heavy: false,
             smash_sprint_to_close: false,
             smash_duelist: false,

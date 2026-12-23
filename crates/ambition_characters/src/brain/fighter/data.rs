@@ -53,6 +53,9 @@ pub struct FighterCfg {
     /// When it starts to fight. `None`: always, at any distance, as a seat in
     /// a match does: the stage is the fight.
     pub engagement: Option<FighterEngagement>,
+    /// Whether it answers a swing with its guard, on a body that has one
+    /// (`BrainProfile::raises_guard`).
+    pub raises_guard: bool,
 }
 
 /// When a fighter that is a room's enemy starts to fight (Jon, 2026-10-30:
@@ -80,6 +83,7 @@ impl FighterCfg {
             decision_interval_ticks: DEFAULT_DECISION_INTERVAL_TICKS,
             tick_hz: DEFAULT_TICK_HZ,
             engagement: None,
+            raises_guard: true,
         }
     }
 

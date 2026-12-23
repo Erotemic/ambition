@@ -28,7 +28,9 @@ Accepted ADRs can be revisited deliberately; an agent-written roadmap is not an 
 not executable yet goes in a focused owner document or in the maintainer decision
 ledger, not in a second queue.
 Give each selected item a result and a check the assigned environment can
-deliver. In the owner document, record which future decision needs external
+deliver. A playtest is never an acceptance item, a gate or a next action
+(Jon, 2026-12-22): he plays when he can and reports problems, and development
+continues without it. The most a document says is "not playtested yet". In the owner document, record which future decision needs external
 evidence and when that evidence can be collected.
 
 ## Index

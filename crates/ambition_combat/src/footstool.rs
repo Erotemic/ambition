@@ -236,7 +236,7 @@ pub fn claim_footstools(
         // to standing on somebody is a stationary target at head height.
         if let Ok((_, mut jump, mut combat, _)) = effects.get_mut(stomper) {
             jump.footstool_claimed = true;
-            combat.damage_invuln_timer = combat.damage_invuln_timer.max(rules.stomper_invuln);
+            combat.grant_protection(rules.stomper_invuln);
         }
         // The victim's half is written now, so the kernel integrates it this
         // tick rather than a tick late. The reaction itself is the movement

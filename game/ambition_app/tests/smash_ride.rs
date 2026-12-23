@@ -561,6 +561,11 @@ fn a_saddled_body_advances_its_clocks_and_none_of_its_displacement() {
         "npc_pirate_admiral",
     ]));
     let seat0 = crate::common::smash::seat(&mut app, 0);
+    // A hit on the rider ends the ride, so the other seat stands still.
+    let seat1 = crate::common::smash::seat(&mut app, 1);
+    app.world_mut().entity_mut(seat1).insert(ambition_platformer2d::characters::brain::Brain::StateMachine(
+        ambition_platformer2d::characters::brain::StateMachineCfg::StandStill,
+    ));
 
     let up_special = ambition_platformer2d::engine_core::ControlFrame {
         axis_y: -1.0,

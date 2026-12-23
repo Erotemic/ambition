@@ -230,3 +230,23 @@ fn he_walks_out_to_the_green_room() {
     }
     panic!("he is still on the stage; he got to x {farthest}");
 }
+
+/// "Fine. I'll do it myself." is a checkpoint, which a death goes back to:
+/// the request that his transition makes is kept, and the first part makes none.
+#[test]
+fn his_second_part_is_a_checkpoint() {
+    use ambition_platformer2d::persistence::save::AmbitionGameSave;
+    let room_banked_at = |resolve: i32| {
+        let mut sim = Platformer2dSimHarness::new_with_options(crate::common::fixed_60hz_room_options("boss_main_stage")).unwrap();
+        for frame in 0..60 * 12 {
+            sim.step(AgentAction { confirm: frame % 30 == 0, ..Default::default() });
+        }
+        let world = sim.world_mut();
+        let boss = world.query::<(Entity, &BossConfig)>().iter(world).find(|(_, config)| config.behavior.id == "bossofthegame").unwrap().0;
+        world.get_mut::<BodyHealth>(boss).unwrap().health.current = resolve;
+        sim.step_n(AgentAction::default(), 30);
+        sim.world().resource::<AmbitionGameSave>().data().checkpoint().map(|checkpoint| checkpoint.room_id.clone())
+    };
+    assert_ne!(room_banked_at(80).as_deref(), Some("boss_main_stage"), "the first part banks nothing");
+    assert_eq!(room_banked_at(50).as_deref(), Some("boss_main_stage"), "his transition banks the stage");
+}

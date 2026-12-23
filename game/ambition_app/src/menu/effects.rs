@@ -56,7 +56,7 @@ pub fn decide(items: &ItemCatalog, item: Item, owned: &Inventory<'_>, equipped: 
         // A consumable with a use is used; one with none is only read.
         ItemCategory::Consumable if items.use_effect(item).is_some() => MenuAction::UseConsumable(item),
         ItemCategory::Consumable => MenuAction::Inspect(item),
-        ItemCategory::PresentationToggle => MenuAction::TogglePresentation(item),
+        ItemCategory::PresentationToggle { .. } => MenuAction::TogglePresentation(item),
         // A key item with a scene plays it (a receiver's calls); it is kept.
         ItemCategory::KeyItem if items.scene(item).is_some() => MenuAction::UseConsumable(item),
         ItemCategory::KeyItem => MenuAction::Inspect(item),
@@ -259,8 +259,8 @@ pub(crate) fn dispatch_item_confirm(
     let items = body_source.items();
     let action = decide(items, item, &body.inventory(&body_source.bag(owned)), &body.equipped);
     if let MenuAction::TogglePresentation(item) = action {
-        if let Some(id) = items.id(item) {
-            settings.toggle_presentation_item(id, items.starts_on(item));
+        if let Some((id, state)) = items.id(item).zip(items.toggle_state(item, Some(&*settings))) {
+            settings.choose_presentation_item(id, state.flipped());
         }
     } else {
         apply_menu_action(body.participant, action, requests);

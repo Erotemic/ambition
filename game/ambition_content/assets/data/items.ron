@@ -434,7 +434,7 @@
         id: "lantern",
         display_name: "Lantern",
         description: "An iron lantern from Temper's forge. Turn it on to see farther in dark rooms.",
-        category: PresentationToggle,
+        category: PresentationToggle(initial: On),
         held_item_id: None,
         icon: Some("sprites/full/props/inventory_lantern.png"),
         // Dev mode: the starting bag holds the lantern. Remove this line to
@@ -472,11 +472,10 @@
         id: "metaldetector",
         display_name: "Metal Detector",
         description: "Turn it on, and it beeps faster as you near something buried. Dig where it sings.",
-        category: PresentationToggle,
+        // Silent until the player turns it on.
+        category: PresentationToggle(initial: Off),
         held_item_id: None,
         icon: Some("sprites/full/props/inventory_metal_detector.png"),
-        // Silent until the player turns it on.
-        starts_off: true,
     ),
     (
         // Story mechanics SM15: the menu's Use calls through it, where

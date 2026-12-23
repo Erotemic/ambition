@@ -10,7 +10,7 @@ use bevy::prelude::*;
 use ambition_characters::control::DrivingParticipant;
 use ambition_items::{ItemCatalogRead, OwnedItems};
 use ambition_platformer2d::breakables::BreakableFeature;
-use ambition_platformer2d::persistence::settings::UserSettings;
+use ambition_platformer2d::persistence::settings::{ToggleState, UserSettings};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_sim_view::BodyPoseView;
@@ -51,8 +51,7 @@ fn sweep_the_detector(
     *since += time.delta_secs();
     let Some(detector) = items.get().item(METAL_DETECTOR) else { return };
     let carried = powers.is_some_and(|powers| powers.every_item) || owned.is_some_and(|owned| owned.has(detector));
-    let starts_on = items.get().starts_on(detector);
-    let on = settings.map_or(starts_on, |settings| settings.presentation_item_enabled(METAL_DETECTOR, starts_on));
+    let on = items.get().toggle_state(detector, settings.as_deref()).is_some_and(ToggleState::is_on);
     if !carried || !on {
         return;
     }
@@ -119,7 +118,7 @@ mod tests {
         let at = ae::CenteredAabb::from_center_size(ae::Vec2::new(40.0, 0.0), ae::Vec2::splat(16.0));
         let find = app.world_mut().spawn((at, holding(BURIED_LOOK))).id();
         assert_eq!(beeps(&mut app), 0, "off until the player turns it on");
-        app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item(METAL_DETECTOR, false);
+        app.world_mut().resource_mut::<UserSettings>().choose_presentation_item(METAL_DETECTOR, ToggleState::On);
         assert_eq!(beeps(&mut app), 1, "on, beside a buried find");
         app.world_mut().entity_mut(find).insert(holding("breakable_wood_crate"));
         assert_eq!(beeps(&mut app), 0, "a crate with a reward is silent");

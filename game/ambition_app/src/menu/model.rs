@@ -28,7 +28,7 @@ use ambition_platformer2d::menu::{
 #[cfg(test)]
 use ambition_platformer2d::items::OwnedItems;
 use ambition_platformer2d::items::{EquippedItems, Item, ItemCatalog, ItemCategory, Inventory};
-use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityProfile};
+use ambition_platformer2d::persistence::settings::{ToggleState, UserSettings, VisualQualityProfile};
 use ambition_platformer2d::settings_menu::settings::{SettingsOption, SettingsOptionId, SettingsOptionKind};
 use ambition_platformer2d::settings_menu::system::{
     LayoutPage,
@@ -690,7 +690,7 @@ fn cell_hint(owned: &Inventory<'_>, items: &ItemCatalog, equipped: &EquippedItem
         None
     } else if items.equips(item) {
         Some("equip")
-    } else if items.category(item) == Some(ItemCategory::PresentationToggle) {
+    } else if items.toggle_state(item, None).is_some() {
         Some("toggle")
     } else {
         Some("use")
@@ -708,7 +708,7 @@ fn cell_label(name: &str) -> String {
 /// The Items page shows equipment, consumables, and items with a visual toggle.
 /// The Quest page shows key items.
 pub fn is_equipment(items: &ItemCatalog, item: Item) -> bool {
-    matches!(items.category(item), Some(ItemCategory::Ability | ItemCategory::Held | ItemCategory::Consumable | ItemCategory::PresentationToggle | ItemCategory::Costume))
+    matches!(items.category(item), Some(ItemCategory::Ability | ItemCategory::Held | ItemCategory::Consumable | ItemCategory::PresentationToggle { .. } | ItemCategory::Costume))
 }
 
 /// The items-face spec built from our live inventory. Kept separate from
@@ -914,11 +914,11 @@ fn detail_lines(
     lines.extend(wrap_text(items.description(item).unwrap_or(""), wrap_cols));
     let status = if !owned.has(item) {
         line("menu.items.not_owned")
-    } else if items.category(item) == Some(ItemCategory::PresentationToggle) {
-        let enabled = settings
-            .zip(items.id(item))
-            .is_none_or(|(settings, id)| settings.presentation_item_enabled(id, items.starts_on(item)));
-        line(if enabled { "menu.items.activate_to_disable" } else { "menu.items.activate_to_enable" })
+    } else if let Some(state) = items.toggle_state(item, settings) {
+        line(match state {
+            ToggleState::On => "menu.items.activate_to_disable",
+            ToggleState::Off => "menu.items.activate_to_enable",
+        })
     } else if equipped.contains(item) && items.is_costume(item) {
         line("menu.items.activate_to_take_off")
     } else if equipped.contains(item) {

@@ -1561,7 +1561,7 @@ pub(crate) fn menu_confirm_label(
                 .line("menu.items.equip")
                 .to_owned(),
         ),
-        MenuPageAction::Use(_, item) if items.category(item) == Some(ambition_platformer2d::items::ItemCategory::PresentationToggle) => {
+        MenuPageAction::Use(_, item) if items.toggle_state(item, None).is_some() => {
             Some(crate::menu::model::line("menu.items.toggle"))
         }
         MenuPageAction::Use(..) => Some(

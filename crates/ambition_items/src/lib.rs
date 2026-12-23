@@ -16,6 +16,7 @@ pub use body_inventory::{inventory_of, BodyInventory};
 #[cfg(feature = "content_pack")]
 pub mod content_schema;
 
+use ambition_persistence::settings::{ToggleState, UserSettings};
 use bevy::prelude::Resource;
 
 /// Broad behavior class for an item. Drives what a menu's confirm does with
@@ -45,7 +46,10 @@ pub enum ItemCategory {
     /// not directly usable from a menu.
     KeyItem,
     /// A carried item whose light or sound can be turned on or off in the menu.
-    PresentationToggle,
+    PresentationToggle {
+        /// Its state until the player chooses one.
+        initial: ToggleState,
+    },
     /// Clothes. Confirm = wear it, or take it off. It changes only the look a
     /// body is drawn in ([`ItemMeta::looks`]), and a participant wears one
     /// costume at a time.
@@ -153,10 +157,6 @@ pub struct ItemMeta {
     /// mechanics SM15). `None` (the default): Use does nothing scenic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scene: Option<String>,
-    /// For an [`ItemCategory::PresentationToggle`], whether it is off until
-    /// the player turns it on. `false` (the default): it is on when acquired.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub starts_off: bool,
     /// For a [`ItemCategory::Costume`], the look each character is drawn in
     /// while it wears the costume: a catalog character, and a catalog look of
     /// it (a skin). A character with no entry does not show the costume.
@@ -351,10 +351,15 @@ impl ItemCatalog {
         self.meta(item)?.scene.as_deref()
     }
 
-    /// Is a presentation item on before the player makes a choice
-    /// ([`ItemMeta::starts_off`])?
-    pub fn starts_on(&self, item: Item) -> bool {
-        self.meta(item).is_none_or(|meta| !meta.starts_off)
+    /// The state in effect of an [`ItemCategory::PresentationToggle`]: the
+    /// player's choice, else its authored initial state. `None` for an item
+    /// the player does not turn on and off.
+    pub fn toggle_state(&self, item: Item, settings: Option<&UserSettings>) -> Option<ToggleState> {
+        let ItemCategory::PresentationToggle { initial } = self.category(item)? else {
+            return None;
+        };
+        let choice = settings.and_then(|settings| settings.presentation_item_choice(self.id(item)?));
+        Some(choice.unwrap_or(initial))
     }
 
     /// Is `item` a costume?

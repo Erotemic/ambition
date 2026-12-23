@@ -333,6 +333,17 @@
             patrol_effort: 0.25, chase_effort: 0.82,
             tactics: (notice_s: 0.34),
         ),
+        // He throws from the middle distance, then walks in with his paw up.
+        "papa_bear_brawler": (
+            template: Smash,
+            attack_cooldown_s: 0.9,
+            aggro_radius: 900.0,
+            attack_range: 92.0,
+            patrol_effort: 0.4,
+            chase_effort: 0.85,
+            shares_sightings: false,
+            tactics: (notice_s: 0.24),
+        ),
         "bear_mauler_brute": (
             template: MeleeBrute,
             aggro_radius: 640.0,
@@ -1583,6 +1594,19 @@
         ),
         // The bear that falls on the Hobford dial: a heavy swipe
         // (`movesets/fantasy_wildlife.ron`).
+        // Papa Bear with the furnace turned up: a paw of burning coal, and
+        // lumps of it, thrown in a low arc.
+        "papa_bear_coal": (
+            move_style: WalkHeavy,
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 380.0,
+                damage: 1,
+                visual: Some("coal_lump"),
+                flight: Some((gravity: 260.0, bounces: 1, bounce_on_world_contact: true, max_lifetime: 1.5, half_extent: (8.0, 8.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.42, y: -0.18), recoil: 0.0)),
+            ))),
+        ),
         "bear_mauler_swipe": (
             move_style: WalkHeavy,
         ),
@@ -4056,6 +4080,8 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            // His furnace form's: a change of form does not heal a body.
+            max_health: Some(60),
             tags: ["developed", "hub", "faction_leader"],
             hall_dialogue_id: Some("hall_npc_coal_bear"),
         barks: (
@@ -4077,8 +4103,15 @@
             standing_height: Some(100.0),
             composition: None,
             default_brain: "melee_brute_brute",
-            default_action_set: "striker_swipe",
-            max_health: Some(10),
+            // He fights Scout in the salvage yard (`cutscenes/west.ron`). His
+            // two moves are `movesets/papa_bear.ron`.
+            default_action_set: "papa_bear_coal",
+            provoked_profile: Some("papa_bear_brawler"),
+            locomotion: Some((run_speed: 132.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            poise: Some(6),
+            mass: Some(5.0),
+            max_health: Some(60),
             contact_damage: Some((strength: 1.20, amount: 2)),
             tags: ["hub", "faction_leader", "elemental"],
             form_of: Some("npc_coal_bear"),
@@ -17898,6 +17931,61 @@
             ),
             hall_dialogue_id: Some("hall_npc_math_monty"),
         ),
+        // The Twin Primes, the band in room 8675309 of the hotel (`npc_lives.ron`).
+        "npc_twin_perry_prime": (
+            display_name: "Perry Prime",
+            manifest: "sprites/full/twin_perry_prime_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(68.8),
+            composition: None,
+            max_health: Some(4),
+            default_brain: "keeps_to_its_tasks",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["math_town", "hotel", "twin_primes", "musician", "peaceful", "guitarist"],
+            barks: (
+                idle: ["One, two. That's all my factors."],
+                hall: ["I'm the short one. Two centimetres. It comes up.", "Jenny? She moved up one. Everybody does."],
+            ),
+            hall_dialogue_id: Some("hall_npc_twin_perry_prime"),
+        ),
+        "npc_twin_terry_prime": (
+            display_name: "Terry Prime",
+            manifest: "sprites/full/twin_terry_prime_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(69.6),
+            composition: None,
+            max_health: Some(4),
+            default_brain: "keeps_to_its_tasks",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["math_town", "hotel", "twin_primes", "musician", "peaceful", "bassist"],
+            barks: (
+                idle: ["No, she isn't in."],
+                hall: ["I'm the tall one. Perry says it's the shoes.", "There's nobody between us but an even number."],
+            ),
+            hall_dialogue_id: Some("hall_npc_twin_terry_prime"),
+        ),
+        "npc_twin_connie_composite": (
+            display_name: "Connie Composite",
+            manifest: "sprites/full/twin_connie_composite_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.0),
+            composition: None,
+            max_health: Some(4),
+            default_brain: "keeps_to_its_tasks",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["math_town", "hotel", "twin_primes", "musician", "peaceful", "drummer"],
+            barks: (
+                idle: ["Two, three, four, six. That's four bands, and this one."],
+                hall: ["I'm the only one in this band with factors.", "I am in four other bands. They all go into me evenly."],
+            ),
+            hall_dialogue_id: Some("hall_npc_twin_connie_composite"),
+        ),
         // Hylbert's Hotel: its guests (a pool; each occupied guest room holds
         // one, chosen by its number) and its staff. Unnamed: no named story
         // character is copied into a procedural room.
@@ -21865,6 +21953,24 @@
                 hall: ["Eleven tons a day, when there is something to put it in.", "I do not talk much. It is dusty work."],
             ),
             hall_dialogue_id: Some("hall_npc_frontier_coal_heaver"),
+        ),
+        "npc_frontier_sheriff": (
+            display_name: "Sheriff Crook",
+            // The sheriff of the capital: Winnifred Crook, a horned ewe who is exact about paper.
+            manifest: "sprites/full/frontier_sheriff_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["That form wants a second signature.", "I can wait. I'm good at it."],
+                hall: ["I can prove there are witnesses. I just can't produce them.", "Yes, a sheep called Crook. Get it out of your system."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_sheriff"),
         ),
         "npc_frontier_salt_raker": (
             display_name: "Barnaby Tull",

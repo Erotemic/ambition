@@ -41,6 +41,12 @@ fn earshot_of(footprint: ambition_platformer2d_core::Aabb) -> ambition_platforme
     }
 }
 
+/// Can a talk that a scene opens hold between bodies with these footprints
+/// (`LiveConversation::staged`)?
+pub fn within_earshot(a: ambition_platformer2d_core::Aabb, b: ambition_platformer2d_core::Aabb) -> bool {
+    earshot_of(a).strict_intersects(b)
+}
+
 /// Requests a bark from the body whose conversation was cut. This continuity
 /// layer names the speaker; cast/content code chooses the line.
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]

@@ -216,6 +216,7 @@ npc_frontier_wrecker
 npc_frontier_engine_driver
 npc_frontier_engine_fireman
 npc_frontier_coal_heaver
+npc_frontier_sheriff
 npc_frontier_salt_raker
 npc_frontier_telegraphist
 
@@ -399,6 +400,9 @@ npc_tower_ruiz
 [Hylbert's Hotel: guests and staff]
 npc_hotel_bellhop
 npc_hotel_housekeeper
+npc_twin_perry_prime
+npc_twin_terry_prime
+npc_twin_connie_composite
 npc_hotel_guest_traveller
 npc_hotel_guest_tourist
 npc_hotel_guest_delegate

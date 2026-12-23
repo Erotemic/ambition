@@ -57,19 +57,34 @@ title: creator_intro
     <<if verdict("world.flag_set", "intro_creator_greeted") == "satisfied" or verdict("world.flag_set", "alice_met_scout") == "satisfied">>
         <<jump creator_intro__offer>>
     <<elseif verdict("world.flag_set", "intro_creator_greeted") == "not_satisfied">>
-        Garrett: Shall we get a little practice in before Alice arrives?
-        -> Okay.
-            <<jump creator_intro__training>>
-        -> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
-            <<jump creator_intro__alice>>
-        -> Ignore Garrett.
-            <<jump creator_intro__ignored>>
+        <<jump creator_intro__invite>>
     <<else>>
         <<stop>>
     <<endif>>
 <<else>>
     <<stop>>
 <<endif>>
+===
+
+title: creator_intro__invite
+---
+// His offer of practice. It follows the bow in the same conversation, and
+// Alice can walk in while they talk.
+<<present_speaker "npc_creator">>
+<<portrait_clip "talking">>
+<<if verdict("world.flag_set", "alice_at_the_workshop") == "satisfied">>
+    Garrett: Shall we get a little practice in? Alice won't mind waiting.
+<<elseif verdict("world.flag_set", "alice_at_the_workshop") == "not_satisfied">>
+    Garrett: Shall we get a little practice in before Alice arrives?
+<<else>>
+    <<stop>>
+<<endif>>
+-> Okay.
+    <<jump creator_intro__training>>
+-> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
+    <<jump creator_intro__alice>>
+-> Ignore Garrett.
+    <<jump creator_intro__ignored>>
 ===
 
 title: creator_intro__first_questions
@@ -106,6 +121,7 @@ Garrett: Do you want a bow?
     <<give_item "scoutbow" 1>>
     <<command "world.set_flag" "intro_first_questions_done" true>>
     Garrett: All right. I'll put it with your things, in case you change your mind.
+<<jump creator_intro__invite>>
 ===
 
 title: creator_intro__ignored
@@ -115,7 +131,13 @@ Garrett: Wait, what? Are you ignoring me?
     <<jump creator_intro__training>>
 -> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
     Garrett: She's a cartographer. She and Bob have been mapping the valley. They could use an extra pair of eyes.
-    Garrett: She should be here shortly.
+    <<if verdict("world.flag_set", "alice_at_the_workshop") == "satisfied">>
+        Garrett: That's her by the bench.
+    <<elseif verdict("world.flag_set", "alice_at_the_workshop") == "not_satisfied">>
+        Garrett: She should be here shortly.
+    <<else>>
+        <<stop>>
+    <<endif>>
     <<command "world.set_flag" "dennis_explained_commission" true>>
     -> Okay.
         <<jump creator_intro__training>>
@@ -155,7 +177,13 @@ title: creator_intro__alice
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
 Garrett: She's a cartographer. She and Bob have been mapping the valley. They could use an extra pair of eyes.
-Garrett: She should be here shortly.
+<<if verdict("world.flag_set", "alice_at_the_workshop") == "satisfied">>
+    Garrett: That's her by the bench.
+<<elseif verdict("world.flag_set", "alice_at_the_workshop") == "not_satisfied">>
+    Garrett: She should be here shortly.
+<<else>>
+    <<stop>>
+<<endif>>
 <<command "world.set_flag" "dennis_explained_commission" true>>
 <<if verdict("world.flag_set", "intro_creator_greeted") == "satisfied">>
     <<jump creator_intro__offer>>
@@ -299,6 +327,12 @@ title: alice_workshop
 <<else>>
     <<command "actor.face" "npc_alice" "@initiator">>
     <<if verdict("world.flag_set", "intro_greeting_started") == "not_satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied" and verdict("world.flag_set", "intro_started") == "satisfied">>
+        <<if verdict("world.flag_set", "intro_training_active") == "satisfied">>
+            Alice: Don't let me interrupt. I can wait.
+            -> We can stop here for now.
+            -> ‹keep practising›
+                <<stop>>
+        <<endif>>
         <<if verdict("world.flag_set", "intro_garrett_called") == "not_satisfied">>
             Alice: Garrett, come over when you've got a moment.
             <<command "world.set_flag" "intro_garrett_called" true>>

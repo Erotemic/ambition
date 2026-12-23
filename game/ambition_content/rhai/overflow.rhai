@@ -180,8 +180,6 @@ fn perform() {
         reg.stunned = global::WRAP_S;
         reg.fall_from = boss.position;
         reg.carried = [];
-        requests.push(request("speech_bubble", #{ at: [boss.position[0], floor_of(boss) - boss.size[1] - 110.0],
-                                                  text: "...and carry the one." }));
         requests.push(request("sound", #{ cue: "boss.gnu_ton.stomp" }));
         requests.push(request("camera_shake", #{ amplitude_px: 7.0 }));
         requests.push(request("burst", #{ at: boss.position, count: 26, speed: 240.0, color: [0.95, 0.4, 1.0, 1.0], kind: "spark" }));
@@ -203,6 +201,11 @@ fn perform() {
             // again in the last half second.
             let age = global::WRAP_S - reg.stunned;
             requests.push(beats::pose("death", 0.8 * min(1.0, min(age / 1.0, reg.stunned / 0.5))));
+            // Said from the floor: in the air it would be over his face.
+            if age >= 1.0 && age - this.dt < 1.0 {
+                requests.push(request("speech_bubble", #{ at: [boss.position[0], floor_of(boss) - boss.size[1] - 110.0],
+                                                          text: "...and carry the one." }));
+            }
         } else {
             requests.push(request("conducted_pose", #{}));
             requests.push(beats::pose("", 0.0));

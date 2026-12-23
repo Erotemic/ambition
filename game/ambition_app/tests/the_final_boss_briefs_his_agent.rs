@@ -6,8 +6,9 @@
 
 use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
 use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter, BossEncounterPhase};
-use ambition_platformer2d::characters::actor::BodyHealth;
+use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
 use ambition_platformer2d::combat::components::ActorInteraction;
+use ambition_platformer2d::conversation::ActiveConversation;
 use ambition_platformer2d::cutscene::ActiveCutscene;
 use ambition_platformer2d::engine_core::BodyKinematics;
 use ambition_platformer2d::interaction::InteractionKind;
@@ -108,13 +109,38 @@ fn the_band_talks_when_he_is_gone() {
     let tall = world.get::<BodyKinematics>(boss).unwrap().size().y;
     assert!((tall - 73.5).abs() < 1.0, "he is 190 cm, which is 73.5 units: {tall}");
     world.get_mut::<BodyHealth>(boss).unwrap().health.current = 1;
-    for frame in 0..60 * 3 {
-        sim.step(AgentAction { confirm: frame % 30 == 0, ..Default::default() });
+    // The fighters are still there while he makes his exit, and none is doubled.
+    let clauses = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        world.query::<&CharacterForm>().iter(world).filter(|worn| worn.id() == "npc_clause").count()
+    };
+    let mut frames = 0;
+    let mut still_performing = true;
+    while !sim.world().resource::<AmbitionGameSave>().data().flag("boss_band_rests") {
+        sim.step(AgentAction { confirm: frames % 30 == 0, ..Default::default() });
+        assert_eq!(clauses(&mut sim), 1, "Clause, {frames} ticks after the last blow");
+        let world = sim.world_mut();
+        still_performing = world
+            .query::<(&CharacterForm, &PinnedRow)>()
+            .iter(world)
+            .any(|(worn, row)| ["npc_clause", "npc_wren", "npc_geppetto"].contains(&worn.id()) && row.is_pinned());
+        frames += 1;
+        assert!(frames < 60 * 60, "his exit did not end");
     }
+    assert!(!still_performing, "a fighter holds the last row of the fight after he left");
+    sim.step_n(AgentAction::default(), 60);
+    assert_eq!(clauses(&mut sim), 1, "the resident took the fighter's place");
     let nodes = ["boss_band_clause", "boss_band_full_stack", "boss_band_geppetto", "boss_band_wren"];
     let after = talkers(&mut sim);
     assert_eq!(after.iter().map(|(node, _)| node.as_str()).collect::<Vec<_>>(), nodes);
     let stack = after[1].1;
     assert!(sim.world().get::<PinnedRow>(stack).is_none_or(|row| !row.is_pinned()), "Full Stack holds a row that nothing moves");
-    assert!(sim.world().resource::<AmbitionGameSave>().data().flag("boss_band_rests"));
+    // He stands behind the play, and a press in front of him opens his words.
+    let at = sim.world().get::<BodyKinematics>(stack).unwrap().pos;
+    sim.teleport_player((at.x - 60.0, 1088.0 - 24.0));
+    sim.step_n(AgentAction::default(), 20);
+    sim.step(AgentAction { interact: true, interact_held: true, ..Default::default() });
+    sim.step_n(AgentAction::default(), 10);
+    let talk = format!("{:?}", sim.world().resource::<ActiveConversation>().clone());
+    assert!(talk.contains("full_stack"), "Interact in front of Full Stack: {talk}");
 }

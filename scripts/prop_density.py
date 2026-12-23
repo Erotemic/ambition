@@ -4,8 +4,10 @@
 import argparse
 from collections import Counter
 import csv
+from fnmatch import fnmatch
 from functools import lru_cache
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -17,12 +19,24 @@ from ambition_sprite2d_renderer.density_audit import TIERS, sheet_header
 from ambition_sprite2d_renderer.publication_store import Store
 
 
-def placements(worlds, room):
-    """Read the placement boxes and the size of one repeat on the play plane."""
+#: The vertical field of view of the game's perspective camera, in degrees.
+FOV = 22.0
+
+
+def lens(depth, view_height):
+    """The scale of a card ``depth`` units before (+) or behind (-) the walk."""
+    eye = view_height / (2 * math.tan(math.radians(FOV) / 2))
+    return eye / max(eye - depth, 1)
+
+
+def placements(worlds, room, near=0, view_height=360):
+    """Read the placement boxes and the size of one repeat as the camera shows it.
+
+    ``near`` admits the cards at most this far before or behind the walk."""
     for path in sorted(worlds.glob("*.ldtk")):
         for level in json.loads(path.read_text())["levels"]:
             name = level["identifier"]
-            if room and room != name:
+            if room and not fnmatch(name, room):
                 continue
             for layer in level["layerInstances"] or []:
                 for entity in layer["entityInstances"]:
@@ -31,16 +45,18 @@ def placements(worlds, room):
                         yield name, fields, entity["width"], entity["height"], fields.get("draw") or "Decoration"
     for path in sorted(worlds.glob("*.scenery.json")):
         for name, cards in json.loads(path.read_text())["rooms"].items():
-            if room and room != name:
+            if room and not fnmatch(name, room):
                 continue
             for card in cards:
                 fields = card["fields"]
-                if fields.get("depth") or fields.get("plane", "xy") != "xy":
+                depth = float(fields.get("depth") or 0)
+                if abs(depth) > near or fields.get("plane", "xy") != "xy":
                     continue
                 width, height = card["size"]
                 if fields.get("box"):
                     width, height = map(float, fields["box"].split(",")[2:])
-                yield name, fields, width / fields.get("repeat_x", 1), height / fields.get("repeat_y", 1), "Card"
+                scale = lens(depth, view_height)
+                yield name, fields, scale * width / fields.get("repeat_x", 1), scale * height / fields.get("repeat_y", 1), "Card"
 
 
 def density(sheet, width, height, draw, tuning):
@@ -66,10 +82,12 @@ def density(sheet, width, height, draw, tuning):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--room", help="LDtk room identifier. The default selects all rooms.")
+    parser.add_argument("--room", help="LDtk room identifier or pattern (hobford_*). The default selects all rooms.")
     parser.add_argument("--tier", choices=TIERS, default="half")
     parser.add_argument("--screen-height", type=float, default=720, help="View height in pixels")
     parser.add_argument("--view-height", type=float, default=360, help="Visible height in world units")
+    parser.add_argument("--near", type=float, default=0,
+                        help="Include the scenery cards at most this many units before or behind the walk")
     parser.add_argument("--csv", type=Path, help="Write all placements to this file")
     args = parser.parse_args()
     if args.screen_height <= 0 or args.view_height <= 0:
@@ -89,7 +107,7 @@ def main():
             return sheet_header((root / entry["path"]).read_text())
 
     rows = []
-    for room, fields, w, h, draw in placements(worlds, args.room):
+    for room, fields, w, h, draw in placements(worlds, args.room, args.near, args.view_height):
         kind = fields["kind"]
         tuning = catalog.get(kind, {})
         target = tuning.get("sheet") or kind
@@ -105,7 +123,7 @@ def main():
             status = "source"
         rows.append(dict(room=room, kind=kind, sheet=target, placement=fields.get("id") or fields.get("name"),
                          draw=draw, backdrop=bool(tuning.get("backdrop")), width=w, height=h,
-                         tier=args.tier, required=round(required, 4), full_density=round(full, 4) if full else None,
+                         depth=fields.get("depth") or 0, tier=args.tier, required=round(required, 4), full_density=round(full, 4) if full else None,
                          tier_density=round(actual, 4) if actual else None,
                          magnification=round(required / actual, 3) if actual else None, status=status))
     if not rows:

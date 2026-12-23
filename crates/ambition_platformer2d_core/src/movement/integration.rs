@@ -239,6 +239,10 @@ pub(super) fn integrate_velocity_clusters(
             tuning,
         );
     } else if clusters.flight.fly_enabled && clusters.abilities.abilities.fly {
+        let mut tuning = tuning;
+        let scale = clusters.effects.resolve(crate::effects::NumericAttribute::Flight, 1.0);
+        tuning.flight.terminal_speed *= scale;
+        tuning.flight.accel *= scale;
         integrate_flight_clusters(clusters.kinematics, state, input, dt, frame, tuning);
     } else {
         // Normal mode — the shared physics spine (gravity-direction-relative).

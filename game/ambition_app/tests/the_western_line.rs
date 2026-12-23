@@ -215,13 +215,57 @@ fn the_base_kit_crosses_cinder_reach_and_climbs_its_crater() {
     ]);
 }
 
+/// `generators/frontier/sage_basin.py`: over the thorns on the herd's backs,
+/// and back under them by the burrow.
+#[test]
+fn a_traveler_rides_the_herd_over_the_thorns_and_comes_back_by_the_burrow() {
+    const SAGE: &str = "frontier_belt_sage_basin";
+    const HERD_BACK: f32 = 1862.0;
+    let mut sim = fixed_60hz_room_sim(SAGE);
+    {
+        let mut pad = Pad::new(&mut sim);
+        the_base_kit(&mut pad);
+        walk_to(&mut pad, ae::Vec2::new(1060.0, 1920.0)).expect("down the road to the thorns");
+    }
+    let tortoise = |sim: &mut Platformer2dSimHarness, n: usize| {
+        let id = format!("sage_tortoise_{n}");
+        let world = sim.world_mut();
+        let mut rooms = world.query::<&MovingPlatformSet>();
+        let x = rooms.iter(world).find_map(|set| set.0.iter().find(|platform| platform.id == id)).expect("the herd is here").pos.x;
+        x
+    };
+    let health = sim.observation().hp_fraction();
+    // On to the first: a jump from the last step when it turns.
+    hold(&mut sim, 0.0, 60 * 30, "the first tortoise comes to the step", |sim| tortoise(sim, 1) < 1215.0);
+    sim.step(AgentAction { jump: true, jump_held: true, move_x: 1.0, ..base() });
+    for _ in 0..40 {
+        sim.step(AgentAction { jump_held: true, move_x: 1.0, ..base() });
+    }
+    // From back to back, when two of them meet.
+    for n in 1..=3 {
+        if n > 1 {
+            hold(&mut sim, 0.0, 60 * 14, "two tortoises meet", |sim| tortoise(sim, n) - tortoise(sim, n - 1) < 200.0);
+            sim.step(AgentAction { jump: true, jump_held: true, move_x: 1.0, ..base() });
+        }
+        hold(&mut sim, 1.0, 120, "she walks to the middle of its back", |sim| sim.observation().player_pos.0 > tortoise(sim, n) - 20.0);
+        sim.step_n(base(), 30);
+        assert!((feet(&mut sim) - HERD_BACK).abs() < 3.0, "she stands on tortoise {n}: feet {}", feet(&mut sim));
+    }
+    hold(&mut sim, 0.0, 60 * 30, "the last one comes to the scaffold", |sim| tortoise(sim, 3) > 2865.0);
+    hold(&mut sim, 1.0, 180, "she steps off on the scaffold", |sim| sim.observation().player_pos.0 > 2990.0);
+    assert_eq!(sim.observation().hp_fraction(), health, "the thorns did not touch her");
+    let mut pad = Pad::new(&mut sim);
+    walk_to(&mut pad, ae::Vec2::new(3900.0, ROAD)).expect("up the cliff to the road");
+    walk_to(&mut pad, ae::Vec2::new(100.0, ROAD)).expect("back under the thorns by the burrow");
+}
+
 /// `generators/frontier/red_mesa.py`.
 #[test]
 fn the_base_kit_goes_through_red_mesa_and_over_it() {
     the_base_kit_walks("frontier_belt_red_mesa", &[
         ((3900.0, ROAD), "from the halt down the mine and out by the east adit"),
         ((100.0, ROAD), "back over the fall in the adit"),
-        ((1700.0, 80.0), "up to the top of the mesa"),
+        ((1700.0, 192.0), "up to the top of the mesa"),
         ((1640.0, PLATFORM), "down to the halt"),
     ]);
 }
@@ -237,4 +281,34 @@ fn the_base_kit_goes_through_the_wreckers_yard() {
         ((2290.0, 1664.0), "along the drain to the pit"),
         ((3900.0, ROAD), "and up the haul road"),
     ]);
+}
+
+/// `generators/frontier/glass_flats.py`. A pane holds a traveler who keeps
+/// going, and breaks under one who stands.
+#[test]
+fn the_base_kit_runs_over_the_glass_and_climbs_out_from_under_it() {
+    const GLASS: &str = "frontier_belt_glass_flats";
+    let mut sim = fixed_60hz_room_sim(GLASS);
+    {
+        let mut pad = Pad::new(&mut sim);
+        the_base_kit(&mut pad);
+        walk_to(&mut pad, ae::Vec2::new(440.0, ROAD)).expect("down to the road by the first pit");
+    }
+    let health = sim.observation().hp_fraction();
+    hold(&mut sim, 1.0, 60 * 10, "she runs over the west pit", |sim| {
+        let (x, down) = (sim.observation().player_pos.0, feet(sim));
+        assert!(down < ROAD + 8.0, "a pane broke under a runner at {x}: feet {down}");
+        x > 1400.0
+    });
+    assert_eq!(sim.observation().hp_fraction(), health);
+    hold(&mut sim, -1.0, 60 * 5, "she goes back out on a pane", |sim| sim.observation().player_pos.0 < 1120.0);
+    hold(&mut sim, 0.0, 60 * 5, "it breaks under her", |sim| feet(sim) > 1600.0);
+    let mut pad = Pad::new(&mut sim);
+    walk_to(&mut pad, ae::Vec2::new(1700.0, ROAD)).expect("up the steps of the west pit");
+    walk_to(&mut pad, ae::Vec2::new(1500.0, 2016.0)).expect("down the west well to the cave");
+    walk_to(&mut pad, ae::Vec2::new(2840.0, 2016.0)).expect("along the cave");
+    walk_to(&mut pad, ae::Vec2::new(2930.0, 1792.0)).expect("up the east well");
+    walk_to(&mut pad, ae::Vec2::new(3700.0, ROAD)).expect("out of the east pit");
+    walk_to(&mut pad, ae::Vec2::new(1800.0, ROAD)).expect("back over the east pit");
+    walk_to(&mut pad, ae::Vec2::new(200.0, ROAD)).expect("back to the west end");
 }

@@ -241,10 +241,48 @@
             id: "west.repaired",
             after: ["west.on_the_freight"],
             when: "world.flag_set west_repaired",
+            replaced_by: ["west.witnesses_wanted"],
             lead: Some((from: "npc_fia", says: "Walk about on it for a while. If anything rattles, come back and tell me what it sounds like.")),
             start: (
                 room: "frontier_capital_workshop",
                 facts: ["west_rocq_fight", "west_rocq_fight_over", "west_thrown_from_the_freight", "west_shut_down", "coal_at_cinder_reach", "region.rail_frontier_siding_line.closed"],
+            ),
+        ),
+        // The coal is off the line. The sheriff wants the two people who met
+        // the man with the money.
+        (
+            id: "west.witnesses_wanted",
+            after: ["west.repaired"],
+            when: "world.flag_set west_witnesses_wanted",
+            replaced_by: ["west.bear_in_custody"],
+            lead: Some((from: "npc_frontier_sheriff", says: "There's smoke in Sage Basin, by the cliff on the far side of the thorns. Tell them they're not being charged.")),
+            start: (
+                room: "frontier_capital_workshop",
+                facts: ["west_search_over", "west_line_clear", "region.rail_frontier_salt_line.closed"],
+                over: ["coal_at_cinder_reach", "region.rail_frontier_siding_line.closed", "erased_trestle_loose_planks"],
+            ),
+        ),
+        // The warrant is read and answered, and the salt line opens.
+        (
+            id: "west.bear_in_custody",
+            after: ["west.witnesses_wanted"],
+            when: "world.flag_set west_bear_in_custody",
+            replaced_by: ["west.bear_over_the_horizon"],
+            lead: Some((from: "npc_fia", says: "I'm going to take a chain off an engine. You'll hear her from the platform. She's the loud one.")),
+            start: (
+                room: "frontier_capital_salvage",
+                facts: ["west_witnesses_agreed", "west_warrant_read", "west_bear_beaten", "west_bear_away"],
+                over: ["region.rail_frontier_salt_line.closed"],
+            ),
+        ),
+        // The judge lets him go, and Oiler does not.
+        (
+            id: "west.bear_over_the_horizon",
+            after: ["west.bear_in_custody"],
+            when: "world.flag_set west_bear_over_the_horizon",
+            start: (
+                room: "frontier_capital_workshop",
+                facts: ["west_rode_the_mary", "west_bear_acquitted", "west_oiler_went_home"],
             ),
         ),
     ],

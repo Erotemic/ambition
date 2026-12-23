@@ -683,6 +683,21 @@
         ],
         seen_flag: Some("intro_raid_arrival_seen"),
     ),
+    // Alice comes in during the lesson, or came in while Garrett offered it.
+    // He speaks from where he teaches, and the lesson goes on.
+    (
+        id: "intro_alice_waits_for_the_lesson",
+        starts_in: ["intro_wake_room"],
+        starts_when: Some("world.flag_set intro_training_active and world.flag_set alice_at_the_workshop and not world.flag_set alice_met_scout and not world.flag_set alice_left_workshop"),
+        roles: [("garrett", Character("npc_creator")), ("alice", Character("npc_alice"))],
+        holds: Cast,
+        beats: [
+            Say(role: "garrett", text: "Oh, hi, Alice. One moment, please."),
+            Wait(seconds: 1.6),
+            Say(role: "alice", text: "Take your time."),
+        ],
+        seen_flag: Some("intro_alice_waited"),
+    ),
     (
         id: "intro_training_combat",
         beats: [
@@ -796,8 +811,9 @@
             // His two questions are a conversation, so the player can answer.
             // Scout looks at him for it. A composition with no conversations
             // goes on without them; Garrett asks again when Scout talks to him.
+            // The world goes on, so Alice can come in while they talk.
             Attempt(line: "actor.face player_robot_v3 npc_creator", seconds_at_most: 0.5),
-            Attempt(line: "actor.talk_to npc_creator creator_intro__first_questions", seconds_at_most: 0.5),
+            Attempt(line: "actor.talk_alongside npc_creator creator_intro__first_questions", seconds_at_most: 0.5),
         ],
         seen_flag: Some("intro_wake_seen"),
     ),

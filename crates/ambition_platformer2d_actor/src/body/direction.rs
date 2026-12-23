@@ -77,6 +77,7 @@
 //! surface under the place, and the body walks there with its own movement.
 //! A place no route reaches refuses the visit, and the body stays.
 
+use super::interact::WorldInTalk;
 use ambition_characters::actor::CharacterForm;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::authored_logic::{
@@ -855,7 +856,15 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             summary: "the nearest player in the room talks to this body, entering a dialogue node",
             params: &[CHARACTER, NODE],
         },
-        talk_to,
+        |world, args, context| talk_to(world, args, context, WorldInTalk::Waits),
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "talk_alongside"),
+            summary: "as `actor.talk_to`, and the world goes on around the two who talk (somebody can walk in meanwhile)",
+            params: &[CHARACTER, NODE],
+        },
+        |world, args, context| talk_to(world, args, context, WorldInTalk::GoesOn),
     );
     app.publish_command(
         CommandDescriptor {
@@ -864,6 +873,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER],
         },
         depart,
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "retire"),
+            summary: "remove one bound body at once: a resident who is the same person stands in its place",
+            params: &[CHARACTER],
+        },
+        retire,
     );
     app.publish_deferred_command(
         CommandDescriptor {
@@ -1348,6 +1365,24 @@ fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
 }
 
 
+fn retire(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    use ambition_characters::control::DrivingParticipant;
+    let Some(who @ Who::Body(..)) = Who::of(&args[0]) else {
+        return CommandOutcome::refused("actor.retire needs a bound body");
+    };
+    let cast = match cast_of(world, who, context.room) {
+        Ok(cast) => cast,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    let body = cast[0].0;
+    if world.get::<DrivingParticipant>(body).is_some() {
+        return CommandOutcome::refused("actor.retire does not take a player's body");
+    }
+    cancel_replaced(world, body);
+    world.despawn(body);
+    CommandOutcome::Done
+}
+
 /// Send each body of a character in the asking room on a journey to a place
 /// in a room, which can be another room (`body/journey.rs`). The journey goes
 /// on when the body is not live, and the arrival writes `fact` (`-` for
@@ -1786,9 +1821,9 @@ fn plane(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     CommandOutcome::Done
 }
 
-fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext, around: WorldInTalk) -> CommandOutcome {
     let (Some(talker), Some(node)) = (Who::of(&args[0]), args[1].as_name()) else {
-        return CommandOutcome::refused("`actor.talk_to` takes a character and a node");
+        return CommandOutcome::refused("a talk takes a character and a node");
     };
     let cast = match cast_of(world, talker, context.room) {
         Ok(cast) => cast,
@@ -1797,7 +1832,7 @@ fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     let [(body, ..)] = cast.as_slice() else {
         return CommandOutcome::refused(format!("{} bodies are {talker} in the asking room; name one with a role", cast.len()));
     };
-    match super::interact::talk_to(world, *body, node) {
+    match super::interact::talk_to(world, *body, node, around) {
         Ok(()) => CommandOutcome::Done,
         Err(why) => CommandOutcome::refused(why),
     }
@@ -2339,6 +2374,7 @@ pub fn pin_poses(
             (Some((writer, row, elapsed, looping, offset)), Some(mut pinned))
                 if owns(&pinned)
                     || pinned.written_by(ambition_sprite_sheet::character::rest_row::REST_ROW_WRITER)
+                    || pinned.written_by(ambition_sprite_sheet::character::rest_row::HELD_ROW_WRITER)
                     || !pinned.is_pinned() =>
             {
                 pinned.pin_as(writer, &[row], elapsed, looping);

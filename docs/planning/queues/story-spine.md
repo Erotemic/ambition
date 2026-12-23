@@ -1,7 +1,7 @@
 # Agent 2: story spine
 
-**In hand:** item 6. Agent 2 also does the item that it waits for: item 3 of
-the engine and release page.
+**In hand:** item 6. Its tests pass. The recorded run waits for the generated
+art (2026-12-23).
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.

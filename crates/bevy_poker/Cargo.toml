@@ -22,6 +22,11 @@ rand_chacha = "0.3"
 serde = { workspace = true }
 ron = { workspace = true }
 
+# The rules engine under `bevy_poker_core` has an unseeded shuffle, which reaches `getrandom` 0.2, which needs its
+# browser backend named on wasm. The cards never use it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+
 [features]
 # The table in depth: physical cards under a 3D camera, with the 2D camera as
 # the overlay (`spatial`). It needs Bevy's 3D materials.

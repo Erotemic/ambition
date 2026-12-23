@@ -1,6 +1,9 @@
 # Card tables: poker stakes and War for Hobford
 
-**State:** PROPOSED 2026-12-18. Gap analysis and phases; no phase is selected.
+**State:** P1, P2 and P3 are BUILT (2026-12-23) in `game/ambition_tables`. The
+system doc has the current behavior: [`docs/systems/poker.md`](../../systems/poker.md).
+The gap table and the phases below are the plan as it was written. P0 (what
+money means) stays open in systemic progression.
 **Related:** [minigame activities](../engine/minigame-activities.md) owns the
 engine lanes for poker (seats, views, the table in the simulation, online
 play; phases MG0 to MG7). [Systemic progression](systemic-progression.md) owns

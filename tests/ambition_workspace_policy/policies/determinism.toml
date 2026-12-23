@@ -38,6 +38,13 @@ needle = "getrandom"
 why = "OS entropy"
 
 # ── engine sim roots ──────────────────────────────────────────────────────────
+# The rules of the card tables, which `ambition_tables` runs in the simulation.
+[[root]]
+path = "crates/bevy_poker_core"
+scope = "engine"
+[[root]]
+path = "crates/bevy_war_core"
+scope = "engine"
 [[root]]
 path = "crates/ambition_platformer2d_core"
 scope = "engine"
@@ -91,6 +98,9 @@ path = "crates/ambition_platformer2d_runtime"
 scope = "engine"
 
 # ── game sim roots (content + demo rules that drive BodyKinematics) ────────────
+[[root]]
+path = "game/ambition_tables"
+scope = "game"
 [[root]]
 path = "game/ambition_content"
 scope = "game"

@@ -1,40 +1,34 @@
 # Agent 4: tables and bands
 
-**In hand:** item 1, sit down without a stop (2026-12-23, the main checkout).
-Files: `game/ambition_poker`.
+**In hand:** items 4 and 5, the band (2026-12-23, the main checkout).
+Files: `game/ambition_tables`, `game/ambition_rhythm`, `bevy_note_highway*`,
+and `body/{seating,performance,life}.rs` in the actor crate.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
-**Works in:** `game/ambition_poker`, `game/ambition_rhythm`, a new War rules
-crate, `bevy_poker*`, `bevy_note_highway*`.
+**Works in:** `game/ambition_tables` (what the simulation decides),
+`game/ambition_poker`, `game/ambition_rhythm` (what is drawn), `bevy_poker*`,
+`bevy_war_core`, `bevy_note_highway*`.
 **Owners:** [minigame activities](../engine/minigame-activities.md),
 [note highway](../engine/note-highway.md) and
 [card tables](../game/poker-stakes-and-hobford-war.md).
 
-**Now (source, 2026-12-22):** poker opens from a line in the Western saloon,
-and it stops the world for everyone. The rhythm game is a separate game on the
-launcher with one player. The inn band plays, with real instruments and a mix
-that follows who plays, but its players are NPCs. War does not exist.
-
-The final boss and his show are on main (2026-12-23), so the note highway
-crates and `game/ambition_rhythm` are free to change.
+**Now (source, 2026-12-23):** a player sits at a card table in the world, with
+one claim on one seat, and the world goes on. Poker takes coins, two local
+players can share a table, and War is at the Hobford inn. Two peers agree on
+both. The rhythm game is a separate game on the launcher with one player. The
+inn band plays, with real instruments and a mix that follows who plays, but
+its players are NPCs.
 
 ## Items
 
-1. **Sit down without a stop.** One claim on one seat, for all activities
-   (MG2). The body stays in the world and can be hurt. A hit stands it up.
-   Poker is the first user.
-2. **War at the inn.** A small rules crate with a seeded deck, then a table in
-   Hobford with the adventurers. The first table has no stakes.
-3. **Poker with stakes, for the story.** The buy-in and the winnings use the
-   wallet that bodies already have. Then two local players at one table (MG3).
-   The saloon outing needs a named result: who won the last hand.
 4. **Scout sits in with the band.** Use an instrument on a stage where a band
    plays. The player takes that part, the NPC gives it up or waits, and the
    highway opens for that player. First stage: the Hobford inn. Second: the
    Western saloon, where agent 1 places the stage.
 5. **A second player joins the song.** See the rules below.
-6. **Poker and War in a peer session** (MG4, MG5), after the local ones.
+6. **A table in the hosted world** (the rest of MG5), and a human session
+   online. Two peers of one session agree already.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 
@@ -62,5 +56,5 @@ the main player leaves, the song continues for the other.
 - From agent 2 (2026-12-23): when a song or a game of War ends, record its
   result with `ambition_persistence::story::activity_ended`, or with the command
   `activity.end <activity> <result>`. A story then asks
-  `activity.ended <activity> <result>`. Poker does this now
-  (`game/ambition_poker/src/in_world.rs`).
+  `activity.ended <activity> <result>`. Poker and War do this now
+  (`game/ambition_tables/src/ending.rs`).

@@ -566,6 +566,9 @@ fn open_view(
         crate::ui::BetSize::default(),
         crate::puppet::SeatHands::default(),
     ));
+    if view.hold_to_peek && hero.is_some() {
+        commands.entity(viewer).insert(crate::peek::HoldToPeek::default());
+    }
     if view.layout.is_none() {
         commands.entity(viewer).insert(crate::viewer::LayoutFit { seats: spec.seats.len(), hero, corner: view.corner, view: None });
     }
@@ -771,7 +774,7 @@ pub(crate) fn draw_beats(
     mut commands: Commands,
     mut beats: MessageReader<Presented>,
     skin: Option<Res<PokerSkin>>,
-    viewers: Query<(Entity, &TableViewer, &TableView, &TableLayout, &crate::puppet::SeatHands)>,
+    viewers: Query<(Entity, &TableViewer, &TableView, &TableLayout, &crate::puppet::SeatHands, Has<crate::peek::HoldToPeek>)>,
     mut cards: Query<(Entity, &mut TableCard, &Transform, &InView), Without<DealerButton>>,
     mut piles: Query<(&mut ChipPile, &Transform, &InView), Without<TableCard>>,
     mut audio: MessageWriter<PokerAudioCue>,
@@ -782,7 +785,7 @@ pub(crate) fn draw_beats(
         return;
     };
     let presented: Vec<Presented> = beats.read().cloned().collect();
-    for (viewer, seen_by, view, layout, hands) in &viewers {
+    for (viewer, seen_by, view, layout, hands, hold_to_peek) in &viewers {
         let stage = Stage { skin: &skin, viewer, layer: &seen_by.layer, hero: seen_by.seat, voice: seen_by.voice };
         for Presented { beat, skipped, .. } in &presented {
             // Fit motions into the beat; a skipped beat shows its result at once.
@@ -806,7 +809,7 @@ pub(crate) fn draw_beats(
                             if fit > 0.0 || (round == 0 && i == 0) {
                                 stage.sound_after(&mut commands, PokerAudioCue::Deal { cards: 1 }, delay + 0.3 * fit);
                             }
-                            if Some(*seat) == stage.hero && face.is_some() {
+                            if Some(*seat) == stage.hero && face.is_some() && !hold_to_peek {
                                 // The viewer's own cards turn over once both have arrived.
                                 let reveal_at = ((2 * n) as f32 * 0.09 + 0.3 + round as f32 * 0.08) * fit;
                                 commands.entity(card).insert(Flip::new(true, reveal_at, 0.26 * fit));
@@ -1175,7 +1178,8 @@ use crate::view::amount_text;
 /// Keep the words on each viewer's table in step with its view.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn write_labels(
-    viewers: Query<(Entity, &TableView), With<TableViewer>>,
+    viewers: Query<(Entity, &TableView, Has<crate::peek::HoldToPeek>, Option<&crate::prompts::ControlPrompts>), With<TableViewer>>,
+    bindings: Res<crate::input::PokerBindings>,
     skin: Option<Res<PokerSkin>>,
     mut labels: Query<(&Label, &mut Text2d, &mut TextColor, &InView)>,
     mut plates: Query<(&Plate, &mut Sprite, &InView), Without<TurnGlow>>,
@@ -1185,7 +1189,7 @@ pub(crate) fn write_labels(
     table_cards: Query<(&TableCard, &InView)>,
 ) {
     let Some(skin) = skin else { return };
-    for (viewer, view) in &viewers {
+    for (viewer, view, peeks, prompts) in &viewers {
         if view.seats.is_empty() {
             continue;
         }
@@ -1246,6 +1250,15 @@ pub(crate) fn write_labels(
                     }
                 }
                 // The result line names the hands; the plate keeps the hero's.
+                // It says how to look at a hand that rests face down.
+                Label::HeroHand if peeks && !hero_face_up && view.result.is_none() && view.hero.is_some_and(|h| view.seats[h].cards.is_some()) => {
+                    let peek = crate::ui::Control::Peek;
+                    let press = match prompts {
+                        Some(prompts) => prompts.0.get(&peek).map(|prompt| prompt.label.clone()),
+                        None => Some(crate::prompts::default_words(peek, &bindings)),
+                    };
+                    press.map(|press| format!("Hold {press} to look")).unwrap_or_default()
+                }
                 Label::HeroHand if view.result.is_some() || !hero_face_up => String::new(),
                 Label::HeroHand => match view.hero.and_then(|h| view.seats[h].cards.map(|c| (h, c))) {
                     Some((_, [Some(a), Some(b)])) => bevy_poker_core::describe_holding(&[a, b], &view.board),

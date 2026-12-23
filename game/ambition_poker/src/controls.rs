@@ -18,9 +18,10 @@
 //! button is its own prompt.
 
 use ambition_platformer2d::input::{
-    ActiveDevice, ButtonRoute, InputAction, InputParticipant, NamedControl, ParticipantContexts, ParticipantId,
+    ActiveDevice, ButtonRoute, ContextClaim, InputAction, InputContextId, InputParticipant, NamedControl, ParticipantContexts, ParticipantId,
     PhysicalControl, SeatActiveDevices, SeatBindings, SeatDeviceOwners,
 };
+use ambition_platformer2d::input::participant::context_priority;
 use ambition_platformer2d::presentation::gameplay_presentation::DisplaySafeAreaInsets;
 use ambition_platformer2d::render::control_glyphs::ControlGlyphImages;
 use bevy::input::gamepad::Gamepad;
@@ -30,7 +31,7 @@ use bevy_poker::ui::Control;
 use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_UNDER_HUD_CAMERA_ORDER};
 use bevy_poker::{ControlPrompts, PokerBindings, PokerInputSource, PokerSession, Press, Prompt, TableCameraOrder, TableDisplayInsets, TableViewer};
 
-use crate::in_world::POKER_CONTEXT;
+use crate::in_world::WatchedTable;
 use crate::tables::PLAYER_SEAT;
 
 pub(crate) fn fit_to_safe_area(
@@ -46,13 +47,33 @@ pub(crate) fn fit_to_safe_area(
     }
 }
 
-/// The participant who plays the table's human seat. The table has one, and
-/// the primary participant opens it (from the launcher or a story).
-const PLAYER: ParticipantId = ParticipantId::PRIMARY;
+/// The input context of the launcher route's table. A table in the world has
+/// the context of every activity (`ACTIVITY_CONTEXT`).
+const ROUTE_CONTEXT: InputContextId = InputContextId("poker");
 
-/// The player's viewer: the one drawn from the player's seat.
-fn is_players(viewer: &TableViewer) -> bool {
-    viewer.seat == Some(PLAYER_SEAT)
+/// Whose hands play the seat a viewer is drawn from: the player with that
+/// chair in the world, and the first participant at the route's table.
+fn player_of(viewer: &TableViewer, watched: &WatchedTable) -> Option<ParticipantId> {
+    let seat = viewer.seat?;
+    if watched.is_open() {
+        return watched.player_at(seat).map(|slot| ParticipantId(slot.0));
+    }
+    (seat == PLAYER_SEAT).then_some(ParticipantId::PRIMARY)
+}
+
+/// The route's table has the players' input while it is open.
+pub(crate) fn claim_the_route(
+    session: Option<Res<PokerSession>>,
+    watched: Res<WatchedTable>,
+    mut participants: Query<&mut ParticipantContexts, With<InputParticipant>>,
+) {
+    let open = session.is_some() && !watched.is_open();
+    for mut contexts in &mut participants {
+        // Touch the component only when the claim moves.
+        if contexts.is_declared(ROUTE_CONTEXT) != open {
+            contexts.sync(ContextClaim::capturing(ROUTE_CONTEXT, context_priority::DIALOGUE - 10), open);
+        }
+    }
 }
 
 /// The menus a player opens from the table keep their buttons.
@@ -72,54 +93,59 @@ fn bindings_beside(menus: &[PhysicalControl]) -> PokerBindings {
     bindings
 }
 
-/// While the table has the player's input, read the player's devices only.
-/// Reading starts a frame after the table gets the input, so a press that
-/// closed the menu above it does not reach the table.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn route_the_seat(
+/// While the table has a player's input, that player's view reads that
+/// player's devices only. Reading starts a frame after the table gets the
+/// input, so a press that closed the menu above it does not reach the table.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+pub(crate) fn route_the_seats(
     session: Option<Res<PokerSession>>,
+    watched: Res<WatchedTable>,
     owners: SeatDeviceOwners,
     participants: Query<(&InputParticipant, &ParticipantContexts)>,
     seat_bindings: Option<Res<SeatBindings>>,
     pads: Query<Entity, With<Gamepad>>,
     mut viewers: Query<(&TableViewer, &mut PokerInputSource, &mut TableCameraOrder)>,
     mut bindings: ResMut<PokerBindings>,
-    mut owned_before: Local<bool>,
+    mut owned_before: Local<[bool; 8]>,
 ) {
-    let viewer = viewers.iter_mut().find(|(viewer, ..)| is_players(viewer));
-    let (Some(_), Some((_, mut source, mut order))) = (session, viewer) else {
-        *owned_before = false;
+    if session.is_none() {
+        *owned_before = default();
         return;
-    };
-    let slot = PLAYER.slot();
-    // A composition with no participants (a headless test) reads as the
-    // plugin does alone.
-    let Some((_, contexts)) = participants.iter().find(|(participant, _)| participant.id == PLAYER) else {
-        source.set_if_neq(PokerInputSource::default());
-        return;
-    };
-    let resolved = contexts.resolved();
-    let owns = resolved.first() == Some(&POKER_CONTEXT);
-    if owns != *owned_before {
-        debug!("poker: the table {} the player's input ({resolved:?})", if owns { "has" } else { "waits for" });
     }
-    let next = PokerInputSource {
-        reading: owns && *owned_before,
-        keyboard: owners.keyboard_seat() == Some(slot),
-        pads: Some(pads.iter().filter(|pad| owners.pad_seat(*pad) == Some(slot)).collect()),
-    };
-    *owned_before = owns;
-    source.set_if_neq(next);
-    order.set_if_neq(TableCameraOrder(if owns { ACTIVITY_CAMERA_ORDER } else { ACTIVITY_UNDER_HUD_CAMERA_ORDER }));
+    let mut menus: Vec<PhysicalControl> = Vec::new();
+    for (index, (viewer, mut source, mut order)) in viewers.iter_mut().sort_by::<&TableViewer>(|a, b| a.seat.cmp(&b.seat)).enumerate() {
+        let Some(player) = player_of(viewer, &watched) else { continue };
+        let slot = player.slot();
+        // A composition with no participants (a headless test) reads as the
+        // plugin does alone.
+        let Some((_, contexts)) = participants.iter().find(|(participant, _)| participant.id == player) else {
+            source.set_if_neq(PokerInputSource::default());
+            continue;
+        };
+        let table = if watched.is_open() { ambition_tables::claim::ACTIVITY_CONTEXT } else { ROUTE_CONTEXT };
+        let resolved = contexts.resolved();
+        let owns = resolved.first() == Some(&table);
+        let owned = &mut owned_before[usize::from(slot) % 8];
+        if owns != *owned {
+            debug!("poker: the table {} player {slot}'s input ({resolved:?})", if owns { "has" } else { "waits for" });
+        }
+        let next = PokerInputSource {
+            reading: owns && *owned,
+            keyboard: owners.keyboard_seat() == Some(slot),
+            pads: Some(pads.iter().filter(|pad| owners.pad_seat(*pad) == Some(slot)).collect()),
+        };
+        *owned = owns;
+        source.set_if_neq(next);
+        let base = if owns { ACTIVITY_CAMERA_ORDER } else { ACTIVITY_UNDER_HUD_CAMERA_ORDER };
+        // Each view's cameras at orders of their own.
+        order.set_if_neq(TableCameraOrder(base + if owns { 2 * index as isize } else { 0 }));
 
-    let profile = ButtonRoute::from_contexts(Some(contexts)).profile;
-    let menus: Vec<PhysicalControl> = seat_bindings
-        .as_deref()
-        .map(|seats| {
+        let profile = ButtonRoute::from_contexts(Some(contexts)).profile;
+        if let Some(seats) = seat_bindings.as_deref() {
             let seat = seats.for_profile(slot, profile);
-            MENU_ACTIONS.iter().flat_map(|action| seat.controls(action).iter().cloned()).collect()
-        })
-        .unwrap_or_default();
+            menus.extend(MENU_ACTIONS.iter().flat_map(|action| seat.controls(action).iter().cloned()));
+        }
+    }
     bindings.set_if_neq(bindings_beside(&menus));
 }
 
@@ -144,39 +170,40 @@ fn named(bindings: &PokerBindings, device: ActiveDevice) -> HashMap<Control, (Na
     named
 }
 
-/// Name the table's controls on the player's viewer for the player's
+/// Name the table's controls on each player's viewer for that player's
 /// device, again when the device, the bindings or the published pictures
 /// change.
 pub(crate) fn name_the_controls(
     mut commands: Commands,
     bindings: Res<PokerBindings>,
+    watched: Res<WatchedTable>,
     devices: Option<Res<SeatActiveDevices>>,
     images: ControlGlyphImages,
     viewers: Query<(Entity, &TableViewer, Option<&ControlPrompts>)>,
-    mut named_for: Local<Option<ActiveDevice>>,
+    mut named_for: Local<HashMap<Entity, ActiveDevice>>,
 ) {
-    let Some((viewer, _, prompts)) = viewers.iter().find(|(_, viewer, _)| is_players(viewer)) else {
-        *named_for = None;
-        return;
-    };
-    let device = devices.as_deref().map_or_else(ActiveDevice::default, |devices| devices.for_seat(PLAYER.slot()));
-    // A new viewer has no prompts yet.
-    if *named_for == Some(device) && !bindings.is_changed() && !images.is_changed() && prompts.is_some() {
-        return;
-    }
-    *named_for = Some(device);
-    debug!("poker: the controls are named for {device:?}");
-    let next = ControlPrompts(
-        named(&bindings, device)
-            .into_iter()
-            .map(|(control, (named, hold))| {
-                let image = named.glyph.as_deref().and_then(|path| images.load(path));
-                (control, Prompt { label: named.label, image, hold })
-            })
-            .collect(),
-    );
-    if prompts != Some(&next) {
-        commands.entity(viewer).insert(next);
+    named_for.retain(|viewer, _| viewers.contains(*viewer));
+    for (entity, viewer, prompts) in &viewers {
+        let Some(player) = player_of(viewer, &watched) else { continue };
+        let device = devices.as_deref().map_or_else(ActiveDevice::default, |devices| devices.for_seat(player.slot()));
+        // A new viewer has no prompts yet.
+        if named_for.get(&entity) == Some(&device) && !bindings.is_changed() && !images.is_changed() && prompts.is_some() {
+            continue;
+        }
+        named_for.insert(entity, device);
+        debug!("poker: the controls of seat {:?} are named for {device:?}", viewer.seat);
+        let next = ControlPrompts(
+            named(&bindings, device)
+                .into_iter()
+                .map(|(control, (named, hold))| {
+                    let image = named.glyph.as_deref().and_then(|path| images.load(path));
+                    (control, Prompt { label: named.label, image, hold })
+                })
+                .collect(),
+        );
+        if prompts != Some(&next) {
+            commands.entity(entity).insert(next);
+        }
     }
 }
 

@@ -5,8 +5,7 @@
 //! are the cards dealt: a seed replays a session, and an authored deal stages
 //! an encounter.
 
-use rand::seq::SliceRandom;
-use rand::SeedableRng;
+use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
@@ -81,7 +80,7 @@ pub(crate) fn deal_hand(seed: u64, hand: u32, dealt_in: &[bool], authored: Optio
         .map(|deal| deal.hole.iter().flatten().flatten().chain(&deal.board).copied().collect())
         .unwrap_or_default();
     let mut pool: Vec<Card> = full_deck().into_iter().filter(|card| !named.contains(card)).collect();
-    pool.shuffle(&mut rng);
+    crate::dice::shuffle(&mut rng, &mut pool);
     let mut draw = || pool.pop().expect("a deck has enough cards for ten seats and a board");
     let mut hole = vec![None; dealt_in.len()];
     for (seat, dealt) in dealt_in.iter().enumerate() {

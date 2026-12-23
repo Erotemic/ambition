@@ -9,7 +9,7 @@
 use std::collections::VecDeque;
 
 use bevy::prelude::*;
-use bevy_poker_core::{ActionKind, PokerEvent, Seat, Street};
+use bevy_poker_core::{PokerEvent, Seat};
 
 use crate::motion::PresentationClock;
 use crate::session::PokerSession;
@@ -57,29 +57,12 @@ impl Director {
 
 /// How long a beat holds the stage at speed 1.
 pub fn beat_seconds(beat: &Beat) -> f32 {
+    use bevy_poker_core::pace;
     match beat {
-        Beat::Think { decision, .. } => 0.35 + 1.1 * decision.deliberation,
-        Beat::Deal { order } => 0.09 * (order.len() * 2) as f32 + 0.45,
+        Beat::Think { decision, .. } => pace::think_seconds(decision),
+        Beat::Deal { order } => pace::deal_seconds(order.len()),
         Beat::Turn(_) => 0.0,
-        Beat::Event(event) => match event {
-            PokerEvent::HandStarted { .. } => 0.55,
-            PokerEvent::BlindPosted { .. } => 0.28,
-            PokerEvent::HoleCards { .. } => 0.2,
-            PokerEvent::ToAct { .. } => 0.0,
-            PokerEvent::Acted { kind: ActionKind::Fold, .. } => 0.45,
-            PokerEvent::Acted { kind: ActionKind::Check, .. } => 0.4,
-            PokerEvent::Acted { all_in: true, .. } => 0.8,
-            PokerEvent::Acted { .. } => 0.55,
-            PokerEvent::BetsGathered { .. } => 0.5,
-            PokerEvent::StreetDealt { street: Street::Flop, .. } => 1.0,
-            PokerEvent::StreetDealt { .. } => 0.75,
-            PokerEvent::Returned { .. } => 0.4,
-            PokerEvent::Revealed { .. } => 0.6,
-            PokerEvent::PotAwarded { .. } => 1.3,
-            PokerEvent::HandEnded { .. } => 1.6,
-            PokerEvent::Eliminated { .. } => 1.2,
-            PokerEvent::SessionEnded { .. } => 0.5,
-        },
+        Beat::Event(event) => pace::event_seconds(event),
     }
 }
 
@@ -91,8 +74,7 @@ pub fn beat_seconds(beat: &Beat) -> f32 {
 fn next_beat(queue: &mut VecDeque<Beat>, session: Option<&PokerSession>) -> Option<Beat> {
     let first = queue.pop_front()?;
     if let Beat::Event(PokerEvent::ToAct { legal }) = &first {
-        let answers = |s: &PokerSession| s.players.is_human(legal.seat) && !s.table.leaving(legal.seat);
-        if session.is_some_and(answers) {
+        if session.is_some_and(|session| session.asks(legal.seat)) {
             return Some(Beat::Turn(*legal));
         }
     }
@@ -122,6 +104,10 @@ pub(crate) fn direct(
     director.busy = (director.busy - clock.delta).max(0.0);
     // At most a hand's worth of beats in one frame, so a skip cannot spin.
     for _ in 0..512 {
+        // In a followed session the answer is what the table did next.
+        if director.turn.is_some() && !director.queue.is_empty() && session.as_ref().is_some_and(|s| s.spec.followed) {
+            director.turn = None;
+        }
         if director.turn.is_some() {
             director.skipping = false;
             break;

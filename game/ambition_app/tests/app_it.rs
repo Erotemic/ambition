@@ -35,6 +35,7 @@ mod a_project_authors_a_technique;
 mod app_it_sync;
 mod an_edit_reaches_the_shipped_game;
 mod local_play_modes;
+mod tables_in_the_world;
 mod a_morphed_body_draws_only_its_ball;
 mod a_timed_out_crossing_clears_its_load;
 mod a_cover_waits_on_the_room_it_arrives_in;

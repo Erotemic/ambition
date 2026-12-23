@@ -138,6 +138,7 @@ impl Default for PokerBindings {
             key(K::Tab, &[Speed]),
             key(K::KeyL, &[Leave]),
             key(K::KeyV, &[Face]),
+            key(K::KeyP, &[Peek]),
             pad(B::East, &[Fold]),
             pad(B::South, &[Close, CheckCall, Skip]),
             pad(B::North, &[Raise]),
@@ -150,6 +151,7 @@ impl Default for PokerBindings {
             pad(B::RightTrigger, &[Preset(self::Preset::Pot)]),
             pad(B::Select, &[Leave]),
             pad(B::LeftTrigger2, &[Speed]),
+            pad(B::LeftTrigger2, &[Peek]),
             pad(B::RightTrigger2, &[Face]),
         ])
     }
@@ -177,7 +179,7 @@ pub(crate) struct ReaderMemory {
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn read_input(
-    mut viewers: Query<(&PokerInputSource, &mut ReaderMemory, &TableView, &mut BetSize)>,
+    mut viewers: Query<(&PokerInputSource, &mut ReaderMemory, &TableView, &mut BetSize, Has<crate::peek::HoldToPeek>)>,
     bindings: Res<PokerBindings>,
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Option<Res<ButtonInput<MouseButton>>>,
@@ -194,14 +196,15 @@ pub(crate) fn read_input(
     // With the middle button held, the wheel zooms the table in depth (an
     // orbit), not the bet.
     let orbiting = mouse.is_some_and(|mouse| mouse.pressed(MouseButton::Middle));
-    for (source, mut memory, view, mut bet) in &mut viewers {
-        read_viewer(source, &mut memory, view, &mut bet, &bindings, &keys, &pads, if orbiting { &[] } else { &scrolls }, &session, &clock, &time, &mut orders, &mut used);
+    for (source, mut memory, view, mut bet, peeks) in &mut viewers {
+        read_viewer(peeks, source, &mut memory, view, &mut bet, &bindings, &keys, &pads, if orbiting { &[] } else { &scrolls }, &session, &clock, &time, &mut orders, &mut used);
     }
 }
 
 /// One viewer's devices, for its seat.
 #[allow(clippy::too_many_arguments)]
 fn read_viewer(
+    peeks: bool,
     source: &PokerInputSource,
     memory: &mut ReaderMemory,
     view: &TableView,
@@ -238,6 +241,10 @@ fn read_viewer(
     let read_pads = || pads.iter().filter(|(entity, _)| source.pads.as_ref().is_none_or(|only| only.contains(entity))).map(|(_, pad)| pad);
     let mut holding = None;
     for binding in &bindings.0 {
+        // The control that a player holds to look does nothing else.
+        if peeks && bindings.0.iter().any(|other| other.press == binding.press && other.controls.contains(&Control::Peek)) {
+            continue;
+        }
         let Some(control) = binding.control_now(my_turn, over) else { continue };
         let (down, pressed) = match binding.press {
             Press::Key(_) if !source.keyboard => continue,

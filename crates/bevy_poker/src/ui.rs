@@ -84,6 +84,9 @@ pub enum Control {
     Close,
     /// The human's character's face set on or off (Scout's poker face).
     Face,
+    /// Look at one's own cards, where they rest face down ([`crate::peek`]).
+    /// It acts while it is held, so no press gives it.
+    Peek,
 }
 
 impl Control {
@@ -95,6 +98,7 @@ impl Control {
             Control::Skip => !over,
             Control::Close => over,
             Control::Speed | Control::Leave | Control::Face => true,
+            Control::Peek => false,
         }
     }
 }
@@ -643,5 +647,6 @@ pub fn control_order(control: Control, view: &TableView, bet: &mut BetSize, big_
         Control::Leave => view.hero.map(|seat| PokerCommand::Leave { seat }),
         Control::Close => Some(PokerCommand::Close),
         Control::Face => view.hero.map(|seat| PokerCommand::ToggleFace { seat }),
+        Control::Peek => None,
     }
 }

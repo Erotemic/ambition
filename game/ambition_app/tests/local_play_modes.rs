@@ -58,7 +58,7 @@ fn pad_button(app: &mut App, pad: Entity, button: GamepadButton, value: f32) {
 /// A RAW axis event, not a write to the `Gamepad` component: Bevy's event
 /// processing applies the pad's deadzone and livezone settings on the way in,
 /// and that is the road a real stick travels.
-fn pad_left_stick_x(app: &mut App, pad: Entity, value: f32) {
+pub(crate) fn pad_left_stick_x(app: &mut App, pad: Entity, value: f32) {
     app.world_mut().write_message(RawGamepadEvent::Axis(RawGamepadAxisChangedEvent::new(
         pad,
         bevy::input::gamepad::GamepadAxis::LeftStickX,
@@ -66,7 +66,7 @@ fn pad_left_stick_x(app: &mut App, pad: Entity, value: f32) {
     )));
 }
 
-fn tap(app: &mut App, pad: Entity, button: GamepadButton) {
+pub(crate) fn tap(app: &mut App, pad: Entity, button: GamepadButton) {
     pad_button(app, pad, button, 1.0);
     app.update();
     pad_button(app, pad, button, 0.0);
@@ -83,7 +83,7 @@ fn accept_joins(app: &mut App, accept: bool) {
 
 /// An Ambition session in the rendered host with `pads` pads connected before
 /// it starts and the setting `accept`. Pad `n` is named "pad n".
-fn session(pads: usize, accept: bool) -> (App, Vec<Entity>) {
+pub(crate) fn session(pads: usize, accept: bool) -> (App, Vec<Entity>) {
     session_in(rendered_app(), pads, accept)
 }
 
@@ -409,7 +409,7 @@ fn player_two_dialogue_draws_in_its_own_view() {
         "the rendered dialogue extends outside its input region");
 }
 
-fn gpu_app(name: &str) -> App {
+pub(crate) fn gpu_app(name: &str) -> App {
     gpu_app_sized(name, UVec2::new(1280, 720))
 }
 
@@ -464,7 +464,7 @@ fn gpu_session(name: &str) -> (App, Vec<Entity>) {
     session_in(gpu_app(name), 2, true)
 }
 
-fn capture_frame(app: &mut App) {
+pub(crate) fn capture_frame(app: &mut App) {
     for _ in 0..30 { app.update(); }
     capture_current_frame(app);
 }
@@ -584,7 +584,7 @@ fn fixed_split_draws_both_same_room_views() {
     }
 }
 
-fn x_of(app: &App, body: Entity) -> f32 {
+pub(crate) fn x_of(app: &App, body: Entity) -> f32 {
     app.world().get::<BodyKinematics>(body).expect("a body").pos.x
 }
 

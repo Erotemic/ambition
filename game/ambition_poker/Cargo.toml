@@ -8,6 +8,8 @@ description = "Ambition's poker tables: the saloon skin, its seated characters a
 
 [dependencies]
 bevy_poker = { path = "../../crates/bevy_poker" }
+# The tables of the world, which the simulation runs.
+ambition_tables = { path = "../ambition_tables" }
 bevy = { version = "0.19.1", default-features = false, features = ["ui_api", "2d_bevy_render", "ui_bevy_render", "png"] }
 # The shell (route, launcher row) and the UI fonts. Only a drawing composition
 # links this crate.

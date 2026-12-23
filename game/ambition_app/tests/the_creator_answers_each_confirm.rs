@@ -31,9 +31,13 @@ fn opening_at(frame_hz: f64, complete: bool) -> App {
     panic!("the opening never showed the Creator's first line");
 }
 
+/// Garrett's offer of practice, as the conversation shows it.
+const OFFER: [&str; 3] = ["Okay.", "Alice?", "Ignore Garrett."];
+
 /// Press through the opening scene, one confirm per shown line, and answer
-/// Garrett's first questions (a robot, no bow). The tests that start after it
-/// need not know how many lines it has.
+/// Garrett's first questions (a robot, no bow). It ends with his offer of
+/// practice open. The tests that start after it need not know how many lines
+/// it has.
 fn finish_the_opening(app: &mut App) {
     finish_the_opening_with(app, "I'm a robot.", "No.");
 }
@@ -43,18 +47,20 @@ fn finish_the_opening_with(app: &mut App, who: &str, bow: &str) {
     answer_the_first_questions(app, who, bow);
 }
 
-/// Answer the conversation that the opening scene ends in, until it closes.
-fn answer_the_first_questions(app: &mut App, who: &str, bow: &str) {
-    let mut asked = Vec::new();
-    let mut quiet = 0;
+/// Answer the two questions of the conversation that the opening scene ends
+/// in, up to the open offer of practice. Returns each text the box showed.
+fn answer_the_first_questions(app: &mut App, who: &str, bow: &str) -> Vec<String> {
+    let mut asked: Vec<Vec<String>> = Vec::new();
+    let mut bodies = Vec::new();
     for _ in 0..2400 {
         let view = app.world().resource::<DialogView>();
         let labels = view.option_labels.clone();
-        quiet = if view.active { 0 } else { quiet + 1 };
-        // The conversation opens some frames after the scene ends.
-        if quiet > if asked.is_empty() { 240 } else { 30 } {
+        if view.active {
+            bodies.push(view.body.clone());
+        }
+        if view.active && labels == OFFER {
             assert_eq!(asked, [vec!["Boy.", "Girl.", "I'm a robot."], vec!["Yes.", "No."]], "the two questions, in order");
-            return;
+            return bodies;
         }
         if view.active && !labels.is_empty() {
             let answer = if asked.is_empty() { who } else { bow };
@@ -66,7 +72,31 @@ fn answer_the_first_questions(app: &mut App, who: &str, bow: &str) {
             app.update();
         }
     }
-    panic!("the first questions did not end: asked {asked:?}");
+    panic!("the first questions did not reach the offer: asked {asked:?}");
+}
+
+/// Give `answers` to the open conversation in turn, then press through its
+/// last lines until it closes.
+fn answer(app: &mut App, answers: &[&str]) {
+    let mut left = answers.iter();
+    let mut quiet = 0;
+    for _ in 0..2400 {
+        let view = app.world().resource::<DialogView>();
+        quiet = if view.active { 0 } else { quiet + 1 };
+        if quiet > 30 {
+            assert_eq!(left.next(), None, "the conversation closed early");
+            return;
+        }
+        if view.active && !view.option_labels.is_empty() {
+            let label = left.next().unwrap_or_else(|| panic!("no answer for {:?}", view.option_labels));
+            choose(app, label);
+        } else if view.active && view.confirm_action == ambition_platformer2d::dialog::DialogConfirmAction::Advance {
+            confirm(app);
+        } else {
+            app.update();
+        }
+    }
+    panic!("the conversation did not close");
 }
 
 fn finish_the_scene(app: &mut App) {
@@ -147,14 +177,6 @@ fn wait(app: &mut App, frames: usize) {
     }
 }
 
-/// Interact (F): what starts a conversation beside the Creator.
-fn interact(app: &mut App) {
-    Buttonlike::press(&KeyCode::KeyF, app.world_mut());
-    app.update();
-    Buttonlike::release(&KeyCode::KeyF, app.world_mut());
-    app.update();
-}
-
 /// The keyboard's stand-in for pad A (the default preset's Jump key, Z).
 fn confirm(app: &mut App) {
     Buttonlike::press(&KeyCode::KeyZ, app.world_mut());
@@ -204,45 +226,16 @@ fn the_creators_cutscene_uses_one_press_per_shown_line() {
 
 #[test]
 fn the_creators_conversation_reveals_and_advances_the_shown_text() {
-    use crate::alices_reading_reaches_bob::{npc, put_body_at};
-    use crate::neighbor_prefetch_prepares_rooms::alice;
     let mut app = opening(60.0);
-    finish_the_opening(&mut app);
-    let creator = npc(&mut app, "npc_creator");
-    let at = app
-        .world()
-        .get::<ambition_platformer2d::engine_core::BodyKinematics>(creator)
-        .unwrap()
-        .pos;
-    let player = alice(&mut app);
-    put_body_at(&mut app, player, at);
-    wait(&mut app, 10);
-    interact(&mut app);
+    finish_the_scene(&mut app);
+    let bodies = answer_the_first_questions(&mut app, "I'm a robot.", "No.");
     let invitation = "Shall we get a little practice in before Alice arrives?";
-    let mut bodies = Vec::new();
-    for _ in 0..600 {
-        let view = app.world().resource::<DialogView>();
-        if view.active {
-            bodies.push(view.body.clone());
-            if !view.option_labels.is_empty() {
-                break;
-            }
-            if view.confirm_action == ambition_platformer2d::dialog::DialogConfirmAction::Advance {
-                confirm(&mut app);
-            }
-        }
-        app.update();
-    }
     assert!(
         bodies.iter().any(|body| !body.is_empty()
             && invitation.starts_with(body.as_str()) && body != invitation),
         "no partial text reached the view: {bodies:?}"
     );
     assert_creator_portrait(&mut app);
-    assert_eq!(
-        app.world().resource::<DialogView>().option_labels,
-        vec!["Okay.", "Alice?", "Ignore Garrett."]
-    );
     choose(&mut app, "Okay.");
     assert_ne!(app.world().resource::<DialogView>().body, invitation);
 }
@@ -273,7 +266,7 @@ fn choose(app: &mut App, label: &str) {
 
 #[test]
 fn the_creator_offers_optional_practice_before_the_raid() {
-    use crate::alices_reading_reaches_bob::{converse, flag};
+    use crate::alices_reading_reaches_bob::flag;
     for (answers, accept, asked_about_alice) in [
         (&["Okay."][..], true, false),
         (&["Alice?", "Okay."][..], true, true),
@@ -284,7 +277,7 @@ fn the_creator_offers_optional_practice_before_the_raid() {
     ] {
         let mut app = opening(60.0);
         finish_the_opening(&mut app);
-        converse(&mut app, "npc_creator", answers);
+        answer(&mut app, answers);
         assert_eq!(flag(&app, "intro_training_active"), accept);
         assert_eq!(flag(&app, "intro_training_declined"), !accept);
         assert_eq!(flag(&app, "dennis_explained_commission"), asked_about_alice);
@@ -311,16 +304,19 @@ fn scout_can_meet_alice_during_practice_and_resume_the_lesson() {
     let mut app = opening(60.0);
     crate::common::scene_trace::install(&mut app);
     finish_the_opening(&mut app);
-    converse(&mut app, "npc_creator", &["Okay."]);
-    for _ in 0..1800 {
-        if flag(&app, "alice_at_the_workshop") { break; }
+    answer(&mut app, &["Okay."]);
+    for _ in 0..900 {
+        if flag(&app, "intro_alice_waited") { break; }
         app.update();
     }
-    assert!(flag(&app, "alice_at_the_workshop") && flag(&app, "intro_training_active"));
+    assert!(flag(&app, "alice_at_the_workshop") && flag(&app, "intro_alice_waited"), "Garrett asks Alice to wait");
+    assert!(flag(&app, "intro_training_active"), "her arrival does not end the lesson");
     assert!(!flag(&app, "intro_greeting_started"));
+    converse(&mut app, "npc_alice", &["‹keep practising›"]);
+    assert!(flag(&app, "intro_training_active") && !flag(&app, "alice_met_scout"));
     let host = npc(&mut app, "npc_creator");
     let station = app.world().get::<BodyKinematics>(host).unwrap().pos;
-    let lines = converse(&mut app, "npc_alice", &[]);
+    let lines = converse(&mut app, "npc_alice", &["We can stop here for now."]);
     assert!(lines.iter().any(|line| line.contains("Garrett, come over")), "{lines:?}");
     assert!(!flag(&app, "alice_met_scout"));
     assert!(!flag(&app, "intro_training_active"));
@@ -334,4 +330,35 @@ fn scout_can_meet_alice_during_practice_and_resume_the_lesson() {
     assert!(flag(&app, "alice_met_scout"));
     converse(&mut app, "npc_creator", &["Show me the basics."]);
     assert!(flag(&app, "intro_training_active"));
+}
+
+/// ⭐ Alice walks in while Garrett and Scout still talk, and the offer stays
+/// open for either answer. After a yes he asks her to wait; after a no he
+/// goes to meet her.
+#[test]
+fn alice_comes_in_during_the_first_conversation() {
+    use crate::alices_reading_reaches_bob::flag;
+    for (answers, waits) in [(&["Okay."][..], true), (&["Ignore Garrett.", "Ignore Garrett again."][..], false)] {
+        let mut app = opening(60.0);
+        finish_the_opening(&mut app);
+        let mut frames = 0;
+        while !flag(&app, "alice_at_the_workshop") {
+            assert!(frames < 900, "she did not come in within 15 seconds of the offer");
+            app.update();
+            frames += 1;
+        }
+        println!("she came in {frames} frames after the offer opened");
+        wait(&mut app, 60);
+        let view = app.world().resource::<DialogView>();
+        assert!(view.active && view.option_labels == OFFER, "her arrival closed the offer");
+        assert!(!flag(&app, "intro_greeting_started"));
+        answer(&mut app, answers);
+        assert_eq!(flag(&app, "intro_training_active"), waits);
+        for _ in 0..900 {
+            if flag(&app, if waits { "intro_alice_waited" } else { "intro_greeting_started" }) { break; }
+            app.update();
+        }
+        assert_eq!(flag(&app, "intro_alice_waited"), waits);
+        assert_eq!(flag(&app, "intro_greeting_started"), !waits);
+    }
 }

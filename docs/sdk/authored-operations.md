@@ -6,6 +6,15 @@ A command asked for its result (a script's `story_command` with a `reply`, a sce
 
 ## Commands
 
+### `activity.end <activity> <result>`
+
+record how an activity ended, in place of its last result
+
+- answers: later; cancel: stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing
+- `flags_written` (Applied): the flags are written to the save
+- `<activity>` (Name): the activity: a table (`poker.wet_whistle`), a song, or `fight.<encounter id>`
+- `<result>` (Name): the result, as the activity names it: `won`, `lost`, `left`
+
 ### `actor.approach <character> <target> <distance> <brain>`
 
 walk toward the nearest target's current position and stop short of it
@@ -322,6 +331,14 @@ each named body puts the object in its hand away into its own goods
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
+### `actor.talk_alongside <character> <node>`
+
+as `actor.talk_to`, and the world goes on around the two who talk (somebody can walk in meanwhile)
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<node>` (Name): the dialogue node the conversation enters
 
 ### `actor.talk_to <character> <node>`
 
@@ -677,6 +694,13 @@ advance the day clock to the next start of the named phase
 - `<phase>` (Name): the phase to wait for: morning, day, evening or night
 
 ## Conditions
+
+### `activity.ended <activity> <result>`
+
+true when the activity ended with the named result the last time
+
+- `<activity>` (Name): the activity: a table (`poker.wet_whistle`), a song, or `fight.<encounter id>`
+- `<result>` (Name): the result, as the activity names it: `won`, `lost`, `left`
 
 ### `actor.arrived <character>`
 
@@ -1035,6 +1059,18 @@ read the resident's authored knowledge or witnessed harm
 
 - `<resident>` (Name): the named resident
 - `<subject>` (Name): the fact or resident id
+
+### `story.now <milestone>`
+
+true while the named milestone is reached and nothing has replaced it
+
+- `<milestone>` (Name): the id of a milestone row
+
+### `story.reached <milestone>`
+
+true from the time the named milestone is reached
+
+- `<milestone>` (Name): the id of a milestone row
 
 ### `wallet.can_afford <price>`
 

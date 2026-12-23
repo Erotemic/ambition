@@ -77,6 +77,7 @@
 //! surface under the place, and the body walks there with its own movement.
 //! A place no route reaches refuses the visit, and the body stays.
 
+use super::interact::WorldInTalk;
 use ambition_characters::actor::CharacterForm;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::authored_logic::{
@@ -838,7 +839,15 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             summary: "the nearest player in the room talks to this body, entering a dialogue node",
             params: &[CHARACTER, NODE],
         },
-        talk_to,
+        |world, args, context| talk_to(world, args, context, WorldInTalk::Waits),
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "talk_alongside"),
+            summary: "as `actor.talk_to`, and the world goes on around the two who talk (somebody can walk in meanwhile)",
+            params: &[CHARACTER, NODE],
+        },
+        |world, args, context| talk_to(world, args, context, WorldInTalk::GoesOn),
     );
     app.publish_command(
         CommandDescriptor {
@@ -1716,9 +1725,9 @@ fn plane(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     CommandOutcome::Done
 }
 
-fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext, around: WorldInTalk) -> CommandOutcome {
     let (Some(talker), Some(node)) = (Who::of(&args[0]), args[1].as_name()) else {
-        return CommandOutcome::refused("`actor.talk_to` takes a character and a node");
+        return CommandOutcome::refused("a talk takes a character and a node");
     };
     let cast = match cast_of(world, talker, context.room) {
         Ok(cast) => cast,
@@ -1727,7 +1736,7 @@ fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     let [(body, ..)] = cast.as_slice() else {
         return CommandOutcome::refused(format!("{} bodies are {talker} in the asking room; name one with a role", cast.len()));
     };
-    match super::interact::talk_to(world, *body, node) {
+    match super::interact::talk_to(world, *body, node, around) {
         Ok(()) => CommandOutcome::Done,
         Err(why) => CommandOutcome::refused(why),
     }

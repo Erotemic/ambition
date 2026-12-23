@@ -276,7 +276,8 @@ Each piece it needed is general, so a later scene uses the same ones:
     plane, under the playable cast: a stage door in front of its prize and
     behind the player) or `Cast` (a curtain in front of everyone).
   - `actor.talk_to <character> <node>` opens a conversation between the
-    nearest driven body and the character.
+    nearest driven body and the character. `actor.talk_alongside` does too,
+    and the world goes on around it: somebody can walk in meanwhile.
   - `actor.launch <character> <vx> <vy> <seconds>` throws a body through
     the solids, spinning, as a platform fighter's launch (the spark blast,
     the plume of smoke, a screen shake). When the flight ends or the body is

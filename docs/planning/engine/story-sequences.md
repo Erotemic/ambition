@@ -314,6 +314,13 @@ conversations share. It is not a sequencer: each scene keeps its own cursor.
   `story.now` already excludes them.
 - **First customer.** Halfway Siding: `west.arrival`, `west.walk_to_the_inn`,
   `west.at_the_inn`.
+- **Check.** `ambition_content::story_links`, part of the content check. It
+  refuses a fact that content reads and nothing writes, a milestone or a scene
+  that nothing can reach, and two scenes of one milestone that can start on one
+  tick. Each message names the row. A fact that waits for a later chapter has a
+  row in `not_yet` of `milestones.ron`, and the check refuses that row once the
+  fact has a writer. It counts pickups, chests, switches, talks, Yarn, commands,
+  arrival facts, seen flags, flag chains and scripts as writers.
 - **Limit.** A placement's `present_when` reads flags only. It can name
   `milestone.<id>`, but not `story.now`.
 

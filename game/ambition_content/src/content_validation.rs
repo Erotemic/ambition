@@ -156,7 +156,8 @@ pub fn validate_content_graph(sprite_content: &ambition_platformer2d::sprite_she
     validate_room_phase_tracks(pack, &rooms, music, &mut report, &mut not_generated);
     validate_npc_dialogue_ids(pack, project, &mut report);
     validate_npc_brain_overrides(project, character_catalog, &mut report);
-    validate_quest_conditions(&sprite_content, pack, &rooms, music, &mut report, &mut not_generated);
+    let written = validate_quest_conditions(&sprite_content, pack, &rooms, music, &mut report, &mut not_generated);
+    crate::story_links::validate(pack, project, written, &mut report);
     validate_cutscene_bindings(pack, project, &mut report);
     let boss_catalog = crate::bosses::boss_catalog_of(&sprite_content, pack);
     if let Some(music) = music {
@@ -386,7 +387,7 @@ fn validate_quest_conditions(sprite_content: &ambition_platformer2d::sprite_shee
     music: Option<&MusicRegistry>,
     report: &mut ContentValidationReport,
     not_generated: &mut Vec<String>,
-) {
+) -> BTreeSet<String> {
     // Without the generated music there is no track list to check against.
     let valid_tracks = music.map(|music| music
         .tracks
@@ -425,7 +426,27 @@ fn validate_quest_conditions(sprite_content: &ambition_platformer2d::sprite_shee
 
     let boss_catalog = crate::bosses::boss_catalog_of(&sprite_content, pack);
     let ids = QuestTargets::of(pack, rooms, &loaded_encounters, &boss_catalog);
-    check_quest_steps(&crate::quest::quest_specs_of(pack), &ids, report);
+    let quests = crate::quest::quest_specs_of(pack);
+    check_quest_steps(&quests, &ids, report);
+    let mut written = ids.flags;
+    written.extend(quests.iter().filter(|quest| quest.reward.is_some()).map(|quest| quest.reward_flag()));
+    written
+}
+
+/// The facts that the shipped rooms and quests write, for a check that needs
+/// no art.
+#[cfg(test)]
+pub(crate) fn shipped_written_facts(project: &LdtkProject) -> BTreeSet<String> {
+    let pack = crate::pack::shipped();
+    let (rooms, _) = project
+        .to_room_parts(&crate::worlds::world_manifest(), &ambition_platformer2d_ldtk::LdtkVocabulary::engine())
+        .expect("the authored worlds compose");
+    let waves = ambition_encounter::content_schema::lowered_encounter_waves(pack).cloned().map(ambition_encounter::EncounterWaveBook);
+    let encounters = ambition_encounter_features::load_encounter_specs_from_rooms(&rooms, &Default::default(), waves.as_ref());
+    let quests = crate::quest::shipped_quest_specs();
+    let mut written = composed_quest_ids(pack, &rooms, &encounters).0;
+    written.extend(quests.iter().filter(|quest| quest.reward.is_some()).map(|quest| quest.reward_flag()));
+    written
 }
 
 /// Every wave mob starts clear of its room's solid ground (Jon, 2026-10-18:

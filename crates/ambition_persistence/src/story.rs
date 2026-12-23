@@ -28,15 +28,38 @@ pub struct Milestone {
     pub replaced_by: Vec<String>,
 }
 
+/// A fact that the story reads and that nothing writes yet.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FactNotYet {
+    pub fact: String,
+    /// Why, for the next author.
+    pub why: String,
+}
+
+/// The file: the milestones of the story, and what is not written yet.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Story {
+    pub milestones: Vec<Milestone>,
+    #[serde(default)]
+    pub not_yet: Vec<FactNotYet>,
+}
+
 /// The save flag that records the milestone `id`.
 pub fn milestone_flag(id: &str) -> String {
     format!("milestone.{id}")
 }
 
 /// Each row that a story cannot use, named by its milestone.
-#[allow(clippy::ptr_arg)] // `rules_schema` passes `&T`, and the file is a list.
-pub fn milestone_problems(rows: &Vec<Milestone>) -> Vec<String> {
+pub fn story_problems(story: &Story) -> Vec<String> {
+    let rows = &story.milestones;
     let mut problems = Vec::new();
+    for row in &story.not_yet {
+        if row.fact.trim().is_empty() || row.why.trim().is_empty() {
+            problems.push(format!("the `not_yet` row of `{}` needs a fact and a reason", row.fact));
+        }
+    }
     let mut ids = BTreeSet::new();
     for (index, row) in rows.iter().enumerate() {
         if row.id.is_empty() || row.id.contains(char::is_whitespace) {
@@ -81,30 +104,30 @@ pub fn milestone_problems(rows: &Vec<Milestone>) -> Vec<String> {
 mod content_schema {
     use ambition_content_pack::{lowered_rules, rules_schema, PreparedContentPack, SchemaRegistration};
 
-    use super::{milestone_problems, Milestone};
+    use super::{story_problems, Story};
 
-    /// The authored FILE kind: a list of milestones.
+    /// The authored FILE kind.
     pub const MILESTONES_SCHEMA: &str = "milestones";
 
     /// The schema, for a composition to install.
     pub fn milestones_schema() -> SchemaRegistration {
-        rules_schema::<Vec<Milestone>>(
+        rules_schema::<Story>(
             MILESTONES_SCHEMA,
             1,
             crate::quest::content_schema::QUEST_CAPABILITY,
             "The points of a story: for each one, what must come before it, the condition \
              that makes it true and the milestones that replace it.",
-            milestone_problems,
+            story_problems,
         )
     }
 
-    /// The milestones `pack` states, in authored order.
-    pub fn lowered_milestones(pack: &PreparedContentPack) -> Option<&Vec<Milestone>> {
-        lowered_rules::<Vec<Milestone>>(pack, MILESTONES_SCHEMA)
+    /// The story that `pack` states.
+    pub fn lowered_story(pack: &PreparedContentPack) -> Option<&Story> {
+        lowered_rules::<Story>(pack, MILESTONES_SCHEMA)
     }
 }
 #[cfg(feature = "content_pack")]
-pub use content_schema::{lowered_milestones, milestones_schema, MILESTONES_SCHEMA};
+pub use content_schema::{lowered_story, milestones_schema, MILESTONES_SCHEMA};
 
 #[cfg(test)]
 mod tests {
@@ -118,7 +141,8 @@ mod tests {
             when: "world.flag_set seen".into(),
             replaced_by: replaced_by.iter().map(|id| (*id).to_owned()).collect(),
         };
-        assert_eq!(milestone_problems(&vec![row("a", &[], &["b"]), row("b", &["a"], &[]), row("c", &["a", "b"], &[])]), Vec::<String>::new());
+        let problems_of = |milestones| story_problems(&Story { milestones, not_yet: Vec::new() });
+        assert_eq!(problems_of(vec![row("a", &[], &["b"]), row("b", &["a"], &[]), row("c", &["a", "b"], &[])]), Vec::<String>::new());
         for (rows, says) in [
             (vec![row("a b", &[], &[])], "has a space"),
             (vec![row("a", &[], &[]), row("a", &[], &[])], "two milestones"),
@@ -128,7 +152,7 @@ mod tests {
             (vec![row("a", &["b"], &[]), row("b", &["a"], &[])], "makes a circle"),
             (vec![Milestone { when: " ".into(), ..row("a", &[], &[]) }], "empty `when`"),
         ] {
-            let problems = milestone_problems(&rows);
+            let problems = problems_of(rows);
             assert!(problems.iter().any(|problem| problem.contains(says)), "{says}: {problems:?}");
         }
     }

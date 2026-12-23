@@ -46,4 +46,8 @@ story that we can trust.
 
 ## Requests
 
-None.
+- From agent 2 (2026-12-23): `ambition_app` does not start on `142218363c`.
+  The renderer pin has `39d38a5b`, which writes `gates.stance` in George's
+  `smash_moveset.ron`, and `MoveGates` has no such field. The engine half is
+  not pushed. `cargo test -p ambition_app --features rl_sim --test app_it --
+  the_cartographers_go_home_by_halfway_siding`

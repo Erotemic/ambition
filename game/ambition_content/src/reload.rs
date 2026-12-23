@@ -1503,7 +1503,7 @@ pub(crate) fn publish_milestones(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    let rows = ambition_persistence::story::lowered_milestones(pack).cloned().unwrap_or_default();
+    let rows = ambition_persistence::story::lowered_story(pack).map(|story| story.milestones.clone()).unwrap_or_default();
     world.insert_resource(ambition_platformer2d_runtime::milestones::Milestones(rows));
 }
 

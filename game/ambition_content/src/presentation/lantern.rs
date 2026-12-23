@@ -60,8 +60,12 @@ fn carry_the_lantern(
 ) {
     // The catalog's lantern, by its id: a catalog without one has no lantern.
     let lantern = items.get().item(LANTERN);
-    let enabled = lantern.is_some_and(|lantern| owned.is_some_and(|owned| owned.has(lantern)))
-        && settings.as_deref().is_none_or(|settings| settings.presentation_item_enabled(LANTERN));
+    let enabled = lantern.is_some_and(|lantern| {
+        owned.is_some_and(|owned| owned.has(lantern))
+            && settings
+                .as_deref()
+                .is_none_or(|settings| settings.presentation_item_enabled(LANTERN, items.get().starts_on(lantern)))
+    });
     let enabled = enabled
         || near_a_light_bearer(&players, &bearers, &rooms)
         || powers.is_some_and(|powers| powers.carry_light);
@@ -93,11 +97,11 @@ mod tests {
         let light = *app.world().resource::<PlayerLight>();
         assert_eq!(light.radius, LANTERN_RADIUS);
         assert_eq!(light.color, Some(LANTERN_COLOR));
-        app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item("lantern");
+        app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item("lantern", true);
         app.update();
         assert!(!app.world().contains_resource::<PlayerLight>());
         assert!(app.world().resource::<OwnedItems>().has(ambition_platformer2d::items::test_item("lantern")));
-        app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item("lantern");
+        app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item("lantern", true);
         app.update();
         assert_eq!(app.world().resource::<PlayerLight>().radius, LANTERN_RADIUS);
         app.insert_resource(OwnedItems::default());

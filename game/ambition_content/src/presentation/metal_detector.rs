@@ -1,14 +1,16 @@
-//! The metal detector (story mechanics SM19): while the bag holds it, a
-//! driven body hears a beep that quickens as it nears a buried find in its
-//! room. A buried find is a breakable with the look `buried` and an
-//! `OnBreak` reward; digging is breaking it. Other breakables are silent. Presentation only: the beep changes nothing in the
-//! simulation.
+//! The metal detector (story mechanics SM19): while the bag holds it and the
+//! player has it turned on in the menu, a driven body hears a beep that
+//! quickens as it nears a buried find in its room. A buried find is a
+//! breakable with the look `buried` and an `OnBreak` reward; digging is
+//! breaking it. Other breakables are silent. Presentation only: the beep
+//! changes nothing in the simulation.
 
 use bevy::prelude::*;
 
 use ambition_characters::control::DrivingParticipant;
 use ambition_items::{ItemCatalogRead, OwnedItems};
 use ambition_platformer2d::breakables::BreakableFeature;
+use ambition_platformer2d::persistence::settings::UserSettings;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_sim_view::BodyPoseView;
@@ -39,17 +41,19 @@ fn sweep_the_detector(
     owned: Option<Res<OwnedItems>>,
     items: ItemCatalogRead,
     powers: Option<Res<ae::DeveloperPowers>>,
+    settings: Option<Res<UserSettings>>,
     players: Query<(Entity, &BodyPoseView), With<DrivingParticipant>>,
     finds: Query<(Entity, &ae::CenteredAabb, &BreakableFeature)>,
     rooms: LiveRooms,
     sound: Option<ambition_sfx::SfxWriter>,
     mut since: Local<f32>,
 ) {
-    let detector = items.get().item(METAL_DETECTOR);
-    let carried = powers.is_some_and(|powers| powers.every_item)
-        || detector.is_some_and(|detector| owned.is_some_and(|owned| owned.has(detector)));
     *since += time.delta_secs();
-    if !carried {
+    let Some(detector) = items.get().item(METAL_DETECTOR) else { return };
+    let carried = powers.is_some_and(|powers| powers.every_item) || owned.is_some_and(|owned| owned.has(detector));
+    let starts_on = items.get().starts_on(detector);
+    let on = settings.map_or(starts_on, |settings| settings.presentation_item_enabled(METAL_DETECTOR, starts_on));
+    if !carried || !on {
         return;
     }
     let Some(mut sound) = sound else { return };
@@ -86,5 +90,38 @@ mod tests {
         let far = beep_interval(DETECTOR_RANGE).unwrap();
         let near = beep_interval(10.0).unwrap();
         assert!(near < far && (far - SLOWEST_BEEP_S).abs() < 1e-4);
+    }
+
+    /// The detector is silent until the player turns it on, with god mode's
+    /// Every Item too, and then sings only for a buried find.
+    #[test]
+    fn it_sings_only_while_on_and_only_for_a_buried_find() {
+        use ambition_characters::control::PlayerSlot;
+        use ambition_platformer2d::breakables::BURIED_LOOK;
+        fn beeps(app: &mut App) -> usize {
+            app.world_mut().resource_mut::<Time>().advance_by(std::time::Duration::from_secs(2));
+            app.update();
+            app.world_mut().resource_mut::<Messages<ambition_sfx::OwnedSfxMessage>>().drain().count()
+        }
+        let mut app = App::new();
+        app.init_resource::<Time>();
+        app.init_resource::<UserSettings>();
+        app.add_message::<ambition_sfx::OwnedSfxMessage>();
+        app.insert_resource(ambition_items::test_item_catalog().clone());
+        app.insert_resource(ae::DeveloperPowers { every_item: true, ..Default::default() });
+        install(&mut app);
+        app.world_mut().spawn((DrivingParticipant(PlayerSlot(0)), BodyPoseView::default()));
+        let holding = |look: &str| {
+            BreakableFeature::new(ambition_platformer2d::interaction::Breakable::new("find", 1))
+                .with_look(Some(look.to_owned()))
+                .with_reward(ambition_entity_catalog::placements::BreakableReward::ByDamage { currency: 5 })
+        };
+        let at = ae::CenteredAabb::from_center_size(ae::Vec2::new(40.0, 0.0), ae::Vec2::splat(16.0));
+        let find = app.world_mut().spawn((at, holding(BURIED_LOOK))).id();
+        assert_eq!(beeps(&mut app), 0, "off until the player turns it on");
+        app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item(METAL_DETECTOR, false);
+        assert_eq!(beeps(&mut app), 1, "on, beside a buried find");
+        app.world_mut().entity_mut(find).insert(holding("breakable_wood_crate"));
+        assert_eq!(beeps(&mut app), 0, "a crate with a reward is silent");
     }
 }

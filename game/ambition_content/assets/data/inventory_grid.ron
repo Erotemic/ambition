@@ -15,7 +15,7 @@
     cells: [
         Some("projectiles"), Some("stances"), Some("blinks"), Some("dashes"),
         Some("powers"), Some("weapons"), Some("costumes"), Some("lantern"),
-        Some("healthcell"), Some("manacell"), Some("fieldcharge"), None,
+        Some("healthcell"), Some("manacell"), Some("fieldcharge"), Some("metaldetector"),
     ],
     groups: {
         "projectiles": (

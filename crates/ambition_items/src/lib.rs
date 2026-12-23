@@ -44,7 +44,7 @@ pub enum ItemCategory {
     /// A unique quest/key item (the field survey, …). Owned flag only;
     /// not directly usable from a menu.
     KeyItem,
-    /// A carried item whose visual effect can be turned on or off in the menu.
+    /// A carried item whose light or sound can be turned on or off in the menu.
     PresentationToggle,
     /// Clothes. Confirm = wear it, or take it off. It changes only the look a
     /// body is drawn in ([`ItemMeta::looks`]), and a participant wears one
@@ -153,6 +153,10 @@ pub struct ItemMeta {
     /// mechanics SM15). `None` (the default): Use does nothing scenic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scene: Option<String>,
+    /// For an [`ItemCategory::PresentationToggle`], whether it is off until
+    /// the player turns it on. `false` (the default): it is on when acquired.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub starts_off: bool,
     /// For a [`ItemCategory::Costume`], the look each character is drawn in
     /// while it wears the costume: a catalog character, and a catalog look of
     /// it (a skin). A character with no entry does not show the costume.
@@ -345,6 +349,12 @@ impl ItemCatalog {
     /// The scene the item's Use plays ([`ItemMeta::scene`]).
     pub fn scene(&self, item: Item) -> Option<&str> {
         self.meta(item)?.scene.as_deref()
+    }
+
+    /// Is a presentation item on before the player makes a choice
+    /// ([`ItemMeta::starts_off`])?
+    pub fn starts_on(&self, item: Item) -> bool {
+        self.meta(item).is_none_or(|meta| !meta.starts_off)
     }
 
     /// Is `item` a costume?

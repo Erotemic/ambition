@@ -471,9 +471,11 @@
         // with the look `buried` and an OnBreak reward.
         id: "metaldetector",
         display_name: "Metal Detector",
-        description: "It beeps faster as you near something buried. Dig where it sings.",
-        category: KeyItem,
+        description: "Turn it on, and it beeps faster as you near something buried. Dig where it sings.",
+        category: PresentationToggle,
         held_item_id: None,
+        // Silent until the player turns it on.
+        starts_off: true,
     ),
     (
         // Story mechanics SM15: the menu's Use calls through it, where

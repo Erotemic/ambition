@@ -507,7 +507,7 @@ mod dispatch_parity {
         let action = MenuPageAction::Use(ambition_platformer2d::items::test_item("lantern").index(), ambition_platformer2d::items::test_item("lantern"));
         for backend in [InventoryUiBackend::Grid, InventoryUiBackend::LunexKaleidoscope] {
             let mut app = menu_app(backend);
-            let enabled = |app: &App| app.world().resource::<UserSettings>().presentation_item_enabled("lantern");
+            let enabled = |app: &App| app.world().resource::<UserSettings>().presentation_item_enabled("lantern", true);
             activate(&mut app, backend, action);
             assert!(enabled(&app), "the Lantern must be acquired before it can toggle");
 

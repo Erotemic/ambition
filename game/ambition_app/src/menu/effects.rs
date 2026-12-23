@@ -95,6 +95,9 @@ pub(crate) struct MenuBodySource<'w, 's> {
     held: Query<'w, 's, Option<&'static HeldItem>>,
     worn: Query<'w, 's, Option<&'static ambition_platformer2d::characters::equipment::WornEquipment>>,
     costumes: Option<Res<'w, ambition_platformer2d::items::costumes::ParticipantCostumes>>,
+    milestones: Option<Res<'w, ambition_platformer2d::runtime::milestones::Milestones>>,
+    save: Option<Res<'w, ambition_platformer2d::persistence::save::AmbitionGameSave>>,
+    characters: Option<Res<'w, ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog>>,
     /// God mode's Every Item: the menu equips what the bag does not hold.
     powers: Option<Res<'w, ambition_platformer2d::engine_core::DeveloperPowers>>,
 }
@@ -126,6 +129,18 @@ impl MenuBodyFacts {
 }
 
 impl MenuBodySource<'_, '_> {
+    /// Who said what to do next, and their words, for the quest page.
+    pub(crate) fn leads(&self) -> Vec<(String, String)> {
+        let (Some(milestones), Some(save)) = (&self.milestones, &self.save) else { return Vec::new() };
+        ambition_platformer2d::persistence::story::leads(&milestones.0, &|flag| save.data().flag(flag))
+            .into_iter()
+            .map(|lead| {
+                let name = self.characters.as_ref().and_then(|characters| characters.display_name(&lead.from)).unwrap_or(&lead.from);
+                (name.to_owned(), lead.says.clone())
+            })
+            .collect()
+    }
+
     pub(crate) fn address_sheet(&self) -> Option<super::model::AddressSheet<'_>> {
         #[cfg(feature = "render")]
         {

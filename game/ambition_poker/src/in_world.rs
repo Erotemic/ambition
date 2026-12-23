@@ -186,6 +186,7 @@ pub(crate) fn stand_up(
     mut seated: ResMut<SeatedInWorld>,
     mut finished: MessageReader<PokerSessionFinished>,
     mut flags: ambition_platformer2d::platformer::host_intents::HostIntentWriter<SetFlagsRequested>,
+    save: Option<Res<ambition_platformer2d::persistence::save::AmbitionGameSave>>,
     next: Option<ResMut<NextState<GameMode>>>,
 ) {
     let mut next = next;
@@ -205,10 +206,8 @@ pub(crate) fn stand_up(
             }
             None => "left",
         };
-        let mut changes = vec![(format!("poker.{table}.played"), true)];
-        for kind in ["won", "lost", "left"] {
-            changes.push((format!("poker.{table}.{kind}"), kind == ending));
-        }
+        let before = save.as_ref().map(|save| save.data().clone()).unwrap_or_default();
+        let changes = ambition_platformer2d::persistence::story::activity_ended(&before, &format!("poker.{table}"), ending);
         info!("poker: the player stood up from {table}: {ending}");
         flags.write(SetFlagsRequested { changes, reply: None, written: None });
         if let Some(next) = next.as_mut() {

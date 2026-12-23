@@ -64,6 +64,33 @@ pub fn apply(app: &mut App, requested: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
+/// Begin this run at the milestone `id` (`data/milestones.ron`): its save, on
+/// the ordinary save road, and its room. Call it before [`apply`], whose room
+/// and bag then give way.
+pub fn apply_milestone(app: &mut App, id: &str) -> Result<(), String> {
+    let pack = crate::pack::select(app.world_mut());
+    let manifest = crate::worlds::world_manifest();
+    let project = ambition_platformer2d_ldtk::LdtkProject::load_default_for_dev(&manifest)?;
+    let (rooms, _) = project
+        .to_room_parts(&manifest, &ambition_platformer2d_ldtk::LdtkVocabulary::engine())
+        .map_err(|errors| errors.join("; "))?;
+    let (save, room) = milestone_save(&pack, &rooms, id)?;
+    app.insert_resource(ambition_persistence::save::StartingSave(save));
+    app.insert_resource(StartRoomOverride(room));
+    app.insert_resource(StartRoomMustResolve);
+    Ok(())
+}
+
+/// The save of a run that begins at the milestone `id`, and its room.
+pub fn milestone_save(
+    pack: &ambition_content_pack::PreparedContentPack,
+    rooms: &[ambition_platformer2d::world::rooms::RoomSpec],
+    id: &str,
+) -> Result<(ambition_persistence::save_data::AmbitionGameSaveData, String), String> {
+    let story = ambition_persistence::story::lowered_story(pack).ok_or("the pack states no milestones")?;
+    ambition_platformer2d_runtime::milestones::save_at(story, rooms, id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

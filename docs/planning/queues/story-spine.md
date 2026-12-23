@@ -1,6 +1,7 @@
 # Agent 2: story spine
 
-**In hand:** item 3, start at a milestone (2026-12-23).
+**In hand:** item 7, move Act Zero to milestones (2026-12-23). Item 6 waits for
+agent 5's item 3, so item 7 goes first.
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.
@@ -18,13 +19,6 @@ keep their cursors. A milestone is a declared fact that they share.
 
 ## Items
 
-3. **Start at a milestone.** A run and a test can begin at any milestone, with
-   its facts, cast places and items. It uses the ordinary save road.
-4. **What next.** The journal shows the current lead in the words of a
-   character. It comes from the milestones. A player who returns after a month
-   can continue.
-5. **Outcomes from activities.** A song, a card table or a fight gives a named
-   result that a milestone can use.
 6. **Close Act Zero.** Start after agent 5's item 3. Make one continuous recorded run, correct what the run
    shows, and close the list in [its owner](../game/act-zero.md).
 7. **Then move Act Zero to milestones.** The two recorded orders of the opening

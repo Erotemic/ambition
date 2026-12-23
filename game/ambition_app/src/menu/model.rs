@@ -966,7 +966,7 @@ pub fn build_inventory_pages(
         open_entry,
         None,
         crate::menu::map_page::build_map_page(None),
-        build_quest_page(owned, items),
+        build_quest_page(owned, items, &[]),
         layout,
     )
 }
@@ -1811,11 +1811,12 @@ impl QuestScroll {
         history: Option<&ambition_platformer2d::dialog::RecentDialogue>,
         sheet: Option<AddressSheet<'_>>,
         owner: ambition_platformer2d::input::ParticipantId,
+        leads: &[(String, String)],
     ) -> MenuPageModel<MenuPage, MenuPageAction> {
         let count = history.map_or(0, |log| log.lines(owner).count());
         let offset = self.0.min(count);
         if offset == 0 {
-            let mut page = build_quest_page(owned, items);
+            let mut page = build_quest_page(owned, items, leads);
             if count > 0 {
                 page.text(
                     50.0,
@@ -1894,21 +1895,31 @@ impl QuestScroll {
     }
 }
 
-/// The QUEST face: the things the player carries that are not equipment
+/// The QUEST face: what to do next, in the words of who said it, then the things the player carries that are not equipment
 /// ([`is_equipment`]), each with its description. These are the key items
 /// (the field survey, the spare battery). The page has no
 /// cursor stops of its own: only its edge buttons.
-pub fn build_quest_page(owned: &Inventory<'_>, items: &ItemCatalog) -> MenuPageModel<MenuPage, MenuPageAction> {
+pub fn build_quest_page(owned: &Inventory<'_>, items: &ItemCatalog, leads: &[(String, String)]) -> MenuPageModel<MenuPage, MenuPageAction> {
     let title = line("menu.quest.title");
     let mut model = MenuPageModel::new(MenuPage::Quest, title.as_str(), colour(menu_look().page));
     model.text(50.0, 20.0, 4.0, title, MenuTextAlign::Center, colour(menu_look().heading));
-    model.text(50.0, 30.0, 2.6, line("menu.quest.carried"), MenuTextAlign::Center, colour(menu_look().heading));
+    let mut top = 30.0;
+    for (name, says) in leads.iter().take(QUEST_LEADS) {
+        model.text(50.0, top, 1.8, name.as_str(), MenuTextAlign::Center, colour(menu_look().heading));
+        top += 3.2;
+        for text in wrap_text(&format!("\u{201c}{says}\u{201d}"), QUEST_WRAP_COLS) {
+            model.text(50.0, top, 1.9, text, MenuTextAlign::Center, colour(menu_look().body));
+            top += 2.8;
+        }
+        top += 2.4;
+    }
+    model.text(50.0, top, 2.6, line("menu.quest.carried"), MenuTextAlign::Center, colour(menu_look().heading));
     let carried: Vec<Item> =
         items.items().filter(|&item| owned.has(item) && items.is_real(item) && !is_equipment(items, item)).collect();
     if carried.is_empty() {
         model.text(
             50.0,
-            38.0,
+            top + 8.0,
             1.7,
             line("menu.quest.carried_none"),
             MenuTextAlign::Center,
@@ -1916,7 +1927,7 @@ pub fn build_quest_page(owned: &Inventory<'_>, items: &ItemCatalog) -> MenuPageM
         );
     }
     for (row, &item) in carried.iter().enumerate() {
-        let y = 37.0 + row as f32 * QUEST_ROW_PITCH;
+        let y = top + 7.0 + row as f32 * QUEST_ROW_PITCH;
         let name = items.display_name(item).unwrap_or(crate::menu::effects::UNNAMED_SLOT);
         let name = match owned.count(item) {
             1 => name.to_string(),
@@ -1936,6 +1947,8 @@ pub fn build_quest_page(owned: &Inventory<'_>, items: &ItemCatalog) -> MenuPageM
 /// The QUEST page's layout: the distance between two carried items, and how
 /// a description wraps.
 const QUEST_ROW_PITCH: f32 = 11.0;
+/// The most leads the page shows.
+const QUEST_LEADS: usize = 2;
 const QUEST_WRAP_COLS: usize = 52;
 const QUEST_DESCRIPTION_LINES: usize = 2;
 

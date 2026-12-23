@@ -68,6 +68,17 @@
                 speaker_character_id: "npc_bossofthegame",
                 text: "I'm taking five. Full Stack, leave the lights on.",
             ),
+            // Full Stack is a body and not a floor, so no route leads off his
+            // top. The Boss makes an exit of it: a sliding leap across the top
+            // and a second to the east truss, where the way on begins. From
+            // either shoulder the two leaps end on the truss.
+            Command(line: "actor.face @boss right"),
+            Command(line: "actor.pose @boss knee_slide hold"),
+            Command(line: "actor.push @boss 1380 -300"),
+            Wait(seconds: 0.75),
+            Command(line: "actor.push @boss 1200 -380"),
+            Wait(seconds: 0.75),
+            Command(line: "actor.release @boss"),
             // The departure answers at the crossing, or says why it was
             // refused; either way the scene goes on.
             Attempt(line: "actor.leave_through @boss boss_stage_green_door goes_on_its_way", seconds_at_most: 24.0),

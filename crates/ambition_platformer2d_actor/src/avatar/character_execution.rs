@@ -127,21 +127,6 @@ pub fn apply_worn_motion_model(
     commands.entity(entity).insert(model);
 }
 
-/// Synchronize movement identity without discarding live solver state when the
-/// selected policy is unchanged. A same-model refresh updates only parameters;
-/// a cross-model transition preserves every shared body fact and initializes
-/// ONLY destination-private state — through the one kernel transition seam.
-fn sync_worn_motion_model_preserving_state(
-    registry: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
-    character_id: &str,
-    current: &mut MotionModel,
-) {
-    ambition_platformer2d_core::switch_motion_model(
-        current,
-        motion_model_spec_for_character(registry, character_id),
-    );
-}
-
 /// The gameplay overlay a body derives from wearing `character_id`.
 ///
 /// This is the single resolver used by both spawn and runtime re-wear. Every
@@ -433,16 +418,6 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
                 );
             }
 
-            // Movement identity is identity-derived, not ability-derived. Only
-            // a wear/re-wear may replace the model; doing this for a live
-            // ability edit would reset SurfaceMomentum's persistent riding
-            // state to Airborne.
-            sync_worn_motion_model_preserving_state(
-                registry,
-                id,
-                &mut motion_model,
-            );
-
             // Per-character axis FEEL rides a marker component: presence means
             // "this body's tuning is authored, not the shared F3 dev tuning".
             // Insert it when the worn identity authors a tuning, remove it when
@@ -462,6 +437,19 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
                     .unwrap_or(ambition_platformer2d_core::DEFAULT_TUNING);
                 book.seat_movement(seat.map(|seat| seat.0), prepared, built)
             });
+            // Movement identity is identity-derived, not ability-derived. Only
+            // a wear/re-wear may replace the model; doing this for a live
+            // ability edit would reset SurfaceMomentum's persistent riding
+            // state to Airborne.
+            let authored_model = motion_model_spec_for_character(registry.as_deref(), id);
+            ambition_platformer2d_core::switch_motion_model(
+                &mut motion_model,
+                match (seated, seat_book.as_deref()) {
+                    (Some(movement), Some(book)) => book.seat_motion_model(authored_model, movement),
+                    _ => authored_model,
+                },
+            );
+
             let tuning = match seated {
                 Some(seat_movement) => seat_movement,
                 None => movement_tuning_for_character(registry, id),

@@ -492,6 +492,24 @@ hold. A cheap current-room guard prevents a bad pose but does not replace
 that lifecycle outcome. Keep A2 named-anchor rebinding and rollback entity
 remapping; no new capture occurrence ID is required by these witnesses.
 
+## Both bodies of a contact freeze
+
+**State (2026-12-23):** landed; not playtested yet. A strike freezes its
+attacker for as long as its victim, from the one hitlag law
+(`hitlag_duration` times the hit's `hitlag_scale`). Before this, only a
+`PlayerEntity` attacker froze, so no fighter of a match did. A gust freezes
+neither body. A shot, or a body that the attacker set running, does not freeze
+its owner unless the owner is a `PlayerEntity`.
+
+Where hitlag is per body (`CombatRules::world_freezes_on_hit: Some(false)`), a
+blocked hit freezes the guard and the attacker for the same time
+(`ambition_damage::block_hitlag`). The shieldstun starts when the freeze ends.
+Where a connect stops the world, a block does not freeze the guard.
+
+Measured in the drill (`whiff_drill --place`): Rising Edge landed 1 of 5 hits
+before, and 5 of 5 after. In matches between CPUs, the median frame advantage
+on hit fell from about +20 to about +8.
+
 ## A form's shorter global hitstop belongs at hit resolution
 
 **Decided and measured (2026-10-12):** the cosmic form shortens HER OWN

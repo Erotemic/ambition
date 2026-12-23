@@ -398,7 +398,7 @@ fn play_ambition(
                     return;
                 }
             }
-            enter(zone, body, way, it)
+            enter(zone, room.world.size.x, body, way, it)
         }
         Some(Goal::Cross(at)) => match way {
             Way::Walk => AutopilotOrder::GoTo(NavGoal::Stand(at)),
@@ -444,9 +444,16 @@ fn press_interact(it: &mut Itinerary) -> AutopilotOrder {
     AutopilotOrder::Press(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::INTERACT), ..ControlFrame::default() })
 }
 
-fn enter(zone: &LoadingZone, body: ae::Aabb, way: Way, it: &mut Itinerary) -> AutopilotOrder {
+fn enter(zone: &LoadingZone, room_width: f32, body: ae::Aabb, way: Way, it: &mut Itinerary) -> AutopilotOrder {
     if zone.activation == LoadingZoneActivation::Door && zone.reached_by(body, ae::Vec2::ZERO) {
         return press_interact(it);
+    }
+    // Where the scene goes on through a side, a body leaves when its center
+    // passes that side: go on outward.
+    if let Some(side) = zone.continuing_side(room_width).filter(|_| zone.reached_by(body, ae::Vec2::ZERO)) {
+        use ambition_platformer2d::world::rooms::RoomSide;
+        let axis_x = match side { RoomSide::Left => -1.0, RoomSide::Right => 1.0 };
+        return AutopilotOrder::Press(ControlFrame { axis_x, ..ControlFrame::default() });
     }
     let at = match way {
         Way::Walk => ae::Vec2::new(zone.aabb.center().x, zone.aabb.max.y - 1.0),
@@ -485,8 +492,8 @@ mod tests {
         let body = ae::Aabb::new(ae::Vec2::new(36.0, 426.0), ae::Vec2::new(28.0, 24.0));
         let mut it = Itinerary { frames_since_press: PRESS_EVERY, ..default() };
         assert!(body.center().x > zone.aabb.max.x);
-        assert!(matches!(enter(&zone, body, Way::Fly, &mut it), AutopilotOrder::Press(frame) if frame.pressed(ControlButton::INTERACT)));
+        assert!(matches!(enter(&zone, 2000.0, body, Way::Fly, &mut it), AutopilotOrder::Press(frame) if frame.pressed(ControlButton::INTERACT)));
         let far = ae::Aabb::new(ae::Vec2::new(100.0, 426.0), body.half_size());
-        assert!(matches!(enter(&zone, far, Way::Fly, &mut it), AutopilotOrder::GoTo(_)));
+        assert!(matches!(enter(&zone, 2000.0, far, Way::Fly, &mut it), AutopilotOrder::GoTo(_)));
     }
 }

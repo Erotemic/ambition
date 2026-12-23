@@ -5,7 +5,7 @@
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
-use ambition_platformer2d::boss_encounter::BossConfig;
+use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter};
 use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability};
 use ambition_platformer2d::engine_core::BodyKinematics;
 use ambition_platformer2d::extension::sdk::{SchemaKey, Value};
@@ -169,4 +169,35 @@ fn the_last_solo_is_beaten_by_cutting_it() {
         }
     }
     panic!("a minute of cuts did not beat the last solo: {:?}", fight.show());
+}
+
+/// The end of the show on the story's stage: he gets up, comes down off Full
+/// Stack, and walks out through the green room's door.
+#[test]
+fn he_walks_out_to_the_green_room() {
+    let mut sim = Platformer2dSimHarness::new_with_options(crate::common::fixed_60hz_room_options("boss_main_stage")).unwrap();
+    // A press every half second answers every line.
+    let step = |sim: &mut Platformer2dSimHarness, frame: u32| {
+        sim.step(AgentAction { confirm: frame % 30 == 0, ..Default::default() });
+    };
+    for frame in 0..60 * 12 {
+        step(&mut sim, frame);
+    }
+    let world = sim.world_mut();
+    let boss = world.query::<(Entity, &BossConfig)>().iter(world).find(|(_, config)| config.behavior.id == "bossofthegame").unwrap().0;
+    let home = world.get::<BodyKinematics>(boss).unwrap().pos;
+    world.get_mut::<BodyHealth>(boss).unwrap().health.current = 0;
+    let _ = world.get_mut::<BossEncounter>(boss).unwrap().encounter.as_mut().expect("the show is on").kill();
+    let mut farthest = home.x;
+    for frame in 0..60 * 40 {
+        step(&mut sim, frame);
+        let world = sim.world();
+        // A body that crosses into a room that is not live is despawned.
+        let Some(body) = world.get::<BodyKinematics>(boss) else {
+            assert!(farthest > 2400.0, "he left from {farthest}, not by the door");
+            return;
+        };
+        farthest = farthest.max(body.pos.x);
+    }
+    panic!("he is still on the stage; he got from {home} to x {farthest}");
 }

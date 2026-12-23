@@ -325,13 +325,25 @@ struct SceneCaptureTarget {
     image: Handle<Image>,
 }
 
+/// How far the photograph is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum ShotState {
+    /// The scene is not ready for the next shot yet.
+    #[default]
+    Waiting,
+    /// A readback was asked for and has not come back.
+    ReadingBack,
+    /// Every shot is written.
+    Done,
+    /// No more images are written.
+    Failed,
+}
+
 #[derive(Resource, Debug, Default)]
 struct SceneCaptureRuntime {
     frames: u32,
     wait_frames: u32,
-    requested: bool,
-    completed: bool,
-    failed: bool,
+    shot_state: ShotState,
     /// Route mode only: the shell has been told where to go. One request, not
     /// one per frame — a `GoTo` every update would restart the route forever.
     route_requested: bool,
@@ -581,7 +593,7 @@ fn check_capture_rewind(world: &mut World) {
         world.write_message(AppExit::from_code(2));
         return;
     }
-    if !world.resource::<SceneCaptureRuntime>().requested {
+    if world.resource::<SceneCaptureRuntime>().shot_state == ShotState::Waiting {
         return;
     }
     let distance = world.resource::<SceneCaptureConfig>().rewind_distance.expect("sync test capture");
@@ -1582,7 +1594,7 @@ fn pace_the_clock_by_the_shots(
     runtime: Res<SceneCaptureRuntime>,
     mut strategy: ResMut<bevy::time::TimeUpdateStrategy>,
 ) {
-    let step = if runtime.requested && !runtime.completed { std::time::Duration::ZERO } else { one_tick() };
+    let step = if runtime.shot_state == ShotState::ReadingBack { std::time::Duration::ZERO } else { one_tick() };
     *strategy = bevy::time::TimeUpdateStrategy::ManualDuration(step);
 }
 
@@ -3165,7 +3177,7 @@ fn complete_press_sequence_if_spent(
     // The sequence ran out before the named frame. Falling through would
     // write the ordinary post-press image under a `--press-during` path, so
     // fail instead, as a route that adopts no camera does.
-    if config.press_during.is_some() && !runtime.requested {
+    if config.press_during.is_some() && runtime.shot_state == ShotState::Waiting {
         runtime.press_during_missed = true;
         return;
     }
@@ -4381,8 +4393,8 @@ fn request_capture(
     sim_tick: Option<Res<ambition_platformer2d::time::SimTick>>,
     seam: SeamProbe,
 ) {
-    if runtime.requested || runtime.completed {
-        if runtime.requested {
+    if runtime.shot_state != ShotState::Waiting {
+        if runtime.shot_state == ShotState::ReadingBack {
             runtime.wait_frames = runtime.wait_frames.saturating_add(1);
         }
         return;
@@ -4391,8 +4403,7 @@ fn request_capture(
         return;
     }
     if runtime.press_during_missed {
-        runtime.failed = true;
-        runtime.requested = true;
+        runtime.shot_state = ShotState::Failed;
         eprintln!(
             "capture_scene: --press-during {} never arrived. The press sequence was spent after \
              {} driving frame(s){}, so the frame you named does not exist. No image is written: a \
@@ -4475,8 +4486,7 @@ fn request_capture(
             Some(now) if now == wanted => {}
             Some(now) if now > wanted => {
                 eprintln!("capture_scene: missed requested tick {wanted}. Current tick is {now}. No image is written for this shot.");
-                runtime.failed = true;
-                runtime.requested = true;
+                runtime.shot_state = ShotState::Failed;
                 commands.write_message(AppExit::from_code(2));
                 return;
             }
@@ -4520,8 +4530,7 @@ fn request_capture(
         if runtime.frames < config.warmup_frames.max(1) + ROUTE_CAMERA_GRACE_FRAMES {
             return;
         }
-        runtime.failed = true;
-        runtime.requested = true;
+        runtime.shot_state = ShotState::Failed;
         eprintln!(
             "capture_scene: route '{}' adopted NO camera within {} frames. Nothing would \
              have been drawn, so no image is written — a blank PNG reported as success is \
@@ -4552,8 +4561,7 @@ fn request_capture(
     }
     if let Err(why) = write_seam_window(&config, &seam, runtime.shot) {
         eprintln!("capture_scene: --seam: {why}. No image is written.");
-        runtime.failed = true;
-        runtime.requested = true;
+        runtime.shot_state = ShotState::Failed;
         commands.write_message(AppExit::from_code(2));
         return;
     }
@@ -4566,7 +4574,7 @@ fn request_capture(
             world.resource_mut::<PendingArtSnapshot>().0 = Some(path);
         });
     }
-    runtime.requested = true;
+    runtime.shot_state = ShotState::ReadingBack;
     // The sim tick of the shot, so a film lines up with a sim trace.
     eprintln!(
         "capture_scene: shot {} at sim tick {} -> {}",
@@ -4581,7 +4589,7 @@ fn finish_after_capture(
     config: Res<SceneCaptureConfig>,
     runtime: Res<SceneCaptureRuntime>,
 ) {
-    if !runtime.completed || runtime.failed {
+    if runtime.shot_state != ShotState::Done {
         return;
     }
     if config.frames > 1 {
@@ -4626,8 +4634,7 @@ fn save_readback_to_disk(
             "capture_scene: readback returned {} bytes, expected at least {expected}",
             event.data.len()
         );
-        runtime.failed = true;
-        runtime.completed = true;
+        runtime.shot_state = ShotState::Failed;
         commands.write_message(AppExit::from_code(1));
         return;
     }
@@ -4641,8 +4648,7 @@ fn save_readback_to_disk(
 
     let Some(image) = image::RgbaImage::from_raw(width, height, pixels) else {
         eprintln!("capture_scene: failed to build PNG buffer");
-        runtime.failed = true;
-        runtime.completed = true;
+        runtime.shot_state = ShotState::Failed;
         commands.write_message(AppExit::from_code(1));
         return;
     };
@@ -4670,17 +4676,16 @@ fn save_readback_to_disk(
             "capture_scene: failed to save '{}': {error}",
             path.display()
         );
-        runtime.failed = true;
-        runtime.completed = true;
+        runtime.shot_state = ShotState::Failed;
         commands.write_message(AppExit::from_code(1));
         return;
     }
     runtime.shot += 1;
     if runtime.shot < config.frames {
-        // Re-arm, do not complete. `request_capture` is guarded on
-        // `requested || completed`, so clear both. The stride makes the scene
+        // Re-arm, do not complete. `request_capture` takes a
+        // shot only while `Waiting`. The stride makes the scene
         // different by the next shot.
-        runtime.requested = false;
+        runtime.shot_state = ShotState::Waiting;
         runtime.wait_frames = 0;
         // A `--press-during` sequence counts its stride in press frames
         // (`press_during_shutter_frame`), so it skips `stride_left`. That
@@ -4693,7 +4698,7 @@ fn save_readback_to_disk(
         };
         return;
     }
-    runtime.completed = true;
+    runtime.shot_state = ShotState::Done;
 }
 
 /// The budget is the readiness policies' own allowance plus the readback's
@@ -4704,7 +4709,7 @@ fn fail_after_timeout(
     runtime: Res<SceneCaptureRuntime>,
     config: Res<SceneCaptureConfig>,
 ) {
-    if runtime.completed {
+    if matches!(runtime.shot_state, ShotState::Done | ShotState::Failed) {
         return;
     }
     // Whatever the readiness policies may legitimately still be waiting for,
@@ -4748,7 +4753,7 @@ fn fail_when_the_shell_refuses_the_route(
     runtime: Res<SceneCaptureRuntime>,
     failures: Option<Res<ambition_platformer2d::game_shell::ShellFailureLog>>,
 ) {
-    if runtime.ever_ready || runtime.completed {
+    if runtime.ever_ready || matches!(runtime.shot_state, ShotState::Done | ShotState::Failed) {
         return;
     }
     let Some(reason) = failures.as_ref().and_then(|failures| failures.latest()) else {

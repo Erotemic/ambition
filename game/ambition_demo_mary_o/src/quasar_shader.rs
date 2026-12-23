@@ -40,8 +40,8 @@ struct QuasarShaderInstalled;
 #[derive(Resource, Reflect, Debug, Clone, Copy)]
 #[reflect(Resource)]
 pub struct MaryOQuasarShaderSettings {
-    /// Disable the overlay without changing the authoritative invincible fact.
-    pub disabled: bool,
+    /// Draw the overlay. It does not change the authoritative invincible fact.
+    pub enabled: bool,
     /// Multiplier applied to the shader's authored effect strength.
     pub strength: f32,
 }
@@ -49,7 +49,7 @@ pub struct MaryOQuasarShaderSettings {
 impl Default for MaryOQuasarShaderSettings {
     fn default() -> Self {
         Self {
-            disabled: false,
+            enabled: true,
             strength: 1.0,
         }
     }
@@ -270,7 +270,7 @@ fn quasar_shows(forms: &crate::forms::MaryOForms, worn: &CharacterForm,
     crate::powerups::is_her_form(forms, worn.id())
         && empowered
         && !matches!(visibility, Some(Visibility::Hidden))
-        && !settings.disabled
+        && settings.enabled
         && settings.strength > 0.0
 }
 
@@ -343,13 +343,13 @@ fn sync_quasar_overlays(
             info!(
                 target: "mary_o::quasar",
                 "overlay enabled = {enabled} (form '{}' ok = {}, invincible = {}, \
-                 source_visible = {source_visible}, disabled = {}, strength = {})",
+                 source_visible = {source_visible}, switched_on = {}, strength = {})",
                 worn.id(),
                 crate::powerups::is_her_form(forms, worn.id()),
                 health.health.invulnerable.holds(
                 ambition_platformer2d::characters::actor::Invulnerability::EMPOWERED,
             ),
-                settings.disabled,
+                settings.enabled,
                 settings.strength,
             );
         }

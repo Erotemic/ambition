@@ -283,6 +283,8 @@
         (path: "data/ambition_text.ron", schema: "ambition_text", version: 1),
         // Save flags that set other save flags: the intro route's consequences.
         (path: "data/flag_chains.ron", schema: "flag_chains", version: 1),
+        // The points of the story, which scenes and conversations ask for.
+        (path: "data/milestones.ron", schema: "milestones", version: 1),
         // Its NPC lives: planning domains and who lives by them.
         (path: "data/npc_lives.ron", schema: "npc_lives", version: 1),
         // Its areas: the card shown on entering each, and the rooms it holds.

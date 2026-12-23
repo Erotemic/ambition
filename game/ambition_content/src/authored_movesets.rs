@@ -97,7 +97,7 @@ mod reach_tests {
         "polygon_projectile_grab",
         // Its void, which borrows the same grab.
         "void_projectile_polygon_grab",
-        // Geppetto's thread: he borrows it too.
+        // Geppetto can catch a fighter with his thread.
         "npc_geppetto_grab",
     ];
 

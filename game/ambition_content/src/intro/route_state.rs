@@ -14,11 +14,12 @@ use ambition_combat::SetFlagsRequested;
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct FlagChains(pub Vec<ambition_content_schemas::flag_chains::FlagChain>);
 
-/// Insert the chains the selected pack states. A pack with no chains file
-/// has no chains.
+/// Insert the chains and the milestones the selected pack states. A pack with
+/// no file of them has none.
 pub(crate) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
     crate::reload::publish_flag_chains(app.world_mut(), &pack);
+    crate::reload::publish_milestones(app.world_mut(), &pack);
 }
 
 /// Emit target flags whose triggers are present and whose targets are absent.

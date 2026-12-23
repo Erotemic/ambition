@@ -24,7 +24,8 @@ pub(super) fn block_kind_label(kind: ae::BlockKind) -> &'static str {
 pub(super) const WALL: f32 = 36.0;
 pub(super) const EDGE_ARRIVAL_INSET: f32 = 92.0;
 pub(super) const PLAYER_HALF_W: f32 = 14.0;
-pub(super) const PLAYER_HALF_H: f32 = 23.0;
+/// Half of the standing height of the `Standard` body, which Scout wears.
+pub(super) const PLAYER_HALF_H: f32 = 24.0;
 pub(super) const SPAWN_MARGIN: f32 = 3.0;
 /// How far a clear place may touch into the terrain. A body that rests on a
 /// floor, or fits a corridor its own height, overlaps it by float error: a

@@ -405,6 +405,10 @@ general shape; check new code against it.
   that dodge (a spot dodge), and rolls away for any other swing. A swing
   that cannot reach is nothing to answer — the old "shield when anybody is
   attacking" rule produced two statues and stays only in `Disadvantage`.
+  Few hits land on a guard in a match between CPUs (0 to 2 a minute), and this
+  is not a missing defence. Measured 2026-12-23 (`whiff_drill --press-gap 60`,
+  60 s, a scripted forward smash of Bob and of Alice): rung 9 took 1 of 16
+  swings and rung 3 took 9 of 24. The rest whiffed or were stuffed.
 - **Neutral spaces to the kit's reach.** `generate_options` hands
   `movement_options` the farthest reach of the ground kit (`Basic`/`Smash`
   candidates). Beyond 1.15× that reach: approach. At it, moving in, with NO

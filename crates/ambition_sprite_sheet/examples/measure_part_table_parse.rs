@@ -6,7 +6,7 @@
 use std::time::Instant;
 
 use ambition_sprite_sheet::baked_part_flipbooks::{part_flipbooks, published_ron_on_build_host};
-use ambition_sprite_sheet::character::rigged::RiggedSpriteAsset;
+use ambition_sprite_sheet::character::rigged::{RiggedSpriteAsset, RiggedSpriteError};
 
 fn main() {
     let path = std::env::var("AMBITION_CONTENT_LIBRARY").expect("Set AMBITION_CONTENT_LIBRARY to a library.json path");
@@ -23,7 +23,11 @@ fn main() {
         }
         let text = published_ron_on_build_host(&content, key).expect("the published file");
         let start = Instant::now();
-        RiggedSpriteAsset::from_published_ron(&text).unwrap_or_else(|e| panic!("{key}: {e}"));
+        match RiggedSpriteAsset::from_published_ron(&text) {
+            // A look decodes only with its base.
+            Err(RiggedSpriteError::Look(_)) => continue,
+            read => read.unwrap_or_else(|e| panic!("{key}: {e}")),
+        };
         let parse = start.elapsed().as_secs_f64() * 1e3;
         let start = Instant::now();
         table.decode().unwrap_or_else(|e| panic!("{key}: {e}"));

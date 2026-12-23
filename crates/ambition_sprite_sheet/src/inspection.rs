@@ -13,12 +13,27 @@ pub fn companion(path: &Path) -> Result<(), String> {
     if name.ends_with("_portraits.ron") {
         crate::portrait::parse_portrait_manifest(&text).map(drop)
     } else if name.ends_with("_parts.ron") {
-        crate::character::rigged::RiggedSpriteAsset::from_published_ron(&text)
-            .map(drop).map_err(|error| format!("{error:?}"))
+        part_table(path, &text)
     } else if name.ends_with("_body_rig.ron") {
         ambition_characters::actor::BodyRigDefinition::from_published_ron(&text)
             .and_then(|rig| rig.prepare().map(drop).map_err(|error| format!("{error:?}")))
     } else { Ok(()) }
+}
+
+/// Check a part table. Join a look with the base table beside it. A publisher
+/// renders the two forms in separate directories; without the base file, check
+/// the look on its own.
+fn part_table(path: &Path, text: &str) -> Result<(), String> {
+    use crate::character::rigged::RiggedSpriteAsset;
+    let read = |text: &str| ambition_sprite_part_format::read_ron(text).map_err(|error| error.to_string());
+    let mut table = read(text)?;
+    if let Some(over) = &table.over {
+        table.validate_look()?;
+        let base = path.with_file_name(format!("{}{}", over.base, crate::baked_part_flipbooks::PART_FLIPBOOK_SUFFIX));
+        if !base.is_file() { return Ok(()); }
+        table = table.over(read(&std::fs::read_to_string(base).map_err(|error| error.to_string())?)?)?;
+    }
+    RiggedSpriteAsset::from_published(table).map(drop).map_err(|error| format!("{error:?}"))
 }
 
 /// Read the image dependencies of a sheet or a part table with the runtime parser.

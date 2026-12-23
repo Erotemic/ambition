@@ -90,6 +90,29 @@ pub struct Published {
     /// Schema 6. Allow clips to tween these tracks when the raster changes.
     #[serde(default)]
     pub pose_tracks: Vec<String>,
+    /// Schema 9. This table is a look of another table: it holds only the
+    /// parts that the look adds. [`Published::over`] makes the full table.
+    #[serde(default)]
+    pub over: Option<LookOver>,
+}
+
+/// How a look changes its base table. Both tables have the same frame, feet
+/// and clips.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+pub struct LookOver {
+    /// The target of the base table. Its files are in the same directory.
+    pub base: String,
+    /// The base tracks that this look does not draw.
+    #[serde(default)]
+    pub without: Vec<String>,
+    /// The base track names that `after` indexes.
+    #[serde(default)]
+    pub anchors: Vec<String>,
+    /// For each clip, frame and draw of this table: the base track that the
+    /// draw is painted directly after. `None` is behind all the base draws.
+    /// A quality tier has no draws, so it has no entries here.
+    #[serde(default)]
+    pub after: BTreeMap<String, Vec<Vec<Option<u16>>>>,
 }
 
 /// A track's place and bounds in one frame ([`Published::track_geometry`]).

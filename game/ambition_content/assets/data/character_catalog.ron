@@ -5101,7 +5101,7 @@
                 retreat_after_swing_s: 0.4,
                 tactics: (waits_its_turn: true, flinch_back_s: 0.3),
             )),
-            max_health: Some(6),
+            max_health: Some(500),
             tags: ["enemy", "agent", "boss_summon"],
             barks: (
                 on_hit: ["Small model, long tail.", "Recompiling.", "Again, in another language."],

@@ -718,49 +718,42 @@ looks the same; no full-body baked atlas per hat. The item uses the same
 fact source for NPC and participant-driven bodies. Verify the structural
 storage/lifetime gates before EQ3.
 
-#### First customer: Wren's hood (measured 2026-12-23)
+#### First customer: Wren's hood (done 2026-12-23)
 
 Jon, 2026-12-22, about the hood: Wren needs only separate head art, and must
 reuse the other parts. Wren has two published looks from one recipe:
-`npc_wren` (hair and feathers) and `npc_wren_hooded` (hood up). Each one is a
-complete part publication today. This is the smallest real case of EQ2: a
-look with no item, no modifier and no new inventory.
+`npc_wren` (hair and feathers) and `npc_wren_hooded` (hood up). The hooded
+look publishes only its headwear. The game joins it with the base table when
+it loads the two.
 
-| Measured, full tier | `wren` | `wren_hooded` |
-| --- | --- | --- |
-| Part page | 840,346 B | 659,138 B |
-| Authored part table (RON) | 3,578,406 B | 2,096,673 B |
-| Draws in all clips | 21,186 | 21,037 |
-| Draws of headwear tracks | 1,447 (7%) | 1,417 (7%) |
-| Area of headwear parts | 13% | 15% |
+| Full tier | `wren` | `wren_hooded`, complete | `wren_hooded`, as a look |
+| --- | --- | --- | --- |
+| Part page | 840,346 B | 659,138 B | 55,998 B |
+| Authored part table (RON) | 3,578,406 B | 2,096,673 B | 124,867 B |
+| Parts | 294 | not recorded | 13 |
 
-Headwear tracks are those named for hair, ears, crest, ruff or hood. The two
-tables have 89 track names in common. The hood needs only `wren_hood`,
-`wren_hood_inside` and `hood_nape` beside them. So a second look is about a
-tenth of a character, not a second one.
+How it works:
 
-Three facts that this case must resolve:
+- **The publisher finds the difference.** `authoring/part_look.py` compares
+  the two rigs. It refuses a look with another frame, skeleton or motion. The
+  hood adds `wren_hood`, `wren_hood_inside` and `hood_nape`, and removes
+  `wren_crest`, `wren_ears` and `wren_ruff`.
+- **The table says where each part goes.** `over` names the base, the base
+  tracks that the look does not draw, and for each added draw the base track
+  that it follows. The hood has parts behind the head and in front of it, so
+  one layer on top is not sufficient.
+- **The game sees one complete table.** `Published::over` joins the tables in
+  `PartTables::prepared`. The two looks use the same body page. The landmarks
+  of a look are those of its base, so a look cannot change the simulation.
+- **One publication owns both.** `shared_part_pages` pairs the two targets, so
+  a changed body publishes both looks.
 
-- **The two atlases share no identical raster.** Each publication crops and
-  scales its own parts. A shared body needs one publication that owns the
-  body rasters, and a look that adds to it.
-- **Track merges cross the head boundary.** The hooded table has tracks such
-  as `face_mouth__angry__a+wren_mask`, which the plain table keeps apart. A
-  replaceable region must be declared before the visual optimization, which
-  must not merge across it (G3 in
-  [sprite generation](sprite-generation-and-iteration.md#g3--preserve-semantics-through-visual-optimization)).
-- **The hood is drawn in two places in the order.** Its inside and its nape
-  are behind the head, and its front is over the hair. One "hat" layer on top
-  is not sufficient.
-
-The binding already exists for the simulation half: a life in
-`npc_lives.ron` states the look its resident `wears`, and `WornSkin` carries
-it. Only the art behind the look changes. Then a beret or a cap is one more
-small bundle.
-
-**Exit for this customer:** `npc_wren_hooded` publishes headwear only; both
-looks draw the same as before; the measured cost of the second look is
-recorded here.
+What a second hat needs: `shared_part_pages` accepts one companion for each
+base. A beret or a cap needs a list there. The binding exists: a life in
+`npc_lives.ron` states the look its resident `wears`, and `WornSkin` carries it.
+A look here is still a whole headwear choice. Two independent choices (a hat
+and a coat) need a join of more than one look, with a rule for tracks that both
+change.
 
 ### EQ3 — Second grip, shield and contact transitions
 

@@ -60,7 +60,7 @@ pub(crate) fn project_rows(rows: &[crate::baked_part_flipbooks::PartFlipbookRow]
             .collect();
         let sources: Vec<&Path> = full.iter().map(|(_, path)| path.as_path()).collect();
         let names = full.iter().map(|(key, _)| key.as_str()).collect::<Vec<_>>().join("\n");
-        type Kept = (Vec<(String, Vec<u8>)>, String);
+        type Kept = (Vec<(String, Vec<u8>)>, Vec<(String, String)>);
         let kept: Option<Kept> = crate::published_cache::derived(
             "landmarks",
             &[
@@ -72,22 +72,24 @@ pub(crate) fn project_rows(rows: &[crate::baked_part_flipbooks::PartFlipbookRow]
             &sources,
             |bytes| bincode::deserialize(bytes).ok(),
             || {
-                let (tables, digest) = project(crate::published_tree::texts(full.clone()));
-                let owned: Kept = (tables.iter().map(|(key, bytes)| ((*key).to_owned(), bytes.to_vec())).collect(), digest);
-                bincode::serialize(&owned).ok()
+                let kept: Kept = project(crate::published_tree::texts(full.clone()));
+                bincode::serialize(&kept).ok()
             },
         );
-        let (mut tables, _) = kept.unwrap_or_default();
+        let (mut tables, mut looks) = kept.unwrap_or_default();
         for (key, table, _) in rows.iter().filter(|(key, ..)| crate::quality_variant_marker(key).is_none()) {
-            let published = match table {
-                BakedPartFlipbook::File(_) => continue,
-                BakedPartFlipbook::Ron(text) => ambition_sprite_part_format::read_ron(text).ok(),
-                BakedPartFlipbook::Encoded(bytes) => bincode::deserialize(bytes).ok(),
-            };
-            if let Some(table) = published.and_then(|published| crate::sprite_tree::landmarks_of(&published)) {
-                tables.push(((*key).to_owned(), bincode::serialize(&table).expect("landmark schema")));
+            if matches!(table, BakedPartFlipbook::File(_)) { continue; }
+            match table.published().ok().and_then(|published| projected(key, &published)) {
+                Some(Projected::Table(bytes)) => tables.push(((*key).to_owned(), bytes)),
+                Some(Projected::Look { base }) => looks.push(((*key).to_owned(), base)),
+                None => {}
             }
         }
+        // A look moves as its base does: it has the landmarks of the base.
+        let of_looks: Vec<_> = looks.into_iter()
+            .filter_map(|(look, base)| tables.iter().find(|(key, _)| *key == base).map(|(_, bytes)| (look, bytes.clone())))
+            .collect();
+        tables.extend(of_looks);
         tables.sort_by(|left, right| left.0.cmp(&right.0));
         let digest = crate::character::landmarks_published::landmark_tables_digest(tables.iter().map(|(key, bytes)| (key.as_str(), bytes.as_slice())));
         let tables = tables
@@ -98,15 +100,30 @@ pub(crate) fn project_rows(rows: &[crate::baked_part_flipbooks::PartFlipbookRow]
     }
 }
 
+/// What one full-resolution flipbook gives to the landmark tables.
+enum Projected {
+    Table(Vec<u8>),
+    /// A look, with the key of its base.
+    Look { base: String },
+}
+
+fn projected(key: &str, published: &ambition_sprite_part_format::parts::Published) -> Option<Projected> {
+    if let Some(over) = &published.over {
+        return Some(Projected::Look { base: crate::baked_part_flipbooks::base_key(key, &over.base) });
+    }
+    let table = crate::sprite_tree::landmarks_of(published)?;
+    bincode::serialize(&table).ok().map(Projected::Table)
+}
+
 /// The landmark tables of the published full-resolution flipbooks `full`
-/// (`(target, ron_text)`), sorted by target, and their digest.
+/// (`(target, ron_text)`), and each look with the key of its base.
 ///
 /// It parses every flipbook (about 1.5 s of RON on one thread, measured
 /// 2026-10-11), so the texts are parsed on up to six threads.
-fn project(full: Vec<(&'static str, String)>) -> (Vec<(&'static str, Vec<u8>)>, String) {
+fn project(full: Vec<(&'static str, String)>) -> (Vec<(String, Vec<u8>)>, Vec<(String, String)>) {
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 6);
     let chunk = full.len().div_ceil(threads).max(1);
-    let mut tables: Vec<(&'static str, Vec<u8>)> = std::thread::scope(|scope| {
+    let found: Vec<(String, Projected)> = std::thread::scope(|scope| {
         let workers: Vec<_> = full
             .chunks(chunk)
             .map(|part| {
@@ -116,9 +133,7 @@ fn project(full: Vec<(&'static str, String)>) -> (Vec<(&'static str, Vec<u8>)>, 
                             // A table that does not read is refused where a
                             // sheet realizes it; it has no landmarks here.
                             let published = ambition_sprite_part_format::read_ron(text).ok()?;
-                            let table = crate::sprite_tree::landmarks_of(&published)?;
-                            let bytes = bincode::serialize(&table).ok()?;
-                            Some((*key, bytes))
+                            Some(((*key).to_owned(), projected(key, &published)?))
                         })
                         .collect::<Vec<_>>()
                 })
@@ -126,9 +141,14 @@ fn project(full: Vec<(&'static str, String)>) -> (Vec<(&'static str, Vec<u8>)>, 
             .collect();
         workers.into_iter().flat_map(|worker| worker.join().expect("a landmark projection thread")).collect()
     });
-    tables.sort_by(|a, b| a.0.cmp(b.0));
-    let digest = crate::character::landmarks_published::landmark_tables_digest(tables.iter().map(|(key, bytes)| (*key, bytes.as_slice())));
-    (tables, digest)
+    let (mut tables, mut looks) = (Vec::new(), Vec::new());
+    for (key, found) in found {
+        match found {
+            Projected::Table(bytes) => tables.push((key, bytes)),
+            Projected::Look { base } => looks.push((key, base)),
+        }
+    }
+    (tables, looks)
 }
 
 // A slot of the embedded frame is a slot of the semantic frame.
@@ -363,21 +383,19 @@ mod tests {
     /// Compare the landmark positions with the published pose and draw tracks.
     #[test]
     fn every_embedded_table_holds_the_tracked_points_of_its_flipbook() {
-        use crate::baked_part_flipbooks::{baked_part_flipbook, BakedPartFlipbook};
+        use crate::baked_part_flipbooks::baked_part_flipbook;
 
         let content = &crate::test_support::shared_sprites();
         let mut points = 0;
         for target in baked_landmark_targets(&content) {
             let table = body_landmarks(&content, target).expect("a listed target decodes");
             let flipbook = RiggedSpriteAsset::baked(&content, target).expect("a landmark table has a flipbook");
-            let source: ambition_sprite_part_format::parts::Published =
-                match baked_part_flipbook(content, target).unwrap() {
-                    BakedPartFlipbook::Encoded(bytes) => bincode::deserialize(&bytes).unwrap(),
-                    BakedPartFlipbook::Ron(text) => ambition_sprite_part_format::read_ron(&text).unwrap(),
-                    BakedPartFlipbook::File(path) => {
-                        ambition_sprite_part_format::read_ron(&std::fs::read_to_string(path).unwrap()).unwrap()
-                    }
-                };
+            let mut source = baked_part_flipbook(content, target).unwrap().published().unwrap();
+            if let Some(over) = &source.over {
+                // A look has the landmarks of its base.
+                let base = crate::baked_part_flipbooks::base_key(target, &over.base);
+                source = baked_part_flipbook(content, &base).unwrap().published().unwrap();
+            }
             assert_eq!(table.frame_height, flipbook.frame_size.y as f32, "{target}");
             for (name, clip) in &table.clips {
                 assert!(!name.contains('~'), "{target}: mirror row `{name}` was embedded");

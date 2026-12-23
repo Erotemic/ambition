@@ -103,6 +103,17 @@ The form pairs in `shared_part_pages` each have one bundle. Request either form
 to build the pair from the same source snapshot. Each form keeps its own sheet,
 draw table, and review images. At each tier, the publisher packs the exact
 common rasters together and keeps the other rasters on private pages.
+
+The second form of a pair can be a look of the first (`wren: wren_hooded`): the
+same body and motion with other headwear. Its render calls
+`chargen/sheets.py::publish_look`. The publisher compares the two rigs, records
+only the parts that differ, and writes a table with an `over` field: the base
+target, the base tracks that the look does not draw, and the base track that
+each added draw follows. The sheet record is a copy of the base record. The
+publisher refuses a look whose frame, bones or clips differ from the base, and
+compares the joined table with a painted frame for each paint order. The game
+joins the two tables when it loads them
+(`ambition_sprite_part_format::parts::Published::over`).
 To derive a selection from a world, use
 `python3 scripts/asset_inspector.py preflight --world art --generate-missing`.
 The publisher checks required members, image data, sheet rows, portraits, part

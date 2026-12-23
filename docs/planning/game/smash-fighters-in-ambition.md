@@ -98,6 +98,21 @@ Percent fights still add throw damage before launch.
   standing, so give a sheet that row before you set the flag. In the duel
   arena, the cellular duelist lay down for 11 ticks and rolled up. Not
   playtested yet.
+- **Gait and fall (compared 2026-12-23, from the authored numbers).** No
+  change is needed. The fighter brain predicts with the body's own movement
+  tuning, so it does not assume the Smash body.
+
+  | | Ambition actor (Bob) | Default Smash body |
+  |---|---:|---:|
+  | Run speed | 200 px/s | 315 px/s |
+  | Time to stop from a run | 0.31 s | 0.29 s |
+  | Air acceleration | 650 px/s² | 860 px/s² |
+  | Jump height | 93 px | 105 px |
+  | Gravity | 1450 px/s² | 1150 px/s² |
+  | Fall speed limit | 760 px/s | 310 px/s |
+
+  The run speed is each character's own. The fast fall to the floor is the
+  largest difference; it makes a jump in Ambition shorter, as Scout's is.
 
 ## Which controller got which moves at the start?
 

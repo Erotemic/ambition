@@ -105,6 +105,9 @@ fn a_player_that_cuts_his_notes_breaks_his_streak() {
 #[test]
 fn a_player_that_stays_beside_him_is_thrown_off() {
     let mut fight = Fight::new(None, 1370.0);
+    // The blast throws only a body that it can hit.
+    let player = fight.player;
+    fight.sim.world_mut().get_mut::<BodyHealth>(player).unwrap().health.invulnerable.set(Invulnerability::SCRIPTED, false);
     fight.sim.step(AgentAction { move_x: 1.0, ..Default::default() });
     let full = fight.resolve();
     let mut farthest: f32 = 0.0;

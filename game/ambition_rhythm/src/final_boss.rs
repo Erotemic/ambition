@@ -65,17 +65,19 @@ struct ShowState {
     broken: u32,
     flub_s: f32,
     solo: bool,
+    /// The song has started: he is awake.
+    sings: bool,
 }
 
 impl ShowState {
     fn read(record: &Record) -> Option<Self> {
         let values = record.values();
-        let (Value::Bool(started), Value::U32(mistakes), Value::U32(broken), Value::F32(flub_s), Value::Bool(solo)) =
-            (values.first()?, values.get(1)?, values.get(2)?, values.get(4)?, values.get(12)?)
+        let (Value::Bool(started), Value::U32(mistakes), Value::U32(broken), Value::F32(flub_s), Value::Bool(solo), Value::Bool(sings)) =
+            (values.first()?, values.get(1)?, values.get(2)?, values.get(4)?, values.get(12)?, values.get(20)?)
         else {
             return None;
         };
-        Some(Self { started: *started, mistakes: *mistakes, broken: *broken, flub_s: *flub_s, solo: *solo })
+        Some(Self { started: *started, mistakes: *mistakes, broken: *broken, flub_s: *flub_s, solo: *solo, sings: *sings })
     }
 }
 
@@ -87,6 +89,22 @@ pub(crate) struct BossHighway {
     /// Song time that the track goes on by itself, where no music plays.
     own: f64,
     light: Entity,
+    /// Where the track is once it is up, and how long it has been here.
+    home: Vec3,
+    age: f32,
+}
+
+/// The track comes up out of the stage on the first chord, in this time and
+/// from this far under its place.
+const RISE_S: f32 = 1.3;
+const RISE_FROM: f32 = 420.0;
+
+/// The place of the track `age` seconds after the first chord: it comes up
+/// fast, goes a little over, and settles.
+fn risen(home: Vec3, age: f32) -> Vec3 {
+    let t = (age / RISE_S).clamp(0.0, 1.0) - 1.0;
+    let eased = 1.0 + 2.2 * t * t * t + 1.2 * t * t;
+    home - Vec3::Y * RISE_FROM * (1.0 - eased)
 }
 
 /// The track over the final boss's stage, for a game that has his rooms.
@@ -234,7 +252,7 @@ fn follow_the_fight(
     rooms: LiveRooms,
     geometry: Query<(&RoomGeometry, &LiveRoomInstance)>,
     bosses: Query<(Entity, &BossConfig, &BodyRecords, &BodyKinematics)>,
-    mut tracks: Query<(Entity, &mut BossHighway, &mut Highway, &mut HighwayClock, &mut HighwayPerformer)>,
+    mut tracks: Query<(Entity, &mut BossHighway, &mut Highway, &mut HighwayClock, &mut HighwayPerformer, &mut Transform)>,
 ) {
     let Some((song, chart)) = songs.0.iter().find(|(song, _)| song.cue == CUE) else { return };
     let shown = settings.is_some_and(|settings| settings.projection == CardProjection::Perspective);
@@ -247,13 +265,17 @@ fn follow_the_fight(
     // His part goes out of the music while he misses, in each view.
     let heard = music_time(playback.as_deref(), &song.sections);
     let mut out = false;
-    for (track, mut state, mut highway, mut clock, mut performer) in &mut tracks {
+    for (track, mut state, mut highway, mut clock, mut performer, mut place) in &mut tracks {
         let Some((_, show, _)) = fight.filter(|(boss, ..)| shown && *boss == state.boss) else {
             commands.entity(track).try_despawn();
             commands.entity(state.light).try_despawn();
             continue;
         };
         state.own += time.delta_secs_f64();
+        if state.age < RISE_S {
+            state.age += time.delta_secs();
+            place.translation = risen(state.home, state.age);
+        }
         let now = heard.unwrap_or(state.own);
         // A loop of the music, or another part of it: a new run from there.
         if now < clock.0 - 0.5 || now > clock.0 + 1.0 {
@@ -290,7 +312,7 @@ fn follow_the_fight(
         duck.set_if_neq(next);
     }
 
-    let Some((boss, show, kin)) = fight.filter(|(boss, ..)| shown && !tracks.iter().any(|(_, state, ..)| state.boss == *boss)) else {
+    let Some((boss, show, kin)) = fight.filter(|(boss, show, _)| shown && show.sings && !tracks.iter().any(|(_, state, ..)| state.boss == *boss)) else {
         return;
     };
     let Some(room) = rooms.of(boss) else { return };
@@ -313,12 +335,12 @@ fn follow_the_fight(
         .id();
     commands.spawn((
         Name::new("boss highway"),
-        BossHighway { boss, seen: show, own: now, light },
+        BossHighway { boss, seen: show, own: now, light, home: at, age: 0.0 },
         Highway::starting_at(chart.clone(), now),
         HighwayClock(now),
         HighwayPerformer(Performer::flawless()),
         HighwayLook { length: LENGTH, speed: SPEED, hit_lights: false, blended: true, ..default() },
-        Transform::from_translation(at).with_rotation(Quat::from_rotation_x(SLOPE_DEGREES.to_radians())).with_scale(Vec3::splat(LANE)),
+        Transform::from_translation(risen(at, 0.0)).with_rotation(Quat::from_rotation_x(SLOPE_DEGREES.to_radians())).with_scale(Vec3::splat(LANE)),
         layer,
     ));
 }
@@ -355,13 +377,21 @@ mod tests {
     fn the_show_is_read_by_the_places_the_script_declares() {
         let script = include_str!("../../ambition_content/rhai/bossofthegame.rhai");
         let from = script.find("key: \"bossofthegame.show\"").unwrap();
-        let fields: Vec<_> = script[from..].split("name: \"").skip(1).take(13).map(|field| field.split('"').next().unwrap()).collect();
-        assert_eq!((fields[0], fields[1], fields[2], fields[4], fields[12]), ("started", "mistakes", "streak_broken", "flub_s", "solo"));
+        let fields: Vec<_> = script[from..].split("name: \"").skip(1).take(21).map(|field| field.split('"').next().unwrap()).collect();
+        assert_eq!((fields[0], fields[1], fields[2], fields[4], fields[12], fields[20]), ("started", "mistakes", "streak_broken", "flub_s", "solo", "sings"));
+    }
+
+    #[test]
+    fn the_track_comes_up_and_stays() {
+        let home = Vec3::new(3.0, 900.0, -70.0);
+        assert!((risen(home, 0.0).y - (home.y - RISE_FROM)).abs() < 1e-3);
+        assert_eq!(risen(home, RISE_S), home);
+        assert_eq!(risen(home, 60.0), home);
     }
 
     #[test]
     fn the_front_rows_go_from_him_to_you() {
-        let show = |broken, flub_s, solo| ShowState { started: true, mistakes: 0, broken, flub_s, solo };
+        let show = |broken, flub_s, solo| ShowState { started: true, mistakes: 0, broken, flub_s, solo, sings: true };
         assert_eq!(CrowdMood::of(show(0, 0.0, false), 0.0), CrowdMood::His);
         assert_eq!(CrowdMood::of(show(0, 0.0, true), 0.0), CrowdMood::HisSolo);
         assert_eq!(CrowdMood::of(show(1, 3.0, false), 0.1), CrowdMood::Hush);

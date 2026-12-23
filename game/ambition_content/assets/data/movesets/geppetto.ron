@@ -93,7 +93,7 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.25, tag: Startup, motion_scale: 0.2),
                                 (start_s: 0.25, end_s: 0.35, tag: Active, motion_scale: 0.0, volumes: [
-                                    (shape: Rect(offset: (88.0, -6.0), half_extents: (74.0, 9.0)), damage: 3, knockback: 150.0, knockback_growth: Some(0.2), launch_dir: Some((-1.0, -0.36)), depicted_by_owner: true, hit_sfx: Some("hit.slash")),
+                                    (shape: Rect(offset: (88.0, -6.0), half_extents: (74.0, 9.0)), damage: 3, knockback: 150.0, knockback_growth: Some(1.6), launch_dir: Some((-1.0, -0.36)), depicted_by_owner: true, hit_sfx: Some("hit.slash")),
                                 ]),
                                 (start_s: 0.35, end_s: 0.7, tag: Recovery, motion_scale: 0.2),
                             ],

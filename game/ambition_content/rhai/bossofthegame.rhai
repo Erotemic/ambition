@@ -20,8 +20,8 @@ const HALF_BEAT_TICKS = 12;
 // Where he stands, right and left of the middle of Full Stack's top.
 const SHOULDER_X = 140.0;
 
-// Mistakes that break his streak, by phase.
-const NERVE = [6, 7, 8];
+// Cut notes that break his streak, by phase.
+const NERVE = [4, 5, 6];
 // He lies there for eight beats. He gets up in the last part of them.
 const FLUB_S = 3.2;
 const GETUP_S = 0.86;
@@ -35,10 +35,12 @@ const BLAST_WARN_S = 0.6;
 const BLAST_LIVE_S = 0.16;
 const BLAST_HALF = [120.0, 80.0];
 
-const NOTE_DAMAGE = 4;
-const KEY_DAMAGE = 4;
-const SHOCK_DAMAGE = 5;
-const SLIDE_DAMAGE = 7;
+const NOTE_DAMAGE = 3;
+// Health that a cut note gives back to the one who cut it.
+const CUT_MENDS = 1;
+const KEY_DAMAGE = 3;
+const SHOCK_DAMAGE = 4;
+const SLIDE_DAMAGE = 6;
 const BLAST_DAMAGE = 5;
 
 // His solo: one character for each half beat. `l` is a note at your knees (jump it
@@ -154,7 +156,7 @@ fn declare() {
               requests: ["projectile", "hold_status", "effect", "sound"], limit: 8 },
            #{ key: "cut", phase: "hit_reaction",
               trigger: #{ port: "projectile_outcomes", selector: "bossofthegame.notes" },
-              writes: ["bossofthegame.cut"] },
+              writes: ["bossofthegame.cut"], requests: ["mend"], limit: 8 },
        ],
     }
 }
@@ -257,6 +259,9 @@ fn conduct() {
     // The mistakes: the notes that you cut, and the blows that landed.
     let at = boss.position;
     let mistakes = 0;
+    // His streak breaks on the notes that you cut. A blow hurts him and spoils
+    // a note, but no more: a player that only swings at him is thrown off.
+    let cuts = cut.count;
     if cut.count > 0 {
         mistakes += cut.count;
         this.requests.push(request("speech_bubble", #{ at: [cut.at[0], cut.at[1] - 26.0], text: if show.nerve_left > cut.count { "MISS " + (show.nerve - show.nerve_left + cut.count) + "/" + show.nerve } else { "STREAK BROKEN" } }));
@@ -299,7 +304,7 @@ fn conduct() {
             this.requests.push(sound("show.crowd_cheer", hit_at));
         }
     } else if mistakes > 0 {
-        show.nerve_left = if show.nerve_left > mistakes { show.nerve_left - mistakes } else { 0 };
+        show.nerve_left = if show.nerve_left > cuts { show.nerve_left - cuts } else { 0 };
         if show.nerve_left == 0 {
             show.flub_s = if last { global::LAST_FLUB_S } else { global::FLUB_S };
             show.streak_broken += 1;
@@ -433,6 +438,10 @@ fn cut() {
         if event.kind == "spent_by_clash" {
             cut.count += 1;
             cut.at = event.position;
+            // The crowd likes it: the one who cut it gets some health back.
+            if type_of(event.interceptor) != "()" && event.interceptor.token != "0" {
+                this.requests.push(request("mend", #{ body: event.interceptor.token, amount: global::CUT_MENDS }));
+            }
         }
     }
     this.state.cut = cut;

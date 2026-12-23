@@ -32,6 +32,7 @@ fn identity(body: &HitIdentity, session: Option<SessionScopeId>) -> ProjectilePa
             .filter(|_| local)
             .map(|id| id.as_str().into()),
         room: body.room.filter(|_| local).map(|room| room.ordinal()),
+        token: body.id.as_ref().filter(|_| local).map_or(0, crate::extension::blast::credit_of),
     }
 }
 fn fact(

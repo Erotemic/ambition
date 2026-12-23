@@ -665,11 +665,11 @@ Port `ambition.combat.hit_receptions@4`, trigger: read as `this.trigger`.
 
 ## `projectile_outcomes`
 
-Port `ambition.combat.projectile_outcomes@1`, trigger: read as `this.trigger`.
+Port `ambition.combat.projectile_outcomes@2`, trigger: read as `this.trigger`.
 
 | field | value | meaning |
 |---|---|---|
-| `events` | list of { observed_at: text, projectile: { id: text or (), room: integer (u32) or () }, credit: { id: text or (), room: integer (u32) or () } or (), previous_credit: { id: text or (), room: integer (u32) or () } or (), interceptor: { id: text or (), room: integer (u32) or () } or (), kind: one of: created \| reflected \| absorbed \| spent_by_clash \| expired \| body_contact \| feature_contact \| world_contact \| room_retired \| attempt_reset, terminal: bool, position: [x, y] } |  |
+| `events` | list of { observed_at: text, projectile: { id: text or (), room: integer (u32) or (), token: text }, credit: { id: text or (), room: integer (u32) or (), token: text } or (), previous_credit: { id: text or (), room: integer (u32) or (), token: text } or (), interceptor: { id: text or (), room: integer (u32) or (), token: text } or (), kind: one of: created \| reflected \| absorbed \| spent_by_clash \| expired \| body_contact \| feature_contact \| world_contact \| room_retired \| attempt_reset, terminal: bool, position: [x, y] } |  |
 | `truncated` | bool |  |
 
 ## `parry_window`

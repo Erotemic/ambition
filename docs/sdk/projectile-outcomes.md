@@ -40,7 +40,10 @@ or a point in the receiver's chart.
 
 `credit` is the credit after the operation. Reflection also supplies
 `previous_credit` and `interceptor`. Absorption keeps the caught shot's credit
-and names the interceptor separately. Retained credit does not need a live
+and names the interceptor separately. `spent_by_clash` names as `interceptor`
+the body whose swing cut a `cuttable` shot, and no one when two shots or a
+clank spent it. A participant's `token` is the credit that names the body in
+`mend`, `recoil` and `blast`; `0` names nobody. Retained credit does not need a live
 body link. Creation provenance stays with the shot ID through reflection.
 
 `terminal` means that this operation removed the projectile entity. It does

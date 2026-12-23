@@ -2285,9 +2285,11 @@
     "fantasy_fell_bank": (backdrop: true),
     "fantasy_watch_tower": (),
     "fantasy_joinery_walk": (),
+    "fantasy_joinery_walk_long": (),
     "fantasy_interior_bay": (backdrop: true),
     "fantasy_interior_bay_sage": (backdrop: true),
     "fantasy_joinery_post": (),
+    "fantasy_joinery_post_tall": (),
     "fantasy_joinery_knee": (),
     "fantasy_trestle": (),
     "fantasy_service_counter": (),
@@ -2301,6 +2303,7 @@
     "fantasy_interior_window": (),
     "fantasy_cottage_hearth": (),
     "fantasy_hearth_flue": (),
+    "fantasy_hearth_flue_tall": (),
     "fantasy_shop_parts": (),
     "fantasy_millstones": (),
     "fantasy_cooper_facade": (),
@@ -2340,6 +2343,9 @@
     "hill_woods_fallen_trunk": (),
     // The surveyors' boards on stakes (the lane, the woods).
     "hill_stake_board": (),
+    // The boards on the village smithy and on the inn.
+    "hill_smithy_sign": (),
+    "hill_inn_sign": (),
     // The siding's chest: the crate the raiders packed the notes in.
     "hill_goblins_crate": (),
     // The workshop's slates, one per width of words.

@@ -104,6 +104,14 @@ width and height. A close camera can still magnify the result.
 - District props report their source density to the publisher.
   Medium keeps at least two samples per world unit when available.
   Quarter keeps at least one. The publisher never enlarges a source.
+- Set `enlarged` in `Piece.foreground` when a room draws the frame
+  larger than its size. Set `ink=INK` for the contour of a foreground
+  object. A backdrop or a tile has no contour.
+- A district prop publishes its density as the `unit` anchor of its
+  sheet. `district_scenery.piece` reads it, so a new density does not
+  move a prop. Publish the prop before you regenerate its room.
+- For flat scenery close to the walk, give its name in `near` to
+  `_incidental_prop_art.targets`. Medium then keeps two samples per unit.
 - For a procedural parallax panel, use the coverage in
   `backgrounds/scenes.py` and a detail fraction for its depth. The
   source grid limits the result. The painter filters the original
@@ -126,7 +134,9 @@ python3 scripts/prop_density.py --room noodly_cistern --tier half \
     --screen-height 720 --view-height 368 --csv /tmp/cistern.csv
 ```
 
-Omit `--room` to check all main game maps. The report reads the
+Omit `--room` to check all main game maps. It also takes a pattern,
+such as `'hobford_*'`. `--near 140` adds the scenery cards at most 140
+units before or behind the walk, at their size in perspective. The report reads the
 current publication, LDtk props and XY cards at zero depth. It uses
 the fitted body for decorations and one cell for repeated art.
 Magnification above 1 means that the camera enlarges the texture.

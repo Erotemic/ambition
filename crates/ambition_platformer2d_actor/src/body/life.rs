@@ -1475,14 +1475,43 @@ fn carry_out(
                             .is_some()
                     });
                     let length = activity_length(book, cycle, now, look, &step.task, PLAY);
-                    if let Some((room, length)) = look.room.zip(length).filter(|_| supported && look.playing.is_none()) {
-                        if let Some(item) = instruments.take(commands, body, kin, room, item) {
+                    if let Some((room, length)) = look.room.zip(length).filter(|_| supported) {
+                        let carried = look.playing.filter(|play| play.started.is_none() && instruments.has(body, &play.item));
+                        let item = match (carried, look.playing) {
+                            (Some(play), _) => Some(play.item.clone()),
+                            (None, None) => instruments.take(commands, body, kin, room, item),
+                            (None, Some(_)) => None,
+                        };
+                        if let Some(item) = item {
                             commands.entity(body).insert(super::performance::PlayingItem {
-                                item, room, slot: target, row: row.clone(), started: now,
+                                item, room, slot: target, row: row.clone(), started: Some(now),
                             });
                             life.doing = Doing::Holding { until: now + length };
                             return Carried::Waits;
                         }
+                    }
+                }
+                // The item can lie away from its station: a player dropped it,
+                // or a blow moved the performer. Its place there is saved, so
+                // the performer walks to it and carries it back.
+                if let Some((room, floor)) = look.room.zip(floor)
+                    .filter(|_| life.doing == Doing::Starting && life.uses_slot(PLAY, &target))
+                {
+                    let walk = match look.playing {
+                        Some(play) => (play.started.is_none() && instruments.has(body, &play.item)
+                            && !in_reach(ae::Vec2::new(kin.pos.x, kin.aabb().max.y), floor)).then_some(floor),
+                        None => instruments.lies_away(kin, Some(room), item).or_else(|| {
+                            let item = instruments.take(commands, body, kin, room, item)?;
+                            commands.entity(body).insert(super::performance::PlayingItem {
+                                item, room, slot: target.clone(), row: row.clone(), started: None,
+                            });
+                            Some(floor)
+                        }),
+                    };
+                    if let Some(place) = walk {
+                        commands.entity(body).insert(Visit::owned(place, VisitOwner::Life { revision: life.revision }));
+                        life.doing = Doing::GoingTo(place);
+                        return Carried::Waits;
                     }
                 }
                 facts.release(body, look.room, life);
@@ -1583,6 +1612,11 @@ fn carry_out(
                 match look.visit.filter(|visit| visit.place == place && visit.owner == mine).map(|visit| visit.outcome) {
                     Some(VisitOutcome::Arrived) => {
                         commands.entity(body).remove::<Visit>();
+                        if step.action.verb == PLAY {
+                            // A walk for the instrument, or back with it.
+                            life.doing = Doing::Starting;
+                            return Carried::Waits;
+                        }
                         finish_step(life, book);
                         // The rest of the plan starts on the next tick, when
                         // the removal has landed.

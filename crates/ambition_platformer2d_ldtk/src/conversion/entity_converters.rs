@@ -999,6 +999,22 @@ pub(super) fn settle_riders(
     problems
 }
 
+/// Each switch that is worked through a prop names one of its own area.
+pub(super) fn switches_without_their_prop(
+    placements: &[ambition_platformer2d_world::placements::PlacementRecord],
+    props: &[PropSpec],
+) -> Vec<String> {
+    placements
+        .iter()
+        .filter_map(|record| {
+            let PlacementSchema::Interactable(interactable) = &record.schema else { return None };
+            let named = interactable.prop.as_ref()?;
+            (!props.iter().any(|prop| &prop.name == named))
+                .then(|| format!("`{}` is worked through `{named}`, which is not a Prop name in this active area", record.id))
+        })
+        .collect()
+}
+
 fn authored_id(entity: &LdtkEntityInstance) -> String {
     field_string(entity, "id")
         .map(|value| value.trim().to_string())
@@ -1589,7 +1605,8 @@ pub(super) fn convert_switch(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, St
             "switch:{id}:{action}:{target_encounter}"
         )),
     )
-    .requiring_facing(field_bool(entity, "requires_facing").unwrap_or(false));
+    .requiring_facing(field_bool(entity, "requires_facing").unwrap_or(false))
+    .on_prop(field_text(entity, "prop"));
     // Use the LDtk field `id` as the authored entity id, so the SwitchRuntime id
     // matches the SwitchActivation id. The iid (for example "Switch-4072") would
     // not match, and switch state updates would do nothing. Keep it before `id`

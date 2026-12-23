@@ -499,6 +499,12 @@ fn source_frame(
     })
 }
 
+/// How far an aura stands out from the sides of its body, as a share of its
+/// reach over the head, and under the feet, as a share of the body's height.
+/// `ignition.wgsl` has the same numbers.
+const AURA_SIDE: f32 = 0.5;
+const AURA_FOOT: f32 = 0.05;
+
 fn flame_axes(
     body: &Transform,
     source: &Transform,
@@ -571,11 +577,14 @@ fn sample_sprite(
     let (rise, side) = if bed_height.is_some() {
         let smoke = if flames.coals.smoke > 0.01 { full * SMOKE_RISE } else { 0.0 };
         ((reach * 1.45).max(smoke).max(full * 0.2), full * 0.4)
+    } else if flames.look.form == FlameForm::Aura {
+        (reach, reach * AURA_SIDE + 0.02)
     } else {
         (reach, 0.092)
     };
     let displaced = (-down + right * lean) * rise * square_to_sprite;
-    let margin = right.abs() * (side * square_to_sprite);
+    let foot = if flames.look.form == FlameForm::Aura { AURA_FOOT } else { 0.0 };
+    let margin = (right.abs() * side + down.abs() * foot) * square_to_sprite;
     let lo = displaced.min(Vec2::ZERO) - margin;
     let hi = Vec2::ONE + displaced.max(Vec2::ZERO) + margin;
     let span = hi - lo;
@@ -617,7 +626,11 @@ fn sample_sprite(
                     flames.look.tongue,
                     flames.look.crown,
                     flames.coals.caught,
-                    if flames.look.form == FlameForm::Candle { 1.0 } else { 0.0 },
+                    match flames.look.form {
+                        FlameForm::Fire => 0.0,
+                        FlameForm::Candle => 1.0,
+                        FlameForm::Aura => 2.0,
+                    },
                 ),
                 Vec4::new(
                     flames.coals.heat,

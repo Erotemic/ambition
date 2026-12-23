@@ -27,6 +27,8 @@ pub struct Interactable {
     pub kind: InteractionKind,
     /// A body must face it to use it (Q63). See [`faces`].
     pub requires_facing: bool,
+    /// The prop that is its art, by name. `None`: it draws its own.
+    pub prop: Option<String>,
 }
 
 impl Interactable {
@@ -55,6 +57,7 @@ impl Interactable {
             aabb,
             kind,
             requires_facing: false,
+            prop: None,
         }
     }
 }

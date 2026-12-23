@@ -269,8 +269,8 @@ fn label_text(rooms: &ambition_platformer2d::world::rooms::RoomSet, address: &st
 /// function of the number: the same each time, and both kinds occur.
 #[test]
 fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
-    use ambition_content::hotel::number::RoomNumber;
-    use ambition_content::hotel::source::{guest_address, HylbertHotel};
+    use ambition_content::hotel::number::{FloorIndex, RoomNumber};
+    use ambition_content::hotel::source::{floor_address, guest_address, HylbertHotel};
     let mut app = crate::alices_reading_reaches_bob::the_shipped_session();
     let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
         ambition_platformer2d::world::rooms::RoomSet,
@@ -282,7 +282,7 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
     // every variant of every group occurs.
     let mut seen = std::collections::BTreeSet::<(String, String)>::new();
     let mut guests = std::collections::BTreeSet::<String>::new();
-    for n in (1..=300u64).filter(|n| ![3, 4, 6].contains(n)) {
+    for n in (1..=300u64).filter(|n| ![3, 4, 6, 42, 57, 101].contains(n)) {
         let address = guest_address(&RoomNumber::from_u64(n).unwrap());
         // No named character: at most one guest, of the hotel's pool.
         let characters = characters_in(&rooms, &address);
@@ -327,6 +327,31 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
     // no corridor.
     let band = guest_address(&RoomNumber::from_u64(8_675_309).unwrap());
     assert_eq!(characters_in(&rooms, &band), ["npc_twin_connie_composite", "npc_twin_terry_prime", "npc_twin_perry_prime"]);
+    // The numbers that a player may know.
+    let known = |digits: &str| guest_address(&RoomNumber::parse_canonical(digits).unwrap());
+    for (digits, characters) in [
+        ("42", &["npc_hotel_hitchhiker"][..]),
+        ("25519", &["npc_hotel_edward", "npc_hotel_montgomery"][..]),
+        ("57", &["npc_hotel_grotendeck"]),
+        ("101", &["giant_rat"]),
+        ("404", &[]),
+        ("451", &[]),
+        ("1337", &["npc_tech_bro_disruptor"]),
+        ("9000", &[]),
+        ("9001", &["npc_hotel_prince_fajita"]),
+        ("3735928559", &["cow"]),
+        ("808017424794512875886459904961710757005754368000000000", &["npc_monster"]),
+    ] {
+        assert_eq!(characters_in(&rooms, &known(digits)), characters, "room {digits}");
+    }
+    assert_eq!(characters_in(&rooms, &known("58008")).iter().collect::<std::collections::BTreeSet<_>>().len(), 8);
+    let overflow = rooms.resolve(&known("18446744073709551615")).unwrap();
+    assert_eq!(overflow.spec().boss_spawns.len(), 1, "Overflow is in the last room of sixty-four bits");
+    let books = rooms.resolve(&known("451")).unwrap();
+    assert!(books.spec().props.iter().any(|prop| prop.name.starts_with("hotel_burning_books_")));
+    // The guest of 404 is on its floor, and on no other.
+    let lost = |floor: u64| characters_in(&rooms, &floor_address(&FloorIndex::from_u64(floor).unwrap())).contains(&"npc_hotel_guest_tourist".to_string());
+    assert!(lost(67) && !lost(66) && !lost(68));
     for (n, character) in [(3, "npc_paradox_barber"), (4, "npc_joseph_furrier"), (6, "npc_python_goras")] {
         assert_eq!(characters_in(&rooms, &guest_address(&RoomNumber::from_u64(n).unwrap())), [character]);
     }
@@ -362,7 +387,7 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
 /// The lift, ridden as a player rides it: walk in through its doors, press
 /// its panel, press keys, wait for the journey, walk out.
 mod lift {
-    use ambition_content::hotel::express::{ExpressKey, ExpressPresses, HotelExpress};
+    use ambition_content::hotel::express::{ExpressKey, ExpressPresses, HotelExpress, PanelMode};
     use ambition_content::hotel::lift::{CallStatus, HotelLift, LiftPhase};
     use ambition_content::hotel::number::{FloorIndex, RoomNumber, MAX_ROOM_NUMBER_DIGITS};
     use ambition_content::hotel::source::{floor_address, guest_address, landing, HylbertHotel};
@@ -501,7 +526,7 @@ mod lift {
         let mut app = a_session_in(GROUND);
         go(&mut app, LIFT, Some(LANDING));
         press_the_panel(&mut app);
-        press(&mut app, [ExpressKey::Mode].into_iter().chain(digits_of("1729")));
+        press(&mut app, [ExpressKey::Mode(PanelMode::Room)].into_iter().chain(digits_of("1729")));
         let summary = app.world().resource::<HotelExpress>().open.as_ref().unwrap().keypad.summary();
         assert_eq!(summary, "4 digits · floor 288, the 1st door from the lift", "the destination is shown before the journey");
         press(&mut app, [ExpressKey::Go]);
@@ -527,10 +552,10 @@ mod lift {
         assert!(app.world().resource::<HotelExpress>().open.is_none());
         assert_eq!((lift(&app).stop, lift(&app).journey), (before.clone(), None), "closing the keypad asks nothing");
         press_the_panel(&mut app);
-        press(&mut app, [ExpressKey::Mode, ExpressKey::Digit(0), ExpressKey::Go]);
+        press(&mut app, [ExpressKey::Mode(PanelMode::Room), ExpressKey::Digit(0), ExpressKey::Go]);
         assert!(app.world().resource::<HotelExpress>().open.as_ref().unwrap().keypad.refused, "no room 0");
         let over: String = std::iter::once('9').chain(std::iter::repeat_n('9', MAX_ROOM_NUMBER_DIGITS - 1)).collect();
-        press(&mut app, [ExpressKey::Mode, ExpressKey::Clear]);
+        press(&mut app, [ExpressKey::Mode(PanelMode::Floor), ExpressKey::Clear]);
         press(&mut app, digits_of(&over));
         press(&mut app, [ExpressKey::Go]);
         assert!(
@@ -556,7 +581,7 @@ mod lift {
         assert!(lift(&app).journey.is_some());
         let before = app.world().resource::<HotelExpress>().open.clone().unwrap();
         assert!(before.folded(&lift(&app)), "the keypad folds into the travel bar");
-        press(&mut app, [ExpressKey::Clear, ExpressKey::Digit(4), ExpressKey::Mode, ExpressKey::Here, ExpressKey::Go]);
+        press(&mut app, [ExpressKey::Clear, ExpressKey::Digit(4), ExpressKey::Mode(PanelMode::Room), ExpressKey::Here, ExpressKey::Go]);
         let after = app.world().resource::<HotelExpress>().open.clone().unwrap();
         assert_eq!(
             (&after.keypad.digits, after.keypad.ticket, after.keypad.mode),
@@ -886,12 +911,12 @@ mod lift {
         go(&mut app, LIFT, Some(LANDING));
         let girdle = HylbertHotel::girdle_room();
         press_the_panel(&mut app);
-        press(&mut app, [ExpressKey::Note]);
+        press(&mut app, [ExpressKey::Notes, ExpressKey::PickNote(0)]);
         assert!(app.world().resource::<HotelExpress>().open.as_ref().unwrap().keypad.digits.is_empty());
         press(&mut app, [ExpressKey::Close]);
         app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag("hotel_girdle_number_known", true);
         press_the_panel(&mut app);
-        press(&mut app, [ExpressKey::Note]);
+        press(&mut app, [ExpressKey::Notes, ExpressKey::PickNote(0)]);
         assert_eq!(app.world().resource::<HotelExpress>().open.as_ref().unwrap().keypad.digits, girdle.digits());
         assert!(lift(&app).journey.is_none());
         press(&mut app, [ExpressKey::Go]);

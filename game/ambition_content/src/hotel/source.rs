@@ -51,31 +51,80 @@ pub mod authored {
     pub const GIRDLE_APARTMENT: &str = "math_hotel_girdle_apartment";
     /// A row of the courtyard where the orange trees grow.
     pub const COURTYARD: &str = "math_hotel_courtyard";
-    /// The named guests' rooms, by their numbers: three on floor 0, and the
-    /// band of room 8675309.
-    pub const RESIDENTS: [(u64, &str); 4] = [
-        (3, "math_hotel_room_barber"),
-        (4, "math_hotel_room_furrier"),
-        (6, "math_hotel_room_goras"),
-        (8_675_309, "math_hotel_room_twin_primes"),
+    /// The rooms that a number brings with it: a template for each. The named
+    /// guests of floor 0, and the numbers that a player may know and try.
+    pub const RESIDENTS: [(&str, &str); 15] = [
+        ("3", "math_hotel_room_barber"),
+        ("4", "math_hotel_room_furrier"),
+        ("6", "math_hotel_room_goras"),
+        ("42", "math_hotel_room_hitchhiker"),
+        // Grothendieck's prime, 3 x 19.
+        ("57", "math_hotel_room_grotendeck"),
+        ("101", "math_hotel_room_rat"),
+        ("451", "math_hotel_room_books"),
+        ("1337", "math_hotel_room_tech_bro"),
+        ("9001", "math_hotel_room_prince"),
+        // Curve25519, over the prime 2^255 - 19.
+        ("25519", "math_hotel_room_curve"),
+        ("58008", "math_hotel_room_calculator"),
+        ("8675309", "math_hotel_room_twin_primes"),
+        // 0xDEADBEEF.
+        ("3735928559", "math_hotel_room_dead_cow"),
+        // 2^64 - 1.
+        ("18446744073709551615", "math_hotel_room_overflow"),
+        // The order of the monster group.
+        ("808017424794512875886459904961710757005754368000000000", "math_hotel_room_monster"),
     ];
-    /// The names on the corridor side of the doors.
-    pub const RESIDENT_NAMES: [(u64, &str); 4] =
-        [(3, "Barber"), (4, "Furrier"), (6, "Goras"), (8_675_309, "The Twin Primes")];
+    /// The names on the corridor side of the doors. The other rooms of
+    /// [`RESIDENTS`] do not tell: the player finds them by number.
+    pub const RESIDENT_NAMES: [(&str, &str); 4] =
+        [("3", "Barber"), ("4", "Furrier"), ("6", "Goras"), ("8675309", "The Twin Primes")];
+    /// What the sign inside a room adds to its number.
+    pub const NOTES: [(&str, &str); 7] = [
+        ("42", "the answer"),
+        ("57", "a prime"),
+        ("404", "not found"),
+        ("9000", "vacated under protest"),
+        ("9001", "it is over nine thousand"),
+        ("18446744073709551615", "the last room"),
+        ("18446744073709551616", "carry the one"),
+    ];
+    /// Nobody is in this room, and the guest it belongs to is outside it, in
+    /// the corridor. The corridor template has the guest; the game keeps them
+    /// on this room's floor.
+    pub const NOT_FOUND: &str = "404";
+    pub const LOST_GUEST: &str = "npc_hotel_guest_tourist";
+    /// What the lift's Note key says about each room in the secret that Edward
+    /// and Montgomery share in room 25519. Girdle's note is before these.
+    pub const SHARED_SECRET: [(&str, &str); 16] = [
+        ("3", "the barber"),
+        ("4", "the furrier"),
+        ("6", "Goras"),
+        ("42", "the towel"),
+        ("57", "Grotendeck's prime"),
+        ("101", "the rat"),
+        ("404", "not found"),
+        ("451", "the books"),
+        ("1337", "the tech bro"),
+        ("9001", "the prince"),
+        ("25519", "Edward and Montgomery"),
+        ("58008", "the calculator"),
+        ("8675309", "the band"),
+        ("3735928559", "the cow"),
+        ("18446744073709551615", "the last room"),
+        ("808017424794512875886459904961710757005754368000000000", "the Monster"),
+    ];
     /// Every template the hotel copies to its addresses.
-    pub const TEMPLATES: [&str; 11] = [
-        GROUND_FLOOR,
-        FLOOR,
-        GUEST_ROOMS[0],
-        GUEST_ROOMS[1],
-        SUITE,
-        GIRDLE_APARTMENT,
-        COURTYARD,
-        RESIDENTS[0].1,
-        RESIDENTS[1].1,
-        RESIDENTS[2].1,
-        RESIDENTS[3].1,
-    ];
+    pub const TEMPLATES: [&str; 7 + RESIDENTS.len()] = {
+        let mut all = [""; 7 + RESIDENTS.len()];
+        let shared = [GROUND_FLOOR, FLOOR, GUEST_ROOMS[0], GUEST_ROOMS[1], SUITE, GIRDLE_APARTMENT, COURTYARD];
+        let mut index = 0;
+        while index < all.len() {
+            all[index] = if index < shared.len() { shared[index] } else { RESIDENTS[index - shared.len()].1 };
+            index += 1;
+        }
+        all
+    };
 
     /// A corridor's way west: down the stair to the floor below (floor 0's:
     /// to the lobby).
@@ -276,6 +325,9 @@ impl HylbertHotel {
             spec.props.retain(|prop| prop.name != HOUSEKEEPING_CART);
             spec.placements.retain(|record| npc_of(record) != Some(HOUSEKEEPER));
         }
+        if !rooms.iter().any(|room| room.digits() == NOT_FOUND) {
+            spec.placements.retain(|record| npc_of(record) != Some(LOST_GUEST));
+        }
         // The last floor in budget has fewer rooms: the doors past its last
         // number are not there (no zone, so no drawn door, and no sign).
         for door in rooms.len() as u32..ROOMS_PER_FLOOR {
@@ -310,7 +362,7 @@ impl HylbertHotel {
         if *room == Self::girdle_room() {
             return GIRDLE_APARTMENT;
         }
-        if let Some((_, template)) = RESIDENTS.iter().find(|(number, _)| room.value() == &num_bigint::BigUint::from(*number)) {
+        if let Some((_, template)) = RESIDENTS.iter().find(|(number, _)| room.digits() == *number) {
             return template;
         }
         if room.is_square() {
@@ -335,8 +387,11 @@ impl HylbertHotel {
     }
 
     /// Whether ordinary room `room` has a guest in it: two rooms in three,
-    /// chosen by its seed.
+    /// chosen by its seed. Room 404's guest did not find it.
     pub fn occupied(&self, room: &RoomNumber) -> bool {
+        if [authored::NOT_FOUND, "9000"].contains(&room.digits().as_str()) {
+            return false;
+        }
         RoomSeed::derive(self.seed, "hotel.guest.occupancy", &[room.digits().as_bytes()]).rng().below(3) != 0
     }
 
@@ -390,7 +445,7 @@ impl HylbertHotel {
         let template = Self::template(world, template_id)?;
         let address = guest_address(room);
         let mut spec = template.spec().instantiated_at(&address);
-        sign(&mut spec, ROOM_SIGN, format!("Room {}{}", room.sign_text(ROOM_SIGN_CHARS), pattern_note(room)));
+        sign(&mut spec, ROOM_SIGN, format!("Room {}{}", room.sign_text(ROOM_SIGN_CHARS), number_note(room)));
         let occupied = GUEST_ROOMS.contains(&template_id) && self.occupied(room);
         if GUEST_ROOMS.contains(&template_id) {
             sign(&mut spec, STATE_SIGN, if occupied { "Do not disturb" } else { "Vacant" }.to_string());
@@ -439,18 +494,21 @@ impl HylbertHotel {
     }
 }
 
-/// What the room's sign says about its number's pattern: a power of ten is
-/// round, and a number that reads the same both ways is a palindrome. Each
-/// test is linear in the digits. The rooms after the band's have a note too.
-fn pattern_note(room: &RoomNumber) -> &'static str {
-    if room.is_power_of_ten() {
-        " (a round number)"
+/// What the room's sign says about its number: its own note
+/// ([`authored::NOTES`]), or its pattern: a power of ten is round, and a number
+/// that reads the same both ways is a palindrome. Each test is linear in the
+/// digits.
+fn number_note(room: &RoomNumber) -> String {
+    if let Some((_, note)) = authored::NOTES.iter().find(|(number, _)| room.digits() == *number) {
+        format!(" ({note})")
+    } else if room.is_power_of_ten() {
+        " (a round number)".into()
     } else if room.digits().len() > 1 && room.is_palindrome() {
-        " (a palindrome)"
+        " (a palindrome)".into()
     } else if JENNY_WAS_IN.contains(&room.value().try_into().unwrap_or(0)) {
-        " (Jenny moved up one)"
+        " (Jenny moved up one)".into()
     } else {
-        ""
+        String::new()
     }
 }
 
@@ -458,7 +516,7 @@ fn pattern_note(room: &RoomNumber) -> &'static str {
 pub fn resident_name(room: &RoomNumber) -> Option<&'static str> {
     authored::RESIDENT_NAMES
         .iter()
-        .find(|(number, _)| room.value() == &num_bigint::BigUint::from(*number))
+        .find(|(number, _)| room.digits() == *number)
         .map(|(_, name)| *name)
 }
 
@@ -501,7 +559,7 @@ impl RoomSource for HylbertHotel {
                 (2..10_000).filter_map(RoomNumber::from_u64).find(|room| self.guest_template(room) == template)?,
             ),
             template => HotelAddress::Guest(
-                RoomNumber::from_u64(RESIDENTS.iter().find(|(_, id)| *id == template)?.0)?,
+                RoomNumber::parse_canonical(RESIDENTS.iter().find(|(_, id)| *id == template)?.0)?,
             ),
         };
         Some(address.address())

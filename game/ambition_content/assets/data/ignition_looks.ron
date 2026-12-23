@@ -9,6 +9,12 @@
             body_glow: 0.0,
             rim_strength: 0.45,
         ),
+        // The power of a proud prince: a gold envelope from his feet to points
+        // well over his hair.
+        "royal_power": (
+            palette: (edge: (1.0, 0.62, 0.03), middle: (1.0, 0.80, 0.10), core: (1.0, 0.97, 0.62)),
+            form: Aura, direction: WorldUp, reach: 0.55, tongue: 0.5, crown: 0.45, body_glow: 0.6,
+        ),
         // Fires that stand on a bed (`regions: Beds`), by what they burn in.
         // Heights are room units.
         "hearth": (height: Some(60.0), tongue: 0.6, crown: 0.6, flow_speed: 0.8, embers: 0.7),
@@ -39,12 +45,19 @@
         "flame_lab_wind": (170.0, 0.0),
     },
     prop_placements: {
+        // Room 451 of Hylbert's Hotel.
+        "hotel_burning_books_0": (look: Some("fire"), intensity: 1.3),
+        "hotel_burning_books_1": (look: Some("fire"), intensity: 1.1),
+        "hotel_burning_books_2": (look: Some("fire"), intensity: 1.2),
+        "hotel_burning_books_3": (look: Some("fire"), intensity: 0.9),
+        "hotel_burning_books_4": (look: Some("fire"), intensity: 0.9),
         "flame_lab_warm": (look: Some("fire"), intensity: 1.25),
         "flame_lab_cold": (look: Some("cold_fire"), intensity: 1.25),
         "flame_lab_void": (look: Some("ambition.void_fire"), intensity: 1.25),
         "flame_lab_void_light": (look: Some("ambition.void_fire"), intensity: 1.25),
     },
     characters: {
+        "npc_hotel_prince_fajita": (look: Some("royal_power"), intensity: 1.2),
         "npc_burning_flying_shark": (intensity: 0.0, regions: AuthoredOnly),
         "unicorn": (intensity: 0.0, regions: AuthoredOnly),
         "kelpie": (intensity: 0.0, regions: AuthoredOnly),

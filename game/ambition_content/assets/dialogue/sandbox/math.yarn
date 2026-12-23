@@ -229,7 +229,7 @@ Davy Hylbert: Every room's taken tonight. We still have a room for you.
     <<if boss_cleared_verdict("hylbert_hotel.gram_reaper") == "satisfied">>
         <<command "world.set_flag" "hotel_girdle_number_known" true>>
         Davy Hylbert: You got rid of the Reaper, so I owe you one. Room 46138310684631787371750.
-        Davy Hylbert: I wrote it down. Take the corridor east to the lift, press Note on the panel, then GO.
+        Davy Hylbert: I wrote it down. Take the corridor east to the lift, press Notes on the panel, pick mine, then GO.
     <<elseif boss_cleared_verdict("hylbert_hotel.gram_reaper") == "not_satisfied">>
         Davy Hylbert: Girdle asked for a formula, not a number. It's in the register: one prime for each symbol, raised to the symbol's code.
         Davy Hylbert: Clear the spectral wing of the Reaper and I'll save you the arithmetic.
@@ -562,6 +562,206 @@ The Homing Pigeon: Coo. Always home, whatever the number.
     The Homing Pigeon: Very. Its doors won't open between floors. Call it from any landing and it comes to you.
 -> Enjoy your stay.
     The Homing Pigeon: Mind how you go.
+===
+
+title: hotel_room_42
+---
+The Hitchhiker: Oh good, you're not a bulldozer.
+-> What are you doing here?
+    The Hitchhiker: I asked the lift for the answer. It asked me for a room number. Here we are.
+-> The answer to what?
+    The Hitchhiker: That's the trouble. Nobody wrote down the question. I've tried "how many rooms are there", and it isn't that.
+-> Is that a towel?
+    The Hitchhiker: It is. The hotel has infinitely many towels, and I still brought my own. You'd be amazed how often it comes up.
+-> I'll be going.
+    The Hitchhiker: Right. Well. Thanks for the chat, and so on. Try not to panic.
+===
+
+title: hotel_room_25519
+---
+<<if verdict("world.flag_set", "hotel_shared_secret_known") == "satisfied">>
+    Edward: The notes are in the lift. Press Notes on the panel and take your pick.
+    Montgomery: You didn't hear it from us. Nobody did. That's the point.
+<<else>>
+    Edward: Montgomery and I have never met anybody who came here by accident.
+    Montgomery: We've agreed on a secret. We said every word of it out loud, in the lobby, with everybody listening.
+    -> And nobody knows it?
+        Edward: They know what I said. They know what he said.
+        Montgomery: They'd have to work backwards. We hear that's hard.
+    -> Are you two related?
+        Edward: We're the same person, if you change the coordinates.
+        Montgomery: He adds. I climb.
+    -> Can I know the secret?
+        Edward: You picked twenty-five thousand, five hundred and nineteen, out of every number there is. We'd say you've earned it.
+        <<command "world.set_flag" "hotel_shared_secret_known" true>>
+        Montgomery: It's who lives where. Every room worth the trip, and Girdle's.
+        Edward: Press Notes on the lift's panel. It's all written down.
+        <<stop>>
+    -> I'll leave you to it.
+        Montgomery: Leave the door as you found it. In constant time, please.
+<<endif>>
+===
+
+title: hotel_room_57
+---
+Alexander Grotendeck: Close the door. I am thinking about all rooms at once, and you have let a particular one in.
+-> Why this room?
+    Alexander Grotendeck: I wanted a prime. I do not usually take examples, but one must sleep somewhere. So: fifty-seven.
+-> Fifty-seven isn't prime.
+    Alexander Grotendeck: Of course it is prime. Look at it.
+    -> It's three times nineteen.
+        Alexander Grotendeck: You are being concrete again.
+    -> I'm looking.
+        Alexander Grotendeck: Good. Now stop looking, and generalize.
+-> What are you working on?
+    Alexander Grotendeck: One does not crack the nut. One lets the sea rise until the shell is soft. The desk clerk has asked me about the sea.
+===
+
+title: hotel_room_101
+---
+The Rat: ...
+-> Hello?
+    The Rat: (It looks at you, then at the chair, then at you.)
+-> Is anyone else here?
+    The Rat: (It has all the time in the world. It has read the guest book. It knows which page is yours.)
+-> I was just leaving.
+    The Rat: (Squeak.)
+===
+
+title: hotel_room_1337
+---
+Chadwick Disruptor III: Bro. BRO. You found the room. Do you know what this number is worth?
+-> It's a hotel room.
+    Chadwick Disruptor III: It's an elite hotel room. I outbid eleven other guys. There are infinitely many rooms and I got into a bidding war. That's called conviction.
+-> What are you building?
+    Chadwick Disruptor III: A hotel, but it's an app. You open it and it tells you to move up one room. We've got infinite users and every one of them is churning.
+-> Aren't you usually in a basement?
+    Chadwick Disruptor III: I'm remote.
+===
+
+title: hotel_room_9001
+---
+Prince Fajita: Nine thousand! I had room NINE THOUSAND!
+-> What happened?
+    Prince Fajita: A "new guest" arrived. A clown with a suitcase. And they told ME, the prince of an entire people, to move up. One. Room.
+-> So what's your room number now?
+    Prince Fajita: It's... it's OVER nine thousand.
+    Prince Fajita: Do not smile. I can sense you smiling.
+-> Isn't a bigger number better?
+    Prince Fajita: That is what the bellhop said. The bellhop has a power level of four.
+-> Is the glowing normal?
+    Prince Fajita: This is me being CALM. The curtains are the hotel's problem.
+===
+
+title: hotel_58008_reyes
+---
+Captain Reyes: The station computer has a flag for this number. It locks your console and tells your mother.
+-> Did it ever tell yours?
+    Captain Reyes: She's the one who set the flag.
+-> What brings you all here?
+    Captain Reyes: Somebody typed it, turned it over, and booked the room. I'm told that's how all of us got here.
+===
+
+title: hotel_58008_grandmother
+---
+the Grandmother Cell: I've been doing it since calculators had a handle, dear.
+-> Doing what?
+    the Grandmother Cell: Turning them over. You do one honest sum, and one for yourself.
+-> The Captain isn't laughing.
+    the Grandmother Cell: She is. It's just very far in.
+===
+
+title: hotel_58008_coulomba
+---
+Coulomba Tezla: I am here to study attraction at a distance. Nobody has let me finish the sentence.
+-> Finish the sentence.
+    Coulomba Tezla: The force between a pair... No. Look at them. They've started again.
+-> Is it really that funny?
+    Coulomba Tezla: It obeys an inverse square law. It gets funnier the closer you hold the calculator.
+===
+
+title: hotel_58008_echo
+---
+Echo: Say the number. Go on. Say it out loud.
+-> Fifty-eight thousand and eight.
+    Echo: Heh. And eight. And EIGHT.
+-> No.
+    Echo: No. No. ...I'll wait.
+===
+
+title: hotel_58008_tea_keeper
+---
+Tea Keeper of the Tōkaidō: On an abacus it is only five beads and some patience. You people have made it so easy.
+-> Is there tea?
+    Tea Keeper of the Tōkaidō: There is always tea. Sit. Somebody will snort it out of her nose by the second cup.
+-> Do you know what it spells?
+    Tea Keeper of the Tōkaidō: I kept an inn on the Tōkaidō for thirty years. I know what everything spells.
+===
+
+title: hotel_58008_boudic_car
+---
+Boudic-car: I burned three cities, and I have never had an evening as good as this one.
+-> Because of a number?
+    Boudic-car: Because of a number UPSIDE DOWN. Keep up!
+-> What did the cities do?
+    Boudic-car: They didn't laugh at my chariot. These ladies laugh at my chariot.
+===
+
+title: hotel_58008_celeste
+---
+Celeste Crumpet: I run a bakery. I sell buns in pairs. I have never once kept a straight face at the counter.
+-> Does anybody else notice?
+    Celeste Crumpet: Everybody notices. That's the business.
+-> Who's minding the shop?
+    Celeste Crumpet: Void creatures, probably. They don't buy anything, and they don't laugh.
+===
+
+title: hotel_58008_frida
+---
+Frida Collage: In a gallery they would call this number a nude.
+-> What do you call it?
+    Frida Collage: Arithmetic, with the light behind it.
+-> Will you paint it?
+    Frida Collage: I have. Twice. They're a pair.
+===
+
+title: hotel_dead_cow
+---
+Cow: (It is a cow. It is dead. It has been checked in under the name of "Beef", with a base of sixteen.)
+-> Poke it.
+    Cow: (It stays exactly where it was. If you find it anywhere else, somebody has made a mistake with the memory.)
+-> Leave it alone.
+    Cow: (The card on the door says "Do not free".)
+===
+
+title: hotel_monster
+---
+Monster: Oh! A visitor. Come in, come in. Duck under the arm.
+-> What are you?
+    Monster: I'm Monster. It's on the door. All fifty-four digits of it is just how many ways you can turn me round and I'm still me.
+-> Aren't you supposed to be scary?
+    Monster: I'm supposed to be simple. It's a technical word. It means you can't take me apart. It's very lonely, being simple.
+-> How do you fit in here?
+    Monster: This is just the bit of me you can see. There are a hundred and ninety-six thousand, eight hundred and eighty-three directions to the rest.
+-> Nice shoes.
+    Monster: THANK you. Nobody ever says about the shoes.
+===
+
+title: hotel_lost_at_404
+---
+The Lost Tourist: Excuse me. I'm in room 404, and I can't find it anywhere.
+-> It's right there.
+    The Lost Tourist: Where?
+    -> That door. The one that says 404.
+        The Lost Tourist: No, that's just what's written on it. I'm looking for the room.
+    -> You are leaning on it.
+        The Lost Tourist: I know! And you'd think that would help.
+-> Have you tried the lift?
+    The Lost Tourist: The lift took me straight here. So it isn't working either.
+-> Have you asked at the desk?
+    The Lost Tourist: He said "it's on the sixty-seventh floor, the second door". I said "this is the sixty-seventh floor, and that is the second door". And we just looked at each other.
+-> Good luck.
+    The Lost Tourist: Thank you. If you see it, don't let it move.
 ===
 
 title: hotel_twin_perry_prime

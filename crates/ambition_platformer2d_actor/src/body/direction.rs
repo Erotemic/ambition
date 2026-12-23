@@ -2316,8 +2316,10 @@ pub fn pin_poses(
                 return None;
             }
             let (book, clock, cycle) = (book.as_deref()?, clock.as_deref()?, cycle.as_deref()?);
-            if let Some(playing) = playing.filter(|playing| life.uses_slot(super::life::PLAY, &playing.slot)) {
-                let elapsed = (super::life::day_seconds(clock, cycle) - playing.started).max(0.0) as f32;
+            if let Some((playing, started)) = playing.filter(|playing| life.uses_slot(super::life::PLAY, &playing.slot))
+                .and_then(|playing| Some((playing, playing.started?)))
+            {
+                let elapsed = (super::life::day_seconds(clock, cycle) - started).max(0.0) as f32;
                 return Some((ACTIVITY_ROW_WRITER, playing.row.as_str(), elapsed, true, ae::Vec2::ZERO));
             }
             let traveling = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending);

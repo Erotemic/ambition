@@ -39,7 +39,9 @@ pub struct PlayingItem {
     pub(crate) room: LiveRoomInstance,
     pub(crate) slot: String,
     pub(crate) row: String,
-    pub(crate) started: f64,
+    /// The clock when the song began. `None` while the actor carries the item
+    /// to its station.
+    pub(crate) started: Option<f64>,
 }
 
 type InstrumentItems = (
@@ -48,8 +50,10 @@ type InstrumentItems = (
 );
 
 impl PlayingItem {
-    pub fn slot(&self) -> &str {
-        &self.slot
+    /// The station this body plays at now. `None` while it carries the item
+    /// there.
+    pub fn playing_at(&self) -> Option<&str> {
+        self.started.map(|_| self.slot.as_str())
     }
 }
 
@@ -63,6 +67,19 @@ pub(crate) struct PortableInstruments<'w, 's> {
 impl PortableInstruments<'_, '_> {
     pub(crate) fn has(&self, body: Entity, item: &SimId) -> bool {
         self.items.iter().any(|(_, key, _, _, custody, _)| key == item && custody.held_by(body))
+    }
+
+    /// The floor under a free item in `room`, if `kin` must walk to reach it.
+    pub(crate) fn lies_away(
+        &self, kin: &ae::BodyKinematics, room: Option<LiveRoomInstance>, item_id: &str,
+    ) -> Option<ae::Vec2> {
+        let id = SimId::placement(item_id);
+        let (_, _, _, item, _, _) = self.items.iter().find(|(item, key, _, _, custody, _)| {
+            **key == id && custody.in_world() && self.rooms.of(*item) == room
+        })?;
+        let (item, body) = (item.aabb(), kin.aabb());
+        (item.max.x <= body.min.x || body.max.x <= item.min.x)
+            .then(|| ae::Vec2::new((item.min.x + item.max.x) * 0.5, item.max.y))
     }
 
     pub(crate) fn take(
@@ -100,7 +117,8 @@ pub(crate) fn release(
             continue;
         };
         if instruments.rooms.of(body) == Some(playing.room)
-            && life.is_some_and(|life| matches!(life.doing, Doing::Holding { .. })
+            && life.is_some_and(|life| (matches!(life.doing, Doing::Holding { .. })
+                || (playing.started.is_none() && life.doing != Doing::Idle))
                 && life.uses_slot(PLAY, &playing.slot))
         {
             continue;

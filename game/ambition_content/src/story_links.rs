@@ -37,6 +37,13 @@ const SCRIPTS: &[&str] = &[
     include_str!("../rhai/new_car.rhai"),
 ];
 
+/// A script without the names that it only asks for (`"name" in room.flags`).
+fn without_reads(text: &str) -> String {
+    let mut parts: Vec<&str> = text.split("\" in ").collect();
+    let last = parts.pop().unwrap_or_default();
+    parts.iter().map(|part| part.rsplit_once('"').map_or(*part, |(before, _)| before)).chain([last]).collect::<Vec<_>>().join(" ")
+}
+
 /// One question of a condition line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Term {
@@ -85,6 +92,14 @@ fn written_by(line: &str) -> Option<String> {
     words.get(place + 1).filter(|fact| **fact != "-").map(|fact| (*fact).to_owned())
 }
 
+/// The fact that a command line takes back.
+fn taken_back_by(line: &str) -> Option<String> {
+    match line.split_whitespace().collect::<Vec<_>>()[..] {
+        ["world.set_flag", fact, "false"] => Some(fact.to_owned()),
+        _ => None,
+    }
+}
+
 /// What the check needs of one scene.
 #[derive(Clone, Debug, Default)]
 struct Scene {
@@ -94,6 +109,12 @@ struct Scene {
     starts_in: Vec<String>,
     seen: Option<String>,
     writes: BTreeSet<String>,
+    /// It holds only its cast, and the room plays on.
+    holds_cast: bool,
+    /// The characters that its roles and its commands name.
+    cast: BTreeSet<String>,
+    /// The facts that each playing of it sets, in no branch.
+    always_sets: BTreeSet<String>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -104,6 +125,8 @@ struct Story {
     written: BTreeSet<String>,
     /// The start of a name that a script can finish.
     script_texts: BTreeSet<String>,
+    /// The facts that something takes back.
+    cleared: BTreeSet<String>,
     scenes: Vec<Scene>,
     milestones: Vec<Milestone>,
     not_yet: BTreeSet<String>,
@@ -137,6 +160,9 @@ impl Story {
         use ambition_cutscene::CutsceneBeat as Beat;
         let mut reads = Vec::new();
         let mut scenes = Vec::new();
+        let mut cleared = BTreeSet::new();
+        let characters = crate::character_catalog::catalog_of(pack);
+        let is_character = |word: &str| characters.get(word).is_some();
         for script in crate::dialogue::cutscene_defaults::cutscene_scripts_of(pack) {
             let mut scene = Scene {
                 id: script.id.clone(),
@@ -144,6 +170,15 @@ impl Story {
                 starts_in: script.starts_in.clone(),
                 seen: script.seen_flag.clone(),
                 writes: script.seen_flag.iter().cloned().collect(),
+                holds_cast: script.holds == ambition_cutscene::SceneHold::Cast,
+                cast: script.roles.iter().filter_map(|(_, cast)| match cast {
+                    ambition_cutscene::RoleCast::Character(id) | ambition_cutscene::RoleCast::FirstOf(id) => Some(id.clone()),
+                    _ => None,
+                }).collect(),
+                always_sets: script.beats.iter().filter_map(|beat| match beat {
+                    Beat::SetFlag { id, on: true } => Some(id.clone()),
+                    _ => None,
+                }).collect(),
             };
             reads.extend(scene.starts_when.iter().map(|line| (format!("scene `{}` starts_when", scene.id), line.clone())));
             for beat in ambition_cutscene::authored_beats(&script.beats) {
@@ -152,7 +187,12 @@ impl Story {
                 }
                 match beat {
                     Beat::SetFlag { id, on: true } => drop(scene.writes.insert(id.clone())),
-                    Beat::Command { line } | Beat::Attempt { line, .. } => scene.writes.extend(written_by(line)),
+                    Beat::SetFlag { id, on: false } => drop(cleared.insert(id.clone())),
+                    Beat::Command { line } | Beat::Attempt { line, .. } => {
+                        scene.writes.extend(written_by(line));
+                        scene.cast.extend(line.split_whitespace().filter(|word| is_character(word)).map(str::to_owned));
+                        cleared.extend(taken_back_by(line));
+                    }
                     _ => {}
                 }
             }
@@ -167,6 +207,7 @@ impl Story {
         }
         for (file, source) in crate::dialogue::yarn_sources() {
             for (line, body) in crate::dialogue::yarn::executable_regions(source) {
+                cleared.extend(taken_back_by(&body.replace(['"', '<', '>'], " ").replacen("command", "", 1)));
                 for id in ["world.flag_set", "story.now", "story.reached"] {
                     for rest in body.split(&format!("\"{id}\"")).skip(1) {
                         if let Some(subject) = rest.trim_start_matches([',', ' ']).strip_prefix('"').and_then(|rest| rest.split('"').next()) {
@@ -198,11 +239,10 @@ impl Story {
         let not_yet = not_yet.into_iter().map(|row| row.fact).collect();
         reads.extend(milestones.iter().map(|row| (format!("milestone `{}`", row.id), condition(&row.when))));
         let script_texts = SCRIPTS.iter()
-            .flat_map(|text| text.split(['"', '`', '$', '{', '}', ' ', '\n']))
+            .flat_map(|text| without_reads(text).split(['"', '`', '$', '{', '}', ' ', '\n']).map(str::to_owned).collect::<Vec<_>>())
             .filter(|text| text.len() > 3 && text.contains('_'))
-            .map(str::to_owned)
             .collect();
-        Self { reads, written, script_texts, scenes, milestones, not_yet }
+        Self { reads, written, script_texts, cleared, scenes, milestones, not_yet }
     }
 
     fn written_outside_scenes(&self, fact: &str) -> bool {
@@ -339,29 +379,62 @@ impl Story {
         broken
     }
 
+    /// The one scene that writes a fact, when nothing else does.
+    fn only_writer(&self, fact: &str) -> Option<&Scene> {
+        let mut writers = self.scenes.iter().filter(|scene| scene.writes.contains(fact));
+        writers.next().filter(|scene| scene.seen.is_some() && writers.next().is_none() && !self.written_outside_scenes(fact))
+    }
+
+    /// The questions of a clause, and what play did before they could hold: a
+    /// fact with one writer says that the writer has played, so what the
+    /// writer always sets and what it waited for were true. A fact that
+    /// something takes back is not followed.
+    fn with_the_past(&self, clause: &[Term]) -> Vec<Term> {
+        let fact = |subject: &str| Term { denied: false, id: "world.flag_set".to_owned(), subject: subject.to_owned() };
+        let mut all = clause.to_vec();
+        let mut next = 0;
+        while let Some(term) = all.get(next).cloned() {
+            next += 1;
+            if term.denied || term.id != "world.flag_set" {
+                continue;
+            }
+            let Some(scene) = self.only_writer(&term.subject) else { continue };
+            let mut past: Vec<Term> = scene.always_sets.iter().chain(&scene.seen).map(|subject| fact(subject)).collect();
+            if let Some([line]) = scene.starts_when.as_deref() {
+                past.extend(line.iter().filter(|term| !term.denied).filter_map(|term| match term.id.as_str() {
+                    "world.flag_set" => Some(term.clone()),
+                    "story.now" | "story.reached" => Some(Term { id: "story.reached".to_owned(), ..term.clone() }),
+                    _ => None,
+                }));
+            }
+            for term in past {
+                if !all.contains(&term) && !(term.id == "world.flag_set" && self.cleared.contains(&term.subject)) {
+                    all.push(term);
+                }
+            }
+        }
+        all
+    }
+
     /// Each two scenes that start on a condition and can start on one tick,
     /// and whether both ask for the present milestone. Two such scenes have no
-    /// stated order, so the content check refuses them. The older scenes keep
-    /// out of each other's way with facts that this check cannot follow.
+    /// stated order, so the content check refuses them. Two scenes that share
+    /// no character play side by side, unless both hold the room. The older
+    /// scenes keep out of each other's way with facts that this check cannot
+    /// follow.
     fn scenes_that_start_together(&self) -> Vec<(String, bool)> {
         let started: Vec<(&Scene, &Condition)> = self.scenes.iter().filter_map(|scene| Some((scene, scene.starts_when.as_ref()?))).collect();
         let asks_now = |line: &Condition| line.iter().all(|clause| clause.iter().any(|term| term.id == "story.now" && !term.denied));
         let unseen = |scene: &Scene| scene.seen.clone().map(|subject| Term { denied: true, id: "world.flag_set".to_owned(), subject });
-        // A fact that only one scene writes is there only after that scene began.
-        let writer = |fact: &str| {
-            let mut writers = self.scenes.iter().filter(|scene| scene.writes.contains(fact));
-            writers.next().filter(|_| writers.next().is_none() && !self.written_outside_scenes(fact)).map(|scene| scene.id.as_str())
-        };
-        let needs = |clause: &[Term], scene: &Scene| {
-            scene.seen.is_some() && clause.iter().any(|term| !term.denied && term.id == "world.flag_set" && writer(&term.subject) == Some(scene.id.as_str()))
-        };
         let mut pairs = Vec::new();
         for (index, (a, when_a)) in started.iter().enumerate() {
             for (b, when_b) in &started[index + 1..] {
                 let apart = !a.starts_in.is_empty() && !b.starts_in.is_empty() && !a.starts_in.iter().any(|room| b.starts_in.contains(room));
-                let together = !apart && when_a.iter().any(|left| when_b.iter().any(|right| {
-                    let all: Vec<Term> = left.iter().chain(right).cloned().chain(unseen(a)).chain(unseen(b)).collect();
-                    !self.contradicts(&all) && !needs(left, b) && !needs(right, a)
+                let side_by_side = (a.holds_cast || b.holds_cast) && a.cast.is_disjoint(&b.cast);
+                let together = !apart && !side_by_side && when_a.iter().any(|left| when_b.iter().any(|right| {
+                    let mut all = self.with_the_past(&[&left[..], &right[..]].concat());
+                    all.extend(unseen(a).into_iter().chain(unseen(b)));
+                    !self.contradicts(&all)
                 }));
                 if together {
                     pairs.push((format!("the scenes `{}` and `{}` can start on one tick; give each its own milestone, or a fact that only one of them asks for", a.id, b.id), asks_now(when_a) && asks_now(when_b)));
@@ -378,7 +451,7 @@ mod tests {
 
     fn milestone(id: &str, after: &[&str], when: &str, replaced_by: &[&str]) -> Milestone {
         let own = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect();
-        let start = ambition_persistence::story::MilestoneStart { room: "room".into(), facts: vec![], cast: vec![], items: vec![] };
+        let start = ambition_persistence::story::MilestoneStart { room: "room".into(), facts: vec![], over: vec![], cast: vec![], items: vec![] };
         Milestone { id: id.into(), after: own(after), when: when.into(), replaced_by: own(replaced_by), lead: None, start }
     }
 
@@ -390,6 +463,7 @@ mod tests {
             starts_in: Vec::new(),
             writes: writes.iter().map(|fact| (*fact).to_owned()).chain([seen.clone()]).collect(),
             seen: Some(seen),
+            ..Scene::default()
         }
     }
 
@@ -411,6 +485,12 @@ mod tests {
     fn a_whole_story_has_no_broken_link() {
         assert_eq!(story().broken_links(), Vec::<String>::new());
         assert_eq!(story().scenes_that_start_together(), Vec::new());
+    }
+
+    #[test]
+    fn a_script_that_asks_for_a_fact_is_not_its_writer() {
+        let text = without_reads(r#"if "asked_one" in room.flags && !("asked_two" in room.flags) { set("told_one") }"#);
+        assert!(!text.contains("asked") && text.contains("\"told_one\""), "{text}");
     }
 
     /// The first missing link is named, and so is each thing it holds back.
@@ -474,6 +554,20 @@ mod tests {
         two.scenes[0].starts_in = vec!["station".into()];
         two.scenes[2].starts_in = vec!["street".into()];
         assert_eq!(two.scenes_that_start_together(), Vec::new(), "two rooms");
+
+        // In one room, a scene that holds only its cast plays beside another
+        // cast, and not beside its own.
+        two.scenes[2].starts_in = vec!["station".into()];
+        two.scenes[2].holds_cast = true;
+        two.scenes[2].cast = ["alice".to_owned()].into();
+        two.scenes[0].cast = ["bob".to_owned()].into();
+        assert_eq!(two.scenes_that_start_together(), Vec::new(), "two casts");
+        two.scenes[0].cast.insert("alice".into());
+        assert_eq!(two.scenes_that_start_together().len(), 1);
+
+        // `wave` waits for `rest`, and `rest` waited for `inn`, so `arrival` was over.
+        two.scenes[2].starts_when = Some(condition("world.flag_set rest_seen"));
+        assert_eq!(two.scenes_that_start_together(), Vec::new(), "the past of a fact");
     }
 
     /// The shipped story: what the content check says of it, and the older

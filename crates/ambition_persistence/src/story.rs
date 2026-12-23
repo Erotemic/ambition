@@ -62,6 +62,9 @@ pub struct MilestoneStart {
     /// Facts that this milestone adds to those of the ones before it.
     #[serde(default)]
     pub facts: Vec<String>,
+    /// Facts of the milestones before it that hold no more.
+    #[serde(default)]
+    pub over: Vec<String>,
     /// Where the cast stands: character, room and place. A later milestone
     /// that does not name a character leaves it where it was.
     #[serde(default)]
@@ -225,7 +228,7 @@ mod tests {
             when: "world.flag_set seen".into(),
             replaced_by: replaced_by.iter().map(|id| (*id).to_owned()).collect(),
             lead: Some(Lead { from: "npc".into(), says: format!("go to {id}") }),
-            start: MilestoneStart { room: "room".into(), facts: vec![], cast: vec![], items: vec![] },
+            start: MilestoneStart { room: "room".into(), facts: vec![], over: vec![], cast: vec![], items: vec![] },
         };
         let problems_of = |milestones| story_problems(&Story { milestones, not_yet: Vec::new() });
         assert_eq!(problems_of(vec![row("a", &[], &["b"]), row("b", &["a"], &[]), row("c", &["a", "b"], &[])]), Vec::<String>::new());

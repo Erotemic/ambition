@@ -15,32 +15,166 @@
 //
 // `start` is how a run begins at a milestone (`--start-milestone <id>`, or a
 // test). It has the facts and the milestones before it already: state only its
-// room and what it adds.
+// room, what it adds and which earlier facts are over.
 //
 // `not_yet` names each fact that content reads before anything writes it. The
 // content check refuses any other unwritten fact, and refuses a row here once
 // the fact has a writer.
 (
     milestones: [
+        // The first day, and the evening that ends it.
+        (
+            id: "act0.day",
+            when: "world.flag_set intro_wake_seen",
+            replaced_by: ["act0.night"],
+            start: (room: "intro_wake_room", facts: ["intro_started"]),
+        ),
+        // Scout goes to the charger. The workshop closes and Alice goes home.
+        (
+            id: "act0.night",
+            after: ["act0.day"],
+            when: "world.flag_set intro_rest_requested",
+            replaced_by: ["act0.raid"],
+            start: (
+                room: "intro_wake_room",
+                facts: ["intro_recharge_ready", "alice_met_scout", "alice_at_the_workshop"],
+                cast: [("npc_alice", "intro_wake_room", "alice_visit")],
+                items: [("swordstance", 1), ("fieldsurvey", 1), ("mappingkit", 1)],
+            ),
+        ),
+        (
+            id: "act0.raid",
+            after: ["act0.night"],
+            when: "world.flag_set intro_raid_ready",
+            replaced_by: ["act0.bob_is_held", "act0.bob_is_out"],
+            start: (
+                room: "intro_wake_room",
+                facts: [
+                    "intro_workshop_closed_for_the_night", "alice_left_workshop", "alice_out_of_the_yard",
+                    "intro_alice_seen_out_of_the_yard", "intro_alice_seen_gone_from_the_grounds",
+                    "intro_nightfall_seen", "intro_door_barred", "alice_back_at_the_plough",
+                    "hobford_survey_meeting_done", "intro_survey_meeting_ended",
+                ],
+                cast: [
+                    ("npc_alice", "hobford_plough", "alice_lodging"),
+                    ("npc_bob", "intro_barrow_gaol", "bob_cell_cot"),
+                ],
+            ),
+        ),
+        // Garrett is dead, and the king has Bob. A Scout who beat the king on
+        // the first day does not come here: Bob is at the inn.
+        (
+            id: "act0.bob_is_held",
+            after: ["act0.raid"],
+            when: "world.flag_set intro_creator_dead and not world.flag_set bob_avoided_capture",
+            replaced_by: ["act0.bob_is_out"],
+            lead: Some((from: "npc_alice", says: "If you've missed Bob at the meadow, try the Barrows. He wanted to count the steps down to the vault.")),
+            start: (
+                room: "hobford_plough",
+                facts: [
+                    "intro_raid_arrival_seen", "intro_brute_scene_seen", "intro_case_taken", "intro_case_in_transit",
+                    "intro_dennis_wounded", "intro_creator_fragment_seen", "intro_creator_fragment_normal",
+                ],
+                over: ["intro_door_barred"],
+            ),
+        ),
+        // Scout opens the cell, or Bob was never in it.
+        (
+            id: "act0.bob_is_out",
+            after: ["act0.raid"],
+            when: "world.flag_set bob_cage_unlocked or world.flag_set bob_avoided_capture",
+            replaced_by: ["act0.together"],
+            lead: Some((from: "npc_bob", says: "I'm going back to Hobford. I'll be at the inn.")),
+            start: (
+                room: "intro_barrow_gaol",
+                facts: [
+                    "intro_raid_arrival_seen", "intro_brute_scene_seen", "intro_case_taken", "intro_case_in_transit",
+                    "intro_dennis_wounded", "intro_creator_fragment_seen", "intro_creator_fragment_normal", "intro_creator_dead",
+                    "intro_barrow_king_woke", "intro_barrow_king_fell", "bob_came_to_the_bars", "bob_met_in_crypt",
+                ],
+                over: ["intro_door_barred"],
+                items: [("barrowwardkey", 1), ("barrowcrownkey", 1), ("barrowcryptkey", 1)],
+            ),
+        ),
+        // Both cartographers are at the Plough.
+        (
+            id: "act0.together",
+            after: ["act0.bob_is_out"],
+            when: "world.flag_set bob_back_at_the_plough and world.flag_set alice_back_at_the_plough",
+            replaced_by: ["act0.all_know"],
+            start: (
+                room: "hobford_plough",
+                facts: ["bob_freed", "intro_bob_freed_seen"],
+                cast: [("npc_bob", "hobford_plough", "bob_lodging")],
+            ),
+        ),
+        // They have told each other, and have asked Scout to come.
+        (
+            id: "act0.all_know",
+            after: ["act0.together"],
+            when: "world.flag_set intro_cartographers_informed and world.flag_set intro_reunited",
+            replaced_by: ["act0.departure"],
+            lead: Some((from: "npc_alice", says: "Meet us outside the gate office. We'll wait until we're all there.")),
+            start: (
+                room: "hobford_plough",
+                facts: ["knows.npc_alice.dennis", "knows.npc_bob.dennis", "intro_reunion_hello_seen"],
+            ),
+        ),
+        // Scout goes with them.
+        (
+            id: "act0.departure",
+            after: ["act0.all_know"],
+            when: "world.flag_set intro_departure_begun",
+            replaced_by: ["act0.the_bear"],
+            start: (
+                room: "intro_gate_clearing",
+                facts: ["intro_cartographers_departure_sent", "alice_at_the_gate", "bob_at_the_gate"],
+                cast: [
+                    ("npc_alice", "intro_gate_clearing", "alice_gate_wait"),
+                    ("npc_bob", "intro_gate_clearing", "bob_gate_wait"),
+                ],
+            ),
+        ),
+        (
+            id: "act0.the_bear",
+            after: ["act0.departure"],
+            when: "world.flag_set intro_bear_on_the_dial_seen",
+            replaced_by: ["act0.freight_run"],
+            start: (
+                room: "intro_gate_clearing",
+                facts: ["hobford_dial_smashed", "hobford_barrier_lifted", "intro_bear_drop"],
+                cast: [
+                    ("npc_alice", "intro_gate_clearing", "alice_gate_defense"),
+                    ("npc_bob", "intro_gate_clearing", "bob_gate_defense"),
+                ],
+            ),
+        ),
+        // The bear has run, and the smashed dial keeps one address.
+        (
+            id: "act0.freight_run",
+            after: ["act0.the_bear"],
+            when: "world.flag_set intro_bear_runs_seen",
+            replaced_by: ["west.arrival"],
+            lead: Some((from: "npc_alice", says: "Would you try dialing it, Scout?")),
+            start: (
+                room: "intro_gate_clearing",
+                facts: ["intro_bear_fight_begun", "gate.known.SIDING"],
+                over: ["intro_bear_drop"],
+            ),
+        ),
         // The West. Alice and Bob come out of the ring behind Scout, gate-sick.
         (
             id: "west.arrival",
+            after: ["act0.freight_run"],
             when: "world.flag_set intro_alice_at_station and world.flag_set intro_bob_at_station",
             replaced_by: ["west.walk_to_the_inn"],
             start: (
                 room: "frontier_siding_station",
-                // What the first act leaves behind.
-                facts: [
-                    "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed",
-                    "knows.npc_alice.dennis", "knows.npc_bob.dennis", "intro_departure_begun",
-                    "intro_bear_on_the_dial_seen", "hobford_dial_smashed", "intro_bear_runs_seen",
-                    "hobford_barrier_lifted", "intro_boarding_started", "gate.known.SIDING",
-                ],
+                facts: ["intro_boarding_started"],
                 cast: [
                     ("npc_alice", "frontier_siding_station", "alice_station_rest"),
                     ("npc_bob", "frontier_siding_station", "bob_station_rest"),
                 ],
-                items: [("swordstance", 1), ("fieldsurvey", 1), ("mappingkit", 1)],
             ),
         ),
         // They walk to the Lie-Down Inn while Scout plays on.

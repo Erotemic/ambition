@@ -37,7 +37,7 @@
         // free moment is his (the brute's scene holds the room until he has
         // gone).
         starts_in: ["intro_wake_room"],
-        starts_when: Some("world.flag_set intro_case_in_transit"),
+        starts_when: Some("story.now act0.raid and world.flag_set intro_case_in_transit"),
         roles: [("dennis", Character("npc_creator")), ("scout", Character("player_robot_v3"))],
         beats: [
             SetFlag(id: "intro_brute_scene_seen", on: true),
@@ -76,7 +76,7 @@
     (
         id: "intro_close_the_workshop",
         starts_in: ["intro_wake_room"],
-        starts_when: Some("world.flag_set intro_rest_requested and not world.flag_set alice_left_workshop"),
+        starts_when: Some("story.now act0.night"),
         beats: [
             SetFlag(id: "alice_left_workshop", on: true),
             SetFlag(id: "intro_training_active", on: false),
@@ -89,7 +89,7 @@
     (
         id: "intro_private_workshop_talk",
         starts_in: ["intro_woods", "intro_high_meadow", "hobford_lower_meadow", "intro_hobford"],
-        starts_when: Some("world.flag_set alice_at_the_workshop and not world.flag_set alice_left_workshop and not actor.listener_in intro_wake_room"),
+        starts_when: Some("story.now act0.day and world.flag_set alice_at_the_workshop and not actor.listener_in intro_wake_room"),
         holds: Cast,
         beats: [
             SetFlag(id: "garrett_told_alice_about_objective", on: true),
@@ -99,7 +99,7 @@
     (
         id: "intro_survey_meeting_starts",
         starts_in: ["hobford_lower_meadow"],
-        starts_when: Some("actor.count_is npc_bob 1 and actor.count_is npc_hobford_widdershins 1 and not world.flag_set hobford_survey_meeting_done"),
+        starts_when: Some("story.now act0.day and actor.count_is npc_bob 1 and actor.count_is npc_hobford_widdershins 1 and not world.flag_set hobford_survey_meeting_done"),
         holds: Cast,
         beats: [
             Command(line: "actor.face npc_bob npc_hobford_widdershins"),
@@ -109,7 +109,7 @@
     ),
     (
         id: "intro_survey_meeting_ends",
-        starts_when: Some("world.flag_set hobford_survey_meeting_done or world.flag_set intro_rest_requested or actor.listener_in intro_barrow"),
+        starts_when: Some("world.flag_set hobford_survey_meeting_done or story.now act0.night or actor.listener_in intro_barrow"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_hobford_widdershins intro_hobford hobford_mayor_commons keeps_to_its_tasks -"),
@@ -123,7 +123,7 @@
     ),
     (
         id: "intro_bob_measures_the_vault",
-        starts_when: Some("world.flag_set bob_reached_barrow_survey and not world.flag_set intro_rest_requested and not world.flag_set intro_raid_ready"),
+        starts_when: Some("story.now act0.day and world.flag_set bob_reached_barrow_survey"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_bob intro_barrow_tally_vault bob_vault_survey goes_on_its_way bob_measured_the_vault"),
@@ -132,7 +132,7 @@
     ),
     (
         id: "intro_bob_follows_the_open_passage",
-        starts_when: Some("world.flag_set bob_measured_the_vault and inventory.holds barrowwardkey and inventory.holds barrowcrownkey and not world.flag_set intro_rest_requested and not world.flag_set intro_raid_ready"),
+        starts_when: Some("story.now act0.day and world.flag_set bob_measured_the_vault and inventory.holds barrowwardkey and inventory.holds barrowcrownkey"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_bob intro_barrow_royal_tomb bob_royal_survey goes_on_its_way bob_reached_royal_tomb"),
@@ -142,7 +142,7 @@
     (
         id: "intro_bob_joins_the_vigil",
         starts_in: ["intro_barrow_royal_tomb"],
-        starts_when: Some("world.flag_set bob_reached_royal_tomb and not world.flag_set intro_rest_requested and not world.flag_set intro_raid_ready and boss.engaged intro_barrow_king_vigil and actor.count_is npc_bob 1"),
+        starts_when: Some("story.now act0.day and world.flag_set bob_reached_royal_tomb and boss.engaged intro_barrow_king_vigil and actor.count_is npc_bob 1"),
         roles: [("bob", Character("npc_bob"))],
         holds: Cast,
         beats: [
@@ -156,7 +156,7 @@
     ),
     (
         id: "intro_alice_searches_for_bob",
-        starts_when: Some("world.flag_set intro_creator_dead and world.flag_set knows.npc_alice.dennis and world.flag_set alice_back_at_the_plough and not world.flag_set bob_cage_unlocked and not world.flag_set bob_freed and not world.flag_set bob_avoided_capture"),
+        starts_when: Some("story.now act0.bob_is_held and world.flag_set knows.npc_alice.dennis and world.flag_set alice_back_at_the_plough"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_alice intro_barrow alice_barrow_search goes_on_its_way alice_reached_barrow"),
@@ -166,7 +166,7 @@
     ),
     (
         id: "intro_alice_follows_the_survey",
-        starts_when: Some("world.flag_set alice_reached_barrow and inventory.holds barrowcrownkey and not world.flag_set bob_cage_unlocked and not world.flag_set bob_avoided_capture"),
+        starts_when: Some("story.now act0.bob_is_held and world.flag_set alice_reached_barrow and inventory.holds barrowcrownkey"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_alice intro_barrow_gaol alice_at_bars goes_on_its_way alice_found_bob"),
@@ -175,7 +175,7 @@
     ),
     (
         id: "intro_alice_returns_from_search",
-        starts_when: Some("world.flag_set intro_alice_search_begun and world.flag_set bob_cage_unlocked"),
+        starts_when: Some("story.now act0.bob_is_out and world.flag_set intro_alice_search_begun"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_alice hobford_plough alice_lodging goes_on_its_way alice_back_at_the_plough"),
@@ -187,7 +187,7 @@
         id: "intro_alice_out_of_the_yard",
         // She is still on the lane, in the same room, and past where the raiders come.
         starts_in: ["intro_wake_room"],
-        starts_when: Some("world.flag_set alice_left_workshop and not actor.within @alice @dennis 1250"),
+        starts_when: Some("story.now act0.night and world.flag_set intro_workshop_closed_for_the_night and not actor.within @alice @dennis 1250"),
         roles: [("alice", Character("npc_alice")), ("dennis", Character("npc_creator"))],
         holds: Cast,
         beats: [
@@ -199,7 +199,7 @@
         id: "intro_alice_gone_from_the_grounds",
         // She was not at the workshop, or left it by the woods or the forest.
         starts_in: ["intro_wake_room"],
-        starts_when: Some("world.flag_set alice_left_workshop and actor.count_is npc_alice 0"),
+        starts_when: Some("story.now act0.night and world.flag_set intro_workshop_closed_for_the_night and actor.count_is npc_alice 0"),
         holds: Cast,
         beats: [
             SetFlag(id: "alice_out_of_the_yard", on: true),
@@ -212,11 +212,10 @@
         starts_in: ["intro_wake_room"],
         // Alice is out of the yard first: the night does not fall on her
         // where the raid comes.
-        starts_when: Some("world.flag_set intro_rest_requested and world.flag_set alice_left_workshop and world.flag_set alice_out_of_the_yard"),
+        starts_when: Some("story.now act0.night and world.flag_set intro_workshop_closed_for_the_night and world.flag_set alice_out_of_the_yard"),
         beats: [
             Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.9),
             Command(line: "world.advance_clock night"),
-            SetFlag(id: "alice_left_workshop", on: true),
             SetFlag(id: "intro_door_barred", on: true),
             Banner(text: "THAT NIGHT", seconds: 1.6),
             Wait(seconds: 1.2),
@@ -235,7 +234,7 @@
     ),
     (
         id: "intro_finish_bob_capture",
-        starts_when: Some("world.flag_set intro_bob_capture_pending and not world.flag_set bob_avoided_capture and actor.count_is npc_bob 0"),
+        starts_when: Some("world.flag_set intro_bob_capture_pending and actor.count_is npc_bob 0"),
         holds: Cast,
         beats: [
             Command(line: "actor.stage_offscreen npc_bob intro_barrow_gaol bob_cell_cot"),
@@ -282,7 +281,7 @@
         roles: [("bob", Character("npc_bob"))],
         holds: Cast,
         beats: [
-            Branch(condition: "world.flag_set intro_raid_ready and not world.flag_set bob_avoided_capture and not world.flag_set bob_cage_unlocked", then: [
+            Branch(condition: "story.now act0.bob_is_held", then: [
                 Command(line: "actor.walk_to @bob bob_cell_bars keeps_to_its_tasks"),
                 Say(role: "bob", text: "Hello? Is somebody there?"),
             ]),
@@ -293,7 +292,7 @@
         id: "intro_bob_freed",
         // Bob walks to the inn once Scout opens his cell.
         starts_in: ["intro_barrow_gaol"],
-        starts_when: Some("world.flag_set bob_cage_unlocked"),
+        starts_when: Some("story.now act0.bob_is_out and world.flag_set bob_cage_unlocked"),
         roles: [("bob", Character("npc_bob"))],
         beats: [
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "Thank you. I thought I was going to spend the winter in there."),
@@ -317,7 +316,7 @@
         // Bob comes in at the Plough, where Alice is: they meet there, with
         // or without Scout. What one of them knows, the other learns, and
         // the talks later say who told whom.
-        starts_when: Some("world.flag_set bob_back_at_the_plough and world.flag_set alice_back_at_the_plough"),
+        starts_when: Some("story.now act0.together"),
         holds: Cast,
         beats: [
             Branch(condition: "world.flag_set knows.npc_alice.dennis and not world.flag_set knows.npc_bob.dennis", then: [
@@ -334,7 +333,7 @@
     (
         id: "intro_reunion_hello",
         starts_in: ["hobford_plough"],
-        starts_when: Some("world.flag_set intro_reunited and actor.count_is npc_alice 1 and actor.count_is npc_bob 1 and not world.flag_set intro_departure_begun"),
+        starts_when: Some("story.now act0.together and world.flag_set intro_reunited and actor.count_is npc_alice 1 and actor.count_is npc_bob 1"),
         roles: [("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
         holds: Cast,
         beats: [
@@ -353,7 +352,7 @@
     ),
     (
         id: "intro_cartographers_set_out",
-        starts_when: Some("world.flag_set intro_cartographers_informed and world.flag_set intro_reunited"),
+        starts_when: Some("story.now act0.all_know"),
         holds: Cast,
         beats: [
             Branch(condition: "actor.listener_in hobford_plough", then: [
@@ -370,7 +369,7 @@
         id: "intro_bear_on_the_dial",
         // The bear falls after both cartographers reach the gate.
         starts_in: ["intro_gate_clearing"],
-        starts_when: Some("world.flag_set intro_departure_begun and world.flag_set alice_at_the_gate and world.flag_set bob_at_the_gate"),
+        starts_when: Some("story.now act0.departure and world.flag_set alice_at_the_gate and world.flag_set bob_at_the_gate"),
         roles: [("bear", FirstOf("npc_bear_mauler")), ("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
         entrance: Some((role: "bear", title: "THE MAULER", cry: "boss.bear_mauler.roar", lead_in: [
             CameraTrack(roles: ["alice", "bob"], seconds: 0.3),
@@ -409,7 +408,7 @@
         // and its dialogue play only once.
         id: "intro_bear_engage",
         starts_in: ["intro_gate_clearing"],
-        starts_when: Some("world.flag_set intro_bear_on_the_dial_seen and not world.flag_set intro_bear_runs_seen and actor.count_is npc_bear_mauler 1 and not actor.in_directed_fight npc_bear_mauler and not actor.health_at_most npc_bear_mauler 0.5"),
+        starts_when: Some("story.now act0.the_bear and actor.count_is npc_bear_mauler 1 and not actor.in_directed_fight npc_bear_mauler and not actor.health_at_most npc_bear_mauler 0.5"),
         roles: [("bear", Character("npc_bear_mauler")), ("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
         holds: Cast,
         beats: [
@@ -428,7 +427,7 @@
         // Another traveler can keep the clearing live while Scout returns.
         id: "intro_bear_rejoin",
         starts_in: ["intro_gate_clearing"],
-        starts_when: Some("world.flag_set intro_bear_fight_begun and not world.flag_set intro_bear_retreating and actor.listener_in intro_gate_clearing and actor.in_directed_fight npc_bear_mauler and not actor.count_is player_robot_v3 0 and not actor.in_directed_fight player_robot_v3"),
+        starts_when: Some("story.now act0.the_bear and world.flag_set intro_bear_fight_begun and not actor.health_at_most npc_bear_mauler 0.5 and actor.listener_in intro_gate_clearing and actor.in_directed_fight npc_bear_mauler and not actor.count_is player_robot_v3 0 and not actor.in_directed_fight player_robot_v3"),
         holds: Cast,
         beats: [
             Command(line: "actor.join_fight player_robot_v3 npc_bear_mauler"),
@@ -437,7 +436,7 @@
     (
         id: "intro_bear_runs",
         starts_in: ["intro_gate_clearing"],
-        starts_when: Some("world.flag_set intro_bear_fight_begun and actor.health_at_most npc_bear_mauler 0.5"),
+        starts_when: Some("story.now act0.the_bear and world.flag_set intro_bear_fight_begun and actor.health_at_most npc_bear_mauler 0.5"),
         roles: [("bear", FirstOf("npc_bear_mauler"))],
         beats: [
             SetFlag(id: "intro_bear_retreating", on: true),
@@ -471,7 +470,7 @@
         id: "intro_board_freight",
         starts_in: ["intro_gate_clearing"],
         roles: [("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
-        starts_when: Some("world.flag_set hobford_dial_smashed and world.flag_set intro_bear_runs_seen"),
+        starts_when: Some("story.now act0.freight_run"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_via @alice frontier_siding_station alice_station_rest unsteady_walk intro_alice_at_station hobford_gate_zone"),
@@ -522,7 +521,7 @@
         id: "intro_brute_takes_the_case",
         // The role binds to the only live brute in this workshop.
         starts_in: ["intro_wake_room"],
-        starts_when: Some("actor.group_count npc_raid_brute 1 @dennis"),
+        starts_when: Some("story.now act0.raid and actor.group_count npc_raid_brute 1 @dennis"),
         roles: [("brute", Character("npc_raid_brute")), ("dennis", Character("npc_creator")),
                 ("scout", Character("player_robot_v3")),
                 // The bomb he draws: the story asks about this one only.

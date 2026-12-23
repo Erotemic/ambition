@@ -463,7 +463,7 @@
                         events: [
                             (at_s: 0.15, kind: Sfx(cue: "fighter.geppetto.hoist")),
                             (at_s: 0.15, kind: Effect((key: "smash.flyline", params: ({"rope_length": 520.0, "rise": 285.0, "lift_s": 0.44, "max_swing_deg": 31.0, "swing_accel": 4.7, "release_rise": 124.0, "sfx": "fighter.geppetto.pluck", "vfx": None})))),
-                            (at_s: 0.15, kind: Vfx(effect: "geppetto_lift_thread", at: (2.0, -45.0), scale: 2.65, sfx: None, follows: true)),
+                            (at_s: 0.15, kind: Vfx(effect: "geppetto_lift_thread", at: (12.0, -66.0), scale: 1.9, sfx: None, follows: true)),
                         ],
                         gates: (recovery: SpendAndFreefall),
                     ),

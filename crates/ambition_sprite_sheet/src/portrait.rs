@@ -9,6 +9,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use tracing::{info, warn};
 
+/// The clip that holds a character's face alone, square.
+pub const FACE_CLIP: &str = "face";
+
 /// One rectangular portrait frame within the portrait image page.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct PortraitFrameRect {
@@ -246,6 +249,18 @@ impl PortraitSheetRegistry {
             ],
         )?;
         Some((name, *clip.frames.first()?))
+    }
+
+    /// The face alone, for a small square: a select-screen cell or a match
+    /// panel. A sheet that publishes no [`FACE_CLIP`] gives the top square of
+    /// its still.
+    pub fn resolve_face(&self, manifest_path: &str, catalog_still: Option<&str>) -> Option<PortraitFrameRect> {
+        let (name, frame) = self.resolve_still(manifest_path, Some(FACE_CLIP), catalog_still)?;
+        if name == FACE_CLIP {
+            return Some(frame);
+        }
+        let side = frame.w.min(frame.h);
+        Some(PortraitFrameRect { x: frame.x + (frame.w - side) / 2, y: frame.y, w: side, h: side })
     }
 
     /// A clip to play, for a consumer that animates.

@@ -117,6 +117,11 @@ pub struct CursorNode(pub usize);
 #[derive(Component, Clone, Copy)]
 pub struct PortraitCell(pub usize);
 
+/// The name on one portrait, and its length in letters: its size follows the
+/// cell and the length.
+#[derive(Component, Clone, Copy)]
+pub struct PortraitName(pub usize);
+
 /// One slot card's outer frame.
 #[derive(Component, Clone, Copy)]
 pub struct SlotCardFrame(pub usize);
@@ -280,6 +285,9 @@ pub struct SelectLook {
     pub backdrop: [f32; 3],
     /// The fill of the stage, stocks and Back buttons.
     pub button: [f32; 3],
+    /// The colours behind the faces of the grid, in turn. Seven, so that no
+    /// face has its colour beside it, or over it, in a grid of ten columns.
+    pub plates: [[f32; 3]; 7],
     /// The letters of a portrait that has no art.
     pub monogram_ink: [f32; 3],
     /// The rim of a slot's token: red, green, blue and alpha.
@@ -333,6 +341,7 @@ impl SelectLook {
         ] {
             named.push((field.to_string(), colour));
         }
+        named.extend(self.plates.iter().enumerate().map(|(index, plate)| (format!("plates[{index}]"), *plate)));
         let mut problems: Vec<String> = named
             .into_iter()
             .filter(|(_, colour)| colour.iter().any(|channel| !(0.0..=1.0).contains(channel)))
@@ -468,15 +477,25 @@ pub struct ScreenArt<'w> {
     pub menu_font: Option<Res<'w, ambition_platformer2d::menu::render::bevy_ui::MenuFont>>,
 }
 
+/// How much of a character a picture shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Framing {
+    /// The face alone, square: a cell of the grid.
+    Face,
+    /// The whole portrait: a card.
+    Portrait,
+}
+
 impl ScreenArt<'_> {
-    /// This character's face and the rectangle to take out of it.
-    pub fn portrait(&self, id: &str) -> Option<(Handle<Image>, Option<Rect>)> {
+    /// This character's picture and the rectangle to take out of it.
+    pub fn portrait(&self, id: &str, framing: Framing) -> Option<(Handle<Image>, Option<Rect>)> {
         portrait_art(&self.content,
             &self.catalog,
             Some(ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&self.content).portraits()),
             self.declared.get(),
             self.asset_server.as_deref(),
             id,
+            framing,
         )
     }
 
@@ -505,6 +524,7 @@ fn portrait_art(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteCont
     declared: Option<&PreparedCharacterRegistry>,
     asset_server: Option<&AssetServer>,
     id: &str,
+    framing: Framing,
 ) -> Option<(Handle<Image>, Option<Rect>)> {
     // Through the engine's resolver, not the catalog directly. A character
     // registered in Rust may name a portrait target; others keep the
@@ -521,9 +541,13 @@ fn portrait_art(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteCont
     // A still: this grid never ticks a frame.
     let rect = portraits
         .and_then(|registry| {
-            registry.resolve_still(&reference.manifest, None, Some(&reference.still_clip))
+            let still = Some(reference.still_clip.as_str());
+            match framing {
+                Framing::Face => registry.resolve_face(&reference.manifest, still),
+                Framing::Portrait => registry.resolve_still(&reference.manifest, None, still).map(|(_, frame)| frame),
+            }
         })
-        .map(|(_, frame)| Rect::from(frame));
+        .map(Rect::from);
     Some((handle, rect))
 }
 
@@ -632,7 +656,6 @@ pub fn spawn_select_screen(
         font_size: FontSize::Px(size),
         ..default()
     };
-    let portrait = |id: &str| art.portrait(id);
     // Everything the layout places is absolute; `place_the_screen` fills in the
     // numbers on the same frame, before anything is presented.
     let anchored = |anchor: Anchored| {
@@ -695,132 +718,82 @@ pub fn spawn_select_screen(
                 });
             }
 
-            // One more cell than there are fighters. The random square is
-            // drawn after the loop, so fighters keep their cell indices.
-            for (index, id) in fighters.ids().enumerate() {
+            // One cell for each fighter, and the random square last: a cell
+            // like any other (tokens rest on it, it lights up, `ready()` counts
+            // it), but not a character, so the pick is `SlotPick::Random`.
+            let look = select_look(selected_pack);
+            let cells = fighters
+                .ids()
+                .map(|id| (display_name(catalog, id), art.portrait(id, Framing::Face), 0.0))
+                // A glyph, not a face, so it keeps off the edges.
+                .chain([(crate::text::line(selected_pack, "select.random"), random_icon(&art).map(|icon| (icon, None)), 20.0)]);
+            for (index, (name, picture, inset)) in cells.enumerate() {
                 let mut cell = anchored(Anchored::Portrait(index));
-                cell.1.flex_direction = FlexDirection::Column;
-                cell.1.align_items = AlignItems::Center;
-                cell.1.justify_content = JustifyContent::SpaceBetween;
-                cell.1.border = UiRect::all(Val::Px(3.0));
-                cell.1.border_radius = BorderRadius::all(Val::Px(8.0));
-                cell.1.padding = UiRect::all(Val::Px(4.0));
+                cell.1.border = UiRect::all(Val::Px(2.0));
+                cell.1.border_radius = BorderRadius::all(Val::Px(6.0));
                 cell.1.overflow = Overflow::clip();
                 root.spawn((
                     cell,
                     PortraitCell(index),
-                    BackgroundColor(select_look(selected_pack).panel()),
-                    BorderColor::all(select_look(selected_pack).panel_edge()),
-                    Name::new(format!("portrait cell {index}")),
+                    BackgroundColor(look.panel()),
+                    // Light over the face and dark under the name. Neighbours
+                    // take different colours, so the board does not read as one
+                    // grey field.
+                    BackgroundGradient::from(LinearGradient::to_bottom(vec![
+                        ColorStop::auto(srgb(look.plates[index % look.plates.len()])),
+                        ColorStop::auto(look.panel()),
+                    ])),
+                    BorderColor::all(look.panel_edge()),
+                    Name::new(if index == fighters.random_cell() { "portrait cell random".to_string() } else { format!("portrait cell {index}") }),
                 ))
                 .with_children(|cell| {
+                    let over = |inset: Val| Node {
+                        position_type: PositionType::Absolute,
+                        left: inset,
+                        right: inset,
+                        top: inset,
+                        bottom: inset,
+                        ..default()
+                    };
                     // A monogram under every portrait, so missing art reads as
                     // missing art, not a broken grid (for example `mary_o`).
-                    let art = portrait(id);
                     cell.spawn((
-                        PortraitMonogram(art.as_ref().map(|(handle, _)| handle.clone())),
-                        Node {
-                            position_type: PositionType::Absolute,
-                            left: Val::Px(0.0),
-                            right: Val::Px(0.0),
-                            top: Val::Percent(24.0),
-                            justify_content: JustifyContent::Center,
-                            ..default()
-                        },
+                        PortraitMonogram(picture.as_ref().map(|(handle, _)| handle.clone())),
+                        Node { justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..over(Val::Px(0.0)) },
                         Visibility::Hidden,
                         Name::new(format!("portrait {index} monogram")),
                     ))
                     .with_children(|slate| {
-                        slate.spawn((
-                            Text::new(monogram(&display_name(catalog, id))),
-                            text_font(46.0),
-                            TextColor(srgb(select_look(selected_pack).monogram_ink)),
+                        slate.spawn((Text::new(monogram(&name)), text_font(46.0), TextColor(srgb(look.monogram_ink))));
+                    });
+                    if let Some((handle, rect)) = picture {
+                        let mut image = ImageNode::new(handle).with_mode(NodeImageMode::Stretch);
+                        image.rect = rect;
+                        cell.spawn((image, over(Val::Percent(inset))));
+                    }
+                    // The name, over the foot of the picture.
+                    let [r, g, b] = look.panel;
+                    cell.spawn((
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: Val::Px(0.0),
+                            right: Val::Px(0.0),
+                            bottom: Val::Px(0.0),
+                            padding: UiRect::axes(Val::Px(2.0), Val::Px(1.0)),
+                            justify_content: JustifyContent::Center,
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgba(r, g, b, 0.78)),
+                    ))
+                    .with_children(|strip| {
+                        strip.spawn((
+                            PortraitName(name.chars().count()),
+                            Text::new(name),
+                            text_font(11.0),
+                            TextColor(look.ink()),
+                            TextLayout::justify(Justify::Center),
                         ));
                     });
-                    match art {
-                        Some((handle, rect)) => {
-                            let mut image = ImageNode::new(handle);
-                            image.rect = rect;
-                            cell.spawn((
-                                image,
-                                Node {
-                                    flex_grow: 1.0,
-                                    width: Val::Percent(100.0),
-                                    min_height: Val::Px(0.0),
-                                    ..default()
-                                },
-                            ));
-                        }
-                        None => {
-                            cell.spawn((Node {
-                                flex_grow: 1.0,
-                                width: Val::Percent(100.0),
-                                min_height: Val::Px(0.0),
-                                ..default()
-                            },));
-                        }
-                    }
-                    cell.spawn((
-                        Text::new(display_name(catalog, id)),
-                        text_font(13.0),
-                        TextColor(select_look(selected_pack).ink()),
-                        TextLayout::justify(Justify::Center),
-                    ));
-                });
-            }
-
-            // ── THE RANDOM SQUARE, last cell of the grid ─────────────────
-            //
-            // The glyph from Mary-O's bonus block. It is a cell like any other
-            // (tokens rest on it, it lights up, `ready()` counts it), but not
-            // a character, so the pick is `SlotPick::Random`.
-            {
-                let index = fighters.random_cell();
-                let mut cell = anchored(Anchored::Portrait(index));
-                cell.1.flex_direction = FlexDirection::Column;
-                cell.1.align_items = AlignItems::Center;
-                cell.1.justify_content = JustifyContent::SpaceBetween;
-                cell.1.border = UiRect::all(Val::Px(3.0));
-                cell.1.border_radius = BorderRadius::all(Val::Px(8.0));
-                cell.1.padding = UiRect::all(Val::Px(4.0));
-                cell.1.overflow = Overflow::clip();
-                root.spawn((
-                    cell,
-                    PortraitCell(index),
-                    BackgroundColor(select_look(selected_pack).panel()),
-                    BorderColor::all(select_look(selected_pack).panel_edge()),
-                    Name::new("portrait cell random"),
-                ))
-                .with_children(|cell| {
-                    match random_icon(&art) {
-                        Some(handle) => {
-                            cell.spawn((
-                                ImageNode::new(handle),
-                                Node {
-                                    flex_grow: 1.0,
-                                    width: Val::Percent(100.0),
-                                    min_height: Val::Px(0.0),
-                                    ..default()
-                                },
-                            ));
-                        }
-                        // As for portraits: no asset server means the label
-                        // and no art.
-                        None => {
-                            cell.spawn((Node {
-                                flex_grow: 1.0,
-                                width: Val::Percent(100.0),
-                                min_height: Val::Px(0.0),
-                                ..default()
-                            },));
-                        }
-                    }
-                    cell.spawn((
-                        Text::new(crate::text::line(selected_pack, "select.random")),
-                        text_font(13.0),
-                        TextColor(select_look(selected_pack).ink()),
-                        TextLayout::justify(Justify::Center),
-                    ));
                 });
             }
 
@@ -1776,13 +1749,14 @@ pub fn token_rect(
 
 /// Where a slot's token sits once it is ON a portrait.
 ///
-/// Offset per slot, so two players on the same fighter are both visible.
+/// Across the top edge, clear of the face and of its name. Offset per slot, so
+/// two players on the same fighter are both visible.
 fn token_rect_over(layout: &SelectLayout, cell: HitRect, slot: usize) -> HitRect {
     let token = layout.token_px();
     let spread = token * 0.62;
     let offset = Vec2::new(
         (slot as f32 - 1.5) * spread,
-        cell.size().y * 0.5 - token * 0.9,
+        token * 0.4 - cell.size().y * 0.5,
     );
     HitRect::from_center_size(cell.center() + offset, Vec2::splat(token))
 }
@@ -1796,8 +1770,15 @@ pub fn place_the_screen(
     headless: HeadlessSurface,
     mut nodes: Query<(&Anchored, &mut Node)>,
     mut page_counts: Query<&mut Text, With<PageCountLabel>>,
+    mut names: Query<(&PortraitName, &mut TextFont)>,
 ) {
     let layout = current_layout(&windows, &headless, &fighters, &page);
+    for (name, mut font) in &mut names {
+        let size = FontSize::Px(layout.name_px(name.0));
+        if font.font_size != size {
+            font.font_size = size;
+        }
+    }
     for (anchor, mut node) in &mut nodes {
         let rect = match *anchor {
             Anchored::Title => Some(layout.title()),
@@ -2019,7 +2000,7 @@ pub fn sync_select_cards(
             None => commands.entity(node).remove::<CharacterColorShift>(),
         };
         let picture = match &look {
-            Some(PortraitLook::Fighter(id)) => art.portrait(id),
+            Some(PortraitLook::Fighter(id)) => art.portrait(id, Framing::Portrait),
             Some(PortraitLook::Random) => random_icon(&art).map(|handle| (handle, None)),
             None => None,
         };

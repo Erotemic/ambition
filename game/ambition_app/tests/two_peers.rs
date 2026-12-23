@@ -622,6 +622,7 @@ struct TimelineDoorOutcome {
     arrival_resets: [usize; 2],
     traffic: [ambition_platformer2d::rollback::LinkTraffic; 2],
     frames: i32,
+    preparation_items: [usize; 2],
 }
 
 fn crossings_on_one_timeline(count: u8, order: [usize; 2], configure: fn(&mut App)) -> TimelineDoorOutcome {
@@ -674,6 +675,11 @@ fn crossings_on_one_timeline(count: u8, order: [usize; 2], configure: fn(&mut Ap
         rollbacks: [&alice, &bob].iter().filter_map(|sim| sim.rollback_execution_stats()).map(|stats| stats.lifetime_load_runs).sum(),
         rooms: [live_rooms(&mut alice), live_rooms(&mut bob)],
         members: [where_they_are(&mut alice), where_they_are(&mut bob)], first,
+        preparation_items: [&mut alice, &mut bob].map(|sim| {
+            let world = sim.world_mut();
+            let id = ambition_platformer2d::platformer::sim_id::SimId::placement(PREPARATION_ITEM);
+            world.query::<&ambition_platformer2d::platformer::sim_id::SimId>().iter(world).filter(|at| **at == id).count()
+        }),
         retired_receipts: [&alice, &bob].map(|sim| sim.world().get_resource::<RetiredPromiseReceipts>().map_or(0, |count| count.0)),
         arrival_resets: [&alice, &bob].map(|sim| sim.world().get_resource::<ObservedRoomArrivalResets>().map_or(0, |observed| observed.0)),
         settling: [&alice, &bob].map(|sim| sim.world().resource::<LoadState>().presentations()
@@ -1051,12 +1057,15 @@ fn consume_destination_item_after_capture(
     }
 }
 
+/// A destination that changed after its capture is prepared again, so the room
+/// both peers enter does not have the consumed item.
 #[test]
-fn peers_refuse_a_destination_occurrence_changed_after_preparation_capture() {
+fn peers_renew_a_destination_occurrence_changed_after_preparation_capture() {
     let control = crossings_on_one_timeline(1, [0, 1], destination_with_a_continuity_item);
     assert_eq!(control.healths, [Ok(()), Ok(())]);
     assert!(control.applied.iter().all(|applied| applied.len() == 1));
     assert!(control.members.iter().all(|members| members.0 == Some(control.first.next())));
+    assert_eq!(control.preparation_items, [1; 2], "control: the item is in the room they enter");
     let changed = crossings_on_one_timeline(1, [0, 1], |app| {
         destination_with_a_continuity_item(app);
         app.add_systems(GgrsSchedule, consume_destination_item_after_capture.after(
@@ -1065,9 +1074,11 @@ fn peers_refuse_a_destination_occurrence_changed_after_preparation_capture() {
     assert_eq!(changed.healths, [Ok(()), Ok(())]);
     assert!(changed.differing.is_empty(), "confirmed room state differs: {:?}", changed.differing);
     assert!(changed.rollbacks > 0, "the delayed link did not exercise prediction");
-    assert!(changed.applied.iter().all(BTreeMap::is_empty));
-    assert_eq!(changed.rooms, [vec![(changed.first, ROOM.into())], vec![(changed.first, ROOM.into())]]);
-    assert_eq!(changed.members, [(Some(changed.first), Some(Some(changed.first))); 2]);
+    assert_eq!(changed.applied[0], changed.applied[1], "the peers must renew to one application");
+    assert_eq!(changed.applied[0].keys().copied().collect::<Vec<_>>(), [RECORDED_ON]);
+    assert_eq!(changed.preparation_items, [0; 2], "the stale capture was published");
+    assert_eq!(changed.rooms, control.rooms);
+    assert_eq!(changed.members, control.members);
 }
 
 #[derive(Resource, Default)]

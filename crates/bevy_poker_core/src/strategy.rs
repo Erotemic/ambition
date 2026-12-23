@@ -8,12 +8,11 @@
 //! its aggression and its taste for bluffing. The four presets are four
 //! settings of the dials.
 
-use rand::seq::SliceRandom;
-use rand::Rng;
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
 use crate::cards::{full_deck, Card};
+use crate::dice::{between, draw_to_front, unit};
 use crate::hand::score;
 use crate::observation::Observation;
 use crate::table::{Chips, LegalActions, PlayerAction, Street};
@@ -111,7 +110,7 @@ pub fn estimate_equity(hole: [Card; 2], board: &[Card], opponents: usize, sample
     let mut mine = [Card::from_index(0).unwrap(); 7];
     let mut theirs = [Card::from_index(0).unwrap(); 7];
     for _ in 0..samples.max(1) {
-        let (drawn, _) = unknown.partial_shuffle(rng, need);
+        let drawn = draw_to_front(rng, &mut unknown, need);
         let full_board: Vec<Card> = board.iter().copied().chain(drawn[..5 - board.len()].iter().copied()).collect();
         mine[..2].copy_from_slice(&hole);
         mine[2..].copy_from_slice(&full_board);
@@ -152,7 +151,7 @@ impl Strategy for PersonalityStrategy {
         let raw = estimate_equity(hole, &obs.board, opponents, samples, rng);
         // A careless player misjudges its hand.
         let noise = (1.0 - p.analysis) * 0.12;
-        let equity = (raw + rng.gen_range(-noise..=noise)).clamp(0.0, 1.0);
+        let equity = (raw + between(rng, -noise, noise)).clamp(0.0, 1.0);
         // Equity against the field, scaled to "how good is this hand here": one
         // opponent's fair share is 1/(n+1).
         let fair = 1.0 / (opponents as f32 + 1.0);
@@ -172,7 +171,7 @@ impl Strategy for PersonalityStrategy {
         let size = |rng: &mut ChaCha8Rng, strength: f32| -> Chips {
             // A bet of half the pot to the pot and a quarter, bigger for an
             // aggressive player and a strong hand.
-            let fraction = 0.45 + 0.5 * p.aggression + 0.3 * strength.max(0.0) + rng.gen_range(-0.1f32..0.1);
+            let fraction = 0.45 + 0.5 * p.aggression + 0.3 * strength.max(0.0) + between(rng, -0.1, 0.1);
             let base = if legal.raise_is_bet { 0 } else { legal.current_bet };
             let preflop_open = preflop && legal.current_bet <= obs.stakes.big_blind;
             let add = if preflop_open {
@@ -193,12 +192,12 @@ impl Strategy for PersonalityStrategy {
             // its heads-up equity (0.3 to 0.85) against a bar its looseness sets.
             // About the top 18% of hands for the conservative player, about 65%
             // for the loose one; each raise faced tightens the bar.
-            let heads_up = estimate_equity(hole, &[], 1, samples / 2, rng) + rng.gen_range(-noise..=noise) * 0.5;
+            let heads_up = estimate_equity(hole, &[], 1, samples / 2, rng) + between(rng, -noise, noise) * 0.5;
             let play_bar = 0.6 - 0.16 * p.looseness + 0.04 * raises as f32;
             let raise_bar = play_bar + 0.1 - 0.08 * p.aggression;
             let close = (1.0 - (heads_up - play_bar).abs() * 8.0).clamp(0.0, 1.0);
             let decision = |action, bluff| Decision { action, deliberation: close, confidence: heads_up, bluff };
-            if heads_up >= raise_bar && rng.gen::<f32>() < 0.45 + 0.55 * p.aggression {
+            if heads_up >= raise_bar && unit(rng) < 0.45 + 0.55 * p.aggression {
                 if let Some(action) = raise_to(rng, (heads_up - 0.5) * 2.0) {
                     return decision(action, false);
                 }
@@ -210,7 +209,7 @@ impl Strategy for PersonalityStrategy {
             if legal.can_check {
                 return decision(PlayerAction::Check, false);
             }
-            if raises == 0 && rng.gen::<f32>() < p.bluffing * p.aggression * 0.6 {
+            if raises == 0 && unit(rng) < p.bluffing * p.aggression * 0.6 {
                 if let Some(action) = raise_to(rng, 0.0) {
                     return decision(action, true);
                 }
@@ -220,10 +219,10 @@ impl Strategy for PersonalityStrategy {
 
         if legal.can_check {
             // Nothing to call: bet for value, sometimes bluff, else check.
-            let wants_value = strength > value_bar && rng.gen::<f32>() < 0.55 + 0.45 * p.aggression;
+            let wants_value = strength > value_bar && unit(rng) < 0.55 + 0.45 * p.aggression;
             let wants_bluff = !wants_value
                 && raises == 0
-                && rng.gen::<f32>() < p.bluffing * if late { 1.4 } else { 0.8 };
+                && unit(rng) < p.bluffing * if late { 1.4 } else { 0.8 };
             if wants_value || wants_bluff {
                 if let Some(action) = raise_to(rng, strength) {
                     return decision(action, wants_bluff);
@@ -234,7 +233,7 @@ impl Strategy for PersonalityStrategy {
 
         // Facing a bet.
         let raise_bar = value_bar + 0.15 + 0.1 * raises as f32;
-        if strength > raise_bar && rng.gen::<f32>() < 0.35 + 0.6 * p.aggression {
+        if strength > raise_bar && unit(rng) < 0.35 + 0.6 * p.aggression {
             if let Some(action) = raise_to(rng, strength) {
                 return decision(action, false);
             }
@@ -243,13 +242,13 @@ impl Strategy for PersonalityStrategy {
             return decision(PlayerAction::Call, false);
         }
         // Too weak for the price. A re-bluff, or a stubborn call, now and then.
-        if raises <= 1 && rng.gen::<f32>() < p.bluffing * 0.35 {
+        if raises <= 1 && unit(rng) < p.bluffing * 0.35 {
             if let Some(action) = raise_to(rng, 0.0) {
                 return decision(action, true);
             }
         }
         let stubborn = p.looseness * 0.25 * (1.0 - price);
-        if rng.gen::<f32>() < stubborn {
+        if unit(rng) < stubborn {
             return decision(PlayerAction::Call, false);
         }
         decision(PlayerAction::Fold, false)

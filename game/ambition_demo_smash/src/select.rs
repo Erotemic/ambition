@@ -344,6 +344,8 @@ impl SlotCard {
 #[derive(bevy::prelude::Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SmashSelect {
     slots: [SlotCard; MAX_SMASH_SEATS],
+    /// Do teammates hurt each other in the next match?
+    pub team_attack: bool,
 }
 
 impl SmashSelect {
@@ -755,6 +757,7 @@ impl SmashSelect {
             })
             .collect();
         ring_the_teams(selected_pack, &mut roster);
+        roster.rules.friendly_fire = Some(self.team_attack);
         // Publish under this experience, so another stage's teardown of "the
         // roster" does not remove this one.
         Some(roster.published_by(crate::SMASH_EXPERIENCE))

@@ -38,6 +38,8 @@ struct Side {
     down_b: String,
     weight: f32,
     gravity: f32,
+    /// What a percent is a percent of.
+    pool: i32,
 }
 
 fn side(app: &App, body: Entity) -> Side {
@@ -54,6 +56,7 @@ fn side(app: &App, body: Entity) -> Side {
             .expect("a seated fighter's body is the match's")
             .0
             .gravity,
+        pool: world.get::<ambition_platformer2d::characters::actor::BodyHealth>(body).expect("a fighter has health").max(),
     }
 }
 
@@ -102,6 +105,7 @@ fn oilers_down_b_takes_him_to_max_power_and_back_with_each_sides_kit_and_body() 
     assert_eq!(max_power.down_b, "oiler_power_down", "at max power his down-B is the way back");
     assert!(max_power.weight > running.weight, "max power is heavier: {max_power:?} vs {running:?}");
     assert!(max_power.gravity > running.gravity, "max power falls harder: {max_power:?} vs {running:?}");
+    assert_eq!(max_power.pool, running.pool, "the pool is the match's, in every form");
 
     settle(&mut app, body);
     down_b_into(&mut app, body, OILER);

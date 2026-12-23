@@ -86,6 +86,24 @@ fn start(table: &mut Table, ledger: &mut Ledger) -> Vec<PokerEvent> {
     events
 }
 
+/// A friend takes a chair between hands, also one whose player is out, and
+/// the next hand deals the friend in with the friend's own chips.
+#[test]
+fn a_chair_changes_hands_between_hands() {
+    let mut table = Table::new(config(&[1000, 1000, 1000], 0)).unwrap();
+    assert!(table.start_hand().is_ok());
+    assert!(matches!(table.reseat(2, "Zed", 400), Err(TableError::WrongPhase(_))), "not in the middle of a hand");
+    while let Some(seat) = table.to_act() {
+        table.act(seat, PlayerAction::Fold).unwrap();
+    }
+    let before = table.stacks();
+    table.reseat(2, "Zed", 400).unwrap();
+    assert_eq!(table.stacks(), vec![before[0], before[1], 400]);
+    table.start_hand().unwrap();
+    assert!(table.dealt_in(2));
+    assert_eq!(table.total_chips(), before[0] + before[1] + 400);
+}
+
 #[test]
 fn our_evaluator_orders_hands_as_the_engine_does() {
     let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(1);

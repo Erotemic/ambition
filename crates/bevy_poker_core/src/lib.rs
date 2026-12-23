@@ -13,8 +13,10 @@
 
 pub mod cards;
 pub mod deal;
+pub mod dice;
 pub mod hand;
 pub mod observation;
+pub mod pace;
 pub mod strategy;
 pub mod table;
 
@@ -28,7 +30,9 @@ pub use table::{
     SessionEnd, SessionLimits, SessionOutcome, Stakes, Street, Table, TableConfig, TableError, TablePhase,
 };
 
-use rand::SeedableRng;
+/// The seeded streams that a host gives a strategy.
+pub use rand_chacha;
+use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
 /// Who plays each seat.

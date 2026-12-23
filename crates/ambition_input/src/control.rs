@@ -228,6 +228,8 @@ pub fn read_gameplay_control_frame_with_settings(
         // A device sample is never itself an interruption; the capture that
         // suppresses gameplay states it (IN5).
         input_interrupted: false,
+        // An activity writes its presses itself (`SeatActivityPresses`).
+        activity: Default::default(),
         // Each verb on its own button. The overlays below are the presses a
         // device makes some other way.
         buttons: verb_buttons(actions)

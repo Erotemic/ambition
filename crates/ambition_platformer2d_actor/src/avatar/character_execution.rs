@@ -364,6 +364,11 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
                 .as_deref()
                 .and_then(|registry| registry.get(id))
                 .map(|prepared| ambition_body_seed::PhysicalBaseline::of(&sprite_content, prepared));
+            // A seated body's pool is the match's, as its movement is below: a
+            // form's own would make each percent one of another pool.
+            let mut own_health = health
+                .as_deref_mut()
+                .filter(|_| !seat_book.as_deref().is_some_and(|book| book.owns_health_pool(seat.map(|seat| seat.0))));
             // What a persona has taken from this body, extended with whatever
             // the INCOMING one is about to take. Recorded before the write, and
             // only for fields no persona has claimed yet.
@@ -372,7 +377,7 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
                 .unwrap_or_default()
                 .displace(
                     incoming,
-                    health.as_deref().map(|health| health.health.max),
+                    own_health.as_deref().map(|health| health.health.max),
                     mass.map(|mass| mass.0),
                     combat_tuning.as_deref().map(|tuning| tuning.weight),
                 );
@@ -380,7 +385,7 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
                 physical.apply_to_body(
                     ambition_body_seed::BaselineBoundary::Replacement,
                     &mut commands.entity(entity),
-                    health.as_deref_mut(),
+                    own_health.as_deref_mut(),
                     combat_tuning.as_deref_mut(),
                     None,
                     ambition_body_seed::PhysicalRetraction::resolve(incoming, displaced),

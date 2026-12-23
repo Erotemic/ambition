@@ -1,0 +1,39 @@
+// The tables a story can sit the player down at (`poker.sit <who> <id>`).
+//
+// `characters`: who sits across the table, by character id; each plays its
+// own way (`poker::personality`). The player sits as the character it is
+// playing as (Scout, as a rule), which then does not sit across.
+// `stack`: everyone's chips at the start. `buy_in`: what a stack costs, in
+// coins; a player gets up with coins for the chips left, at the same rate.
+// `turn_seconds`: how long a player may think while another player waits.
+// `hold_to_peek`: players who share a screen hold a control to see their own
+// cards; without it each hand is open in its player's part of the screen.
+// `max_hands` and `target` end the session early: after that many hands, or
+// when the player holds that many chips. When it ends, the story asks
+// `activity.ended poker.<id>` for `won`, `lost` or `left`, and
+// `activity.ended poker.<id>.last_hand` for who won the last hand: `player`,
+// or a character id.
+[
+    (
+        id: "wet_whistle",
+        name: "The back table at the Wet Whistle",
+        characters: ["npc_galwah", "npc_fia", "player_robot_v3", "card_shark"],
+        stakes: (10, 20),
+        stack: 1000,
+        buy_in: 40,
+        hold_to_peek: true,
+        turn_seconds: Some(60),
+        max_hands: None,
+        target: Some(2500),
+    ),
+    (
+        id: "wet_whistle_friendly",
+        name: "A friendly game with Fia and Galwah",
+        characters: ["npc_fia", "npc_galwah"],
+        stakes: (5, 10),
+        stack: 500,
+        turn_seconds: Some(60),
+        max_hands: Some(8),
+        target: None,
+    ),
+]

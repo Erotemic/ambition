@@ -34,6 +34,8 @@ pub fn project_combat_rules(
     participant_rule: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<
         ambition_combat::targeting::ParticipantFriendlyFire,
     >>,
+    // What the match being played says over its ruleset.
+    roster: Option<Res<ambition_match::MatchParticipantRoster>>,
     rule_rooms: ambition_platformer2d_world::governing_rules::LiveRuleRooms,
     roots: bevy::prelude::Query<
         (
@@ -58,6 +60,11 @@ pub fn project_combat_rules(
         resolved.participant_friendly_fire = participant_rule.as_ref()
             .filter(|rule| rule.scope.governs(room))
             .map(|rule| rule.enabled);
+        // Only where a combat ruleset governs: a match is played there, and
+        // another live room keeps its own answer.
+        if let (Some(allies), Some(_)) = (roster.as_ref().and_then(|roster| roster.rules.friendly_fire), declared.in_room(room)) {
+            resolved.friendly_fire = allies;
+        }
         resolved
     };
     commands.insert_resource(resolve(ambition_platformer2d_world::scoped_rules::ActiveRoom::NoRoom));

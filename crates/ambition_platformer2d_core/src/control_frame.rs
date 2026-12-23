@@ -188,8 +188,54 @@ pub struct ControlFrame {
     /// supply (a pending charge) is withdrawn on it, and a held level that
     /// resumes after it is not mistaken for the hold that began the charge.
     ///
-    /// The last field because bincode encodes positionally.
     pub input_interrupted: bool,
+    /// What the seat asks of the activity its body sits at (a card table, a
+    /// stage). An EDGE: one tick takes it. It is on the frame because the
+    /// answer changes the simulation: a replay and a peer receive it as they
+    /// receive a jump.
+    ///
+    /// The last field because bincode encodes positionally.
+    pub activity: ActivityPress,
+}
+
+/// One press at an activity: a verb and an amount, in one fixed-width word.
+/// The activity owns the meaning of its verbs. Zero is no press.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
+pub struct ActivityPress(u32);
+
+impl ActivityPress {
+    pub const NONE: Self = Self(0);
+    /// The verb that every activity has: get up.
+    pub const LEAVE: Self = Self(0xff << 24);
+    /// The largest amount a press carries.
+    pub const MAX_AMOUNT: u32 = (1 << 24) - 1;
+
+    /// Press `verb` (1 to 254; 255 is [`Self::LEAVE`]) with `amount`, which
+    /// stops at [`Self::MAX_AMOUNT`].
+    pub const fn new(verb: u8, amount: u32) -> Self {
+        let amount = if amount > Self::MAX_AMOUNT { Self::MAX_AMOUNT } else { amount };
+        Self((verb as u32) << 24 | amount)
+    }
+
+    /// The verb pressed, or `None` for no press.
+    pub const fn verb(self) -> Option<u8> {
+        match (self.0 >> 24) as u8 {
+            0 => None,
+            verb => Some(verb),
+        }
+    }
+
+    pub const fn amount(self) -> u32 {
+        self.0 & Self::MAX_AMOUNT
+    }
+
+    /// Of two presses in one tick, the newer one, except that a press to get
+    /// up is never lost.
+    #[must_use]
+    pub fn merge_sample(self, sample: Self) -> Self {
+        if self == Self::LEAVE || sample.verb().is_none() { self } else { sample }
+    }
 }
 
 impl ControlFrame {
@@ -203,6 +249,7 @@ impl ControlFrame {
             control_frame_modes: self.control_frame_modes,
             party_preference: self.party_preference,
             input_interrupted: self.input_interrupted,
+            activity: self.activity,
             ..Self::default()
         }
     }
@@ -274,6 +321,7 @@ impl ControlFrame {
             confirm_pressed: self.confirm_pressed | sample.confirm_pressed,
             cancel_held: sample.cancel_held,
             input_interrupted: self.input_interrupted | sample.input_interrupted,
+            activity: self.activity.merge_sample(sample.activity),
             buttons: self.buttons.merge_sample(sample.buttons),
         }
     }
@@ -402,6 +450,22 @@ mod latch_tests {
         let tick = latch.take();
         assert!(tick.input_interrupted && tick.held(ControlButton::PROJECTILE), "the resumed hold arrives with the interruption");
         assert!(!latch.take().input_interrupted, "the interruption is taken once");
+    }
+
+    /// A press at a table is made while the table has the seat's input, so
+    /// the capture keeps it, and one tick takes it.
+    #[test]
+    fn an_activity_press_survives_the_capture_and_is_taken_once() {
+        use super::ActivityPress;
+        let raise = ActivityPress::new(4, 120);
+        assert_eq!((raise.verb(), raise.amount()), (Some(4), 120));
+        let mut latch = ControlFrameLatch::default();
+        latch.accumulate(ControlFrame { activity: raise, ..ControlFrame::default() });
+        latch.suppress_gameplay();
+        latch.accumulate(ControlFrame::default());
+        assert_eq!(latch.take().activity, raise);
+        assert_eq!(latch.take().activity, ActivityPress::NONE);
+        assert_eq!(ActivityPress::LEAVE.merge_sample(raise), ActivityPress::LEAVE);
     }
 
     /// A tap that opens and closes between two ticks must still reach the sim.
@@ -679,6 +743,7 @@ mod the_bytes_two_peers_exchange {
             confirm_pressed: true,
             cancel_held: false,
             input_interrupted: true,
+            activity: super::ActivityPress::new(4, 120),
             buttons: ControlButtons::NONE
                 .press(ControlButton::JUMP)
                 .release(ControlButton::JUMP)
@@ -702,7 +767,7 @@ mod the_bytes_two_peers_exchange {
     /// of `0100`/`0001` are the alternating bools, `02000000` is
     /// `AttackStrengthHint::Smash` (bincode writes a unit variant as a `u32`
     /// index), and `01000000 02000000` are the two frame modes.
-    const RECORDED: &str = "000040bf0000003f171900008002000003100000010001000102000000010000803e000080bf0100000002000000010008000000003e0000c0be010001";
+    const RECORDED: &str = "000040bf0000003f171900008002000003100000010001000102000000010000803e000080bf0100000002000000010008000000003e0000c0be01000178000004";
 
     /// One frame's bincode encoding, in bytes.
     ///
@@ -713,8 +778,8 @@ mod the_bytes_two_peers_exchange {
     /// divides the received total by the player count. This constant is here so
     /// the width below is compared against a RECORDED number rather than against
     /// itself.
-    // 61 since wire identity 11: the verbs' bools are three `u32`s of buttons.
-    const RECORDED_WIRE_BYTES: u64 = 61;
+    // 65 since wire identity 12: one `u32`, `ControlFrame::activity`.
+    const RECORDED_WIRE_BYTES: u64 = 65;
 
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|byte| format!("{byte:02x}")).collect()

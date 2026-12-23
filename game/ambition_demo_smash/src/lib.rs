@@ -688,9 +688,9 @@ fn hud_face(
     )?;
     let frame = portraits
         .and_then(|registry| {
-            registry.resolve_still(&reference.manifest, None, Some(&reference.still_clip))
+            registry.resolve_face(&reference.manifest, Some(&reference.still_clip))
         })
-        .map(|(_, frame)| bevy::prelude::Rect::from(frame));
+        .map(bevy::prelude::Rect::from);
     Some(HudFace {
         image: reference.image,
         frame,

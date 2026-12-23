@@ -140,7 +140,11 @@ fn compose_ambition_shell_host_inner(app: &mut App, initial_route: &str) {
     if installs("smash") {
         app.add_plugins(ambition_demo_smash::SmashExperiencePlugin);
     }
-    // Hold'em at the saloon: a route of its own, not a room.
+    // What a body sits down to in the world. Simulation, so every
+    // composition has it, with a picture or without one.
+    app.add_plugins(ambition_tables::TablesPlugin);
+    // Hold'em at the saloon: a route of its own, and the picture of the
+    // tables in the world.
     #[cfg(feature = "render")]
     if installs("poker") {
         app.add_plugins(ambition_poker::AmbitionPokerPlugin);

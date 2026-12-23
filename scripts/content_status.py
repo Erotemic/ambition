@@ -91,11 +91,12 @@ def publishes(family: str, unit: str) -> bool:
     """True when publication unit `unit` is a product of `family`.
 
     The same rule as `ContentLibrary::missing_families` in Rust. The sprite
-    renderer publishes the `sprites` family as `target:` and `atlas:` units.
+    renderer publishes the `sprites` family as `target:`, `atlas:` and
+    `wardrobe:` units.
     """
     producer = "producer:" + family
     return (unit == producer or unit.startswith(producer + ":")
-            or (family == "sprites" and unit.startswith(("target:", "atlas:"))))
+            or (family == "sprites" and unit.startswith(("target:", "atlas:", "wardrobe:"))))
 
 
 class Digests:

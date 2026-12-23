@@ -33,6 +33,12 @@ fn part_table(path: &Path, text: &str) -> Result<(), String> {
         if !base.is_file() { return Ok(()); }
         table = table.over(read(&std::fs::read_to_string(base).map_err(|error| error.to_string())?)?)?;
     }
+    if let Some(worn) = &table.worn {
+        table.validate_worn()?;
+        let base = path.with_file_name(format!("{}{}", worn.base, crate::baked_part_flipbooks::PART_FLIPBOOK_SUFFIX));
+        if !base.is_file() { return Ok(()); }
+        table = table.dressed(&read(&std::fs::read_to_string(base).map_err(|error| error.to_string())?)?)?;
+    }
     RiggedSpriteAsset::from_published(table).map(drop).map_err(|error| format!("{error:?}"))
 }
 

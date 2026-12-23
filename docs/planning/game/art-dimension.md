@@ -165,10 +165,10 @@ of Alice in white and Bob with the wrench. Each SVG identifies its
 source commit. The last pair uses the current Alice and Bob rigs.
 
 Read the credits from top to bottom. A is Alice and B is Bob. The date
-is the author date of the design commit. Use the model credit in the
-commit when it is available. Otherwise use the name on the commit.
-The July Alice credit comes from the subject of `ac2c9c47f`. The July
-Bob credit comes from the author of `38f1fec37`. The last column uses
+is the author date of the design commit. The commit author can differ
+from the artist. The subject of `ac2c9c47f` credits GPT-5.6 for the July
+Alice design. The maintainer confirmed that GPT-5.6 also made the July
+Bob design in `38f1fec37`. The last column uses
 the dates of Alice's new body (`0d2b365`) and Bob's three-quarter view
 with field gear (`bc205327`).
 

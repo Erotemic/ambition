@@ -1,8 +1,9 @@
 //! Compile sprite-part metadata before application startup.
 
+mod look;
 pub mod parts;
 
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 9;
 
 pub const SCHEMA_SOURCE: &str = include_str!("parts.rs");
 
@@ -10,7 +11,7 @@ pub const SCHEMA_SOURCE: &str = include_str!("parts.rs");
 /// the binary layout. The RON source can use an older schema.
 pub fn compiled_path(logical: &str) -> Option<String> {
     logical.strip_suffix("_parts.ron")
-        .map(|stem| format!("__prepared/sprite_parts/v8/{stem}_parts.bin"))
+        .map(|stem| format!("__prepared/sprite_parts/v9/{stem}_parts.bin"))
 }
 
 /// Compile a part table with the same wire format as the live reader.
@@ -25,6 +26,7 @@ pub fn compile_metadata(logical: &str, source: &[u8]) -> Result<Option<(String, 
     table.validate_tweens().map_err(|error| format!("{logical}: {error}"))?;
     table.validate_hierarchy().map_err(|error| format!("{logical}: {error}"))?;
     table.pose_track_ids().map_err(|error| format!("{logical}: {error}"))?;
+    table.validate_look().map_err(|error| format!("{logical}: {error}"))?;
     let bytes = bincode::serialize(&table).map_err(|error| format!("{logical}: {error}"))?;
     Ok(Some((path, bytes)))
 }

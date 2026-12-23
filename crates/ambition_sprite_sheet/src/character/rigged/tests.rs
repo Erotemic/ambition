@@ -561,7 +561,7 @@ fn a_draw_tint_is_read_and_tweened() {
 #[test]
 fn every_table_decodes_from_its_bincode_to_the_flipbook_its_ron_is() {
     let content = &crate::test_support::shared_sprites();
-    use crate::baked_part_flipbooks::{part_flipbooks, published_ron_on_build_host, BakedPartFlipbook};
+    use crate::baked_part_flipbooks::{decode_row, part_flipbooks, published_ron_on_build_host, BakedPartFlipbook};
     let mut failures = Vec::new();
     for (key, table, _) in part_flipbooks(&content) {
         let text = published_ron_on_build_host(&content, key).expect("the published file");
@@ -572,8 +572,9 @@ fn every_table_decodes_from_its_bincode_to_the_flipbook_its_ron_is() {
                 bincode::serialize(&published).unwrap_or_else(|error| panic!("`{key}` {error}"))
             }
         };
-        let decoded = RiggedSpriteAsset::from_published_bytes(&bytes).unwrap_or_else(|error| panic!("`{key}` {error}"));
-        if decoded != RiggedSpriteAsset::from_published_ron(&text).unwrap_or_else(|error| panic!("`{key}` {error}")) {
+        let whole = |row: BakedPartFlipbook| decode_row(part_flipbooks(content), &(*key, row, ""))
+            .unwrap_or_else(|error| panic!("`{key}` {error}")).0;
+        if whole(BakedPartFlipbook::Encoded(bytes.into())) != whole(BakedPartFlipbook::Ron(text.into())) {
             failures.push(format!("`{key}`: decodes to another flipbook than its RON"));
         }
     }

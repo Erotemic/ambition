@@ -632,6 +632,8 @@ pub enum RiggedSpriteError {
     Landmarks(String),
     Hierarchy(String),
     Tween(String),
+    /// A look with no base table, or one that does not fit its base.
+    Look(String),
     Schema { found: u32 },
     MissingPage { part: usize, page: u16 },
     MissingPart { clip: String, frame: usize, part: u16 },
@@ -669,6 +671,7 @@ impl std::fmt::Display for RiggedSpriteError {
             Self::Landmarks(error) => write!(f, "invalid landmarks: {error}"),
             Self::Hierarchy(error) => write!(f, "invalid part hierarchy: {error}"),
             Self::Tween(error) => write!(f, "invalid clip tween: {error}"),
+            Self::Look(error) => write!(f, "invalid look: {error}"),
             Self::Parse(error) => write!(f, "does not parse: {error}"),
             Self::Schema { found } => write!(
                 f,
@@ -731,7 +734,12 @@ impl RiggedSpriteAsset {
         Self::from_published(published)
     }
 
-    fn from_published(published: Published) -> Result<Self, RiggedSpriteError> {
+    /// Check a full table. Refuse a look that is not joined with its base
+    /// ([`Published::over`]).
+    pub(crate) fn from_published(published: Published) -> Result<Self, RiggedSpriteError> {
+        if let Some(over) = &published.over {
+            return Err(RiggedSpriteError::Look(format!("the table needs its base `{}`", over.base)));
+        }
         if !(1..=PART_FLIPBOOK_SCHEMA_VERSION).contains(&published.schema_version) {
             return Err(RiggedSpriteError::Schema {
                 found: published.schema_version,

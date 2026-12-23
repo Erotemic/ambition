@@ -5083,7 +5083,7 @@
         "npc_wren": (
             display_name: "Wren",
             cast: (importance: Primary),
-            // The Qwen parody, the Generalist (hood and wrench). Not
+            // The Qwen parody, the Generalist (feathers and wrench). Not
             // `npc_port_wren`, the innkeeper Lark.
             manifest: "sprites/full/wren_spritesheet.ron",
             tier: MainHall,
@@ -5127,6 +5127,7 @@
             tier: MainHall,
             body_kind: Standard,
             form_of: Some("npc_wren"),
+            tags: ["smash_skin"],
             generation: Some((lineage: "npc_wren", era: "costume_hood")),
         ),
 

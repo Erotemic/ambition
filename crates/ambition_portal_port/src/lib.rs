@@ -305,7 +305,7 @@ pub struct RecoverySpace {
     pub fall_limit: f32,
     pub gravity: f32,
     pub terminal_speed: f32,
-    pub match_cast: bool,
+    pub match_seat: Option<u32>,
     /// Rectangles that block entry or provide support.
     pub solids: Vec<[f32; 4]>,
 }
@@ -313,7 +313,7 @@ pub struct RecoverySpace {
 pub struct RecoverySpacePort;
 
 impl Port for RecoverySpacePort {
-    const KEY: PortKey = PortKey::new("ambition.portal.recovery_space", 4);
+    const KEY: PortKey = PortKey::new("ambition.portal.recovery_space", 5);
     const ROLE: PortRole = PortRole::Observation;
     type Value = RecoverySpace;
 
@@ -324,7 +324,10 @@ impl Port for RecoverySpacePort {
         wire::put_f32(out, value.fall_limit);
         wire::put_f32(out, value.gravity);
         wire::put_f32(out, value.terminal_speed);
-        wire::put_bool(out, value.match_cast);
+        wire::put_bool(out, value.match_seat.is_some());
+        if let Some(seat) = value.match_seat {
+            wire::put_u32(out, seat);
+        }
         wire::put_u32(out, value.solids.len() as u32);
         for block in &value.solids {
             for coord in block {
@@ -340,11 +343,11 @@ impl Port for RecoverySpacePort {
         let fall_limit = reader.f32()?;
         let gravity = reader.f32()?;
         let terminal_speed = reader.f32()?;
-        let match_cast = reader.bool()?;
+        let match_seat = reader.bool()?.then(|| reader.u32()).transpose()?;
         let len = reader.u32()?;
         let solids = (0..len).map(|_| Ok([reader.f32()?, reader.f32()?, reader.f32()?, reader.f32()?]))
             .collect::<Result<_, WireError>>()?;
-        Ok(RecoverySpace { half, size, spawn, fall_limit, gravity, terminal_speed, match_cast, solids })
+        Ok(RecoverySpace { half, size, spawn, fall_limit, gravity, terminal_speed, match_seat, solids })
     }
 }
 

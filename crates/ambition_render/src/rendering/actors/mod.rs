@@ -1002,15 +1002,22 @@ pub fn upgrade_actor_sprites(
             }
             continue;
         }
-        // Honor a shared sprite-metadata render size (e.g. a hostile-flipped
-        // body-metrics NPC): render at the stored quad, NOT collision*scale,
-        // so the sprite doesn't balloon once collision already equals the body.
-        let (render_size, anchor) = character_render_basis(
-            &character_asset.spec,
-            collision,
-            actor.render_size.map(|r| BVec2::new(r.x, r.y)),
-            view.sprite_offset.map(|o| BVec2::new(o.x, o.y)),
-        );
+        let spec = &character_asset.spec;
+        let (render_size, anchor) = if let Some(base) = actor.skin_fit {
+            // Fit the idle art once to the standing box. Keep the feet on
+            // the lower edge of the current box during a crouch.
+            let size = ambition_sprite_sheet::character::sheets::sprite_render_size(
+                spec, BVec2::new(base.x, base.y),
+            );
+            (size, feet_anchor_for_render_size(spec, collision, size))
+        } else {
+            character_render_basis(
+                spec,
+                collision,
+                actor.render_size.map(|r| BVec2::new(r.x, r.y)),
+                view.sprite_offset.map(|o| BVec2::new(o.x, o.y)),
+            )
+        };
         let (mut sprite, mut anchor, animator) =
             build_character_presentation_with_render_size(character_asset, render_size, anchor);
         let animator = continue_sheet_binding(

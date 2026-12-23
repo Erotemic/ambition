@@ -100,11 +100,11 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
 
 11. **Up from one stretch.** Fly up from the road until the sky becomes space,
     turn, and come down on another part of the same stretch, with no cut.
-    **Built 2026-12-23** as a trial of two stretches, the room
-    `sky_trial/western`.
+    **Built 2026-12-23** as a trial of two stretches; item 12 replaces it.
 12. **A band of sky** over the whole ring, so that where you fall decides where
-    you land. The capital's lower wards stand high above the streets that
-    they join on the map, and need a position that agrees with the sky.
+    you land. **Built 2026-12-23:** turn on flight in any outdoor room and go
+    up. The room changes at the boundary. Of rooms one over the other, the
+    highest is the one you land in: over the capital, its wards.
 13. **The seam to a second world,** then the ship.
 
 ## Order

@@ -590,6 +590,18 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
                 zone.arrival = crate::lifecycle_commit::RoomArrival::At(at);
             }
         }
+        // Across a boundary of scale the body keeps its share of the opening,
+        // in a room of the catalog or of a source.
+        if zone.zone.presentation == ambition_platformer2d_world::rooms::LoadingZonePresentation::Boundary {
+            let at = rooms.rooms().resolve(&zone.target_room).ok().and_then(|target| {
+                let spec = target.spec();
+                let far = spec.loading_zones.iter().find(|far| far.id == zone.target_zone)?;
+                ambition_platformer2d_world::rooms::edge_crossing_arrival(&spec.world, &spec.loading_zones, &zone.zone, far, kin.aabb())
+            });
+            if let Some(at) = at {
+                zone.arrival = crate::lifecycle_commit::RoomArrival::At(at);
+            }
+        }
         let mut crossing = crate::lifecycle_commit::RoomTransitionIntent {
             disposition: Default::default(), source_zone: Some(zone.zone.id.clone()),
             initiator: crate::lifecycle_commit::RoomBodyTransfer {

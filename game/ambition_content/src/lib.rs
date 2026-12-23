@@ -77,7 +77,7 @@ pub use ambition_content_pack::CandidateGeneration;
 /// provider fragment.
 pub mod provider;
 pub mod world_preparation;
-pub mod sky_trial;
+pub mod sky;
 pub mod start_profile;
 #[cfg(test)]
 mod alice_moveset;

@@ -74,8 +74,8 @@ The Hall of Characters is the visual review surface for the roster.
 Set the size in world units first. Check the part of the image that
 the camera shows. A large frame can contain a small body and a lot of
 clear space. The renderer sets the source density in
-`authoring/texel_density.py`. Medium uses half the full width and
-height. A close camera can still magnify the result.
+`authoring/texel_density.py`. Medium normally uses half the full
+width and height. A close camera can still magnify the result.
 
 - Set `standing_height` in the character catalog. List each catalog
   under `producers.sprites.character_catalogs` in the library manifest.
@@ -90,10 +90,20 @@ height. A close camera can still magnify the result.
   points and hurtboxes. The texture pass can request more detail from
   a scalable rig. It limits each raster to the largest draw of that
   part and adjusts the pivot and scale together.
-- For a district prop, give `Piece` the room rectangle. The default
-  uses whole samples per world unit. Large rectangles get fewer
-  samples per unit. Use `px` for an explicit density. Measure supports
-  in room units. Include the outside half of the stroke at an edge.
+- For a foreground district prop, use `Piece.foreground(frame, draw)`.
+  Give the frame in room units. Include the outside half of each
+  edge stroke. For a scalable tile, pass `foreground={name: paint}`
+  to `_incidental_prop_art.targets`. The painter takes an integer
+  density. Draw the tile at that density on both axes.
+- The foreground budget is four samples per world unit. Large frames
+  can use fewer samples to stay within 4092 pixels per axis and
+  8 megapixels per frame. The minimum of two samples takes priority.
+  Split larger designs into pieces if they exceed the page size.
+  The standard `Piece` constructor keeps its own size limits.
+  Use `px` for an explicit density.
+- District props report their source density to the publisher.
+  Medium keeps at least two samples per world unit when available.
+  Quarter keeps at least one. The publisher never enlarges a source.
 - For a procedural parallax panel, use the coverage in
   `backgrounds/scenes.py` and a detail fraction for its depth. The
   source grid limits the result. The painter filters the original
@@ -103,6 +113,27 @@ height. A close camera can still magnify the result.
 Rebuild each affected target or theme. A change to the common
 renderer can leave an existing bundle in use until the next build.
 Use the same quality setting and camera for comparison.
+
+### Audit prop texture sizes
+
+Divide the viewport height in pixels by the visible height in world
+units. This gives the sample density for a one-to-one display.
+Use the camera values from the scene capture. For example, check
+the Medium tier in the cistern with this command.
+
+```bash
+python3 scripts/prop_density.py --room noodly_cistern --tier half \
+    --screen-height 720 --view-height 368 --csv /tmp/cistern.csv
+```
+
+Omit `--room` to check all main game maps. The report reads the
+current publication, LDtk props and XY cards at zero depth. It uses
+the fitted body for decorations and one cell for repeated art.
+Magnification above 1 means that the camera enlarges the texture.
+Allow one percent for rounding. For `source`, draw more samples.
+For `tier`, check the source density that the painter reports.
+`unmeasured` includes missing sheets and part rigs. Check the room
+before you change an asset. A backdrop can be soft by design.
 
 ### Audit character texture sizes
 

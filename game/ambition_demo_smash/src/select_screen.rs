@@ -54,6 +54,8 @@ pub enum SelectTarget {
     CardCpuLevel(usize),
     /// A card's team cycle, right of its role: a per-seat decision.
     CardTeam(usize),
+    /// The team attack switch, left of the clock: a match decision.
+    TeamAttack,
     /// Begin the match.
     Start,
     /// Leave the lobby — see [`LeaveRequested`].
@@ -89,6 +91,8 @@ pub enum Anchored {
     /// A card's team cycle, right of its role. Drawn only on a card wide
     /// enough for it.
     CardTeam(usize),
+    /// The team attack switch, left of the clock, where there is room.
+    TeamAttack,
     Start,
     Back,
     /// A page arrow, where the layout puts its hit target (`next` or not).
@@ -147,6 +151,15 @@ pub struct ClockButtonLabel;
 /// What the clock button reads. Prefixed like the stage button's.
 pub fn clock_button_text(selected_pack: &ambition_platformer2d::content::PreparedContentPack, choice: crate::SmashClockChoice) -> String {
     crate::text::smash_text_in(selected_pack).fill("select.clock", &[("clock", &choice.label())])
+}
+
+/// The team attack button's own label marker.
+#[derive(Component, Clone, Copy)]
+pub struct TeamAttackButtonLabel;
+
+/// What the team attack button reads.
+pub fn team_attack_button_text(selected_pack: &ambition_platformer2d::content::PreparedContentPack, on: bool) -> String {
+    crate::text::line(selected_pack, if on { "select.team_attack_on" } else { "select.team_attack_off" })
 }
 
 /// A card's handicap button (the node, for its visibility).
@@ -932,6 +945,28 @@ pub fn spawn_select_screen(
                 ));
             });
 
+            let mut attack = anchored(Anchored::TeamAttack);
+            attack.1.justify_content = JustifyContent::Center;
+            attack.1.align_items = AlignItems::Center;
+            attack.1.border = UiRect::all(Val::Px(2.0));
+            attack.1.border_radius = BorderRadius::all(Val::Px(6.0));
+            root.spawn((
+                attack,
+                BackgroundColor(select_look(selected_pack).button()),
+                BorderColor::all(select_look(selected_pack).panel_edge()),
+                GlobalZIndex(610),
+                Name::new("team attack button"),
+            ))
+            .with_children(|node| {
+                node.spawn((
+                    TeamAttackButtonLabel,
+                    // Seeded with the default, like the stage button.
+                    Text::new(team_attack_button_text(selected_pack, false)),
+                    text_font(14.0),
+                    TextColor(select_look(selected_pack).ink()),
+                ));
+            });
+
             for slot in 0..MAX_SMASH_SEATS {
                 let mut card = anchored(Anchored::Card(slot));
                 card.1.flex_direction = FlexDirection::Column;
@@ -1682,6 +1717,10 @@ pub(crate) fn drive_the_cursor(
                 (None, None, Some(SelectTarget::Stocks)) => {
                     *stocks = stocks.next(selected_pack);
                 }
+                // And team attack, as for stocks.
+                (None, None, Some(SelectTarget::TeamAttack)) => {
+                    select.team_attack = !select.team_attack;
+                }
                 // And the clock, as for stocks.
                 (None, None, Some(SelectTarget::Clock)) => {
                     *clock = clock.next(selected_pack);
@@ -1770,6 +1809,7 @@ pub fn place_the_screen(
             Anchored::Stage => Some(layout.stage_button()),
             Anchored::Stocks => Some(layout.stocks_button()),
             Anchored::Clock => Some(layout.clock_button()),
+            Anchored::TeamAttack => layout.team_attack_button(),
             Anchored::CardPortrait(slot) => Some(layout.card_portrait(slot)),
             Anchored::CardHandicap(slot) => Some(layout.card_handicap(slot)),
             Anchored::CardCpuLevel(slot) => Some(layout.card_cpu_level(slot)),
@@ -1786,7 +1826,7 @@ pub fn place_the_screen(
         // its old rectangle put a picture on the page that no input reaches.
         // The page arrows and the team buttons are drawn exactly when they
         // are targets.
-        if matches!(anchor, Anchored::Portrait(_) | Anchored::Page { .. } | Anchored::CardTeam(_)) {
+        if matches!(anchor, Anchored::Portrait(_) | Anchored::Page { .. } | Anchored::CardTeam(_) | Anchored::TeamAttack) {
             let display = if rect.is_some() { Display::Flex } else { Display::None };
             if node.display != display {
                 node.display = display;
@@ -2007,10 +2047,17 @@ pub fn sync_select_chrome(
     mut prompt: Query<&mut Text, With<SelectPrompt>>,
     clock: Res<crate::SmashClockChoice>,
     mut clock_label: Query<&mut Text, (With<ClockButtonLabel>, Without<SelectPrompt>)>,
+    mut attack_label: Query<&mut Text, (With<TeamAttackButtonLabel>, Without<ClockButtonLabel>, Without<SelectPrompt>)>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let selected_generation = packs.of(&crate::smash_pack::PACK);
     let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
+    for mut text in &mut attack_label {
+        let next = team_attack_button_text(selected_pack, select.team_attack);
+        if text.0 != next {
+            text.0 = next;
+        }
+    }
     for mut text in &mut clock_label {
         let next = clock_button_text(selected_pack, *clock);
         if text.0 != next {

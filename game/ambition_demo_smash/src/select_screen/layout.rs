@@ -38,6 +38,11 @@ const START_H: f32 = 34.0;
 /// where the card has the room.
 const HANDICAP_W: f32 = 64.0;
 const HANDICAP_H: f32 = 28.0;
+/// The team attack button's width: its longest label.
+const TEAM_ATTACK_W: f32 = 136.0;
+/// What the prompt keeps of the strip when the team attack button is there:
+/// its longest line.
+const PROMPT_MIN_W: f32 = 440.0;
 /// A card's team button, on the role button's row.
 const TEAM_W: f32 = 84.0;
 /// The narrowest card that shows a team button. Under it (a phone) the role
@@ -325,6 +330,18 @@ impl SelectLayout {
         )
     }
 
+    /// The team attack switch, left of the clock, where the cards have team
+    /// buttons and the prompt keeps its room.
+    pub fn team_attack_button(&self) -> Option<HitRect> {
+        let clock = self.clock_button();
+        let rect = HitRect {
+            min: Vec2::new(clock.min.x - GAP - TEAM_ATTACK_W, clock.min.y),
+            max: Vec2::new(clock.min.x - GAP, clock.max.y),
+        };
+        let fits = rect.min.x - GAP >= self.control_strip().min.x + PROMPT_MIN_W;
+        (fits && self.card_team(0).is_some()).then_some(rect)
+    }
+
     pub fn start_button(&self) -> HitRect {
         let strip = self.control_strip();
         HitRect::from_center_size(
@@ -352,7 +369,7 @@ impl SelectLayout {
             min: Vec2::new(strip.min.x, strip.center().y - 10.0),
             // Short of the match controls, which reach into it on a phone.
             max: Vec2::new(
-                (strip.min.x + 520.0).min(self.clock_button().min.x - GAP),
+                (strip.min.x + 520.0).min(self.team_attack_button().unwrap_or(self.clock_button()).min.x - GAP),
                 strip.center().y + 10.0,
             ),
         }
@@ -438,7 +455,7 @@ impl SelectLayout {
     /// Everything the cursor can act on, in a stable order. The order is part
     /// of the contract.
     pub fn targets(&self) -> Vec<(SelectTarget, HitRect)> {
-        let mut targets = Vec::with_capacity(self.characters + MAX_SMASH_SEATS * 5 + 7);
+        let mut targets = Vec::with_capacity(self.characters + MAX_SMASH_SEATS * 5 + 8);
         for index in 0..self.characters {
             if let Some(rect) = self.portrait(index) {
                 targets.push((SelectTarget::Portrait(index), rect));
@@ -481,6 +498,10 @@ impl SelectLayout {
             if let Some(rect) = self.card_team(slot) {
                 targets.push((SelectTarget::CardTeam(slot), rect));
             }
+        }
+        // Appended after the teams, by the same contract.
+        if let Some(rect) = self.team_attack_button() {
+            targets.push((SelectTarget::TeamAttack, rect));
         }
         targets
     }

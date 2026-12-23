@@ -925,6 +925,30 @@ fn body_warp(
     Some((BodyWarp::of_anim(asked)?, (asked_for / BLINK_WARP_S).clamp(0.0, 1.0)))
 }
 
+/// Start each dissolve that a move performs ([`ambition_vfx::VfxMessage::BodyDissolve`])
+/// on its body's drawing: the body itself, or the visual with its feature id.
+pub fn start_body_dissolves(
+    mut commands: Commands,
+    mut messages: MessageReader<ambition_vfx::VfxInRoom>,
+    drawn: Query<(), With<CharacterAnimator>>,
+    visuals: Query<(Entity, &crate::rendering::primitives::FeatureVisual), With<CharacterAnimator>>,
+) {
+    for message in messages.read() {
+        let ambition_vfx::VfxMessage::BodyDissolve { owner, feature_id, arrives, seconds } = &message.vfx else {
+            continue;
+        };
+        let warp = if *arrives { BodyWarp::TeleportIn } else { BodyWarp::TeleportOut };
+        let performed = PerformedBodyWarp::new(warp, *seconds);
+        if drawn.contains(*owner) {
+            commands.entity(*owner).try_insert(performed);
+        } else if let Some(id) = feature_id {
+            for (visual, _) in visuals.iter().filter(|(_, visual)| visual.id == *id) {
+                commands.entity(visual).try_insert(performed);
+            }
+        }
+    }
+}
+
 /// Run the clock of each blink performed on a body, and take it off the body
 /// at its end. Before [`drive_rigged_presentations`], which reads it.
 pub fn advance_performed_body_warps(

@@ -39,6 +39,8 @@ pub fn dispatch_move_events(
     mut fx_requests: MessageWriter<ambition_vfx::FxRequest>,
     mut paired: bevy::prelude::Local<Vec<(Entity, u32, ambition_vfx::FxId)>>,
     mut actions: MessageWriter<ActorActionMessage>,
+    mut vfx: ambition_vfx::VfxWriter,
+    features: Query<&crate::components::FeatureId>,
     // The effect of a move is drawn in the live room of the body that moves.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
@@ -241,6 +243,14 @@ pub fn dispatch_move_events(
             MoveEventKind::HoldVelocity { .. } => {}
             // Playback applies this operation to the owner's movement model.
             MoveEventKind::ReleaseGrip => {}
+            MoveEventKind::Dissolve { way, seconds } => {
+                vfx.write_in(rooms.of(ev.owner), ambition_vfx::vfx::VfxMessage::BodyDissolve {
+                    owner: ev.owner,
+                    feature_id: features.get(ev.owner).ok().map(|id| id.as_str().to_owned()),
+                    arrives: *way == ambition_entity_catalog::DissolveWay::Together,
+                    seconds: *seconds,
+                });
+            }
         }
     }
 }

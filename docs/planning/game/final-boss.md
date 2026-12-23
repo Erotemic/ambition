@@ -279,30 +279,15 @@ the Smash fighter brain (level 6) and take turns at the player.
 | Agent | Borrows | Its own moves |
 | --- | --- | --- |
 | Clause (`movesets/clause.ron`) | the brawler | Jon's comic of Clause and Fia is the reference. An open palm that sends shots back, a palm pulse that holds a body, one finger that stops a blow, a step behind and a chop that puts you to sleep for 0.8 s, and an exit through a triangle. |
-| Geppetto (`movesets/geppetto.ron`) | the ranged one | Three shots on three beats, a thread that hauls you to him, a snare on the floor, and the downbeat. |
+| Geppetto (`movesets/geppetto.ron`) | None | Three notes in one beat, a thread to pull you in, a pedal that can launch either fighter and a wire to swing on. |
 | Wren (`movesets/wren.ron`) | the sword | A dash that finds you, a full turn of the wrench, a slam that cracks the floor, and an updraft of feathers. |
 
 On this stage they are about as wide as the player: 108 to 118 tall, and the
 Boss is 128. `size_summon` sets that, and their reach grows with them. In the
 rest of the game they have their own size.
 
-**Geppetto is handed over** (Jon, 2026-12-23: GPT does the rest of his work).
-What is there, for whoever goes on:
-
-- Moves: `data/movesets/geppetto.ron` states seven (`Cue`, `Downbeat`, `Token
-  Stream`, `No Strings Attached`, `On Your Mark`, `Strung Up`, `Takes a Bow`)
-  and borrows the rest from `projectile_polygon`. His Smash clocks and damage
-  are `data/fighters/npc_geppetto.ron`. He is on the roster in
-  `smash_rules.ron`, and the roster tests pass with him.
-- Art, in the renderer: his poses are `geppetto_clips` in
-  `targets/characters/_agent_moves.py`, his effects are the `geppetto_*` rows
-  of `targets/props/agent_combat_fx.py`, and his strikes are
-  `geppetto_strike_fx.py`.
-- In this fight: his row of `AGENTS` in `rhai/bossofthegame.rhai` (health,
-  height, instrument), and his brain in `character_catalog.ron`.
-- Seen in a Smash match: the thread hauls its target in and the three shots
-  fly. Not looked at: his snare, his lift, his bow and each borrowed move with
-  his art.
+[Geppetto plays the stage](geppetto.md) describes his attacks and the ways
+to answer them. His moves and their timing are the same in both fights.
 
 ### The Early Early Access endpoint
 

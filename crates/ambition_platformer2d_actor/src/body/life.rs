@@ -150,6 +150,9 @@ pub struct LifeSpec {
     pub activity_rows: BTreeMap<String, String>,
     /// The end hour for tasks that must finish at the close of their window.
     pub activity_ends: BTreeMap<String, i64>,
+    /// The look the resident wears (a catalog row that is a form of the
+    /// character). `None` keeps the character's own look.
+    pub wears: Option<String>,
 }
 
 impl LifeBook {
@@ -388,23 +391,36 @@ impl Life {
     }
 }
 
-/// Give each body whose character has a life in the book its life. Inside the
-/// timeline: a function of the world, so a replay gives it on the same tick.
+/// Give each resident whose character has a life in the book its life, and the
+/// look it wears. A resident is a body placed in the world: a body that the
+/// simulation made (a boss's minion) can be the same character, and it has no
+/// hours to keep. Inside the timeline: a function of the world, so a replay
+/// gives it on the same tick.
 pub fn attach_lives(
     mut commands: Commands,
     book: Res<LifeBook>,
     ledger: Res<LifeLedger>,
     save: Option<Res<AmbitionGameSave>>,
     specs: LiveRoomSpecs,
-    bodies: Query<(Entity, &CharacterForm), Without<Life>>,
+    bodies: Query<
+        (Entity, &CharacterForm, Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>),
+        Without<Life>,
+    >,
 ) {
-    for (body, worn) in &bodies {
+    use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
+    for (body, worn, origin) in &bodies {
+        if matches!(origin, Some(SpawnOrigin::Dynamic { .. })) {
+            continue;
+        }
         if let Some(spec) = book.lives.get(worn.id()) {
             if !life_is_active(spec, save.as_deref()) || specs.spec_of(body).is_some_and(|room| room.metadata.gallery) {
                 continue;
             }
             let life = ledger.rows.get(worn.id()).map_or_else(|| Life::new(spec), |row| Life::returning(spec, row));
             commands.entity(body).insert(life);
+            if let Some(look) = &spec.wears {
+                commands.entity(body).insert(ambition_characters::actor::WornSkin(look.as_str().into()));
+            }
         }
     }
 }
@@ -1866,6 +1882,7 @@ mod tests {
             observes: [("bench_free".to_string(), Observation::Free("bench".into()))].into(),
             activity_rows: BTreeMap::new(),
             activity_ends: BTreeMap::new(),
+            wears: None,
         }
     }
 

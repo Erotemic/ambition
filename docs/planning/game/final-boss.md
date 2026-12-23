@@ -65,8 +65,8 @@ goes directly to the boss dimension."*
     hood is for when they are out in an occupied dimension. In the Boss
     dimension (the band and the fight) and in the unfinished dimension they
     have the hair and the feathers. Two evenings a week they
-    sit in with the inn's band in Hobford (`npc_hobford_wren`,
-    `npc_lives.ron`). They are not `npc_port_wren`, the Drowned Compass's innkeeper
+    sit in with the inn's band in Hobford (their life in
+    `npc_lives.ron`, which wears the look `npc_wren_hooded`). They are not `npc_port_wren`, the Drowned Compass's innkeeper
     (renamed Lark, 2026-11-01; its id kept).
 
 ## The band (direction, Jon 2026-11-13)

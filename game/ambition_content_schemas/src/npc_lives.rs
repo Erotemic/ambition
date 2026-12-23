@@ -59,6 +59,10 @@ pub struct LifeRow {
     pub activity_rows: BTreeMap<String, String>,
     #[serde(skip)]
     pub activity_ends: BTreeMap<String, i64>,
+    /// The look the character wears while it lives this life: a catalog row
+    /// that is a `form_of` the character.
+    #[serde(default)]
+    pub wears: Option<String>,
 }
 
 /// A fact the world states, read when a body plans.

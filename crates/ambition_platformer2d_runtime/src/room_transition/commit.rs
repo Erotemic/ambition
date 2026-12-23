@@ -447,6 +447,9 @@ impl RoomTransitionApplication<'_, '_> {
                     .loading_zones
                     .iter()
                     .any(|candidate| candidate.id == *zone && candidate.presentation == world_rooms::LoadingZonePresentation::Continuous),
+                ambition_platformer2d_session::lifecycle_commit::RoomArrival::At(at) => world_rooms::arrives_where_the_scene_goes_on(
+                    plan.spec().world.size.x, &plan.spec().loading_zones, *at,
+                ),
                 _ => false,
             });
         let mut resolved = vec![false; members.len()];
@@ -484,7 +487,10 @@ impl RoomTransitionApplication<'_, '_> {
                 }
                 let member = &mut members[index];
                 let walls = self.arrival_world(plan, room_plan.joins, member.subject)?;
-                member.arrival_pos = world_rooms::validated_spawn(&walls, at, member.size)
+                let across = intent.edge_exit()
+                    .then(|| world_rooms::arrival_across_a_side(&walls, &plan.spec().loading_zones, at, member.size))
+                    .flatten();
+                member.arrival_pos = across.or_else(|| world_rooms::validated_spawn(&walls, at, member.size))
                     .ok_or(RoomTransitionApplyError::SubjectCannotTransit {
                         subject: member.subject, missing: "clear arrival space",
                     })?;

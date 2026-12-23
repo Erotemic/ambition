@@ -6,7 +6,7 @@
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
 
-use super::{LoadingZone, LoadingZoneActivation};
+use super::{LoadingZone, LoadingZoneActivation, RoomSide};
 
 pub(super) fn block_kind_label(kind: ae::BlockKind) -> &'static str {
     match kind {
@@ -178,7 +178,21 @@ pub fn edge_crossing_arrival(
         if feet < far.aabb.top() && feet < edge_seam(far, zones, world)?.top() {
             return None;
         }
-        ae::Vec2::new(base.x, (feet - half.y).max(half.y + SPAWN_MARGIN))
+        // Where the scene goes on, the body is as far past this side as it is
+        // past the side that it left, so what carries it keeps its place.
+        let past = if near.aabb.center().x > body.center().x { near.aabb.left() - body.center().x } else { body.center().x - near.aabb.right() }.max(0.0);
+        let y = (feet - half.y).max(half.y + SPAWN_MARGIN);
+        if near.presentation == far.presentation {
+            let x = match far.continuing_side(world.size.x) {
+                Some(RoomSide::Left) => Some(past),
+                Some(RoomSide::Right) => Some(world.size.x - past),
+                None => None,
+            };
+            if let Some(at) = x.map(|x| ae::Vec2::new(x, y)).filter(|at| fits_across_a_side(world, *at, half)) {
+                return Some(at);
+            }
+        }
+        ae::Vec2::new(base.x, y)
     } else {
         let along = body.center().x - near.aabb.center().x;
         let margin = half.x + SPAWN_MARGIN;
@@ -291,10 +305,50 @@ fn clamp_spawn_to_room(world: &ae::World, pos: ae::Vec2, half: ae::Vec2) -> ae::
     )
 }
 
+/// Whether a body at `center` stands clear in `world`, when it may stand
+/// across a side of the room: a part of it is still in the room next door.
+fn fits_across_a_side(world: &ae::World, center: ae::Vec2, half: ae::Vec2) -> bool {
+    clear_within(world, center, half, None, half.x + SPAWN_MARGIN)
+}
+
+/// Whether an edge arrival `at` in a room `width` wide is through a side exit
+/// that the scene goes on through.
+pub fn arrives_where_the_scene_goes_on(width: f32, zones: &[LoadingZone], at: ae::Vec2) -> bool {
+    zones.iter().any(|zone| match zone.continuing_side(width) {
+        Some(RoomSide::Left) => at.x <= EDGE_ARRIVAL_INSET,
+        Some(RoomSide::Right) => at.x >= width - EDGE_ARRIVAL_INSET,
+        None => false,
+    })
+}
+
+/// The arrival `at` of a body that crosses where the scene goes on: `at`
+/// itself, across a side of the room, when a [`LoadingZonePresentation::Continuous`]
+/// exit stands at that side and the body is clear there.
+///
+/// [`LoadingZonePresentation::Continuous`]: super::LoadingZonePresentation::Continuous
+pub fn arrival_across_a_side(world: &ae::World, zones: &[LoadingZone], at: ae::Vec2, body_size: ae::Vec2) -> Option<ae::Vec2> {
+    let half = body_size * 0.5;
+    let width = world.size.x;
+    let side = if at.x < half.x + SPAWN_MARGIN {
+        RoomSide::Left
+    } else if at.x > width - half.x - SPAWN_MARGIN {
+        RoomSide::Right
+    } else {
+        return None;
+    };
+    (zones.iter().any(|zone| zone.continuing_side(width) == Some(side)) && fits_across_a_side(world, at, half)).then_some(at)
+}
+
 fn body_clear(world: &ae::World, center: ae::Vec2, half: ae::Vec2, line_depth: Option<i8>) -> bool {
+    clear_within(world, center, half, line_depth, -SPAWN_MARGIN)
+}
+
+/// Whether a body is clear of terrain, and no more than `outside` past the
+/// edges of the room.
+fn clear_within(world: &ae::World, center: ae::Vec2, half: ae::Vec2, line_depth: Option<i8>, outside: f32) -> bool {
     let body = ae::Aabb::new(center, (half - ae::Vec2::splat(RESTING_SLACK)).max(ae::Vec2::ZERO));
     if !ae::classify_safety_from_kinematics(
-        center, ae::Vec2::ZERO, body, world, -SPAWN_MARGIN,
+        center, ae::Vec2::ZERO, body, world, outside,
         |block| ae::collision_semantics::is_support_surface(block.kind)
             || matches!(block.kind, ae::BlockKind::Hazard | ae::BlockKind::Rebound { .. }),
     ).is_safe() || ae::solid_lines::put_out_of_solid_lines(world, body).is_some() {
@@ -373,6 +427,35 @@ mod spawn_tests {
         assert!((at.x - 60.0).abs() < 0.01, "as far beside the far doorway as the near one: {at:?}");
         let door = LoadingZone { activation: LoadingZoneActivation::Door, ..exit.clone() };
         assert!(edge_seam(&door, std::slice::from_ref(&door), &world).is_none(), "a door has no seam");
+    }
+
+    /// Where the scene goes on through a side, a body leaves when its center
+    /// passes that side, and arrives as far past the other room's side: its
+    /// feet and its place in the world do not jump, and it does not go back.
+    #[test]
+    fn a_body_keeps_its_place_where_the_scene_goes_on() {
+        let world = world_with(vec![ae::Block::solid("floor", ae::Vec2::new(0.0, 300.0), ae::Vec2::new(400.0, 100.0))]);
+        let exit = |name: &str, x| LoadingZone {
+            presentation: crate::rooms::LoadingZonePresentation::Continuous,
+            id: name.into(),
+            name: name.into(),
+            activation: LoadingZoneActivation::EdgeExit,
+            aabb: ae::Aabb::new(ae::Vec2::new(x, 252.0), ae::Vec2::new(8.0, 48.0)),
+        };
+        let (west, east) = (exit("west", 8.0), exit("east", 392.0));
+        let half = ae::Vec2::new(PLAYER_HALF_W, PLAYER_HALF_H);
+        let standing = |x| ae::Aabb::new(ae::Vec2::new(x, 300.0 - PLAYER_HALF_H), half);
+        let still = ae::Vec2::ZERO;
+        assert!(!east.entered_by(400.0, standing(399.0), still), "its center is still in the room");
+        assert!(east.entered_by(400.0, standing(405.0), still));
+        let zones = [west.clone(), east.clone()];
+        let at = edge_crossing_arrival(&world, &zones, &east, &west, standing(405.0)).unwrap();
+        assert_eq!(at, ae::Vec2::new(5.0, 300.0 - PLAYER_HALF_H));
+        assert_eq!(arrival_across_a_side(&world, &zones, at, half * 2.0), Some(at));
+        assert!(!west.entered_by(400.0, standing(at.x), still), "it does not go back");
+        let back = edge_crossing_arrival(&world, &zones, &west, &east, standing(-5.0)).unwrap();
+        assert_eq!(back, ae::Vec2::new(395.0, 300.0 - PLAYER_HALF_H));
+        assert_eq!(arrival_across_a_side(&world, &[], at, half * 2.0), None, "only such an exit lets a body stand across the side");
     }
 
     #[test]

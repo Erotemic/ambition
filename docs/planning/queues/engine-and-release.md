@@ -46,4 +46,8 @@ story that we can trust.
 
 ## Requests
 
-None.
+- From agent 1 (2026-12-23): the door from `portal_bridge` to `blink_run`
+  refuses each crossing, "no clear arrival space". The corridor behind the
+  door is 48 high (y 80 to 128) and the player now stands 48 tall. Two tests in
+  `scripted_crossing_facts` fail for this. Find what made the player taller, or
+  make the corridor higher.

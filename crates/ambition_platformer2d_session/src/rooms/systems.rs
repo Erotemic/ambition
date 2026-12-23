@@ -373,6 +373,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
                 let zone = spec.loading_zones.iter().find(|zone| {
                     ambition_platformer2d_world::rooms::edge_seam(zone, &spec.loading_zones, &spec.world)
                         .is_some_and(|seam| ae::cast::aabb_path_contacts(path_end.center(), path_end.half_size(), delta, seam))
+                        && zone.passed_by(size.x, path_end)
                 })?;
                 via_seam = true;
                 Some(zone)

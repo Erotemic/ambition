@@ -205,6 +205,42 @@ pub fn the_designed_kit(walker: &mut impl Walker) {
     }
 }
 
+/// Run, one jump, a drop through, the strike and its pogo, in a room that
+/// withholds no verb: what a player can do before the game gives more.
+pub fn the_base_kit(walker: &mut impl Walker) {
+    *walker.world_mut().resource_mut::<ambition_platformer2d::dev_tools::dev_tools::EditableAbilitySet>() =
+        ambition_platformer2d::dev_tools::dev_tools::EditableAbilitySet {
+            unlock_all_abilities: false,
+            double_jump: false,
+            wall_jump: false,
+            wall_cling: false,
+            wall_climb: false,
+            ledge_grab: false,
+            dash: false,
+            double_dash: false,
+            burst_dash: false,
+            surge_dash: false,
+            phase_dash: false,
+            dodge: false,
+            fly: false,
+            fly_toggle: false,
+            glide: false,
+            blink: false,
+            precision_blink: false,
+            blink_through_soft_walls: false,
+            blink_through_hard_walls: false,
+            directional_special: false,
+            shield: false,
+            grab: false,
+            morph: false,
+            ranged: false,
+            ..Default::default()
+        };
+    for _ in 0..10 {
+        walker.step(Press::default());
+    }
+}
+
 pub fn the_player(world: &mut World) -> Entity {
     world
         .query_filtered::<Entity, bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
@@ -465,6 +501,23 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae
     // that overhangs the edge is on no surface of the graph, and asking the
     // graph again sent it back to the goal: it rocked at the edge for good.
     let mut into_the_exit = false;
+    // Where the scene goes on through a side of the room, the body leaves
+    // when its center passes that side: walk on past the exit's middle.
+    let outward = {
+        let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+            ambition_platformer2d::world::rooms::RoomSet,
+        >(walker.world())
+        .expect("the session keeps its room set");
+        let room = rooms.definition_by_id(&from).expect("the live room is authored");
+        let spec = rooms.spec(&room);
+        exit.as_ref()
+            .and_then(|exit| spec.loading_zones.iter().find(|zone| zone.aabb == exit.zone))
+            .and_then(|zone| zone.continuing_side(spec.world.size.x))
+            .map(|side| match side {
+                ambition_platformer2d::world::rooms::RoomSide::Left => -1.0,
+                ambition_platformer2d::world::rooms::RoomSide::Right => 1.0,
+            })
+    };
     for step in 0..FRAMES_FOR_A_ROOM {
         if walker.world().get::<ae::BodyKinematics>(player).is_none() {
             return Err(format!("the player lost its body while walking in `{from}`"));
@@ -546,7 +599,7 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae
                     continue;
                 }
                 if on_ground {
-                    press.axis = along.signum();
+                    press.axis = outward.unwrap_or(along.signum());
                     walker.step(press);
                     continue;
                 }

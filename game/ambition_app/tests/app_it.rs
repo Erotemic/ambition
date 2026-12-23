@@ -19,6 +19,7 @@ mod playtest_ability_access;
 mod lightning_is_authored_in_rhai;
 mod ignition_feedback;
 mod story_mechanics_land;
+mod the_sky_trial_flies_to_space_and_back;
 mod the_boss_stage_has_scripted_pyro;
 mod smash_hit_properties;
 mod smash_change_form;

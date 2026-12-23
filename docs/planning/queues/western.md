@@ -87,6 +87,8 @@ it: keep the ring closed, and give each outdoor place an open sky.
 
 11. **Up from one stretch.** Fly up from the road until the sky becomes space,
     turn, and come down on another part of the same stretch, with no cut.
+    **Built 2026-12-23** as a trial of two stretches, the room
+    `sky_trial/western`. Jon flies it before item 12 starts.
 12. **A band of sky** over the whole ring, so that where you fall decides where
     you land. The capital's lower wards stand high above the streets that
     they join on the map, and need a position that agrees with the sky.

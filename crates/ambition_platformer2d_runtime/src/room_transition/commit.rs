@@ -591,6 +591,12 @@ impl RoomTransitionApplication<'_, '_> {
                 let _ = world.try_run_schedule(ambition_platformer2d_shared_tangle::lifecycle::RetainedPoseCapture);
             });
         }
+        let sources = room_set.sources().clone();
+        let turned = |member: &StagedRoomMember| {
+            [member.left.as_str(), plan.room_id()]
+                .iter()
+                .find_map(|end| sources.owner_of(end)?.turned(&member.left, plan.room_id(), member.arrival_pos))
+        };
         let publication = plan.replace_live_world_restoring(
             &mut self.commands,
             self.room_visuals.iter().filter(|(_, _, room)| {
@@ -601,7 +607,13 @@ impl RoomTransitionApplication<'_, '_> {
             members.iter().map(|member| publication::StagedArrival {
                 subject: member.subject, arrival: member.arrival_pos, air_jumps: self.tuning.0.air_jumps,
                 material: member.material,
-                momentum: if intent.edge_exit() { ae::ArrivalMomentum::Preserve } else { ae::ArrivalMomentum::Reset },
+                momentum: if !intent.edge_exit() {
+                    ae::ArrivalMomentum::Reset
+                } else if let Some(turn) = turned(member) {
+                    ae::ArrivalMomentum::Turned(turn)
+                } else {
+                    ae::ArrivalMomentum::Preserve
+                },
             }),
             succession, retires_beside, restore,
         );

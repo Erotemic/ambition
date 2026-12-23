@@ -3,12 +3,13 @@
 //! room of the real country through its open top, climb until the ground is a
 //! round planet, go part of the way round it and come down in another room,
 //! at the place that was under the body. The same trip under a rewinding
-//! session is the same trip.
+//! session is the same trip. And from the Western's sky on to another
+//! planet, through space (S3).
 
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::rl_sim::{AmbitionSim as _, Platformer2dSimHarness, TimestepMode};
-use ambition_content::sky::{height, GROUND_Y, RING, WESTERN};
+use ambition_content::sky::{height, GROUND_Y, PLANETS, SCIENCE, SPACE, WESTERN};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::world::rooms::RoomSet;
@@ -72,7 +73,7 @@ fn fly(from: &str, rewinding: bool) -> Trip {
         let (_, pos) = step(&mut sim, held(1.0, 0.0));
         ticks += 1;
         assert!(ticks < 2700, "the body does not go round");
-        if pos.x > start.x + RING * 0.4 {
+        if pos.x > start.x + PLANETS[0].ring * 0.4 {
             break pos;
         }
     };
@@ -80,7 +81,7 @@ fn fly(from: &str, rewinding: bool) -> Trip {
         let world = sim.world_mut();
         let set = world.query_filtered::<&RoomSet, With<RoomSet>>().iter(world).next().expect("the world's rooms");
         let sky = set.resolve(WESTERN).expect("the sky resolves");
-        let zone = sky.spec().loading_zones.iter().find(|zone| zone.aabb.min.x <= x && x < zone.aabb.max.x);
+        let zone = sky.spec().loading_zones.iter().find(|zone| zone.id.starts_with("land_") && zone.aabb.min.x <= x && x < zone.aabb.max.x);
         sky.exit_through(&zone.expect("a way down is under the body").id).unwrap().to_room.clone()
     };
     // The body slides a little when the stick is let go: the way is read at
@@ -122,4 +123,68 @@ fn a_flight_leaves_the_road_goes_round_the_planet_and_lands_elsewhere() {
 #[test]
 fn a_flight_leaves_from_a_town() {
     goes_there("frontier_main_street");
+}
+
+/// From the Western to the other planet: a quarter of the way round, up out of
+/// the sky, across, and down. Every room on the way, and the largest step of
+/// the body's place in space on one tick.
+fn cross(rewinding: bool) -> Vec<String> {
+    let mut options =
+        crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()).with_required_start_room(WESTERN);
+    if rewinding {
+        options = options.with_sync_test_rollback_settings(4, 10);
+    }
+    let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the sandbox builds over the Western");
+    let mut rooms = vec![WESTERN.to_string()];
+    let (west, east) = (&PLANETS[0], &PLANETS[1]);
+    let mut last: Option<ae::Vec2> = None;
+    let mut act = AgentAction { fly_toggle: true, ..base() };
+    for tick in 0..6000 {
+        let seen = sim.try_step(act).unwrap_or_else(|refusal| panic!("rewinding {rewinding}: {refusal}"));
+        if rooms.last() != Some(&seen.active_room) {
+            rooms.push(seen.active_room.clone());
+        }
+        let world = sim.world_mut();
+        let body = world.query_filtered::<Entity, PrimaryPlayerOnly>().iter(world).next().expect("a primary body");
+        let pos = world.get::<ae::BodyKinematics>(body).expect("the body lives").pos;
+        // One place in space for the skies and for space: a crossing from one
+        // to the other does not move the body.
+        let place = match seen.active_room.as_str() {
+            SPACE => pos,
+            WESTERN => west.to_space(pos),
+            SCIENCE => east.to_space(pos),
+            _ => return rooms,
+        };
+        if let Some(last) = last.replace(place) {
+            assert!((place - last).length() < 90.0, "tick {tick} in {}: {last:?} to {place:?}", seen.active_room);
+        }
+        let toward = |x: f32, y: f32| AgentAction { move_x: x, move_y: y, ..base() };
+        act = match seen.active_room.as_str() {
+            // Round to the side that faces the other planet, then up.
+            WESTERN if pos.x < west.home_x() + west.ring * 0.2 => toward(1.0, 0.0),
+            WESTERN if pos.x > west.home_x() + west.ring * 0.3 => toward(-1.0, 0.0),
+            WESTERN => toward(0.0, -1.0),
+            SPACE => {
+                // The stick is in the body's own frame, as the view is.
+                let pulled = PLANETS.iter().find_map(|planet| {
+                    let inward = ae::Vec2::from(planet.at) - pos;
+                    (inward.length() < planet.radius() + 5000.0).then(|| inward.normalize())
+                });
+                let down = pulled.unwrap_or(ae::Vec2::Y);
+                let way = (ae::Vec2::from(east.at) - pos).normalize();
+                toward(way.dot(ae::Vec2::new(down.y, -down.x)), way.dot(down))
+            }
+            _ => toward(0.0, 1.0),
+        };
+    }
+    panic!("the trip does not end: {rooms:?}, last at {last:?}");
+}
+
+#[test]
+fn a_flight_crosses_space_to_another_planet() {
+    let rooms = cross(false);
+    assert_eq!(rooms[..3], [WESTERN, SPACE, SCIENCE], "{rooms:?}");
+    assert_eq!(rooms.len(), 4, "{rooms:?}");
+    assert!(rooms[3].starts_with("eureka_") || rooms[3].starts_with("science_"), "{rooms:?}");
+    assert_eq!(cross(true), rooms, "the same trip under rewinds goes elsewhere");
 }

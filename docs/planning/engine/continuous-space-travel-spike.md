@@ -3,8 +3,9 @@
 **State:** ACTIVE, **selected for Western (Jon, 2026-12-23),** and in the hands
 of the space travel session; see the
 [Western queue](../queues/western.md#sky-and-space).
-S2 is built: turn on flight in any outdoor room of the
-Western and go up. S3, a second planet, is next. An agent judges each step
+S2 and S3 are built: turn on flight in any outdoor room of
+the Western, go up into space, and come down on the Western or on Eureka, the
+science dimension's planet. S4, space from a chart, is next. An agent judges each step
 from traces and captured frames; no step waits for a person to fly it.
 **Jon, 2026-12-23:** a room change at the space boundary is acceptable for
 now, if the parts that can make it seamless later stay in place. A first set of
@@ -166,8 +167,8 @@ work is in steps that each give the game something and can each be the last:
 | Step | Gives | Risk |
 |---|---|---|
 | **S1. A ring world** | A planet you can walk all the way round. Good without any ship | **Built for Western:** the Iron Road and the desert road wrap at the Outer and West Salt Plains, 64,944 units round ([world composition](../game/world-composition.md#western-capital)). Science is open at both ends |
-| **S2. The band of sky** | Flight over a whole world, and dropping in anywhere | Medium: long flights over many rooms at speed, with no hitch |
-| **S3. The seam** | Sky to space to another sky | **Decide here whether to go on.** The sky-to-space half is [built as a trial](#the-first-slice); the second planet is not |
+| **S2. The band of sky** | Flight over a whole world, and dropping in anywhere | **[Built](#s2-the-sky-over-the-whole-ring)** |
+| **S3. Space and a second planet** | Sky to space to another sky | **[Built](#s3-space-and-a-second-planet)** |
 | **S4. Space from a chart** | A large place to fly in | Medium: the generator exists, the format and the content do not |
 | **S5. Warp and voyages** | The Society's expeditions | Content |
 
@@ -295,27 +296,50 @@ Western, flight on, go up. Directly: `--start-room sky/western`.
 | Things that move | The trains and the people are not seen from the sky |
 | Cost in a release build | Not measured |
 
-## S3, the second pass: the seam
+## S3, space and a second planet
 
-Prove sky to space to another sky before anything else.
+**Built 2026-12-23,** in the same two files. Directly: `--start-room
+sky/space`.
 
-1. **One small stretch of space** with Western and a second planet in it:
-   Science once its ring is closed, or a stand-in with one flat room until
-   then. Drawn by hand: S4 comes later.
-2. **Scout flying,** or the ship once it is a mount.
-3. **The seam:** at the top of the open sky the room gives way to the rim of
-   its planet, with the same place, speed, heading and screen angle on both
-   sides. As the ship climbs, the view pulls back, the sky thins to stars and
-   the ground's far edges bend down, so that the last picture of the sky and
-   the first of space agree. Coming down is the same in reverse.
+- **Space is one room,** `sky/space`, in true two dimensions. Each planet is a
+  round body at the size that its sky draws it, 14,000 units apart.
+- **The second planet is Eureka,** the science dimension: the mine yard, the
+  test range, the gate court, the quad, the observatory and the elevator
+  station. Its land does not close yet, so the sky's ring joins its two ends.
+- **The crossing is exact.** A place at the top of a sky is one place in space
+  (`Planet::to_space`, `to_sky`). A room source states where a body arrives
+  and how far its speed turns (`RoomSource::carried`, `turned`). Pictures from
+  the two sides agree: the planet, the stars and the body are in the same
+  places on the screen.
+- **A planet pulls toward its middle.** A gravity zone with no direction is a
+  round well. Its pull ends 1,800 units above the sky; past that, down is the
+  room's down.
+- **The view turns with down.** A room can state the frame of its views
+  (`RoomMetadata::view_frame`), over the player's setting, and the stick is
+  read in the same frame. The camera eases from one down to the next.
+- **Marks.** Scout is about 12 px high here on a 1080p screen, so a ring marks
+  the body, and an arrow points to each planet that is out of view.
+- **Checked:** `a_flight_crosses_space_to_another_planet` flies from the
+  Western to Eureka and lands, with and without rewinds, and checks that no
+  crossing moves the body in space.
 
-The first slice changes this plan: near a planet, the flat room and the round
-picture are one place, so the crossing from sky to space needs no second room.
-The room to cross into begins far out, where the view holds the whole planet
-and nothing but stars and discs has to match.
+| Not done | Now |
+|---|---|
+| No cut between a sky and space | The room still changes, but the pictures agree, so the change only has to stop showing |
+| Free fall between the planets | With flight off, a body falls to the bottom of the room. A pull of zero between the wells needs a zone that changes the force and not the direction |
+| Speed round a planet | At the top of a sky a sideways flight covers more of space than the same flight does in space (3 times at the Western, 6 at Eureka) |
+| Lands that close | Eureka's two ends still need a road between them on the ground |
+| Cost in a release build | Not measured |
 
-It passes when a player takes off, crosses and lands with no cut, no loss of
-control and no hitch, from either side of a planet; a sync-test session with
-a rewind across the seam stays identical; and the cost holds in a release
-build. Film it, and let Jon fly it, before any voyage content.
+## S4, space from a chart
 
+The planets are a table in `sky.rs` (`PLANETS`) with places written by hand.
+S4 replaces it with a chart: an authored file that places the planets and
+stations, and names fields of debris, dust and asteroids with a density and a
+seed, made in cells as the body comes near.
+
+## S5, warp and voyages
+
+Pick a planet, and go fast until its pull begins
+([the design](#the-design-jon-2026-12-22)). The arrows of S3 are where the
+choice can show.

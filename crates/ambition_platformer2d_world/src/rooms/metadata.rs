@@ -200,6 +200,11 @@ pub struct RoomMetadata {
     /// `None` for a room that no map places.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub map_origin: Option<[i32; 2]>,
+    /// The frame that views and sticks have in this room, over the player's
+    /// own setting: a room where down turns as a body moves is unreadable in
+    /// a fixed one. `None` keeps the setting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view_frame: Option<ambition_platformer2d_core::CameraReferenceFrame>,
     /// Presentation policy entry. No value selects the engine native policy.
     #[serde(default)]
     pub camera_policy: Option<String>,
@@ -428,6 +433,9 @@ impl RoomMetadata {
     pub fn merge(&mut self, other: RoomMetadata) {
         if self.map_origin.is_none() {
             self.map_origin = other.map_origin;
+        }
+        if self.view_frame.is_none() {
+            self.view_frame = other.view_frame;
         }
         if self.biome.is_none() {
             self.biome = other.biome;

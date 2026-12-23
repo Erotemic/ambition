@@ -94,6 +94,12 @@ pub fn tick_controlled_brains(
     // A body that no seat drives keeps no hold: the next seat to drive it
     // presses its own.
     undriven: Query<bevy::prelude::Entity, (With<HeldControlFrame>, Without<DrivingParticipant>)>,
+    // Each body's live room, and which room that is.
+    in_rooms: Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+    rooms: Query<(
+        &ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+        &ambition_platformer2d_world::rooms::LiveRoomDefinition,
+    )>,
     mut controlled: Query<(
         bevy::prelude::Entity,
         &BodyKinematics,
@@ -146,16 +152,25 @@ pub fn tick_controlled_brains(
         // the comfort preference of the human in that chair; resolving every body
         // against one machine-wide answer is what this migration removed.
         // From the seat's own replayed frame, not from an `Update`-written table.
-        let control_frame_modes = input.control_frame_modes;
+        // The room's own frame, where it has one, is the view's and the stick's.
+        let room_frame = in_rooms.get(entity).ok().and_then(|stamp| {
+            let (_, definition) = rooms.iter().find(|(room, _)| **room == stamp.0)?;
+            definition.spec().metadata.view_frame
+        });
+        let mut control_frame_modes = input.control_frame_modes;
+        if let Some(frame) = room_frame {
+            control_frame_modes.movement = control_frame_modes.movement.under_camera(frame);
+            control_frame_modes.aim = control_frame_modes.aim.under_camera(frame);
+        }
         // A held stick keeps the world direction it was pressed in through a
         // turn of gravity (`HeldControlFrame`).
-        let (next_hold, stick) = hold_stick_through_turns(
-            hold.copied(),
-            ae::Vec2::new(input.axis_x, input.axis_y),
-            control_down,
-            control_frame_modes.movement,
-            slot,
-        );
+        let raw = ae::Vec2::new(input.axis_x, input.axis_y);
+        // In a room whose view turns with the body, the stick turns with it too.
+        let (next_hold, stick) = if room_frame == Some(ae::CameraReferenceFrame::SubjectFrame) {
+            (None, raw)
+        } else {
+            hold_stick_through_turns(hold.copied(), raw, control_down, control_frame_modes.movement, slot)
+        };
         if next_hold.as_ref() != hold {
             match next_hold {
                 Some(next) => {

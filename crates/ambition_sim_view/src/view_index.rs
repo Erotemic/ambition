@@ -1452,9 +1452,10 @@ mod view_index_tests {
             false,
             Some(ae::Vec2::new(10.0, 20.0)),
             None,
+            None,
             crate::PoseGeometry::Settled,
         );
-        idx.upsert("actor", b, "Dummy", None, true, None, None, crate::PoseGeometry::Settled);
+        idx.upsert("actor", b, "Dummy", None, true, None, None, None, crate::PoseGeometry::Settled);
         idx.end_rebuild();
         assert_eq!(idx.len(), 2);
         assert!(idx.get("actor").is_none());
@@ -1476,6 +1477,7 @@ mod view_index_tests {
             false,
             Some(ae::Vec2::new(10.0, 20.0)),
             None,
+            None,
             crate::PoseGeometry::Settled,
         );
         idx.end_rebuild();
@@ -1491,6 +1493,7 @@ mod view_index_tests {
             None,
             false,
             Some(ae::Vec2::new(30.0, 40.0)),
+            None,
             None,
             crate::PoseGeometry::Settled,
         );

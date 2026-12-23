@@ -20,6 +20,7 @@ use ambition_platformer2d::platformer::camera_layers::CARD_VIEW_LAYER;
 use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d::platformer::schedule::GameMode;
 use ambition_platformer2d::render::rendering::{PropClip, PropVisual};
+use ambition_platformer2d::sfx::{SfxEmitter, SfxId, SfxMessage, SfxWriter};
 use ambition_platformer2d::sim_view::{ClipRequest, ClipTime};
 use ambition_platformer2d::render::rendering::card_view::{CardProjection, CardViewSettings, SceneGuest};
 use bevy::camera::visibility::RenderLayers;
@@ -134,13 +135,30 @@ fn build(app: &mut App) {
     app.add_systems(Update, (hold_the_record, the_front_rows_take_sides));
 }
 
+/// A mistake of his, and the hand on the record, over everything else.
+const MISSED_NOTE: &str = "show.missed_note";
+const RECORD_STOP: &str = "show.record_stop";
+const RECORD_START: &str = "show.record_start";
+
+fn play(sfx: &mut SfxWriter, cue: &str) {
+    debug!("the final boss's show plays {cue}");
+    sfx.write(SfxMessage::PlayWithGain { id: SfxId::new(cue), emitter: SfxEmitter::Global, gain: 1.0 });
+}
+
 /// His notes leave on the beat of the song, so the song stops when the fight
-/// does: the pause holds the record.
-fn hold_the_record(mode: Option<Res<State<GameMode>>>, bosses: Query<&BossConfig>, hold: Option<ResMut<MusicHold>>) {
+/// does: the pause scratches the record to a stop, and lets it go again.
+fn hold_the_record(mode: Option<Res<State<GameMode>>>, bosses: Query<&BossConfig>, hold: Option<ResMut<MusicHold>>, mut sfx: SfxWriter) {
     let fight = bosses.iter().any(|config| config.behavior.id == BOSS);
     let paused = mode.is_some_and(|mode| *mode.get() == GameMode::Paused);
     if let Some(mut hold) = hold {
-        hold.set_if_neq(MusicHold(fight && paused));
+        let held = fight && paused;
+        if hold.0 != held {
+            // A fight that is left from the pause ends with no scratch.
+            if fight {
+                play(&mut sfx, if held { RECORD_STOP } else { RECORD_START });
+            }
+            hold.0 = held;
+        }
     }
 }
 
@@ -252,6 +270,7 @@ fn follow_the_fight(
     rooms: LiveRooms,
     geometry: Query<(&RoomGeometry, &LiveRoomInstance)>,
     bosses: Query<(Entity, &BossConfig, &BodyRecords, &BodyKinematics)>,
+    (mut heard_mistakes, mut spoiled_until, mut sfx): (Local<u32>, Local<f64>, SfxWriter),
     mut tracks: Query<(Entity, &mut BossHighway, &mut Highway, &mut HighwayClock, &mut HighwayPerformer, &mut Transform)>,
 ) {
     let Some((song, chart)) = songs.0.iter().find(|(song, _)| song.cue == CUE) else { return };
@@ -300,9 +319,16 @@ fn follow_the_fight(
         out |= performer.0.misses(now);
         state.seen = show;
     }
-    // Without a track the show itself says when he misses.
-    if let Some((_, show, _)) = fight.filter(|_| !shown) {
-        out |= show.flub_s > 0.0;
+    // Each mistake is heard, with a track in the view or without one: a missed
+    // note, and then a hole where his part was.
+    let mistakes = fight.map_or(0, |(_, show, _)| show.mistakes);
+    if mistakes > *heard_mistakes {
+        play(&mut sfx, MISSED_NOTE);
+        *spoiled_until = time.elapsed_secs_f64() + MISTAKE_S;
+    }
+    *heard_mistakes = mistakes;
+    if let Some((_, show, _)) = fight {
+        out |= show.flub_s > 0.0 || time.elapsed_secs_f64() < *spoiled_until;
     }
     if let Some(duck) = duck.as_mut() {
         let mut next = MusicLayerDuck::default();

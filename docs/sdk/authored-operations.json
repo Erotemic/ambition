@@ -963,6 +963,22 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.retire",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "remove one bound body at once: a resident who is the same person stands in its place"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.shove",
       "kind": "command",
       "outcomes": [],
@@ -2584,6 +2600,19 @@
       "summary": "true once the named breakable is broken: its live body is broken, or it is gone for good"
     },
     {
+      "id": "conversation.has",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the catalog character id the body wears or was placed as (`npc_alice`)"
+        }
+      ],
+      "published_at": "crates/ambition_conversation/src/plugin.rs",
+      "summary": "a body of this character is in a live conversation (a scene that opens a talk waits for `not` this, and does not start again over its own talk)"
+    },
+    {
       "id": "costume.worn",
       "kind": "condition",
       "params": [
@@ -3171,12 +3200,12 @@
     "crates/ambition_abilities/src/body_conditions.rs": "9496772043f7caeb",
     "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
     "crates/ambition_breakables/src/lib.rs": "779eb2f9ae065de5",
-    "crates/ambition_conversation/src/plugin.rs": "ad4221e2f3079593",
+    "crates/ambition_conversation/src/plugin.rs": "1076d1ddbc3713a2",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "fac0c16cd858b018",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e7754aed6b9e83ba",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "952efbf57d8ed1fc",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "6231bb3229d218c9",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "4ea3a1ca5210b329",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",

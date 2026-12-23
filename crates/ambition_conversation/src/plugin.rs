@@ -96,7 +96,8 @@ impl Plugin for ConversationPlugin {
         // Who is in the conversation: authored joins and leaves, a threat
         // breaking in, then the continuity rule over every member.
         {
-            use ambition_platformer2d_shared_tangle::authored_logic::PublishCommand;
+            use ambition_platformer2d_shared_tangle::authored_logic::{PublishCommand, PublishCondition};
+            app.publish_condition(super::membership::has_descriptor(), super::membership::has);
             app.publish_command(super::membership::join_descriptor(), super::membership::join);
             app.publish_command(super::membership::leave_descriptor(), super::membership::leave);
         }

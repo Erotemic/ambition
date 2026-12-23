@@ -313,6 +313,7 @@ impl MatchRules {
         ambition_combat::worn_kit::SeatBodyRules {
             body: self.body,
             base_body: self.base_body,
+            health_pool: self.health_pool,
         }
     }
 

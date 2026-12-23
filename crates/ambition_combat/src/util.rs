@@ -164,14 +164,18 @@ pub fn body_is_untouchable(
 /// the press, its prompt and its observer. A hostile body refuses, except a
 /// body that only retaliates (an ally rallied to a fight beside the player,
 /// [`crate::components::ActorDisposition::refuses_talk`]); an untouchable body
-/// ([`body_is_untouchable`]) refuses too.
+/// ([`body_is_untouchable`]) refuses too. A body that stands behind the play is
+/// out of reach of a blow and not of a word: `has_its_own_words` says that it
+/// carries a conversation of its own, and then its plane refuses nothing.
 pub fn talk_refusal(
     disposition: crate::components::ActorDisposition,
     aggression: Option<&crate::components::ActorAggression>,
     health: Option<&ambition_characters::actor::BodyHealth>,
     out_of_play: bool,
     plane: Option<&ae::DepthPlane>,
+    has_its_own_words: bool,
 ) -> Option<&'static str> {
+    let plane = plane.filter(|_| !has_its_own_words);
     if disposition.refuses_talk(aggression) {
         Some("hostile")
     } else if body_is_untouchable(health, out_of_play, plane) {

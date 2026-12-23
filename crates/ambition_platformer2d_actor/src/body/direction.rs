@@ -874,6 +874,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
         },
         depart,
     );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "retire"),
+            summary: "remove one bound body at once: a resident who is the same person stands in its place",
+            params: &[CHARACTER],
+        },
+        retire,
+    );
     app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("actor", "fetch"),
@@ -1356,6 +1364,24 @@ fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
     CommandOutcome::Done
 }
 
+
+fn retire(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    use ambition_characters::control::DrivingParticipant;
+    let Some(who @ Who::Body(..)) = Who::of(&args[0]) else {
+        return CommandOutcome::refused("actor.retire needs a bound body");
+    };
+    let cast = match cast_of(world, who, context.room) {
+        Ok(cast) => cast,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    let body = cast[0].0;
+    if world.get::<DrivingParticipant>(body).is_some() {
+        return CommandOutcome::refused("actor.retire does not take a player's body");
+    }
+    cancel_replaced(world, body);
+    world.despawn(body);
+    CommandOutcome::Done
+}
 
 /// Send each body of a character in the asking room on a journey to a place
 /// in a room, which can be another room (`body/journey.rs`). The journey goes
@@ -2348,6 +2374,7 @@ pub fn pin_poses(
             (Some((writer, row, elapsed, looping, offset)), Some(mut pinned))
                 if owns(&pinned)
                     || pinned.written_by(ambition_sprite_sheet::character::rest_row::REST_ROW_WRITER)
+                    || pinned.written_by(ambition_sprite_sheet::character::rest_row::HELD_ROW_WRITER)
                     || !pinned.is_pinned() =>
             {
                 pinned.pin_as(writer, &[row], elapsed, looping);

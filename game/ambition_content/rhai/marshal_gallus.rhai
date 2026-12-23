@@ -41,6 +41,8 @@ const WARN_INTERVAL_S = 0.25;
 
 // The light of his marks: a lamp's gold, brighter than the yard's dust.
 const LAMP = [1.0, 0.62, 0.1, 1.6];
+// The lasso's loop: a thin ring in daylight, so it is much stronger.
+const ROPE = [1.0, 0.8, 0.4, 3.0];
 
 fn declare() {
     #{ provider: "ambition", key: "marshal_gallus",
@@ -114,7 +116,7 @@ fn muzzle(caster) {
 fn mark(slot, center, half, progress, shape, angle, hold_s) {
     request("attack_mark", #{
         slot: slot, center: center, half_extent: half, progress: progress, active: false,
-        shape: shape, angle: angle, color: global::LAMP, hold_s: hold_s,
+        shape: shape, angle: angle, color: if shape == "round" { global::ROPE } else { global::LAMP }, hold_s: hold_s,
     })
 }
 

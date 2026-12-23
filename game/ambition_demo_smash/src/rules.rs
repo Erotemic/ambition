@@ -322,7 +322,7 @@ mod tests {
         // The select cursor's feel is the file's, and a build that takes no
         // time is refused.
         assert_eq!(crate::select_screen::cursor::cursor_feel(&crate::smash_pack::PACK.prepared()), file.select_cursor, "the cursor does not feel as the file states");
-        let speed = "cells_per_second: 4.5,";
+        let speed = "cells_per_second: 3.6,";
         assert_eq!(authored.matches(speed).count(), 1, "the probe edits the cursor speed");
         assert_eq!(rules_of(&authored.replace(speed, "cells_per_second: 6.0,")).select_cursor.cells_per_second, 6.0);
         let refused = match compile(&authored.replace("ramp_to_full_seconds: 0.6,", "ramp_to_full_seconds: 0.0,")) {

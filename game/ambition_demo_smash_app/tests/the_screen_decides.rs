@@ -714,7 +714,7 @@ fn the_arrows_alone_can_work_the_whole_screen() {
         .expect("seat 0")
         .position;
     assert!(
-        (0..app.world().resource::<SmashRoster>().len()).any(|index| layout
+        (0..app.world().resource::<SmashRoster>().cell_count()).any(|index| layout
             .portrait(index)
             .is_some_and(|cell| cell.contains(position))),
         "pressing up twelve times never got back to the portrait grid — it \

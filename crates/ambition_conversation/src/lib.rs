@@ -53,7 +53,7 @@ pub use plugin::ConversationPlugin;
 pub use rooms::{log_conversation_changes_in_rooms, retract_room_conversations, ConversationsInRooms};
 pub use membership::{join_descriptor, leave_descriptor};
 pub use rules::{
-    break_dialogue_on_hit_or_separation, interrupt_a_conversation_on_a_threat, ConversationCutBark, EARSHOT,
+    break_dialogue_on_hit_or_separation, interrupt_a_conversation_on_a_threat, within_earshot, ConversationCutBark, EARSHOT,
     INTERRUPTED_SUFFIX,
 };
 pub use ui_bridge::{

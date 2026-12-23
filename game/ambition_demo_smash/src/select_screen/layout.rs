@@ -18,6 +18,8 @@ pub const HEADLESS_VIEWPORT: Vec2 = Vec2::new(1280.0, 720.0);
 
 const MARGIN: f32 = 14.0;
 const GAP: f32 = 10.0;
+/// Between two portraits: a seam, so the faces read as one board.
+const CELL_GAP: f32 = 4.0;
 /// Title clearance for the shell's top-right controls.
 const TITLE_H: f32 = 64.0;
 const CONTROL_STRIP_H: f32 = 44.0;
@@ -59,9 +61,9 @@ pub const CURSOR_PX: f32 = 22.0;
 /// Minimum touch hit size, matching the repository's touch-input layout.
 pub const MIN_TOUCH_PX: f32 = 44.0;
 
-/// Upper bound on columns; [`SelectLayout::new`] may choose fewer to preserve
-/// [`MIN_TOUCH_PX`].
-const MAX_COLUMNS: usize = 6;
+/// The smallest portrait. Over [`MIN_TOUCH_PX`]: a thumb could hit a smaller
+/// one, but nobody could tell whose face it is. A small window pages instead.
+const MIN_PORTRAIT_PX: f32 = 58.0;
 
 /// Every rectangle on the screen, derived from the viewport and the roster size.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -78,23 +80,13 @@ pub struct SelectLayout {
     grid_origin: Vec2,
 }
 
-/// The cell a `columns x rows` grid gets, after both aspect clamps.
-///
-/// Free of `self` because [`SelectLayout::new`] asks it about grids it has not
-/// chosen yet. Portraits are authored 256x320, so a cell wider than 0.86 of its
-/// height leaves empty space beside every face, and a taller cell is a stripe.
-/// Both clamps are needed, or a width floor can be undone one line later.
+/// The cell a `columns x rows` grid gets: the largest square that fits, since
+/// it holds a square picture of a face.
 fn cell_size(area: Vec2, columns: usize, rows: usize) -> Vec2 {
-    let raw = Vec2::new(
-        (area.x - GAP * (columns as f32 - 1.0)) / columns as f32,
-        (area.y - GAP * (rows as f32 - 1.0)) / rows as f32,
-    );
-    let width = raw.x.min(raw.y * PORTRAIT_ASPECT);
-    Vec2::new(width, raw.y.min(width / PORTRAIT_ASPECT))
+    let width = (area.x - CELL_GAP * (columns as f32 - 1.0)) / columns as f32;
+    let height = (area.y - CELL_GAP * (rows as f32 - 1.0)) / rows as f32;
+    Vec2::splat(width.min(height))
 }
-
-/// A portrait's width as a fraction of its height. See [`cell_size`].
-const PORTRAIT_ASPECT: f32 = 0.86;
 
 impl SelectLayout {
     pub fn new(viewport: Vec2, characters: usize) -> Self {
@@ -113,32 +105,28 @@ impl SelectLayout {
             (grid_bottom - grid_top).max(40.0),
         );
 
-        // The most fighters a thumb can still hit; the rest go onto pages.
-        //
-        // Eighteen portraits do not fit on a phone: at 844x390 the grid band
-        // is 145px, and three rows give cells under [`MIN_TOUCH_PX`]. So search
-        // for the grid that shows the most cells while every cell clears the
-        // floor, and page the rest. On a monitor the search finds the whole
-        // roster on one page.
-        //
-        // Never more rows than the roster needs, or a tall phone would lay out
-        // empty rows.
+        // The most fighters whose faces can still be told apart; the rest go
+        // onto pages. Among the grids that show as many, the one with the
+        // largest faces, and then the shallower one. On a monitor the search
+        // finds the whole roster on one page.
         let mut columns = 1usize;
         let mut rows = 1usize;
-        let mut best = 0usize;
-        for candidate_columns in 1..=MAX_COLUMNS.min(characters) {
+        let mut best = (0usize, 0.0f32);
+        for candidate_columns in 1..=characters {
+            // Never more rows than the roster needs, or a tall phone would lay
+            // out empty rows.
             for candidate_rows in 1..=characters.div_ceil(candidate_columns) {
-                let cell = cell_size(area, candidate_columns, candidate_rows);
-                if cell.x < MIN_TOUCH_PX || cell.y < MIN_TOUCH_PX {
+                let cell = cell_size(area, candidate_columns, candidate_rows).x;
+                if cell < MIN_PORTRAIT_PX {
                     continue;
                 }
                 // Score fighters shown, not cells offered, or four fighters
                 // would get a 3x2 with two empty cells.
                 let shown = (candidate_columns * candidate_rows).min(characters);
-                // Ties go to the shallower grid, so a four-fighter roster stays
-                // on one line.
-                if shown > best || (shown == best && candidate_rows < rows) {
-                    best = shown;
+                let larger = cell > best.1 + 0.5;
+                let level = (cell - best.1).abs() <= 0.5;
+                if shown > best.0 || (shown == best.0 && (larger || (level && candidate_rows < rows))) {
+                    best = (shown, cell);
                     columns = candidate_columns;
                     rows = candidate_rows;
                 }
@@ -148,7 +136,7 @@ impl SelectLayout {
         // cells, every rect would collapse and every hit test answer "nothing"
         // (the problem [`HEADLESS_VIEWPORT`] avoids). One undersized cell is a
         // visible problem.
-        if best == 0 {
+        if best.0 == 0 {
             columns = 1;
             rows = 1;
         }
@@ -157,7 +145,7 @@ impl SelectLayout {
         let pages = characters.div_ceil(per_page);
         let page = page.min(pages - 1);
 
-        // Balance the rows: eight fighters under `min(n, 6)` wrap 6 + 2. Only
+        // Balance the rows: eleven fighters in six columns wrap 6 + 5. Only
         // when everything fits on one page, or the cell size would change per
         // page. This only removes columns (`ceil(n / ceil(n / c)) <= c`), so
         // the floor chosen above survives.
@@ -169,8 +157,8 @@ impl SelectLayout {
         };
 
         let cell = cell_size(area, columns, rows);
-        let used_w = cell.x * columns as f32 + GAP * (columns as f32 - 1.0);
-        let used_h = cell.y * rows as f32 + GAP * (rows as f32 - 1.0);
+        let used_w = cell.x * columns as f32 + CELL_GAP * (columns as f32 - 1.0);
+        let used_h = cell.y * rows as f32 + CELL_GAP * (rows as f32 - 1.0);
         let grid_origin = Vec2::new(
             (viewport.x - used_w) * 0.5,
             grid_top + (area.y - used_h) * 0.5,
@@ -230,11 +218,11 @@ impl SelectLayout {
         let on_page = index - self.page * self.per_page();
         let column = on_page % self.columns;
         let row = on_page / self.columns;
-        let min = self.grid_origin
-            + Vec2::new(
-                column as f32 * (self.cell.x + GAP),
-                row as f32 * (self.cell.y + GAP),
-            );
+        let pitch = self.cell + Vec2::splat(CELL_GAP);
+        // A last row that is not full stands in the middle.
+        let in_row = (self.page_range().len() - row * self.columns).min(self.columns);
+        let inset = (self.columns - in_row) as f32 * pitch.x * 0.5;
+        let min = self.grid_origin + Vec2::new(inset, 0.0) + Vec2::new(column as f32, row as f32) * pitch;
         Some(HitRect {
             min,
             max: min + self.cell,
@@ -248,6 +236,14 @@ impl SelectLayout {
             min: Vec2::new(MARGIN, bottom - CONTROL_STRIP_H),
             max: Vec2::new(self.viewport.x - MARGIN, bottom),
         }
+    }
+
+    /// The size a name of `letters` letters is written in on its portrait's
+    /// strip: small, for the face says who it is, and smaller for a long name,
+    /// which takes two lines.
+    pub fn name_px(&self, letters: usize) -> f32 {
+        let scale = if letters > 16 { 0.082 } else { 0.095 };
+        (self.cell.y * scale).clamp(7.5, 18.0)
     }
 
     /// The diameter a token is drawn at, scaled to the grid it sits on.
@@ -365,8 +361,10 @@ impl SelectLayout {
 
     pub fn prompt(&self) -> HitRect {
         let strip = self.control_strip();
+        // Right of the page arrows, where the roster takes more than one page.
+        let left = if self.pages > 1 { self.page_button(true).max.x + GAP } else { strip.min.x };
         HitRect {
-            min: Vec2::new(strip.min.x, strip.center().y - 10.0),
+            min: Vec2::new(left, strip.center().y - 10.0),
             // Short of the match controls, which reach into it on a phone.
             max: Vec2::new(
                 (strip.min.x + 520.0).min(self.team_attack_button().unwrap_or(self.clock_button()).min.x - GAP),
@@ -598,9 +596,8 @@ mod tests {
     /// How many presses it takes to cross the grid: reachable is not the same
     /// as reasonable.
     ///
-    /// The measured diameter is 8 on the 23-cell desktop grid. The bound is 12,
-    /// deliberately loose, so it fires on a real regression and not on a layout
-    /// tweak.
+    /// A 10x3 grid is 11 presses from corner to corner. The bound is a little
+    /// loose, so it fires on a real regression and not on a layout tweak.
     #[test]
     fn crossing_the_grid_stays_within_a_handful_of_presses() {
         use crate::select_screen::cursor::{snap, CursorTarget};
@@ -659,7 +656,7 @@ mod tests {
         }
 
         assert!(
-            worst <= 12,
+            worst <= 14,
             "the farthest two portraits are {worst} d-pad presses apart on a \
              {}-cell grid. Reachable is not the same as reasonable, and a player \
              holding a pad feels the difference before they can name it.",
@@ -972,11 +969,11 @@ mod tests {
         );
     }
 
-    /// The rows are balanced: eight fighters under a plain `min(n, 6)` would
+    /// The rows are balanced: eight fighters in six columns would
     /// wrap 6 + 2.
     #[test]
     fn the_grid_spreads_evenly_rather_than_filling_rows_to_the_cap() {
-        for (characters, expected) in [(1, (1, 1)), (4, (4, 1)), (6, (6, 1)), (8, (4, 2)), (9, (5, 2)), (13, (5, 3))] {
+        for (characters, expected) in [(1, (1, 1)), (4, (4, 1)), (6, (6, 1)), (8, (4, 2)), (9, (5, 2)), (13, (7, 2))] {
             let layout = SelectLayout::new(Vec2::new(1280.0, 720.0), characters);
             assert_eq!(
                 (layout.columns, layout.rows),

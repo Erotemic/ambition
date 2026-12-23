@@ -124,7 +124,7 @@ Preserve these and build new features on their seams.
 | Items | Identity, custody, pickup, use, throw, drop, physics for every driven body | `DrivenBodies`, `ItemCustody`, `GroundItem`, `HeldItem` |
 | Presentation | Pose routing, shield bubble, hit sparks, KO burst, camera shake, launch trail, invulnerability blink | render/VFX/movement FX |
 | Match ceremony | 3–2–1–GO and winner presentation. The countdown runs at 10x (`opening_countdown_ticks: 18` in Smash's `match_rules.ron`; the full count is 180). It is a developer/debug affordance that stays (Q91 ruling, 2026-10-04, [`../maintainer-decisions.md`](../maintainer-decisions.md)); it is not product gameplay, and it is not deleted for being outside normal game flow. | Smash match presentation |
-| Character select | Per-pad cursor, role cycle, auto-claim, random fighter, stage cycle, stock cycle (1/3/5), any seat may press | `game/ambition_demo_smash/src/select*` |
+| Character select | A board of faces (`face` portrait clips, `portrait_faces.yaml`), per-pad cursor, role cycle, auto-claim, random fighter, stage cycle, stock cycle (1/3/5), any seat may press | `game/ambition_demo_smash/src/select*` |
 | Frontend exit | Pause menu Quit to Title from character select | `ambition_game_shell::pause_menu` |
 | Input | Remaps, controller profiles, `AttackStrengthHint`, right-stick tilt/smash mode, keyboard `Walk` | `ambition_input` |
 

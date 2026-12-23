@@ -20,7 +20,7 @@ mod lightning_is_authored_in_rhai;
 mod ignition_feedback;
 mod story_mechanics_land;
 mod the_western_line;
-mod the_sky_trial_flies_to_space_and_back;
+mod the_western_sky_leads_to_space_and_back;
 mod the_boss_stage_has_scripted_pyro;
 mod the_final_boss_is_made_to_miss;
 mod the_final_boss_briefs_his_agent;

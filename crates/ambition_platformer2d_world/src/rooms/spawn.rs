@@ -155,7 +155,8 @@ impl LoadingZone {
 
 /// Preserve the distance of the feet above the path through a side exit.
 /// The paths meet even when the two openings have different heights.
-/// A vertical crossing preserves its horizontal offset. Use the nominal
+/// A vertical crossing preserves its horizontal offset, or its share of the
+/// opening's width across a [`Boundary`](super::LoadingZonePresentation::Boundary). Use the nominal
 /// arrival if the body cannot fit in the same passage on the other side.
 pub fn edge_crossing_arrival(
     world: &ae::World,
@@ -195,7 +196,10 @@ pub fn edge_crossing_arrival(
         }
         ae::Vec2::new(base.x, y)
     } else {
-        let along = body.center().x - near.aabb.center().x;
+        let mut along = body.center().x - near.aabb.center().x;
+        if near.presentation == super::LoadingZonePresentation::Boundary && near.presentation == far.presentation {
+            along *= far.aabb.width() / near.aabb.width();
+        }
         let margin = half.x + SPAWN_MARGIN;
         if world.size.x < 2.0 * margin { return None; }
         let x = (far.aabb.center().x + along).clamp(margin, world.size.x - margin);

@@ -18,12 +18,12 @@ pub const HOTEL_SEED: u64 = 1729;
 /// The seeds of the shifting wing that Hylbert offers (`math.yarn`).
 pub const SHIFTING_WING_SEEDS: [u64; 2] = [1, 2];
 
-/// Ambition's room sources: the hotel, its shifting wing, and the sky trial.
+/// Ambition's room sources: the hotel, its shifting wing, and the skies.
 pub fn room_sources() -> RoomSources {
     RoomSources::new(vec![
         std::sync::Arc::new(source::HylbertHotel::new(HOTEL_SEED)),
         std::sync::Arc::new(shifting_wing::ShiftingWing),
-        std::sync::Arc::new(crate::sky_trial::SkyTrial),
+        std::sync::Arc::new(crate::sky::Skies),
     ])
 }
 

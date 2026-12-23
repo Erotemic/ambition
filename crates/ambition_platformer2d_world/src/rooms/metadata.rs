@@ -195,6 +195,11 @@ impl RoomNameplatePolicy {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RoomMetadata {
+    /// Where the room's top left corner is on the map of its world file, in
+    /// whole pixels: rooms that touch there are neighbours in the world.
+    /// `None` for a room that no map places.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub map_origin: Option<[i32; 2]>,
     /// Presentation policy entry. No value selects the engine native policy.
     #[serde(default)]
     pub camera_policy: Option<String>,
@@ -421,6 +426,9 @@ impl RoomMetadata {
     /// Two levels that set one field to two values are refused before this
     /// runs ([`Self::conflicts`]).
     pub fn merge(&mut self, other: RoomMetadata) {
+        if self.map_origin.is_none() {
+            self.map_origin = other.map_origin;
+        }
         if self.biome.is_none() {
             self.biome = other.biome;
         }

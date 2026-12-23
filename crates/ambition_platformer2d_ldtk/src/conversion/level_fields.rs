@@ -33,6 +33,8 @@ impl LdtkLevel {
         // would put the out-of-bounds line inside the room.
         let take_px = |name: &str| self.field_i32(name).filter(|px| *px >= 0);
         ambition_platformer2d_world::rooms::RoomMetadata {
+            // The area states it, from all of its levels.
+            map_origin: None,
             camera_policy: take("camera_policy"),
             biome: take("biome"),
             music_track: take("music_track"),

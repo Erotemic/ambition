@@ -49,7 +49,7 @@
 | [`quests`](src/quests/mod.rs) | Named Ambition quest content registration. |
 | [`reload`](src/reload.rs) | Reload every move table from disk into a running host. |
 | [`room_look_state`](src/room_look_state.rs) | The state of a two-state room: pure, balanced or corrupt. |
-| [`sky_trial`](src/sky_trial.rs) | The sky trial: one stretch of the Western road under a sky that goes on into space, to feel the crossing before anything is built on it (`docs/planning/engine/continuous-space-travel-spike.md`, the first slice). |
+| [`sky`](src/sky.rs) | The sky of a planet, up to space: a room source that opens the top of each outdoor room of a country and hangs one sky over all of them (`docs/planning/engine/continuous-space-travel-spike.md`, S2). |
 | [`start_profile`](src/start_profile.rs) | The start profile a run begins with (`data/start_profiles.ron`). |
 | [`story_links`](src/story_links.rs) | Check the links of the story: each fact that content reads has something that writes it, each milestone and each scene can be reached, and no two scenes of one milestone can start on one tick. |
 | [`tuning`](src/tuning.rs) | Ambition's own tuning: the pack's `data/ambition_rules.ron` (schema `ambition_rules`, owned by `ambition_content_schemas`). |

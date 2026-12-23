@@ -284,7 +284,7 @@ impl BodyMovementTuning {
         jump_speed: 520.0,
         double_jump_speed: 430.0,
         balance: None,
-        footwork: ae::ActorFootwork { holds_facing_in_air: false, dodge_roll_endlag: 0.0, evade_cancel_tail: 0.0 },
+        footwork: ae::ActorFootwork { holds_facing_in_air: false, dodge_roll_endlag: 0.0, evade_cancel_tail: 0.0, tumble_speed: 0.0 },
     };
 
     /// Apply the body's movement settings to the common defaults.
@@ -301,6 +301,7 @@ impl BodyMovementTuning {
             holds_facing_in_air: self.footwork.holds_facing_in_air,
             dodge_roll_endlag: self.footwork.dodge_roll_endlag,
             evade_cancel_tail: self.footwork.evade_cancel_tail,
+            tumble_speed: self.footwork.tumble_speed,
             jump_speed: self.jump_speed,
             double_jump_speed: self.double_jump_speed,
             ..ae::DEFAULT_TUNING

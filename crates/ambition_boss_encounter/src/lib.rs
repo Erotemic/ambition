@@ -296,6 +296,15 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)
                 .before(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::ControlGate),
         );
+        // A released boss's pose is let go before the control gate reads him,
+        // so the scene that has him moves him from where he was beaten.
+        app.add_systems(
+            sim,
+            systems::let_go_of_released_bosses
+                .run_if(bevy::prelude::any_with_component::<crate::conduct::ConductedFacing>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)
+                .before(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::ControlGate),
+        );
         // A boss's brain is ticked by the common brain dispatch. The encounter
         // states what the pattern reads before brains decide, and publishes
         // the pattern's attack request after their frames are published. The

@@ -181,10 +181,20 @@ job was to make me mess up."* And of the first fight: *"It's currently not fun
 at all."* Measured then: he stood still and was open the whole time, each of
 his hits took 1 of the player's 60 health, and about 25 blows ended the fight.
 
-**The rule.** He plays a song at the player. Each note the player cuts out of
-the air, and each blow that lands, is a mistake. Enough mistakes (6, then 7,
-then 8) break his streak: he falls down for eight beats and is open. Then he
-gets up, clears his stage with a blast, and plays on with all of his nerve.
+**The rule.** He plays a song at the player. Enough notes cut out of the air
+(4, then 5, then 6) break his streak: he falls down for eight beats and is
+open. Then he gets up, clears his stage with a blast, and plays on with all of
+his nerve. A cut note also gives the player 1 health back. A blow that lands
+while he plays hurts him and spoils a note on the track, but it does not break
+his streak: a player who only swings at him is thrown off.
+
+**How long it is.** `dev_checks::the_final_boss_is_played_through` plays the
+fight with a plain player that cuts and jumps, and never steps out from under
+the falling keys. Run it after a change to the fight: it prints the length and
+the cost of each part. Measured 2026-12-23, by part: 70 s and 18 health, 52 s
+and 42, 37 s and 49, and 25 s and 19 for the last solo. In all, 3 minutes, 128
+health lost and 46 given back, so that player needs one more bar of 60. A death
+after the first part tries again from the second.
 
 **The lane.** The fight is at the height of Full Stack's top, which is also
 the height of the two trusses: one level of ground about 1840 units wide with
@@ -218,7 +228,7 @@ swing can cut is the projectile property `clash: "cuttable"`
 
 ## The phases
 
-The health bar measures the Boss's resolve (110). When it runs out, he leaves
+The health bar measures the Boss's resolve (90). When it runs out, he leaves
 the stage.
 
 ### Intro — "Vibe Kill" (cinematic)
@@ -248,14 +258,14 @@ Under 66% he loses patience: *"What is the hard part of killing this
 player? Do I need to get Geppetto to do it?"* and then *"Fine. I'll do it
 myself."* He swings the keyboard round from his back.
 
-### Phase 2 — "Manual Override" (66% to 30%)
+### Phase 2 — "Manual Override" (66% to 42%)
 
 As the phase opens he calls Geppetto out of the band (`boss_call_geppetto`),
 who fights the player with his own moves (18 health). Then he types too: the
 keystroke rain spells what he says to his agent (`TYPED`). The solo mixes low
 and high notes.
 
-### Enrage — "The Encore" (under 30%)
+### Enrage — "The Encore" (under 42%)
 
 He calls Clause (16 health) and Wren (14 health), and the stage jets fire. The solo is
 sixteen beats long. It has notes on the half beat, and pairs that must be cut

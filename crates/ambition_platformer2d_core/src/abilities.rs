@@ -1251,6 +1251,10 @@ pub struct ActorFootwork {
     pub dodge_roll_endlag: f32,
     /// See [`MatchBody::evade_cancel_tail`].
     pub evade_cancel_tail: f32,
+    /// See [`MatchBody::tumble_speed`]: the launch that floors an actor. It
+    /// holds only for a character that opts in, because a body with no
+    /// knockdown art would lie on the floor drawn standing.
+    pub tumble_speed: f32,
 }
 
 /// WHAT A MATCH SAYS ABOUT ITS FIGHTERS' BODIES — the small set of numbers

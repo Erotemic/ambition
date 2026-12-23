@@ -2614,7 +2614,9 @@ pub fn placement_requests(
                             .and_then(|character| character.locomotion)
                             .and_then(|locomotion| locomotion.baseline_free_flight)
                             .unwrap_or(false);
-                        if ambition_platformer2d_world::rooms::SpawnGrounding::Auto.puts_on_ground(flies) {
+                        // A rider stands on its platform, not on the ground below.
+                        let rides = record.starts.rides.is_some();
+                        if !rides && ambition_platformer2d_world::rooms::SpawnGrounding::Auto.puts_on_ground(flies) {
                             if let Some(settled) = room.settled_on_ground(record.aabb) {
                                 record.aabb = settled;
                             }

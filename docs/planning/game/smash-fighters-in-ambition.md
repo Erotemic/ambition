@@ -89,7 +89,15 @@ Percent fights still add throw damage before launch.
   against a moving Scout in two void rooms, 2026-12-22: turns in the air fell
   from 29 to 0, and total damage to Scout went from 82 to 89. The trials had
   only five rolls, so they do not show what the roll recovery does.
-- **Tumble.** No actor tumbles at home, so there is no knockdown or tech.
+- **Tumble (2026-12-23).** A launch of 255 px/s floors an actor whose catalog
+  row states `tumbles: true`: it tumbles, lies down and gets up, or techs. The
+  provider declares the speed (`ActorFootwork::tumble_speed`). Every hit here
+  throws at twice its authored speed, so Scout's jab and tilts (110 to 243) do
+  not floor a body, and his smashes (260 to 308) do. Eighteen rows opt in. The
+  others have no `knockdown` row in their sheet and would lie down drawn
+  standing, so give a sheet that row before you set the flag. In the duel
+  arena, the cellular duelist lay down for 11 ticks and rolled up. Not
+  playtested yet.
 
 ## Which controller got which moves at the start?
 

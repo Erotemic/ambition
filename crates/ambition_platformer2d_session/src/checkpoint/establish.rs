@@ -166,8 +166,9 @@ fn record_checkpoint_at(
 }
 
 /// Keep an authored checkpoint request for the next tick
-/// ([`commit_authored_checkpoint`]). It arrives on the tick the same lines'
-/// flags and hand-overs are applied, which is after this tick's capture.
+/// ([`commit_authored_checkpoint`]). It arrives on the tick that what it banks
+/// is applied (a line's flags and hand-overs, a boss's transition), which is
+/// after this tick's capture. So this runs behind every phase that asks.
 pub fn hold_authored_checkpoint_requests(
     mut requests: ReplayMessageReader<CheckpointEstablishRequested>,
     mut pending: ResMut<PendingAuthoredCheckpoint>,
@@ -238,15 +239,21 @@ pub(super) fn install(app: &mut App) {
         .add_message::<CheckpointEstablishRequested>()
         .add_systems(
             sim,
-            (
-                commit_authored_checkpoint
-                    .in_set(GameplayGated)
-                    .run_if(not(resource_exists::<RoomReplay>)),
-                hold_authored_checkpoint_requests,
-            )
-                .chain()
+            commit_authored_checkpoint
+                .in_set(GameplayGated)
+                .run_if(not(resource_exists::<RoomReplay>))
                 .in_set(CheckpointEstablish)
                 .in_set(ItemPickupSet::CoreHeldItems)
                 .before(HeldItemStep::Release),
+        )
+        // After each phase that asks: a scripted line, and a boss whose
+        // transition is a checkpoint (`Progression`). A reader before one of
+        // them drops what it asks.
+        .add_systems(
+            sim,
+            hold_authored_checkpoint_requests
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot)
+                .after(Platformer2dSimulationPhase::Progression)
+                .before(Platformer2dSimulationPhase::ResetProcessing),
         );
 }

@@ -875,6 +875,11 @@ pub struct CharacterCatalogEntry {
     /// ability list takes precedence. A seat keeps its own default kit.
     #[serde(default)]
     pub actor_default_grants: Vec<AbilityGrant>,
+    /// A hard launch floors this body as an actor: it tumbles, lies down and
+    /// gets up, at its provider's `ActorFootwork::tumble_speed`. For a sheet
+    /// that draws `knockdown` and `getup`. A match states its own threshold.
+    #[serde(default)]
+    pub tumbles: bool,
     /// Per-character axis-swept movement feel (the air-jump count today). `Some`
     /// authors this body's tuning so its live parameters come from the row
     /// instead of the global F3 dev tuning — the per-character analogue of

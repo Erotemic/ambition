@@ -663,6 +663,13 @@ impl Plugin for WorldPrepSchedulePlugin {
         );
         app.add_systems(
             sim,
+            crate::trains::start_placed_bodies
+                .after(crate::trains::keep_timetables)
+                .before(ambition_platformer2d_world::platforms::MovingPlatformStep)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),
+        );
+        app.add_systems(
+            sim,
             crate::trains::hold_rail_sections
                 .before(ambition_platformer2d_world::platforms::MovingPlatformStep)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),

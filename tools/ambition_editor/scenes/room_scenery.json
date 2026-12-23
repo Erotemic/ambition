@@ -1011,7 +1011,7 @@
   },
   {
    "room": "hobford_east_farm",
-   "exclude_ids": ["left-foreground-bank"],
+   "exclude_ids": ["left-foreground-bank", "left-front-plants", "left-front-seedheads", "foreground-rushes"],
    "extra_recipes": [
     {"recipe": "hobford_outskirts_layered", "origin": [420, 524], "id_prefix": "west-", "only_ids": ["farm-pasture-west", "farm-west-cottage", "farm-west-barn", "farm-west-orchard-0", "farm-west-orchard-1", "farm-west-orchard-2", "farm-barley-lower", "farm-lower-crop-0", "farm-lower-crop-1", "farm-lower-crop-2", "farm-lower-wall", "farm-middle-field", "farm-middle-crop-0", "farm-middle-crop-1", "farm-middle-crop-2", "farm-middle-cottage", "farm-near-tree-2", "farm-near-tree-3", "farm-kitchen-garden-1"]},
     {"recipe": "hobford_outskirts_layered", "origin": [-380, 930], "id_prefix": "east-", "only_ids": ["farm-high-pasture", "farm-high-tree-0", "farm-high-tree-1", "farm-high-tree-2", "farm-high-tree-3", "farm-high-tree-4", "farm-high-cottage", "farm-high-field", "farm-high-crop-0", "farm-high-crop-1", "farm-high-crop-2", "farm-high-crop-3", "farm-high-barn", "farm-high-wall"]}

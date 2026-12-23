@@ -63,6 +63,8 @@ fn arbitrate_attack_clashes(
     mut playing: Query<&mut ambition_combat::moveset::MovePlayback>,
     // The rules of each contender's own live room.
     tuning: ambition_combat::rules::CombatTuningOf,
+    // Who a body is, to name the one that cut a shot.
+    identities: Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
     mut clanked: MessageWriter<AttacksClanked>,
 ) {
     // Each contender with its live room. Two attacks clash only in one live
@@ -180,6 +182,7 @@ fn arbitrate_attack_clashes(
         defeated: Vec::new(),
         clanked: Vec::new(),
     };
+    let mut cutters: std::collections::BTreeMap<Entity, Entity> = std::collections::BTreeMap::new();
     for (room, mut contenders) in by_room {
         let rules = tuning.in_room(room).unwrap_or_default();
         if let Some(mut shots) = cut_by_room.remove(&room) {
@@ -187,7 +190,10 @@ fn arbitrate_attack_clashes(
             // The order puts every swing before every shot.
             contenders.sort_by(|a, b| a.order.cmp(&b.order));
             let swings = contenders.partition_point(|entrant| entrant.family != ClashFamily::Shot);
-            resolution.defeated.extend(ambition_combat::clank::cut_shots(&contenders[..swings], &shots, rules));
+            for (cut, by) in ambition_combat::clank::cut_shots(&contenders[..swings], &shots, rules) {
+                if let ClashAttack::Shot(shot) = cut { cutters.insert(shot, by); }
+                resolution.defeated.push(cut);
+            }
         }
         let room_resolution = resolve_clashes(&mut contenders, rules.clank_damage_window, rules);
         resolution.defeated.extend(room_resolution.defeated);
@@ -225,7 +231,9 @@ fn arbitrate_attack_clashes(
             // what losing a contest should look like.
             ClashAttack::Shot(entity) => {
                 if let Ok((_, kin, mut game, _, _, _)) = shots.get_mut(entity) {
-                    ambition_combat::projectile_outcomes::record(&mut commands, entity, ambition_combat::projectile_outcomes::ProjectileOutcomeKind::SpentByClash, None, Some(kin.pos));
+                    let cutter = cutters.get(&entity).map(|by| (*by,
+                        ambition_projectiles::ownership::ProjectileCredit::capture(identities.get(*by).ok(), tuning.room_of(*by))));
+                    ambition_combat::projectile_outcomes::record(&mut commands, entity, ambition_combat::projectile_outcomes::ProjectileOutcomeKind::SpentByClash, cutter, Some(kin.pos));
                     game.age = game.max_lifetime;
                 }
             }

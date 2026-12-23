@@ -64,8 +64,12 @@ fn release_retreating_boss(
             BossAttackIntent, BossAttackState, MovePlayback, ambition_mount::CanPilot,
             FlightStatedByRole,
         )>()
-        .insert((ActorFaction::Npc, ActorDisposition::Peaceful, ActorControl::default()));
+        .insert((ActorFaction::Npc, ActorDisposition::Peaceful, ActorControl::default()))
+        // The mark that `let_go_of_released_bosses` finds him by.
+        .entry::<crate::conduct::ConductedFacing>()
+        .or_insert(crate::conduct::ConductedFacing(1.0));
     commands.queue(move |world: &mut World| {
+        if let Some(mut row) = world.get_mut::<ambition_sprite_sheet::character::PinnedRow>(boss) { row.clear(); }
         keep_boss_size(world, boss, scale);
         let mut bodies = world.query::<(
             &mut ae::AbilityBase, &ae::AbilityContributions, &mut ae::ActorSurfaceState,
@@ -90,6 +94,24 @@ fn release_retreating_boss(
             });
         }
     });
+}
+
+/// Let go of the pose of a body that a script conducted and that is no boss
+/// now ([`release_retreating_boss`]). The script runs for a boss alone, and the
+/// blow that spends his resolve ends that on its tick, so the script cannot do
+/// it. A rider is let go once he is off his mount: until then the saddle would
+/// put him back on its seat.
+pub fn let_go_of_released_bosses(
+    released: Query<
+        Entity,
+        (With<crate::conduct::ConductedFacing>, Without<crate::BossConfig>, Without<ambition_mount::RidingOn>),
+    >,
+    mut commands: Commands,
+) {
+    for body in &released {
+        ae::release_pose_hold(&mut commands, body, ae::PoseHold::Conductor);
+        commands.entity(body).remove::<crate::conduct::ConductedFacing>();
+    }
 }
 
 /// Drive every boss's entity-local phase mechanism: seed from the encounter

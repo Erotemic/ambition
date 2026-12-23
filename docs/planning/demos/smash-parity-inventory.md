@@ -395,7 +395,7 @@ acceptance follows those distinctions.
 |---|---:|---:|---:|---|
 | Dizzy stars | ✔ | — | — | |
 | Shield-break pose sequence | ◐ | M | E1 | Publish one break phase from the break occurrence. |
-| Ledge-grab spark, respawn-platform FX | ▢ | S | — | |
+| Ledge-grab spark, respawn-platform FX | ✔ 2026-12-23 | S | — | A catch sparks at the lip and plays `player.ledge_grab`, which nothing had played (`movement_fx.rs`). The respawn platform comes in a ring of light with `player.respawn` and goes in a puff (`hold_the_respawn_platforms`). The parry, tech and smash charge cues are now in the sound bank: a Smash session had no source for them, so they were silent there. Not playtested yet. |
 | Offscreen indicators | ✔ | M | E1 | `ambition_render::rendering::cast_bubble`: a bubble on the edge of the view for a cast member outside it. |
 | Screen/star KO variants | ▢ | M | E1 | Resolve the kind from trajectory; stock authority unchanged. |
 | Directional taunts, voice families, announcer | ▢ | S/M | — | |

@@ -988,26 +988,47 @@ fn hold_the_respawn_platforms(
         ),
         bevy::prelude::With<ambition_platformer2d::actor::RespawnGrace>,
     >,
+    mut sfx: ambition_platformer2d::sfx::SfxWriter,
+    mut vfx: ambition_platformer2d::vfx::vfx::VfxWriter,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
+    use ambition_platformer2d::vfx::vfx::{sfx_space, ParticleKind, VfxMessage};
     let selected_generation = packs.of(&crate::smash_pack::PACK);
     let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
     for (room, mut platforms) in &mut rooms {
-        hold_the_respawn_platforms_of_one_room(selected_pack, 
+        let changes = hold_the_respawn_platforms_of_one_room(selected_pack, 
             &mut platforms,
             protected
                 .iter()
                 .filter(|(body, _, _)| live.of(*body) == Some(*room))
                 .map(|(_, seat, kin)| (seat.0, kin.pos)),
         );
+        // It arrives in a ring of light and goes in a puff, so the end of the
+        // protection is seen.
+        for (centre, placed) in changes {
+            if placed {
+                sfx.in_space(sfx_space(Some(*room))).write(ambition_platformer2d::sfx::SfxMessage::Play {
+                    id: ambition_platformer2d::sfx::ids::PLAYER_RESPAWN,
+                    emitter: centre.into(),
+                });
+            }
+            let (count, speed, color, kind) = if placed {
+                (18, 340.0, [0.75, 0.92, 1.0, 0.95], ParticleKind::Streak)
+            } else {
+                (10, 130.0, [0.75, 0.92, 1.0, 0.7], ParticleKind::Dust)
+            };
+            vfx.write_in(Some(*room), VfxMessage::Burst { pos: centre, count, speed, color, kind });
+        }
     }
 }
 
 /// [`hold_the_respawn_platforms`] for one live room: `protected` is the seat
-/// and the position of each protected body in that room.
+/// and the position of each protected body in that room. Returns the centre of
+/// each platform that came (`true`) or went.
 fn hold_the_respawn_platforms_of_one_room(selected_pack: &ambition_platformer2d::content::PreparedContentPack, platforms: &mut ambition_platformer2d::world::collision::MovingPlatformSet,
     protected: impl Iterator<Item = (usize, Vec2)>,
-) {
+) -> Vec<(Vec2, bool)> {
+    let mut changes = Vec::new();
     let mut wanted: Vec<(String, Vec2)> = Vec::new();
     for (seat, pos) in protected {
         wanted.push((
@@ -1024,14 +1045,19 @@ fn hold_the_respawn_platforms_of_one_room(selected_pack: &ambition_platformer2d:
     // so it vetoes every verb (`D-BRAIN-PLATFORM-FLOOR`). A respawn platform
     // is somewhere you leave.
     platforms.0.retain(|platform| {
-        !is_respawn_platform_id(&platform.id)
-            || wanted.iter().any(|(id, _)| *id == platform.id)
+        let kept = !is_respawn_platform_id(&platform.id)
+            || wanted.iter().any(|(id, _)| *id == platform.id);
+        if !kept {
+            changes.push((platform.pos, false));
+        }
+        kept
     });
     for (id, centre) in wanted {
         // Already placed: leave it where it is.
         if platforms.0.iter().any(|platform| platform.id == id) {
             continue;
         }
+        changes.push((centre, true));
         platforms.0.push(
             ambition_platformer2d::world::platforms::MovingPlatformState::from_sweep(
                 id,
@@ -1044,6 +1070,7 @@ fn hold_the_respawn_platforms_of_one_room(selected_pack: &ambition_platformer2d:
             ),
         );
     }
+    changes
 }
 
 /// Attacking gives up the respawn protection (the genre's anti-camping rule).

@@ -337,7 +337,7 @@ eventually will, but not right now."*). The machinery is built and tested.
 | Right-stick tilt/smash mode | ✔ | S | E1 | `ControlSettings::right_stick_mode`. |
 | Smash-input sensitivity options | ◐ | S | — | Expose `AttackGestureTuning` presets. |
 | Tap-jump option | ✔ | S/M | E1 | Re-measured 2026-11-20: `controls.tap_jump` (settings menu `TapJump`) makes stick-up emit the ordinary Jump semantic (`ambition_input::control`). |
-| Short-hop aerial macro | ✔ 2026-12-23 | S/M | E1 | An attack pressed with the jump, or in its three-frame squat, is an aerial on a short hop (`AxisManeuverState::jump_squat_attack`; the posture in `resolve_attack_gestures`). It used to start the standing jab, which rode a full hop up. An up smash keeps the floor's move. Measure with `whiff_drill --with-jump LEAD`. Not playtested yet. |
+| Short-hop aerial macro | ✔ 2026-12-23 | S/M | E1 | An attack pressed with the jump, or in its three-frame squat, is an aerial on a short hop (`AxisManeuverState::jump_squat_attack`; the posture in `resolve_attack_gestures`). It used to start the standing jab, which rode a full hop up. An up smash or a grab in the squat cancels the leap and stays on the floor (`MotionModel::cancel_jump_squat`), as in Melee. Measure with `whiff_drill --with-jump LEAD`. Not playtested yet. |
 | Alternate costume per seat | ▢ | M | — | Presentation variant; identity unchanged. |
 | Player tags | ▢ | S/M | — | Not simulation identity. |
 | Ready/start polish | ◐ | S/M | — | |

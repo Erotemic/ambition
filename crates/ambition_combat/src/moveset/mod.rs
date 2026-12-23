@@ -4464,6 +4464,9 @@ pub fn trigger_moveset_moves(
             // whose helpless window has passed.
             if let Ok(mut model) = motion_models.get_mut(entity) {
                 model.act_out_of_tumble();
+                if grounded && keeps_the_floor(proposer, gesture.pressed) {
+                    model.cancel_jump_squat();
+                }
             }
             start_move(StartingMove {
                 commands: &mut commands,
@@ -4599,6 +4602,9 @@ pub fn trigger_moveset_moves(
             // whose helpless window has passed.
             if let Ok(mut model) = motion_models.get_mut(entity) {
                 model.act_out_of_tumble();
+                if grounded && keeps_the_floor(proposer, gesture.pressed) {
+                    model.cancel_jump_squat();
+                }
             }
             start_move(StartingMove {
                 commands: &mut commands,
@@ -4643,6 +4649,21 @@ pub fn trigger_moveset_moves(
                 banked_charge: banked_for_this_move,
             });
         }
+    }
+}
+
+/// Whether an accepted ground move stops the leap of a jump squat: a grab or an
+/// up smash, as in the genre. Every other press leaves the leap alone.
+fn keeps_the_floor(
+    proposer: ProposedVerb,
+    pressed: Option<ambition_characters::actor::attack_gesture::AttackGestureIntent>,
+) -> bool {
+    match proposer {
+        ProposedVerb::Grab => true,
+        ProposedVerb::Attack => pressed.is_some_and(|press| {
+            press.strength == AttackStrength::Smash && press.direction == AttackDir::Up
+        }),
+        ProposedVerb::Unbuffered | ProposedVerb::Special => false,
     }
 }
 

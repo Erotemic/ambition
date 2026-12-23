@@ -830,6 +830,19 @@ impl MotionModel {
         }
     }
 
+    /// Stay on the floor: drop the leap a jump squat owes. The action authority
+    /// calls this when it accepts a move that keeps the floor. `false` when no
+    /// squat was running.
+    pub fn cancel_jump_squat(&mut self) -> bool {
+        match self {
+            Self::AxisSwept(axis) => {
+                axis.state.jump_squat_attack = false;
+                std::mem::take(&mut axis.state.jump_squat_timer) > 0.0
+            }
+            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => false,
+        }
+    }
+
     /// The gravity multiplier this body is under: its live effects on
     /// [`NumericAttribute::Gravity`], or `1.0` (the identity of the product it
     /// joins) for a policy that does not read them.

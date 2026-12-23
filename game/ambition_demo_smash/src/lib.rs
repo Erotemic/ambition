@@ -316,6 +316,7 @@ pub fn stage_room(stages: &crate::stages::SmashStages, id: &str) -> RoomSpec {
     world.edges.rise = Some(stages.blast.rise);
 
     let mut room = RoomSpec::new(id, world);
+    room.moving_platforms = stage.moving.iter().map(crate::stages::MovingStagePlatform::platform).collect();
     room.metadata.mode = Some(SMASH_MODE.to_string());
     // Label every fighter the same way. The presentation default hides the
     // plate on a driven body, which is right for exploration but singles out
@@ -1067,7 +1068,8 @@ fn hold_the_respawn_platforms_of_one_room(selected_pack: &ambition_platformer2d:
                 // Stationary: a zero-width sweep at zero speed.
                 0.0,
                 0.0,
-            ),
+            )
+            .with_visual(RESPAWN_PLATFORM_SPRITE),
         );
     }
     changes
@@ -1160,6 +1162,10 @@ const RESPAWN_PLATFORM_PREFIX: &str = "respawn_platform_";
 fn is_respawn_platform_id(id: &str) -> bool {
     id.starts_with(RESPAWN_PLATFORM_PREFIX)
 }
+
+/// The sheet a respawn platform is drawn as: a row of the pack's
+/// `prop_sheets.ron` and `platform_looks.ron`.
+const RESPAWN_PLATFORM_SPRITE: &str = "smash_respawn_platform";
 
 /// The platform a returning fighter materialises on (`respawn.platform` in
 /// `smash_stages.ron`).
@@ -2160,6 +2166,10 @@ impl bevy::prelude::Plugin for SmashExperiencePlugin {
         let selected_generation = crate::smash_pack::PACK.selected_in(app.world());
         let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
         install_smash_content(app);
+        // The respawn platform's sheet, and how it is laid on the platform.
+        crate::smash_pack::PACK.register_prop_sheets(app, SMASH_EXPERIENCE);
+        #[cfg(feature = "render")]
+        crate::smash_pack::PACK.state_platform_looks(app, SMASH_EXPERIENCE);
         ambition_platformer2d::input::DeclareGameControls::declare_game_controls(
             app, SMASH_EXPERIENCE, crate::input_bindings::controls(),
         );

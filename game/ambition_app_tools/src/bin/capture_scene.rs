@@ -94,6 +94,9 @@ struct SceneCaptureConfig {
     /// `--stocks N`: the stocks of that match, and a CPU in each seat, so a
     /// capture can reach its result.
     stocks: Option<u32>,
+    /// `--stage LABEL`: the stage of that match, as the select screen's stage
+    /// button names it.
+    stage: Option<String>,
     /// When the focus positional is the literal `player`, center the camera on
     /// the live player entity's position after warmup (no coordinate hunting).
     follow_player: bool,
@@ -2087,6 +2090,7 @@ impl SceneCaptureConfig {
         let mut character: Option<String> = None;
         let mut skin: Option<String> = None;
         let mut stocks: Option<u32> = None;
+        let mut stage: Option<String> = None;
         let mut route: Option<String> = None;
         let mut press: Vec<PressStep> = Vec::new();
         let mut press_during: Option<u32> = None;
@@ -2748,6 +2752,11 @@ impl SceneCaptureConfig {
                     stocks = Some(count.ok_or_else(|| "--stocks requires a count".to_string())?);
                     2
                 }
+                "--stage" => {
+                    let label = args.get(i + 1);
+                    stage = Some(label.ok_or_else(|| "--stage requires a stage button's label".to_string())?.clone());
+                    2
+                }
                 "--skin" => {
                     let Some(value) = args.get(i + 1) else {
                         return Err("--skin requires a look's catalog id".to_string());
@@ -2955,6 +2964,7 @@ impl SceneCaptureConfig {
                 character,
                 skin,
                 stocks,
+                stage,
                 follow_player: false,
                 player_beside: None,
                 interact_on_arrival: false,
@@ -3067,6 +3077,7 @@ impl SceneCaptureConfig {
             character,
             skin,
             stocks,
+            stage,
             dev_overlays,
             geometry_overlay,
             geometry_subject,
@@ -3461,6 +3472,15 @@ fn go_to_route(
             if let Some(skin) = config.skin.clone() {
                 eprintln!("capture_scene: the second seat wears the look '{skin}'");
                 roster.participants[1].skin = Some(skin.into());
+            }
+            if let Some(asked) = config.stage.as_deref() {
+                let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+                let offered = ambition_demo_smash::SmashStageChoice::all(&pack);
+                let chosen = offered.iter().find(|stage| stage.label(&pack).eq_ignore_ascii_case(asked)).unwrap_or_else(|| {
+                    let labels: Vec<_> = offered.iter().map(|stage| stage.label(&pack)).collect();
+                    panic!("no stage is labelled '{asked}'; the select screen offers {labels:?}")
+                });
+                commands.insert_resource(*chosen);
             }
             commands.insert_resource(roster);
         } else {

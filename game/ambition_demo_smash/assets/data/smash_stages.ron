@@ -44,7 +44,7 @@
     respawn: (rise: 200.0, protection_seconds: 2.0, seat_spacing: 64.0, platform: (96.0, 12.0)),
     // The stages the select screen offers, in the order its stage button walks
     // them. The first is the default: the stage recorded measurements used.
-    offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage"],
+    offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "smash_drift_stage"],
     stages: {
         // A platform surrounded by nothing. A fighter stage is a place you can
         // be knocked off; the empty space is the mechanic. The platform is
@@ -74,6 +74,23 @@
             label: "Narrow",
             blocks: [
                 (name: "smash_platform", kind: Solid, at: (160.0, 300.0), size: (320.0, 32.0)),
+            ],
+        ),
+        // One drop-through platform goes back and forth over a flat stage, out
+        // past each ledge and back. The main surface is thirteen 32 px tiles.
+        // The platform's top is 64 above it, a comfortable single jump, as
+        // the low tiers of `smash_platform_stage`. It turns 64 past each
+        // ledge, so for a part of each trip it is a place to land for a
+        // fighter that comes back to the stage, and for the rest it is not.
+        // A crossing is 416 px at 64 px/s: 6.5 s each way.
+        "smash_drift_stage": (
+            name: "Smash Stage (drift)",
+            label: "Drift",
+            blocks: [
+                (name: "smash_platform", kind: Solid, at: (112.0, 300.0), size: (416.0, 32.0)),
+            ],
+            moving: [
+                (name: "smash_drift", at: (48.0, 236.0), size: (128.0, 16.0), travel: 416.0, speed: 64.0, visual: Some("smash_drift_platform")),
             ],
         ),
         // The main surface plus three drop-through tiers (the engine's one-way

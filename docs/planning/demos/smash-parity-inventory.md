@@ -356,7 +356,7 @@ stage beside the others rather than editing one, and keep the shared envelope
 | Stage selection | ◐ | C | — | A stage cycle on the character-select screen (`SmashStageChoice`). A separate screen is a design question. |
 | Stage metadata and thumbnails | ▢ | M | — | |
 | Random stage | ✔ | S | — | 2026-11-21: the stage button walks the offered stages, then Random (`SmashStageOffer`). START resolves Random into `SmashStageChoice` from the agreed match seed, so every reader of the stage still sees one room and peers that agree on the lobby draw the same stage. Guard `a_random_stage_resolves_from_the_agreed_seed_at_start`. |
-| Moving-platform / hazard stage | ▢ | S/M | — | Existing mechanics; author a stage. |
+| Moving-platform / hazard stage | ◐ 2026-12-23 | S/M | — | The moving platform ships: `smash_drift_stage` ("Drift"), a 416 px stage with one drop-through platform that goes 64 px past each ledge and back. A stage states its moving platforms in `moving` (`smash_stages.ron`), so another is data only. A hazard stage is not built. Film it with `capture_scene --route smash_gameplay --character ID --stage Drift`. The backdrop of each stage now covers all that the match camera shows (`camera_reach`): a launch to the side showed a black bar past the edge of the picture. Not playtested yet. |
 | Hazards on/off knob | ▢ | M | E1 | Hazards read match rules. |
 | Standardized stage forms | ▢ | M | — | Authored variants first. |
 | Per-stage blast/respawn/camera tuning | ◐ | M | E1 | Stage-owned facts. Q87 done 2026-12-23: the respawn platforms hang 44 px over the top tier of `smash_platform_stage` (the respawn point rose 40 px on every stage). |
@@ -395,7 +395,7 @@ acceptance follows those distinctions.
 |---|---:|---:|---:|---|
 | Dizzy stars | ✔ | — | — | |
 | Shield-break pose sequence | ◐ | M | E1 | Publish one break phase from the break occurrence. |
-| Ledge-grab spark, respawn-platform FX | ✔ 2026-12-23 | S | — | A catch sparks at the lip and plays `player.ledge_grab`, which nothing had played (`movement_fx.rs`). The respawn platform comes in a ring of light with `player.respawn` and goes in a puff (`hold_the_respawn_platforms`). The parry, tech and smash charge cues are now in the sound bank: a Smash session had no source for them, so they were silent there. Not playtested yet. |
+| Ledge-grab spark, respawn-platform FX | ✔ 2026-12-23 | S | — | A catch sparks at the lip and plays `player.ledge_grab`, which nothing had played (`movement_fx.rs`). The respawn platform has its own art (`smash_respawn_platform`), comes in a ring of light with `player.respawn` and goes in a puff (`hold_the_respawn_platforms`). The parry, tech and smash charge cues are now in the sound bank: a Smash session had no source for them, so they were silent there. Not playtested yet. |
 | Offscreen indicators | ✔ | M | E1 | `ambition_render::rendering::cast_bubble`: a bubble on the edge of the view for a cast member outside it. |
 | Screen/star KO variants | ▢ | M | E1 | Resolve the kind from trajectory; stock authority unchanged. |
 | Directional taunts, voice families, announcer | ▢ | S/M | — | |

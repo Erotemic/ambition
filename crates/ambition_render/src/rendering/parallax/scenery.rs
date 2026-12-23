@@ -38,6 +38,21 @@ impl HeadOnEye {
     }
 }
 
+/// The size of the box, about the middle of the room, that a camera of the
+/// room stays in.
+///
+/// It is the room, for a room that a camera is clamped to. A room that states
+/// how far past its sides AND its top a body goes is an arena, and the camera
+/// of a match there follows the bodies out (`CastCameraBounds`): it is the
+/// room and those margins. A match may stop its camera nearer, not farther.
+pub(super) fn camera_reach(world: &ambition_platformer2d_core::World) -> Vec2 {
+    let size = Vec2::new(world.size.x.max(1.0), world.size.y.max(1.0));
+    let (Some(side), Some(rise)) = (world.edges.side, world.edges.rise) else {
+        return size;
+    };
+    size + 2.0 * Vec2::new(side, rise.max(world.edges.fall)).max(Vec2::ZERO)
+}
+
 /// A panel's room-space placement. Positive depth is behind the play plane.
 #[derive(Component, Clone, Copy, Debug)]
 pub enum SceneryLayout {
@@ -46,11 +61,13 @@ pub enum SceneryLayout {
 }
 
 impl SceneryLayout {
-    pub fn migrate(layer: &ParallaxLayerVisual) -> Self {
+    /// A finite picture that covers each view of a camera that stays in a box
+    /// of `reach` about the room's middle ([`camera_reach`]).
+    pub fn migrate(layer: &ParallaxLayerVisual, reach: Vec2) -> Self {
         let depth = Self::depth_from(layer.factor.x, layer.z);
         let magnification = 1.0 + depth / perspective_eye_distance(DESIGN_VIEW.y, REFERENCE_FOV_DEGREES);
         let reference = layer.panel_size(DESIGN_VIEW) * magnification;
-        let travel = layer.world_size + DESIGN_VIEW * (magnification - 1.0).max(0.0);
+        let travel = reach + DESIGN_VIEW * (magnification - 1.0).max(0.0);
         let size = reference.max(Vec2::splat(travel.max_element()));
         Self::Finite { room: Rect::from_center_size(Vec2::ZERO, size), depth }
     }
@@ -149,6 +166,35 @@ mod tests {
                     let ndc = clip.project_point3(world.extend(-depth)).truncate();
                     let plane = (Quat::from_rotation_z(-roll) * (projected - center).extend(0.0)).truncate();
                     assert!(ndc.abs_diff_eq(plane * 2.0 / Vec2::new(width, height), 1e-5));
+                }
+            }
+        }
+    }
+
+    /// A Smash camera goes past the sides of its room, and its views were wider
+    /// than the backdrop: a black bar was at the edge of the screen.
+    #[test]
+    fn a_backdrop_covers_each_view_of_an_arena_past_the_sides_of_its_room() {
+        let mut world = ambition_platformer2d_core::World::new("arena", Vec2::new(640.0, 480.0), Vec2::ZERO, Vec::new());
+        assert_eq!(camera_reach(&world), world.size, "a camera stays in a room with no open sides");
+        (world.edges.side, world.edges.rise, world.edges.fall) = (Some(400.0), Some(240.0), 240.0);
+        let reach = Rect::from_center_size(Vec2::ZERO, camera_reach(&world));
+        for spec in super::super::RUNTIME_PARALLAX_LAYERS.iter().filter(|spec| spec.z < FOREGROUND_PARALLAX_Z) {
+            let layer = ParallaxLayerVisual {
+                factor: Vec2::splat(spec.factor), z: spec.z, panel_scale: spec.panel_scale,
+                travel: Vec2::ZERO, world_size: world.size,
+            };
+            let layout = SceneryLayout::migrate(&layer, camera_reach(&world));
+            for height in [150.0, 320.0, 600.0, 800.0] {
+                let view = DESIGN_VIEW * height / DESIGN_VIEW.y;
+                for corner in [Vec2::new(-1.0, -1.0), Vec2::new(1.0, 1.0), Vec2::ZERO] {
+                    let center = corner * (reach.size() - view) * 0.5;
+                    let seen = Rect::from_center_size(center, view);
+                    let drawn = layout.project(HeadOnEye::new(center, height), seen, layout.depth(), None, 0.0).unwrap().rect.inflate(0.1);
+                    assert!(
+                        drawn.contains(seen.min) && drawn.contains(seen.max),
+                        "{:?}: the picture {drawn:?} does not cover the view {seen:?}", spec.asset
+                    );
                 }
             }
         }

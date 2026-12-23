@@ -1,0 +1,20 @@
+# `ambition_tables` — module map
+
+<!-- BEGIN generated module map (scripts/measure/modules_md.py) -->
+
+**ambition_tables** — What a body sits down to: card tables and stages, as simulation state.
+
+| Module | Its ONE concern (from the module's own `//!` header) |
+|---|---|
+| [`claim`](src/claim.rs) | The claim of one body on one seat of one activity. |
+| [`ending`](src/ending.rs) | How an activity ended, as a fact of the world that a story asks for (`activity.ended <activity> <result>`). |
+| [`poker`](src/poker.rs) | Poker tables in the world. |
+| [`war`](src/war.rs) | Games of War in the world. |
+
+_4 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+
+<!-- END generated module map -->
+
+## Notes
+
+_Hand-written notes live here and survive regeneration: the crate's authoritative state, its seams, and anything the module headers cannot say._

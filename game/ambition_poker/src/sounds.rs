@@ -62,6 +62,7 @@ fn interface_sound(control: Control) -> Option<SfxId> {
     use ambition_platformer2d::sfx::ids;
     match control {
         Control::Less | Control::More | Control::Preset(_) => Some(ids::UI_MENU_MOVE),
+        Control::Peek => None,
         Control::Speed | Control::Skip | Control::Face => Some(ids::UI_MENU_ACCEPT),
         Control::Leave | Control::Close => Some(ids::UI_MENU_BACK),
         Control::Fold | Control::CheckCall | Control::Raise | Control::AllIn => None,

@@ -40,6 +40,7 @@ struct RecordedControls {
     reset_pressed: bool,
     return_to_leader_pressed: bool,
     party_preference: ambition_platformer2d::sim::PartyControlPreference,
+    activity: ambition_platformer2d::sim::ActivityPress,
     start_pressed: bool,
 }
 
@@ -96,6 +97,7 @@ impl From<RecordedControls> for AgentAction {
             return_to_leader: c.return_to_leader_pressed,
             party_preference: c.party_preference,
             start: c.start_pressed,
+            activity: c.activity,
             // The trace format predates the cutscene controls; an old
             // recording neither confirms nor cancels.
             confirm: false,
@@ -163,6 +165,8 @@ fn parse_trace_json(text: &str) -> Result<Vec<RecordedFrame>, String> {
                 party_preference: controls.get("party_preference").map(|value| serde_json::from_value(value.clone()))
                     .transpose().map_err(|error| format!("frame {i}: invalid party preference: {error}"))?.unwrap_or_default(),
                 start_pressed: bool_field(controls, "start_pressed"),
+                activity: controls.get("activity").map(|value| serde_json::from_value(value.clone()))
+                    .transpose().map_err(|error| format!("frame {i}: invalid activity press: {error}"))?.unwrap_or_default(),
             },
             player_pos: RecordedPos {
                 x: f32_field(pos_obj, "x"),

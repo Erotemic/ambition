@@ -88,6 +88,8 @@ pub struct AgentAction {
     pub return_to_leader: bool,
     pub party_preference: ambition_platformer2d::sim::PartyControlPreference,
     pub start: bool,
+    /// A press at the activity the body sits at. See `ControlFrame::activity`.
+    pub activity: ambition_platformer2d::sim::ActivityPress,
     /// Rising edge of the participant's confirm, which dismisses a cutscene's
     /// dialogue beat. See `ControlFrame::confirm_pressed`.
     pub confirm: bool,
@@ -192,6 +194,7 @@ impl From<AgentAction> for ControlFrame {
             cancel_held: a.cancel_held,
             // A scripted action is an eligible supply; it has no capture.
             input_interrupted: false,
+            activity: a.activity,
             buttons: ControlButtons::NONE
                 .press_if(ControlButton::JUMP, a.jump)
                 .hold_if(ControlButton::JUMP, a.jump_held)

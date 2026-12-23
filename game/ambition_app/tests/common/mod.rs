@@ -58,6 +58,7 @@ pub fn base() -> AgentAction {
         return_to_leader: false,
         party_preference: Default::default(),
         start: false,
+        activity: Default::default(),
         modifier: false,
         modifier_held: false,
         aim_x: 0.0,

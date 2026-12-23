@@ -122,9 +122,12 @@ title: frontier_prospector
         <<else>>
             Elias: The back table. Hold'em, ten and twenty. The fellow in the hat deals himself friendly, so watch his hands.
         <<endif>>
-        -> Deal me in.
+        -> Deal me in — 40g <<if condition_pair("poker.can_sit", "@initiator", "wet_whistle")>>
             Elias: Pull up a chair. I'll hold your coat.
-            <<command "poker.sit" "wet_whistle">>
+            <<command "poker.sit" "@initiator" "wet_whistle">>
+        -> Is there a game with no money in it?
+            Elias: Fia and Galwah play for buttons, the two of them. Go easy on the buttons.
+            <<command "poker.sit" "@initiator" "wet_whistle_friendly">>
         -> Another time.
             Elias: The cards'll wait. They always do.
     -> ‹go›

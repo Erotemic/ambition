@@ -634,7 +634,10 @@ pub fn populate_seat_control_frames(
     mut raw: ResMut<ambition_characters::control::SeatRawFrames>,
     // The one evaluation of the frame-mode policy; simulation reads this table.
     mut seat_modes: ResMut<ambition_characters::control::SeatControlFrameModes>,
-    mut latches: Option<ResMut<ambition_characters::control::SlotControlLatches>>,
+    (mut latches, mut activity): (
+        Option<ResMut<ambition_characters::control::SlotControlLatches>>,
+        Option<ResMut<ambition_characters::control::SeatActivityPresses>>,
+    ),
     // That is the shape this fork kept producing: not two implementations, one implementation
     // with one caller.
     windows: Query<&Window>,
@@ -723,6 +726,11 @@ pub fn populate_seat_control_frames(
             // The supply is interrupted (IN5): a continuation that needs it
             // is withdrawn, on the latchless road as on the latch's.
             paused_frame.input_interrupted = true;
+            // An activity has the seat's input while its body sits, so its
+            // presses are made here and on no other branch.
+            if let Some(activity) = activity.as_deref_mut() {
+                paused_frame.activity = activity.take(slot);
+            }
             raw.set(slot, paused_frame);
             // Menu edges must survive rendered frames with no simulation tick.
             // Gameplay edges and held movement must not cross the capture boundary.
@@ -730,6 +738,10 @@ pub fn populate_seat_control_frames(
                 latches.suppress_gameplay(slot);
             }
             continue;
+        }
+        // The activity ended before its last press was taken.
+        if let Some(activity) = activity.as_deref_mut() {
+            activity.take(slot);
         }
         let mut next_frame = history.read(actions, filters, !rebound);
         if map.is_some() || menu.is_some() {

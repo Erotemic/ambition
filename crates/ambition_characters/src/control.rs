@@ -120,6 +120,25 @@ impl SeatRawFrames {
     }
 }
 
+/// What each seat asks of the activity its body sits at, until the next device
+/// frame takes it. The activity's own controls write it (a table's buttons, a
+/// stage's strings); the frame's publisher is the only reader.
+#[derive(bevy::ecs::resource::Resource, Clone, Copy, Debug, Default)]
+pub struct SeatActivityPresses([ambition_platformer2d_core::ActivityPress; SlotControls::MAX_SLOTS]);
+
+impl SeatActivityPresses {
+    pub fn press(&mut self, slot: PlayerSlot, press: ambition_platformer2d_core::ActivityPress) {
+        if let Some(entry) = self.0.get_mut(slot.0 as usize) {
+            *entry = entry.merge_sample(press);
+        }
+    }
+
+    /// Take this seat's press for its next frame.
+    pub fn take(&mut self, slot: PlayerSlot) -> ambition_platformer2d_core::ActivityPress {
+        self.0.get_mut(slot.0 as usize).map(std::mem::take).unwrap_or_default()
+    }
+}
+
 /// Each seat's CONTROL-FRAME INTERPRETATION POLICY, resolved at input capture.
 ///
 /// ⛔⛤ **THIS EXISTS SO DETERMINISTIC SIMULATION NEVER READS `UserSettings`.**

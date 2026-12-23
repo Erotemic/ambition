@@ -206,6 +206,7 @@ dependencies = [
  "ambition_rhythm",
  "ambition_sim_harness",
  "ambition_sprite_part_format",
+ "ambition_tables",
  "bevy",
  "bevy-inspector-egui",
  "bevy_common_assets",
@@ -1833,6 +1834,7 @@ name = "ambition_poker"
 version = "0.1.0"
 dependencies = [
  "ambition_platformer2d",
+ "ambition_tables",
  "bevy",
  "bevy_poker",
  "rand 0.8.8",
@@ -2147,6 +2149,18 @@ dependencies = [
  "serde",
  "serde_json",
  "tracing",
+]
+
+[[package]]
+name = "ambition_tables"
+version = "0.1.0"
+dependencies = [
+ "ambition_platformer2d",
+ "bevy",
+ "bevy_poker_core",
+ "bevy_war_core",
+ "ron 0.11.0",
+ "serde",
 ]
 
 [[package]]
@@ -3768,6 +3782,7 @@ dependencies = [
  "bevy",
  "bevy_card_orbit",
  "bevy_poker_core",
+ "getrandom 0.2.17",
  "rand 0.8.8",
  "rand_chacha 0.3.1",
  "ron 0.11.0",
@@ -3779,7 +3794,6 @@ name = "bevy_poker_core"
 version = "0.1.0"
 dependencies = [
  "chironaut",
- "getrandom 0.2.17",
  "rand 0.8.8",
  "rand_chacha 0.3.1",
  "serde",
@@ -4324,6 +4338,15 @@ dependencies = [
  "disqualified",
  "indexmap",
  "thread_local",
+]
+
+[[package]]
+name = "bevy_war_core"
+version = "0.1.0"
+dependencies = [
+ "bevy_poker_core",
+ "rand_chacha 0.3.1",
+ "serde",
 ]
 
 [[package]]

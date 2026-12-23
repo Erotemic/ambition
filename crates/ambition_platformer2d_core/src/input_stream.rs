@@ -47,7 +47,9 @@ pub const INPUT_STREAM_VERSION: u32 = 3;
 ///
 /// 11 (2026-12-22): the verbs' bools are three `u32`s, `ControlFrame::buttons`. A new verb
 /// takes a number and does not move the wire.
-pub const CONTROL_FRAME_WIRE_IDENTITY: u32 = 11;
+///
+/// 12 (2026-12-23): `ControlFrame::activity`, a trailing `u32`.
+pub const CONTROL_FRAME_WIRE_IDENTITY: u32 = 12;
 
 /// Everything wrong with a stream, said precisely enough to act on.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -531,14 +531,17 @@ pub fn update_declared_hud_gauges(
 /// text, so a game may publish conditionally without the declaration changing.
 pub fn update_declared_hud(
     readouts: Res<HudReadouts>,
-    mut slots: Query<(&DeclaredHudSlot, &mut Text, &mut TextFont)>,
+    mut slots: Query<(&DeclaredHudSlot, &DeclaredHudSpec, &mut Text, &mut TextFont, &mut TextColor)>,
 ) {
-    for (slot, mut text, mut font) in &mut slots {
+    for (slot, spec, mut text, mut font, mut color) in &mut slots {
         let readout = readouts.get(&slot.0);
         let next = readout.map(|readout| readout.text()).unwrap_or_default();
         if text.0 != next {
             text.0 = next;
         }
+        let [r, g, b, a] = spec.0.color;
+        let [r, g, b] = readout.and_then(|readout| readout.standing_of()?.tint).unwrap_or([r, g, b]);
+        color.set_if_neq(TextColor(Color::srgba(r, g, b, a)));
         // The punch: a readout that was just hit draws bigger for the same beat
         // as the freeze, because both come from the same number.
         //
@@ -1007,6 +1010,7 @@ mod punch_tests {
                 portrait: None,
                 portrait_frame: None,
                 portrait_colors: None,
+                tint: None,
                 stock_icon: None,
                 remaining: 2,
                 started: 3,
@@ -1026,6 +1030,7 @@ mod punch_tests {
             .world_mut()
             .spawn((
                 DeclaredHudSlot(HudSlotId::new("p1"), 16.0),
+                DeclaredHudSpec(HudSlotSpec::new("p1")),
                 Text::new(String::new()),
                 TextFont {
                     font_size: FontSize::Px(16.0),

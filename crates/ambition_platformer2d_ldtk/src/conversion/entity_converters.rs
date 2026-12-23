@@ -1010,7 +1010,7 @@ pub(super) fn switches_without_their_prop(
             let PlacementSchema::Interactable(interactable) = &record.schema else { return None };
             let named = interactable.prop.as_ref()?;
             (!props.iter().any(|prop| &prop.name == named))
-                .then(|| format!("`{}` is worked through `{named}`, which is not a Prop name in this active area", record.id))
+                .then(|| format!("`{}` is worked through `{named}`, which is not a Prop name in this active area", record.id.as_str()))
         })
         .collect()
 }

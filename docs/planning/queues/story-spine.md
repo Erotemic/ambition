@@ -1,6 +1,6 @@
 # Agent 2: story spine
 
-**In hand:** nothing.
+**In hand:** item 1, milestones as data (2026-12-23).
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.

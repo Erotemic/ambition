@@ -102,11 +102,12 @@ pub struct CharacterAnimator {
     /// body is drawn in (`RiggedSpriteAsset::face_as`): a hurt expression
     /// that keeps the pose. `None`: the face of the row.
     pub expression: Option<(String, usize)>,
-    /// A row drawn over the row the body is drawn in, at this frame
+    /// Rows drawn over the row the body is drawn in, the first the furthest
+    /// from the viewer in front and behind, each at this frame
     /// (`RiggedSpriteAsset::layer_over`): a ward that keeps its own clock;
     /// and whether the body is drawn mirrored, which the layer undoes so it
-    /// keeps its turn when the body turns round. `None`: no layer.
-    pub layer: Option<(String, usize, bool)>,
+    /// keeps its turn when the body turns round. Empty: no layer.
+    pub layers: Vec<(String, usize, bool)>,
     /// The share of its health the body has lost (0 whole, 1 spent): its
     /// wound tracks show this much (`RiggedSpriteAsset::wounded_by`).
     pub wounds: f32,
@@ -169,7 +170,7 @@ impl CharacterAnimator {
             turn_left: 0.0,
             head_turn: None,
             expression: None,
-            layer: None,
+            layers: Vec::new(),
             wounds: 0.0,
         }
     }

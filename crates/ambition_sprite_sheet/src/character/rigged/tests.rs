@@ -1244,14 +1244,14 @@ fn a_layer_rides_the_head_and_keeps_its_turn() {
     let asset = RiggedSpriteAsset::from_published_ron(text).expect("a schema-2 flipbook");
     let mut out = Vec::new();
     asset.tween_into("bite", 0, 0.0, &mut out).unwrap();
-    assert!(asset.layer_over("ring", 0, false, &mut out));
+    assert!(asset.layer_over("ring", 0, false, &mut 0, &mut out));
     let tracks: Vec<_> = out.iter().map(|draw| draw.track).collect();
     assert_eq!(tracks, [Some(1), Some(0), Some(2)], "behind, the body, in front");
     assert_eq!(out[0].at, Vec2::new(-2.0, -28.0), "moved as the skull moved from rest");
     assert_eq!((out[2].at, out[2].rotation), (Vec2::new(22.0, -24.0), 2.0));
     let mut mirrored = Vec::new();
     asset.tween_into("bite", 0, 0.0, &mut mirrored).unwrap();
-    asset.layer_over("ring", 0, true, &mut mirrored);
+    asset.layer_over("ring", 0, true, &mut 0, &mut mirrored);
     // Mirrored about the skull (x = 10), turned to its mirror: the body's
     // mirror then draws it as authored about the turned head.
     assert_eq!(mirrored[0].at, Vec2::new(22.0, -28.0));
@@ -1499,4 +1499,30 @@ fn a_blend_into_a_turn_draws_the_turns_own_pose() {
     let mut blended = to.to_vec();
     flipbook.blend_from(from, 0.5, &mut blended);
     assert_ne!(blended, to, "walk into idle still slides");
+}
+
+/// An aura goes round the body and its clothes, and leaves the rest alone.
+#[test]
+fn a_track_name_says_what_the_part_is_to_the_body() {
+    use TrackKind::*;
+    for (name, kind) in [
+        ("near_arm_u", Body),
+        ("brain_jar", Body),
+        ("near_arm_u__top", Body),
+        ("neck_ring", Body),
+        ("scarf_tail_0", Worn),
+        ("overlay:crown", Worn),
+        ("blade_far", Held),
+        ("overlay:far_wing", Wing),
+        ("arc_hand_1", Effect),
+        ("overlay:ring_back", Effect),
+        ("aerial_blade_trail", Effect),
+        // One picture of a body and its wing is of the body.
+        ("front_left_wing+front_torso", Body),
+        // A name that would tell wrongly states it.
+        ("body:ring", Body),
+        ("held:lantern", Held),
+    ] {
+        assert_eq!(TrackKind::of(name), kind, "{name}");
+    }
 }

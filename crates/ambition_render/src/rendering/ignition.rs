@@ -400,7 +400,7 @@ fn declare_ignition_demand(
             .then(a.entity.cmp(&b.entity))
     });
     for candidate in candidates.iter().take(MAX_COMPOSED_IGNITIONS) {
-        demand.declare(candidate.entity);
+        demand.declare_outline(candidate.entity);
     }
 }
 
@@ -466,7 +466,14 @@ fn source_frame(
             }
         }
     }
-    let image = body.image.read(rig, layouts, images).or_else(|| body.image.read(None, layouts, images))?;
+    let mut image = body.image.read(rig, layouts, images).or_else(|| body.image.read(None, layouts, images))?;
+    // It burns on the body: not on the sword it holds, nor on its wings.
+    if let Some((outline, _)) = rig.filter(|_| image.composed).and_then(|(_, rig)| rig.outline_image()) {
+        if let Some(page) = images.get(&outline.image) {
+            image.image = outline.image.clone();
+            image.region = ambition_sprite_fx::TextureRegion { rect: outline.rect, page_size: page.size_f32() };
+        }
+    }
     let mut basis = SpriteFrameBasis { uv_rect: image.region.uv_rect(), size: image.size };
     let mut anchor = image.anchor;
     let sample = if image.composed {

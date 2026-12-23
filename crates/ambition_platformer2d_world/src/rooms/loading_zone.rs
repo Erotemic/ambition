@@ -71,6 +71,11 @@ pub enum LoadingZonePresentation {
     Continuous,
 }
 
+/// A zone whose id starts with this is a byway: open as any other, and not
+/// the road a traveler takes while another is as short (a climb over a ridge,
+/// a forest beside the public road).
+pub const BYWAY_ZONE_PREFIX: &str = "byway_";
+
 /// A non-colliding rectangular trigger that swaps the active room.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LoadingZone {

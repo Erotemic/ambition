@@ -172,8 +172,9 @@ over or under another joins it the same way (the ridge over the workshop's
 yard); `"keep_ids"` names the room's own cards that stay past `until`. Two rooms that are meant
 to look unlike each other (a cave mouth) go in the left room's `seams_ok`
 (`{"right room": "why"}`). The ground is not part of it: rooms with
-different biomes change their terrain skin at the edge
-(`fantasy_workshop_yard_ground` lays the lane's ground in the workshop's yard).
+different biomes change their terrain skin at the edge. Inside one room a
+`LookZone` (LDtk entity, field `terrain`: a theme) gives the ground in it another
+skin: Garrett's barn on its hill, in `intro_wake_room`.
 
 **The art must not lie about the play.** The renderer draws every feature
 (hazards, hazard cells, breakables, pickups, chests, switches, spawns) over
@@ -188,7 +189,7 @@ lists every such card to look at in the game, and a row with
 `"ground_in_play": false` leaves out a floating card rather than give it
 such ground. Look at what `ledges` names before acting: a niche or a dais
 can be meant. A ledge looked at in play and kept goes in the row's
-`ledges_ok` (`{"card id": "why"}`), and `ledges` stops naming it.
+`ledges_ok` (`{"card id": "why"}`), and `ledges` stops naming it (`floats_ok` does the same for `audit`).
 
 `prop_support.sh` asks each prop to stand on collision, a slope, water or
 another prop's drawn top (a decoration is drawn at its sheet's aspect, so a

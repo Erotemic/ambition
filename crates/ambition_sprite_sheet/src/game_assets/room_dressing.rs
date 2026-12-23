@@ -225,6 +225,12 @@ pub fn room_dressing_asset_id(theme: ParallaxTheme, part: RoomDressingPart) -> A
     AssetId::new(format!("room.dressing.{}.{}", theme.key(), part.key()))
 }
 
+/// The looks of the parts of a room whose ground has its own
+/// (`LookZoneSpec`), each once.
+pub fn look_zone_themes(room: &ambition_platformer2d_world::rooms::RoomSpec) -> std::collections::BTreeSet<ParallaxTheme> {
+    room.look_zones.iter().filter_map(|zone| ParallaxTheme::from_key(&zone.terrain)).collect()
+}
+
 pub fn door_skins(room: &ambition_platformer2d_world::rooms::RoomSpec) -> impl Iterator<Item = ParallaxTheme> + '_ {
     room.loading_zones.iter()
         .filter(|zone| zone.shows_marker())

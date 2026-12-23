@@ -1602,6 +1602,30 @@
       "fields": []
     },
     {
+      "identifier": "LookZone",
+      "probe_size": [
+        64,
+        64
+      ],
+      "note": "a part of the room whose ground has its own look: the blocks inside take the terrain skin of another theme (a barn on a hill, a mine under it). Presentation only.",
+      "fields": [
+        {
+          "name": "terrain",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "creator_workshop",
+          "note": "the theme whose terrain skin the blocks inside take, as a level's `biome` names one. A theme with no skin draws plain blocks."
+        },
+        {
+          "name": "bare",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "no decor of a theme stands inside. Absent is false."
+        }
+      ]
+    },
+    {
       "identifier": "CutsceneTrigger",
       "probe_size": [
         64,

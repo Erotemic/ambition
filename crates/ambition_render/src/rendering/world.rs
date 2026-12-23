@@ -77,7 +77,7 @@ pub fn present_live_room_visuals(
             if !spec.world.water_regions.is_empty() {
                 game_assets::ensure_room_liquid_motion(assets, catalog, server, spec);
             }
-            for skin in game_assets::door_skins(spec) {
+            for skin in game_assets::door_skins(spec).into_iter().chain(game_assets::look_zone_themes(spec)) {
                 if !assets.room_dressing.attempted(skin) {
                     assets.room_dressing.ensure_theme_loaded(catalog, server, skin);
                 }
@@ -193,6 +193,7 @@ pub fn spawn_room_visuals(
             let centre = BVec2::new(prop.pos.x, prop.pos.y);
             (centre - half, centre + half)
         }));
+        keep_out.extend(spec.look_zones.iter().filter(|zone| zone.bare).map(|zone| rect(&zone.aabb)));
         keep_out.extend(spec.shrines.iter().map(|shrine| around(shrine.pos)));
         keep_out.extend(spec.ground_items.iter().map(|item| around(item.pos)));
         // A block that is not ground (a hazard, an orb, a pad) is a thing of
@@ -214,8 +215,12 @@ pub fn spawn_room_visuals(
         let size = BVec2::new(world.size.x, world.size.y);
         // A theme with two states lays the skin of each on the same blocks;
         // the room's look shows each one where the room is in that state.
-        let states = std::iter::once(theme).chain(assets.and_then(|assets| assets.room_themes.alternate(theme)));
-        for laid in states {
+        let looks = std::iter::once(theme).chain(game_assets::look_zone_themes(spec).into_iter().filter(|look| *look != theme));
+        let states = looks.flat_map(|theme| {
+            std::iter::once((theme, theme))
+                .chain(assets.and_then(|assets| assets.room_themes.alternate(theme)).map(|laid| (theme, laid)))
+        });
+        for (theme, laid) in states {
             commands.spawn_session_scoped(
                 session_scope,
                 (
@@ -230,14 +235,20 @@ pub fn spawn_room_visuals(
         }
     }
     for block in &world.blocks {
-        spawn_block(
-            commands,
-            session_scope,
-            world,
-            block,
-            assets,
-            theme,
-        );
+        let ground = matches!(block.kind, ae::BlockKind::Solid | ae::BlockKind::OneWay);
+        if theme.is_none() || !ground || spec.look_zones.is_empty() {
+            spawn_block(commands, session_scope, world, block, assets, theme);
+            continue;
+        }
+        let (centre, half) = (block.aabb.center(), block.aabb.half_size());
+        for (zone, min, max) in ambition_platformer2d_world::rooms::look_pieces(&spec.look_zones, centre - half, centre + half) {
+            let look = zone
+                .and_then(|zone| game_assets::ParallaxTheme::from_key(&spec.look_zones[zone].terrain))
+                .or(theme);
+            let mut piece = block.clone();
+            piece.aabb = ae::Aabb { min: min.into(), max: max.into() };
+            spawn_block(commands, session_scope, world, &piece, assets, look);
+        }
     }
     // The authored matte of the theme: the water backdrop shows it until the
     // generated art loads, and also when that art is not generated.

@@ -79,7 +79,7 @@ fn the_lesson_waits_for_a_landing_and_a_real_hit_under_rewinds() {
                 .resource_mut::<AmbitionGameSave>()
                 .data_mut()
                 .set_flag("intro_training_active", true);
-            sim.teleport_player((660.0, 328.0));
+            sim.teleport_player((660.0, 1096.0));
             sim.rebase_rollback_history().unwrap();
             for _ in 0..90 {
                 sim.step(base());
@@ -166,7 +166,7 @@ fn the_lesson_waits_for_a_landing_and_a_real_hit_under_rewinds() {
 #[test]
 fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
     let mut sim = workshop(false, 0);
-    sim.teleport_player((1080.0, 328.0));
+    sim.teleport_player((1080.0, 1096.0));
     // Scout rests; the night falls and Garrett bars the door before the raid.
     crate::common::walk::rest_for_the_night(&mut sim);
     let mut saw_raider = false;

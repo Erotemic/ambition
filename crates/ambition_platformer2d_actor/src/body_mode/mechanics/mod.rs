@@ -201,7 +201,9 @@ pub fn update_body_mode(
         // While flying, holding a climb direction is "fly", not "grab the ladder"
         // — flight suppresses ladder auto-climb so you can fly past / over a
         // ladder without snapping onto it. (Land or disable flight to climb.)
-        let climb_initiator = climb_axis_held && !(climb_axis_down && on_ground && !jump_pressed);
+        // Down + Jump releases a ladder. Do not attach on the release tick.
+        let climb_initiator = climb_axis_held && !(climb_axis_down && on_ground)
+            && !(down_held && jump_pressed);
         if abilities.abilities.climb
             && climbable_contact_present
             && climb_initiator

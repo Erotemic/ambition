@@ -83,6 +83,10 @@ pub(super) fn sync_gravity_zone_visual(
         let Some((room, world)) = rooms.room_of(entity).and_then(|room| Some((room, rooms.in_room(room)?))) else {
             continue;
         };
+        // A round well is a planet's: the planet is its picture.
+        if zone.dir == ae::Vec2::ZERO {
+            continue;
+        }
         let hue = zone_hue(zone.dir);
         let color = hue.with_alpha(0.16);
         let center = (zone.aabb.min + zone.aabb.max) * 0.5;

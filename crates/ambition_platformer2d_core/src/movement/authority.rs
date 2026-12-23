@@ -44,7 +44,7 @@ use crate::{SweepSample, Vec2};
 /// room load and `ambition_platformer2d_runtime`'s lifecycle commit — two crates,
 /// one arrival authority, no shared name. Surfaced by
 /// `engine.velocity-writes-are-authority-only` on its first run.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ArrivalMomentum {
     /// Arrive at rest: a door, a respawn, a scripted placement. The room change
     /// is a new beginning and the body's old speed means nothing in it.
@@ -53,6 +53,10 @@ pub enum ArrivalMomentum {
     /// through a seam, so a player who walked off the right edge at full tilt
     /// keeps walking.
     Preserve,
+    /// Keep the incoming velocity, turned by this angle in radians (positive
+    /// from +x toward +y): the room goes on where the body left the other one,
+    /// and its axes stand at an angle to the other's.
+    Turned(f32),
 }
 
 /// THE room-arrival authority: reset the body for its new room, then apply the
@@ -88,7 +92,12 @@ pub fn arrive_body_in_room(
     } else {
         fly_enabled && abilities.fly
     };
-    if momentum == ArrivalMomentum::Preserve {
+    let kept = match momentum {
+        ArrivalMomentum::Reset => None,
+        ArrivalMomentum::Preserve => Some(incoming),
+        ArrivalMomentum::Turned(turn) => Some(crate::Vec2::from_angle(turn).rotate(incoming)),
+    };
+    if let Some(velocity) = kept {
         //  AND THE RITUAL REGREW INSIDE THE FUNCTION WRITTEN TO KILL IT.
         //
         // `reset_body_clusters` transits at `TransitVelocity:Zero`, and a transit rebuilds the
@@ -100,7 +109,7 @@ pub fn arrive_body_in_room(
         // Reconciling AFTER the momentum policy is what makes the arrival one
         // operation: whatever velocity the body leaves here with is the velocity
         // every derived motion fact was built from.
-        clusters.kinematics.vel = incoming;
+        clusters.kinematics.vel = velocity;
         reconcile_transit(model, clusters);
     }
 }

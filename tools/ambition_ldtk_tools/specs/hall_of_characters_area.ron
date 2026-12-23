@@ -8878,24 +8878,6 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1280,
-                    992,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "director",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_director",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
                     1528,
                     992,
                 ],

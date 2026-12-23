@@ -243,6 +243,9 @@ FINAL TOUR*. He speaks to his agent and not to the player:
 > **bossofthegame:** No plan. Just do it. I'm going to walk away for a few minutes.
 > **bossofthegame:** When I come back the player should be dead. Do not ask me for input.
 
+The fight waits for him: the stage's `BossSpawn` wakes when the briefing's flag
+is set, which its end and a skip both do.
+
 Full Stack strikes its first chord in the encounter intro (`intro_seconds`).
 The name card adds *or retires* after *Until the day he dies…*.
 
@@ -292,9 +295,10 @@ the Smash fighter brain (level 6) and take turns at the player.
 | Geppetto (`movesets/geppetto.ron`) | None | Three notes in one beat, a thread to pull you in, a pedal that can launch either fighter and a wire to swing on. |
 | Wren (`movesets/wren.ron`) | the sword | A dash that finds you, a full turn of the wrench, a slam that cracks the floor, and an updraft of feathers. |
 
-On this stage they are about as wide as the player: 108 to 118 tall, and the
-Boss is 128. `size_summon` sets that, and their reach grows with them. In the
-rest of the game they have their own size.
+Each character has one size, its catalog row's `standing_height`, here and in
+the rest of the game (Jon, 2026-12-23). The Boss is 190 cm, which is 73.5 units;
+Scout is 48. The Director of Smash is the same person with his pen: his row is
+a `form_of` the Boss, and keeps its own name.
 
 [Geppetto plays the stage](geppetto.md) describes his attacks and the ways
 to answer them. His moves and their timing are the same in both fights.
@@ -311,6 +315,11 @@ the green room door. A released boss is a character like any other: he keeps
 the size of the fight, and the character road draws him. The door opens on
 `boss.cleared boss_stage.bossofthegame`. The Hall practice fight has its own
 result and does not start this scene.
+
+When he is beaten, the show ends for his band too (`mount_talks`, and the flag
+`boss_band_rests`). Full Stack draws himself again and talks. The agents that
+fought leave, and Geppetto, Wren and Clause stand at their instruments and
+talk, on this visit and on later ones (`dialogue/sandbox/final_boss.yarn`).
 
 The green room scene marks the end of Early Early Access. The boss still
 holds his title, and the game returns control to the player. The stage and

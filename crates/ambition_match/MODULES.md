@@ -15,8 +15,9 @@
 | [`settlement`](src/settlement.rs) | Rollback-safe match settlement state. |
 | [`snapshot_impls`](src/snapshot_impls.rs) | Rollback wire format for the match receipt and the per-body seat. |
 | [`staging`](src/staging.rs) | Three ways to stage a cast, one projection. |
+| [`tally`](src/tally.rs) | What each seat did in a match: the falls, the knockouts and the damage of the results card. |
 
-_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

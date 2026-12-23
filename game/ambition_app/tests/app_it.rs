@@ -23,6 +23,7 @@ mod the_western_line;
 mod the_sky_trial_flies_to_space_and_back;
 mod the_boss_stage_has_scripted_pyro;
 mod the_final_boss_is_made_to_miss;
+mod the_final_boss_briefs_his_agent;
 mod smash_hit_properties;
 mod smash_change_form;
 mod a_tackle_holds_one_of_two;

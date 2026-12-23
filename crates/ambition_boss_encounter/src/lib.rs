@@ -26,6 +26,7 @@ pub mod behavior;
 pub mod conditions;
 mod catalog;
 mod clusters;
+mod curtain;
 pub mod ecs;
 pub mod conduct;
 pub mod extension;

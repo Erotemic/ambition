@@ -19,6 +19,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, LiveRoo
 use ambition_platformer2d_shared_tangle::body::PrimaryLiveRoom;
 use ambition_platformer2d_shared_tangle::gameplay_presentation::ResolvedGameplayPresentation;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+use ambition_platformer2d_shared_tangle::schedule::GameMode;
 use ambition_sim_view::{BossRenderIndex, LocalView, PresentedForView, ResolvedViewSubject, ViewPlacement};
 
 use super::camera::coverage::GameplayOutputs;
@@ -173,7 +174,8 @@ pub(crate) fn light_the_boss_stage(
 ///
 /// A card is kept while it shows the same boss over the same view: as it
 /// comes in and goes, its colours, its rise and its rule are written in
-/// place. Another boss, another view, or new fonts make a new card.
+/// place. Another boss, another view, or new fonts make a new card. While the
+/// pause menu is open no card is drawn: UI draws in front of the cube menu.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub fn show_boss_name_card(
     mut commands: Commands,
@@ -197,10 +199,12 @@ pub fn show_boss_name_card(
     presentation: Option<Res<ResolvedGameplayPresentation>>,
     ui_fonts: Option<Res<UiFonts>>,
     active_session: Option<Res<ActiveSessionScope>>,
+    mode: Option<Res<State<GameMode>>>,
 ) {
     let session_scope = SessionSpawnScope::for_optional_active_session(active_session.as_deref());
+    let covered = mode.is_some_and(|mode| *mode.get() == GameMode::Paused);
     let card_in = |here: Option<LiveRoomInstance>| {
-        let (Some(here), Some(index)) = (here, index.as_deref()) else {
+        let (Some(here), Some(index), false) = (here, index.as_deref(), covered) else {
             return None;
         };
         index.iter()
@@ -469,6 +473,13 @@ mod name_card_tests {
         app.insert_resource(index(0.0));
         app.update();
         assert!(card(&mut app).is_empty(), "a card no longer asked for goes");
+        // Not over the pause menu, and back when it closes.
+        app.insert_resource(index(1.0)).insert_resource(State::new(GameMode::Paused));
+        app.update();
+        assert!(card(&mut app).is_empty());
+        app.insert_resource(State::new(GameMode::Playing));
+        app.update();
+        assert_eq!(card(&mut app).len(), 1);
     }
 
     /// Each local view shows the card of the boss in its own live room: a

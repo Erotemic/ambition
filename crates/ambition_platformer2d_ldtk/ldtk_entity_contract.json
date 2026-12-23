@@ -429,6 +429,16 @@
           "on_invalid": "open",
           "sample": "true",
           "note": "only a blast (a thrown bomb) breaks it; a blade's blow does nothing (story: bombs open cracked walls that swords cannot break). Absent is false."
+        },
+        {
+          "name": "present_when",
+          "presence": "optional",
+          "patterns": [
+            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
+          ],
+          "on_invalid": "refused",
+          "sample": "world.flag_set region.rail_frontier_siding_line.closed",
+          "note": "it is in its room only while this is true, also when the flag changes while the room is live. One that is broken for good does not come back. Absent is always."
         }
       ]
     },
@@ -891,6 +901,16 @@
           "on_invalid": "open",
           "sample": "true",
           "note": "only a blast (a thrown bomb) breaks it; a blade's blow does nothing (story: bombs open cracked walls that swords cannot break). Absent is false."
+        },
+        {
+          "name": "present_when",
+          "presence": "optional",
+          "patterns": [
+            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
+          ],
+          "on_invalid": "refused",
+          "sample": "world.flag_set region.rail_frontier_siding_line.closed",
+          "note": "it is drawn only while this is true, also when the flag changes while the room is live (PropSpec::present_when): the picture only. A breakable prop is a placement, and is in its room only while this is true. Absent is always."
         }
       ]
     },

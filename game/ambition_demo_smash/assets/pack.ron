@@ -77,6 +77,9 @@
             schema: "fighter_brain_ladder",
             version: 1,
         ),
+        // The respawn platform's art, and how it is laid on the platform.
+        (path: "data/prop_sheets.ron", schema: "prop_sheets", version: 1),
+        (path: "data/platform_looks.ron", schema: "platform_looks", version: 1),
         // The lines it shows: banners, the select screen, its launcher row.
         (path: "data/smash_text.ron", schema: "smash_text", version: 1),
     ],

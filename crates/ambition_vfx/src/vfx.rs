@@ -735,6 +735,11 @@ pub struct AttackMark {
     pub angle: f32,
     /// Linear RGBA: alpha is its strength.
     pub color: [f32; 4],
+    /// Seconds of gameplay it stays when it is not asked for again.
+    pub hold_s: f32,
+    /// A boss's conductor asked for it; otherwise a technique did. Each phase
+    /// replaces its own marks only.
+    pub conducted: bool,
 }
 
 /// The attack marks from the latest gameplay step.

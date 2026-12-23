@@ -30,6 +30,17 @@ pub struct ResolvedRoom {
     pub exits: Vec<RoomExit>,
 }
 
+/// A way that a source opens in an authored room, into one of the source's
+/// own rooms ([`RoomSource::openings`]).
+#[derive(Clone, Debug)]
+pub struct RoomOpening {
+    /// The authored room that gets the way.
+    pub room: String,
+    pub zone: super::LoadingZone,
+    pub to_room: String,
+    pub to_zone: String,
+}
+
 /// Why an address names no room.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RoomRefusal {
@@ -74,6 +85,14 @@ pub trait RoomSource: Send + Sync + 'static {
     /// Return `None` for catalog rooms that this source does not represent.
     fn representative_address(&self, _template: &str) -> Option<String> {
         None
+    }
+
+    /// The ways into this source's rooms that the authored rooms do not state,
+    /// as a function of the authored rooms alone. A world adds each one when
+    /// it is built, as a loading zone and an exit of the room it names; the
+    /// way back is an exit of the source's own room.
+    fn openings(&self, _authored: &[RoomSpec]) -> Vec<RoomOpening> {
+        Vec::new()
     }
 
     /// The room at `address`, which starts with [`Self::domain`]. `world` is

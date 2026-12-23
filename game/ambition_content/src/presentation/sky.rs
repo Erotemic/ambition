@@ -1,13 +1,8 @@
-//! The picture of the sky trial ([`crate::sky_trial`]): the road's ground and
-//! props, drawn on meshes that bend from flat to round as the body climbs,
-//! and the day that thins to stars behind them.
+//! The picture of a planet's sky ([`crate::sky`]): the country's ground, drawn
+//! on a mesh that bends from nearly flat to round as the body climbs, the
+//! country's largest things standing on it, and the day that thins to stars.
 //!
-//! The same meshes draw the road and the planet, so no picture takes the
-//! place of another on the way up. The simulation stays flat: this reads the
-//! view's body and decides nothing.
-//!
-//! The far country keeps its parallax over the flat road. As the ground
-//! bends it comes to stand on the rim, at its true size.
+//! The simulation stays flat: this reads the view's body and decides nothing.
 
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::NoFrustumCulling;
@@ -26,7 +21,7 @@ use ambition_render::rendering::{
 };
 use ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot;
 
-use crate::sky_trial::{height, nearest_turn, smoothstep, Bend, GROUND_Y, RADIUS, RING, WESTERN};
+use crate::sky::{height, nearest_turn, smoothstep, Bend, GROUND_Y, RADIUS, RING, WESTERN};
 
 const STARS_FAR_ART: &str = "backgrounds/sky_parts/mockingbird_stars_far.png";
 const STARS_NEAR_ART: &str = "backgrounds/sky_parts/mockingbird_stars_near.png";
@@ -58,12 +53,8 @@ const AIR_BANDS: [(f32, [f32; 4]); 4] = [
     (300.0, [0.26, 0.28, 0.52, 0.16]),
     (760.0, [0.05, 0.08, 0.25, 0.0]),
 ];
-/// How far the eye is from the road, about, when the view is on it: what
-/// makes a far card small.
-const FAR_EYE: f32 = 700.0;
-/// How many pieces the ring's ground and air are cut into, and a prop.
+/// How many pieces the ring's ground and air are cut into.
 const RING_PIECES: usize = 240;
-const PROP_PIECES: usize = 24;
 
 pub fn install(app: &mut App) {
     if app.world().get_resource::<Assets<Mesh>>().is_none() {
@@ -71,7 +62,7 @@ pub fn install(app: &mut App) {
     }
     app.add_systems(
         Update,
-        (hang_the_sky, take_the_props, bend_the_ground, pose_the_sky)
+        (hang_the_sky, take_the_things, bend_the_ground, pose_the_sky)
             .chain()
             .after(ViewCameraSet)
             .after(ParallaxPresentationSet)
@@ -80,19 +71,22 @@ pub fn install(app: &mut App) {
     );
 }
 
-/// A mesh of the flat room that is drawn bent. `rows` are heights above the
-/// ground; the mesh has `columns.len() * rows.len()` corners, row by row.
+/// A mesh of the whole ring that is drawn bent, and cut anew at the far side
+/// of the body. `rows` are heights above the ground; the mesh has
+/// `(RING_PIECES + 1) * rows.len()` corners, row by row.
 #[derive(Component, Clone, Debug)]
 struct Bent {
-    columns: Vec<f32>,
     rows: Vec<f32>,
     drawn: Option<Bend>,
-    /// The far card this is a piece of, which says where the view sees it.
-    /// `columns` and `rows` are its true place.
-    card: Option<Entity>,
-    /// A thing of the ring comes round to the near side of the body. The
-    /// ground and the air are the ring, and are cut anew at its far side.
-    whole_ring: bool,
+}
+
+/// Where a thing of the country is on the ring: its place, its height above
+/// the ground and its own turn.
+#[derive(Component, Clone, Copy, Debug)]
+struct Standing {
+    x: f32,
+    up: f32,
+    turned: Quat,
 }
 
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,7 +98,7 @@ enum SkyPart {
     Air,
 }
 
-/// A prop of the room whose picture a [`Bent`] mesh draws.
+/// A thing of the room whose picture a [`Standing`] copy draws.
 #[derive(Component)]
 struct DrawnBent;
 
@@ -133,7 +127,7 @@ fn banded(bands: &[(f32, [f32; 4])]) -> Mesh {
     sheet(RING_PIECES + 1, bands.len()).with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)
 }
 
-/// Give the trial room its ground, its air and its stars.
+/// Give a sky its ground, its air and its stars.
 fn hang_the_sky(
     mut commands: Commands,
     rooms: LiveRoomSpecs,
@@ -152,16 +146,13 @@ fn hang_the_sky(
         }
         let scope = scope.in_room(Some(room));
         let ring = |bands: &[(f32, [f32; 4])], sign: f32| Bent {
-            columns: even(-RING * 0.5, RING * 0.5, RING_PIECES),
             rows: bands.iter().map(|(at, _)| at * sign).collect(),
             drawn: None,
-            card: None,
-            whole_ring: true,
         };
         commands.spawn_session_scoped(
             scope,
             (
-                Name::new("Sky trial: ground"),
+                Name::new("Sky: ground"),
                 Mesh2d(meshes.add(banded(&GROUND_BANDS))),
                 MeshMaterial2d(materials.add(ColorMaterial::default())),
                 Transform::from_xyz(0.0, 0.0, GROUND_Z),
@@ -173,7 +164,7 @@ fn hang_the_sky(
         commands.spawn_session_scoped(
             scope,
             (
-                Name::new("Sky trial: air"),
+                Name::new("Sky: air"),
                 Mesh2d(meshes.add(banded(&AIR_BANDS))),
                 MeshMaterial2d(materials.add(ColorMaterial {
                     color: Color::WHITE.with_alpha(0.0),
@@ -196,7 +187,7 @@ fn hang_the_sky(
             commands.spawn_session_scoped(
                 scope,
                 (
-                    Name::new(format!("Sky trial: {part:?}")),
+                    Name::new(format!("Sky: {part:?}")),
                     PreparedSpriteFrame::centered(sprite).with_plane(),
                     Transform::default(),
                     RoomVisual,
@@ -218,23 +209,20 @@ fn star_field(image: Handle<Image>) -> Sprite {
     }
 }
 
-/// Put the picture of each of the room's props on a mesh that bends, when its
-/// art is here, and stop drawing the flat one.
+/// Put a copy of the picture of each of the room's things on the bent ground,
+/// when its art is here, and stop drawing the flat one.
 #[allow(clippy::type_complexity)]
-fn take_the_props(
+fn take_the_things(
     mut commands: Commands,
     rooms: LiveRoomSpecs,
-    mut props: Query<
+    mut things: Query<
         (Entity, &Sprite, Option<&Anchor>, &Transform, &mut Visibility, Has<DrawnBent>, Option<&ChildOf>),
         Or<(With<PropVisual>, With<SceneryPlanePiece>)>,
     >,
     cards: Query<&SpatialSceneryCard>,
     stamps: Query<&InRoomInstance>,
     images: Res<Assets<Image>>,
-    layouts: Res<Assets<TextureAtlasLayout>>,
     session: Option<Res<ActiveSessionScope>>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
 ) {
     let Some(scope) = SessionSpawnScope::for_optional_active_session(session.as_deref()) else {
         return;
@@ -244,71 +232,43 @@ fn take_the_props(
         if spec.id != WESTERN {
             continue;
         }
-        for (entity, sprite, anchor, transform, mut visibility, taken, parent) in &mut props {
+        for (entity, sprite, anchor, transform, mut visibility, taken, parent) in &mut things {
             let card = parent.map(ChildOf::parent).filter(|parent| cards.contains(*parent));
             if stamps.get(card.unwrap_or(entity)).ok().is_none_or(|stamp| stamp.0 != room) {
                 continue;
             }
-            if taken {
+            // A thing with no art of its own is a flat box: not seen from here.
+            if taken || sprite.image == Handle::default() {
                 visibility.set_if_neq(Visibility::Hidden);
                 continue;
             }
-            let Some(image) = images.get(&sprite.image) else { continue };
-            let page = image.size_f32();
-            let frame = match &sprite.texture_atlas {
-                Some(atlas) => match layouts.get(&atlas.layout).and_then(|layout| layout.textures.get(atlas.index)) {
-                    Some(rect) => rect.as_rect(),
-                    None => continue,
-                },
-                None => Rect::from_corners(Vec2::ZERO, page),
-            };
-            // A sprite's own rect is inside its atlas frame.
-            let frame = sprite.rect.map_or(frame, |rect| Rect { min: frame.min + rect.min, max: frame.min + rect.max });
-            let size = sprite.custom_size.unwrap_or(frame.size());
-            let anchor = anchor.map_or(Vec2::ZERO, |anchor| anchor.0);
+            if !images.contains(&sprite.image) {
+                continue;
+            }
             // A piece of a card is placed in the card's own units.
             let (at, z) = match card.and_then(|card| cards.get(card).ok()) {
                 Some(card) => {
                     let centre = card.render_point(0.5, 0.5);
                     let z = ambition_render::rendering::spatial_scenery::plane_z(centre.z);
-                    // Pieces of one plane keep the cards' paint order.
-                    (centre.truncate() + transform.translation.truncate(), z + card.spec.paint as f32 * 1.0e-4)
+                    (centre.truncate() + transform.translation.truncate(), z)
                 }
                 None => (transform.translation.truncate(), transform.translation.z),
             };
-            let centre = at - anchor * size;
             // From the plane back to the room: x right, height above the ground.
-            let x = centre.x + spec.world.size.x * 0.5;
-            let up = centre.y - (spec.world.size.y * 0.5 - GROUND_Y);
-            let (mut uv, columns) = (Rect { min: frame.min / page, max: frame.max / page }, PROP_PIECES + 1);
-            if sprite.flip_x {
-                std::mem::swap(&mut uv.min.x, &mut uv.max.x);
-            }
-            let uvs: Vec<[f32; 2]> = [uv.min.y, uv.max.y]
-                .into_iter()
-                .flat_map(|v| even(uv.min.x, uv.max.x, PROP_PIECES).into_iter().map(move |u| [u, v]))
-                .collect();
+            let stands = Standing {
+                x: at.x + spec.world.size.x * 0.5,
+                up: at.y - (spec.world.size.y * 0.5 - GROUND_Y),
+                turned: transform.rotation,
+            };
             commands.spawn_session_scoped(
                 scope.in_room(Some(room)),
                 (
-                    Name::new("Sky trial: prop"),
-                    Mesh2d(meshes.add(sheet(columns, 2).with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs))),
-                    MeshMaterial2d(materials.add(ColorMaterial {
-                        color: sprite.color,
-                        texture: Some(sprite.image.clone()),
-                        alpha_mode: bevy::sprite_render::AlphaMode2d::Blend,
-                        ..default()
-                    })),
-                    Transform::from_xyz(0.0, 0.0, z),
-                    NoFrustumCulling,
+                    Name::new("Sky: a thing of the country"),
+                    sprite.clone(),
+                    anchor.copied().unwrap_or_default(),
+                    Transform::from_translation(at.extend(z)).with_scale(transform.scale),
                     RoomVisual,
-                    Bent {
-                        columns: even(x - size.x * 0.5, x + size.x * 0.5, PROP_PIECES),
-                        rows: vec![up + size.y * 0.5, up - size.y * 0.5],
-                        drawn: None,
-                        card,
-                        whole_ring: false,
-                    },
+                    stands,
                 ),
             );
             visibility.set_if_neq(Visibility::Hidden);
@@ -333,66 +293,41 @@ fn followed<'a>(
 fn bend_the_ground(
     rooms: LiveRoomSpecs,
     views: Query<&ResolvedCameraSnapshot>,
-    cards: Query<(&SpatialSceneryCard, &Transform)>,
-    mut parts: Query<(&InRoomInstance, &Mesh2d, &MeshMaterial2d<ColorMaterial>, &mut Bent)>,
+    mut parts: Query<(&InRoomInstance, &Mesh2d, &mut Bent)>,
+    mut things: Query<(&InRoomInstance, &Standing, &mut Transform)>,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
 ) {
-    for (stamp, mesh, material, mut part) in &mut parts {
-        let Some(definition) = rooms.definition_in(stamp.0) else { continue };
-        let Some((x, up, _)) = followed(&views, *stamp) else { continue };
-        let bend = Bend::at(x, up);
-        // A far card moves with the view as well as with the body.
-        let card = part.card.and_then(|card| cards.get(card).ok());
-        if part.drawn == Some(bend) && card.is_none() {
+    let under = |stamp: &InRoomInstance| {
+        let definition = rooms.definition_in(stamp.0)?;
+        let (x, up, _) = followed(&views, *stamp)?;
+        let ground = world_to_bevy(&definition.spec().world, ambition_platformer2d_core::Vec2::new(x, GROUND_Y), 0.0);
+        Some((Bend::at(x, up), ground.truncate()))
+    };
+    for (stamp, mesh, mut part) in &mut parts {
+        let Some((bend, ground)) = under(stamp) else { continue };
+        if part.drawn == Some(bend) {
             continue;
         }
         let Some(mut mesh) = meshes.get_mut(&mesh.0) else { continue };
-        let world = &definition.spec().world;
-        let ground = world_to_bevy(world, ambition_platformer2d_core::Vec2::new(x, GROUND_Y), 0.0);
-        let shift = if part.whole_ring {
-            x
-        } else {
-            nearest_turn((part.columns[0] + part.columns[part.columns.len() - 1]) * 0.5, x)
-        };
-        // How much of the parallax is left. The view sees the card's plane at
-        // `scale` about its own place of it.
-        let parallax = 1.0 - bend.curvature * RADIUS;
-        // A thing in front of the road has no place on the rim: it goes.
-        if card.is_some_and(|(card, _)| card.spec.depth > 0.0) {
-            if let Some(mut material) = materials.get_mut(&material.0) {
-                material.color.set_alpha(parallax.powi(6));
-            }
-        }
-        let seen = card.map(|(card, seen)| {
-            let true_centre = card.render_point(0.5, 0.5).truncate();
-            (true_centre, seen.translation.truncate(), seen.scale.x)
-        });
-        // On the rim a card stands at its own place round the ring, at the
-        // size the road sees it: its true size is for a thing far behind.
-        let far = card.map_or(1.0, |(card, _)| FAR_EYE / (FAR_EYE - card.spec.depth.min(0.0)));
-        let half = Vec2::new(world.size.x * 0.5, world.size.y * 0.5 - GROUND_Y);
-        let see = |column: f32, row: f32| {
-            let Some((true_centre, seen_centre, scale)) = seen else { return (column, row) };
-            let at = Vec2::new(column - half.x, row + half.y);
-            let seen = seen_centre + (at - true_centre) * scale;
-            let on_rim = Vec2::new(true_centre.x + shift + (at.x - true_centre.x - shift) * far, half.y + row * far);
-            let at = on_rim.lerp(seen, parallax);
-            (at.x + half.x, at.y - half.y)
-        };
+        let columns = even(-RING * 0.5, RING * 0.5, RING_PIECES);
         let places: Vec<[f32; 3]> = part
             .rows
             .iter()
-            .flat_map(|row| part.columns.iter().map(move |column| (*column, *row)))
-            .map(|(column, row)| {
-                let (column, row) = see(column + shift, row);
-                // Nothing is below the centre: it would come out on the far side.
-                let [right, above] = bend.place(column, row.max(-RADIUS));
-                [ground.x + right, ground.y + above, 0.0]
-            })
+            .flat_map(|row| columns.iter().map(move |column| bend.place(column + bend.anchor, *row)))
+            .map(|[right, above]| [ground.x + right, ground.y + above, 0.0])
             .collect();
         mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, places);
         part.drawn = Some(bend);
+    }
+    // A thing is small beside the planet: it stands straight on its place.
+    for (stamp, stands, mut transform) in &mut things {
+        let Some((bend, ground)) = under(stamp) else { continue };
+        let x = stands.x + nearest_turn(stands.x, bend.anchor);
+        let [right, above] = bend.place(x, stands.up);
+        let mut placed = *transform;
+        placed.translation = (ground + Vec2::new(right, above)).extend(transform.translation.z);
+        placed.rotation = Quat::from_rotation_z(-bend.tilt(x)) * stands.turned;
+        transform.set_if_neq(placed);
     }
 }
 

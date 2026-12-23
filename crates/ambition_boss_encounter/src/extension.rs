@@ -230,7 +230,12 @@ pub fn install_conduct(app: &mut App) {
     app.install_extension_submitted_request::<ambition_combat_port::AttackMarkPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
-        crate::conduct::lower_attack_marks,
+        crate::conduct::lower_attack_marks::<InBossConduct>,
+    );
+    app.install_extension_submitted_request::<ambition_combat_port::AttackMarkPort, _>(
+        TECHNIQUE_EXECUTION,
+        "ambition_boss_encounter",
+        crate::conduct::lower_attack_marks::<InTechniqueExecution>,
     );
     app.add_message::<ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest>();
     app.install_extension_submitted_request::<ambition_combat_port::CameraShakePort, _>(
@@ -610,6 +615,9 @@ pub fn queue_boss_special_casts(
             Some(BossAttackProfile::Special(key)) => Some(key.as_str()),
             _ => None,
         });
+        let telegraph_progress = attack.map_or(0.0, |a| {
+            (a.telegraph_elapsed / (a.telegraph_elapsed + a.telegraph_remaining).max(0.001)).clamp(0.0, 1.0)
+        });
         // The tracked body's centre, whoever it is; the tracked point when the
         // target is not a live body.
         let target = target.map(|t| {
@@ -639,6 +647,7 @@ pub fn queue_boss_special_casts(
                 BossCaster {
                     pressed: press.is_some(),
                     telegraphing: telegraphed == Some(*key),
+                    telegraph_progress: if telegraphed == Some(*key) { telegraph_progress } else { 0.0 },
                     alive: health.alive(),
                     position: [pos.x, pos.y],
                     facing: boss.kin.facing.signum(),

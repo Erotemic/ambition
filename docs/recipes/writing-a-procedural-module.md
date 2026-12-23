@@ -120,7 +120,7 @@ boss's OWN live room. With two live rooms there is no "the" room.
 
 | port | role | values |
 |---|---|---|
-| `ambition.boss.special_cast` v4 | trigger | `ambition_boss_special_port::BossCaster` |
+| `ambition.boss.special_cast` v5 | trigger | `ambition_boss_special_port::BossCaster` |
 | `ambition.projectiles.spawn` v1 | request | `ambition_projectile_spec::ProjectileSpawn` |
 | `ambition.combat.damage_box` v1 | request | `ambition_combat_port::DamageBox` (its faction is the owner's) |
 | `ambition.combat.held_damage_box` v2 | request | `ambition_combat_port::HeldDamageBox` (held while re-submitted each tick, at the submitted centre; a new generation replaces it) |

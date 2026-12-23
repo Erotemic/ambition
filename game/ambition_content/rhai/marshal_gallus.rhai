@@ -253,22 +253,26 @@ fn lasso() {
 
 fn haul() {
     let lasso = this.state.haul;
-    if lasso.pulled { return; }
     let pull_x = this.trigger.params.pull_x;
     let touchers = this.trigger.touchers;
+    let holds = false;
     for i in 0..touchers.len() {
         let body = touchers[i];
         let dx = pull_x - body.position[0];
-        // The Marshal himself, when the loop drops at his feet.
+        // The one who threw it, when the loop drops at his feet.
         if abs(dx) < 60.0 { continue; }
-        // Hauled to stop a stride short of him: a short throw from near, a
-        // long one from across the yard.
+        // Up off the feet, then along: the rope pulls until the body is out of
+        // the loop. A short throw from near, a long one from across the yard.
         let speed = max(-760.0, min(760.0, dx * 2.4));
-        this.requests.push(request("launch_toucher", #{ toucher: i, velocity: [speed, -300.0] }));
-        this.requests.push(request("effect", #{ at: body.position, fx: "dash_streak", scale: 1.0 }));
-        lasso.pulled = true;
+        let lift = if lasso.pulled { body.velocity[1] } else { -300.0 };
+        this.requests.push(request("launch_toucher", #{ toucher: i, velocity: [speed, lift] }));
+        if !lasso.pulled {
+            this.requests.push(request("effect", #{ at: body.position, fx: "dash_streak", scale: 1.0 }));
+        }
+        holds = true;
     }
-    if lasso.pulled { this.requests.push(request("end_module_entity", #{})); }
+    if lasso.pulled && !holds { this.requests.push(request("end_module_entity", #{})); }
+    if holds { lasso.pulled = true; }
     this.state.haul = lasso;
 }
 

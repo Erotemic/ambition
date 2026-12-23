@@ -426,7 +426,7 @@ fn spawn_parallax_layers(
             let authored = ParallaxLayerAsset::STACK.iter().zip(backdrop.placements)
                 .find_map(|(&slot, place)| (slot == spec.asset).then_some(place)).flatten();
             layer.insert(authored.map_or_else(
-                || SceneryLayout::migrate(&visual),
+                || SceneryLayout::migrate(&visual, scenery::camera_reach(world)),
                 |place| SceneryLayout::Finite {
                     room: Rect::from_center_size(place.center.into(), place.extent.into()),
                     depth: place.depth,

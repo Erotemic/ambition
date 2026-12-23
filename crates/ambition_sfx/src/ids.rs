@@ -97,6 +97,8 @@ sfx_ids! {
     /// keep saying so.
     PLAYER_SMASH_CHARGE_LOADED => "player.smash_charge.loaded",
     PLAYER_ABILITY_UNLOCK => "player.ability_unlock",
+    /// A guard goes up.
+    ABILITY_SHIELD_UP => "ability.shield.up",
 
     // Player damage-type variants (when source is typed)
     PLAYER_HIT_FIRE => "player.hit.fire",

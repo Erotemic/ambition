@@ -233,7 +233,7 @@ landed 2026-12-14).
 | Double-jump cancel | ✔ | M | E1 | `BodyMotionFacts::air_jump_rise_owned`. |
 | Fast fall after launch | ✔ | S/M | E1 | |
 | Once-per-airtime recovery | ✔ | S/M | E1 | `recovery_charges` (integer); refunded on landing, ledge, capture, respawn and a flinching hit (Jon). |
-| Post-recovery helpless | ✔ | M | E1 | Derived (`body_is_helpless`). |
+| Post-recovery helpless | ✔ | M | E1 | Derived (`body_is_helpless`). 2026-12-23: the body goes dark and pulses for the whole fall (`ReactionHold::Helpless`); before, it was drawn as a usual fall. No sheet has a row of its own for it. Not playtested yet. |
 | Ledge-trump pop | ✔ | S/M | E1 | Re-measured 2026-11-20: the pop (`ledge_trump_pop`) and the commitment window (`ledge_trump_lockout`, `BodyCombat::ledge_trump_lock_timer`, Q43) both ship as declared rules; Smash's `room_rules.ron` declares 260 and 0.5 s. |
 | Two-frame ledge vulnerability | ✔ | S/M | E1 | |
 | Ledge regrab limit | ✔ | — | E1 | Ultimate's rule (2026-10-08): six grabs per airtime, intangibility ×0.8, ×0.5, then none; landing or a hit resets the count. One grab site scales the airtime-earned window by the count, so the two inputs feed one authority. Superseded the 2026-08-24 "do not add a count" answer, under the Ultimate target in "Ledge occupancy" below. |
@@ -356,7 +356,7 @@ stage beside the others rather than editing one, and keep the shared envelope
 | Stage selection | ◐ | C | — | A stage cycle on the character-select screen (`SmashStageChoice`). A separate screen is a design question. |
 | Stage metadata and thumbnails | ▢ | M | — | |
 | Random stage | ✔ | S | — | 2026-11-21: the stage button walks the offered stages, then Random (`SmashStageOffer`). START resolves Random into `SmashStageChoice` from the agreed match seed, so every reader of the stage still sees one room and peers that agree on the lobby draw the same stage. Guard `a_random_stage_resolves_from_the_agreed_seed_at_start`. |
-| Moving-platform / hazard stage | ▢ | S/M | — | Existing mechanics; author a stage. |
+| Moving-platform / hazard stage | ◐ 2026-12-23 | S/M | — | The moving platform ships: `smash_drift_stage` ("Drift"), a 416 px stage with one drop-through platform that goes 64 px past each ledge and back. A stage states its moving platforms in `moving` (`smash_stages.ron`), so another is data only. A hazard stage is not built. Film it with `capture_scene --route smash_gameplay --character ID --stage Drift`. The backdrop of each stage now covers all that the match camera shows (`camera_reach`): a launch to the side showed a black bar past the edge of the picture. Names and spoken lines keep one size on the screen at each zoom (`WorldLabelFamily::reading_scale`): at the closest view a line was over twice its size and went off the screen. Not playtested yet. |
 | Hazards on/off knob | ▢ | M | E1 | Hazards read match rules. |
 | Standardized stage forms | ▢ | M | — | Authored variants first. |
 | Per-stage blast/respawn/camera tuning | ◐ | M | E1 | Stage-owned facts. Q87 done 2026-12-23: the respawn platforms hang 44 px over the top tier of `smash_platform_stage` (the respawn point rose 40 px on every stage). |
@@ -394,8 +394,8 @@ acceptance follows those distinctions.
 | Feature | Status | Effort | Engine | Notes |
 |---|---:|---:|---:|---|
 | Dizzy stars | ✔ | — | — | |
-| Shield-break pose sequence | ◐ | M | E1 | Publish one break phase from the break occurrence. |
-| Ledge-grab spark, respawn-platform FX | ▢ | S | — | |
+| Shield-break pose sequence | ✔ 2026-12-05 | M | E1 | Four beats on one clock (`GuardBreakBeat`). Measured 2026-12-23 on the published sheets: 15 of 31 fighters draw the launch or the fall of a break, 22 draw `dizzy` or the collapse, and the rest fall back to `hit`. What is left is art. |
+| Ledge-grab spark, respawn-platform FX | ✔ 2026-12-23 | S | — | A catch sparks at the lip and plays `player.ledge_grab`, which nothing had played (`movement_fx.rs`). The respawn platform has its own art (`smash_respawn_platform`), comes in a ring of light with `player.respawn` and goes in a puff (`hold_the_respawn_platforms`). The parry, tech and smash charge cues are now in the sound bank: a Smash session had no source for them, so they were silent there. Not playtested yet. |
 | Offscreen indicators | ✔ | M | E1 | `ambition_render::rendering::cast_bubble`: a bubble on the edge of the view for a cast member outside it. |
 | Screen/star KO variants | ▢ | M | E1 | Resolve the kind from trajectory; stock authority unchanged. |
 | Directional taunts, voice families, announcer | ▢ | S/M | — | |

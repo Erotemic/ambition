@@ -1,7 +1,7 @@
 # The Neural dimension: the Cortex and the Weights (started 2026-11-24)
 
-**State:** BEGUN. Four rooms, two biomes, four residents, the gate, and the
-enemies listed below are in the game. What is under "Next" is not built.
+**State:** BEGUN. Five rooms, two biomes, four residents, one boss, the gate,
+and the enemies listed below are in the game. What is under "Next" is not built.
 
 Jon (2026-11-24): "The Neural Dimension (both biological and artificial)".
 The roster note (the story repo's `story_and_world_directions_2026-11-18.md`)
@@ -35,9 +35,9 @@ half was trained. The gate stands on the bridge between them, the Callosum
 brain).
 
 ```
-                                                  door
-                                          [the Echo Chamber]
-                                                  |
+                                          door                door
+                                  [the Echo Chamber]    [the Register]
+                                                  |       |
  [ the Neural Cathedral ] ==== [ the Callosum ] ==== [ the Weights ]
 ```
 
@@ -62,6 +62,12 @@ brain).
 - **The Echo Chamber** (`neural_echo_chamber`), by a door in the Weights: a
   round room of screens. Echo speaks from the floor. Two sets of steps
   lead to a viewing balcony between the rows of screens.
+- **The Register** (`neural_register`), by a second door on the Weights'
+  deck: Overflow's room. Eight glass cells on the wall show his count in
+  binary. The room is flat, with four floating ledges. It joins the
+  dimension by one door only, so it can move if Neural and Automaton
+  become one dimension (Jon, 2026-12-23: "we may merge neural with
+  automaton").
 
 ## The people and the things that fight
 
@@ -78,6 +84,7 @@ brain).
 | `motor_neuron` | Motor Neuron | Cathedral | It winds up its motor and charges along the floor. |
 | `brainstorm` | Brainstorm | Cathedral | It fires lightning near the top dendrite branch. |
 | `attention_head` | Attention Head | Weights | An eye on rotors that watches and fires at what it looks at. |
+| `overflow_boss` | Overflow | Register | A counter that cannot stop counting ([bosses](bosses.md)). |
 | `stereotyping` | Stereotyping | Weights | It types and shoots paper labels beside the classifier's board. |
 
 ## Next

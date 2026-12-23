@@ -3,9 +3,11 @@
 **State:** ACTIVE, **selected for Western (Jon, 2026-12-23),** and in the hands
 of the space travel session; see the
 [Western queue](../queues/western.md#sky-and-space).
-[The first slice](#the-first-slice) is built: `./run_game.sh -- --start-room
-sky_trial/western`. S2 is next. An agent judges each step from traces and
-captured frames; no step waits for a person to fly it. A first set of
+S2 is built: turn on flight in any outdoor room of the
+Western and go up. S3, a second planet, is next. An agent judges each step
+from traces and captured frames; no step waits for a person to fly it.
+**Jon, 2026-12-23:** a room change at the space boundary is acceptable for
+now, if the parts that can make it seamless later stay in place. A first set of
 measurements ran on 2026-12-22. Story mechanics SM18,
 [`../game/story-mechanics.md`](../game/story-mechanics.md).
 
@@ -184,9 +186,10 @@ with God Mode's All Abilities, which also lifts the Mana cost of flight.
 One planet is enough. It is a trial to look at, so placeholder art will do,
 and it may be thrown away.
 
-**Built 2026-12-23.** `game/ambition_content/src/sky_trial.rs` (the room and
-its geometry) and `presentation/sky_trial.rs` (the picture). To fly it: start
-in the room above, press the flight toggle, and go up. No door leads to it.
+**Built 2026-12-23, and replaced the same day by [S2](#s2-the-sky-over-the-whole-ring),**
+which keeps its geometry and its picture. The room is in the history at
+`ce2600539f`. It showed the climb from the road to space with no room change,
+which is the pattern for a seamless S2.
 
 - **There is no seam to match.** The simulation stays one flat room: across is
   a place on the ring, up is height. Only the picture bends. One set of meshes
@@ -256,43 +259,41 @@ are tall.
 
 ## S2, the sky over the whole ring
 
-Planned from the map and the code, 2026-12-23. No code is written.
+**Built 2026-12-23.** `game/ambition_content/src/sky.rs` (the room source) and
+`presentation/sky.rs` (the picture). In the game: any outdoor room of the
+Western, flight on, go up. Directly: `--start-room sky/western`.
 
-**Measured.** Each place round the ring has an outdoor room with an open top:
-there is no gap. For 45,664 units of the 64,944 the first ground under the sky
-is a town roof or street (tops at y -2176 to -768); for 19,280 it is the road.
-A crossing through a top or bottom edge already keeps the body's place along
-the edge (`edge_crossing_arrival`), and a `Continuous` one has no fade.
+- **The openings are derived, not authored.** A room source can open ways into
+  its rooms from the authored ones (`RoomSource::openings`). The sky opens the
+  clear part of the top of each outdoor `frontier_*` room, from where the map
+  puts it (`RoomMetadata::map_origin`). New land needs no edit for the sky. A
+  room with another right over it has no opening there: the way up is through
+  the upper one. An interior has none.
+- **You land where you are over.** The way down at each place leads to the
+  highest open room there. From a lower room you can go up, and you come down
+  on the higher one.
+- **The sky is about 8 times smaller than the country.** The ring is 64,944
+  units on the ground and 8,192 in the sky, so a turn takes about 11 seconds
+  at flight speed, and Scout stays visible beside the planet.
+- **The join is a new kind of opening,** `LoadingZonePresentation::Boundary`:
+  the world goes on at another scale. The room changes under its cover, and
+  the body keeps its share of the opening's width.
+- **The picture is the real country.** The largest cards and props of each
+  room under the open sky stand on the rim at the sky's scale. They are the
+  room's own art, not a baked strip. Each is drawn straight on its place; only
+  the ground and the air bend.
+- **Checked:** `the_western_sky_leads_to_space_and_back` flies with the
+  player's controls from a road room and from a town, goes part of the way
+  round, and lands in another room, the one that was under the body. The road
+  trip goes through the same rooms under a session that rewinds 4 ticks each
+  tick.
 
-**The shape.**
-
-1. **One sky room, `sky/western`,** from a room source, as the trial is. It is
-   the ring wide, and its bottom follows the outdoor tops.
-2. **The openings are derived, not authored.** World preparation takes the
-   topmost outdoor room at each place from the map positions, and adds an edge
-   exit along the part of its top that nothing covers, with its twin in the
-   sky. New land needs no edit for the sky, and `frontier.ldtk` does not
-   change. An interior (a closed top) is never topmost.
-3. **The ends meet.** The sky's left and right edges are exits to each other,
-   as the salt plains are on the ground.
-4. **The planet shrinks as the ground bends.** At true size the radius is
-   10,336 and Scout is not visible beside it. The ground is drawn smaller about
-   the place under the body, down to about the trial's radius, so that place
-   does not move and the landing stays true.
-5. **Flight gets faster with height,** by the same amount that the ground gets
-   smaller, so that the ground passes at one speed on the screen. At 760 units
-   each second a turn of the ring takes 85 seconds; from full height, about 11.
-6. **The ground's picture** is one strip for each room, baked from the room, at
-   the size it has on the rim. The full art of 30 rooms is too much to load.
-
-**Passes when** a headless flight leaves from a road room and a town room,
-crosses the join, and lands in a different room at the place under it; the same
-flight under rewinds is the same; and frames on each side of an opening agree.
-
-**Not known:** whether the view can show the room below and the sky together
-while the body is near an opening. A room draws its own ground, so the sky draws
-the strip where the room was. If the two do not agree to the pixel, the change
-shows.
+| Not done | Now |
+|---|---|
+| No cut at the boundary | The room changes. To remove it, the sky must draw the room below at true size near the opening, or keep both rooms live. The bend already runs from flat to round, and the place maps one to one |
+| The ends of the sky | It holds five turns side by side, with a wall at each far end. A lap that never ends needs its ends joined |
+| Things that move | The trains and the people are not seen from the sky |
+| Cost in a release build | Not measured |
 
 ## S3, the second pass: the seam
 

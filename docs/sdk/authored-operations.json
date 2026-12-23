@@ -2,6 +2,34 @@
   "operations": [
     {
       "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
+      "id": "activity.end",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "flags_written",
+          "meaning": "the flags are written to the save",
+          "stage": "Applied",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "activity",
+          "summary": "the activity: a table (`poker.wet_whistle`), a song, or `fight.<encounter id>`"
+        },
+        {
+          "kind": "Name",
+          "name": "result",
+          "summary": "the result, as the activity names it: `won`, `lost`, `left`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/activities.rs",
+      "summary": "record how an activity ended, in place of its last result"
+    },
+    {
+      "answers": "later",
       "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.approach",
       "kind": "command",
@@ -633,6 +661,22 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "a body gives the object in its hand to another body's empty hand"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.heal",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "give each living body of a character in the asking room its full health"
     },
     {
       "answers": "later",
@@ -1999,6 +2043,24 @@
       "summary": "advance the day clock to the next start of the named phase"
     },
     {
+      "id": "activity.ended",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "activity",
+          "summary": "the activity: a table (`poker.wet_whistle`), a song, or `fight.<encounter id>`"
+        },
+        {
+          "kind": "Name",
+          "name": "result",
+          "summary": "the result, as the activity names it: `won`, `lost`, `left`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/activities.rs",
+      "summary": "true when the activity ended with the named result the last time"
+    },
+    {
       "id": "actor.arrived",
       "kind": "condition",
       "params": [
@@ -2837,6 +2899,32 @@
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
+      "id": "story.now",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "milestone",
+          "summary": "the id of a milestone row"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/milestones.rs",
+      "summary": "true while the named milestone is reached and nothing has replaced it"
+    },
+    {
+      "id": "story.reached",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "milestone",
+          "summary": "the id of a milestone row"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/milestones.rs",
+      "summary": "true from the time the named milestone is reached"
+    },
+    {
       "id": "wallet.can_afford",
       "kind": "condition",
       "params": [
@@ -2998,15 +3086,15 @@
   "sources": {
     "crates/ambition_abilities/src/body_conditions.rs": "9496772043f7caeb",
     "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
-    "crates/ambition_breakables/src/lib.rs": "98de8d4be831a0c0",
-    "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
+    "crates/ambition_breakables/src/lib.rs": "779eb2f9ae065de5",
+    "crates/ambition_conversation/src/plugin.rs": "ad4221e2f3079593",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
-    "crates/ambition_held_items/src/lib.rs": "c2c31addd54c75dc",
+    "crates/ambition_held_items/src/lib.rs": "fac0c16cd858b018",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e7754aed6b9e83ba",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "c6ec894c422287ae",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "57c37cfbe13f0764",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
-    "crates/ambition_platformer2d_actor/src/body/erasure.rs": "4bb3479fd41ca5ef",
+    "crates/ambition_platformer2d_actor/src/body/erasure.rs": "4ea3a1ca5210b329",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "f4e90e833cdcac4f",
     "crates/ambition_platformer2d_actor/src/body/instrument.rs": "64ef3151c800b7ba",
@@ -3017,11 +3105,13 @@
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/costumes.rs": "0da90ae8da1b203d",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
+    "crates/ambition_platformer2d_runtime/src/activities.rs": "908176e45ec5bb00",
+    "crates/ambition_platformer2d_runtime/src/milestones.rs": "e49507bbe3d585c5",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "c084abcb10645967",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "bc7e90adeb257cb8",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "88575a34aa26f861",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "84ead645f06344ca",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",
-    "game/ambition_poker/src/in_world.rs": "489d0e942be36260"
+    "game/ambition_poker/src/in_world.rs": "758377ecc299e8da"
   }
 }

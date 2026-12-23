@@ -10,9 +10,15 @@ use super::MovingPlatformState;
 /// Where each timetabled car was when a room last showed it, by the car's
 /// name, and the timetable's time then. A story stop, a closed section or a
 /// change of the clock puts a live train off its timetable; the next room that
-/// shows the train goes on from here, so a rider keeps it across the edge.
+/// shows the train goes on from here, so a rider keeps it across the edge. The
+/// train is on time again from its line's first station, which it leaves with
+/// the timetable.
 #[derive(bevy_ecs::prelude::Resource, Clone, Debug, Default, PartialEq)]
 pub struct TrainsSeen(BTreeMap<String, (ae::PathPhase, f64)>);
+
+/// A closed line's train that no room has shown for this time is back at its
+/// line's first station.
+const BACK_AT_THE_START_SECONDS: f64 = 60.0;
 
 impl TrainsSeen {
     /// One number for the session checksum.
@@ -22,17 +28,37 @@ impl TrainsSeen {
 
     /// Put each car of `cars` that has not yet taken its place where a room
     /// last showed it and what it has gone since, or where the timetable has
-    /// it after `seconds`.
-    pub fn place(&mut self, cars: &mut [MovingPlatformState], seconds: f64) {
+    /// it after `seconds`. `limit` is the fraction of its speed that a car's
+    /// line allows; at 0 the line is closed, and its train stands.
+    pub fn place(&mut self, cars: &mut [MovingPlatformState], seconds: f64, limit: impl Fn(&str) -> f32) {
         for car in cars.iter_mut().filter(|car| car.timetable_due()) {
-            match self.0.get(&car.name) {
-                // A clock that was set back has no time in between.
-                Some((phase, at)) => car.go_on_from(*phase, (seconds - at).max(0.0)),
-                None => car.keep_timetable(seconds),
+            let limit = f64::from(limit(&car.id));
+            // A clock that was set back has no time in between.
+            let seen = self.0.get(&car.name).map(|(phase, at)| (*phase, (seconds - at).max(0.0)));
+            match seen {
+                Some((phase, unseen)) if limit > 0.0 => {
+                    // One that stood at the start has left with the timetable.
+                    if car.stands_at_the_start_in(phase) {
+                        car.keep_timetable(seconds);
+                    } else {
+                        car.go_on_from(phase, unseen * limit);
+                    }
+                }
+                Some((phase, unseen)) if unseen < BACK_AT_THE_START_SECONDS => car.go_on_from(phase, 0.0),
+                None if limit > 0.0 => car.keep_timetable(seconds),
+                _ => car.stand_at_the_start(),
             }
             if let Some(phase) = car.path_phase() {
                 self.0.insert(car.name.clone(), (phase, seconds));
             }
+        }
+    }
+
+    /// Bring each live car that is off its timetable back to it, at its line's
+    /// first station.
+    pub fn rejoin(&self, cars: &mut [MovingPlatformState], seconds: f64) {
+        for car in cars.iter_mut().filter(|car| self.0.contains_key(&car.name)) {
+            car.rejoin_timetable(seconds);
         }
     }
 

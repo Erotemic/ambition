@@ -240,8 +240,8 @@
         frame_height: 205,
         rows: [
             (Rest, (
-                frame_count: 10,
-                duration_secs: 0.12,
+                frame_count: 12,
+                duration_secs: 0.11,
                 source: Some("rest"),
             )),
             (FloorSlam, (
@@ -1362,6 +1362,81 @@
                 frame_count: 8,
                 duration_secs: 0.16,
                 source: Some("seated"),
+            )),
+        ],
+        collision_scale: 1.6667,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        parts: None,
+    ),
+    // Rocq (`targets/characters/rocq.py`): the marshal's build and frame, with
+    // the rows that his own fight and scenes use, in PNG order.
+    "rocq": (
+        label_width: 100,
+        frame_width: 400,
+        frame_height: 400,
+        rows: [
+            // idle
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.13,
+                source: Some("idle"),
+            )),
+            // walk
+            (DashEcho, (
+                frame_count: 8,
+                duration_secs: 0.105,
+                source: Some("walk"),
+            )),
+            // quickdraw
+            (SpikeHalo, (
+                frame_count: 12,
+                duration_secs: 0.07,
+                source: Some("quickdraw"),
+            )),
+            // spur_kick
+            (SideSweep, (
+                frame_count: 12,
+                duration_secs: 0.065,
+                source: Some("spur_kick"),
+            )),
+            // lasso
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.075,
+                source: Some("lasso"),
+            )),
+            // reload
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.09,
+                source: Some("reload"),
+            )),
+            // enrage
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.085,
+                source: Some("enrage"),
+            )),
+            // turn
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.07,
+                source: Some("turn"),
+            )),
+            // hurt
+            (Hit, (
+                frame_count: 3,
+                duration_secs: 0.09,
+                source: Some("hurt"),
+            )),
+            // death
+            (Death, (
+                frame_count: 20,
+                duration_secs: 0.09,
+                source: Some("death"),
             )),
         ],
         collision_scale: 1.6667,

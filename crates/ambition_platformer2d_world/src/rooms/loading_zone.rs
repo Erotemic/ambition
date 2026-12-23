@@ -69,6 +69,12 @@ pub enum LoadingZonePresentation {
     /// it arrives with no flash and no burst. The edge's two sides each carry
     /// it.
     Continuous,
+    /// The line where the world goes on at another scale (the top of a
+    /// country's sky, under the space over it): no marker or nameplate. The
+    /// room changes under its cover, and a body keeps its place along the
+    /// opening as a share of the opening's width. The edge's two sides each
+    /// carry it.
+    Boundary,
 }
 
 /// A zone whose id starts with this is a byway: open as any other, and not
@@ -100,8 +106,10 @@ pub struct LoadingZone {
 
 impl LoadingZone {
     pub fn shows_marker(&self) -> bool {
-        !matches!(self.presentation, LoadingZonePresentation::SceneArt | LoadingZonePresentation::Continuous)
-            && !self.is_secret()
+        !matches!(
+            self.presentation,
+            LoadingZonePresentation::SceneArt | LoadingZonePresentation::Continuous | LoadingZonePresentation::Boundary
+        ) && !self.is_secret()
     }
 
     pub fn shows_label(&self) -> bool {

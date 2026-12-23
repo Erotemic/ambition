@@ -92,7 +92,7 @@ pub fn dress_goal(rules: &crate::rules::SanicRules, sprite_content: &ambition_pl
         // Built world, behind the runner.
         draw: PropDraw::Structure,
         draw_order: None,
-        scenery_depth: None,
+        scenery_depth: None, present_when: None,
     });
 }
 

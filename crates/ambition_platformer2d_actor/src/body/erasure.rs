@@ -3,7 +3,8 @@
 //! `docs/planning/game/story-mechanics.md`).
 //!
 //! `actor.erase` takes a live body out of the world at once and, for an
-//! authored placement, writes its erasure flag (`erased_<placement>`). Room
+//! authored placement, writes its erasure flag (`erased_<placement>`). A
+//! resident whose room is not live is erased by its character's name. Room
 //! construction does not build an erased placement under any respawn policy,
 //! so a rest, a room replay or a reload does not bring it back. Only an
 //! authored restore does: `actor.restore` clears one placement's flag and
@@ -33,7 +34,19 @@ const PLACEMENT: ParamSpec = ParamSpec {
 fn erase(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
     let id = match super::direction::individual(world, &args[0], context.room) {
         Ok(id) => id,
-        Err(why) => return CommandOutcome::refused(why),
+        Err(why) => {
+            // A resident whose room is not live is erased where it is.
+            let dormant = args[0].as_name().and_then(|name| super::journey::canonical_occurrence(world, name).ok());
+            let Some((id, placement)) = dormant.and_then(|id| id.placement_key().map(|key| (id, key))) else {
+                return CommandOutcome::refused(why);
+            };
+            let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
+                return CommandOutcome::refused("no save layer is installed");
+            };
+            save.data_mut().set_flag(erased_flag(&placement), true);
+            super::journey::end_journey_of(world, &id);
+            return CommandOutcome::Done;
+        }
     };
     let body = {
         let mut bodies = world.query::<(Entity, &ambition_platformer2d_shared_tangle::sim_id::SimId)>();

@@ -693,6 +693,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_command(
         CommandDescriptor {
+            id: CommandId::new("actor", "heal"),
+            summary: "give each living body of a character in the asking room its full health",
+            params: &[CHARACTER],
+        },
+        heal,
+    );
+    app.publish_command(
+        CommandDescriptor {
             id: CommandId::new("actor", "pose"),
             summary: "draw each body of a character in the asking room with a named row of its sheet, until released",
             params: &[CHARACTER, ROW, MODE],
@@ -1552,6 +1560,23 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
             },
             _ => world.write_message(BrainCommand::restore_default(target)),
         };
+    }
+    CommandOutcome::Done
+}
+
+fn heal(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let Some(character) = Who::of(&args[0]) else {
+        return CommandOutcome::refused("`actor.heal` takes a character");
+    };
+    let cast = match cast_of(world, character, context.room) {
+        Ok(cast) => cast,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    for (body, _, _) in cast {
+        if let Some(mut health) = world.get_mut::<ambition_characters::actor::BodyHealth>(body) {
+            let missing = health.max() - health.current();
+            health.heal(missing);
+        }
     }
     CommandOutcome::Done
 }

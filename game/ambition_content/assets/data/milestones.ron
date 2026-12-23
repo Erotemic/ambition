@@ -191,6 +191,7 @@
             id: "west.at_the_inn",
             after: ["west.walk_to_the_inn"],
             when: "world.flag_set intro_arrived_siding and world.flag_set intro_bob_at_the_inn",
+            replaced_by: ["west.bob_at_the_trestle"],
             lead: Some((from: "npc_alice", says: "We'll need about an hour before we can face another gate. The mechanic is across the trestle, on Sprocket Row.")),
             start: (
                 room: "frontier_lie_down_inn",
@@ -199,6 +200,51 @@
                     ("npc_alice", "frontier_lie_down_inn", "alice_inn_rest"),
                     ("npc_bob", "frontier_lie_down_inn", "bob_inn_rest"),
                 ],
+            ),
+        ),
+        // Bob is up, and offers to walk Scout over to the mechanic. He waits.
+        (
+            id: "west.bob_at_the_trestle",
+            after: ["west.at_the_inn"],
+            when: "world.flag_set bob_at_the_trestle",
+            replaced_by: ["west.on_the_bridge"],
+            lead: Some((from: "npc_bob", says: "The mechanic is just over the trestle. I'll walk you across when you're ready.")),
+            start: (
+                room: "frontier_siding_trestle",
+                facts: ["frontier_inn_alice_met", "west_bob_got_up"],
+                cast: [
+                    ("npc_bob", "frontier_siding_trestle", "bob_trestle_wait"),
+                    ("npc_frontier_engine_driver", "frontier_siding_trestle", "trestle_driver_far"),
+                    ("npc_frontier_engine_fireman", "frontier_siding_trestle", "trestle_fireman_far"),
+                    ("npc_frontier_coal_heaver", "frontier_siding_trestle", "trestle_heaver_far"),
+                ],
+            ),
+        ),
+        (
+            id: "west.on_the_bridge",
+            after: ["west.bob_at_the_trestle"],
+            when: "world.flag_set bridge_outing_accepted",
+            replaced_by: ["west.on_the_freight"],
+            lead: Some((from: "npc_bob", says: "Mind the loose ones in the middle.")),
+            start: (room: "frontier_siding_trestle"),
+        ),
+        // Through the bridge, onto the Number 9 freight, onto Rocq.
+        (
+            id: "west.on_the_freight",
+            after: ["west.on_the_bridge"],
+            when: "world.flag_set west_fell_from_the_bridge",
+            replaced_by: ["west.repaired"],
+            start: (room: "frontier_freight_tail", facts: ["west_on_the_planks", "west_the_bridge_seen", "erased_trestle_loose_planks"]),
+        ),
+        // Two days later, on Fia's bench.
+        (
+            id: "west.repaired",
+            after: ["west.on_the_freight"],
+            when: "world.flag_set west_repaired",
+            lead: Some((from: "npc_fia", says: "Walk about on it for a while. If anything rattles, come back and tell me what it sounds like.")),
+            start: (
+                room: "frontier_capital_workshop",
+                facts: ["west_rocq_fight", "west_rocq_fight_over", "west_thrown_from_the_freight", "west_shut_down", "coal_at_cinder_reach", "region.rail_frontier_siding_line.closed"],
             ),
         ),
     ],

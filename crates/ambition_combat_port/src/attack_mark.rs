@@ -7,8 +7,8 @@ use ambition_extension_sdk::{structure, Port, PortKey, PortRole};
 /// The colour of a mark that states none (linear RGBA): ember.
 pub const EMBER: [f32; 4] = [1.0, 0.34, 0.07, 1.0];
 
-/// Show where a blow will land in the body's room during `boss_conduct`.
-/// Submit again to keep it visible. Each entry and body has its own slots.
+/// Show where a blow will land in the body's room, from a boss's conductor
+/// or its technique. Submit again to keep it visible, or give it a `hold_s`. Each entry and body has its own slots.
 pub struct AttackMarkPort;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -21,6 +21,7 @@ pub struct AttackMark {
     pub shape: String,
     pub angle: f32,
     pub color: [f32; 4],
+    pub hold_s: f32,
 }
 
 ambition_extension_sdk::port_record! {
@@ -41,11 +42,14 @@ ambition_extension_sdk::port_record! {
         angle: f32 = 0.0,
         /// The light's colour, linear RGBA: alpha is its strength.
         color: [f32; 4] = EMBER,
+        /// Seconds the mark stays once it is not submitted again: for a hazard
+        /// that outlasts the move that made it.
+        hold_s: f32 = 0.0,
     }
 }
 
 impl Port for AttackMarkPort {
-    const KEY: PortKey = PortKey::new("ambition.feedback.attack_mark", 2);
+    const KEY: PortKey = PortKey::new("ambition.feedback.attack_mark", 3);
     const ROLE: PortRole = PortRole::Request;
     type Value = AttackMark;
 

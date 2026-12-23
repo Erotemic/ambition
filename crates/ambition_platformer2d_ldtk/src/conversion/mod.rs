@@ -248,7 +248,10 @@ impl LdtkProject {
             Vec::new();
         let mut cutscene_triggers: Vec<ambition_platformer2d_world::rooms::CutsceneTriggerSpec> =
             Vec::new();
-        let mut metadata = ambition_platformer2d_world::rooms::RoomMetadata::default();
+        let mut metadata = ambition_platformer2d_world::rooms::RoomMetadata {
+            map_origin: Some([min_x as i32, min_y as i32]),
+            ..Default::default()
+        };
         // Index before conversion: a `path_ref` can name a path authored later in
         // the file, or in a sibling level of the same active area.
         let kinematic_path_ids = kinematic_path_ids_by_iid(levels);

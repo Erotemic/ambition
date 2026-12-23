@@ -776,7 +776,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 actors::animate_bosses.run_if(bevy::prelude::any_with_component::<ambition_sprite_sheet::boss::BossAnimator>).in_set(actors::BossAnimation).in_set(ambition_platformer2d_shared_tangle::capability::CapabilityPresentationSet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
                 actors::animate_player.in_set(actors::CharacterAnimation),
                 (actors::start_bark_poses, actors::animate_characters.in_set(actors::CharacterAnimation)).chain(),
-                actors::animate_props,
+                (actors::animate_props, world::show_props_by_their_flags),
                 #[cfg(not(target_os = "android"))]
                 hit_flash::sync_hit_flash_overlays
                     .run_if(bevy::ecs::schedule::common_conditions::resource_exists::<

@@ -39,6 +39,20 @@ A boss is a character whose flawed optimization the player reads, exploits and
 out-learns. Its defeat is the player demonstrating a better policy than the
 boss's.
 
+## What every fight shows
+
+- **The boss is in view.** The camera keeps each fighting boss beside the
+  player, up to `view_reach` units away (`boss_profiles.ron`, 1000 by
+  default). Set it to `0.0` for a fight whose room or conductor frames it.
+- **The danger is lit before it hurts.** A hazard that has no picture of its
+  own gets an attack mark, from a conductor or a technique. A hazard that
+  outlasts its move gives the mark a `hold_s`.
+- **A blow is drawn as its owner's.** A geometry strike uses the character's
+  `attack_vfx` sheet. One that goes out all round the body is a ring.
+- **The arena is the boss's own place.** A practice arena takes the biome and
+  parallax theme of the story room.
+- **The health bar names the boss,** so its floating name is hidden in a fight.
+
 ## The Perfect Cell-ular Automaton (the exemplar)
 
 The PCA proves the unified actor pipeline: it is not a special-case boss. It
@@ -88,6 +102,7 @@ the rows where it lies down.
 - **Mockingbird** — mimics and steals the player's moves.
 - **Clockwork Warden** — reads the player's patterns; beating it means breaking
   pattern.
+- **Overflow** — the counter in the Register, in the Neural dimension.
 - **Mother Lode** — the cavern at the bottom of the Science Dimension's
   Elemental Mine ([elemental-mine.md](elemental-mine.md)).
 
@@ -730,6 +745,33 @@ the wreck shows `TOTALED!` and Monty adds it to tonight's tally.
   first guesses.
 - The entry end at floor level by the west wall is over the door art, so
   the car goes behind the door as it goes in.
+
+## Overflow — the counter (built 2026-12-23)
+
+Jon (2026-12-23): "It might be nice to be able to put it in there and
+actually have it be a fun boss." and "put him in neural".
+
+**The idea.** A number hangs by him. It holds eight bits. Each
+attack he makes adds 14, and each point of health that he loses adds 9. The
+higher the number, the more each attack throws. Past 255 it goes round to
+000, and he falls to the floor, open, for 4.5 seconds. The player's own hits
+bring the opening nearer and make the way there harder. After the first
+time round, a shot of his fan that leaves by one side of the room comes in
+at the other side; a light shows the place half a second before.
+
+| Move | What it is | A fuller number |
+| --- | --- | --- |
+| `ov_shift` | a fan of shots at where you stood when it began | adds a shot for each 52 |
+| `ov_claws` | both claws out to the sides at once | they reach further |
+| `ov_burst` | a ring of light off his body | the ring is wider |
+| `ov_flood` | from the second phase: values fall across the room, all but the lane you held | no change |
+
+**Where and how.** The conductor is `game/ambition_content/rhai/overflow.rhai`,
+and the size of his register, his counts and his fall are at its head. The pattern is `overflow_boss` in
+`boss_profiles.ron`. The story fight is `neural.overflow`, in the Register
+(`neural_register`, [the Neural dimension](neural-dimension.md)); the Hall's
+is `hall.overflow`. The eight cells on the Register's wall show the same
+number in binary (`neural_register_cells`; the script lights the filaments).
 
 ## The Mockingbird — air chase (proposed 2026-10-06, Jon; built 2026-10-06)
 

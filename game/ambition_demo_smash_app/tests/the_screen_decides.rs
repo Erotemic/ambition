@@ -499,12 +499,14 @@ fn the_stage_button_cycles_the_stage_the_match_will_prepare() {
 
     // It cycles through a full lap, so a stage unreachable from the button
     // fails here.
-    click(&mut app, 0, layout.stage_button());
-    assert_eq!(
-        *app.world().resource::<SmashStageOffer>(),
-        SmashStageOffer::Stage(SmashStageChoice::of(&ambition_demo_smash::smash_pack::PACK.prepared(), ambition_demo_smash::SMASH_NARROW_STAGE_ROOM_ID)),
-        "the third stage is not reachable from the button"
-    );
+    for stage in SmashStageChoice::all(&ambition_demo_smash::smash_pack::PACK.prepared()).into_iter().skip(2) {
+        click(&mut app, 0, layout.stage_button());
+        assert_eq!(
+            *app.world().resource::<SmashStageOffer>(),
+            SmashStageOffer::Stage(stage),
+            "an offered stage is not reachable from the button"
+        );
+    }
     click(&mut app, 0, layout.stage_button());
     assert_eq!(*app.world().resource::<SmashStageOffer>(), SmashStageOffer::Random, "Random follows the last stage");
     assert!(stage_label_text(&mut app).contains("RANDOM"), "the button reads {:?}", stage_label_text(&mut app));

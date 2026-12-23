@@ -162,9 +162,13 @@ Continue east to **The First Morning** in `museum_first_morning`.
 The lab uses the room size, equipment locations and music from
 `8e0efb6e09`. The `museum_first_morning` backdrop uses the four lab
 layers from the same revision. The sprite renderer keeps their source
-in `backgrounds/first_morning.py`. Use
-`./scripts/regen/backgrounds.sh --theme museum_first_morning` to
-rebuild them. The cart and the Creator use the loops from `ce23f46dd4`.
+in `backgrounds/first_morning.py`. The terrain uses the two 32 px
+tiles from the same map. The floor, ceiling and walls use `wall_plain`.
+The cart deck uses the plate from `platform_single`. Its length and
+height fit the exhibit cart. To rebuild the scene and terrain, run
+`./scripts/regen/backgrounds.sh --theme museum_first_morning --skin museum_first_morning`.
+
+The cart and the Creator use the loops from `ce23f46dd4`.
 The scout uses the classic side renderer. The figures are exhibits.
 The opening quest does not run here. Jump onto the cart to take the
 scout's place. Talk to Geppetto at the east wall.

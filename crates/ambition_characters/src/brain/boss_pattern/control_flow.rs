@@ -145,6 +145,7 @@ pub fn tick_interrupts(
             InterruptTrigger::OnTimer { every_s } => {
                 every_s > 0.0 && state.interrupt_timers[i] >= every_s
             }
+            InterruptTrigger::OnHpBelow { fraction } => ctx.hp_frac() < fraction,
         };
         if !triggered {
             continue;

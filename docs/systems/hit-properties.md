@@ -6,7 +6,7 @@ hit. Two volumes in one Active window can use different properties.
 | Field | Default | Rule |
 |---|---|---|
 | `targets` | All three postures | Grounded, airborne, and prone are separate classes. Prone takes precedence over ground contact. A refused posture does not spend the strike contact or catch a parry. A body with no ground component is grounded. |
-| `clash` | `Normal` | `Transcendent` passes through attack contests. It can still hit bodies and guards. If a normal sibling volume loses a contest, the whole move ends. |
+| `clash` | `Normal` | `Transcendent` passes through attack contests. It can still hit bodies and guards. If a normal sibling volume loses a contest, the whole move ends. `Cuttable` is for a shot: an opposed swing destroys it at any damage, also in a room where attacks do not clank, and the swing goes on. |
 | `hitlag_scale` | `1.0` | Scales the contact freeze, including a damage-only hit or a hit absorbed by motion armor. Zero gives no new freeze. |
 | `sdi_scale` | `1.0` | Scales manual and automatic SDI. The hit with the longest remaining freeze owns this scale. Equal freezes use the lower SDI scale, independent of contact order. |
 | `tech` | `Normal` | `Deny` prevents tech for this launch. It clears a buffered tech when the launch starts tumble. A later ordinary launch can be teched. |

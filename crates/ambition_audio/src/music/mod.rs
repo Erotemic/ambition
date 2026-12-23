@@ -38,7 +38,7 @@ pub use catalog::{
 };
 pub use commands::MusicPlaybackCommands;
 pub use director::{drive_music_director, load_music_cues};
-pub use playback::add_music_playback;
+pub use playback::{add_music_playback, MusicHold, MusicLayerDuck, MusicPlayback, MusicProduct};
 pub use state::{MusicTransitionClock, MusicTransitionPlan};
 pub use state::{
     AdmittedMusic, LiveRoomMusic, MusicChoice, MusicClaim, MusicContinuity, MusicDirectorMode, MusicDirectorState,

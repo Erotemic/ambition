@@ -1,0 +1,19 @@
+// Clause on a Smash stage: he walks more than he runs, and he falls slowly.
+(
+    character: "npc_clause",
+    knockback_weight: Some(1.0),
+    body: Some((
+        max_run_speed: Some(300.0),
+        initial_dash_speed: Some(312.0),
+        ground_friction: Some(1400.0),
+        max_air_speed: Some(190.0),
+    )),
+    // Percent, where the moveset has health.
+    move_damage: {
+        "npc_clause_tilt_forward": [6],
+        "npc_clause_smash_forward": [15],
+        "npc_clause_disable": [5],
+        "npc_clause_step_behind": [7],
+        "npc_clause_exit": [6],
+    },
+)

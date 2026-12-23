@@ -77,6 +77,11 @@ impl HighwayStep {
     }
 }
 
+/// A drawn part of a track, the child of its [`Highway`]. A host that orders
+/// its own transparent pass finds the parts by this.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct HighwayPart;
+
 /// Something happened in a highway's run.
 #[derive(Message, Clone, Copy, Debug, PartialEq)]
 pub struct HighwayEvent {

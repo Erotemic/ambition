@@ -2,6 +2,9 @@
 //!
 //! A rendered song is one file for each layer of each section. Decoded, all
 //! of them are about 580 MB, so only a few are in memory at a time.
+//!
+//! The library on a machine can have an older version of a song, with no
+//! layers. Then the song's whole mix plays, and a miss does not stop a part.
 
 use std::collections::VecDeque;
 
@@ -28,6 +31,11 @@ pub struct SongLoad {
     gain: f32,
     total: usize,
     missing: usize,
+    /// The song's files are chosen.
+    chosen: bool,
+    /// The whole mix of each section, and of the song.
+    mixes: Vec<Reel>,
+    whole: Reel,
 }
 
 impl SongLoad {
@@ -39,7 +47,19 @@ impl SongLoad {
                 waiting.push_back(Reel { path, is_part, at: *at });
             }
         }
-        Self { total: waiting.len(), waiting, loading: Vec::new(), tape: Tape::blank(seconds), gain: song.gain, missing: 0 }
+        let root = format!("audio/music/generated/{}", song.cue);
+        let mixes = song.sections.iter().map(|(section, at)| Reel { path: format!("{root}/playback/{section}/{section}.full.ogg"), is_part: false, at: *at });
+        Self {
+            total: waiting.len(),
+            waiting,
+            loading: Vec::new(),
+            tape: Tape::blank(seconds),
+            gain: song.gain,
+            missing: 0,
+            chosen: false,
+            mixes: mixes.collect(),
+            whole: Reel { path: format!("{root}/full.ogg"), is_part: false, at: 0.0 },
+        }
     }
 
     pub fn progress(&self) -> f32 {
@@ -55,9 +75,29 @@ impl SongLoad {
         (self.tape, self.missing == 0)
     }
 
+    /// Use the layers when the library has them all, else the mix of each
+    /// section, else the mix of the song.
+    fn choose(&mut self, has: impl Fn(&str) -> bool) {
+        self.chosen = true;
+        let Some(lost) = self.waiting.iter().find(|reel| !has(&reel.path)) else { return };
+        let whole = if self.mixes.iter().all(|mix| has(&mix.path)) {
+            std::mem::take(&mut self.mixes)
+        } else if has(&self.whole.path) {
+            vec![std::mem::replace(&mut self.whole, Reel { path: String::new(), is_part: false, at: 0.0 })]
+        } else {
+            return;
+        };
+        warn!("rhythm: the library has no {}: the song's whole mix plays. `scripts/regen/music.sh` publishes the layers.", lost.path);
+        self.total = whole.len();
+        self.waiting = whole.into();
+    }
+
     /// Start files that wait, and record those that are ready: one in each
     /// call, so that the loading screen goes on.
     pub fn advance(&mut self, server: &AssetServer, catalog: Option<&Platformer2dAssetCatalog>, sources: &mut Assets<AudioSource>) {
+        if !self.chosen {
+            self.choose(|path| catalog.is_some_and(|catalog| catalog.try_library_path_for_load(path, AssetKind::AudioClip).is_some()));
+        }
         while self.loading.len() < AT_A_TIME {
             let Some(reel) = self.waiting.pop_front() else { break };
             match catalog.and_then(|catalog| catalog.try_library_path_for_load(&reel.path, AssetKind::AudioClip)) {
@@ -79,5 +119,31 @@ impl SongLoad {
     fn lost(&mut self, path: &str, why: &str) {
         self.missing += 1;
         warn!("rhythm: a layer of the song is silent: {path}: {why}. `scripts/regen/music.sh` publishes it.");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::songs::Songs;
+
+    /// A song whose layers are not in the library plays its whole mix.
+    #[test]
+    fn a_song_without_its_layers_plays_its_mix() {
+        for (song, chart) in &Songs::load().unwrap().0 {
+            let chosen = |has: &dyn Fn(&str) -> bool| {
+                let mut load = SongLoad::new(song, chart.duration.min(1.0));
+                load.choose(has);
+                load.waiting.iter().map(|reel| (reel.path.clone(), reel.at)).collect::<Vec<_>>()
+            };
+            let layers = song.sections.len() * (song.part.len() + song.backing.len());
+            assert_eq!(chosen(&|_| true).len(), layers, "{}", song.cue);
+            let part = format!(".{}.ogg", song.part[0]);
+            let sections = chosen(&|path| !path.ends_with(&part));
+            assert_eq!(sections.iter().map(|(_, at)| *at).collect::<Vec<_>>(), song.sections.iter().map(|(_, at)| *at).collect::<Vec<_>>());
+            assert!(sections.iter().all(|(path, _)| path.ends_with(".full.ogg")));
+            let whole = chosen(&|path| path.ends_with("/full.ogg"));
+            assert_eq!(whole, [(format!("audio/music/generated/{}/full.ogg", song.cue), 0.0)]);
+        }
     }
 }

@@ -13,7 +13,7 @@ bevy = { version = "0.19.1", default-features = false, features = ["ui_api", "ui
 # game's one audio backend.
 bevy_kira_audio = { workspace = true, features = ["ogg"] }
 # The shell (route, launcher row), the audio selection and the UI fonts.
-ambition_platformer2d = { path = "../../crates/ambition_platformer2d", features = ["ambition_render", "card_view", "basic_shell_presentation"] }
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", features = ["ambition_render", "audio", "card_view", "basic_shell_presentation"] }
 ron = { workspace = true }
 serde = { workspace = true }
 

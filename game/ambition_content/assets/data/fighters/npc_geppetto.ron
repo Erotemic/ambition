@@ -1,0 +1,19 @@
+// Geppetto on a Smash stage: tall and light, with a long drift.
+(
+    character: "npc_geppetto",
+    knockback_weight: Some(0.92),
+    body: Some((
+        max_run_speed: Some(290.0),
+        initial_dash_speed: Some(300.0),
+        max_air_speed: Some(215.0),
+        air_accel: Some(980.0),
+    )),
+    // Percent, where the moveset has health.
+    move_damage: {
+        "npc_geppetto_tilt_forward": [6],
+        "npc_geppetto_smash_forward": [15],
+        "npc_geppetto_strings": [5],
+        "npc_geppetto_cue_mark": [10],
+        "npc_geppetto_strung_up": [6],
+    },
+)

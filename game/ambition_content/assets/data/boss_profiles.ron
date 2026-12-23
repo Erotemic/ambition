@@ -588,8 +588,8 @@
     // He stands on the shoulders of Full Stack (`npc_full_stack`), the
     // giant amp-stack robot, as GNU-ton stands on his giant: the robot is a
     // mount and the stage. The bossofthegame takes the hits.
-    // A defeat on the main stage starts his departure scene. His moves are the
-    // `bossofthegame` module of `ambition_content_modules`.
+    // A defeat on the main stage starts his departure scene. His moves are
+    // `rhai/bossofthegame.rhai`.
     // ============================================================
     "bossofthegame": (
         id: "bossofthegame",
@@ -623,14 +623,13 @@
             retreat_distance: 0.0,
         ),
         attacks: [
+            Special("boss_solo"),
+            Special("boss_knee_slide"),
             Special("stack_power_chord"),
-            Special("stack_riff"),
-            Special("stack_feedback"),
             Special("boss_keystroke_rain"),
-            Special("boss_backspace"),
-            Special("boss_subagents"),
             Special("boss_call_geppetto"),
             Special("boss_call_clause_wren"),
+            Special("boss_last_solo"),
         ],
         attack_cooldown: 0.0,
         attack_windup: 0.0,
@@ -639,99 +638,89 @@
         // He deals no contact damage: what he types and what it plays are
         // the threat.
         body_damage: 0,
-        // The riff and the backspace leave from his keyboard.
+        // What he throws leaves from his keyboard.
         projectile_origin_offset: (24.0, -10.0),
-        // Each move tells by a row of his own, so no two look alike: he
-        // raises the pen to count the band into the chord (`spike_halo`),
-        // sings the riff (`mic_sing`), points the mic at the amp for the
-        // feedback (`mic_point`), types the rain (`floor_slam`), sweeps the
-        // backspace (`side_sweep`), orders the subagents (`talk`), holds the
-        // mic up to call Geppetto (`mic_call`) and throws both arms up for
-        // the encore that calls Clause and Wren (`mic_encore`). The stage
-        // jets share that pose and are told apart by their own cue, the
-        // rising hiss of the risers priming (`ability.fire.charge`).
+        // What each move does is `rhai/bossofthegame.rhai`. Its times are here,
+        // in whole beats of his song (0.4 s at 150 beats a minute), so the
+        // fight keeps the song's time. Each move tells by a row of his own: he
+        // sings for the solo (`mic_sing`), winds up for the knee slide
+        // (`side_sweep`), raises the pen to count in the chord
+        // (`spike_halo`), types the rain (`floor_slam`), and holds the mic up
+        // to call Geppetto (`mic_call`). The stage jets share the encore's
+        // pose (`mic_encore`) and have a cue of their own.
         attack_pattern: Scripted(
-            // Phase 1 — "Make No Mistakes": the agent does the work. Each move
-            // is Full Stack's, out from where he stands; he types prompts
-            // (his idle barks) and is open the whole time.
+            // Phase 1, "Make No Mistakes": the three moves to learn, one at a
+            // time, with a long rest after the slide and the chord.
             phase1: (steps: [
-                Rest(duration: 1.2),
-                Telegraph(profile: Special("stack_power_chord"), duration: 1.1,
-                    telegraph: Some((pose: Some("spike_halo"), cue: None))),
-                Strike(profile: Special("stack_power_chord"), duration: 0.6),
-                Rest(duration: 0.9),
-                Select(table: [
-                    // Far from him: the riff, a fan of notes that arcs.
-                    (weight: 1.0, when: Some(PlayerFar), steps: [
-                        Telegraph(profile: Special("stack_riff"), duration: 0.9,
+                Rest(duration: 1.6),
+                Telegraph(profile: Special("boss_solo"), duration: 0.8,
                     telegraph: Some((pose: Some("mic_sing"), cue: None))),
-                        Strike(profile: Special("stack_riff"), duration: 0.5),
-                        Rest(duration: 0.9),
-                    ]),
-                    // On a riser or the truss: the feedback at that height.
-                    (weight: 1.2, when: Some(PlayerAbove), steps: [
-                        Telegraph(profile: Special("stack_feedback"), duration: 1.1,
-                    telegraph: Some((pose: Some("mic_point"), cue: None))),
-                        Strike(profile: Special("stack_feedback"), duration: 0.6),
-                        Rest(duration: 1.0),
-                    ]),
-                    // On the robot with him: the chord again, sooner.
+                Strike(profile: Special("boss_solo"), duration: 3.2),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                Rest(duration: 1.6),
+                Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
+                    telegraph: Some((pose: Some("spike_halo"), cue: None))),
+                Strike(profile: Special("stack_power_chord"), duration: 0.4),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_solo"), duration: 0.8,
+                    telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                Strike(profile: Special("boss_solo"), duration: 3.2),
+                Rest(duration: 1.2),
+                Select(table: [
                     (weight: 1.0, when: Some(PlayerNear), steps: [
                         Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
-                    telegraph: Some((pose: Some("spike_halo"), cue: None))),
-                        Strike(profile: Special("stack_power_chord"), duration: 0.6),
-                        Rest(duration: 0.8),
+                            telegraph: Some((pose: Some("spike_halo"), cue: None))),
+                        Strike(profile: Special("stack_power_chord"), duration: 0.4),
+                        Rest(duration: 1.6),
                     ]),
-                    // Hurt: the chord and the riff together.
-                    (weight: 1.5, when: Some(HpBelow(0.8)), steps: [
-                        Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
-                    telegraph: Some((pose: Some("spike_halo"), cue: None))),
-                        Strike(profile: Special("stack_power_chord"), duration: 0.5),
-                        Rest(duration: 0.4),
-                        Telegraph(profile: Special("stack_riff"), duration: 0.6,
-                    telegraph: Some((pose: Some("mic_sing"), cue: None))),
-                        Strike(profile: Special("stack_riff"), duration: 0.5),
-                        Rest(duration: 1.0),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                            telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                        Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                        Rest(duration: 0.8),
+                        Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                            telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                        Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                        Rest(duration: 1.6),
                     ]),
                 ]),
             ]),
-            // The transition: "Fine. I'll do it myself." He swings the
-            // keyboard round from his back.
-            // Phase 2 — "Manual Override": he types, and what he types falls.
+            // Phase 2, "Manual Override": he types too, and what he types falls.
             phase2: (steps: [
-                Telegraph(profile: Special("boss_keystroke_rain"), duration: 0.9,
+                Telegraph(profile: Special("boss_keystroke_rain"), duration: 0.8,
                     telegraph: Some((pose: Some("floor_slam"), cue: None))),
                 Strike(profile: Special("boss_keystroke_rain"), duration: 3.2),
                 Rest(duration: 0.8),
-                Select(table: [
-                    (weight: 1.0, when: None, steps: [
-                        Telegraph(profile: Special("boss_backspace"), duration: 0.9,
-                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
-                        Strike(profile: Special("boss_backspace"), duration: 0.5),
-                        Rest(duration: 0.9),
-                    ]),
-                    (weight: 1.0, when: Some(PlayerFar), steps: [
-                        Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
+                Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
                     telegraph: Some((pose: Some("spike_halo"), cue: None))),
-                        Strike(profile: Special("stack_power_chord"), duration: 0.6),
-                        Rest(duration: 0.9),
-                    ]),
-                    (weight: 0.8, when: Some(PlayerAbove), steps: [
-                        Telegraph(profile: Special("stack_feedback"), duration: 1.0,
-                    telegraph: Some((pose: Some("mic_point"), cue: None))),
-                        Strike(profile: Special("stack_feedback"), duration: 0.6),
-                        Rest(duration: 0.9),
-                    ]),
-                    (weight: 0.8, when: Some(PlayerFar), steps: [
-                        Telegraph(profile: Special("stack_riff"), duration: 0.8,
+                Strike(profile: Special("stack_power_chord"), duration: 0.8),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_solo"), duration: 0.8,
                     telegraph: Some((pose: Some("mic_sing"), cue: None))),
-                        Strike(profile: Special("stack_riff"), duration: 0.5),
-                        Rest(duration: 0.9),
-                    ]),
-                ]),
+                Strike(profile: Special("boss_solo"), duration: 3.2),
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                Rest(duration: 0.4),
+                Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
+                    telegraph: Some((pose: Some("spike_halo"), cue: None))),
+                Strike(profile: Special("stack_power_chord"), duration: 0.8),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_solo"), duration: 0.8,
+                    telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                Strike(profile: Special("boss_solo"), duration: 3.2),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                Rest(duration: 1.6),
             ],
             // "Do I need to get Geppetto to do it?" He does, once, as the
-            // phase opens: Geppetto drops onto the stage west of the robot.
+            // phase opens.
             stances: {
                 "call_geppetto": [
                     Telegraph(profile: Special("boss_call_geppetto"), duration: 0.9,
@@ -743,49 +732,54 @@
             interrupts: [
                 (on: OnPhaseEnter(phase: Phase2), cooldown_s: 0.0, enter: "call_geppetto"),
             ]),
-            // Enrage — "The Encore": "Spawn subagents. Parallelize the kill."
-            // Clause and Wren drop in as it opens; then two subagents (the
-            // small instances, the Agent Swarm) each time round, and
-            // everything, faster.
+            // Enrage, "The Encore": the long solo, and everything else between.
             enrage: (steps: [
-                Telegraph(profile: Special("boss_subagents"), duration: 1.0,
-                    telegraph: Some((pose: Some("talk"), cue: None))),
-                Strike(profile: Special("boss_subagents"), duration: 0.4),
-                Rest(duration: 0.6),
-                Telegraph(profile: Special("boss_keystroke_rain"), duration: 0.6,
-                    telegraph: Some((pose: Some("floor_slam"), cue: None))),
-                Strike(profile: Special("boss_keystroke_rain"), duration: 2.4),
-                Rest(duration: 0.3),
-                Telegraph(profile: Special("stack_power_chord"), duration: 0.6,
-                    telegraph: Some((pose: Some("spike_halo"), cue: None))),
-                Strike(profile: Special("stack_power_chord"), duration: 0.5),
-                Rest(duration: 0.4),
-                Telegraph(profile: Special("boss_backspace"), duration: 0.7,
-                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
-                Strike(profile: Special("boss_backspace"), duration: 0.4),
-                Rest(duration: 0.5),
-                Telegraph(profile: Special("stack_feedback"), duration: 0.8,
-                    telegraph: Some((pose: Some("mic_point"), cue: None))),
-                Strike(profile: Special("stack_feedback"), duration: 0.5),
-                Rest(duration: 0.4),
-                Telegraph(profile: Special("boss_keystroke_rain"), duration: 0.5,
-                    telegraph: Some((pose: Some("floor_slam"), cue: None))),
-                Strike(profile: Special("boss_keystroke_rain"), duration: 2.4),
-                Rest(duration: 0.3),
-                Telegraph(profile: Special("stack_riff"), duration: 0.5,
+                Telegraph(profile: Special("boss_solo"), duration: 0.8,
                     telegraph: Some((pose: Some("mic_sing"), cue: None))),
-                Strike(profile: Special("stack_riff"), duration: 0.4),
+                Strike(profile: Special("boss_solo"), duration: 6.4),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("boss_knee_slide"), duration: 0.4),
                 Rest(duration: 0.4),
+                Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                Rest(duration: 1.2),
                 Telegraph(profile: Special("boss_stage_pyro"), duration: 1.4,
                     telegraph: Some((pose: Some("mic_encore"), cue: Some("ability.fire.charge")))),
                 Strike(profile: Special("boss_stage_pyro"), duration: 1.1),
-                Rest(duration: 1.3),
-                Telegraph(profile: Special("stack_power_chord"), duration: 0.6,
+                Rest(duration: 0.7),
+                Telegraph(profile: Special("boss_keystroke_rain"), duration: 0.8,
+                    telegraph: Some((pose: Some("floor_slam"), cue: None))),
+                Strike(profile: Special("boss_keystroke_rain"), duration: 3.2),
+                Rest(duration: 0.4),
+                Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
                     telegraph: Some((pose: Some("spike_halo"), cue: None))),
-                Strike(profile: Special("stack_power_chord"), duration: 0.5),
+                Strike(profile: Special("stack_power_chord"), duration: 0.8),
                 Rest(duration: 1.2),
             ],
             stances: {
+                // The last solo: him and you. He takes no blows until you have
+                // cut enough of the phrase, and each try asks for less.
+                "last_solo": [
+                    Telegraph(profile: Special("boss_last_solo"), duration: 1.6,
+                        telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                    Strike(profile: Special("boss_last_solo"), duration: 6.4),
+                    Rest(duration: 4.8),
+                    Telegraph(profile: Special("boss_last_solo"), duration: 1.6,
+                        telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                    Strike(profile: Special("boss_last_solo"), duration: 6.4),
+                    Rest(duration: 4.8),
+                    Telegraph(profile: Special("boss_last_solo"), duration: 1.6,
+                        telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                    Strike(profile: Special("boss_last_solo"), duration: 6.4),
+                    Rest(duration: 4.8),
+                    Telegraph(profile: Special("boss_last_solo"), duration: 1.6,
+                        telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                    Strike(profile: Special("boss_last_solo"), duration: 6.4),
+                    Rest(duration: 4.8),
+                ],
                 "call_clause_wren": [
                     Telegraph(profile: Special("boss_call_clause_wren"), duration: 0.9,
                         telegraph: Some((pose: Some("mic_encore"), cue: None))),
@@ -794,11 +788,14 @@
                     Telegraph(profile: Special("boss_stage_pyro"), duration: 1.4,
                         telegraph: Some((pose: Some("mic_encore"), cue: Some("ability.fire.charge")))),
                     Strike(profile: Special("boss_stage_pyro"), duration: 1.1),
-                    Rest(duration: 1.3),
+                    Rest(duration: 0.7),
                 ],
             },
             interrupts: [
                 (on: OnPhaseEnter(phase: Enrage), cooldown_s: 0.0, enter: "call_clause_wren"),
+                // The cooldown is the length of the stance: it comes round
+                // again for as long as he stands.
+                (on: OnHpBelow(fraction: 0.075), cooldown_s: 51.2, enter: "last_solo"),
             ]),
         ),
         // His severance: what he leaves the one who made him retire.

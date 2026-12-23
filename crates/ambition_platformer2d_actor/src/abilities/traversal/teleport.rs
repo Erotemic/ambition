@@ -401,7 +401,7 @@ pub fn apply_authored_teleports(
     // teleport special is rooted — and then falls back to FACING, which is
     // never zero. So the documented "no aim goes UP" branch below was
     // unreachable and every teleport left sideways.
-    playbacks: Query<&ambition_combat::moveset::MovePlayback>,
+    mut playbacks: Query<&mut ambition_combat::moveset::MovePlayback>,
     mut blink_camera: Query<&mut ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     mut sfx: ambition_sfx::BodySfxWriter,
@@ -517,6 +517,11 @@ pub fn apply_authored_teleports(
         // the facing the player was holding.
         if let Some(facing) = turn_to {
             clusters.kinematics.facing = facing;
+            // The move that carried her here strikes on this side too: it
+            // committed to a side when she left.
+            if let Ok(mut playback) = playbacks.get_mut(message.actor) {
+                playback.facing = facing;
+            }
         }
         // ⛔⛔ AND THE LEDGER HEARS ABOUT IT, at the write rather than near it.
         // A body that moves discontinuously without an entry reads to the

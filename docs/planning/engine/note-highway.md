@@ -119,11 +119,15 @@ These apply to NH3, not to the standalone game.
    strum, four levels made from one chart, a timing setting, a pause and a
    results screen. A song menu with five songs and the best scores. Left:
    touch input, and a failed song.
-3. **NH3, the stage.** The highway in the Hall's practice stage. First, find a
-   ramp shape that looks correct through the game camera. See the final
-   boss page.
+3. **NH3, the stage.** BUILT 2026-12-23: a ramp over the final
+   boss's stage and his practice stage (`ambition_rhythm::final_boss`), on a
+   light of its own, in the paint order of the 2.5D scene (`SceneGuest`).
+   Left: the maintainer judges it, and the lock of the music to the fight's
+   beat.
 4. **NH4, the tavern.** The minigame below. It needs NH2, not NH3.
-5. **NH5, a decision.** The maintainer decides if notes become attacks.
+5. **NH5, a decision.** The notes of the final boss's solo are attacks on the
+   stage (see the final boss page). The track over the stage stays
+   presentation.
 
 Get the chart from the score of the song. The score has too many notes for
 some parts (the keytar solo has about 5 each second), so the chart is a

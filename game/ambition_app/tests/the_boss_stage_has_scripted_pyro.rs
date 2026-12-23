@@ -27,8 +27,8 @@ fn stage(check_distance: Option<usize>, files: Vec<std::path::PathBuf>) -> (Plat
         let player = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
         (boss, player)
     };
-    // The west middle riser is at y=864 and includes x=480 in both stages.
-    sim.teleport_player((480.0, 840.0));
+    // The west truss is at y=608 and includes x=480 in both stages.
+    sim.teleport_player((480.0, 584.0));
     sim.world_mut().get_mut::<BodyHealth>(boss).unwrap().health.current = 15;
     sim.rebase_rollback_history().unwrap();
     (sim, boss, player)
@@ -108,7 +108,7 @@ fn agents(sim: &mut Platformer2dSimHarness) -> std::collections::BTreeMap<String
 
 #[test]
 fn an_agent_leaves_the_band_for_the_fight_as_the_same_body() {
-    let (mut sim, boss, player) = stage(Some(4), vec![]);
+    let (mut sim, boss, player) = stage(Some(1), vec![]);
     let guard = |sim: &mut Platformer2dSimHarness| {
         use ambition_platformer2d::characters::actor::Invulnerability;
         sim.world_mut().get_mut::<BodyHealth>(player).unwrap().health.invulnerable.set(Invulnerability::SCRIPTED, true);

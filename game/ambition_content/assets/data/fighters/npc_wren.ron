@@ -1,0 +1,19 @@
+// Wren on a Smash stage: small, light and the fastest of the three.
+(
+    character: "npc_wren",
+    knockback_weight: Some(0.86),
+    body: Some((
+        max_run_speed: Some(392.0),
+        initial_dash_speed: Some(388.0),
+        run_accel: Some(800.0),
+        max_air_speed: Some(224.0),
+    )),
+    // Percent, where the moveset has health.
+    move_damage: {
+        "npc_wren_smash_forward": [16],
+        "npc_wren_torque": [2, 2, 7],
+        "npc_wren_quick_fix": [9],
+        "npc_wren_percussive": [11],
+        "npc_wren_updraft": [8],
+    },
+)

@@ -41,6 +41,11 @@
         // are symbols written at arm's length from him (his own table,
         // `movesets/ramen_nujan.ron`). His grab is his scarf.
         "npc_ramen_nujan",
+        // The three named agents of the bossofthegame, each on its own table
+        // (`movesets/clause.ron`, `geppetto.ron`, `wren.ron`).
+        "npc_clause",
+        "npc_geppetto",
+        "npc_wren",
         // The deliberately simple SVG-rigged humanoid reference fighter: a
         // real character owned by Ambition content.
         "pointed_polygon",

@@ -41,6 +41,8 @@ links to.
 ### Control plane
 
 - [`queue.md`](queue.md) — live execution order.
+- [`queues/README.md`](queues/README.md) — PROPOSED replacement: five independent
+  queues toward the first act. `queue.md` stays in force until Jon accepts them.
 - [`status.md`](status.md) — orientation snapshot.
 - [`tracks.md`](tracks.md) — standing backlog and trigger-based work.
 - [`roadmap.md`](roadmap.md) — Ambition and Engine 1.0 direction.

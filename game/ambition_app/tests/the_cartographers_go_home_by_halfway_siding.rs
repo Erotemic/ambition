@@ -31,6 +31,9 @@ fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
     ] {
         data.set_flag(flag, true);
     }
+    for id in ["day", "night", "raid", "bob_is_out", "together", "all_know", "departure", "the_bear", "freight_run"] {
+        data.set_flag(ambition_platformer2d::persistence::story::milestone_flag(&format!("act0.{id}")), true);
+    }
     data
 }
 
@@ -78,6 +81,45 @@ fn a_run_begins_at_each_milestone_of_the_arrival() {
         sim.step(ambition_app::AgentAction { confirm: frame % 10 == 0, ..crate::common::base() });
     }
     assert!(save(&mut sim).flag("milestone.west.at_the_inn"), "the arrival plays on to the inn: {:?}", story(&sim));
+}
+
+/// A run can begin at each point of Act Zero, and it is at that point: no
+/// scene of another point starts in it and moves the story or its cast.
+#[test]
+fn a_run_begins_at_each_milestone_of_act_zero() {
+    use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, ConditionCatalog};
+    let pack = ambition_content::pack::shipped();
+    let manifest = ambition_content::worlds::world_manifest();
+    let vocabulary = ambition_platformer2d::ldtk_map::LdtkVocabulary::engine();
+    let (rooms, _) = ambition_platformer2d::ldtk_map::LdtkProject::load_default_for_dev(&manifest).unwrap().to_room_parts(&manifest, &vocabulary).unwrap();
+    // The scenes that can begin in the first second at each point.
+    for (id, own) in [
+        ("day", &[][..]),
+        ("night", &["intro_close_the_workshop", "intro_survey_meeting_ends"]),
+        ("raid", &["intro_raid_at_the_door", "intro_brute_takes_the_case"]),
+        ("bob_is_held", &[]),
+        ("bob_is_out", &["intro_bob_freed"]),
+        ("together", &["intro_reunion", "intro_reunion_hello"]),
+        ("all_know", &["intro_cartographers_set_out"]),
+        ("departure", &["intro_bear_on_the_dial"]),
+        ("the_bear", &["intro_bear_engage", "intro_bear_rejoin"]),
+        ("freight_run", &["intro_board_freight"]),
+    ] {
+        let (data, room) = ambition_content::start_profile::milestone_save(pack, &rooms, &format!("act0.{id}")).unwrap();
+        let mut sim = room_with(&room, data);
+        let now = |sim: &ambition_app::Platformer2dSimHarness| {
+            let catalog = sim.world().resource::<ConditionCatalog>();
+            catalog.holds(sim.world(), &catalog.prepare_line(&format!("story.now act0.{id}")).unwrap(), &AuthoredAsk::new("test", "act0"))
+        };
+        assert!(now(&sim), "the run is at act0.{id}");
+        let mut played = std::collections::BTreeSet::new();
+        for _ in 0..60 {
+            sim.step(crate::common::base());
+            let active = sim.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
+            played.extend(active.iter().map(|run| run.script_id().to_owned()));
+        }
+        assert!(played.iter().all(|scene| own.contains(&scene.as_str())), "act0.{id} started {played:?}");
+    }
 }
 
 /// ⭐ THE SMASHED DIAL GOES ONE WAY, AND THEY ARRIVE. LEGAL is refused at

@@ -20,6 +20,19 @@ pub(crate) fn set_flags(app: &mut App, flags: &[&str]) {
         for id in flags {
             save.data_mut().set_flag(*id, true);
         }
+        // The points of the story that play comes to before each of these facts.
+        for (fact, before) in [
+            ("intro_raid_ready", &["act0.day", "act0.night"][..]),
+            ("intro_creator_dead", &["act0.day", "act0.night", "act0.raid"]),
+            ("bob_freed", &["act0.bob_is_held", "act0.bob_is_out"]),
+            ("intro_departure_begun", &["act0.together", "act0.all_know"]),
+        ] {
+            if flags.contains(&fact) {
+                for id in before {
+                    save.data_mut().set_flag(ambition_platformer2d::persistence::story::milestone_flag(id), true);
+                }
+            }
+        }
     }
     if flags.contains(&"intro_raid_ready") {
         crate::alices_reading_reaches_bob::run_line(app, "actor.stage_offscreen npc_bob intro_barrow_gaol bob_cell_cot");

@@ -174,6 +174,9 @@ pub fn save_at(
         for fact in &row.start.facts {
             save.set_flag(fact, true);
         }
+        for fact in &row.start.over {
+            save.set_flag(fact, false);
+        }
         save.set_flag(milestone_flag(&row.id), true);
         for (character, room, place) in &row.start.cast {
             cast.insert(character, (room, place));
@@ -245,7 +248,7 @@ mod tests {
             when: format!("world.flag_set {when}"),
             replaced_by: replaced_by.iter().map(|id| (*id).into()).collect(),
             lead: None,
-            start: ambition_persistence::story::MilestoneStart { room: "room".into(), facts: vec![], cast: vec![], items: vec![] },
+            start: ambition_persistence::story::MilestoneStart { room: "room".into(), facts: vec![], over: vec![], cast: vec![], items: vec![] },
         };
         app.insert_resource(Milestones(vec![row("second", &["first"], "b", &[]), row("first", &[], "a", &["second"])]));
         let world = app.world_mut();

@@ -312,8 +312,14 @@ conversations share. It is not a sequencer: each scene keeps its own cursor.
 - **Use.** Ask for the point that a scene belongs to. Do not add
   `not world.flag_set ...` terms to keep a scene out of its neighbours' way:
   `story.now` already excludes them.
-- **First customer.** Halfway Siding: `west.arrival`, `west.walk_to_the_inn`,
-  `west.at_the_inn`.
+- **Customers.** Act Zero: `act0.day` to `act0.freight_run`, with a branch for
+  a Scout who beats the Barrow King on the first day. Then Halfway Siding:
+  `west.arrival`, `west.walk_to_the_inn`, `west.at_the_inn`. The move of Act
+  Zero kept the scenes, their order and each line in both recorded orders of
+  the opening (`AMBITION_SCENE_TRACE`,
+  `dev_checks/the_opening_is_played_to_the_inn.rs`).
+- **Bound each scene.** Ask `story.now`, not `story.reached`: a scene that only
+  asks for a past point can start much later and send its cast back.
 - **Check.** `ambition_content::story_links`, part of the content check. It
   refuses a fact that content reads and nothing writes, a milestone or a scene
   that nothing can reach, and two scenes of one milestone that can start on one
@@ -321,9 +327,13 @@ conversations share. It is not a sequencer: each scene keeps its own cursor.
   row in `not_yet` of `milestones.ron`, and the check refuses that row once the
   fact has a writer. It counts pickups, chests, switches, talks, Yarn, commands,
   arrival facts, seen flags, flag chains and scripts as writers.
+  A name that a script only asks for is not a writer. Two scenes with different
+  casts can start together, unless both hold the room. The check follows a fact
+  back through the one scene that writes it.
 - **Start.** `--start-milestone <id>` begins a run at a milestone, and
   `start_profile::milestone_save` gives a test the same save. The row's `start`
-  gives the room and what the milestone adds: facts, cast places and items. The
+  gives the room and what the milestone adds: facts, cast places and items, and
+  the earlier facts that are `over`. The
   facts and the milestones before it come with it. The run loads this save by
   the ordinary road and does not write the player's file. The content check
   builds the save of each milestone.

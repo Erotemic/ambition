@@ -543,6 +543,9 @@ fn approach_exchange(app: &mut App, body: Entity, speaker: Entity, scene: &str, 
 #[test]
 fn scout_joins_the_meadow_survey_through_the_mayor() {
     let mut app = the_shipped_session();
+    // The meeting is on the first day, which starts when Scout is awake.
+    app.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut().set_flag("intro_wake_seen", true);
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), BOB);
     let mayor = npc(&mut app, "npc_hobford_widdershins");

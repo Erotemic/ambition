@@ -62,6 +62,37 @@ fn the_fight_waits_for_the_briefing() {
     assert!(!briefing(&sim));
 }
 
+/// Scout walks out over the crowd during the briefing and waits in front of
+/// him, and has the stick again when the briefing ends.
+#[test]
+fn the_player_walks_up_to_him_while_he_talks() {
+    use ambition_platformer2d::characters::control::CommandedMove;
+    use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
+    let at = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        let (body, kin, walk) =
+            world.query_filtered::<(Entity, &BodyKinematics, Option<&CommandedMove>), PrimaryPlayerOnly>().single(world).unwrap();
+        (body, kin.pos, walk.is_some())
+    };
+    let mut sim = stage();
+    let start = at(&mut sim).1;
+    sim.step_n(AgentAction::default(), 60 * 10);
+    assert!(briefing(&sim));
+    let (_, there, _) = at(&mut sim);
+    assert!((there.x - 900.0).abs() < 12.0, "from {start} to {there}");
+    assert!((there.y - start.y).abs() < 2.0, "he stays on the truss: {start} to {there}");
+    for frame in 0..60 * 20 {
+        if !briefing(&sim) {
+            break;
+        }
+        sim.step(AgentAction { confirm: frame % 30 == 0, ..Default::default() });
+    }
+    sim.step_n(AgentAction::default(), 2);
+    assert!(!at(&mut sim).2, "the walk goes with the scene");
+    sim.step_n(AgentAction { move_x: -1.0, ..Default::default() }, 30);
+    assert!(at(&mut sim).1.x < there.x - 30.0, "the stick moves him again");
+}
+
 /// When he is beaten, the band rests: each of them talks, stands at the size
 /// of its character, and Full Stack draws himself again. It is so on a later
 /// visit too.

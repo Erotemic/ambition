@@ -13,6 +13,9 @@
                 to_alpha: 0.0,
                 seconds: 0.8,
             ),
+            // The player walks out over the crowd while he talks, so the fight
+            // opens within reach of him.
+            Command(line: "actor.walk_players_to boss_stage_opening_mark 190"),
             Banner(
                 text: "THE BOSSOFTHEGAME — FINAL TOUR",
                 seconds: 1.6,

@@ -84,9 +84,19 @@ pub struct ChainEarthSettled;
 
 impl ChainEarth {
     /// The earth under a filled chain (`SurfaceChain::filled`): one polygon
-    /// under each segment, down to the floor of the room.
+    /// under each segment, down to the floor of the room. A path between two
+    /// blocks (each end on a block's top) is the same ground as they are: it
+    /// keeps their even light, so no shade ends at a block's side.
     pub fn under(world: &ae::World, top: &[ae::Vec2], theme: Option<ParallaxTheme>) -> Self {
         let floor = world.size.y;
+        let on_a_block = |at: &ae::Vec2| {
+            world.blocks.iter().any(|block| {
+                let (min, max): (ae::Vec2, ae::Vec2) = (block.aabb.min.into(), block.aabb.max.into());
+                matches!(block.kind, ae::BlockKind::Solid) && min.x <= at.x && at.x <= max.x && (min.y - at.y).abs() < 1.0
+            })
+        };
+        let even = top.first().is_some_and(on_a_block) && top.last().is_some_and(on_a_block);
+        let below = |y: f32| if even { 0.0 } else { (floor - y).max(0.0) };
         let polygons = top
             .windows(2)
             .map(|pair| {
@@ -99,11 +109,11 @@ impl ChainEarth {
                     EarthVertex { at: b, depth: 0.0 },
                     EarthVertex {
                         at: Vec2::new(b.x, floor),
-                        depth: (floor - b.y).max(0.0),
+                        depth: below(b.y),
                     },
                     EarthVertex {
                         at: Vec2::new(a.x, floor),
-                        depth: (floor - a.y).max(0.0),
+                        depth: below(a.y),
                     },
                 ]
             })
@@ -596,6 +606,22 @@ pub fn dress_chain_turf(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A path from one block's top to another's has the blocks' even light; a
+    /// hill with an end in the open darkens with depth.
+    #[test]
+    fn a_path_between_two_blocks_is_shaded_as_they_are() {
+        let v = ae::Vec2::new;
+        let world = ae::World::new("farm", v(400.0, 300.0), ae::Vec2::ZERO, vec![
+            ae::Block::solid("low", v(0.0, 200.0), v(100.0, 100.0)),
+            ae::Block::solid("high", v(300.0, 100.0), v(100.0, 200.0)),
+        ]);
+        let deepest = |top: &[ae::Vec2]| {
+            ChainEarth::under(&world, top, None).polygons.iter().flatten().map(|vertex| vertex.depth).fold(0.0_f32, f32::max)
+        };
+        assert_eq!(deepest(&[v(68.0, 200.0), v(100.0, 200.0), v(300.0, 100.0), v(332.0, 100.0)]), 0.0);
+        assert_eq!(deepest(&[v(68.0, 200.0), v(100.0, 200.0), v(250.0, 120.0)]), 180.0);
+    }
 
     fn area(polygon: &[EarthVertex]) -> f32 {
         let n = polygon.len();

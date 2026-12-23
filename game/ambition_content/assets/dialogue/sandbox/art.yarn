@@ -330,6 +330,21 @@ title: art_museum_geppetto
 Geppetto: Welcome to the Museum of Superseded Things! Do come in. You're just in time for the tour.
 -> When does it start?
     Geppetto: Whenever somebody comes in. I have an excellent attendance record.
+    Geppetto: Meet me in Early Works, just to the right. I'll be the one in the hat.
+-> How long has this been hanging here?
+    Geppetto: Since the last rehanging. That's how we measure time here.
+    Geppetto: When a new piece comes in, I take the old one down and carry it into the stores.
+-> May I see the storeroom?
+    Geppetto: Of course. Just to the left. I used to keep it locked.
+    Geppetto: Then I realised I'd built a museum for things nobody could see any more.
+-> Where do I start?
+    Geppetto: To the right. The pictures learn to walk in the second room. In the third you can walk into one.
+===
+
+title: art_museum_early
+---
+Geppetto: Here we are. Four things I couldn't bear to throw away.
+-> Tell me about them.
     Geppetto: First, the cart. Those wheels have been turning since the very beginning. They have yet to reach the next picture.
     Geppetto: That's Garrett in the second frame. In those days we called him the Creator. Look at the little sheet of paper.
     Geppetto: Third, the puppy slug. I put out a saucer of milk at each end. Purely as a precaution.

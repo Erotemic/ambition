@@ -146,13 +146,28 @@ The art is `targets/props/art_studio_props.py` in the renderer.
 
 ## The Museum of Superseded Things
 
-Use the eraser in the Curator's studio. The door in the storeroom leads
-to `museum_first_gallery` in `museum.ldtk`. Geppetto gives a tour on
-request. The return door leads to the same storeroom.
+Use the eraser in the Curator's studio. The door in the studio
+storeroom leads to the Grand Hall (`museum_first_gallery`) in
+`museum.ldtk`. The return door is below the featured picture.
+Talk to Geppetto for directions.
 
-The first four pictures show the cart, the Creator, the puppy slug and
-GNU-ton. Each picture plays one loop from the old sprite. The cart has
-a new background that uses the colours and pipes of the old lab.
+Walk west to **Open Stores** to see the rest of the rotating collection.
+The first selection shows the flying shark in the hall and the two pirate
+portraits in storage. The shark comes from `a842e24bf2`. Its commit
+does not identify the artist. The pirate portraits use the idle poses
+from `663bd66a36`.
+
+To change the display for a release, set `FEATURED` to a key in
+`COLLECTION` in `game/ambition_map_assets/ambition_content/generators/museum/make_specs.py`.
+Run that script with `--apply`. Each remaining work gets one bay in
+Open Stores. The room grows to the west. The selection stays the same
+until the next map revision. To extend the east wing, append a gallery
+to `ROOMS`. The generator aligns the floors and makes both edge exits.
+
+Walk east from the hall to **Early Works**. Geppetto gives a tour of
+the cart, the Creator, the puppy slug and GNU-ton. Each picture plays
+one loop from the old sprite. The cart has a new background that uses
+the colours and pipes of the old lab.
 
 Walk east past GNU-ton to `museum_alice_and_bob`. In **The Ascent of Sprite**,
 follow A on the teal line and B on the gold line. Each column

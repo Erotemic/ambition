@@ -154,8 +154,8 @@ The first four pictures show the cart, the Creator, the puppy slug and
 GNU-ton. Each picture plays one loop from the old sprite. The cart has
 a new background that uses the colours and pipes of the old lab.
 
-Walk east past GNU-ton to `museum_alice_and_bob`. In **In Step**,
-follow Alice on the teal line and Bob on the gold line. Each column
+Walk east past GNU-ton to `museum_alice_and_bob`. In **The Ascent of Sprite**,
+follow A on the teal line and B on the gold line. Each column
 compares one stage of their designs. The last pair walks in place.
 
 The first three pairs in `museum/procession/` are SVG studies of walk

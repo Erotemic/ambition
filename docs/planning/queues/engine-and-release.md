@@ -28,7 +28,12 @@ story that we can trust.
 7. **Make the dependency chain shorter.** It is up to 25 packages deep, with
    optional dependencies counted. Join two crates when that makes the graph
    clearer. Do not carve only because a crate is large.
-8. **Measure on devices:** Steam Deck, Android and a desktop GPU.
+8. **Close the rows that wait for a device or a person.** `queue.md` has them
+   for portals, the 2.5D view, the gate at startup, the giant's walk, the shark
+   ride, the corral and two-pad play. Do the part that the VM can check, choose
+   a default, and close the row.
+9. **Reduce what the VM can count:** simulation time for a tick in a full
+   Western room, draw counts, and bytes loaded when a room opens.
 
 ## Limits
 

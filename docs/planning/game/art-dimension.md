@@ -154,9 +154,16 @@ The first four pictures show the cart, the Creator, the puppy slug and
 GNU-ton. Each picture plays one loop from the old sprite. The cart has
 a new background that uses the colours and pipes of the old lab.
 
-Walk east past GNU-ton to `museum_alice_and_bob`. In **In Step**,
-follow Alice on the teal line and Bob on the gold line. Each column
+Walk east past GNU-ton to `museum_alice_and_bob`. In **The Ascent of Sprite**,
+follow A on the teal line and B on the gold line. Each column
 compares one stage of their designs. The last pair walks in place.
+
+Continue east to **The First Morning** in `museum_first_morning`.
+The lab uses the room size, equipment locations and music from
+`8e0efb6e09`. The cart and the Creator use the loops from `ce23f46dd4`.
+The scout uses the classic side renderer. The figures are exhibits.
+The opening quest does not run here. Jump onto the cart to take the
+scout's place. Talk to Geppetto at the east wall.
 
 The first three pairs in `museum/procession/` are SVG studies of walk
 poses. The sprite renderer's `DrawRecorder` captured the shapes from
@@ -165,10 +172,10 @@ of Alice in white and Bob with the wrench. Each SVG identifies its
 source commit. The last pair uses the current Alice and Bob rigs.
 
 Read the credits from top to bottom. A is Alice and B is Bob. The date
-is the author date of the design commit. Use the model credit in the
-commit when it is available. Otherwise use the name on the commit.
-The July Alice credit comes from the subject of `ac2c9c47f`. The July
-Bob credit comes from the author of `38f1fec37`. The last column uses
+is the author date of the design commit. The commit author can differ
+from the artist. The subject of `ac2c9c47f` credits GPT-5.6 for the July
+Alice design. The maintainer confirmed that GPT-5.6 also made the July
+Bob design in `38f1fec37`. The last column uses
 the dates of Alice's new body (`0d2b365`) and Bob's three-quarter view
 with field gear (`bc205327`).
 

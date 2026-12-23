@@ -681,6 +681,15 @@ pub enum VfxMessage {
         feature_id: String,
         seconds: f32,
     },
+    /// The drawing of `owner` (its own, or that of the visual with its feature
+    /// id) comes apart into horizontal lines, or, `arrives`, comes together
+    /// from them, in `seconds`.
+    BodyDissolve {
+        owner: Entity,
+        feature_id: Option<String>,
+        arrives: bool,
+        seconds: f32,
+    },
 }
 
 /// The identity of a mark in a live room.

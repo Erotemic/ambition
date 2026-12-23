@@ -131,6 +131,7 @@ pub mod retained_drawings;
 pub mod deferred_write_safety;
 pub mod dizzy_stars;
 pub mod character_color_shift;
+pub mod shifted_image;
 #[cfg(feature = "portal_render")]
 pub mod portal_body_demand;
 mod actor_entrance;
@@ -703,6 +704,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
         // flash is (not there).
         #[cfg(not(target_os = "android"))]
         app.add_plugins(crate::bubble_shield_fx::BubbleShieldFxPlugin);
+        app.add_plugins(shifted_image::ShiftedImagePlugin);
         // The wormhole of a gate: a shader, at Ultra only.
         #[cfg(not(target_os = "android"))]
         app.add_plugins(crate::gate_portal_fx::GatePortalFxPlugin);
@@ -935,7 +937,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                     .in_set(ambition_platformer2d_shared_tangle::capability::CapabilityPresentationSet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters))
                     .after(actors::BossAnimation)
                     .before(actors::rigged::RiggedDriveSet),
-                actors::rigged::advance_performed_body_warps.before(actors::rigged::RiggedDriveSet),
+                (actors::rigged::advance_performed_body_warps, actors::rigged::start_body_dissolves).chain().before(actors::rigged::RiggedDriveSet),
                 actors::rigged::rigged_presentation_drive()
                     .after(camera::ViewCameraSet)
                     .after(actors::rigged::bind_rigged_presentations)

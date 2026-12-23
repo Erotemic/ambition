@@ -663,6 +663,8 @@ struct HudFace {
     image: String,
     /// `None` where nothing could crop it — see `HudStanding::portrait_frame`.
     frame: Option<bevy::prelude::Rect>,
+    /// The look's colours — see `HudStanding::portrait_colors`.
+    colors: Option<bevy::prelude::Vec3>,
 }
 
 /// Resolve a worn character's HUD face through the engine's portrait road.
@@ -692,6 +694,10 @@ fn hud_face(
     Some(HudFace {
         image: reference.image,
         frame,
+        colors: catalog
+            .get(character_id)
+            .and_then(|row| row.color_shift)
+            .map(|shift| bevy::prelude::Vec3::new(shift.hue_degrees, shift.saturation, shift.value)),
     })
 }
 
@@ -712,6 +718,7 @@ pub fn publish_smash_hud(
         &bevy::prelude::Name,
         // The character id, for the portrait. `Name` is only a display string.
         Option<&ambition_platformer2d::characters::actor::CharacterForm>,
+        Option<&ambition_platformer2d::characters::actor::WornSkin>,
         // The Limit, drawn as the panel's meter.
         Option<&ambition_platformer2d::engine_core::resources::ActorResources>,
     )>,
@@ -731,13 +738,13 @@ pub fn publish_smash_hud(
 ) {
     let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32, Option<f32>)> = fighters
         .iter()
-        .map(|(seat, health, stocks, combat, name, worn, bank)| {
+        .map(|(seat, health, stocks, combat, name, worn, skin, bank)| {
             let face = worn.zip(catalog.as_deref()).and_then(|(worn, catalog)| {
                 hud_face(
                     catalog,
                     Some(ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&content).portraits()),
                     declared.get(),
-                    worn.id(),
+                    skin.map_or(worn.id(), |skin| skin.id()),
                 )
             });
             (
@@ -779,6 +786,7 @@ pub fn publish_smash_hud(
                 ambition_platformer2d_shared_tangle::gameplay_presentation::HudStanding {
                     portrait: face.as_ref().map(|face| face.image.clone()),
                     portrait_frame: face.as_ref().and_then(|face| face.frame),
+                    portrait_colors: face.as_ref().and_then(|face| face.colors),
                     stock_icon: Some(STOCK_ICON_ASSET.to_string()),
                     remaining,
                     started,

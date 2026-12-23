@@ -1,44 +1,73 @@
-# `scripts/setup/` — host and toolchain preparation
+# Desktop developer setup
 
-Everything here prepares a MACHINE so that a fresh clone can build and run the
-game. Most of it installs toolchains and environments and touches no content.
+Run these commands from the repository root. Add `--plan` to any setup
+command to see the selected phases without fetching, installing or building.
+Run `./run_developer_setup.sh --help` for the complete flag list.
 
-⚠ ONE PHASE IS THE EXCEPTION, and the opening line used to deny it existed:
-`generated_content.sh` regenerates every runtime asset and the `.agent/` index.
-It does not reimplement that work — it calls `scripts/regen/assets.sh` and
-`scripts/regen/source_navigation.sh`, which own it — because a fresh clone is
-not prepared until the generated content exists, and `scripts/regen/` is where
-you go to re-run one category by hand afterwards.
+| Command | Dependencies | Linker and target storage | Assets, checks and navigation | Desktop build |
+|---|---|---|---|---|
+| `./run_developer_setup.sh` | yes | yes | yes | yes |
+| `./run_developer_setup.sh --only-deps` | yes | yes | no | no |
+| `./run_developer_setup.sh --assets-only` | yes | no | yes | no |
+| `./run_developer_setup.sh --skip-assets` | yes | yes | no | yes |
+| `./run_developer_setup.sh --skip-assets --skip-cargo-build` | yes | no | no | no |
 
-`./run_developer_setup.sh` at the repo root is the umbrella and calls what a
-fresh clone needs. These are the pieces, runnable on their own when you are
-fixing one thing rather than bootstrapping.
+## Start incremental development
 
-## The phases `run_developer_setup.sh` runs
+```bash
+./run_developer_setup.sh --only-deps --plan
+./run_developer_setup.sh --only-deps
+./scripts/regen/assets.sh
+./run_game.sh dev
+```
 
-The umbrella is an ORCHESTRATOR: it calls these in order and owns no copy of
-their logic, so the two cannot drift. Run one directly when you are fixing one
-thing, or to assemble a lighter setup than the default.
+The first command previews setup. The second installs the tools and sample
+libraries. Some tools, such as sfizz, can require a source build. The last
+two commands generate runtime assets and build and run the game. Repeat
+only the steps your edits need. For example, run `./scripts/regen/assets.sh sprites`
+after a sprite change. Use `./scripts/setup/generated_content.sh` to also
+check all assets and refresh the `.agent/` navigation index.
 
-| phase | what it does | needs first |
+## Combine flags
+
+- Choose at most one of `--only-deps` and `--assets-only`. The latter requires
+  asset generation and conflicts with `--skip-assets`.
+- Add `--profile` (alias `--full`) to install profiling tools. It always
+  enables linker and target setup. It leaves the asset and game choices intact.
+- `--skip-cargo-build` (alias `--skip-cargo-check`) skips the game build.
+  It also skips linker and target setup unless you use `--only-deps` or `--profile`.
+- `--skip-update` keeps the main repository at its current revision.
+  `--skip-submodules` independently prevents submodule initialization and updates.
+  A fresh clone needs its submodules for the Python and audio phases.
+- A skipped prerequisite must already be available if a later phase uses it.
+  For example, `--skip-assets` still requests a desktop build by default.
+  `--skip-system-packages` skips only the baseline packages. Audio and profiling
+  can install their own packages.
+- All modes include audio. `--skip-audio-libraries` skips both native audio
+  tools and samples. If you also specify `--audio-libraries`, the last audio
+  flag wins.
+
+## Phase order
+
+Setup first fast-forwards a tracking `main` when Git can preserve local work.
+The table lists the scripts in `scripts/setup/` in execution order. You can
+run each script separately.
+
+| Script | Task | Needs first |
 |---|---|---|
-| `system_packages.sh` | host apt packages for a desktop build and the asset pipeline | — |
-| `rust_toolchain.sh` | rustup + stable + rustfmt/clippy/llvm-tools | — |
-| `native_linker.sh --install` | installs the pinned Linux mold linker in the user cache and checks the archive checksum | system packages |
-| `submodules.sh` | initializes the authoring submodules and keeps each on its `main` at `origin/main` when that overwrites and orphans nothing, when the superproject is on `main` (development) and moves nothing present on a detached HEAD or non-`main` branch (review; `--follow-main` overrides); `--bump-pins` stages lagging pins. Policy: [`docs/recipes/submodules.md`](../../docs/recipes/submodules.md) | — |
-| `resource_tally.sh` | arms the accounting git hook | — |
-| `python_tools.sh` | a per-machine venv for each authoring tool, plus the `scripts/` environment. `--verify` checks without installing | submodules |
-| `audio_libraries.sh` | sampled instruments + sfizz. `--status` reports what this machine has | system packages |
-| `generated_content.sh` | update and check all runtime assets, then build the `.agent/` index | python tools, audio libraries |
-| `desktop_check.sh` | build and link `ambition_game_bin` in the Cargo development profile | rust, native linker, runtime assets |
-| `profiling_tools.sh` | ⭐ the ONLY thing the default run leaves out — `--profile` | rust |
+| `system_packages.sh` | Install desktop and asset pipeline packages | — |
+| `rust_toolchain.sh` | Install Rust, rustfmt, Clippy and LLVM tools | — |
+| `native_linker.sh --install` | Install and verify the pinned Linux linker | System packages |
+| `target_bindmount.sh` | Prepare local Cargo storage on virtiofs | — |
+| `profiling_tools.sh` | Install Tracy and analysis tools with `--profile` | Rust |
+| `resource_tally.sh` | Enable the local accounting hook | — |
+| `submodules.sh` | Initialize submodules and update eligible checkouts on `main` under the [submodule policy](../../docs/recipes/submodules.md) | — |
+| `python_tools.sh` | Set up Python environments for tools and scripts. Use `--verify` to check them | Submodules |
+| `audio_libraries.sh` | Install native audio tools and instrument libraries. Use `--status` to inspect them | System packages and submodules |
+| `generated_content.sh` | Update and check runtime assets, then refresh navigation | Python tools and audio libraries |
+| `desktop_check.sh` | Build and link `ambition_game_bin` in the development profile | Rust, linker and runtime assets |
 
-Setup first fast-forwards a tracking `main` to its upstream. Use `--skip-update`
-to keep the current superproject revision. Setup then runs the phases in
-dependency order. Use `--assets-only` to run the asset phases without a desktop
-build. After a full build, run `./run_game.sh dev` to use the binary that setup built.
-
-Setup limits the number of workers by the available memory and CPU count. Set
+Setup limits workers by available memory and CPU count. Set
 `AMBITION_SETUP_JOBS=1` to use one worker per build or render phase.
 
 Native x86-64 Linux Cargo builds use `native_linker.sh` to select mold 2.42.1
@@ -47,12 +76,12 @@ Run `scripts/setup/native_linker.sh --install` once on each machine, or use the
 umbrella setup. `--check` reports the installed version. A build does not download
 tools. Other Cargo targets retain their own linker configuration.
 
-⛔ **`audio_libraries.sh` IS NOT OPTIONAL FOR A COMPLETE SETUP.** Without it
-every sampled instrument becomes a General-MIDI stand-in that nothing downstream
-can distinguish from the real cue, so the machine ships the wrong music and
-reports success. It is the one phase whose cost (tens of GB) tempts people to
-skip it, which is exactly why it is its own script with a `--status`: assemble a
-compile-only machine deliberately, and know that it cannot regenerate music.
+The sample libraries need tens of GB. Set `AMBITION_AUDIO_TOOLS_ROOT` to
+choose a writable directory instead of `/data/audio-tools`. Music regeneration
+requires the native tools and samples. Run `scripts/setup/audio_libraries.sh --status`
+to check an existing installation.
+
+## Other setup commands
 
 | script | when you need it |
 |---|---|

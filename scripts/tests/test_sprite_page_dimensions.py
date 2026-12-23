@@ -118,8 +118,7 @@ RATCHET = {
     # over 4096 (the other figures did not move): Fia's void forms
     # (2026-12-16/17: fia_descent_void 20, fia_void 8, fia_partial_void 7),
     # the poker table's seated puppets and cards (card_shark, npc_fia,
-    # npc_galwah, player_robot_v3, cards) and the robot's ember and verdant
-    # looks (`recolored_looks.py`, one parts page each).
+    # npc_galwah, player_robot_v3, cards) and two recoloured robot sheets.
     "sprites/full": (14762, 387, 38, 2),
     # 2026-10-11: 24 -> 25 over 2048 px: the same new fighter's half tier
     # (2176 x 1689).

@@ -232,6 +232,7 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
     app.add_message::<MoveEventMessage>();
     app.add_message::<ambition_sfx::OwnedSfxMessage>();
     app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.add_message::<ActorActionMessage>();
     app.init_resource::<Seen>();
     let owner = app
@@ -374,6 +375,48 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
 /// plays a move with a `Vfx` event. Each request names the room of its own
 /// body. A request that names no room is drawn in no room while two are
 /// live.
+/// A move that dissolves its owner asks presentation for it by the owner and
+/// its feature id: a character is drawn by the visual with that id.
+#[test]
+fn a_dissolve_names_the_body_that_it_takes_apart() {
+    use ambition_entity_catalog::DissolveWay;
+    use bevy::prelude::*;
+
+    let mut app = App::new();
+    app.add_message::<MoveEventMessage>();
+    app.add_message::<ambition_sfx::OwnedSfxMessage>();
+    app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
+    app.add_message::<ActorActionMessage>();
+    app.add_systems(Update, dispatch_move_events);
+    let owner = app.world_mut().spawn(crate::components::FeatureId::new("clause")).id();
+    for way in [DissolveWay::Apart, DissolveWay::Together] {
+        app.world_mut().write_message(MoveEventMessage {
+            action_interval: None,
+            ranged: None,
+            move_instance: 0,
+            world_offset: ae::Vec2::ZERO,
+            owner,
+            move_id: "step".into(),
+            presentation_source: ambition_sfx::PresentationSourceId::unscoped(),
+            kind: MoveEventKind::Dissolve { way, seconds: 0.2 },
+            world_pose: ambition_vfx::FxPose::UPRIGHT,
+        });
+    }
+    app.update();
+    let asked: Vec<_> = app
+        .world_mut()
+        .resource_mut::<Messages<ambition_vfx::vfx::VfxInRoom>>()
+        .drain()
+        .map(|message| match message.vfx {
+            ambition_vfx::VfxMessage::BodyDissolve { owner, feature_id, arrives, seconds } => (owner, feature_id, arrives, seconds),
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    let id = Some("clause".to_owned());
+    assert_eq!(asked, [(owner, id.clone(), false, 0.2), (owner, id, true, 0.2)]);
+}
+
 #[test]
 fn a_moves_cosmetic_effect_is_asked_for_in_its_owners_live_room() {
     use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
@@ -393,6 +436,7 @@ fn a_moves_cosmetic_effect_is_asked_for_in_its_owners_live_room() {
     app.add_message::<MoveEventMessage>();
     app.add_message::<ambition_sfx::OwnedSfxMessage>();
     app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.add_message::<ActorActionMessage>();
     app.init_resource::<Seen>();
     app.add_systems(Update, (dispatch_move_events, capture).chain());
@@ -2338,6 +2382,7 @@ fn move_event_dispatch_bridges_sfx_to_sound_and_effect_to_special() {
     // The dispatcher asks for PAIRED effects now, so the channel it writes has to exist or the
     // system fails parameter validation.
     app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.add_systems(Update, dispatch_move_events);
     let owner = app
         .world_mut()
@@ -2448,6 +2493,7 @@ fn a_move_started_aiming_up_fires_up_after_its_request_is_cleared() {
     // The dispatcher asks for PAIRED effects now, so the channel it writes has to exist or the
     // system fails parameter validation.
     app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.add_systems(Update, dispatch_move_events);
 
     let up = ae::Vec2::new(0.0, -1.0);
@@ -2542,6 +2588,7 @@ fn a_moves_shot_carries_the_instance_from_the_event_not_the_live_playback() {
     app.add_message::<ambition_sfx::OwnedSfxMessage>();
     app.add_message::<ActorActionMessage>();
     app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.add_systems(Update, dispatch_move_events);
 
     let mut playback = MovePlayback::new(swat(), 1.0);
@@ -2619,6 +2666,7 @@ fn move_event_dispatch_bridges_ranged_to_a_live_aimed_shot() {
     // The dispatcher asks for PAIRED effects now, so the channel it writes has to exist or the
     // system fails parameter validation.
     app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.add_systems(Update, dispatch_move_events);
 
     let mut control = ActorControl::default();
@@ -2705,6 +2753,7 @@ fn a_ranged_move_without_live_aim_fires_along_the_bodys_facing() {
         // The dispatcher asks for PAIRED effects now, so the channel it writes has to exist or
         // the system fails parameter validation.
         app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.add_systems(Update, dispatch_move_events);
 
         // No `control.0.fire`: the intent was cleared before the fire frame.
@@ -3395,6 +3444,7 @@ fn effect_bridge_app(moveset: MovesetContract) -> (App, Entity) {
     app.add_message::<VfxInRoom>();
     app.add_message::<ambition_sfx::OwnedSfxMessage>();
     app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.add_message::<ambition_characters::brain::ActorActionMessage>();
     app.init_resource::<WorldTime>();
     app.world_mut().resource_mut::<WorldTime>().set_sim_dt(0.3);
@@ -8573,6 +8623,7 @@ fn a_released_charge_reaches_the_ranged_action_the_dispatcher_emits() {
         app.add_message::<ambition_sfx::OwnedSfxMessage>();
         app.add_message::<ActorActionMessage>();
         app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.add_systems(Update, dispatch_move_events);
 
         let mut playback = MovePlayback::new(charging_special(), 1.0)
@@ -11383,6 +11434,7 @@ fn a_ranged_move_fires_the_source_it_was_admitted_with() {
     app.add_message::<VfxInRoom>();
     app.add_message::<ambition_sfx::OwnedSfxMessage>();
     app.add_message::<ambition_vfx::FxRequest>();
+    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.add_message::<ambition_characters::brain::ActorActionMessage>();
     app.init_resource::<WorldTime>();
     app.world_mut().resource_mut::<WorldTime>().set_sim_dt(0.016);

@@ -249,6 +249,9 @@ pub struct HudStanding {
     /// whole image, which is right for a single-frame portrait and for any art
     /// that is not a sheet.
     pub portrait_frame: Option<Rect>,
+    /// The portrait in other colours: degrees that its hue turns, then a
+    /// multiplier of its saturation and of its value. `None` draws it as it is.
+    pub portrait_colors: Option<bevy::math::Vec3>,
     /// HOW HARD this readout was just hit, `0..=1`, decaying on its own.
     ///
     /// A presentation PRIMITIVE like the two above: the renderer scales the

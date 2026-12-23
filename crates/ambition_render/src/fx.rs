@@ -550,6 +550,8 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
             }
             // Drawn by `rendering::actors::animation::start_bark_poses`.
             VfxMessage::BarkGesture { .. } => {}
+            // Drawn by `rendering::actors::rigged::start_body_dissolves`.
+            VfxMessage::BodyDissolve { .. } => {}
             // Drawn by `lines::receive_decorations`, which keeps each lease
             // as one effect.
             VfxMessage::Lightning { .. } | VfxMessage::LightningAura { .. } => {}

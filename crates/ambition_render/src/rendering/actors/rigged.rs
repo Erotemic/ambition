@@ -524,6 +524,7 @@ pub fn add_rigged_impostor_material_plugin(app: &mut App) {
         .is_some()
     {
         bevy::asset::embedded_asset!(app, "rigged/impostor_unpremultiply.wgsl");
+        crate::rendering::character_color_shift::install_shader(app);
         // `ambition_render::frame_in_sprite`: where a body's frame lies on its
         // root's quad, for an overlay shader that patterns over the body. A
         // composition with no shader assets draws no overlay to import it.
@@ -923,6 +924,30 @@ fn body_warp(
     }
     let (asked, asked_for) = animator.asked();
     Some((BodyWarp::of_anim(asked)?, (asked_for / BLINK_WARP_S).clamp(0.0, 1.0)))
+}
+
+/// Start each dissolve that a move performs ([`ambition_vfx::VfxMessage::BodyDissolve`])
+/// on its body's drawing: the body itself, or the visual with its feature id.
+pub fn start_body_dissolves(
+    mut commands: Commands,
+    mut messages: MessageReader<ambition_vfx::VfxInRoom>,
+    drawn: Query<(), With<CharacterAnimator>>,
+    visuals: Query<(Entity, &crate::rendering::primitives::FeatureVisual), With<CharacterAnimator>>,
+) {
+    for message in messages.read() {
+        let ambition_vfx::VfxMessage::BodyDissolve { owner, feature_id, arrives, seconds } = &message.vfx else {
+            continue;
+        };
+        let warp = if *arrives { BodyWarp::TeleportIn } else { BodyWarp::TeleportOut };
+        let performed = PerformedBodyWarp::new(warp, *seconds);
+        if drawn.contains(*owner) {
+            commands.entity(*owner).try_insert(performed);
+        } else if let Some(id) = feature_id {
+            for (visual, _) in visuals.iter().filter(|(_, visual)| visual.id == *id) {
+                commands.entity(visual).try_insert(performed);
+            }
+        }
+    }
 }
 
 /// Run the clock of each blink performed on a body, and take it off the body

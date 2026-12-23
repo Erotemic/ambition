@@ -30,6 +30,7 @@ fn chart_text(cue: &str) -> Option<&'static str> {
         "carry_the_one" => Some(include_str!("../assets/charts/carry_the_one.chart.ron")),
         "glider_gun" => Some(include_str!("../assets/charts/glider_gun.chart.ron")),
         "iron_toccata" => Some(include_str!("../assets/charts/iron_toccata.chart.ron")),
+        "prints_itself" => Some(include_str!("../assets/charts/prints_itself.chart.ron")),
         "standing_on_shoulders_v2_adaptive" => Some(include_str!("../assets/charts/standing_on_shoulders_v2_adaptive.chart.ron")),
         _ => None,
     }

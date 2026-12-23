@@ -24,7 +24,8 @@ real band.
   checks that the four play together and put the instruments down.
 - **Stage.** `quine_corner` in the Eureka room generator.
 - **Song.** `prints_itself.music.yaml`: one playback layer for each player.
-  The game plays the layers of the instruments in use. A tenor saxophone
-  holds the place of Freddy's voice.
+  The game plays the layers of the instruments in use. Freddy's layer is the
+  stacked voices and the piano. `dev/compose_prints_itself.py` in the music
+  renderer writes the score. The song is also in the rhythm game.
 - **Dialogue.** `eureka.yarn`: one node for each member. Will Force
   introduces them.

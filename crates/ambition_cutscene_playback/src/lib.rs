@@ -563,6 +563,11 @@ pub fn project_cutscene_hold(
                         Some(&mut *holds),
                         ControlHold::Cutscene,
                     );
+                    // A scene's walk of a player ends with the scene
+                    // (`actor.walk_players_to`): the stick has the body again.
+                    if driven {
+                        commands.entity(body).remove::<ambition_characters::control::CommandedMove>();
+                    }
                 }
             }
             Some(_) => {}

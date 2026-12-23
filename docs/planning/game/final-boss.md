@@ -243,6 +243,10 @@ FINAL TOUR*. He speaks to his agent and not to the player:
 > **bossofthegame:** No plan. Just do it. I'm gonna play a game for a few minutes.
 > **bossofthegame:** When I look up, the player should be dead. Do not ask me for input.
 
+While he talks the player walks along the truss to `boss_stage_opening_mark`,
+520 from him, so the fight opens within reach (`actor.walk_players_to`). A
+player who ends the briefing sooner has the stick where the walk is.
+
 The fight waits for him: the stage's `BossSpawn` wakes when the briefing's flag
 is set, which its end and a skip both do.
 

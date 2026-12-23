@@ -160,6 +160,8 @@ snapshot_pod!(crate::body_clusters::BodyFlightState {
     pending_launch: vec2,
     pending_launch_flinchless: bool,
     pending_launch_tech: state,
+    link_pull: vec2,
+    link_left: f32,
 }, exact);
 
 snapshot_pod!(crate::body_clusters::BodyBlinkState { cooldown: f32 }, exact);

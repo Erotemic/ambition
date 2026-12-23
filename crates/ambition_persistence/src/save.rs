@@ -529,14 +529,24 @@ impl Default for SaveFileWritable {
     }
 }
 
+/// A save that the host asks this run to begin with, in place of the file. The
+/// run does not write to the file, so it does not replace the player's save.
+#[derive(Resource, Clone, Debug)]
+pub struct StartingSave(pub AmbitionGameSaveData);
+
 pub fn load_save_at_startup(
+    starting: Option<Res<StartingSave>>,
     mut save: ResMut<AmbitionGameSave>,
     mut last: ResMut<LastPersistedSave>,
     mut writable: ResMut<SaveFileWritable>,
     root: Res<crate::PersistenceRoot>,
 ) {
     let path = save_path_under(&root.0);
-    adopt_loaded_save(load_save(&path), &path, &mut save, &mut last, &mut writable);
+    let loaded = match starting {
+        Some(starting) => LoadedSave { data: starting.0.clone(), writable: false, upgraded: false, present: true },
+        None => load_save(&path),
+    };
+    adopt_loaded_save(loaded, &path, &mut save, &mut last, &mut writable);
 }
 
 /// What startup DOES with what it read.

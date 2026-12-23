@@ -19,6 +19,7 @@
     sources: [
         // The cast: every row is a character the demo registers.
         (path: "data/character_catalog.ron", schema: "character_catalog", version: 2),
+        (path: "data/fighters/avecicicic_runner.ron", schema: "smash_fighter", version: 1),
         (path: "data/movesets/sanic.ron", schema: "moveset", version: 1),
         // What the session may play, and how each synth cue sounds.
         (path: "audio/music_registry.ron", schema: "music_registry", version: 1),

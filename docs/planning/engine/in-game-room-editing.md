@@ -139,7 +139,7 @@ generator replay and undo together before exposing it in the panel.
    cards belong to a generator. Keep labels distinct from cards.
 3. Verify `intro_wake_room` (fixed wall, valley cards and water loops),
    a room without a recipe,
-   `intro_hobford` (origin), `intro_hobford_lane` (follow floor)
+   `intro_hobford` (origin), `intro_high_meadow` (follow floor)
    and one shared recipe found in the binding table. Compare the list
    with native LDtk and the game. A filtered or hidden layer must
    remain in the source. This task writes no room files.
@@ -313,8 +313,8 @@ Use the [editor recipe](../../recipes/editing-a-room-in-the-game.md)
 for startup. From the repository root, inspect a room without writes.
 
 ```sh
-scripts/regen/scenery.sh check --room intro_hobford_lane
-scripts/regen/scenery.sh plan --room intro_hobford_lane
+scripts/regen/scenery.sh check --room intro_high_meadow
+scripts/regen/scenery.sh plan --room intro_high_meadow
 git -C game/ambition_map_assets status --short
 ```
 

@@ -153,10 +153,18 @@ struct Tally {
     /// Times this body's percent fell back to zero from a live reading: a KO,
     /// seen at the one edge that survives the body being replaced.
     kos: usize,
+    /// The percent each spent stock was lost at. A small one is a fighter
+    /// that left the stage with no help.
+    lost_at: Vec<i32>,
+    /// Stocks left on the last tick that saw this seat.
+    stocks: Option<u32>,
     /// Every move start, by id. The decision histogram says what the brain
     /// pressed; this says what the body threw. They differ where the runtime
     /// takes a cancel window's nomination, which is where chains live.
     started: std::collections::BTreeMap<String, usize>,
+    /// The hits that landed and their damage, by the move that made them. A
+    /// shot lands after its move is over, which `whiffed` counts as a whiff.
+    dealt: std::collections::BTreeMap<String, (usize, i32)>,
     /// Every whiff, by id — the moves of `started` that ended untouched. Beside
     /// `started` it says WHICH move the brain throws into air; a whiff total
     /// alone cannot tell an admission that leads wrong from a move with no
@@ -381,6 +389,7 @@ pub fn run_with(args: MatchReportArgs, build: fn() -> App) {
         report_spread(&label, seconds, &all, &carried);
     }
     report_exchanges(&exchanges);
+    report_dealt(&all);
     if args.camera {
         for camera in &cameras {
             report_camera(camera);
@@ -691,6 +700,8 @@ fn run_one(
     let mut idle_frames = 0usize;
     let mut render_sizes: std::collections::BTreeMap<usize, Option<bevy::math::Vec2>> = Default::default();
     let mut exchange = ExchangeLog::default();
+    let mut resolved = bevy::ecs::message::MessageCursor::default();
+    let mut last_shot: Vec<Option<String>> = vec![None; totals.len()];
     for _ in 0..ticks {
         let before = probes.as_ref().map(|p| (sim_tick_of(&app), p.census_all(app.world_mut())));
         let room_entities = probes.as_ref().map(|_| room_instance_entities(&mut app));
@@ -739,6 +750,8 @@ fn run_one(
         }
         let fighters = ambition_platformer2d::combat::exchange::sample(app.world_mut());
         exchange.observe(sim_tick_of(&app), &fighters);
+        collect_dealt(app.world_mut(), &mut resolved, &mut last_shot, &mut totals);
+        collect_stocks(app.world_mut(), &last_damage, &mut totals);
         sample(
             &mut app,
             &mut totals,
@@ -1045,6 +1058,97 @@ fn report_camera(camera: &CameraTally) {
     );
     for event in &cut_off_events {
         println!("{event}");
+    }
+}
+
+/// Credit each resolved hit to the attacker's move. A hit that its move claims
+/// is that move's; any other is a shot, and goes to the last move with a shot
+/// that this seat played.
+fn collect_dealt(
+    world: &mut World,
+    resolved: &mut bevy::ecs::message::MessageCursor<ambition_platformer2d::combat::hitbox::ResolvedBodyHit>,
+    last_shot: &mut [Option<String>],
+    totals: &mut [Tally],
+) {
+    let playing: Vec<(Entity, usize, Option<(u32, String)>)> = world
+        .query::<(Entity, &MatchSeat, Option<&MovePlayback>)>()
+        .iter(world)
+        .map(|(entity, seat, playback)| {
+            if let (Some(p), Some(last)) = (playback, last_shot.get_mut(seat.0)) {
+                if p.spec.frame_data().hazard.is_some() {
+                    *last = Some(p.spec.id.clone());
+                }
+            }
+            (entity, seat.0, playback.map(|p| (p.instance, p.spec.id.clone())))
+        })
+        .collect();
+    let Some(messages) = world.get_resource::<Messages<ambition_platformer2d::combat::hitbox::ResolvedBodyHit>>() else {
+        return;
+    };
+    for hit in resolved.read(messages).filter(|hit| hit.damage > 0) {
+        let Some((_, seat, now)) = playing.iter().find(|(entity, ..)| Some(*entity) == hit.attacker) else { continue };
+        let id = match (hit.attacker_move_instance, now) {
+            (Some(instance), Some((now, id))) if instance == *now => id.clone(),
+            (Some(_), _) => "(a move that was over)".to_string(),
+            (None, _) => last_shot[*seat].clone().unwrap_or_else(|| "(no move)".to_string()),
+        };
+        let dealt = totals[*seat].dealt.entry(id).or_default();
+        dealt.0 += 1;
+        dealt.1 += hit.damage;
+    }
+}
+
+/// What each move did for its throws, over every run and seat, by damage.
+fn report_dealt(runs: &[Vec<Tally>]) {
+    let mut rows: std::collections::BTreeMap<&str, (usize, usize, i32)> = Default::default();
+    for tally in runs.iter().flatten() {
+        for (id, thrown) in &tally.started {
+            rows.entry(id).or_default().0 += thrown;
+        }
+        for (id, (hits, damage)) in &tally.dealt {
+            let row = rows.entry(id).or_default();
+            row.1 += hits;
+            row.2 += damage;
+        }
+    }
+    let lost = |seat: usize| -> Vec<i32> {
+        runs.iter().filter_map(|run| run.get(seat)).flat_map(|tally| tally.lost_at.iter().copied()).collect()
+    };
+    for seat in 0..runs.first().map_or(0, Vec::len) {
+        println!("\nseat {seat} lost {} stocks, at percent {:?}", lost(seat).len(), lost(seat));
+    }
+    let mut rows: Vec<_> = rows.into_iter().collect();
+    rows.sort_by_key(|(id, (thrown, _, damage))| (-damage, -(*thrown as i64), *id));
+    println!("\ndamage by move (a shot's hits count after its move is over):");
+    println!("  {:<28} {:>6} {:>6} {:>7} {:>9}", "move", "thrown", "hits", "damage", "per throw");
+    for (id, (thrown, hits, damage)) in rows {
+        let each = damage as f32 / (thrown as f32).max(1.0);
+        println!("  {id:<28} {thrown:>6} {hits:>6} {damage:>7} {each:>9.1}");
+    }
+}
+
+/// Count each stock as it is spent, with the percent its fighter had.
+fn collect_stocks(world: &mut World, last_damage: &[i32], totals: &mut [Tally]) {
+    let left: std::collections::BTreeMap<usize, u32> = world
+        .query::<(&MatchSeat, &ambition_platformer2d::combat::components::FighterStocks)>()
+        .iter(world)
+        .map(|(seat, stocks)| (seat.0, stocks.remaining))
+        .collect();
+    if left.is_empty() {
+        // The match is gone, not its fighters' stocks.
+        totals.iter_mut().for_each(|tally| tally.stocks = None);
+        return;
+    }
+    for (seat, tally) in totals.iter_mut().enumerate() {
+        // An eliminated body is gone: its last stock is spent.
+        let now = left.get(&seat).copied().or(tally.stocks.map(|_| 0));
+        if let (Some(was), Some(now)) = (tally.stocks, now) {
+            if now < was {
+                tally.kos += (was - now) as usize;
+                tally.lost_at.push(last_damage[seat]);
+            }
+        }
+        tally.stocks = now;
     }
 }
 
@@ -1503,9 +1607,6 @@ fn sample(
             causes_now.push(cause);
         }
         tally.body_box_only_ticks += body_box_only.iter().filter(|o| **o == seat).count();
-        if damage == 0 && last_damage[seat] > 0 {
-            tally.kos += 1;
-        }
         last_damage[seat] = damage;
         tally.damage = tally.damage.max(damage);
         if captured {
@@ -1621,8 +1722,10 @@ fn sample(
             }
             let recovery_press = carried.map_or_else(
                 || {
-                    let stage = ambition_demo_smash::smash_stage(&ambition_demo_smash::smash_pack::PACK.prepared()).world.size;
-                    let offstage = here < 0.0 || here > stage.x || pos_y > stage.y;
+                    // Past an end of the main platform, or below its top.
+                    let stage = ambition_demo_smash::smash_stage(&ambition_demo_smash::smash_pack::PACK.prepared());
+                    let platform = stage.world.blocks[0].aabb;
+                    let offstage = here < platform.min.x || here > platform.max.x || pos_y > platform.min.y;
                     offstage && recovery_route_of(&id)
                 },
                 |m| m.recovery_press,

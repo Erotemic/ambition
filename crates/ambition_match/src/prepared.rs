@@ -795,11 +795,18 @@ pub fn prepare_match(sprite_content: &ambition_sprite_sheet::SpriteContent,
             .tuning
             .movement
             .body_tuning(seed.config.tuning.max_run_speed);
+        // See `MatchRules::seat_movement`. The seat's copy of the definition
+        // states the movement policy the match gives it.
+        let effective_movement_tuning = rules.seat_movement(participant, definition, built_body);
+        let mut definition = definition.clone();
+        definition.motion_model = rules
+            .seat_body_rules()
+            .seat_motion_model(definition.motion_model, effective_movement_tuning);
         seats.push(PreparedSeat {
             seat: index,
             feature_id: body_id,
             character_id: participant.character.clone(),
-            definition: definition.clone(),
+            definition,
             seed,
             body_px,
             // Every seat has a team, so match relationships never fall back to
@@ -817,7 +824,7 @@ pub fn prepare_match(sprite_content: &ambition_sprite_sheet::SpriteContent,
             // they name. The seat's own body outranks the character's: a
             // catalog row's feel applies everywhere that character appears.
             // See `MatchParticipant::body`.
-            effective_movement_tuning: rules.seat_movement(participant, definition, built_body),
+            effective_movement_tuning,
             moveset: worn.moveset,
             skin: participant.skin.clone(),
             starting_damage: participant.starting_damage,

@@ -220,11 +220,22 @@ pub fn spawn_room_visuals(
             std::iter::once((theme, theme))
                 .chain(assets.and_then(|assets| assets.room_themes.alternate(theme)).map(|laid| (theme, laid)))
         });
+        let slopes = super::terrain_skin::SlopedGround {
+            tops: world
+                .chains
+                .iter()
+                .filter(|chain| chain.filled && !chain.closed && !chain.hidden)
+                .flat_map(|chain| chain.points.windows(2))
+                .map(|pair| (BVec2::new(pair[0].x, pair[0].y), BVec2::new(pair[1].x, pair[1].y)))
+                .collect(),
+            floor: world.size.y,
+        };
         for (theme, laid) in states {
             commands.spawn_session_scoped(
                 session_scope,
                 (
                     super::terrain_skin::TerrainKeepOut(keep_out.clone()),
+                    slopes.clone(),
                     super::terrain_skin::RoomTerrain::state_of(theme, laid, size),
                     Transform::default(),
                     Visibility::default(),

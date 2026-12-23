@@ -3,11 +3,25 @@
  "rooms": [
   {
    "room": "intro_wake_room",
-   "edges_ok": {"fantasy_mountain_ascent/path-2~ground foot": "grass on grass, a thin lip behind the props"},
-   "joins": [{"room": "fantasy_mountain_ascent", "until": 550, "above": 760, "backdrop_only": true, "exclude_ids": ["path-4", "near-broken-shelf-right", "rear-detail-5", "pass-rubble-right", "path-5"], "keep_ids": ["roof-landform-6", "roof-landform-3"]}],
+   "area": [0, 0, 1920, 1216],
+   "between": [-100000, 2620],
+   "areas": [
+    {
+     "name": "lane",
+     "area": [1920, 448, 3328, 1408],
+     "between": [2620, 100000],
+     "joins": [{"room": "intro_woods", "until": 2650, "keep_behind": -600}, {"room": "hobford_ga_viaduct", "until": 3388, "above": 460, "keep_behind": -700}],
+     "drop_play_plane": true,
+     "recipe": "fantasy_valley_approach_layered",
+     "fit": {"floor": 672, "follow_floor": true},
+     "exclude_ids": ["left-front-plants", "left-front-seedheads"]
+    }
+   ],
+   "joins": [{"room": "fantasy_mountain_ascent", "until": 550, "above": 760, "backdrop_only": true, "exclude_ids": ["path-1", "path-2", "path-3", "rear-detail-7", "landform-0", "landform-0~right1", "path-4", "near-broken-shelf-right", "rear-detail-5", "pass-rubble-right", "path-5"], "keep_ids": ["roof-landform-6", "roof-landform-3"]}],
    "ground_floating": false,
    "floats_ok": {
     "woods-0": "behind the barn's wall",
+    "firs-5": "its foot is behind the hill over the mine's gallery",
     "flowers-0": "on the falls' meadow; the roof's view meets it from above",
     "flowers-1": "on the falls' meadow; the roof's view meets it from above",
     "flowers-2": "on the falls' meadow; the roof's view meets it from above",
@@ -32,7 +46,7 @@
    ],
    "backdrop": {
     "base": "hobford",
-    "sky_center_y": -384.0
+    "sky_center_y": -160.0
    }
   },
   {
@@ -243,6 +257,42 @@
    "light_from_composition": true
   },
   {
+   "room": "hobford_western_falls",
+   "world": "fantasy.ldtk",
+   "recipe": "hobford_mill_canyon",
+   "exclude_ids": ["firs-0", "firs-1", "firs-2", "firs-3", "firs-4", "bank-0", "bank-1", "bank-2", "bank-3", "buttress-0", "buttress-1", "buttress-2", "buttress-3", "buttress-4", "terrace-0", "terrace-1", "terrace-2", "terrace-3"],
+   "fit": {"floor": 640, "x": 1240},
+   "extra_recipes": [{"recipe": "hobford_mill_canyon", "origin": [180, 990], "id_prefix": "low-", "only_ids": ["buttress-0", "buttress-1", "buttress-2", "buttress-3", "terrace-0", "terrace-1", "terrace-2"]}],
+   "backdrop": {"base": "hobford"}
+  },
+  {
+   "room": "hobford_narrows",
+   "joins": [{"room": "hobford_western_falls", "until": 500}],
+   "world": "fantasy.ldtk",
+   "recipe": "hobford_mill_canyon",
+   "exclude_ids": ["firs-0", "firs-1", "firs-2", "firs-3", "firs-4", "bank-0", "bank-1", "bank-2", "bank-3"],
+   "fit": {"floor": 420, "x": 2240},
+   "backdrop": {"base": "hobford"}
+  },
+  {
+   "room": "hobford_mill_race",
+   "joins": [{"room": "hobford_narrows", "until": 500}],
+   "world": "fantasy.ldtk",
+   "recipe": "hobford_mill_canyon",
+   "exclude_ids": ["firs-0", "firs-1", "firs-2", "firs-3", "firs-4", "bank-0", "bank-1", "bank-2", "bank-3"],
+   "fit": {"floor": 420, "x": 2240},
+   "backdrop": {"base": "hobford"}
+  },
+  {
+   "room": "hobford_clam_banks",
+   "joins": [{"room": "hobford_mill_race", "until": 500}],
+   "world": "fantasy.ldtk",
+   "recipe": "hobford_mill_canyon",
+   "exclude_ids": ["firs-0", "firs-1", "firs-2", "firs-3", "firs-4", "bank-0", "bank-1", "bank-2", "bank-3"],
+   "fit": {"floor": 420, "x": 2240},
+   "backdrop": {"base": "hobford"}
+  },
+  {
    "room": "intro_millstream",
    "world": "fantasy.ldtk",
    "recipe": "hobford_mill_canyon",
@@ -270,6 +320,7 @@
   },
   {
    "room": "fantasy_mountain_pass",
+   "exclude_ids": ["left-foreground-bank", "right-foreground-bank", "left-front-plants", "left-front-seedheads", "right-front-plants", "right-front-scrub", "foreground-rock-0", "foreground-rock-1"],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_mountain_layered",
    "fit": true,
@@ -289,6 +340,7 @@
   },
   {
    "room": "fantasy_brackenford",
+   "exclude_ids": ["left-foreground-bank", "right-foreground-bank", "left-front-plants", "left-front-seedheads", "right-front-plants", "right-front-scrub", "foreground-rushes"],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
    "fit": true,
@@ -307,6 +359,7 @@
   },
   {
    "room": "fantasy_slatewater",
+   "exclude_ids": ["left-foreground-bank", "right-foreground-bank", "left-front-plants", "left-front-seedheads", "right-front-plants", "right-front-scrub", "near-front-rocks"],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_approach_layered",
    "fit": true,
@@ -866,8 +919,10 @@
   },
   {
    "room": "fantasy_mountain_ascent",
+   "ground_in_play": false,
+   "carry_on": {"landform-0": {"right": 1}},
    "joins": [{"room": "intro_wake_room", "until": 3080}],
-   "exclude_ids": ["landform-1@0", "landform-1@2", "landform-3@2", "landform-6@2", "landform-9@2", "range-1@0", "range-3@0"],
+   "exclude_ids": ["path-1", "path-2", "landform-1@0", "landform-1@2", "landform-3@2", "landform-6@2", "landform-9@2", "range-1@0", "range-3@0", "left-foreground-bank", "right-foreground-bank", "left-front-plants", "left-front-seedheads", "right-front-plants", "right-front-scrub", "foreground-rock-0", "foreground-rock-1"],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_mountain_layered",
    "fit": {
@@ -881,7 +936,8 @@
   },
   {
    "room": "intro_high_meadow",
-   "joins": [{"room": "intro_woods", "until": 450, "keep_behind": -730}, {"room": "hobford_ga_viaduct", "until": -60, "above": 460, "keep_behind": -700}],
+   "exclude_ids": ["far-copse-west"],
+   "joins": [{"room": "intro_woods", "until": 450, "keep_behind": -730}, {"room": "hobford_ga_viaduct", "until": -60, "above": 460, "keep_behind": -700}, {"room": "intro_gate_clearing", "until": 3454, "above": 300}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
    "fit": {
@@ -929,29 +985,16 @@
    }
   },
   {
-   "room": "intro_hobford_lane",
-   "joins": [{"room": "intro_wake_room", "until": 700}, {"room": "intro_woods", "until": 2650, "keep_behind": -600}, {"room": "hobford_ga_viaduct", "until": 3388, "above": 460, "keep_behind": -700}],
-   "drop_play_plane": true,
-   "world": "fantasy.ldtk",
-   "recipe": "fantasy_valley_approach_layered",
-   "fit": {
-    "floor": 672,
-    "follow_floor": true
-   },
-   "backdrop": {
-    "base": "hobford"
-   },
-   "exclude_ids": [
-    "left-front-plants",
-    "left-front-seedheads"
-   ]
-  },
-  {
    "room": "hobford_ga_viaduct",
-   "joins": [{"room": "intro_hobford_lane", "until": 60}, {"room": "intro_high_meadow", "until": 2340}],
+   "joins": [
+    {"room": "intro_wake_room", "until": 60, "keep_behind": -700},
+    {"room": "intro_high_meadow", "until": 2340, "keep_behind": -700},
+    {"room": "intro_wake_room", "until": 1200, "only_behind": -700},
+    {"room": "intro_high_meadow", "until": 1200, "only_behind": -700}
+   ],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_deep_forest_layered",
-   "exclude_ids": ["high-canopy"],
+   "exclude_ids": ["high-canopy", "tree-10", "tree-10@2"],
    "fit": {"floor": 1184},
    "drop_play_plane": true,
    "foreground_below": -105,
@@ -959,7 +1002,8 @@
   },
   {
    "room": "hobford_lower_meadow",
-   "joins": [{"room": "intro_high_meadow", "until": 300}, {"room": "intro_hobford", "until": 2950}],
+   "exclude_ids": ["left-foreground-bank", "right-foreground-bank", "left-front-plants", "left-front-seedheads", "right-front-plants", "right-front-scrub", "foreground-rushes"],
+   "joins": [{"room": "intro_high_meadow", "until": 300, "exclude_ids": ["rear-valley-floor@2", "range-1@2", "range-3@2", "east-wall-far@2"]}, {"room": "intro_hobford", "until": 2950}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
    "fit": {"follow_floor": true},
@@ -967,8 +1011,12 @@
   },
   {
    "room": "hobford_east_farm",
-   "exclude_ids": ["left-foreground-bank"],
-   "joins": [{"room": "intro_fell", "until": 2000}],
+   "exclude_ids": ["left-foreground-bank", "left-front-plants", "left-front-seedheads", "foreground-rushes"],
+   "extra_recipes": [
+    {"recipe": "hobford_outskirts_layered", "origin": [420, 524], "id_prefix": "west-", "only_ids": ["farm-pasture-west", "farm-west-cottage", "farm-west-barn", "farm-west-orchard-0", "farm-west-orchard-1", "farm-west-orchard-2", "farm-barley-lower", "farm-lower-crop-0", "farm-lower-crop-1", "farm-lower-crop-2", "farm-lower-wall", "farm-middle-field", "farm-middle-crop-0", "farm-middle-crop-1", "farm-middle-crop-2", "farm-middle-cottage", "farm-near-tree-2", "farm-near-tree-3", "farm-kitchen-garden-1"]},
+    {"recipe": "hobford_outskirts_layered", "origin": [-380, 930], "id_prefix": "east-", "only_ids": ["farm-high-pasture", "farm-high-tree-0", "farm-high-tree-1", "farm-high-tree-2", "farm-high-tree-3", "farm-high-tree-4", "farm-high-cottage", "farm-high-field", "farm-high-crop-0", "farm-high-crop-1", "farm-high-crop-2", "farm-high-crop-3", "farm-high-barn", "farm-high-wall"]}
+   ],
+   "joins": [{"room": "intro_fell", "until": 2000, "exclude_ids": ["landform-8@1"]}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
    "fit": {"follow_floor": true},
@@ -984,6 +1032,7 @@
   },
   {
    "room": "hobford_eastern_pass",
+   "exclude_ids": ["left-foreground-bank", "right-foreground-bank", "left-front-plants", "left-front-seedheads", "right-front-plants", "right-front-scrub", "near-front-rocks"],
    "joins": [{"room": "intro_freight_yard", "until": 450}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_foothills_layered",
@@ -1004,8 +1053,9 @@
   },
   {
    "room": "intro_fell",
-   "joins": [{"room": "intro_moor", "until": 1900}],
+   "joins": [{"room": "intro_moor", "until": 1900, "exclude_ids": ["approach-fg-west-near"]}, {"room": "hobford_east_farm", "until": -100}],
    "exclude_ids": [
+    "landform-8@1",
     "right-foreground-bank",
     "right-front-plants",
     "right-front-scrub"
@@ -1022,8 +1072,9 @@
   },
   {
    "room": "intro_freight_yard",
+   "exclude_ids": ["left-foreground-bank", "right-foreground-bank", "left-front-plants", "left-front-seedheads", "right-front-plants", "right-front-scrub", "foreground-rushes"],
    "carry_on": {"range-1": {"left": 1}},
-   "joins": [{"room": "intro_barrow_cairnfield", "until": 350}],
+   "joins": [{"room": "intro_barrow_cairnfield", "until": 350, "exclude_ids": ["foreground-east"]}],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_valley_meadow_layered",
    "fit": true,
@@ -1033,6 +1084,7 @@
   },
   {
    "room": "fantasy_mountain_descent",
+   "exclude_ids": ["left-foreground-bank", "right-foreground-bank", "left-front-plants", "left-front-seedheads", "right-front-plants", "right-front-scrub", "foreground-rock-0", "foreground-rock-1"],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_mountain_layered",
    "fit": {

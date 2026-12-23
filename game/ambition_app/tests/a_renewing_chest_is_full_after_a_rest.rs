@@ -14,7 +14,7 @@ use crate::breakable_respawn_across_rooms::cross_to;
 use crate::common::{base, fixed_60hz_room_sim};
 
 const ROOM: &str = "intro_salt_run";
-const LANE: &str = "intro_hobford_lane";
+const FOREST: &str = "hobford_ga_viaduct";
 const CHEST: &str = "the salt-cutters' strongbox";
 
 /// (opened, its ledger row, whether its renew flag is set), or `None` when
@@ -60,7 +60,7 @@ fn the_strongbox_is_full_again_after_a_rest() {
     crate::death_restores_the_checkpoint::commit_a_checkpoint(&mut sim);
     let (_, row, flag) = the_strongbox(&mut sim).expect("the room is still built");
     assert_eq!((row.as_str(), flag), ("None", false), "the rest took the row and the flag back");
-    assert_eq!(cross_to(&mut sim, LANE), LANE);
+    assert_eq!(cross_to(&mut sim, FOREST), FOREST);
     assert_eq!(cross_to(&mut sim, ROOM), ROOM);
     sim.step_n(base(), 2);
     assert_eq!(the_strongbox(&mut sim).map(|(opened, ..)| opened), Some(false), "built closed and full again");

@@ -142,6 +142,8 @@ impl Default for GridMenuTabState {
 /// change — re-renders). Mirrors the cube's `last` republish key, flat.
 #[derive(Clone, PartialEq, Eq)]
 struct ViewKey {
+    /// What the quest page shows to do next.
+    leads: Vec<(String, String)>,
     map_aspect_bits: u32,
     layout: crate::menu::model::InventoryLayout,
     system_revision: u64,
@@ -686,6 +688,7 @@ pub(crate) fn grid_menu_republish_view(
             super::map_page::frame_aspect(InventoryUiBackend::Grid, regions.get(menu_entity).ok())
         });
         let key = ViewKey {
+            leads: body_source.leads(),
             map_aspect_bits: map_aspect.map_or(0, f32::to_bits),
             layout,
             system_revision: cache.model_builds,
@@ -735,7 +738,7 @@ pub(crate) fn grid_menu_republish_view(
             map_page.page(map_aspect.and_then(|aspect| {
                 map_page.view(body.as_ref().map(|body| body.entity), map_browsers.get(menu_entity).ok().as_deref(), aspect)
             }).as_ref()),
-            tab_state.quest.page(&carried, body_source.items(), body_source.history.as_deref(), body_source.address_sheet(), menu_owner.owner),
+            tab_state.quest.page(&carried, body_source.items(), body_source.history.as_deref(), body_source.address_sheet(), menu_owner.owner, &key.leads),
             key.layout,
         );
         let Some(page) = built

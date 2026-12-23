@@ -120,7 +120,7 @@ fn a_carried_key_item_is_on_the_quest_page_not_the_equipment_grid() {
             })
             .collect()
     };
-    let quest = texts(&build_quest_page(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog));
+    let quest = texts(&build_quest_page(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, &[]));
     assert!(quest.contains(&line("menu.quest.carried")), "{quest:?}");
     assert!(quest.contains(&"Field Survey".to_string()), "the QUEST page lists the survey: {quest:?}");
     assert!(quest.contains(&"Spare Battery x2".to_string()), "the QUEST page counts the batteries: {quest:?}");
@@ -128,7 +128,11 @@ fn a_carried_key_item_is_on_the_quest_page_not_the_equipment_grid() {
     assert!(quest.iter().any(|text| survey.starts_with(text.as_str()) && !text.is_empty()), "no survey text: {quest:?}");
     assert!(!quest.iter().any(|text| text.starts_with("Gun-Sword")), "equipment is not on the QUEST page: {quest:?}");
 
-    let empty = texts(&build_quest_page(&ambition_platformer2d::items::Inventory::new(&OwnedItems::default(), None), catalog));
+    let lead = ("Bob".to_string(), "There's an inn down the street.".to_string());
+    let led = texts(&build_quest_page(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, &[lead]));
+    assert!(led.contains(&"Bob".to_string()) && led.contains(&"\u{201c}There's an inn down the street.\u{201d}".to_string()), "the QUEST page says what to do next: {led:?}");
+
+    let empty = texts(&build_quest_page(&ambition_platformer2d::items::Inventory::new(&OwnedItems::default(), None), catalog, &[]));
     assert!(empty.contains(&line("menu.quest.carried_none")), "an empty bag carries no key item: {empty:?}");
 }
 
@@ -567,7 +571,7 @@ fn map_and_quest_edge_buttons_are_focusable() {
     // so the page only needs to emit the two clickable edge controls; landing on
     // one after a page turn highlights it without a rebuild.
     for page in [MenuPage::Quest] {
-        let model = build_quest_page(&ambition_platformer2d::items::Inventory::new(&OwnedItems::default(), None), ambition_platformer2d::items::test_item_catalog());
+        let model = build_quest_page(&ambition_platformer2d::items::Inventory::new(&OwnedItems::default(), None), ambition_platformer2d::items::test_item_catalog(), &[]);
         // Both edge buttons exist as Action controls with a ChangePage action.
         let edges: Vec<_> = model
             .nodes
@@ -887,7 +891,7 @@ fn the_menu_wears_what_the_host_file_states() {
         .collect();
     assert!(!body.is_empty() && body.iter().all(|color| *color == colour(look.body)), "the body lines: {body:?}");
 
-    let placeholder = build_quest_page(&ambition_platformer2d::items::Inventory::new(&OwnedItems::default(), None), ambition_platformer2d::items::test_item_catalog());
+    let placeholder = build_quest_page(&ambition_platformer2d::items::Inventory::new(&OwnedItems::default(), None), ambition_platformer2d::items::test_item_catalog(), &[]);
     assert_eq!(placeholder.background, colour(look.page), "the quest page's backdrop");
     let inks: Vec<_> = placeholder
         .nodes

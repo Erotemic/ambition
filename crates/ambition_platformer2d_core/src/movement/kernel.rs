@@ -458,6 +458,9 @@ fn step_world_motion(
     // immediately. `PendingLaunch` survives to the first tick nobody owns the
     // pose, which is the tick the body is free to fly.
     let launch_pending = !clusters.flight.pending_launch_state().is_empty();
+    if !launch_pending {
+        clusters.flight.settle_link(&mut clusters.kinematics.vel, ctx.dt);
+    }
     if ctx.pose_owned_externally {
         let staged = clusters.flight.pending_launch_state();
         let tumbles = accept_external_launch(model, clusters, ctx, staged, LaunchTravel::Deferred);

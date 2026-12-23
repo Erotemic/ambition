@@ -677,6 +677,7 @@ impl PluginGroup for PlatformerEnginePlugins {
             .add(crate::room_fires::RoomFirePlugin)
             .add(crate::world_facts::WorldFactConditionsPlugin)
             .add(crate::milestones::MilestonesPlugin)
+            .add(crate::activities::ActivitiesPlugin)
             // The inventory domain's provider, added for the same reason and in
             // the same way. it is the THIRD provider and it cost one line of
             // composition — which is the acceptance clause, restated as code.
@@ -820,6 +821,7 @@ const ROOM_DOOR_CAMERA_SNAP_TIME: f32 = 0.08;
 #[cfg(test)]
 mod gated_lock_wall_tests;
 
+pub mod activities;
 pub mod milestones;
 pub mod world_facts;
 pub mod live_presence;

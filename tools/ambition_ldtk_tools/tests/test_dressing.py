@@ -39,12 +39,12 @@ def test_an_exit_is_named_by_its_id():
 
 
 def test_an_exit_moves_with_its_pair_along_the_seam():
-    report = dressing.prepare("intro_hobford_lane", [{"op": "move_exit", "id": "lane_to_salt_mine", "dx": 40, "dy": -16}])
+    report = dressing.prepare("intro_wake_room", [{"op": "move_exit", "id": "lane_to_woodland", "dx": 40, "dy": -16}])
     moved = [line for line in report["lines"] if line.startswith("moved LoadingZone")]
-    # The tunnel moves up on both sides. Ignore movement across the seam.
+    # The road moves up on both sides. Ignore movement across the seam.
     assert [line.split(": ")[1] for line in moved] == [
-        "[0, 1120] 16x160 -> [0, 1104] 16x160",
-        "[944, 96] 16x160 -> [944, 80] 16x160",
+        "[5232, 1216] 16x512 -> [5232, 1200] 16x512",
+        "[0, 0] 16x512 -> [0, -16] 16x512",
     ], report["lines"]
 
 
@@ -64,15 +64,15 @@ def test_the_editors_fast_path_moves_an_exit_with_its_pair(monkeypatch):
     try:
         # A retry must move each end once, even if the writer failed after staging.
         with pytest.raises(OSError, match="read-only"):
-            dressing.fast_apply("intro_hobford_lane", [{"op": "move_exit", "id": "lane_to_salt_mine", "dy": -16}])
+            dressing.fast_apply("intro_wake_room", [{"op": "move_exit", "id": "lane_to_woodland", "dy": -16}])
         monkeypatch.setattr(dressing, "apply", lambda report: applied.append(report) or "revision")
-        result = dressing.fast_apply("intro_hobford_lane", [{"op": "move_exit", "id": "lane_to_salt_mine", "dy": -16}])
+        result = dressing.fast_apply("intro_wake_room", [{"op": "move_exit", "id": "lane_to_woodland", "dy": -16}])
     finally:
         dressing._WORKING.clear()  # the kept parses hold the unwritten move
     moved = [line for line in result["edits"] if line.startswith("moved LoadingZone")]
     assert [line.split(": ")[1] for line in moved] == [
-        "[0, 1120] 16x160 -> [0, 1104] 16x160",
-        "[944, 96] 16x160 -> [944, 80] 16x160",
+        "[5232, 1216] 16x512 -> [5232, 1200] 16x512",
+        "[0, 0] 16x512 -> [0, -16] 16x512",
     ], result["edits"]
     assert len(applied) == 1
 

@@ -471,7 +471,10 @@ pub fn apply_body_hit_reaction(
     // …with the KIND it is, because the gateway that drains this decides the
     // floor game from it: a gust must neither pin a prone body nor start a
     // tumble, and speed alone cannot tell it from a hit.
-    flight.stage_launch(launch, knockback.is_windbox(), properties.tech);
+    match knockback.follow.as_ref() {
+        Some(follow) => flight.stage_link(launch, ae::hit_response::autolink_pull(follow, body_pos), properties.tech),
+        None => flight.stage_launch(launch, knockback.is_windbox(), properties.tech),
+    }
     // ⭐⭐ A GUST MOVES YOU AND LEAVES YOU IN CONTROL. The launch above is
     // computed exactly as a strike's is — a windbox authors its strength and
     // direction the ordinary way — and the ONE difference is here: no hitstun,

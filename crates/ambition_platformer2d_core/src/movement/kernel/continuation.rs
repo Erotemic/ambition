@@ -99,6 +99,9 @@ pub(super) fn step_through_crossings(
         root.point, body.vel + to_crossing, body.material, reroot.min_exit_speed, admission.span.clock).map_err(numeric)?;
     let side = ctx.frame.basis().side;
     clusters.flight.carried_run = transfer.carried_run(side, side, clusters.flight.carried_run).map_err(numeric)?;
+    // A link pulls toward a point in the chart that the body leaves.
+    clusters.flight.link_pull = Vec2::ZERO;
+    clusters.flight.link_left = 0.0;
     clusters.kinematics.pos = transfer.exit_pos;
     clusters.kinematics.vel = transfer.exit_vel - to_crossing;
     clusters.kinematics.material = body.material.carried(transfer.map).map_err(numeric)?;

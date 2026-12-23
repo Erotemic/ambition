@@ -123,7 +123,7 @@ fn a_companion_follows_the_player_into_the_next_room() {
     use ambition_platformer2d::characters::control::PlayerSlot;
     use ambition_platformer2d::engine_core as ae;
     use crate::common::scenario::Scenario;
-    const LANE: &str = "intro_hobford_lane";
+    const LANE: &str = "intro_wake_room";
     const VILLAGE: &str = "intro_hobford";
     let mut scenario = Scenario::in_room(LANE);
     scenario.sim.step_n(crate::common::base(), 30);
@@ -172,7 +172,7 @@ fn an_erased_resident_stays_gone_until_restored() {
     use ambition_platformer2d::characters::actor::CharacterForm;
     use ambition_platformer2d::characters::control::PlayerSlot;
     use crate::common::scenario::Scenario;
-    const LANE: &str = "intro_hobford_lane";
+    const LANE: &str = "intro_wake_room";
     const VILLAGE: &str = "intro_hobford";
     fn alices(scenario: &mut Scenario) -> usize {
         let world = scenario.sim.world_mut();

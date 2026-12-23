@@ -326,7 +326,7 @@ title: alice_workshop
         <<if verdict("inventory.holds", "fieldsurvey") == "not_satisfied">>
             <<give_item "fieldsurvey" 1>>
         <<endif>>
-        <<command "world.set_flag" "map_survey.intro_hobford_lane" true>>
+        <<command "world.set_flag" "map_survey.intro_wake_room" true>>
         <<command "world.set_flag" "map_survey.intro_woods" true>>
         <<command "world.set_flag" "map_survey.intro_high_meadow" true>>
         <<command "world.set_flag" "map_survey.hobford_lower_meadow" true>>

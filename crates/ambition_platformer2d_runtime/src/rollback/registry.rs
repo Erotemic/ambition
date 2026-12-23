@@ -543,7 +543,11 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // (`damage_invuln_use`), and `BrainProfile` says whether its driver raises a
 // guard (`raises_guard`).
 // 607 -> 608: `BrainProfile` says what a training dummy does (`dummy`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 608;
+// 608 -> 609: `BodyFlightState` keeps the pull of an autolink pulse and the
+// seconds left of it (`link_pull`, `link_left`).
+// 609 -> 610: A hit's clash policy may be `Cuttable` (a note that a strike
+// cuts), a third code of `ClashPolicy`.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 610;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

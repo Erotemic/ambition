@@ -935,6 +935,31 @@
           "on_invalid": "refused",
           "sample": "Behind",
           "note": "the depth plane the body arrives in when its present_when comes true while the room is live (PlacementRecord::arrives_in). Behind: behind the playable plane, under a prop over the backdrop bodies, until a scene brings it forward (actor.plane). Absent or blank is Playable. A body built with its room is built Playable."
+        },
+        {
+          "name": "rides",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "coach_1",
+          "note": "the id of a MovingPlatform in the same active area that the NPC stands on when it is built, wherever the platform is then: a passenger on a train that keeps a timetable. Its place along the platform is where the two are drawn. An id the area does not have is refused when the area is built. Absent stands it on the ground."
+        },
+        {
+          "name": "pose",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "chair_sit_idle",
+          "note": "the animation row the body holds, looped, until a scene directs it (as actor.pose <character> <row> loop). Absent is its own rest row."
+        },
+        {
+          "name": "facing",
+          "presence": "optional",
+          "values": [
+            "Left",
+            "Right"
+          ],
+          "on_invalid": "refused",
+          "sample": "Left",
+          "note": "which way the NPC looks when it is built. Absent is Right."
         }
       ]
     },
@@ -1623,6 +1648,13 @@
           "on_invalid": "open",
           "sample": "true",
           "note": "no decor of a theme stands inside. Absent is false."
+        },
+        {
+          "name": "music_track",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "something_worth_building",
+          "note": "the track heard while a player stands inside, in place of the room's. Absent keeps the room's music."
         }
       ]
     },

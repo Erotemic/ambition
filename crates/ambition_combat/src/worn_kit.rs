@@ -110,6 +110,26 @@ impl SeatBodyRules {
         })
     }
 
+    /// The movement policy a seat fights by, where its character's is `authored`
+    /// and [`Self::seat_movement`] answered `movement`.
+    ///
+    /// A surface rider in a match that states a body takes the axis body: the
+    /// shield, the evades, the tumble, the techs and the ledge are the axis
+    /// model's, and a rider has none of them. Its speed is its fighter body's.
+    pub fn seat_motion_model(
+        &self,
+        authored: ambition_platformer2d_core::MotionModelSpec,
+        movement: Option<ambition_platformer2d_core::MovementTuning>,
+    ) -> ambition_platformer2d_core::MotionModelSpec {
+        use ambition_platformer2d_core::MotionModelSpec;
+        match (authored, movement) {
+            (MotionModelSpec::SurfaceMomentum(_), Some(movement)) if self.body.is_some() => {
+                MotionModelSpec::AxisSwept(movement.axis_swept_params())
+            }
+            _ => authored,
+        }
+    }
+
     /// The stage's numbers over `authored`, or over `built` when nothing is
     /// authored. With no stage numbers, `authored` is the answer.
     pub fn body_over(
@@ -211,6 +231,18 @@ impl SeatTermsBook {
         };
         let entry = published.seats.get(seat)?;
         Some(published.body.seat_movement(entry.body, definition, built))
+    }
+}
+
+impl SeatTermsBook {
+    /// [`SeatBodyRules::seat_motion_model`] under the published match. With no
+    /// match, a body moves by its character's own policy.
+    pub fn seat_motion_model(
+        &self,
+        authored: ambition_platformer2d_core::MotionModelSpec,
+        movement: Option<ambition_platformer2d_core::MovementTuning>,
+    ) -> ambition_platformer2d_core::MotionModelSpec {
+        self.0.as_ref().map_or(authored, |published| published.body.seat_motion_model(authored, movement))
     }
 }
 

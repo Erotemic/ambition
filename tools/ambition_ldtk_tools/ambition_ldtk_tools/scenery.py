@@ -1429,7 +1429,8 @@ def _side_offset(level: dict, other: dict) -> tuple[float, float, int] | None:
 
 def join_neighbour(entities: list[dict], carried: list[dict], offset, until: float, room: str, room_size,
                    keep_behind: float | None = None, above: float | None = None,
-                   below: float | None = None, keep_ids=(), backdrop_only: bool = False) -> list[tuple[str, str]]:
+                   below: float | None = None, keep_ids=(), backdrop_only: bool = False,
+                   only_behind: float | None = None) -> list[tuple[str, str]]:
     """Carry a neighbour's cards into the room, each at its place in the
     world, up to the room's x `until`; the room's own cards whose middle is
     on the neighbour's side of `until` are left out. `offset` is
@@ -1437,7 +1438,10 @@ def join_neighbour(entities: list[dict], carried: list[dict], offset, until: flo
     edge (`seams` measures it). `keep_behind` keeps the room's own cards
     deeper than it, and the neighbour's deeper ones out: at an edge that
     only one road of a two-level room crosses, the other road keeps its
-    view over the neighbour. `above` / `below` (a room y) join only the
+    view over the neighbour. `only_behind` is the other half, a join of only
+    the cards deeper than it: with a second join of the same neighbour and
+    `keep_behind`, the far hills go on past where the near ground changes.
+    `above` / `below` (a room y) join only the
     cards whose middle is over / under it: a two-level room has a neighbour
     for each road. `keep_ids` are the room's own cards that stay wherever
     they stand. `backdrop_only` carries no card in front of the play and no
@@ -1448,7 +1452,8 @@ def join_neighbour(entities: list[dict], carried: list[dict], offset, until: flo
         middle = e["px"][1] + oy + e["size"][1] / 2
         if above is not None and middle > above or below is not None and middle < below:
             return False
-        behind = keep_behind is not None and float(e["fields"]["depth"]) < keep_behind
+        depth = float(e["fields"]["depth"])
+        behind = keep_behind is not None and depth < keep_behind or only_behind is not None and depth >= only_behind
         return not behind and (e["px"][0] + ox + e["size"][0] / 2 - until) * side > 0
     left_out = [(e["fields"]["id"], f"the scenery of {room} continues here") for e in entities
                 if near(e) and e["fields"]["id"] not in keep_ids]
@@ -1534,11 +1539,70 @@ def readers() -> dict:
             "heads": heads, "cuts": scenery_edges.Cuts(scenery_view.frames(crowns._assets), heads, feet)}
 
 
+def cut_level(level: dict, rect) -> dict:
+    """The part `rect` (x, y, w, h, on the grid) of `level` as a room of its
+    own at its place in the world: what is in it, from its own top left."""
+    x, y, w, h = rect
+    out = dict(level, worldX=level["worldX"] + x, worldY=level["worldY"] + y, pxWid=w, pxHei=h, layerInstances=[])
+    for layer in level["layerInstances"]:
+        g = layer["__gridSize"]
+        part = dict(layer, __cWid=w // g, __cHei=h // g)
+        if layer.get("intGridCsv"):
+            csv, wide = layer["intGridCsv"], layer["__cWid"]
+            part["intGridCsv"] = [v for cy in range(y // g, (y + h) // g) for v in csv[cy * wide + x // g:cy * wide + (x + w) // g]]
+        part["entityInstances"] = [
+            dict(e, px=[e["px"][0] - x, e["px"][1] - y]) for e in layer.get("entityInstances") or []
+            if x < e["px"][0] + e["width"] and e["px"][0] < x + w and y < e["px"][1] + e["height"] and e["px"][1] < y + h]
+        out["layerInstances"].append(part)
+    return out
+
+
+def compose_areas(row: dict, project: dict, art: dict, joins: bool, scenes: Path) -> tuple[dict, list[dict], list[tuple[str, str]]]:
+    """`compose` for a room with several landscapes: the row's own in its
+    `area`, and one for each of its `areas`, a row for a part of the room. Each
+    is composed as a room of that size would be, joins and all, and keeps only
+    the cards whose middle is in its `between` (room x): one landscape gives
+    way to the next there. A later area's card ids begin with its `name`."""
+    level = _level(project, row["room"])
+    size = (level["pxWid"], level["pxHei"])
+    first = {key: value for key, value in row.items() if key != "areas"}
+    fitted, cards, left_out = None, [], []
+    for area in (first, *row["areas"]):
+        x, y, w, h = area["area"]
+        prefix = "" if area is first else f"{area['name']}-"
+        part = {key: value for key, value in area.items() if key not in ("area", "between", "name")}
+        done, entities, out = _compose(dict(part, room=row["room"], world=row["world"]), project, art,
+                                       cut_level(level, area["area"]), joins=joins, scenes=scenes)
+        fitted = fitted or dict(done, areas=row["areas"])
+        left_out += [(prefix + cid, why) for cid, why in out]
+        lo, hi = area.get("between") or (-math.inf, math.inf)
+        for e in entities:
+            if not lo <= e["px"][0] + x + e["size"][0] / 2 < hi:
+                left_out.append((prefix + e["fields"]["id"], "another of the room's landscapes is here"))
+                continue
+            fields = dict(e["fields"], id=prefix + e["fields"]["id"])
+            if fields.get("skirt"):
+                # Down past the room's foot, not the area's.
+                grow = max(1.0, (LENS_EYE - float(fields["depth"])) / LENS_EYE)
+                fields["skirt"] = round(fields["skirt"] + (size[1] - y - h) * grow)
+            cards.append(dict(e, px=[round(e["px"][0] + x, 2), round(e["px"][1] + y, 2)], fields=fields))
+    for cid, why in dict(front_over_play(cards, level, art["crowns"])).items():
+        cards[:] = [e for e in cards if e["fields"]["id"] != cid]
+        left_out.append((cid, why))
+    return fitted, cards, left_out
+
+
 def compose(row: dict, project: dict, art: dict, *, joins: bool = True, scenes: Path = SCENES) -> tuple[dict, list[dict], list[tuple[str, str]]]:
     """`(fitted row, entities, left_out)`: every card the row puts in its
     room of `project`. `art` holds the `readers` of the published art;
     `scenes` holds the compositions."""
-    level = _level(project, row["room"])
+    if row.get("areas"):
+        return compose_areas(row, project, art, joins, scenes)
+    return _compose(row, project, art, _level(project, row["room"]), joins=joins, scenes=scenes)
+
+
+def _compose(row: dict, project: dict, art: dict, level: dict, *, joins: bool, scenes: Path) -> tuple[dict, list[dict], list[tuple[str, str]]]:
+    """`compose` in `level`: the room, or a part of it (`cut_level`)."""
     size = (level["pxWid"], level["pxHei"])
     floors = open_columns(level)
     crowns, feet = art["crowns"], art["feet"]
@@ -1554,7 +1618,8 @@ def compose(row: dict, project: dict, art: dict, *, joins: bool = True, scenes: 
         _, carried, _ = compose(other, project, art, joins=False, scenes=scenes)
         carried = [e for e in carried if e["fields"]["id"] not in join.get("exclude_ids", ())]
         left_out += join_neighbour(entities, carried, offset, float(join["until"]), join["room"], size,
-                                   join.get("keep_behind"), join.get("above"), join.get("below"), join.get("keep_ids", ()), join.get("backdrop_only", False))
+                                   join.get("keep_behind"), join.get("above"), join.get("below"), join.get("keep_ids", ()), join.get("backdrop_only", False),
+                                   join.get("only_behind"))
     if row.get("ground_floating", True):
         # `ground_in_play: false`: a card is left out rather than given
         # ground that draws a ledge in the play (`false_ground`).

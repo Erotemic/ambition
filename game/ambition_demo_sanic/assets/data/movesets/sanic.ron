@@ -1485,6 +1485,15 @@
                                         cue: "player.dash",
                                     ),
                                 ),
+                                // The streak ends where its tail does: he keeps his drift, not
+                                // the 860. Without this, one from mid-stage ends past the blast line.
+                                (
+                                    at_s: 0.39,
+                                    kind: Impulse(
+                                        local: (217.0, 0.0),
+                                        mode: SetSide,
+                                    ),
+                                ),
                             ],
                             gates: (
                                 grounded: None,

@@ -146,6 +146,18 @@ if __name__ == "__main__":
     print("LoadingZone landing-pad tests: PASS")
 
 
+def test_a_scene_s_way_out_needs_no_arrival():
+    project = _one_way_project(pad_is_targeted=False)
+    for level in project["levels"]:
+        for layer in level["layerInstances"]:
+            for zone in layer["entityInstances"]:
+                for field in zone["fieldInstances"]:
+                    if field["__identifier"] == "id" and field["__value"] == "arrival":
+                        field["__value"] = "way_out_raiders"
+    errors, _warnings = _write_and_validate(project)
+    assert not any("way_out_raiders" in e and "nothing arrives" in e for e in errors), errors
+
+
 def test_two_zones_of_one_id_in_an_area_are_refused():
     """The game refuses an area with two LoadingZones of one id; so does the
     tool, so the generator that wrote the second one hears of it."""

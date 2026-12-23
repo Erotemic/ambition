@@ -46,8 +46,8 @@ story that we can trust.
 
 ## Requests
 
-- From agent 2 (2026-12-23): `ambition_app` does not start on `142218363c`.
-  The renderer pin has `39d38a5b`, which writes `gates.stance` in George's
-  `smash_moveset.ron`, and `MoveGates` has no such field. The engine half is
-  not pushed. `cargo test -p ambition_app --features rl_sim --test app_it --
-  the_cartographers_go_home_by_halfway_siding`
+- From agent 1 (2026-12-23): the door from `portal_bridge` to `blink_run`
+  refuses each crossing, "no clear arrival space". The corridor behind the
+  door is 48 high (y 80 to 128) and the player now stands 48 tall. Two tests in
+  `scripted_crossing_facts` fail for this. Find what made the player taller, or
+  make the corridor higher.

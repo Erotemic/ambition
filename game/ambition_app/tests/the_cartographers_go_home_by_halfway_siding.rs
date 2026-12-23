@@ -34,6 +34,52 @@ fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
     data
 }
 
+/// Which of the arrival's milestones the story is at.
+fn story(sim: &ambition_app::Platformer2dSimHarness) -> [bool; 4] {
+    use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, ConditionCatalog};
+    let catalog = sim.world().resource::<ConditionCatalog>();
+    ["story.now west.arrival", "story.now west.walk_to_the_inn", "story.now west.at_the_inn", "story.reached west.arrival"]
+        .map(|line| catalog.holds(sim.world(), &catalog.prepare_line(line).unwrap(), &AuthoredAsk::new("test", "west")))
+}
+
+/// A run can begin at each point of the arrival. From the first one it plays
+/// on to the last, and at the last both have their cots.
+#[test]
+fn a_run_begins_at_each_milestone_of_the_arrival() {
+    use ambition_platformer2d::characters::actor::CharacterForm;
+    let pack = ambition_content::pack::shipped();
+    let manifest = ambition_content::worlds::world_manifest();
+    let vocabulary = ambition_platformer2d::ldtk_map::LdtkVocabulary::engine();
+    let (rooms, _) = ambition_platformer2d::ldtk_map::LdtkProject::load_default_for_dev(&manifest).unwrap().to_room_parts(&manifest, &vocabulary).unwrap();
+    let begin = |id: &str| {
+        let (save, room) = ambition_content::start_profile::milestone_save(pack, &rooms, id).unwrap();
+        room_with(&room, save)
+    };
+    let cast = |sim: &mut ambition_app::Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        let mut here: Vec<String> = world.query::<&CharacterForm>().iter(world).map(|form| form.id().to_owned())
+            .filter(|id| matches!(id.as_str(), "npc_alice" | "npc_bob")).collect();
+        here.sort();
+        here
+    };
+    let mut inn = begin("west.at_the_inn");
+    assert_eq!((story(&inn), room_id(&mut inn).as_str()), ([false, false, true, true], "frontier_lie_down_inn"));
+    assert_eq!(cast(&mut inn), ["npc_alice", "npc_bob"]);
+    drop(inn);
+    let mut walk = begin("west.walk_to_the_inn");
+    assert_eq!((story(&walk), cast(&mut walk).len()), ([false, true, false, true], 2));
+    drop(walk);
+    let mut sim = begin("west.arrival");
+    assert_eq!((story(&sim), cast(&mut sim).len()), ([true, false, false, true], 2));
+    for frame in 0..60 * 180 {
+        if save(&mut sim).flag("milestone.west.at_the_inn") {
+            break;
+        }
+        sim.step(ambition_app::AgentAction { confirm: frame % 10 == 0, ..crate::common::base() });
+    }
+    assert!(save(&mut sim).flag("milestone.west.at_the_inn"), "the arrival plays on to the inn: {:?}", story(&sim));
+}
+
 /// ⭐ THE SMASHED DIAL GOES ONE WAY, AND THEY ARRIVE. LEGAL is refused at
 /// the smashed dial, SIDING opens, and at Halfway Siding the arrival plays
 /// and each cartographer reaches a cot at the inn.
@@ -98,12 +144,6 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
         [true; 5],
         "(came out, arrival played, walk started, Alice at the inn, Bob at the inn) at Halfway Siding; journeys {journeys}; bodies {bodies}"
     );
-    let story = |sim: &ambition_app::Platformer2dSimHarness| {
-        use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, ConditionCatalog};
-        let catalog = sim.world().resource::<ConditionCatalog>();
-        ["story.now west.arrival", "story.now west.walk_to_the_inn", "story.now west.at_the_inn", "story.reached west.arrival"]
-            .map(|line| catalog.holds(sim.world(), &catalog.prepare_line(line).unwrap(), &AuthoredAsk::new("test", "west")))
-    };
     assert_eq!(story(&sim), [false, false, true, true], "each milestone of the arrival replaced the one before it");
     assert_eq!(room_id(&mut sim), STATION, "Scout stays where the ring put it");
 

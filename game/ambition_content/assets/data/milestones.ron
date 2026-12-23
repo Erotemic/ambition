@@ -10,6 +10,13 @@
 // then on). Ask for the point that a scene belongs to: do not list the facts
 // that its neighbours leave behind.
 //
+// `lead` is what to do next, in the words of a character. The quest page shows
+// it while the story is at the milestone.
+//
+// `start` is how a run begins at a milestone (`--start-milestone <id>`, or a
+// test). It has the facts and the milestones before it already: state only its
+// room and what it adds.
+//
 // `not_yet` names each fact that content reads before anything writes it. The
 // content check refuses any other unwritten fact, and refuses a row here once
 // the fact has a writer.
@@ -20,6 +27,21 @@
             id: "west.arrival",
             when: "world.flag_set intro_alice_at_station and world.flag_set intro_bob_at_station",
             replaced_by: ["west.walk_to_the_inn"],
+            start: (
+                room: "frontier_siding_station",
+                // What the first act leaves behind.
+                facts: [
+                    "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed",
+                    "knows.npc_alice.dennis", "knows.npc_bob.dennis", "intro_departure_begun",
+                    "intro_bear_on_the_dial_seen", "hobford_dial_smashed", "intro_bear_runs_seen",
+                    "hobford_barrier_lifted", "intro_boarding_started", "gate.known.SIDING",
+                ],
+                cast: [
+                    ("npc_alice", "frontier_siding_station", "alice_station_rest"),
+                    ("npc_bob", "frontier_siding_station", "bob_station_rest"),
+                ],
+                items: [("swordstance", 1), ("fieldsurvey", 1), ("mappingkit", 1)],
+            ),
         ),
         // They walk to the Lie-Down Inn while Scout plays on.
         (
@@ -27,12 +49,23 @@
             after: ["west.arrival"],
             when: "world.flag_set intro_siding_arrival_seen",
             replaced_by: ["west.at_the_inn"],
+            lead: Some((from: "npc_bob", says: "There's an inn down the street.")),
+            start: (room: "frontier_siding_station", facts: ["intro_departed"]),
         ),
         // Both have a cot.
         (
             id: "west.at_the_inn",
             after: ["west.walk_to_the_inn"],
             when: "world.flag_set intro_arrived_siding and world.flag_set intro_bob_at_the_inn",
+            lead: Some((from: "npc_alice", says: "We'll need about an hour before we can face another gate. The mechanic is across the trestle, on Sprocket Row.")),
+            start: (
+                room: "frontier_lie_down_inn",
+                facts: ["intro_siding_walk_begun"],
+                cast: [
+                    ("npc_alice", "frontier_lie_down_inn", "alice_inn_rest"),
+                    ("npc_bob", "frontier_lie_down_inn", "bob_inn_rest"),
+                ],
+            ),
         ),
     ],
     not_yet: [

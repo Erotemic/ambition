@@ -158,7 +158,9 @@ as the content.
 **A cut edge must not show.** A landform goes on in the world; its picture
 stops at a straight cut. `edges` measures the cuts from the published art and
 names those a player's camera sees: the card on one side of the line, something
-deeper and different on the other. `apply --room` runs it on the rooms it
+deeper and different on the other. A card's skirt (its foot row carried on
+down) has straight sides of its own, which it names `skirt left` and `skirt
+right`. `apply --room` runs it on the rooms it
 wrote, and `dress.sh` on the cards an edit touched. To repair one, cover it,
 move the card, leave it out (`exclude_ids`), or give the room's row
 `"carry_on": {"card id": {"left": 1}}`, which continues the mass past its cut
@@ -181,7 +183,9 @@ view (a lake's end) with a card of the neighbour's. In a room with two roads
 at different heights, set `fit.floor` to the upper road and `follow_floor`:
 fitted to the lower one, the upper road sees empty sky. Join the neighbour
 that only the lower road meets with `"keep_behind": DEPTH`, which keeps the
-room's own cards deeper than that for the upper road, and `"below": Y` or
+room's own cards deeper than that for the upper road. A second join of the
+same neighbour with `"only_behind": DEPTH` and an `until` farther in carries
+only its far hills, so they change where trees or rock hide the change. Add `"below": Y` or
 `"above": Y`, which joins only the cards on that side of a room y. A room right
 over or under another joins it the same way (the ridge over the workshop's
 yard); `"keep_ids"` names the room's own cards that stay past `until`. Two rooms that are meant
@@ -189,7 +193,15 @@ to look unlike each other (a cave mouth) go in the left room's `seams_ok`
 (`{"right room": "why"}`). The ground is not part of it: rooms with
 different biomes change their terrain skin at the edge. Inside one room a
 `LookZone` (LDtk entity, field `terrain`: a theme) gives the ground in it another
-skin: Garrett's barn on its hill, in `intro_wake_room`.
+skin: Garrett's barn on its hill, in `intro_wake_room`. Its `music_track` is
+heard while a player stands in it, in place of the room's music.
+
+**One room can have several landscapes.** Its row dresses the rectangle
+`"area": [x, y, w, h]`, and each entry of `"areas"` is a row for another, with
+its own recipe, fit and joins and a `name` that begins its card ids. `"between":
+[x0, x1]` (room x) keeps the cards whose middle is there, so one landscape
+gives way to the next as two joined rooms do. The workshop's falls and the
+lane's hills are one room this way.
 
 **The art must not lie about the play.** The renderer draws every feature
 (hazards, hazard cells, breakables, pickups, chests, switches, spawns) over

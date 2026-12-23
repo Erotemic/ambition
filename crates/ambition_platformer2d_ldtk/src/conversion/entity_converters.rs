@@ -676,6 +676,23 @@ pub(super) fn convert_npc_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission,
     record.present_when = placement_presence(entity)?;
     // A prize behind a stage door arrives behind the playable plane.
     record.arrives_in = spawn_plane(entity, "arrives_in", "NpcSpawn", &record.name)?;
+    record.starts = ambition_platformer2d_world::placements::BodyStart {
+        // The place on the platform is measured when the area has all its
+        // platforms (`settle_riders`): until then `along` is the placement's x.
+        rides: field_text(entity, "rides").map(|platform| ambition_platformer2d_world::placements::Ride {
+            platform,
+            along: min.x + size.x * 0.5,
+        }),
+        pose: field_text(entity, "pose"),
+        facing: match field_text(entity, "facing").as_deref() {
+            None => None,
+            Some("Left") => Some(ambition_platformer2d_world::rooms::SpawnFacing::Left),
+            Some("Right") => Some(ambition_platformer2d_world::rooms::SpawnFacing::Right),
+            Some(other) => {
+                return Err(format!("NpcSpawn `{}` authors facing `{other}`, which is not one of Left / Right", record.name))
+            }
+        },
+    };
     Ok(RoomEmission::placement(record))
 }
 
@@ -958,6 +975,26 @@ fn spawn_plane(
         Some("Behind") => Ok(ambition_platformer2d_world::rooms::SpawnPlane::Behind),
         Some(other) => Err(format!("{kind} `{name}` authors {field} `{other}`, which is not one of Playable / Behind")),
     }
+}
+
+/// Measure each rider's place on its platform from where the two are drawn.
+/// A platform that the area does not have is refused.
+pub(super) fn settle_riders(
+    placements: &mut [ambition_platformer2d_world::placements::PlacementRecord],
+    platforms: &[ambition_platformer2d_world::platforms::MovingPlatformSpec],
+) -> Vec<String> {
+    let mut problems = Vec::new();
+    for record in placements {
+        let Some(ride) = record.starts.rides.as_mut() else { continue };
+        match platforms.iter().find(|platform| platform.id == ride.platform) {
+            Some(platform) => ride.along -= platform.start_pos.x,
+            None => problems.push(format!(
+                "`{}` rides `{}`, which is not a MovingPlatform id in this active area",
+                record.name, ride.platform
+            )),
+        }
+    }
+    problems
 }
 
 fn authored_id(entity: &LdtkEntityInstance) -> String {
@@ -1413,6 +1450,9 @@ pub(super) fn convert_look_zone(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission,
             aabb: object_aabb(min, size),
             terrain,
             bare: field_bool(entity, "bare").unwrap_or(false),
+            music_track: field_string(entity, "music_track")
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty()),
         }],
         ..RoomEmission::default()
     })

@@ -835,7 +835,7 @@ fn holding_attack_walks_the_jab_string_into_the_rapid_jab() {
                 .write_message(bevy::input::gamepad::RawGamepadEvent::Button(
                     bevy::input::gamepad::RawGamepadButtonChangedEvent::new(
                         pad,
-                        bevy::input::gamepad::GamepadButton::West,
+                        bevy::input::gamepad::GamepadButton::South,
                         1.0,
                     ),
                 ));

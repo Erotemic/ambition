@@ -10,6 +10,7 @@ use ambition_platformer2d::persistence::save_data::PersistedEncounterState;
 use ambition_platformer2d::platformer::lifecycle::sole_live_room_component;
 use ambition_platformer2d::world::rooms::RoomSetPieces;
 use ambition_platformer2d::world::FeatureEcsWorldOverlay;
+use ambition_app::rl_sim::AmbitionSim as _;
 use bevy::prelude::World;
 
 use crate::common::walk::{Pad, Press, Walker as _, fight, the_player, walk_through, walk_to};
@@ -87,7 +88,7 @@ pub(crate) fn gate_stands(world: &mut World, gate: &str) -> bool {
 #[ignore = "dev check: walk the road above the workshop"]
 fn only_an_air_jump_reaches_the_road_above_the_workshop() {
     const LANE: &str = "intro_hobford_lane";
-    const RIDGE: &str = "fantasy_mountain_ascent";
+    const RIDGE: &str = "intro_wake_room";
     let mut sim = fixed_60hz_room_sim(LANE);
     sim.step_n(base(), 30);
 
@@ -135,9 +136,15 @@ fn only_an_air_jump_reaches_the_road_above_the_workshop() {
 
 /// Scout with the opening's kit on the workshop's roof.
 fn on_the_workshop_roof() -> ambition_app::Platformer2dSimHarness {
-    let mut sim = fixed_60hz_room_sim("fantasy_mountain_ascent");
+    let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
+    save.set_flag("intro_wake_seen", true);
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
+        crate::common::fixed_60hz_room_options("intro_wake_room").with_save(save)).expect("the workshop boots");
     sim.step_n(base(), 30);
     crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
+    sim.teleport_player((1240.0, 596.0));
+    sim.step_n(base(), 30);
+    assert!(sim.observation().on_ground, "on the roof: {:?}", sim.observation().player_pos);
     sim
 }
 
@@ -146,27 +153,24 @@ fn on_the_workshop_roof() -> ambition_app::Platformer2dSimHarness {
 #[ignore = "dev check: change the ridge over the workshop or the yard"]
 fn one_jump_crosses_the_stones_over_the_yard() {
     let mut sim = on_the_workshop_roof();
-    walk_through(&mut Pad::new(&mut sim), "intro_hobford_lane").expect("cross the stones to the lane");
-    walk_through(&mut Pad::new(&mut sim), "fantasy_mountain_ascent").expect("turn back at the roadhead");
-    walk_to(&mut Pad::new(&mut sim), Vec2::new(3300.0, 856.0)).expect("cross the stones back to the roof");
+    walk_to(&mut Pad::new(&mut sim), Vec2::new(1840.0, 632.0)).expect("cross the stones to the lane's side");
+    walk_to(&mut Pad::new(&mut sim), Vec2::new(1240.0, 600.0)).expect("cross the stones back to the roof");
+    walk_through(&mut Pad::new(&mut sim), "fantasy_mountain_ascent").expect("up the mountain path");
 }
 
-/// The yard outside the workshop is open to the ridge over it: a walk off the
-/// eave lands in the yard.
+/// The yard is open to the ridge over it, in one room: a walk off the eave
+/// lands in the yard, and out of it the lane is one walk away.
 #[test]
 #[ignore = "dev check: change the ridge over the workshop or the yard"]
 fn a_walk_off_the_workshop_eave_falls_into_the_yard() {
     let mut sim = on_the_workshop_roof();
-    let fell_in = (0..600).any(|_| {
+    let landed = (0..600).any(|_| {
         let obs = sim.step(AgentAction { move_x: 1.0, ..base() });
-        assert_ne!(obs.active_room, "intro_hobford_lane", "a walk off the eave crosses the gap");
-        obs.active_room == "intro_wake_room"
+        assert_eq!(obs.active_room, "intro_wake_room", "the fall crosses no room edge");
+        obs.on_ground && (obs.player_pos.1 + obs.player_size.1 * 0.5 - 1120.0).abs() < 4.0
     });
-    assert!(fell_in, "a walk off the eave falls to the yard: {:?}", sim.observation().player_pos);
-    sim.step_n(base(), 120);
-    let obs = sim.observation();
-    let feet = obs.player_pos.1 + obs.player_size.1 * 0.5;
-    assert!(obs.on_ground && (feet - 352.0).abs() < 4.0 && obs.player_pos.0 > 1344.0, "landed in the yard: {:?}", obs.player_pos);
+    assert!(landed && sim.observation().player_pos.0 > 1344.0, "landed in the yard: {:?}", sim.observation().player_pos);
+    walk_through(&mut Pad::new(&mut sim), "intro_hobford_lane").expect("out into the lane");
 }
 
 #[test]
@@ -186,6 +190,7 @@ fn the_high_road_goes_to_brackenford_and_back() {
         "fantasy_mountain_descent",
         "fantasy_mountain_pass",
         "fantasy_mountain_ascent",
+        "intro_wake_room",
         "intro_hobford_lane",
     ] {
         walk_through(&mut pad, room).unwrap_or_else(|why| panic!("walk to {room}: {why}"));

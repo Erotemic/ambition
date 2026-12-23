@@ -426,6 +426,70 @@ pub struct EncounterTriggerSpec {
     pub camera_zoom: Option<f32>,
 }
 
+/// A part of a room whose ground has a look of its own: a barn on a hill, the
+/// mouth of a mine under it. Presentation only. The room's theme
+/// (`RoomMetadata`) is the look of the rest.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct LookZoneSpec {
+    pub aabb: ae::Aabb,
+    /// The theme whose terrain skin the blocks inside take.
+    pub terrain: String,
+    /// Nothing of a theme's decor (a barrel, a gear) stands inside: a furnished
+    /// room, or a place where it would read as a thing of the play.
+    #[serde(default)]
+    pub bare: bool,
+}
+
+/// The parts of the block `min..max` by the look zone they are in, in order,
+/// and last what is in none (`None`). Where two zones overlap the first has
+/// it. A block of the ground can go on under two looks: its picture is cut at
+/// the zone's edge, and its collision is not.
+pub fn look_pieces(zones: &[LookZoneSpec], min: ae::Vec2, max: ae::Vec2) -> Vec<(Option<usize>, ae::Vec2, ae::Vec2)> {
+    let mut out = Vec::new();
+    let mut rest = vec![(min, max)];
+    for (index, zone) in zones.iter().enumerate() {
+        let (lo, hi): (ae::Vec2, ae::Vec2) = (zone.aabb.min.into(), zone.aabb.max.into());
+        let mut outside = Vec::new();
+        for (a, b) in rest {
+            let (c, d) = (a.max(lo), b.min(hi));
+            if c.x >= d.x || c.y >= d.y {
+                outside.push((a, b));
+                continue;
+            }
+            out.push((Some(index), c, d));
+            let sides = [
+                (a, ae::Vec2::new(b.x, c.y)),
+                (ae::Vec2::new(a.x, d.y), b),
+                (ae::Vec2::new(a.x, c.y), ae::Vec2::new(c.x, d.y)),
+                (ae::Vec2::new(d.x, c.y), ae::Vec2::new(b.x, d.y)),
+            ];
+            outside.extend(sides.into_iter().filter(|(a, b)| b.x > a.x && b.y > a.y));
+        }
+        rest = outside;
+    }
+    out.extend(rest.into_iter().map(|(a, b)| (None, a, b)));
+    out
+}
+
+#[cfg(test)]
+mod look_tests {
+    use super::*;
+
+    #[test]
+    fn a_floor_is_cut_at_the_edge_of_a_look_zone() {
+        let v = ae::Vec2::new;
+        let barn = LookZoneSpec { aabb: ae::Aabb { min: v(0.0, 0.0).into(), max: v(100.0, 80.0).into() }, terrain: "barn".into(), bare: false };
+        let pieces = look_pieces(std::slice::from_ref(&barn), v(0.0, 50.0), v(160.0, 90.0));
+        assert_eq!(pieces, [
+            (Some(0), v(0.0, 50.0), v(100.0, 80.0)),
+            (None, v(0.0, 80.0), v(160.0, 90.0)),
+            (None, v(100.0, 50.0), v(160.0, 80.0)),
+        ]);
+        assert_eq!(look_pieces(&[barn], v(200.0, 0.0), v(210.0, 10.0)), [(None, v(200.0, 0.0), v(210.0, 10.0))]);
+        assert_eq!(look_pieces(&[], v(0.0, 0.0), v(9.0, 9.0)), [(None, v(0.0, 0.0), v(9.0, 9.0))]);
+    }
+}
+
 /// An authored cutscene trigger volume: a player body inside it starts the
 /// cutscene, in the room it belongs to. The room-entry cutscene
 /// (`RoomMetadata::entry_cutscene`) answers "on arrival"; this answers "here",

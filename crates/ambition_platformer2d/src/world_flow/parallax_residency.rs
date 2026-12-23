@@ -87,7 +87,10 @@ pub(crate) fn parallax_keep_set(
                     if !keep.contains(&source) { keep.push(source); }
                 }
             }
-            for skin in crate::sprite_sheet::game_assets::door_skins(room) {
+            for skin in crate::sprite_sheet::game_assets::door_skins(room)
+                .into_iter()
+                .chain(crate::sprite_sheet::game_assets::look_zone_themes(room))
+            {
                 if !keep.contains(&skin) {
                     keep.push(skin);
                 }

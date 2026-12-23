@@ -116,8 +116,9 @@ requirements, and their target-GPU execution is an unfinished acceptance step.
 3. **Effects that ride the body:** hit flash, portal pieces, the quasar
    star-power overlay, stance squash, split screen. Compare each drawn over
    parts with the same effect over baked.
-4. **Human review:** a page or GIF per row with baked | parts | diff heat map,
-   and each tween at 4x slow motion. Jon's eye is the final acceptance.
+4. **Review page:** a page or GIF per row with baked | parts | diff heat map,
+   and each tween at 4x slow motion. Jon reports
+   what he sees there; the slice does not wait for him.
 
 ## Baked-image consumer audit (historical)
 

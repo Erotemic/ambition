@@ -650,8 +650,8 @@ before promotion.
   specifies interchangeable results, direct/reference implementations and
   measured selection before optional preparation. Preserve domain lifetimes.
 - ▢ **Review follow-ups requiring a fresh measurement.** Cold/warm rig table
-  preparation memory and frame stalls; human acceptance for robot
-  crouch/turn/double jump (REVIEW-1014); rendered portal-piece frame cost
+  preparation memory and frame stalls; robot
+  crouch/turn/double jump is not playtested yet (REVIEW-1014); rendered portal-piece frame cost
   (IN6); feature-index instance key only when one definition is live twice
   (IN1); profile large-room terrain skin setup only if still slow;
   `StageView::room_toward` on rotated gravity (REVIEW-1013); a held
@@ -876,7 +876,7 @@ more roster art, strategy tuning or feature breadth. The
 it is not another feature ledger.
 
 **Acceptance:** the reference fighters have distinct, usable game plans and
-readable exchanges in actual play. Verify shared action/reaction timing,
+readable exchanges in match traces and captures. Verify shared action/reaction timing,
 transitions and CPU return to support. Show improved GNU-ton boss combat,
 Alice-to-Fia authoring reuse and transfer to at least one ordinary Ambition
 encounter. Headless checks do not establish

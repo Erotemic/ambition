@@ -155,6 +155,9 @@ nonessential question: make a reversible choice, document genuine uncertainty,
 and continue useful work. Preserve gameplay behavior known to be intentional;
 use playtesting to refine provisional behavior.
 
+A playtest is never an acceptance item or a blocker. Jon plays when he can and
+reports problems. Say "not playtested yet" at most, and continue.
+
 If Jon explicitly asks in that turn to finish and wait:
 
 ```bash

@@ -80,9 +80,9 @@
         (
             label: "up the yard and in at the barn door",
             mobs: [
-                (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (1810.0, 332.0), size: (22.0, 38.0), delay: 0.0),
-                (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (1846.0, 332.0), size: (22.0, 38.0), delay: 0.3),
-                (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (1882.0, 332.0), size: (22.0, 38.0), delay: 0.6),
+                (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (1810.0, 1100.0), size: (22.0, 38.0), delay: 0.0),
+                (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (1846.0, 1100.0), size: (22.0, 38.0), delay: 0.3),
+                (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (1882.0, 1100.0), size: (22.0, 38.0), delay: 0.6),
             ],
         ),
         // Admit the pair on the same tick. One live brute then means the other fell.
@@ -90,8 +90,8 @@
             label: "the hammer pair and their escort",
             reinforce_after: Some(3),
             mobs: [
-                (kind: "npc_goblin_brute", character: Some("npc_raid_brute"), spawn: (1770.0, 319.0), size: (37.0, 65.0), delay: 0.0),
-                (kind: "npc_goblin_brute", character: Some("npc_raid_brute"), spawn: (1724.0, 319.0), size: (37.0, 65.0), delay: 0.0),
+                (kind: "npc_goblin_brute", character: Some("npc_raid_brute"), spawn: (1770.0, 1087.0), size: (37.0, 65.0), delay: 0.0),
+                (kind: "npc_goblin_brute", character: Some("npc_raid_brute"), spawn: (1724.0, 1087.0), size: (37.0, 65.0), delay: 0.0),
             ],
         ),
     ],

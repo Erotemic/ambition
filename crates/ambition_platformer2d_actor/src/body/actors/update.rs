@@ -3022,6 +3022,7 @@ mod body_combat_rebuild_contract {
         let ambition_characters::actor::BodyCombat {
             // ── Reaction history the body owns. Never disturbed by the sync.
             damage_invuln_timer: _,
+            damage_invuln_use: _,
             hit_flash: _,
             struck_recently: _,
             hitstun_timer: _,

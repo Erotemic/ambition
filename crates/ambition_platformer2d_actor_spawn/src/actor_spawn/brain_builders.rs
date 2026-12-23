@@ -89,6 +89,7 @@ fn lower_policy(
             let mut cfg = ambition_characters::brain::fighter::FighterCfg::new(
                 ambition_characters::brain::fighter::FighterBrainProfile::engine_default(level),
             );
+            cfg.raises_guard = policy.raises_guard;
             // A policy with a notice beat is a room's enemy: it fights a foe
             // inside its aggro radius once it has noticed it. A policy with
             // none is a match seat's, which fights at any distance; its
@@ -422,7 +423,7 @@ fn smash_cfg_from_spec(
         can_blink: body.blink,
         blink_cooldown_s: if body.blink { 1.2 } else { 0.0 },
         can_fly: body.fly || body.fly_toggle,
-        can_shield: body.shield,
+        can_shield: body.shield && profile.raises_guard,
         ..base
     }
     .with_hit_band(ambition_characters::brain::smash::NO_ATTACK_MOVE_HIT_BAND)

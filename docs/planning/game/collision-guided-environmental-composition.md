@@ -669,7 +669,7 @@ The feature is ready for maintainer playtesting when:
 - Dynamic changes preserve sane terrain boundaries and nearby visual joins.
 - Ordinary rooms do not acquire a per-frame dressing or collision cost.
 
-Use screenshots and real playtesting as the main acceptance evidence. Run a
+Use screenshots and headless walks as the main acceptance evidence. Run a
 focused existing check if changes affect a consequential engine invariant.
 Do not manufacture a permanent suite of tests for individual decoration
 placements, source-text policy, or pixel-exact composition.

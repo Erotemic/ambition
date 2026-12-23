@@ -41,8 +41,8 @@ For the first balance pass, the concealment has a move startup and recovery,
 no attack volume, no meter cost, and no automatic reveal on attack or damage.
 It is a persistent visual state until the next successful toggle (subject to
 normal body/session lifetime). Do not give it invulnerability or change the
-AI perception rules. Native playtesting must establish readability, control
-feel, and the appropriate reveal and resource policy before adding such rules.
+AI perception rules. Choose a reveal and resource policy from captures when
+a game needs one, and tune it from what Jon reports.
 
 ## Next runtime work
 

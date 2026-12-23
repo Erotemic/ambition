@@ -43,7 +43,8 @@ fn a_lethal_tether_pummel_releases_scout_and_credits_the_captor() {
     sim.teleport_player((4200.0, 550.0));
     let world = sim.world_mut();
     let scout = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
-    let captor = (0..160).find_map(|_| {
+    // It opens with its shots, and closes to grab after them.
+    let captor = (0..480).find_map(|_| {
         sim.step(AgentAction::default());
         sim.world().get::<CapturedBy>(scout).map(|hold| hold.captor)
     }).expect("the tether must catch Scout");

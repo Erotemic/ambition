@@ -98,7 +98,7 @@ pub fn reset_sandbox(
     // The grace a body is owed for coming back somewhere it did not choose to
     // be — inherited from the deleted `death_respawn_player`, which is the only
     // thing that used to grant it.
-    combat.damage_invuln_timer = feel.hazard_respawn_invulnerability_time;
+    combat.grant_protection(feel.hazard_respawn_invulnerability_time);
     combat.hit_flash = feel.reset_flash_time;
     interaction.reset();
     // ONE CALL: clears the blink AND keeps the snap. Writing the two separately
@@ -569,7 +569,7 @@ pub fn return_a_fallen_participant(
             safety.last_safe_pos = at;
         }
         anim.reset();
-        combat.damage_invuln_timer = feel_tuning.hazard_respawn_invulnerability_time;
+        combat.grant_protection(feel_tuning.hazard_respawn_invulnerability_time);
         combat.hit_flash = feel_tuning.reset_flash_time;
         if let Some(mut health) = health {
             health.reset();

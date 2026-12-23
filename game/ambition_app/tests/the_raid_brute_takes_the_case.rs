@@ -121,7 +121,7 @@ fn put_dennis_behind_the_brute(world: &mut World) {
             "player_robot_v3" => 1850.0,
             _ => continue,
         };
-        let at = Vec2::new(x, 352.0 - body.kinematics.size().y * 0.5);
+        let at = Vec2::new(x, 1120.0 - body.kinematics.size().y * 0.5);
         transit_body(&mut model, &mut body.as_clusters_mut(), at, TransitVelocity::Zero);
     }
     world.get_mut::<ActorAggression>(brute.expect("the scene has a brute"))
@@ -242,7 +242,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
     let options = if skip { options.with_sync_test_rollback_settings(0, 12) } else { options };
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(options).expect("the workshop boots");
     sim.step_n(base(), 30);
-    assert!(matches!(cases(sim.world_mut()).as_slice(), [(ItemCustody::InWorld, at)] if at.x > 1000.0 && at.y < 320.0), "one case rests on the bench before the raid");
+    assert!(matches!(cases(sim.world_mut()).as_slice(), [(ItemCustody::InWorld, at)] if at.x > 1000.0 && at.y < 1088.0), "one case rests on the bench before the raid");
     let refusals = sim.world().resource::<ambition_platformer2d::cutscene_playback::CutsceneLineRefusals>().0.clone();
     assert!(refusals.is_empty(), "every shipped cutscene line prepares: {refusals:?}");
     rest_for_the_night(&mut sim);

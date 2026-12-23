@@ -1397,6 +1397,24 @@ fn plank_turn(entity: &LdtkEntityInstance) -> Result<Option<ambition_platformer2
     }))
 }
 
+/// A part of the room whose ground has its own look. See
+/// [`ambition_platformer2d_world::rooms::LookZoneSpec`].
+pub(super) fn convert_look_zone(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
+    let (entity, name, min, size) = ctx.parts();
+    let terrain = field_string(entity, "terrain")
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| format!("LookZone '{name}' names no terrain"))?;
+    Ok(RoomEmission {
+        look_zones: vec![ambition_platformer2d_world::rooms::LookZoneSpec {
+            aabb: object_aabb(min, size),
+            terrain,
+            bare: field_bool(entity, "bare").unwrap_or(false),
+        }],
+        ..RoomEmission::default()
+    })
+}
+
 pub(super) fn convert_camera_zone(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, name, min, size) = ctx.parts();
     use ambition_platformer2d_world::rooms::{

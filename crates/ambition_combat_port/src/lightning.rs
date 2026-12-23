@@ -57,10 +57,11 @@ impl Port for LightningPort {
 /// Port card:
 ///
 /// * **Operation** — draw arcs of the named `look` (`"aura"`) crawling over
-///   an ellipse of `half` about `center` (offsets from where the body is
-///   drawn), held `hold_s` seconds and LEASED by `key` as the bolt is. A
-///   powered-up body asks for it every tick it is powered up. `glow`
-///   recolours the halo. An unknown look is refused and logged.
+///   the body, `half` big about `center` (offsets from where the body is
+///   drawn): over its drawn parts, or an ellipse where it has none.
+///   Held `hold_s` seconds and LEASED by `key` as the bolt is. A powered-up
+///   body asks for it every tick it is powered up. `glow` recolours the halo.
+///   An unknown look is refused and logged.
 /// * **Owner** — `ambition_boss_encounter::extension` in `boss_conduct`
 ///   (`VfxMessage::LightningAura`).
 /// * **Time** — offered in `boss_conduct`.

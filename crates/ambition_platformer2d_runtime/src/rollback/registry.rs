@@ -539,7 +539,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // (`dodge_roll_back`), so its endlag draws the back roll's row.
 // 605 -> 606: `actor.chair_use` keeps the seat and its pose clock. An NPC
 // life waits for the chair action to finish.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 606;
+// 606 -> 607: `BodyCombat` keeps the strike use that opened its protection
+// (`damage_invuln_use`), and `BrainProfile` says whether its driver raises a
+// guard (`raises_guard`).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 607;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

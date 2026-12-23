@@ -2121,6 +2121,7 @@ pub fn reinstatable_authored_requests(
         loading_zones: _,
         metadata: _,
         camera_zones: _,
+        look_zones: _,
         kinematic_paths: _,
         moving_platforms: _,
         props: _,

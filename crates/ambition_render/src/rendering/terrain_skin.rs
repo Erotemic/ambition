@@ -1332,8 +1332,12 @@ pub fn lay_room_terrain(
         let room = stamp(at);
         let laid: Vec<(Entity, TerrainSurface, bool)> = blocks
             .iter()
-            .filter(|(_, surface, _, block_room, ..)| surface.theme == terrain.blocks_of && stamp(*block_room) == room)
-            .map(|(entity, surface, _, _, with_art, ..)| (entity, *surface, with_art))
+            .filter(|(_, _, _, block_room, ..)| stamp(*block_room) == room)
+            .map(|(entity, surface, _, _, with_art, ..)| {
+                // Ground of another look (`LookZoneSpec`) is not this skin's to
+                // draw, and the ground goes on into it: no trim between them.
+                (entity, *surface, with_art || surface.theme != terrain.blocks_of)
+            })
             .collect();
         // Each structural role is laid at the size of its picture: a room
         // whose role pictures are not here yet waits.

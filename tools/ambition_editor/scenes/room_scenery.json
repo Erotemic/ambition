@@ -3,11 +3,35 @@
  "rooms": [
   {
    "room": "intro_wake_room",
+   "joins": [{"room": "fantasy_mountain_ascent", "until": 550, "above": 760, "backdrop_only": true, "exclude_ids": ["path-4", "near-broken-shelf-right", "rear-detail-5", "pass-rubble-right", "path-5"], "keep_ids": ["roof-landform-6", "roof-landform-3"]}],
+   "ground_floating": false,
+   "floats_ok": {
+    "woods-0": "behind the barn's wall",
+    "flowers-0": "on the falls' meadow; the roof's view meets it from above",
+    "flowers-1": "on the falls' meadow; the roof's view meets it from above",
+    "flowers-2": "on the falls' meadow; the roof's view meets it from above",
+    "flowers-3": "on the falls' meadow; the roof's view meets it from above"
+   },
    "world": "fantasy.ldtk",
    "recipe": "workshop_western_falls",
-   "origin": [960, 224],
+   "origin": [960, 992],
+   "extra_recipes": [
+    {
+     "recipe": "fantasy_mountain_layered",
+     "origin": [173, 537],
+     "id_prefix": "roof-",
+     "only_ids": ["landform-6"]
+    },
+    {
+     "recipe": "fantasy_mountain_layered",
+     "origin": [-197, 156],
+     "id_prefix": "roof-",
+     "only_ids": ["landform-3"]
+    }
+   ],
    "backdrop": {
-    "base": "hobford"
+    "base": "hobford",
+    "sky_center_y": -384.0
    }
   },
   {
@@ -831,24 +855,12 @@
   },
   {
    "room": "fantasy_mountain_ascent",
-   "joins": [{"room": "intro_wake_room", "until": 3080, "keep_ids": ["loft-wall", "roof-landform-6"]}],
+   "joins": [{"room": "intro_wake_room", "until": 3080}],
    "exclude_ids": ["landform-1@0", "landform-1@2", "landform-3@2", "landform-6@2", "landform-9@2", "range-1@0", "range-3@0"],
-   "extra_recipes": [
-    {
-     "recipe": "workshop_loft_wall",
-     "origin": [3032, 1024],
-     "include_ids": ["loft-wall"]
-    },
-    {
-     "recipe": "fantasy_mountain_layered",
-     "origin": [2253, 793],
-     "id_prefix": "roof-",
-     "only_ids": ["landform-6"]
-    }
-   ],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_mountain_layered",
    "fit": {
+    "x": -908,
     "follow_floor": true
    },
    "backdrop": {

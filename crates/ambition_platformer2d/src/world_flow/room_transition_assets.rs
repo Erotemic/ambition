@@ -639,7 +639,10 @@ pub(crate) fn build_room_asset_manifest(sprite_content: &crate::sprite_sheet::Sp
         Some(&quality.budget),
     );
     crate::sprite_sheet::game_assets::ensure_room_liquid_motion(assets, catalog, asset_server, room);
-    for skin in crate::sprite_sheet::game_assets::door_skins(room) {
+    for skin in crate::sprite_sheet::game_assets::door_skins(room)
+        .into_iter()
+        .chain(crate::sprite_sheet::game_assets::look_zone_themes(room))
+    {
         assets.room_dressing.ensure_theme_loaded(catalog, asset_server, skin);
     }
     // A room that authors a boss demands the dedicated boss sheets HERE, the
@@ -729,7 +732,9 @@ fn visit_room_assets(
     }
     // The dressing of the room's theme is as much of the picture as the sky:
     // a room that shows before its skin is there shows flat blocks first.
-    if let Some(named) = ParallaxTheme::named_by_room_metadata(&room.metadata) {
+    // So is the ground of each part with its own look.
+    let looks = crate::sprite_sheet::game_assets::look_zone_themes(room);
+    for named in ParallaxTheme::named_by_room_metadata(&room.metadata).into_iter().chain(looks) {
         for named in std::iter::once(named).chain(assets.room_themes.alternate(named)) {
             for &part in RoomDressingPart::ALL {
                 // Optional motion has a static fallback. It must not turn a

@@ -7,6 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`action_replies`](src/action_replies.rs) | Deliver native action results at the next actor read cut. |
+| [`activities`](src/activities.rs) | How a song, a card table or a fight ended, for a story to ask. |
 | [`actor_creation`](src/actor_creation.rs) | Native character construction with declared script-state initialization. |
 | [`authored_switch_commands`](src/authored_switch_commands.rs) | Runs commands authored directly on `Switch` entities. |
 | [`authored_verdict_timeline`](src/authored_verdict_timeline.rs) | Reconcile the authored-verdict ring with the host's rollback timeline. |
@@ -40,6 +41,7 @@
 | [`live_presence`](src/live_presence.rs) | A placement whose `present_when` changes while its room is live arrives or leaves then. |
 | [`mechanism_creation`](src/mechanism_creation.rs) | Correlated native mechanism creation in every body request phase: lifts the platform domain moves, doors, and switches that send a lift or open a door, made together. |
 | [`menu_pause`](src/menu_pause.rs) | Publish the pause roster from session admission and simulation authority. |
+| [`milestones`](src/milestones.rs) | Reach the story's milestones, and answer the conditions about them. |
 | [`mode_scope`](src/mode_scope.rs) | Scoped game-mode runtime for hosted demos/rulesets. |
 | [`module_save_road`](src/module_save_road.rs) | The session durable save road of the extension host ([`SaveRoad::SessionDurable`]): a module's session record whose schema says `SaveEligibility::Durable` is kept in the durable world save, and comes back when that save loads. |
 | [`movement_fx`](src/movement_fx.rs) | Movement-event presentation facts: translate a frame's engine [`ae::FrameEvents`] (jump/dash/blink/ledge/etc. |
@@ -59,6 +61,7 @@
 | [`removal`](src/removal.rs) | Removal volumes (story mechanics SM7): a stationary Void that consumes what enters it. |
 | [`rollback`](src/rollback/mod.rs) | Backend-neutral rollback schema composition. |
 | [`room_departure`](src/room_departure.rs) | Leaving a room because the level in it is done: the one road for "go on". |
+| [`room_fires`](src/room_fires.rs) | The `fire` commands: a scene lights, feeds, lowers and puts out the fires of its room. |
 | [`room_schedule`](src/room_schedule.rs) | Room-transition schedule anchors. |
 | [`room_transition`](src/room_transition/mod.rs) | Engine-owned room-transition orchestration. |
 | [`runtime_census`](src/runtime_census.rs) | `[census] rooms` — WHICH ROOM IS LIVE, AND WHAT THE CROSSING IS DOING. |
@@ -82,7 +85,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_75 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_78 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

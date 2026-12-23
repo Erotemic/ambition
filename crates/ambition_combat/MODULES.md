@@ -31,6 +31,7 @@
 | [`dormancy_rule`](src/dormancy_rule.rs) | How near an observer must be for a hostile's brain to keep thinking: one game's rule for its own rooms (`room_rules`, field `hostile_wake_radius`). |
 | [`empowerment`](src/empowerment.rs) | Composable temporary body empowerment traits. |
 | [`events`](src/events.rs) | Combat message/event vocabulary and small shared value types. |
+| [`exchange`](src/exchange.rs) | Who is winning the exchange: combos and frame advantage, read from the bodies tick by tick, as a training display prints them. |
 | [`extension`](src/extension.rs) | The combat domain's extension request adapters. |
 | [`fade`](src/fade.rs) | A body that FADES between its attacks ([`MeleeTactics::fades`]): a spirit that is faint and intangible while it circles you, and solid while it strikes (Jon, 2026-10-22, the spectral wolf: "fades between attacks"). |
 | [`feel`](src/feel.rs) | Live gameplay-feel tuning owned by the combat domain. |
@@ -75,7 +76,7 @@
 | [`wear`](src/wear.rs) | Wearing by request: a conversation's `<<transform "id">>` makes the character being talked to wear another catalog character. |
 | [`worn_kit`](src/worn_kit.rs) | The kit a body wears: what a character id resolves to when a body puts it on. |
 
-_68 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_69 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -263,6 +263,7 @@
         (path: "dialogue/sandbox/art.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/history.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/noodle.yarn", schema: "yarn_dialogue", version: 1),
+        (path: "dialogue/sandbox/final_boss.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/frontier.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/business.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/neural.yarn", schema: "yarn_dialogue", version: 1),

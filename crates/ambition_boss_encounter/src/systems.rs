@@ -49,6 +49,7 @@ fn release_retreating_boss(
     boss: Entity,
     definition: Option<&ambition_characters::prepared::PreparedCharacterDefinition>,
     scale: f32,
+    mount_talks: Option<String>,
 ) {
     use ambition_characters::{
         actor::ActorFaction,
@@ -70,6 +71,7 @@ fn release_retreating_boss(
         .or_insert(crate::conduct::ConductedFacing(1.0));
     commands.queue(move |world: &mut World| {
         if let Some(mut row) = world.get_mut::<ambition_sprite_sheet::character::PinnedRow>(boss) { row.clear(); }
+        crate::curtain::end_show(world, boss, mount_talks.as_deref());
         keep_boss_size(world, boss, scale);
         let mut bodies = world.query::<(
             &mut ae::AbilityBase, &ae::AbilityContributions, &mut ae::ActorSurfaceState,
@@ -320,7 +322,11 @@ pub fn update_boss_encounters(
         // agree.
         if cleared_here(&feature.config.id) {
             if retreats {
-                commands.entity(boss_entity).despawn();
+                let mount_talks = feature.config.behavior.mount_talks.clone();
+                commands.queue(move |world: &mut World| {
+                    crate::curtain::end_show(world, boss_entity, mount_talks.as_deref());
+                    if let Ok(boss) = world.get_entity_mut(boss_entity) { boss.despawn(); }
+                });
                 continue;
             }
             // A yielded boss is beaten and lives: its health is its own.
@@ -541,7 +547,8 @@ pub fn update_boss_encounters(
                 if let Some(scene) = feature.config.behavior.retreat_scene.as_deref().filter(|_| retreats) {
                     health.health.current = health.current().max(1);
                     let definition = cast.get().and_then(|cast| cast.get(&feature.config.behavior.character));
-                    release_retreating_boss(&mut commands, boss_entity, definition, feature.config.seed.encounter.scale);
+                    release_retreating_boss(&mut commands, boss_entity, definition, feature.config.seed.encounter.scale,
+                        feature.config.behavior.mount_talks.clone());
                     if let (Some(queue), Some(room)) = (cutscene_queue.as_deref_mut(), rooms.live().of(boss_entity)) {
                         queue.request_in(scene, room.ordinal());
                     }

@@ -8966,24 +8966,6 @@
                 ),
             ),
             (
-                type: "NpcSpawn",
-                px: [
-                    1728,
-                    944,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "director",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_director",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
                 type: "OneWayPlatform",
                 px: [
                     16,

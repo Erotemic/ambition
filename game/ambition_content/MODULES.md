@@ -49,13 +49,15 @@
 | [`quests`](src/quests/mod.rs) | Named Ambition quest content registration. |
 | [`reload`](src/reload.rs) | Reload every move table from disk into a running host. |
 | [`room_look_state`](src/room_look_state.rs) | The state of a two-state room: pure, balanced or corrupt. |
+| [`sky_trial`](src/sky_trial.rs) | The sky trial: one stretch of the Western road under a sky that goes on into space, to feel the crossing before anything is built on it (`docs/planning/engine/continuous-space-travel-spike.md`, the first slice). |
 | [`start_profile`](src/start_profile.rs) | The start profile a run begins with (`data/start_profiles.ron`). |
+| [`story_links`](src/story_links.rs) | Check the links of the story: each fact that content reads has something that writes it, each milestone and each scene can be reached, and no two scenes of one milestone can start on one tick. |
 | [`tuning`](src/tuning.rs) | Ambition's own tuning: the pack's `data/ambition_rules.ron` (schema `ambition_rules`, owned by `ambition_content_schemas`). |
 | [`world_preparation`](src/world_preparation.rs) | Ambition's world, prepared from the asset catalog the host built: its LDtk project, validated against the pack, as the room set a session enters. |
 | [`worlds`](src/worlds.rs) | World declarations for the installed Ambition profile. |
 | [`yarn_vocabulary`](src/yarn_vocabulary.rs) | Yarn command, function, and markup registrations available to authored `.yarn` content. |
 
-_48 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_50 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

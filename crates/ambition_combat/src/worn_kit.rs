@@ -55,6 +55,9 @@ pub struct SeatBodyRules {
     /// fighter on the actor body its config builds, which is a wandering
     /// enemy's, not a fighter's.
     pub base_body: Option<ambition_platformer2d_core::MovementTuning>,
+    /// The health pool every seat plays on, whatever its character's own is.
+    /// A percent is of this pool.
+    pub health_pool: Option<i32>,
 }
 
 impl SeatBodyRules {
@@ -214,6 +217,12 @@ impl SeatTermsBook {
             action_set: published.seats.get(seat).and_then(|seat| seat.action_set.as_ref()),
             move_damage: published.move_damage,
         }
+    }
+
+    /// Whether the body in `seat` plays on the match's health pool. A change of
+    /// form then leaves its health alone.
+    pub fn owns_health_pool(&self, seat: Option<usize>) -> bool {
+        seat.is_some() && self.0.as_ref().is_some_and(|published| published.body.health_pool.is_some())
     }
 
     /// The movement the body in `seat` fights with when it wears `definition`,

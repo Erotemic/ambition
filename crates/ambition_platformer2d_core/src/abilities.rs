@@ -1239,6 +1239,20 @@ impl MatchAbilities {
     }
 }
 
+/// What a game says about the footwork of every actor it builds, over the
+/// engine's default body. A game's rule and not a character's, like
+/// [`MatchBody`] for a match; a seated fighter takes the match's instead. The
+/// default changes nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize)]
+pub struct ActorFootwork {
+    /// See [`MovementTuning::holds_facing_in_air`](crate::movement::MovementTuning::holds_facing_in_air).
+    pub holds_facing_in_air: bool,
+    /// See [`MatchBody::dodge_roll_endlag`].
+    pub dodge_roll_endlag: f32,
+    /// See [`MatchBody::evade_cancel_tail`].
+    pub evade_cancel_tail: f32,
+}
+
 /// WHAT A MATCH SAYS ABOUT ITS FIGHTERS' BODIES — the small set of numbers
 /// a MODE owns, composed over whatever body each fighter brings.
 ///

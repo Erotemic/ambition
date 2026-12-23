@@ -464,6 +464,7 @@ impl ActorClusterSeed {
             // Whether it stands by its centre of gravity is its character's.
             movement: ambition_combat::components::BodyMovementTuning {
                 balance: authored_body.as_ref().and_then(|body| body.locomotion.balance),
+                footwork: prepared_character.map(|character| character.actor_footwork).unwrap_or_default(),
                 ..Default::default()
             },
             weight: physical
@@ -671,6 +672,7 @@ impl ActorClusterSeed {
             practice_target,
             autonomous_profile,
             abilities,
+            footwork,
             ranged_vfx,
             body: body_source,
             environmental_profile,
@@ -726,6 +728,7 @@ impl ActorClusterSeed {
             // Whether it stands by its centre of gravity is its character's.
             movement: ambition_combat::components::BodyMovementTuning {
                 balance: locomotion.balance,
+                footwork,
                 ..Default::default()
             },
             // Touching a body hurts only if its CHARACTER says so. A fighter
@@ -913,6 +916,7 @@ pub fn fixture_body_blueprint(
         knockback_weight: None,
         resting_armor: ambition_characters::actor::ArmorPolicy::None,
         abilities: ae::AbilitySet::classic_actor(),
+        footwork: Default::default(),
         ranged_vfx: None,
         body: None,
         environmental_profile: Default::default(),
@@ -1019,6 +1023,7 @@ mod tests {
             knockback_weight: None,
             resting_armor: ambition_characters::actor::ArmorPolicy::None,
             abilities: ae::AbilitySet::classic_actor(),
+            footwork: Default::default(),
             ranged_vfx: None,
             body: None,
             environmental_profile: Default::default(),

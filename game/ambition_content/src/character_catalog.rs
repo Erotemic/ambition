@@ -72,6 +72,14 @@ pub fn catalog_fragment(
     )?
     // What an Ambition character that states no verbs can do as an actor.
     .with_actor_default_abilities(ambition_platformer2d_core::AbilitySet::classic_actor())
+    // Ambition's actors keep the facing they jumped with, as Scout does (Jon,
+    // 2026-10-30), so a back air strikes behind. A roll owes a recovery that a
+    // person can punish. Scout's own roll owes none.
+    .with_actor_footwork(ambition_platformer2d_core::ActorFootwork {
+        holds_facing_in_air: true,
+        dodge_roll_endlag: 0.2,
+        evade_cancel_tail: 0.066_666_67,
+    })
     // How an Ambition character that names no provoked policy fights once
     // provoked. Without it, striking such a character provokes nothing.
     .with_default_provoked_profile("provoked_combatant"))

@@ -82,6 +82,15 @@ Percent fights still add throw damage before launch.
   `raises_guard: true`, as the Smash and versus seats do. The guard results
   below come from trials that added a shield to a resident.
 
+- **Footwork.** Every Ambition actor keeps the facing that it jumped with, as
+  Scout and a Smash fighter do, so a back air strikes behind. A roll owes
+  0.2 s of recovery. The provider declares both
+  (`CharacterCatalogFragment::with_actor_footwork`). Six paired 20 s trials
+  against a moving Scout in two void rooms, 2026-12-22: turns in the air fell
+  from 29 to 0, and total damage to Scout went from 82 to 89. The trials had
+  only five rolls, so they do not show what the roll recovery does.
+- **Tumble.** No actor tumbles at home, so there is no knockdown or tech.
+
 ## Which controller got which moves at the start?
 
 | Situation | Decision and body | What to expect |
@@ -89,7 +98,7 @@ Percent fights still add throw damage before launch.
 | Smash CPU seat | `duelist` or `duelist_lN` selects `Fighter`. Match rules grant a common set of abilities and limit what comes from home. | Engage at any distance if a target is available. The fighter must still close the gap. Damage builds percent. A ring-out costs a stock. |
 | Human seat | Seat input supplies controls. The character, equipment and active rules determine the available actions. | A player can use the same move in two games with different speed, contact timing and consequences. Check each seat's actual grants. |
 | Alice or Bob as a resident | Both use `patrol_peaceful`, `bare_hands`, 10 health and a defeat threshold of 1. Neither row states abilities. The provider supplies `classic_actor()`. | The default includes attack and air jump. It omits fast fall, shield, dodge and grab. The attack grant can also enable specials. |
-| Alice or Bob after rally or provocation | For their usual melee equipment, `survey_skirmisher` and `survey_guard` both select `MeleeBrute`. | Approach, wait for a turn, correct a gap, press melee and withdraw. A running press can differ from a standing press. There is no fighter ranking of the full kit here. |
+| Alice or Bob after rally or provocation | `survey_skirmisher` and `survey_guard` both select `Fighter` at level 5. | The fighter ranks the full kit that the body's grants admit. The bodies still have no dodge, fast fall or grab. |
 | Garrett in the workshop (`npc_creator`) | `dennis_workshop_defender` selects level 5 on rally or provocation. The body has directional attacks, specials and dodge. | Existing ally example with a 0.15 s notice time and 460 px radius. Keep his civilian health and story outcome. |
 | Three hostile void polygons | Each autonomous profile selects level 4. They add air jump, fast fall and shield to the attack and dodge options. | Existing enemy examples with different notice times and ranges. They fight for health in rooms without a ledge grab grant. |
 

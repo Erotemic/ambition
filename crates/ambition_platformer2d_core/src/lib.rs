@@ -69,7 +69,7 @@ pub(crate) fn default_true() -> bool {
     true
 }
 
-pub use abilities::{AbilityGrant, AbilitySet, MatchAbilities, MatchBody};
+pub use abilities::{AbilityGrant, AbilitySet, ActorFootwork, MatchAbilities, MatchBody};
 pub use developer_powers::DeveloperPowers;
 pub use ability_projection::{project_body_abilities, AbilityContribution, AbilityContributions};
 pub use bevy_math::Vec2;

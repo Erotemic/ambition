@@ -2551,10 +2551,12 @@ do not raise the fighter shield. A strike throws its victim to the side where
 the victim stands. Not playtested yet.
 **Next action**, in this order:
 
-1. **The body.** An NPC fighter moves on `BodyMovementTuning::BASELINE` over
-   `DEFAULT_TUNING`: its roll has no recovery, and it never tumbles. Smash
-   replaced that body on 2026-10-18 and its brain is tuned on the new one.
-   Give the fighter-driven NPCs one shared body at Ambition's scale.
+1. **The body, the rest.** The air facing and the roll's recovery are done
+   (`ActorFootwork`). An actor still never tumbles. Measure the launch speeds
+   of Scout's hits on residents before a threshold: Smash's 250 px/s can lay
+   a resident down on most hits. Check the knockdown art of the cast first.
+   Compare acceleration and fall with the Smash body that the brain is tuned
+   on.
 2. **Training tools.** A combo counter, a frame-advantage readout and dummy
    behaviors ([inventory §13](demos/smash-parity-inventory.md#13-training-and-tuning-tools)).
    Build them on `MoveFrameReadout` and the resolved-hit facts.

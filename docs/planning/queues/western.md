@@ -1,4 +1,6 @@
-# Queue: Western
+# Agent 1: Western
+
+**In hand:** nothing.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -105,3 +107,7 @@ Start 11 after 3.
   something that this run did not reach.
 - Frames of each stretch from its entry, its middle and its high point look
   different from the other stretches.
+
+## Requests
+
+None.

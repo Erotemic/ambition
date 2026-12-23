@@ -14,7 +14,7 @@ persistent objects, optional Avian/ragdolls and evidence-based crate boundaries.
 vertical experiments before selecting a wholesale backend, island, or crate migration. The queue
 still selects implementation.
 Current facts are in [`status.md`](status.md). Immediate execution is in
-[`queue.md`](queue.md). [`tracks.md`](tracks.md) is the standing reservoir.
+[`queues/`](queues/README.md). [`tracks.md`](tracks.md) is the standing reservoir.
 
 ## North star
 

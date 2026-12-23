@@ -85,7 +85,9 @@ fn lane_light(lane: &HazardLaneFact) -> Light {
         shape: MarkShape::Band,
         // The band fades at its far end: that end is the top.
         angle: -std::f32::consts::FRAC_PI_2,
-        color: if lane.striking { [1.0, 0.2, 0.05, 1.4] } else { [1.0, 0.55, 0.08, 1.0] },
+        // Cold, then hot: a gold warning is lost on brass (light only adds),
+        // and the turn to red says that it hurts now.
+        color: if lane.striking { [1.0, 0.2, 0.05, 1.4] } else { [0.15, 0.65, 1.0, 1.3] },
     }
 }
 

@@ -166,7 +166,8 @@ const AURA_HALF: Vec2 = Vec2::new(34.0, 56.0);
 
 const TRUNK_DAMAGE: i32 = 1;
 const TRUNK_KNOCKBACK: f32 = 1.2;
-const TRUNK_REARM: f32 = 0.6;
+// Short, so that it ends with the strike and not in the window after it.
+const TRUNK_REARM: f32 = 0.2;
 
 /// He lurches toward you between moves (`walk`: 8 frames of 125 ms), faster
 /// from the transition on.
@@ -1593,9 +1594,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         aura_of(inv, b, 1.0, HOLD_S, c.serumed.then_some(SERUM))?;
     }
 
-    // ── His body hurts to touch while a move is live ──
+    // ── His body hurts to touch while a strike is live, and not in its tell ──
     c.trunk_rearm -= dt;
-    if part.is_some() && c.trunk_rearm <= 0.0 {
+    if part.is_some_and(|part| part.striking) && c.trunk_rearm <= 0.0 {
         c.trunk_rearm = TRUNK_REARM;
         riding(inv, b.trunk(), side, TRUNK_DAMAGE, TRUNK_KNOCKBACK, TRUNK_REARM, "wolf_trunk")?;
     }

@@ -188,6 +188,8 @@ static_props:
   quine_bass: quine_bass
   quine_guitar: quine_guitar
   quine_microphone: quine_microphone
+  twin_bass: twin_bass
+  twin_guitar: twin_guitar
   shrine: shrine
   pirate_heavy_axe: axe
   throwing_javelin: javelin

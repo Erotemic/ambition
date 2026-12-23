@@ -399,6 +399,9 @@ npc_tower_ruiz
 [Hylbert's Hotel: guests and staff]
 npc_hotel_bellhop
 npc_hotel_housekeeper
+npc_twin_perry_prime
+npc_twin_terry_prime
+npc_twin_connie_composite
 npc_hotel_guest_traveller
 npc_hotel_guest_tourist
 npc_hotel_guest_delegate

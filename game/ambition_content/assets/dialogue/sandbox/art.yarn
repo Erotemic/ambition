@@ -344,3 +344,19 @@ Geppetto: Welcome to the Museum of Superseded Things! Do come in. You're just in
 -> I'll have a look around.
     Geppetto: Please do. If anything comes back to you, I'd be very glad to hear it.
 ===
+
+title: art_museum_morning
+---
+Geppetto: Mind the cart. The wheels still turn.
+-> Why is the robot over there?
+    Geppetto: Every morning I put it back on the cart. Every morning it gets down and goes to show the Creator something.
+    Geppetto: I used to worry about the accuracy of the reconstruction.
+    Geppetto: Then I remembered what happened the first time.
+-> Can I get on the cart?
+    Geppetto: Please do. Hop up. Both feet on the boards.
+    Geppetto: Now, look to your right. There's someone waiting for you. Beyond him, a whole world you haven't seen yet.
+    Geppetto: Take as long as you like.
+-> Where did the corridor go?
+    Geppetto: I had to stop somewhere. The corridor led to the rest of the world.
+    Geppetto: I did ask for the space.
+===

@@ -158,6 +158,13 @@ Walk east past GNU-ton to `museum_alice_and_bob`. In **The Ascent of Sprite**,
 follow A on the teal line and B on the gold line. Each column
 compares one stage of their designs. The last pair walks in place.
 
+Continue east to **The First Morning** in `museum_first_morning`.
+The lab uses the room size, equipment locations and music from
+`8e0efb6e09`. The cart and the Creator use the loops from `ce23f46dd4`.
+The scout uses the classic side renderer. The figures are exhibits.
+The opening quest does not run here. Jump onto the cart to take the
+scout's place. Talk to Geppetto at the east wall.
+
 The first three pairs in `museum/procession/` are SVG studies of walk
 poses. The sprite renderer's `DrawRecorder` captured the shapes from
 the old Python generators. The fourth pair uses the original SVG art

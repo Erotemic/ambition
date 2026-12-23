@@ -38,19 +38,12 @@ goes directly to the boss dimension."*
   meant. It is a mount of class `giant`, like the giant GNU: it is scenery
   that a body can stand on, and the player cannot hurt it.
 - **His three named agents** (Jon, 2026-11-13: "Add Gepetto, Clause and Wren
-  to the fight"), each drawn from Jon's concept sheets
-  (`assets/concept_art/misc/agent-concepts/`), beside Full Stack, which stays
-  its own giant:
-  The three are one family, as the sheets draw them: a dark visor for a face
-  with two glowing eyes (one shape per expression) and round earpieces, a
-  cream garment over a dark chassis, one accent colour each.
-  - **Geppetto** (`npc_geppetto`, the GPT parody), the sheet's Orchestrator:
-    a wide-brimmed plum hat with a magenta band and a gold gear, a long open
-    cream coat with magenta gears on its skirts, a magenta scarf, a plum
-    mantle down his back, and a conductor's baton. He orchestrates. The
-    spelling is the concept sheets' (the catalog had no row for him; the
-    Boss's bark said "Gepetto" and now says "Geppetto"; the endgame
-    brainstorm still spells it with one p).
+  to the fight") use the designs in `assets/concept_art/characters-main/Agents/`.
+  Full Stack stays a separate giant.
+  - **Geppetto** (`npc_geppetto`, the GPT parody) uses the Court Emissary
+    design. He wears an ivory mask, a plum tailcoat and a top hat. A cyan
+    thread loops around the hat. His eyes change shape with his expression.
+    He puts his baton away when he plays rhythm guitar.
   - **Clause** (`npc_clause`, the Claude parody), the Analyst: a cream
     mask with two almond orange eyes, a crown of broad orange petals, a high
     collar with a section-sign clasp, a cream half-cape with his starburst on

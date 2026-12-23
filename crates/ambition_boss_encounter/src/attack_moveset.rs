@@ -115,7 +115,8 @@ pub fn boss_attack_moveset(
                     let c = aabb.center();
                     let h = aabb.half_size();
                     HitVolume { status: None,
-                        depicted_by_owner: false,
+                        // The hazard lane is this strike's picture.
+                        depicted_by_owner: profile.move_id() == "hazard_column",
                         properties: Default::default(),
                         // An ordinary hit, not a gust.
                         hit_sfx: None,

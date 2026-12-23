@@ -580,6 +580,13 @@ pub fn resolve_follow_camera_snapshot(
     let half_view_w = visible_view.x * 0.5;
     let half_view_h = visible_view.y * 0.5;
 
+    // A view that turns to its subject's down turns with it what moves its
+    // target: the framing's bias and its zones' offsets.
+    let offset_down = match input.reference_frame {
+        CameraReferenceFrame::WorldFixed => None,
+        CameraReferenceFrame::SubjectFrame => input.subject_down.and_then(|down| down.try_normalize()),
+    }
+    .unwrap_or(ae::Vec2::Y);
     let desired_target_world = if input.overview_camera {
         input.focus.stable_center()
     } else {
@@ -628,8 +635,7 @@ pub fn resolve_follow_camera_snapshot(
             input
                 .framing
                 .target_offset(target_view_w, target_view_h, input.focus.facing);
-        desired.x += bias_x;
-        desired.y += bias_y;
+        desired += ae::Vec2::new(offset_down.y, -offset_down.x) * bias_x + offset_down * bias_y;
 
         // Zone composition and bounds set the goal before temporal response.
 
@@ -749,7 +755,7 @@ pub fn resolve_follow_camera_snapshot(
         let composed = if input.overview_camera {
             target_world
         } else {
-            compose_zone(target_world, zone)
+            compose_zone(target_world, zone, offset_down)
         };
         let composed = intent.target.map(ae::Vec2::from).unwrap_or(composed);
         let composed = ae::Vec2::new(
@@ -980,15 +986,17 @@ fn smoothstep(u: f32) -> f32 {
 }
 
 /// Where a zone puts the camera's target: at the zone's middle under a
-/// cinematic lock, then moved by the zone's offset.
-fn compose_zone(target_world: ae::Vec2, zone: Option<&CameraZoneSpec>) -> ae::Vec2 {
+/// cinematic lock, then moved by the zone's offset, which is stated for a view
+/// whose down is `down`.
+fn compose_zone(target_world: ae::Vec2, zone: Option<&CameraZoneSpec>, down: ae::Vec2) -> ae::Vec2 {
     match zone {
         Some(zone) => {
             let at = if zone.cinematic_lock {
                 zone.aabb.center()
             } else {
                 target_world
-            } + zone.target_offset;
+            } + ae::Vec2::new(down.y, -down.x) * zone.target_offset.x
+                + down * zone.target_offset.y;
             ae::Vec2::new(
                 zone.composition.target_x.unwrap_or(at.x),
                 zone.composition.target_y.unwrap_or(at.y),
@@ -2365,6 +2373,7 @@ pub fn resolve_camera_observation(
             // through unrelated world coordinates. PER VIEW, because each view
             // eases toward its own target.
             camera_state.target_initialized = false;
+            camera_state.live_observer_roll = None;
         }
         // ⛔⛔ A TELEPORT A PORTAL IS ALREADY PRESENTING IS NOT OURS TO SNAP.
         // Portal continuity translates the body and holds it at the SAME SCREEN
@@ -2414,7 +2423,8 @@ pub fn resolve_camera_observation(
             ease_tuning: *ease_tuning,
             screen_framing: Some(*screen_framing),
             // THIS VIEW's frame policy, read off the view that is being resolved.
-            reference_frame: *reference_frame,
+            // The room's own frame, where it has one, is over it.
+            reference_frame: active_spec.metadata.view_frame.unwrap_or(*reference_frame),
             subject_down,
             // Written pre-resolve by the portal adapter, exactly like the
             // extra clamp beside it — so the snapshot states the view's

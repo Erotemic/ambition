@@ -623,7 +623,8 @@ pub struct GravityZoneSpec {
     pub center: ae::Vec2,
     /// Zone half-extent, taken from the LDtk entity's box size.
     pub half_extent: ae::Vec2,
-    /// Gravity direction inside the zone (e.g. `(0,-1)` = up).
+    /// Gravity direction inside the zone (e.g. `(0,-1)` = up). Zero is a round
+    /// well about the center, half the zone's shorter side in radius.
     pub dir: ae::Vec2,
     /// Horizontal slide amplitude in px; `0` = a static column.
     pub oscillate_amplitude: f32,

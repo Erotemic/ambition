@@ -38,6 +38,16 @@ const START_H: f32 = 34.0;
 /// where the card has the room.
 const HANDICAP_W: f32 = 64.0;
 const HANDICAP_H: f32 = 28.0;
+/// The team attack button's width: its longest label.
+const TEAM_ATTACK_W: f32 = 136.0;
+/// What the prompt keeps of the strip when the team attack button is there:
+/// its longest line.
+const PROMPT_MIN_W: f32 = 440.0;
+/// A card's team button, on the role button's row.
+const TEAM_W: f32 = 84.0;
+/// The narrowest card that shows a team button. Under it (a phone) the role
+/// button needs its whole row, and every match is free for all.
+const TEAM_MIN_CARD_W: f32 = 240.0;
 /// Back control width, paired with the start control.
 const BACK_W: f32 = 150.0;
 const BACK_H: f32 = 32.0;
@@ -320,6 +330,18 @@ impl SelectLayout {
         )
     }
 
+    /// The team attack switch, left of the clock, where the cards have team
+    /// buttons and the prompt keeps its room.
+    pub fn team_attack_button(&self) -> Option<HitRect> {
+        let clock = self.clock_button();
+        let rect = HitRect {
+            min: Vec2::new(clock.min.x - GAP - TEAM_ATTACK_W, clock.min.y),
+            max: Vec2::new(clock.min.x - GAP, clock.max.y),
+        };
+        let fits = rect.min.x - GAP >= self.control_strip().min.x + PROMPT_MIN_W;
+        (fits && self.card_team(0).is_some()).then_some(rect)
+    }
+
     pub fn start_button(&self) -> HitRect {
         let strip = self.control_strip();
         HitRect::from_center_size(
@@ -347,7 +369,7 @@ impl SelectLayout {
             min: Vec2::new(strip.min.x, strip.center().y - 10.0),
             // Short of the match controls, which reach into it on a phone.
             max: Vec2::new(
-                (strip.min.x + 520.0).min(self.clock_button().min.x - GAP),
+                (strip.min.x + 520.0).min(self.team_attack_button().unwrap_or(self.clock_button()).min.x - GAP),
                 strip.center().y + 10.0,
             ),
         }
@@ -364,14 +386,30 @@ impl SelectLayout {
         }
     }
 
-    /// The button that cycles one card between controller / CPU / absent.
-    pub fn role_button(&self, slot: usize) -> HitRect {
+    /// The whole row of the role button and the team button. The role button of
+    /// an empty card, which has no team, is drawn over all of it.
+    pub fn role_row(&self, slot: usize) -> HitRect {
         let card = self.card(slot);
-        let width = card.size().x * 0.88;
         HitRect::from_center_size(
             Vec2::new(card.center().x, card.min.y + 32.0 + ROLE_BUTTON_H * 0.5),
-            Vec2::new(width, ROLE_BUTTON_H),
+            Vec2::new(card.size().x * 0.88, ROLE_BUTTON_H),
         )
+    }
+
+    /// The button that cycles one card between controller / CPU / absent.
+    pub fn role_button(&self, slot: usize) -> HitRect {
+        let row = self.role_row(slot);
+        match self.card_team(slot) {
+            Some(team) => HitRect { min: row.min, max: Vec2::new(team.min.x - CARD_GAP * 0.5, row.max.y) },
+            None => row,
+        }
+    }
+
+    /// A card's team button, at the right end of the role button's row, where
+    /// the card is wide enough for both.
+    pub fn card_team(&self, slot: usize) -> Option<HitRect> {
+        let row = self.role_row(slot);
+        (self.card(slot).size().x >= TEAM_MIN_CARD_W).then(|| HitRect { min: Vec2::new(row.max.x - TEAM_W, row.min.y), max: row.max })
     }
 
     /// The chosen fighter's portrait on a card.
@@ -417,7 +455,7 @@ impl SelectLayout {
     /// Everything the cursor can act on, in a stable order. The order is part
     /// of the contract.
     pub fn targets(&self) -> Vec<(SelectTarget, HitRect)> {
-        let mut targets = Vec::with_capacity(self.characters + MAX_SMASH_SEATS * 4 + 7);
+        let mut targets = Vec::with_capacity(self.characters + MAX_SMASH_SEATS * 5 + 8);
         for index in 0..self.characters {
             if let Some(rect) = self.portrait(index) {
                 targets.push((SelectTarget::Portrait(index), rect));
@@ -454,6 +492,16 @@ impl SelectLayout {
         // Appended after the handicaps, by the same contract.
         for slot in 0..MAX_SMASH_SEATS {
             targets.push((SelectTarget::CardCpuLevel(slot), self.card_cpu_level(slot)));
+        }
+        // Appended after the levels, by the same contract, where cards have one.
+        for slot in 0..MAX_SMASH_SEATS {
+            if let Some(rect) = self.card_team(slot) {
+                targets.push((SelectTarget::CardTeam(slot), rect));
+            }
+        }
+        // Appended after the teams, by the same contract.
+        if let Some(rect) = self.team_attack_button() {
+            targets.push((SelectTarget::TeamAttack, rect));
         }
         targets
     }

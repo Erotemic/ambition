@@ -64,7 +64,8 @@ brain).
   lead to a viewing balcony between the rows of screens.
 - **The Register** (`neural_register`), by a second door on the Weights'
   deck: Overflow's room. Eight glass cells on the wall show his count in
-  binary. The room is flat, with four floating ledges. It joins the
+  binary. The room is flat and one view wide, with four
+  floating ledges. It joins the
   dimension by one door only, so it can move if Neural and Automaton
   become one dimension (Jon, 2026-12-23: "we may merge neural with
   automaton").

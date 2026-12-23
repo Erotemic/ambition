@@ -390,6 +390,14 @@ walk to a ring and wait for a link to the destination room before crossing
 - `<fact>` (Name): the world flag the arrival sets, or `-` for none
 - `<zone>` (Name): a loading zone of the body's room (an edge or a door)
 
+### `actor.walk_players_to <place> <speed>`
+
+walk each player's body in the asking room to a named place while the scene holds it; the walk ends with the scene, wherever the body is
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<place>` (Name): a name in the body's room: a sign, a placement, a prop or a zone
+- `<speed>` (Number): room pixels per second
+
 ### `actor.walk_to <character> <place> <brain>`
 
 send each body of a character in the asking room to a named place, to stay there; asked for a result (one body), it answers when the walk ends

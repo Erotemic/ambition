@@ -105,7 +105,8 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
     you land. **Built 2026-12-23:** turn on flight in any outdoor room and go
     up. The room changes at the boundary. Of rooms one over the other, the
     highest is the one you land in: over the capital, its wards.
-13. **The seam to a second world,** then the ship.
+13. **The seam to a second world.** **Built 2026-12-23:** over the sky is
+    space, and Eureka is a planet in it. Next is the ship.
 
 ## Order
 

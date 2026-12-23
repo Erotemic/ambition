@@ -721,6 +721,7 @@ pub fn publish_smash_hud(
         Option<&ambition_platformer2d::characters::actor::WornSkin>,
         // The Limit, drawn as the panel's meter.
         Option<&ambition_platformer2d::engine_core::resources::ActorResources>,
+        Option<&ambition_platformer2d::combat::targeting::MatchTeam>,
     )>,
     // The game resolves the portrait, not the renderer: "which character" is
     // content (see `HudStanding::portrait`).
@@ -734,11 +735,14 @@ pub fn publish_smash_hud(
     content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
     // The running session's frozen cast, or the published one with no session.
     declared: ambition_platformer2d::characters::prepared::SessionCast,
+    packs: ambition_platformer2d::content::SelectedPacks,
     mut readouts: bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadouts>,
 ) {
-    let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32, Option<f32>)> = fighters
+    let selected_generation = packs.of(&crate::smash_pack::PACK);
+    let teams = &crate::rules::smash_rules_in(&selected_generation).teams;
+    let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32, Option<f32>, Option<[f32; 3]>)> = fighters
         .iter()
-        .map(|(seat, health, stocks, combat, name, worn, skin, bank)| {
+        .map(|(seat, health, stocks, combat, name, worn, skin, bank, team)| {
             let face = worn.zip(catalog.as_deref()).and_then(|(worn, catalog)| {
                 hud_face(
                     catalog,
@@ -760,6 +764,8 @@ pub fn publish_smash_hud(
                 }),
                 bank.and_then(|bank| bank.level_of(&ambition_platformer2d::entity_catalog::smash_limit::LIMIT))
                     .map(|limit| limit.fraction()),
+                team.and_then(|team| teams.iter().find(|choice| choice.label == team.as_str()))
+                    .map(|choice| choice.color),
             )
         })
         .collect();
@@ -768,7 +774,7 @@ pub fn publish_smash_hud(
     rows.sort_by_key(|(seat, ..)| *seat);
 
     let mut written = [false; FIGHTER_HUD_SLOTS.len()];
-    for (seat, _name, percent, stocks, face, emphasis, meter) in &rows {
+    for (seat, _name, percent, stocks, face, emphasis, meter, tint) in &rows {
         let Some(slot) = FIGHTER_HUD_SLOTS.get(*seat) else {
             continue;
         };
@@ -792,6 +798,7 @@ pub fn publish_smash_hud(
                     started,
                     emphasis: *emphasis,
                     meter: *meter,
+                    tint: *tint,
                 },
             ),
         );

@@ -37,6 +37,9 @@ impl TextKeys for SmashText {
         TextKey::with("select.clock", &["clock"]),
         TextKey::with("select.handicap", &["percent"]),
         TextKey::with("select.cpu_level", &["level"]),
+        TextKey::plain("select.solo"),
+        TextKey::plain("select.team_attack_off"),
+        TextKey::plain("select.team_attack_on"),
         TextKey::plain("select.not_playing"),
         TextKey::with("select.controller", &["number"]),
         TextKey::plain("select.cpu"),
@@ -45,6 +48,7 @@ impl TextKeys for SmashText {
         TextKey::with("select.pad_missing", &["number"]),
         TextKey::plain("select.needs_two"),
         TextKey::plain("select.drag_tokens"),
+        TextKey::plain("select.one_team"),
         TextKey::with("select.refused", &["refusal"]),
         TextKey::plain("select.ready"),
     ];

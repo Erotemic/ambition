@@ -11,37 +11,129 @@
 //!
 //! The openings come from where the rooms are on the map, so new land has a
 //! sky with nothing authored for it.
+//!
+//! Over the skies is [`SPACE`], one room that is not a chart of anything: the
+//! planets stand in it as round bodies at the size that their skies draw
+//! them, each with a round well of gravity, and the view turns to the down of
+//! the planet that is near. The top of a sky and the edge of its planet in
+//! space are the same places ([`Planet::to_space`]), so what is seen from the
+//! two sides of the crossing is one picture.
 
 use ambition_platformer2d::world::rooms::{
-    CameraClampMode, CameraComposition, CameraRegionSelection, CameraZoneSpec, LoadingZone, LoadingZoneActivation,
-    LoadingZonePresentation, PropSpec, ResolvedRoom, RoomExit, RoomOpening, RoomSet, RoomSource, RoomSpec,
+    CameraClampMode, CameraComposition, CameraRegionSelection, CameraZoneSpec, GravityZoneSpec, LoadingZone, LoadingZoneActivation,
+    LoadingZonePresentation, PropSpec, ResolvedRoom, RoomExit, RoomMetadata, RoomOpening, RoomSet, RoomSource, RoomSpec,
     SceneryCardSpec,
 };
 use ambition_platformer2d_core::{self as ae, AabbExt as _};
 
-/// The address prefix of the skies.
+/// The address prefix of the skies and of space.
 pub const DOMAIN: &str = "sky/";
 /// The sky over the Western.
 pub const WESTERN: &str = "sky/western";
-/// What the id of each room of the Western starts with.
-const WESTERN_ROOMS: &str = "frontier_";
-/// The room whose music and look the sky takes.
-const WESTERN_ROAD: &str = "frontier_belt_sage_basin";
+/// The sky over the science dimension's planet.
+pub const SCIENCE: &str = "sky/science";
+/// The space that the planets are in.
+pub const SPACE: &str = "sky/space";
 
-/// How far it is round the planet, in the sky's own units.
-pub const RING: f32 = 8192.0;
-/// The radius of the planet when the picture is a full circle.
-pub const RADIUS: f32 = RING / std::f32::consts::TAU;
+/// One planet: a country that goes round it, a sky, and a place in space.
+pub struct Planet {
+    /// The address of its sky.
+    pub sky: &'static str,
+    title: &'static str,
+    /// Which authored rooms are its country. An interior is left out later.
+    is_land: fn(&str) -> bool,
+    /// The room whose music and look the sky takes.
+    road: &'static str,
+    /// How far it is round the planet, in the sky's own units.
+    pub ring: f32,
+    /// Where its middle is in [`SPACE`].
+    pub at: [f32; 2],
+}
+
+/// The planets, in the order that [`Planet::index`] states.
+pub static PLANETS: [Planet; 2] = [
+    Planet {
+        sky: WESTERN,
+        title: "The Western",
+        is_land: |id| id.starts_with("frontier_"),
+        road: "frontier_belt_sage_basin",
+        ring: 8192.0,
+        at: [7000.0, 9000.0],
+    },
+    Planet {
+        sky: SCIENCE,
+        title: "Eureka",
+        // Its land does not close yet: the sky's ring joins its two ends.
+        is_land: |id| {
+            matches!(
+                id,
+                "science_mine_yard"
+                    | "eureka_test_range"
+                    | "eureka_gate_court"
+                    | "eureka_quad"
+                    | "eureka_observatory"
+                    | "eureka_elevator_station"
+            )
+        },
+        road: "eureka_quad",
+        ring: 4096.0,
+        at: [21000.0, 8000.0],
+    },
+];
+
+/// How large space is.
+const SPACE_SIZE: [f32; 2] = [28000.0, 17000.0];
+/// How far a planet pulls past the top of its sky.
+const PULL: f32 = 1800.0;
+/// How far under the top of the sky, in space, the way into the sky begins.
+/// A body that comes out of the sky arrives above it.
+const RIM_DEPTH: f32 = 450.0;
+/// How many pieces the way into a sky is made of, round the planet.
+const RIM_PIECES: usize = 64;
+
 /// The sky holds this many turns of the ring, side by side. The body comes in
 /// on the middle one.
 const TURNS: usize = 5;
-/// The left edge of the turn that the openings lead to.
-pub const HOME_X: f32 = RING * (TURNS / 2) as f32;
 /// The heights of the sky's bottom and top above the ground.
 pub const BOTTOM: f32 = 900.0;
-pub const TOP: f32 = 5000.0;
+pub const TOP: f32 = 3200.0;
 /// The ground, which is below the room: nothing stands on it here.
 pub const GROUND_Y: f32 = TOP;
+
+impl Planet {
+    /// The planet whose sky is the room `address`.
+    pub fn with_sky(address: &str) -> Option<&'static Planet> {
+        PLANETS.iter().find(|planet| planet.sky == address)
+    }
+
+    pub fn index(&self) -> usize {
+        PLANETS.iter().position(|planet| planet.sky == self.sky).expect("the planets are the ones listed")
+    }
+
+    /// The radius of the planet when the picture is a full circle.
+    pub fn radius(&self) -> f32 {
+        self.ring / std::f32::consts::TAU
+    }
+
+    /// The left edge of the turn that the openings lead to: the place at the
+    /// top of the planet in space.
+    pub fn home_x(&self) -> f32 {
+        self.ring * (TURNS / 2) as f32
+    }
+
+    /// The place in space of a place in this planet's sky.
+    pub fn to_space(&self, at: ae::Vec2) -> ae::Vec2 {
+        let (sin, cos) = ((at.x - self.home_x()) / self.radius()).sin_cos();
+        ae::Vec2::from(self.at) + ae::Vec2::new(sin, -cos) * (self.radius() + GROUND_Y - at.y)
+    }
+
+    /// The place in this planet's sky, on its home turn, of a place in space.
+    pub fn to_sky(&self, at: ae::Vec2) -> ae::Vec2 {
+        let out = at - ae::Vec2::from(self.at);
+        let round = out.x.atan2(-out.y);
+        ae::Vec2::new(self.home_x() + round * self.radius(), GROUND_Y - (out.length() - self.radius()))
+    }
+}
 
 /// The heights the climb is made of, above the ground.
 pub mod height {
@@ -50,7 +142,7 @@ pub mod height {
     /// The view of the country lets go for the one of the planet.
     pub const COUNTRY_VIEW: [f32; 2] = [1000.0, 2600.0];
     /// The view of the planet lets go for the one of far space.
-    pub const NEAR_VIEW: [f32; 2] = [2600.0, 4500.0];
+    pub const NEAR_VIEW: [f32; 2] = [2600.0, 3150.0];
     /// The day thins to dark.
     pub const DARK: [f32; 2] = [1000.0, 2300.0];
     /// The stars come out.
@@ -65,7 +157,9 @@ struct SkyView {
 }
 const COUNTRY: SkyView = SkyView { zoom: 4.0, lean: 500.0 };
 const NEAR_SPACE: SkyView = SkyView { zoom: 11.0, lean: 1500.0 };
-const FAR_SPACE: SkyView = SkyView { zoom: 24.0, lean: 3400.0 };
+const FAR_SPACE: SkyView = SkyView { zoom: 15.0, lean: 1900.0 };
+/// Between the planets.
+const OPEN_SPACE: SkyView = SkyView { zoom: 18.0, lean: 0.0 };
 
 /// The height of an opening, at the edge of its room.
 const OPENING: f32 = 32.0;
@@ -77,6 +171,9 @@ const LEAST_OPENING: f32 = 64.0;
 const STACKED: i32 = 64;
 const UP_ZONE: &str = "sky_";
 const DOWN_ZONE: &str = "land_";
+/// The top of a sky, and the edge of a planet in space.
+const OUT_ZONE: &str = "space";
+const RIM_ZONE: &str = "rim_";
 
 pub fn smoothstep([lo, hi]: [f32; 2], x: f32) -> f32 {
     let t = ((x - lo) / (hi - lo)).clamp(0.0, 1.0);
@@ -95,8 +192,14 @@ pub struct Bend {
 
 impl Bend {
     /// The picture for a body at room x `anchor`, `height` above the ground.
-    pub fn at(anchor: f32, height: f32) -> Self {
-        Self { anchor, curvature: smoothstep(height::BEND, height) / RADIUS }
+    pub fn at(planet: &Planet, anchor: f32, height: f32) -> Self {
+        Self { anchor, curvature: smoothstep(height::BEND, height) / planet.radius() }
+    }
+
+    /// The picture from space: a full circle, whose top is the left edge of
+    /// the planet's home turn.
+    pub fn round(planet: &Planet) -> Self {
+        Self { anchor: planet.home_x(), curvature: 1.0 / planet.radius() }
     }
 
     /// Where the place `height` above the ground at room x `x` is drawn, in
@@ -106,7 +209,7 @@ impl Bend {
         let angle = self.tilt(x);
         // The flat ground is the limit; near it the radius is past the
         // precision of an f32, so the short series is used.
-        if self.curvature * RADIUS < 1.0e-3 {
+        if self.curvature < 1.0e-6 {
             return [across, height - across * angle * 0.5];
         }
         let radius = 1.0 / self.curvature;
@@ -123,8 +226,8 @@ impl Bend {
 
 /// The turn of the ring that brings a thing at `x` nearest to `anchor`, in px
 /// to add to `x`.
-pub fn nearest_turn(x: f32, anchor: f32) -> f32 {
-    ((anchor - x) / RING).round() * RING
+pub fn nearest_turn(ring: f32, x: f32, anchor: f32) -> f32 {
+    ((anchor - x) / ring).round() * ring
 }
 
 /// An outdoor room of the country, where the map puts it.
@@ -187,33 +290,34 @@ struct Piece<'a> {
 
 /// The country as it goes round the planet.
 struct Ring<'a> {
+    planet: &'static Planet,
     plots: Vec<Plot<'a>>,
     west: i32,
     width: i32,
 }
 
 impl<'a> Ring<'a> {
-    /// The outdoor rooms of the authored world that go round the planet, or
+    /// The outdoor rooms of the authored world that go round `planet`, or
     /// `None` when the world has none (another game's, or a fixture's).
-    fn of(rooms: impl Iterator<Item = &'a RoomSpec>) -> Option<Self> {
+    fn of(planet: &'static Planet, rooms: impl Iterator<Item = &'a RoomSpec>) -> Option<Self> {
         let plots: Vec<Plot> = rooms
-            .filter(|spec| spec.id.starts_with(WESTERN_ROOMS))
+            .filter(|spec| (planet.is_land)(&spec.id))
             .filter(|spec| !spec.metadata.biome.as_deref().unwrap_or("").ends_with("_interior"))
             .filter_map(|spec| spec.metadata.map_origin.map(|[left, top]| Plot { spec, left, top }))
             .collect();
         let west = plots.iter().map(|plot| plot.left).min()?;
         let width = plots.iter().map(Plot::right).max()? - west;
-        Some(Self { plots, west, width })
+        Some(Self { planet, plots, west, width })
     }
 
     /// How much smaller the sky is than the country.
     fn scale(&self) -> f32 {
-        self.width as f32 / RING
+        self.width as f32 / self.planet.ring
     }
 
     /// Where map x `x` is on the home turn of the sky.
     fn across(&self, x: f32) -> f32 {
-        HOME_X + (x - self.west as f32) / self.scale()
+        self.planet.home_x() + (x - self.west as f32) / self.scale()
     }
 
     /// The ring, cut where any room or the open part of its top begins or
@@ -238,7 +342,8 @@ impl<'a> Ring<'a> {
                 let under_another = |plot: &Plot| {
                     self.plots
                         .iter()
-                        .any(|over| over.spans(span) && over.top < plot.top && (plot.top - over.bottom()).abs() <= STACKED)
+                        .filter(|over| over.top < plot.top && (plot.top - over.bottom()).abs() <= STACKED)
+                        .any(|over| over.opening(span).is_some())
                 };
                 let mut rooms: Vec<_> = self
                     .plots
@@ -280,71 +385,171 @@ impl RoomSource for Skies {
     }
 
     fn openings(&self, authored: &[RoomSpec]) -> Vec<RoomOpening> {
-        let Some(ring) = Ring::of(authored.iter()) else { return Vec::new() };
         let mut openings = Vec::new();
-        for (nth, piece) in ring.pieces().iter().enumerate() {
-            for (plot, aabb) in &piece.rooms {
-                openings.push(RoomOpening {
-                    room: plot.spec.id.clone(),
-                    zone: boundary(format!("{UP_ZONE}{nth}"), "The sky", *aabb),
-                    to_room: WESTERN.to_string(),
-                    to_zone: format!("{DOWN_ZONE}{}_{nth}", TURNS / 2),
-                });
+        for ring in PLANETS.iter().filter_map(|planet| Ring::of(planet, authored.iter())) {
+            for (nth, piece) in ring.pieces().iter().enumerate() {
+                for (plot, aabb) in &piece.rooms {
+                    openings.push(RoomOpening {
+                        room: plot.spec.id.clone(),
+                        zone: boundary(format!("{UP_ZONE}{nth}"), "The sky", *aabb),
+                        to_room: ring.planet.sky.to_string(),
+                        to_zone: format!("{DOWN_ZONE}{}_{nth}", TURNS / 2),
+                    });
+                }
             }
         }
         openings
     }
 
-    fn resolve(&self, address: &str, world: &RoomSet) -> Result<ResolvedRoom, String> {
-        if address != WESTERN {
-            return Err(format!("no planet has the sky `{address}`"));
+    fn carried(&self, from: &str, to: &str, at: ae::Vec2) -> Option<ae::Vec2> {
+        match (from, to) {
+            (sky, SPACE) => Planet::with_sky(sky).map(|planet| planet.to_space(at)),
+            (SPACE, sky) => Planet::with_sky(sky).map(|planet| planet.to_sky(at)),
+            _ => None,
         }
-        let ring = Ring::of(world.rooms().iter()).ok_or("the Western is not in this world")?;
+    }
+
+    fn turned(&self, from: &str, to: &str, arrival: ae::Vec2) -> Option<f32> {
+        // Out of a sky, the sky's down becomes the way to the planet's middle.
+        match (from, to) {
+            (sky, SPACE) => {
+                let planet = Planet::with_sky(sky)?;
+                let out = arrival - ae::Vec2::from(planet.at);
+                Some(out.x.atan2(-out.y))
+            }
+            (SPACE, sky) => {
+                let planet = Planet::with_sky(sky)?;
+                Some(-(arrival.x - planet.home_x()) / planet.radius())
+            }
+            _ => None,
+        }
+    }
+
+    fn resolve(&self, address: &str, world: &RoomSet) -> Result<ResolvedRoom, String> {
+        if address == SPACE {
+            return space(world);
+        }
+        let planet = Planet::with_sky(address).ok_or_else(|| format!("no planet has the sky `{address}`"))?;
+        let ring = Ring::of(planet, world.rooms().iter()).ok_or_else(|| format!("{} is not in this world", planet.title))?;
         Ok(sky_over(&ring))
     }
 }
 
+fn wall(name: &str, min: ae::Vec2, size: ae::Vec2) -> ae::Block {
+    ae::Block::solid(name, min, size).with_art_color([0.0; 4])
+}
+
 fn sky_over(ring: &Ring) -> ResolvedRoom {
-    let size = ae::Vec2::new(RING * TURNS as f32, TOP - BOTTOM);
-    // Closed at the top and at the far ends, all the way past the room.
-    let wall = |name: &str, min: ae::Vec2, size: ae::Vec2| ae::Block::solid(name, min, size).with_art_color([0.0; 4]);
+    let planet = ring.planet;
+    let size = ae::Vec2::new(planet.ring * TURNS as f32, TOP - BOTTOM);
+    // Closed at the far ends.
     let blocks = vec![
-        wall("top", ae::Vec2::new(0.0, -200.0), ae::Vec2::new(size.x, 200.0)),
         wall("west", ae::Vec2::new(-200.0, -200.0), ae::Vec2::new(200.0, size.y + 400.0)),
         wall("east", ae::Vec2::new(size.x, -200.0), ae::Vec2::new(200.0, size.y + 400.0)),
     ];
-    let spawn = ae::Vec2::new(HOME_X + RING * 0.5, size.y - 400.0);
-    let mut spec = RoomSpec::new(WESTERN, ae::World::new(WESTERN, size, spawn, blocks));
-    let mut exits = Vec::new();
+    let spawn = ae::Vec2::new(planet.home_x() + planet.ring * 0.5, size.y - 400.0);
+    let mut spec = RoomSpec::new(planet.sky, ae::World::new(planet.sky, size, spawn, blocks));
+    let top = ae::aabb_from_min_size(ae::Vec2::ZERO, ae::Vec2::new(size.x, OPENING));
+    spec.loading_zones.push(boundary(OUT_ZONE.to_string(), "Space", top));
+    let mut exits =
+        vec![RoomExit { zone: OUT_ZONE.to_string(), to_room: SPACE.to_string(), to_zone: rim_zone(planet, 0) }];
     for (nth, piece) in ring.pieces().iter().enumerate() {
-        let [from, to] = piece.span.map(|x| ring.across(x as f32) - HOME_X);
+        let [from, to] = piece.span.map(|x| ring.across(x as f32) - planet.home_x());
         let (land, _) = piece.rooms[0];
+        // A piece narrower than it is high would read as a side exit.
+        let high = OPENING.min((to - from) * 0.9);
         for turn in 0..TURNS {
             let id = format!("{DOWN_ZONE}{turn}_{nth}");
-            let min = ae::Vec2::new(RING * turn as f32 + from, size.y - OPENING);
-            // A piece narrower than it is high would read as a side exit.
-            let opening = ae::aabb_from_min_size(min, ae::Vec2::new(to - from, OPENING.min((to - from) * 0.9)));
-            let down = size.y - opening.height();
-            let opening = ae::aabb_from_min_size(ae::Vec2::new(min.x, down), opening.half_size() * 2.0);
-            spec.loading_zones.push(boundary(id.clone(), "The Western", opening));
+            let min = ae::Vec2::new(planet.ring * turn as f32 + from, size.y - high);
+            let opening = ae::aabb_from_min_size(min, ae::Vec2::new(to - from, high));
+            spec.loading_zones.push(boundary(id.clone(), planet.title, opening));
             exits.push(RoomExit { zone: id, to_room: land.spec.id.clone(), to_zone: format!("{UP_ZONE}{nth}") });
         }
     }
-    if let Some(road) = ring.plots.iter().find(|plot| plot.spec.id == WESTERN_ROAD) {
-        spec.metadata = road.spec.metadata.clone();
-    }
-    spec.metadata.map_origin = None;
-    spec.metadata.dangerous = false;
-    spec.metadata.title = Some("Over the Western".to_string());
-    picture(ring, &mut spec);
-    spec.camera_zones = camera_zones(size);
+    spec.metadata = high_metadata(ring, format!("Over {}", planet.title));
+    picture(ring, 0.0, &mut spec);
+    spec.camera_zones = sky_views(size);
     ResolvedRoom { spec, exits }
+}
+
+/// The music and look of the road of `ring`, for a room over it.
+fn high_metadata(ring: &Ring, title: String) -> RoomMetadata {
+    let road = ring.plots.iter().find(|plot| plot.spec.id == ring.planet.road);
+    RoomMetadata {
+        map_origin: None,
+        dangerous: false,
+        title: Some(title),
+        ..road.map(|plot| plot.spec.metadata.clone()).unwrap_or_default()
+    }
+}
+
+fn rim_zone(planet: &Planet, nth: usize) -> String {
+    format!("{RIM_ZONE}{}_{nth}", planet.index())
+}
+
+/// How far apart the charts of the planets' things are in the space room:
+/// each planet's things have the places that they have in its sky, and that
+/// much more for each planet before it. The picture puts them on the planet.
+pub const CHART_WIDTH: f32 = 100_000.0;
+
+/// The space room: the planets of this world, each a round well with a way
+/// into its sky all round it.
+fn space(world: &RoomSet) -> Result<ResolvedRoom, String> {
+    let size = ae::Vec2::from(SPACE_SIZE);
+    let rings: Vec<Ring> = PLANETS.iter().filter_map(|planet| Ring::of(planet, world.rooms().iter())).collect();
+    let first = rings.first().ok_or("no planet is in this world")?;
+    let past = ae::Vec2::splat(400.0);
+    let blocks = vec![
+        wall("top", ae::Vec2::new(-400.0, -400.0), ae::Vec2::new(size.x + 800.0, 400.0)),
+        wall("bottom", ae::Vec2::new(-400.0, size.y), ae::Vec2::new(size.x + 800.0, 400.0)),
+        wall("west", -past, ae::Vec2::new(400.0, size.y + 800.0)),
+        wall("east", ae::Vec2::new(size.x, -400.0), ae::Vec2::new(400.0, size.y + 800.0)),
+    ];
+    let spawn = first.planet.to_space(ae::Vec2::new(first.planet.home_x(), -300.0));
+    let mut spec = RoomSpec::new(SPACE, ae::World::new(SPACE, size, spawn, blocks));
+    let mut exits = Vec::new();
+    let view = |id: &str, aabb: ae::Aabb, priority: i32, view: &SkyView| view_zone(id, aabb, priority, view, size);
+    spec.camera_zones.push(view("space_open", ae::aabb_from_min_size(ae::Vec2::ZERO, size), 0, &OPEN_SPACE));
+    for ring in &rings {
+        let planet = ring.planet;
+        let centre = ae::Vec2::from(planet.at);
+        let reach = planet.radius() + TOP + PULL;
+        spec.gravity_zones.push(GravityZoneSpec {
+            id: format!("{}/well", planet.sky),
+            name: planet.title.to_string(),
+            center: centre,
+            half_extent: ae::Vec2::splat(reach),
+            dir: ae::Vec2::ZERO,
+            oscillate_amplitude: 0.0,
+            oscillate_freq: 0.0,
+        });
+        let rim = planet.radius() + TOP - RIM_DEPTH;
+        let half = rim * std::f32::consts::TAU / RIM_PIECES as f32 * 0.55;
+        for nth in 0..RIM_PIECES {
+            let (sin, cos) = (std::f32::consts::TAU * nth as f32 / RIM_PIECES as f32).sin_cos();
+            let id = rim_zone(planet, nth);
+            let at = ae::Aabb::new(centre + ae::Vec2::new(sin, -cos) * rim, ae::Vec2::splat(half));
+            spec.loading_zones.push(boundary(id.clone(), planet.title, at));
+            exits.push(RoomExit { zone: id, to_room: planet.sky.to_string(), to_zone: OUT_ZONE.to_string() });
+        }
+        let mut near = view(planet.sky, ae::Aabb::new(centre, ae::Vec2::splat(reach)), 1, &FAR_SPACE);
+        near.composition.selection = CameraRegionSelection::BlendEdge;
+        near.composition.blend_width = PULL - 100.0;
+        spec.camera_zones.push(near);
+        picture(ring, CHART_WIDTH * planet.index() as f32, &mut spec);
+    }
+    spec.metadata = RoomMetadata {
+        view_frame: Some(ae::CameraReferenceFrame::SubjectFrame),
+        ..high_metadata(first, "Space".to_string())
+    };
+    Ok(ResolvedRoom { spec, exits })
 }
 
 /// The largest things that stand in each room under the open sky, on the
 /// ground of the ring at the sky's scale: what the country looks like from
 /// above it.
-fn picture(ring: &Ring, spec: &mut RoomSpec) {
+/// `chart` is how far to the right the planet's places begin.
+fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
     /// How far the eye is from the road when the view is on it: what makes a
     /// far card small.
     const EYE: f32 = 700.0;
@@ -366,7 +571,7 @@ fn picture(ring: &Ring, spec: &mut RoomSpec) {
         };
         let place = |floor: f32, centre: f32, foot: f32, size: ae::Vec2, near: f32| {
             let size = size * near / scale;
-            ae::Vec2::new(ring.across(plot.left as f32 + centre) - size.x * 0.5, GROUND_Y - (floor - foot) * near / scale - size.y)
+            ae::Vec2::new(chart + ring.across(plot.left as f32 + centre) - size.x * 0.5, GROUND_Y - (floor - foot) * near / scale - size.y)
         };
         let area = |near: f32, size: ae::Vec2| near * near * size.x * size.y;
         let mut cards_here: Vec<(f32, &SceneryCardSpec)> = plot
@@ -412,29 +617,24 @@ fn picture(ring: &Ring, spec: &mut RoomSpec) {
     }
     // All the cards stand on the rim, in the order of their true depths.
     cards.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let already = spec.scenery.len();
     spec.scenery.extend(cards.into_iter().enumerate().map(|(nth, (_, mut card))| {
-        card.depth = -1.0 - nth as f32;
+        card.depth = -1.0 - (already + nth) as f32;
         card
     }));
 }
 
-/// A view of the country low down, a view of the planet above it and a wider
-/// one far out. They mix with the height, so the view pulls back all the way
-/// up and never steps.
-fn camera_zones(size: ae::Vec2) -> Vec<CameraZoneSpec> {
-    let past = size.x;
-    // From `top` (in height above the ground) down, over all of the room's
-    // width and past its ends.
-    let zone = |id: &str, top: f32, priority: i32, view: &SkyView| CameraZoneSpec {
+fn view_zone(id: &str, aabb: ae::Aabb, priority: i32, view: &SkyView, room: ae::Vec2) -> CameraZoneSpec {
+    CameraZoneSpec {
         composition: CameraComposition {
             zoom_hz: Some(10.0),
-            // The ground is below the room: the view goes past its floor.
-            transition_bounds: Some(ae::aabb_from_min_size(ae::Vec2::splat(-past), ae::Vec2::splat(past * 3.0))),
+            // The planet is below a sky's floor: the view goes past the room.
+            transition_bounds: Some(ae::Aabb::new(room * 0.5, room + ae::Vec2::splat(20_000.0))),
             ..Default::default()
         },
         id: id.to_string(),
         name: id.to_string(),
-        aabb: ae::aabb_from_min_size(ae::Vec2::new(-past, GROUND_Y - top), ae::Vec2::new(size.x + past * 2.0, top + past)),
+        aabb,
         priority,
         zoom: Some(view.zoom),
         target_offset: ae::Vec2::new(0.0, view.lean),
@@ -442,6 +642,19 @@ fn camera_zones(size: ae::Vec2) -> Vec<CameraZoneSpec> {
         cinematic_lock: false,
         clamp_mode: CameraClampMode::None,
         scroll_policy: Default::default(),
+    }
+}
+
+/// A view of the country low down, a view of the planet above it and a wider
+/// one at the top. They mix with the height, so the view pulls back all the
+/// way up and never steps.
+fn sky_views(size: ae::Vec2) -> Vec<CameraZoneSpec> {
+    let past = size.x;
+    // From `top` (in height above the ground) down, over all of the room's
+    // width and past its ends.
+    let zone = |id: &str, top: f32, priority: i32, view: &SkyView| {
+        let min = ae::Vec2::new(-past, GROUND_Y - top);
+        view_zone(id, ae::aabb_from_min_size(min, ae::Vec2::new(size.x + past * 2.0, top + past)), priority, view, size)
     };
     let blend = |zone: &mut CameraZoneSpec, [low, high]: [f32; 2]| {
         zone.composition.selection = CameraRegionSelection::BlendY;
@@ -462,10 +675,10 @@ mod tests {
     /// In space the two ways round meet at the far side: a closed circle.
     #[test]
     fn the_ring_closes_in_space() {
-        let bend = Bend::at(5000.0, height::BEND[1]);
-        let [east, west] = [0.5, -0.5].map(|turn| bend.place(5000.0 + RING * turn, 0.0));
+        let bend = Bend::at(&PLANETS[0], 5000.0, height::BEND[1]);
+        let [east, west] = [0.5, -0.5].map(|turn| bend.place(5000.0 + PLANETS[0].ring * turn, 0.0));
         assert!((east[0] - west[0]).abs() < 1.0 && (east[1] - west[1]).abs() < 1.0, "{east:?} {west:?}");
-        assert!((east[1] + 2.0 * RADIUS).abs() < 1.0, "the far side is not a diameter away: {east:?}");
+        assert!((east[1] + 2.0 * PLANETS[0].radius()).abs() < 1.0, "the far side is not a diameter away: {east:?}");
     }
 
     /// The picture has no jump on the way up: a step of one px of height
@@ -475,7 +688,7 @@ mod tests {
     fn no_place_jumps_as_the_body_climbs() {
         let mut last: Option<Vec<[f32; 2]>> = None;
         for height in 780..2900 {
-            let bend = Bend::at(5000.0, height as f32);
+            let bend = Bend::at(&PLANETS[0], 5000.0, height as f32);
             let places: Vec<_> =
                 (-8..=8).flat_map(|n| [0.0, 700.0].map(|up| bend.place(5000.0 + n as f32 * 500.0, up))).collect();
             if let Some(last) = last.replace(places.clone()) {
@@ -484,6 +697,51 @@ mod tests {
                     assert!(moved < 8.0, "a place moves {moved} px at height {height}: {a:?} to {b:?}");
                 }
             }
+        }
+    }
+
+    /// The top of a sky and the edge of its planet are the same places.
+    #[test]
+    fn a_place_in_the_sky_is_one_place_in_space() {
+        for planet in &PLANETS {
+            for (turn, up) in [(-0.49, 2000.0), (-0.2, 3100.0), (0.0, 3190.0), (0.31, 2750.0)] {
+                let at = ae::Vec2::new(planet.home_x() + planet.ring * turn, GROUND_Y - up);
+                let back = planet.to_sky(planet.to_space(at));
+                assert!((back - at).length() < 0.1, "{at:?} comes back as {back:?}");
+                // A body that falls in the sky falls to the planet's middle.
+                let out = planet.to_space(at);
+                let turn = Skies.turned(planet.sky, SPACE, out).unwrap();
+                let falls = ae::Vec2::new(-turn.sin(), turn.cos());
+                assert!((falls - (ae::Vec2::from(planet.at) - out).normalize()).length() < 1.0e-3, "{falls:?}");
+                assert!((turn + Skies.turned(SPACE, planet.sky, at).unwrap()).abs() < 1.0e-3);
+            }
+        }
+    }
+
+    /// A body that comes out of a sky is outside the way back into it, and one
+    /// that goes in is under the way out: no crossing starts another.
+    #[test]
+    fn a_crossing_does_not_start_another() {
+        let set = country(&[("frontier_road", [0, 0], [4096.0, 1536.0], false)]);
+        let (space, sky) = (set.resolve(SPACE).unwrap(), set.resolve(WESTERN).unwrap());
+        let planet = &PLANETS[0];
+        let body = |at: ae::Vec2| ae::Aabb::new(at, ae::Vec2::new(14.0, 24.0));
+        for nth in 0..500 {
+            let x = planet.home_x() + planet.ring * (nth as f32 / 500.0 - 0.5);
+            let out = body(planet.to_space(ae::Vec2::new(x, OPENING + 24.0)));
+            assert!(!space.spec().loading_zones.iter().any(|zone| zone.aabb.strict_intersects(out)), "{out:?}");
+            // Straight down on the planet, the body does not get past the way in.
+            let mut up = TOP;
+            let entered = loop {
+                let at = planet.to_space(ae::Vec2::new(x, GROUND_Y - up));
+                if space.spec().loading_zones.iter().any(|zone| zone.aabb.strict_intersects(body(at))) {
+                    break planet.to_sky(at);
+                }
+                up -= 20.0;
+                assert!(up > TOP - RIM_DEPTH, "a gap in the rim at {x}");
+            };
+            let top = sky.spec().loading_zones.iter().find(|zone| zone.id == OUT_ZONE).unwrap();
+            assert!(!top.aabb.strict_intersects(body(entered)), "{entered:?}");
         }
     }
 
@@ -527,8 +785,8 @@ mod tests {
         assert_eq!(up("frontier_shelf"), [[0.0, 1024.0]]);
         assert!(up("elsewhere").is_empty());
         let lands = |x: f32| {
-            let at = HOME_X + x * RING / 4096.0;
-            let zone = sky.spec().loading_zones.iter().find(|zone| zone.aabb.left() <= at && at < zone.aabb.right());
+            let at = PLANETS[0].home_x() + x * PLANETS[0].ring / 4096.0;
+            let zone = sky.spec().loading_zones.iter().find(|zone| zone.id != OUT_ZONE && zone.aabb.left() <= at && at < zone.aabb.right());
             sky.exit_through(&zone.expect("the sky has a way down here").id).unwrap().to_room.clone()
         };
         assert_eq!([500.0, 1200.0, 1700.0, 2500.0, 3500.0].map(lands), [
@@ -541,7 +799,8 @@ mod tests {
                 assert!(sky.exit_through(&exit.to_zone).is_some(), "{exit:?}");
             }
         }
-        for exit in sky.exits() {
+        let space = set.resolve(SPACE).expect("space resolves");
+        for exit in sky.exits().iter().chain(space.exits()) {
             assert!(set.has_zone(&exit.to_room, &exit.to_zone), "{exit:?}");
         }
     }

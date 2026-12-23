@@ -95,6 +95,22 @@ pub trait RoomSource: Send + Sync + 'static {
         Vec::new()
     }
 
+    /// Where a body whose center is at `at` in the room `from` arrives when it
+    /// crosses a [`Boundary`](super::LoadingZonePresentation::Boundary) into
+    /// the room `to`, one of which is this source's. `None` keeps the body's
+    /// share of the opening's width.
+    fn carried(&self, _from: &str, _to: &str, _at: ambition_platformer2d_core::Vec2) -> Option<ambition_platformer2d_core::Vec2> {
+        None
+    }
+
+    /// How far the axes of the room `to` are turned from those of the room
+    /// `from`, for a body that arrives at `arrival` in `to` through an edge: its
+    /// velocity turns by this many radians (positive from +x toward +y). `None`
+    /// for two rooms that stand the same way.
+    fn turned(&self, _from: &str, _to: &str, _arrival: ambition_platformer2d_core::Vec2) -> Option<f32> {
+        None
+    }
+
     /// The room at `address`, which starts with [`Self::domain`]. `world` is
     /// the set that asks: its authored catalog holds the templates and their
     /// exits ([`RoomSet::definition_by_id`]).

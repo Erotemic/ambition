@@ -52,6 +52,10 @@ pub enum SelectTarget {
     CardHandicap(usize),
     /// A CPU card's level cycle, left of its fighter.
     CardCpuLevel(usize),
+    /// A card's team cycle, right of its role: a per-seat decision.
+    CardTeam(usize),
+    /// The team attack switch, left of the clock: a match decision.
+    TeamAttack,
     /// Begin the match.
     Start,
     /// Leave the lobby — see [`LeaveRequested`].
@@ -84,6 +88,11 @@ pub enum Anchored {
     CardHandicap(usize),
     /// A CPU card's level cycle, left of its fighter.
     CardCpuLevel(usize),
+    /// A card's team cycle, right of its role. Drawn only on a card wide
+    /// enough for it.
+    CardTeam(usize),
+    /// The team attack switch, left of the clock, where there is room.
+    TeamAttack,
     Start,
     Back,
     /// A page arrow, where the layout puts its hit target (`next` or not).
@@ -144,6 +153,15 @@ pub fn clock_button_text(selected_pack: &ambition_platformer2d::content::Prepare
     crate::text::smash_text_in(selected_pack).fill("select.clock", &[("clock", &choice.label())])
 }
 
+/// The team attack button's own label marker.
+#[derive(Component, Clone, Copy)]
+pub struct TeamAttackButtonLabel;
+
+/// What the team attack button reads.
+pub fn team_attack_button_text(selected_pack: &ambition_platformer2d::content::PreparedContentPack, on: bool) -> String {
+    crate::text::line(selected_pack, if on { "select.team_attack_on" } else { "select.team_attack_off" })
+}
+
 /// A card's handicap button (the node, for its visibility).
 #[derive(Component, Clone, Copy)]
 pub struct HandicapButton(pub usize);
@@ -168,6 +186,24 @@ pub struct CpuLevelButtonLabel(pub usize);
 /// What a CPU card's level button reads.
 pub fn cpu_level_button_text(selected_pack: &ambition_platformer2d::content::PreparedContentPack, level: u8) -> String {
     crate::text::smash_text_in(selected_pack).fill("select.cpu_level", &[("level", &level)])
+}
+
+/// A card's team button (the node, for its visibility and its rim).
+#[derive(Component, Clone, Copy)]
+pub struct TeamButton(pub usize);
+
+/// A card's team button's label.
+#[derive(Component, Clone, Copy)]
+pub struct TeamButtonLabel(pub usize);
+
+/// The team a card is on, if any.
+fn team_of(selected_pack: &ambition_platformer2d::content::PreparedContentPack, team: u8) -> Option<&crate::rules::TeamChoice> {
+    crate::rules::smash_rules_in(selected_pack).teams.get(usize::from(team).checked_sub(1)?)
+}
+
+/// What a card's team button reads.
+pub fn team_button_text(selected_pack: &ambition_platformer2d::content::PreparedContentPack, team: u8) -> String {
+    team_of(selected_pack, team).map_or_else(|| crate::text::line(selected_pack, "select.solo"), |team| team.label.clone())
 }
 
 /// The chosen fighter's portrait on a card.
@@ -909,6 +945,28 @@ pub fn spawn_select_screen(
                 ));
             });
 
+            let mut attack = anchored(Anchored::TeamAttack);
+            attack.1.justify_content = JustifyContent::Center;
+            attack.1.align_items = AlignItems::Center;
+            attack.1.border = UiRect::all(Val::Px(2.0));
+            attack.1.border_radius = BorderRadius::all(Val::Px(6.0));
+            root.spawn((
+                attack,
+                BackgroundColor(select_look(selected_pack).button()),
+                BorderColor::all(select_look(selected_pack).panel_edge()),
+                GlobalZIndex(610),
+                Name::new("team attack button"),
+            ))
+            .with_children(|node| {
+                node.spawn((
+                    TeamAttackButtonLabel,
+                    // Seeded with the default, like the stage button.
+                    Text::new(team_attack_button_text(selected_pack, false)),
+                    text_font(14.0),
+                    TextColor(select_look(selected_pack).ink()),
+                ));
+            });
+
             for slot in 0..MAX_SMASH_SEATS {
                 let mut card = anchored(Anchored::Card(slot));
                 card.1.flex_direction = FlexDirection::Column;
@@ -1031,6 +1089,30 @@ pub fn spawn_select_screen(
                         CpuLevelButtonLabel(slot),
                         Text::new(cpu_level_button_text(selected_pack, crate::rules::smash_rules_in(selected_pack).default_cpu_level)),
                         text_font(14.0),
+                        TextColor(select_look(selected_pack).ink()),
+                    ));
+                });
+
+                let mut team = anchored(Anchored::CardTeam(slot));
+                team.1.justify_content = JustifyContent::Center;
+                team.1.align_items = AlignItems::Center;
+                team.1.border = UiRect::all(Val::Px(2.0));
+                team.1.border_radius = BorderRadius::all(Val::Px(6.0));
+                root.spawn((
+                    team,
+                    TeamButton(slot),
+                    BackgroundColor(select_look(selected_pack).button()),
+                    BorderColor::all(select_look(selected_pack).panel_edge()),
+                    GlobalZIndex(610),
+                    // Shown while somebody sits at the slot.
+                    Visibility::Hidden,
+                    Name::new(format!("slot {} team button", slot + 1)),
+                ))
+                .with_children(|node| {
+                    node.spawn((
+                        TeamButtonLabel(slot),
+                        Text::new(team_button_text(selected_pack, 0)),
+                        text_font(13.0),
                         TextColor(select_look(selected_pack).ink()),
                     ));
                 });
@@ -1618,6 +1700,14 @@ pub(crate) fn drive_the_cursor(
                     let rules = crate::rules::smash_rules_in(selected_pack);
                     select.cycle_cpu_level(slot, &rules.cpu_levels, rules.dummies.len());
                 }
+                // And a card's team, as for its handicap. On an empty card the
+                // role button is drawn here too.
+                (None, None, Some(SelectTarget::CardTeam(slot))) if !select.slot(slot).occupant.participates() => {
+                    select.cycle_role(selected_pack, slot, seat, &connected_sources);
+                }
+                (None, None, Some(SelectTarget::CardTeam(slot))) => {
+                    select.cycle_team(slot, crate::rules::smash_rules_in(selected_pack).teams.len());
+                }
                 // Any seat may cycle the stage, as for roles; the match is not
                 // player one's.
                 (None, None, Some(SelectTarget::Stage)) => {
@@ -1626,6 +1716,10 @@ pub(crate) fn drive_the_cursor(
                 // Any seat may cycle stocks, as for the stage.
                 (None, None, Some(SelectTarget::Stocks)) => {
                     *stocks = stocks.next(selected_pack);
+                }
+                // And team attack, as for stocks.
+                (None, None, Some(SelectTarget::TeamAttack)) => {
+                    select.team_attack = !select.team_attack;
                 }
                 // And the clock, as for stocks.
                 (None, None, Some(SelectTarget::Clock)) => {
@@ -1695,6 +1789,7 @@ fn token_rect_over(layout: &SelectLayout, cell: HitRect, slot: usize) -> HitRect
 
 /// Put every anchored node where the layout says it goes.
 pub fn place_the_screen(
+    select: Res<SmashSelect>,
     fighters: Res<SmashRoster>,
     page: Res<SelectPage>,
     windows: Query<&Window>,
@@ -1709,13 +1804,16 @@ pub fn place_the_screen(
             Anchored::Prompt => Some(layout.prompt()),
             Anchored::Portrait(index) => layout.portrait(index),
             Anchored::Card(slot) => Some(layout.card(slot)),
+            Anchored::RoleButton(slot) if !select.slot(slot).occupant.participates() => Some(layout.role_row(slot)),
             Anchored::RoleButton(slot) => Some(layout.role_button(slot)),
             Anchored::Stage => Some(layout.stage_button()),
             Anchored::Stocks => Some(layout.stocks_button()),
             Anchored::Clock => Some(layout.clock_button()),
+            Anchored::TeamAttack => layout.team_attack_button(),
             Anchored::CardPortrait(slot) => Some(layout.card_portrait(slot)),
             Anchored::CardHandicap(slot) => Some(layout.card_handicap(slot)),
             Anchored::CardCpuLevel(slot) => Some(layout.card_cpu_level(slot)),
+            Anchored::CardTeam(slot) => layout.card_team(slot),
             Anchored::Start => Some(layout.start_button()),
             Anchored::Back => Some(layout.back_button()),
             Anchored::Page { next } => (layout.pages > 1).then(|| layout.page_button(next)),
@@ -1726,8 +1824,9 @@ pub fn place_the_screen(
         // A portrait on another page is not drawn, and neither is anything in
         // it: the layout already leaves it out of the hit targets, so drawing
         // its old rectangle put a picture on the page that no input reaches.
-        // The page arrows are drawn exactly when they are targets.
-        if matches!(anchor, Anchored::Portrait(_) | Anchored::Page { .. }) {
+        // The page arrows and the team buttons are drawn exactly when they
+        // are targets.
+        if matches!(anchor, Anchored::Portrait(_) | Anchored::Page { .. } | Anchored::CardTeam(_) | Anchored::TeamAttack) {
             let display = if rect.is_some() { Display::Flex } else { Display::None };
             if node.display != display {
                 node.display = display;
@@ -1948,10 +2047,17 @@ pub fn sync_select_chrome(
     mut prompt: Query<&mut Text, With<SelectPrompt>>,
     clock: Res<crate::SmashClockChoice>,
     mut clock_label: Query<&mut Text, (With<ClockButtonLabel>, Without<SelectPrompt>)>,
+    mut attack_label: Query<&mut Text, (With<TeamAttackButtonLabel>, Without<ClockButtonLabel>, Without<SelectPrompt>)>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let selected_generation = packs.of(&crate::smash_pack::PACK);
     let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
+    for mut text in &mut attack_label {
+        let next = team_attack_button_text(selected_pack, select.team_attack);
+        if text.0 != next {
+            text.0 = next;
+        }
+    }
     for mut text in &mut clock_label {
         let next = clock_button_text(selected_pack, *clock);
         if text.0 != next {
@@ -1980,12 +2086,15 @@ pub fn sync_select_chrome(
 
 /// Project each card's handicap and CPU level onto their buttons: the value,
 /// and whether the button is drawn at all. The handicap shows while somebody
-/// sits at the slot, the level while a CPU does.
+/// sits at the slot, the level while a CPU does. The team shows as the
+/// handicap does, its rim in the team's colour.
 #[allow(clippy::type_complexity)]
 pub fn sync_card_buttons(
     select: Res<SmashSelect>,
     mut handicaps: Query<(&HandicapButton, &mut Visibility), Without<CpuLevelButton>>,
     mut handicap_labels: Query<(&HandicapButtonLabel, &mut Text), Without<CpuLevelButtonLabel>>,
+    mut teams: Query<(&TeamButton, &mut Visibility, &mut BorderColor), (Without<HandicapButton>, Without<CpuLevelButton>)>,
+    mut team_labels: Query<(&TeamButtonLabel, &mut Text), (Without<HandicapButtonLabel>, Without<CpuLevelButtonLabel>)>,
     mut levels: Query<(&CpuLevelButton, &mut Visibility), Without<HandicapButton>>,
     mut level_labels: Query<(&CpuLevelButtonLabel, &mut Text), Without<HandicapButtonLabel>>,
     packs: ambition_platformer2d::content::SelectedPacks,
@@ -2010,6 +2119,15 @@ pub fn sync_card_buttons(
     }
     for (label, text) in &mut handicap_labels {
         say(text, handicap_button_text(selected_pack, select.slot(label.0).handicap));
+    }
+    for (button, visibility, mut border) in &mut teams {
+        let card = select.slot(button.0);
+        show(visibility, card.occupant.participates());
+        let rim = team_of(selected_pack, card.team).map_or(select_look(selected_pack).panel_edge(), |team| srgb(team.color));
+        set_border(&mut border, rim);
+    }
+    for (label, text) in &mut team_labels {
+        say(text, team_button_text(selected_pack, select.slot(label.0).team));
     }
     for (button, visibility) in &mut levels {
         show(visibility, select.slot(button.0).occupant == SlotOccupant::Cpu);
@@ -3025,6 +3143,7 @@ mod page_tests {
     #[test]
     fn only_the_current_pages_portraits_are_drawn() {
         let mut app = App::new();
+        app.init_resource::<SmashSelect>();
         app.init_resource::<SmashRoster>().init_resource::<SelectPage>();
         app.add_systems(Update, place_the_screen);
         let mut window = Window::default();
@@ -3062,7 +3181,8 @@ mod page_tests {
     fn the_page_arrows_are_drawn_where_their_targets_are() {
         let arrows_at = |size: (u32, u32), page: usize| {
             let mut app = App::new();
-            app.init_resource::<SmashRoster>().insert_resource(SelectPage(page));
+            app.init_resource::<SmashSelect>();
+        app.init_resource::<SmashRoster>().insert_resource(SelectPage(page));
             app.add_systems(Update, place_the_screen);
             let mut window = Window::default();
             window.resolution = bevy::window::WindowResolution::new(size.0, size.1);

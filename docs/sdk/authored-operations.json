@@ -1222,6 +1222,27 @@
       "summary": "walk to a ring and wait for a link to the destination room before crossing"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.walk_players_to",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        },
+        {
+          "kind": "Number",
+          "name": "speed",
+          "summary": "room pixels per second"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "walk each player's body in the asking room to a named place while the scene holds it; the walk ends with the scene, wherever the body is"
+    },
+    {
       "answers": "later",
       "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.walk_to",
@@ -3155,7 +3176,7 @@
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "fac0c16cd858b018",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e7754aed6b9e83ba",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "57c37cfbe13f0764",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "952efbf57d8ed1fc",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "4ea3a1ca5210b329",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",

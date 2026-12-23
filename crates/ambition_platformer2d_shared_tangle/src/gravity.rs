@@ -267,8 +267,22 @@ pub enum AmbientGravityRequest {
 pub struct GravityZone {
     /// World-space region (engine coords) the zone covers.
     pub aabb: ambition_platformer2d_core::Aabb,
-    /// Gravity direction inside the zone (e.g. `(0,-1)` = up).
+    /// Gravity direction inside the zone (e.g. `(0,-1)` = up). Zero is a round
+    /// well: the largest circle about the middle of `aabb` that fits in it,
+    /// which pulls toward that middle ([`zone_pull`]).
     pub dir: Vec2,
+}
+
+/// Which way a zone of `aabb` and `dir` ([`GravityZone`]) pulls a body at
+/// `at`, or `None` where it does not reach.
+pub fn zone_pull(aabb: &ambition_platformer2d_core::Aabb, dir: Vec2, at: Vec2) -> Option<Vec2> {
+    if dir != Vec2::ZERO {
+        return Some(dir.normalize_or_zero());
+    }
+    let half = (Vec2::from(aabb.max) - Vec2::from(aabb.min)) * 0.5;
+    let inward = Vec2::from(aabb.min) + half - at;
+    let far = inward.length();
+    (far > 1.0e-3 && far <= half.min_element()).then(|| inward / far)
 }
 
 /// Per-frame snapshot of every [`GravityZone`] in the world, so the many actor
@@ -472,7 +486,9 @@ pub fn gravity_dir_at(
             && pos.y >= aabb.min.y
             && pos.y <= aabb.max.y
         {
-            return dir.normalize_or_zero();
+            if let Some(down) = zone_pull(aabb, *dir, pos) {
+                return down;
+            }
         }
     }
     base_dir.normalize_or_zero()
@@ -493,7 +509,9 @@ pub fn gravity_dir_for(
     use ambition_platformer2d_core::AabbExt;
     for (aabb, dir, zone_room) in &zones.zones {
         if zone_acts_in(*zone_room, room) && body.strict_intersects(*aabb) {
-            return dir.normalize_or_zero();
+            if let Some(down) = zone_pull(aabb, *dir, body.center()) {
+                return down;
+            }
         }
     }
     base_dir.normalize_or_zero()

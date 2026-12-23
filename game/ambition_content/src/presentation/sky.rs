@@ -2,7 +2,11 @@
 //! on a mesh that bends from nearly flat to round as the body climbs, the
 //! country's largest things standing on it, and the day that thins to stars.
 //!
-//! The simulation stays flat: this reads the view's body and decides nothing.
+//! In space the same meshes and things are drawn round, each planet at its
+//! place, and the view turns.
+//!
+//! The simulation stays as it is: this reads the view's body and decides
+//! nothing.
 
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::NoFrustumCulling;
@@ -21,11 +25,10 @@ use ambition_render::rendering::{
 };
 use ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot;
 
-use crate::sky::{height, nearest_turn, smoothstep, Bend, GROUND_Y, RADIUS, RING, WESTERN};
+use crate::sky::{height, nearest_turn, smoothstep, Bend, Planet, CHART_WIDTH, GROUND_Y, PLANETS, SPACE};
 
 const STARS_FAR_ART: &str = "backgrounds/sky_parts/mockingbird_stars_far.png";
 const STARS_NEAR_ART: &str = "backgrounds/sky_parts/mockingbird_stars_near.png";
-const DAY_ART: &str = "backgrounds/parallax_layers/full/frontier_planet_sky_sky.png";
 /// The world side of a star tile on a view of [`STAR_VIEW`] height.
 const STAR_VIEW: f32 = 720.0;
 
@@ -36,23 +39,60 @@ const AIR_Z: f32 = -14.15;
 /// In front of the far country (`-14.0..=-10.5`), behind the props.
 const GROUND_Z: f32 = -10.2;
 
-/// The bands of the ground from the surface to the centre: depth and colour
-/// (linear). The last is the centre of the planet.
-const GROUND_BANDS: [(f32, [f32; 4]); 6] = [
-    (0.0, [0.56, 0.30, 0.13, 1.0]),
-    (26.0, [0.42, 0.20, 0.085, 1.0]),
-    (128.0, [0.21, 0.085, 0.040, 1.0]),
-    (420.0, [0.105, 0.040, 0.026, 1.0]),
-    (900.0, [0.050, 0.018, 0.018, 1.0]),
-    (RADIUS, [0.026, 0.010, 0.014, 1.0]),
+/// How a planet looks. The bands of its ground go from the surface to the
+/// centre, by share of the radius; the bands of its air by height. Colours
+/// are linear.
+struct Look {
+    day: &'static str,
+    ground: [(f32, [f32; 4]); 6],
+    air: [(f32, [f32; 4]); 4],
+}
+
+/// The look of each of [`PLANETS`], in that order.
+static LOOKS: [Look; 2] = [
+    Look {
+        day: "backgrounds/parallax_layers/full/frontier_planet_sky_sky.png",
+        ground: [
+            (0.0, [0.56, 0.30, 0.13, 1.0]),
+            (0.02, [0.42, 0.20, 0.085, 1.0]),
+            (0.10, [0.21, 0.085, 0.040, 1.0]),
+            (0.32, [0.105, 0.040, 0.026, 1.0]),
+            (0.69, [0.050, 0.018, 0.018, 1.0]),
+            (1.0, [0.026, 0.010, 0.014, 1.0]),
+        ],
+        air: [
+            (0.0, [0.95, 0.52, 0.26, 0.75]),
+            (90.0, [0.75, 0.42, 0.34, 0.42]),
+            (300.0, [0.26, 0.28, 0.52, 0.16]),
+            (760.0, [0.05, 0.08, 0.25, 0.0]),
+        ],
+    },
+    Look {
+        day: "backgrounds/parallax_layers/full/open_sky_sky.png",
+        ground: [
+            (0.0, [0.16, 0.30, 0.10, 1.0]),
+            (0.04, [0.09, 0.17, 0.07, 1.0]),
+            (0.14, [0.045, 0.085, 0.075, 1.0]),
+            (0.36, [0.022, 0.045, 0.062, 1.0]),
+            (0.69, [0.012, 0.022, 0.040, 1.0]),
+            (1.0, [0.006, 0.010, 0.022, 1.0]),
+        ],
+        air: [
+            (0.0, [0.62, 0.86, 1.0, 0.70]),
+            (60.0, [0.34, 0.62, 0.95, 0.40]),
+            (200.0, [0.12, 0.30, 0.72, 0.16]),
+            (520.0, [0.03, 0.08, 0.35, 0.0]),
+        ],
+    },
 ];
-/// The air over the ground, seen from space: height and colour (linear).
-const AIR_BANDS: [(f32, [f32; 4]); 4] = [
-    (0.0, [0.95, 0.52, 0.26, 0.75]),
-    (90.0, [0.75, 0.42, 0.34, 0.42]),
-    (300.0, [0.26, 0.28, 0.52, 0.16]),
-    (760.0, [0.05, 0.08, 0.25, 0.0]),
-];
+
+/// The marks that find things too small or too far to see: a ring about the
+/// body, and an arrow at the edge of the view toward each planet out of it.
+/// Sizes are shares of the view's height.
+const MARK_RING: f32 = 0.024;
+const MARK_ARROW: f32 = 0.42;
+/// Over the cast.
+const MARK_Z: f32 = 60.0;
 /// How many pieces the ring's ground and air are cut into.
 const RING_PIECES: usize = 240;
 
@@ -76,6 +116,7 @@ pub fn install(app: &mut App) {
 /// `(RING_PIECES + 1) * rows.len()` corners, row by row.
 #[derive(Component, Clone, Debug)]
 struct Bent {
+    planet: usize,
     rows: Vec<f32>,
     drawn: Option<Bend>,
 }
@@ -84,6 +125,7 @@ struct Bent {
 /// the ground and its own turn.
 #[derive(Component, Clone, Copy, Debug)]
 struct Standing {
+    planet: usize,
     x: f32,
     up: f32,
     turned: Quat,
@@ -96,6 +138,10 @@ enum SkyPart {
     StarsFar,
     StarsNear,
     Air,
+    /// The ring about the body.
+    Body,
+    /// The arrow toward a planet.
+    Toward(usize),
 }
 
 /// A thing of the room whose picture a [`Standing`] copy draws.
@@ -127,7 +173,15 @@ fn banded(bands: &[(f32, [f32; 4])]) -> Mesh {
     sheet(RING_PIECES + 1, bands.len()).with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)
 }
 
-/// Give a sky its ground, its air and its stars.
+/// The planets that the room `address` draws, and whether it is space.
+fn drawn_in(address: &str) -> Option<(Vec<usize>, bool)> {
+    if address == SPACE {
+        return Some(((0..PLANETS.len()).collect(), true));
+    }
+    Planet::with_sky(address).map(|planet| (vec![planet.index()], false))
+}
+
+/// Give a sky, or space, its ground, its air and its stars.
 fn hang_the_sky(
     mut commands: Commands,
     rooms: LiveRoomSpecs,
@@ -141,45 +195,68 @@ fn hang_the_sky(
         return;
     };
     for (room, definition) in rooms.live_rooms() {
-        if rooms.rooms().spec(definition).id != WESTERN || hung.iter().any(|stamp| stamp.0 == room) {
+        let Some((planets, in_space)) = drawn_in(&rooms.rooms().spec(definition).id) else { continue };
+        if hung.iter().any(|stamp| stamp.0 == room) {
             continue;
         }
         let scope = scope.in_room(Some(room));
-        let ring = |bands: &[(f32, [f32; 4])], sign: f32| Bent {
-            rows: bands.iter().map(|(at, _)| at * sign).collect(),
-            drawn: None,
-        };
-        commands.spawn_session_scoped(
-            scope,
-            (
-                Name::new("Sky: ground"),
-                Mesh2d(meshes.add(banded(&GROUND_BANDS))),
-                MeshMaterial2d(materials.add(ColorMaterial::default())),
-                Transform::from_xyz(0.0, 0.0, GROUND_Z),
-                NoFrustumCulling,
-                RoomVisual,
-                ring(&GROUND_BANDS, -1.0),
-            ),
+        for planet in planets.iter().copied() {
+            let look = &LOOKS[planet];
+            let radius = PLANETS[planet].radius();
+            let ground = look.ground.map(|(share, color)| (-share * radius, color));
+            let ring = |bands: &[(f32, [f32; 4])]| Bent {
+                planet,
+                rows: bands.iter().map(|(at, _)| *at).collect(),
+                drawn: None,
+            };
+            commands.spawn_session_scoped(
+                scope,
+                (
+                    Name::new("Sky: ground"),
+                    Mesh2d(meshes.add(banded(&ground))),
+                    MeshMaterial2d(materials.add(ColorMaterial::default())),
+                    Transform::from_xyz(0.0, 0.0, GROUND_Z),
+                    NoFrustumCulling,
+                    RoomVisual,
+                    ring(&ground),
+                ),
+            );
+            commands.spawn_session_scoped(
+                scope,
+                (
+                    Name::new("Sky: air"),
+                    Mesh2d(meshes.add(banded(&look.air))),
+                    MeshMaterial2d(materials.add(clear_material())),
+                    Transform::from_xyz(0.0, 0.0, AIR_Z),
+                    NoFrustumCulling,
+                    RoomVisual,
+                    SkyPart::Air,
+                    ring(&look.air),
+                ),
+            );
+        }
+        let marks = [(SkyPart::Body, Annulus::new(0.88, 1.0).mesh().resolution(48).build())].into_iter().chain(
+            planets.iter().filter(|_| in_space).map(|planet| {
+                let arrow = Triangle2d::new(Vec2::new(0.0, 1.0), Vec2::new(-0.6, -0.5), Vec2::new(0.6, -0.5));
+                (SkyPart::Toward(*planet), arrow.mesh().build())
+            }),
         );
-        commands.spawn_session_scoped(
-            scope,
-            (
-                Name::new("Sky: air"),
-                Mesh2d(meshes.add(banded(&AIR_BANDS))),
-                MeshMaterial2d(materials.add(ColorMaterial {
-                    color: Color::WHITE.with_alpha(0.0),
-                    alpha_mode: bevy::sprite_render::AlphaMode2d::Blend,
-                    ..default()
-                })),
-                Transform::from_xyz(0.0, 0.0, AIR_Z),
-                NoFrustumCulling,
-                RoomVisual,
-                SkyPart::Air,
-                ring(&AIR_BANDS, 1.0),
-            ),
-        );
+        for (part, mesh) in marks {
+            commands.spawn_session_scoped(
+                scope,
+                (
+                    Name::new(format!("Sky: mark {part:?}")),
+                    Mesh2d(meshes.add(mesh)),
+                    MeshMaterial2d(materials.add(clear_material())),
+                    Transform::from_xyz(0.0, 0.0, MARK_Z),
+                    NoFrustumCulling,
+                    RoomVisual,
+                    part,
+                ),
+            );
+        }
         for (part, sprite) in [
-            (SkyPart::Day, Sprite { image: asset_server.load(DAY_ART), custom_size: Some(Vec2::ONE), ..default() }),
+            (SkyPart::Day, Sprite { image: asset_server.load(LOOKS[planets[0]].day), custom_size: Some(Vec2::ONE), ..default() }),
             (SkyPart::Dark, Sprite::from_color(Color::NONE, Vec2::ONE)),
             (SkyPart::StarsFar, star_field(asset_server.load(STARS_FAR_ART))),
             (SkyPart::StarsNear, star_field(asset_server.load(STARS_NEAR_ART))),
@@ -195,6 +272,14 @@ fn hang_the_sky(
                 ),
             );
         }
+    }
+}
+
+fn clear_material() -> ColorMaterial {
+    ColorMaterial {
+        color: Color::WHITE.with_alpha(0.0),
+        alpha_mode: bevy::sprite_render::AlphaMode2d::Blend,
+        ..default()
     }
 }
 
@@ -229,9 +314,7 @@ fn take_the_things(
     };
     for (room, definition) in rooms.live_rooms() {
         let spec = rooms.rooms().spec(definition);
-        if spec.id != WESTERN {
-            continue;
-        }
+        let Some((planets, in_space)) = drawn_in(&spec.id) else { continue };
         for (entity, sprite, anchor, transform, mut visibility, taken, parent) in &mut things {
             let card = parent.map(ChildOf::parent).filter(|parent| cards.contains(*parent));
             if stamps.get(card.unwrap_or(entity)).ok().is_none_or(|stamp| stamp.0 != room) {
@@ -255,8 +338,13 @@ fn take_the_things(
                 None => (transform.translation.truncate(), transform.translation.z),
             };
             // From the plane back to the room: x right, height above the ground.
+            // In space each planet's things are on its own chart.
+            let x = at.x + spec.world.size.x * 0.5;
+            let chart = if in_space { (x / CHART_WIDTH).floor().max(0.0) } else { 0.0 };
+            let Some(planet) = planets.get(chart as usize).copied() else { continue };
             let stands = Standing {
-                x: at.x + spec.world.size.x * 0.5,
+                planet,
+                x: x - chart * CHART_WIDTH,
                 up: at.y - (spec.world.size.y * 0.5 - GROUND_Y),
                 turned: transform.rotation,
             };
@@ -277,17 +365,12 @@ fn take_the_things(
     }
 }
 
-/// The body the room's view follows: its place on the ring and its height
-/// above the ground, and the view that frames it.
+/// The body the room's view follows, where it is, and the view that frames it.
 fn followed<'a>(
     views: &'a Query<&ResolvedCameraSnapshot>,
     room: InRoomInstance,
-) -> Option<(f32, f32, &'a ambition_sim_view::camera_snapshot::ResolvedCameraFrame)> {
-    views
-        .iter()
-        .filter_map(|view| view.frame())
-        .find(|frame| frame.room == room.0)
-        .map(|frame| (frame.follow_world.x, GROUND_Y - frame.follow_world.y, frame))
+) -> Option<(ambition_platformer2d_core::Vec2, &'a ambition_sim_view::camera_snapshot::ResolvedCameraFrame)> {
+    views.iter().filter_map(|view| view.frame()).find(|frame| frame.room == room.0).map(|frame| (frame.follow_world, frame))
 }
 
 fn bend_the_ground(
@@ -297,19 +380,27 @@ fn bend_the_ground(
     mut things: Query<(&InRoomInstance, &Standing, &mut Transform)>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
-    let under = |stamp: &InRoomInstance| {
+    // How a planet's ground bends in a room, and where the top of the curve is
+    // on the plane.
+    let under = |stamp: &InRoomInstance, planet: usize| {
         let definition = rooms.definition_in(stamp.0)?;
-        let (x, up, _) = followed(&views, *stamp)?;
-        let ground = world_to_bevy(&definition.spec().world, ambition_platformer2d_core::Vec2::new(x, GROUND_Y), 0.0);
-        Some((Bend::at(x, up), ground.truncate()))
+        let planet = &PLANETS[planet];
+        let world = &definition.spec().world;
+        if definition.id() == SPACE {
+            let top = planet.to_space(ambition_platformer2d_core::Vec2::new(planet.home_x(), GROUND_Y));
+            return Some((planet, Bend::round(planet), world_to_bevy(world, top, 0.0).truncate()));
+        }
+        let (at, _) = followed(&views, *stamp)?;
+        let ground = world_to_bevy(world, ambition_platformer2d_core::Vec2::new(at.x, GROUND_Y), 0.0);
+        Some((planet, Bend::at(planet, at.x, GROUND_Y - at.y), ground.truncate()))
     };
     for (stamp, mesh, mut part) in &mut parts {
-        let Some((bend, ground)) = under(stamp) else { continue };
+        let Some((planet, bend, ground)) = under(stamp, part.planet) else { continue };
         if part.drawn == Some(bend) {
             continue;
         }
         let Some(mut mesh) = meshes.get_mut(&mesh.0) else { continue };
-        let columns = even(-RING * 0.5, RING * 0.5, RING_PIECES);
+        let columns = even(-planet.ring * 0.5, planet.ring * 0.5, RING_PIECES);
         let places: Vec<[f32; 3]> = part
             .rows
             .iter()
@@ -321,8 +412,8 @@ fn bend_the_ground(
     }
     // A thing is small beside the planet: it stands straight on its place.
     for (stamp, stands, mut transform) in &mut things {
-        let Some((bend, ground)) = under(stamp) else { continue };
-        let x = stands.x + nearest_turn(stands.x, bend.anchor);
+        let Some((planet, bend, ground)) = under(stamp, stands.planet) else { continue };
+        let x = stands.x + nearest_turn(planet.ring, stands.x, bend.anchor);
         let [right, above] = bend.place(x, stands.up);
         let mut placed = *transform;
         placed.translation = (ground + Vec2::new(right, above)).extend(transform.translation.z);
@@ -334,13 +425,22 @@ fn bend_the_ground(
 fn pose_the_sky(
     rooms: LiveRoomSpecs,
     views: Query<&ResolvedCameraSnapshot>,
-    mut fields: Query<(&SkyPart, &InRoomInstance, &mut Transform, WorldSpriteRaster)>,
-    airs: Query<(&SkyPart, &InRoomInstance, &MeshMaterial2d<ColorMaterial>)>,
+    mut fields: Query<
+        (&SkyPart, &InRoomInstance, &mut Transform, WorldSpriteRaster),
+        Without<MeshMaterial2d<ColorMaterial>>,
+    >,
+    mut meshes: Query<(&SkyPart, &InRoomInstance, &mut Transform, &MeshMaterial2d<ColorMaterial>)>,
     mut materials: ResMut<Assets<ColorMaterial>>,
 ) {
+    // How high the body is, all the way up in space, and how far the stars
+    // have turned with it.
+    let climb = |id: &str, at: ambition_platformer2d_core::Vec2| {
+        Planet::with_sky(id).map_or((f32::INFINITY, 0.0), |planet| (GROUND_Y - at.y, (at.x - planet.home_x()) / planet.radius()))
+    };
     for (part, stamp, mut transform, mut raster) in &mut fields {
         let Some(definition) = rooms.definition_in(stamp.0) else { continue };
-        let Some((x, up, frame)) = followed(&views, *stamp) else { continue };
+        let Some((at, frame)) = followed(&views, *stamp) else { continue };
+        let (up, turn) = climb(definition.id(), at);
         let view = frame.snapshot.visible_view;
         let centre = world_to_bevy(&definition.spec().world, frame.snapshot.center_world, DARK_Z);
         // The stars are at infinity: they keep their size on the screen, and
@@ -349,9 +449,9 @@ fn pose_the_sky(
         let (depth, scale, turn, alpha) = match part {
             SkyPart::Day => (DAY_Z, view.x.max(view.y), 0.0, 1.0),
             SkyPart::Dark => (0.0, view.length() * 1.5, 0.0, smoothstep(height::DARK, up)),
-            SkyPart::StarsFar => (0.1, scale, x / RADIUS, smoothstep(height::STARS, up)),
-            SkyPart::StarsNear => (0.2, scale, x / RADIUS, smoothstep(height::STARS, up)),
-            SkyPart::Air => continue,
+            SkyPart::StarsFar => (0.1, scale, turn, smoothstep(height::STARS, up)),
+            SkyPart::StarsNear => (0.2, scale, turn, smoothstep(height::STARS, up)),
+            SkyPart::Air | SkyPart::Body | SkyPart::Toward(_) => continue,
         };
         // The day's picture is square: its top is the top of the view.
         let drop = if *part == SkyPart::Day { (scale - view.y) * 0.5 } else { 0.0 };
@@ -368,12 +468,44 @@ fn pose_the_sky(
             }
         });
     }
-    for (part, stamp, material) in &airs {
-        let Some((_, up, _)) = followed(&views, *stamp).filter(|_| *part == SkyPart::Air) else { continue };
-        let alpha = smoothstep(height::DARK, up);
-        if materials.get(&material.0).is_some_and(|material| material.color.alpha() != alpha) {
+    for (part, stamp, mut transform, material) in &mut meshes {
+        let Some(definition) = rooms.definition_in(stamp.0) else { continue };
+        let Some((at, frame)) = followed(&views, *stamp) else { continue };
+        let (up, _) = climb(definition.id(), at);
+        let world = &definition.spec().world;
+        let view = frame.snapshot.visible_view;
+        let color = match part {
+            SkyPart::Air => Color::WHITE.with_alpha(smoothstep(height::DARK, up)),
+            SkyPart::Body => {
+                let scale = view.y * MARK_RING;
+                transform.set_if_neq(
+                    Transform::from_translation(world_to_bevy(world, at, MARK_Z)).with_scale(Vec3::new(scale, scale, 1.0)),
+                );
+                Color::srgba(0.86, 0.80, 1.0, 0.8 * smoothstep(height::STARS, up))
+            }
+            SkyPart::Toward(planet) => {
+                let planet_look = &LOOKS[*planet];
+                let planet = &PLANETS[*planet];
+                let middle = world_to_bevy(world, frame.snapshot.center_world, MARK_Z);
+                let away = world_to_bevy(world, planet.at.into(), MARK_Z) - middle;
+                let far = away.truncate().length();
+                let way = away.truncate().normalize_or(Vec2::Y);
+                let scale = view.y * 0.02;
+                transform.set_if_neq(
+                    Transform::from_translation(middle + (way * view.y * MARK_ARROW).extend(0.0))
+                        .with_rotation(Quat::from_rotation_arc_2d(Vec2::Y, way))
+                        .with_scale(Vec3::new(scale, scale, 1.0)),
+                );
+                // It goes as the planet's own edge comes into the view.
+                let hidden = smoothstep([0.0, view.y * 0.15], far - planet.radius() - view.y * MARK_ARROW);
+                let [r, g, b, _] = planet_look.air[0].1;
+                Color::linear_rgba(r, g, b, 0.9 * hidden)
+            }
+            _ => continue,
+        };
+        if materials.get(&material.0).is_some_and(|material| material.color != color) {
             if let Some(mut material) = materials.get_mut(&material.0) {
-                material.color = Color::WHITE.with_alpha(alpha);
+                material.color = color;
             }
         }
     }

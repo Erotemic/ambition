@@ -420,6 +420,10 @@ fn from_name_resolves_all_new_action_rows() {
         ("shield", CharacterAnim::Block),
         ("roll", CharacterAnim::DodgeRoll),
         ("dodge_roll", CharacterAnim::DodgeRoll),
+        // The human rigs' names for a guard, a roll and an attack from a ledge.
+        ("shield_hold", CharacterAnim::Block),
+        ("roll_forward", CharacterAnim::DodgeRoll),
+        ("ledge_attack", CharacterAnim::LedgeGetupAttack),
         ("wall_jump", CharacterAnim::WallJump),
         ("interact", CharacterAnim::Interact),
         ("jab", CharacterAnim::Slash),

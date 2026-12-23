@@ -35,6 +35,7 @@ impl LdtkLevel {
         ambition_platformer2d_world::rooms::RoomMetadata {
             // The area states it, from all of its levels.
             map_origin: None,
+            view_frame: None,
             camera_policy: take("camera_policy"),
             biome: take("biome"),
             music_track: take("music_track"),

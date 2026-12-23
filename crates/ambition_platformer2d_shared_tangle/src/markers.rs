@@ -40,8 +40,19 @@ impl ambition_platformer2d_core::snapshot::SnapshotState for MatchSeat {
 ///
 /// The session/match publishes this list; the camera does not infer which bodies
 /// belong in the frame. Empty means no cast has been declared.
+///
+/// The second list is each body's place in the cast it started in, which it
+/// keeps when a member before it is out: its colour goes by that place. A body
+/// with none is at its place in the first list.
 #[derive(Resource, Default, Clone, Debug, PartialEq, Eq)]
-pub struct FramedCast(pub Vec<Entity>);
+pub struct FramedCast(pub Vec<Entity>, pub Vec<usize>);
+
+impl FramedCast {
+    /// The place in the starting cast of the member at `index`.
+    pub fn place(&self, index: usize) -> usize {
+        self.1.get(index).copied().unwrap_or(index)
+    }
+}
 
 /// A region of interest for a view whose cast contains the owner.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
@@ -116,7 +127,8 @@ pub struct CastBubble {
     pub diameter_px: f32,
     /// The world units across the view inside the bubble.
     pub span: f32,
-    /// The ring's colour per cast member, in cast order (RGBA, sRGB).
+    /// The ring's colour per cast member, by its place in the starting cast
+    /// (`FramedCast::place`; RGBA, sRGB).
     pub rings: [[f32; 4]; 4],
     /// The colour behind the member inside the bubble (RGBA, sRGB).
     pub backdrop: [f32; 4],

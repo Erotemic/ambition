@@ -293,6 +293,10 @@ pub struct SlotCard {
     /// on: one of `handicap_choices` (`smash_rules.ron`). The player's, not the
     /// fighter's, so a new pick keeps it; an emptied slot drops it.
     pub handicap: u32,
+    /// The team this slot fights for: 0 is none (it fights for itself), and
+    /// `n` is the `n`th of `teams` (`smash_rules.ron`). The player's, so a new
+    /// pick keeps it; an emptied slot drops it.
+    pub team: u8,
     /// The fighter-brain level a CPU at this slot plays at: one of
     /// `cpu_levels` (`smash_rules.ron`). Set to `default_cpu_level` when the
     /// slot first seats a CPU, kept while it stays one, and `0` while nobody
@@ -340,6 +344,8 @@ impl SlotCard {
 #[derive(bevy::prelude::Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SmashSelect {
     slots: [SlotCard; MAX_SMASH_SEATS],
+    /// Do teammates hurt each other in the next match?
+    pub team_attack: bool,
 }
 
 impl SmashSelect {
@@ -462,6 +468,7 @@ impl SmashSelect {
             self.slots[slot].pick = None;
             self.slots[slot].skin = 0;
             self.slots[slot].handicap = 0;
+            self.slots[slot].team = 0;
             self.slots[slot].cpu_level = 0;
         }
         if occupant != SlotOccupant::Cpu {
@@ -515,6 +522,23 @@ impl SmashSelect {
             Some(at) => choices[(at + 1) % choices.len()],
             None => choices[0],
         };
+    }
+
+    /// Move a slot from no team through each of `teams`, and round again. An
+    /// empty slot has nobody to put on a team.
+    pub fn cycle_team(&mut self, slot: usize, teams: usize) {
+        let Some(card) = self.slots.get_mut(slot) else {
+            return;
+        };
+        if card.occupant.participates() {
+            card.team = ((usize::from(card.team) + 1) % (teams + 1)) as u8;
+        }
+    }
+
+    /// Is every participant on one team? Such a match is over as it starts.
+    fn one_side(&self) -> bool {
+        let mut teams = self.slots.iter().filter(|card| card.occupant.participates()).map(|card| card.team);
+        teams.next().is_some_and(|first| first != 0 && teams.all(|team| team == first))
     }
 
     /// Move a CPU slot to the next of `levels`, then through the `dummies`
@@ -589,9 +613,10 @@ impl SmashSelect {
 
     /// Can the battle start?
     ///
-    /// Every participating slot has picked, and at least two participate.
+    /// Every participating slot has picked, at least two participate, and they
+    /// are not all on one team.
     pub fn ready(&self) -> bool {
-        self.decided() >= 2 && self.participating() == self.decided()
+        self.decided() >= 2 && self.participating() == self.decided() && !self.one_side()
     }
 
     /// Why the match cannot start: the key of the line the screen puts under
@@ -601,6 +626,8 @@ impl SmashSelect {
             Some("select.needs_two")
         } else if self.participating() != self.decided() {
             Some("select.drag_tokens")
+        } else if self.one_side() {
+            Some("select.one_team")
         } else {
             None
         }
@@ -667,6 +694,7 @@ impl SmashSelect {
         crate::apply_smash_match_rules(selected_pack, &mut roster, stocks);
         let pool = roster.rules.health_pool;
         let dummies = &crate::rules::smash_rules_in(selected_pack).dummies;
+        let teams = &crate::rules::smash_rules_in(selected_pack).teams;
         roster.participants = self
             .slots
             .iter()
@@ -708,7 +736,10 @@ impl SmashSelect {
                         },
                     })
                     // The kit this match gives seats with none, below.
-                    .on_team(format!("seat {}", slot + 1))
+                    .on_team(match usize::from(card.team).checked_sub(1).and_then(|at| teams.get(at)) {
+                        Some(team) => team.label.clone(),
+                        None => format!("seat {}", slot + 1),
+                    })
                     .with_starting_damage(handicap_damage(card.handicap, pool));
                 Some(match (authors_its_own, seating_melee.clone()) {
                     // Its own repertoire outranks any floor.
@@ -725,9 +756,25 @@ impl SmashSelect {
                 })
             })
             .collect();
+        ring_the_teams(selected_pack, &mut roster);
+        roster.rules.friendly_fire = Some(self.team_attack);
         // Publish under this experience, so another stage's teardown of "the
         // roster" does not remove this one.
         Some(roster.published_by(crate::SMASH_EXPERIENCE))
+    }
+}
+
+/// Ring each team member's off-screen bubble in its team's colour. A seat on no
+/// team keeps its own.
+pub fn ring_the_teams(selected_pack: &ambition_platformer2d::content::PreparedContentPack, roster: &mut MatchParticipantRoster) {
+    let Some(bubble) = roster.rules.cast_framing.as_mut().and_then(|framing| framing.bubble.as_mut()) else {
+        return;
+    };
+    let teams = &crate::rules::smash_rules_in(selected_pack).teams;
+    for (seat, ring) in roster.participants.iter().zip(&mut bubble.rings) {
+        if let Some(team) = teams.iter().find(|team| seat.team.as_ref() == Some(&team.label)) {
+            ring[..3].copy_from_slice(&team.color);
+        }
     }
 }
 

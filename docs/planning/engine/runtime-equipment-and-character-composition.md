@@ -562,6 +562,14 @@ and [`rig_packet8_gpu_bench.py`](../../../scripts/measure/rig_packet8_gpu_bench.
 The asset inspector and moveset inspection path should display the resolved
 body, equipped art and action; add diagnostics there, not a separate editor.
 
+**Store size, 2026-12-23.** The authored part tables are text: 891 full-tier
+tables hold 788 MB, and the full-tier part pages about 1,052 MB. A sample of
+60 tables compresses 14.5 to 1 with zlib. The game can load a compiled binary
+form (`ambition_sprite_part_format`), so the text size is a cost of the
+working store and not of a shipped build. Measure the compiled tables before
+a claim about a shipped size. Compression of the authored text is independent
+of this plan, and does not need shared parts.
+
 ### 9.1 Structural gates (required regardless of hardware)
 
 | Gate | Check |
@@ -710,6 +718,50 @@ looks the same; no full-body baked atlas per hat. The item uses the same
 fact source for NPC and participant-driven bodies. Verify the structural
 storage/lifetime gates before EQ3.
 
+#### First customer: Wren's hood (measured 2026-12-23)
+
+Jon, 2026-12-22, about the hood: Wren needs only separate head art, and must
+reuse the other parts. Wren has two published looks from one recipe:
+`npc_wren` (hair and feathers) and `npc_wren_hooded` (hood up). Each one is a
+complete part publication today. This is the smallest real case of EQ2: a
+look with no item, no modifier and no new inventory.
+
+| Measured, full tier | `wren` | `wren_hooded` |
+| --- | --- | --- |
+| Part page | 840,346 B | 659,138 B |
+| Authored part table (RON) | 3,578,406 B | 2,096,673 B |
+| Draws in all clips | 21,186 | 21,037 |
+| Draws of headwear tracks | 1,447 (7%) | 1,417 (7%) |
+| Area of headwear parts | 13% | 15% |
+
+Headwear tracks are those named for hair, ears, crest, ruff or hood. The two
+tables have 89 track names in common. The hood needs only `wren_hood`,
+`wren_hood_inside` and `hood_nape` beside them. So a second look is about a
+tenth of a character, not a second one.
+
+Three facts that this case must resolve:
+
+- **The two atlases share no identical raster.** Each publication crops and
+  scales its own parts. A shared body needs one publication that owns the
+  body rasters, and a look that adds to it.
+- **Track merges cross the head boundary.** The hooded table has tracks such
+  as `face_mouth__angry__a+wren_mask`, which the plain table keeps apart. A
+  replaceable region must be declared before the visual optimization, which
+  must not merge across it (G3 in
+  [sprite generation](sprite-generation-and-iteration.md#g3--preserve-semantics-through-visual-optimization)).
+- **The hood is drawn in two places in the order.** Its inside and its nape
+  are behind the head, and its front is over the hair. One "hat" layer on top
+  is not sufficient.
+
+The binding already exists for the simulation half: a life in
+`npc_lives.ron` states the look its resident `wears`, and `WornSkin` carries
+it. Only the art behind the look changes. Then a beret or a cap is one more
+small bundle.
+
+**Exit for this customer:** `npc_wren_hooded` publishes headwear only; both
+looks draw the same as before; the measured cost of the second look is
+recorded here.
+
 ### EQ3 — Second grip, shield and contact transitions
 
 **Depends:** EQ1; EQ2's general appearance binding is useful for offhand art.
@@ -808,6 +860,31 @@ unchanged designs, native combat/custody witnesses and measured marginal
 cost. The target can be reviewed and changed in the normal asset inspector.
 Keep open migrations with the owning document; retire completed items to
 short receipts and measurement links.
+
+### EQ6b — Background people made from a seed
+
+**Depends:** EQ2 for heads, EQ4 for clothes. Requested by Jon, 2026-12-22:
+many variants by mixing parts, with no separate render or file for each
+background NPC, and in some cases a unique NPC constructed while the game
+runs.
+
+- **A body profile is shared, and a person is a short list.** A person is a
+  profile, one choice for each region (head, hair, top, bottom, held item)
+  and a palette. Only that list is saved. The seed gives the same list on
+  each peer and after a rewind.
+- **Proportions are the limit.** Of 347 character generator recipes, 267 have
+  different body proportions (2026-12-22). A sleeve fitted to one does not
+  fit another. Start with a small set of profiles made for the crowd, from
+  the generator's 8 base builds. Do not convert named characters: they keep
+  their own proportions.
+- **Color is applied by the game** where one neutral raster reproduces the
+  intended result (section 7.2).
+- **Compatibility is declared, not guessed.** A list that names an unsupported
+  pair is refused when it is prepared.
+
+**Exit:** a room with at least 20 different people from one profile, with one
+copy of the body motion and rasters in memory; the cost of one more person is
+measured.
 
 ### EQ7 — Later customers, conditional on a demonstrated need
 

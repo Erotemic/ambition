@@ -47,6 +47,7 @@ pub mod inventory_layout;
 /// `static_content` (see [`pack::pack_source_text`]).
 
 pub mod content_validation;
+mod story_links;
 pub mod dialogue;
 /// Which of Ambition's named cast may stop thinking — the per-actor dormancy
 /// stances for the bosses, the arena mobs, the duel, and the placed cast.
@@ -76,6 +77,7 @@ pub use ambition_content_pack::CandidateGeneration;
 /// provider fragment.
 pub mod provider;
 pub mod world_preparation;
+pub mod sky_trial;
 pub mod start_profile;
 #[cfg(test)]
 mod alice_moveset;

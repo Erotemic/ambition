@@ -95,6 +95,12 @@ pub struct CameraComposition {
     pub cut: bool,
     pub transition_bounds: Option<ae::Aabb>,
     pub transition_seconds: Option<f32>,
+    /// How fast the zoom follows this region's, in hertz. For a region that
+    /// blends over a long way, whose zoom is already a function of where the
+    /// body is: at the view's own fixed rate, a wide view falls behind a fast
+    /// body. `None` keeps the view's rate.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zoom_hz: Option<f32>,
 }
 impl Default for CameraComposition {
     fn default() -> Self {
@@ -116,6 +122,7 @@ impl Default for CameraComposition {
             cut: false,
             transition_bounds: None,
             transition_seconds: None,
+            zoom_hz: None,
         }
     }
 }

@@ -942,6 +942,48 @@
             scale: 0.4,
         )),
     ),
+    // The notes of the bossofthegame's solo (`boss_notes`, one row a lane of the
+    // note highway). A player can cut them.
+    "boss_note_0": (
+        source: Sheet(target: "boss_notes", animation: "lane_0", animate: true),
+        size: FixedWidth(56.0),
+        rotation: GravityUpright,
+        debug_tint: (1.0, 0.16, 0.45, 1.0),
+        label: "note",
+        expiry_vfx: Some((fx: "glass_shatter", scale: 0.5)),
+    ),
+    "boss_note_1": (
+        source: Sheet(target: "boss_notes", animation: "lane_1", animate: true),
+        size: FixedWidth(56.0),
+        rotation: GravityUpright,
+        debug_tint: (1.0, 0.6, 0.06, 1.0),
+        label: "note",
+        expiry_vfx: Some((fx: "glass_shatter", scale: 0.5)),
+    ),
+    "boss_note_2": (
+        source: Sheet(target: "boss_notes", animation: "lane_2", animate: true),
+        size: FixedWidth(56.0),
+        rotation: GravityUpright,
+        debug_tint: (0.6, 0.95, 0.12, 1.0),
+        label: "note",
+        expiry_vfx: Some((fx: "glass_shatter", scale: 0.5)),
+    ),
+    "boss_note_3": (
+        source: Sheet(target: "boss_notes", animation: "lane_3", animate: true),
+        size: FixedWidth(56.0),
+        rotation: GravityUpright,
+        debug_tint: (0.1, 0.42, 1.0, 1.0),
+        label: "note",
+        expiry_vfx: Some((fx: "glass_shatter", scale: 0.5)),
+    ),
+    "boss_note_4": (
+        source: Sheet(target: "boss_notes", animation: "lane_4", animate: true),
+        size: FixedWidth(56.0),
+        rotation: GravityUpright,
+        debug_tint: (0.66, 0.2, 1.0, 1.0),
+        label: "note",
+        expiry_vfx: Some((fx: "glass_shatter", scale: 0.5)),
+    ),
     // The bossofthegame's keystrokes (`boss_keycaps`, one row a letter, and
     // `back`, the backspace key): `keycap_<row>` (`docs/planning/game/final-boss.md`).
     "keycap_a": (

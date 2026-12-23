@@ -310,6 +310,24 @@ impl Default for CardViewSettings {
     }
 }
 
+/// Geometry of a game's own in the spatial scene: a mesh or a light. Each view
+/// that shows `of` shows it.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct SceneGuest {
+    /// The body or fixture that it belongs to.
+    pub of: Entity,
+    /// Where it paints among the cards, in the units of physical depth: larger
+    /// is nearer. The depth bias of its material is added to it.
+    pub paint: f32,
+}
+
+/// Put the guests in the scene's order and in its views.
+fn seat_scene_guests(mut commands: Commands, guests: Query<(Entity, &SceneGuest), Changed<SceneGuest>>) {
+    for (guest, seat) in &guests {
+        commands.entity(guest).try_insert((CardScope::Source(seat.of), CardPaintDepth(seat.paint)));
+    }
+}
+
 /// A view's card camera.
 #[derive(Component, Debug)]
 pub struct CardViewCamera;
@@ -558,7 +576,7 @@ impl Plugin for CardViewPlugin {
         );
         app.add_systems(
             PostUpdate,
-            (realize_card_scenery, drawings::realize_card_drawings, backdrop::realize, spatial_scenery::realize_spatial_scenery)
+            (realize_card_scenery, drawings::realize_card_drawings, backdrop::realize, spatial_scenery::realize_spatial_scenery, seat_scene_guests)
                 .in_set(world_mesh::CardWorldMeshSet)
                 .run_if(card_outputs_enabled),
         );

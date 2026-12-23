@@ -34,6 +34,9 @@ pub struct HighwayLook {
     pub multipliers: [Color; 4],
     /// A light at each fret target that flashes when it is hit.
     pub hit_lights: bool,
+    /// Draw the solid parts in the transparent pass too, for a host that
+    /// sorts its whole scene there ([`crate::HighwayPart`]).
+    pub blended: bool,
 }
 
 impl Default for HighwayLook {
@@ -57,6 +60,7 @@ impl Default for HighwayLook {
             board_repeat: 10.4,
             multipliers: [Color::srgb(0.30, 0.32, 0.55), Color::srgb(1.0, 0.72, 0.1), Color::srgb(0.15, 0.95, 0.35), Color::srgb(0.85, 0.2, 1.0)],
             hit_lights: true,
+            blended: false,
         }
     }
 }

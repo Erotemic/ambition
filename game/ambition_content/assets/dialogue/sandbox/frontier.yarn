@@ -208,7 +208,7 @@ title: frontier_innkeeper
     Pearl: Lie down or move along, dear. The cots are for lying down.
     -> Can I charge up here?
         Pearl: Just past the last cot. Mind the buckets.
-    -> Where are Alice and Bob? <<if verdict("world.flag_set", "intro_arrived_siding") == "satisfied" and verdict("world.flag_set", "intro_bob_at_the_inn") == "satisfied">>
+    -> Where are Alice and Bob? <<if verdict("story.now", "west.at_the_inn") == "satisfied">>
         Pearl: The cots by the window. Try not to open the curtains all at once.
     -> ‹go›
 <<elseif verdict("world.flag_set", "frontier_innkeeper_met") == "not_satisfied">>
@@ -216,7 +216,7 @@ title: frontier_innkeeper
     Pearl: Welcome to the Lie-Down. A cot by the hour, a bucket with every cot.
     -> I'm a robot. I don't get gate-sick.
         Pearl: Then you can carry buckets. No, I'm teasing. There's a charger past the last cot.
-        <<if verdict("world.flag_set", "intro_arrived_siding") == "satisfied" and verdict("world.flag_set", "intro_bob_at_the_inn") == "satisfied">>
+        <<if verdict("story.now", "west.at_the_inn") == "satisfied">>
             Pearl: Two surveyors are by the window. Try not to let the sun in on them.
         <<endif>>
     -> ‹go›

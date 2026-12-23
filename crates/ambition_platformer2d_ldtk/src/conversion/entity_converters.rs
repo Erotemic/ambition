@@ -1456,6 +1456,7 @@ pub(super) fn convert_camera_zone(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissio
         },
         bounds: bounds("view_bounds")?,
         transition_bounds: bounds("transition_bounds")?,
+        zoom_hz: field_f32(entity, "zoom_hz").filter(|hz| *hz > 0.0),
         transition_seconds: field_f32(entity, "transition_seconds")
             .filter(|seconds| *seconds > 0.0),
         selection: match word("selection").as_str() {

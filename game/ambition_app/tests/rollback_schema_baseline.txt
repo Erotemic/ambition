@@ -90,6 +90,7 @@ actor.render_size	component-clone	ActorRenderSize	bevy_ggrs clone snapshot; not 
 actor.resident_witnesses	resource-clone-custom-checksum	ResidentWitnesses	bevy_ggrs clone snapshot + the harm each resident saw, recent sightings with their room and tick
 actor.rig_feet_offset	component-clone	RigFeetOffset	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.ruleset_owns_death	component-canonical	RulesetOwnsDeath	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.size_stated_by_role	component-clone	SizeStatedByRole	bevy_ggrs clone snapshot; not in the session checksum
 actor.spawn_baseline	component-clone	SpawnBaseline	bevy_ggrs clone snapshot; not in the session checksum
 actor.sprite_offset	component-clone	ActorSpriteOffset	bevy_ggrs clone snapshot; not in the session checksum
 actor.sprite_posed_body	component-clone	SpritePosedBody	bevy_ggrs clone snapshot; not in the session checksum

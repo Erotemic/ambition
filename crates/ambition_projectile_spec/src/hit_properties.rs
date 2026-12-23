@@ -37,7 +37,7 @@ macro_rules! text_choice {
         }
     };
 }
-text_choice!(ClashPolicy as ClashPolicyCodec, {Normal => "normal", Transcendent => "transcendent"});
+text_choice!(ClashPolicy as ClashPolicyCodec, {Normal => "normal", Transcendent => "transcendent", Cuttable => "cuttable"});
 text_choice!(TechPolicy as TechPolicyCodec, {Normal => "normal", Deny => "deny"});
 text_choice!(ArmorInteraction as ArmorInteractionCodec, {Respect => "respect", Bypass => "bypass"});
 

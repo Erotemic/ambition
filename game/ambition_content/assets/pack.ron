@@ -67,6 +67,9 @@
         (path: "data/movesets/hobford_adventurers.ron", schema: "moveset", version: 1),
         (path: "data/movesets/dennis.ron", schema: "moveset", version: 1),
         (path: "data/movesets/carl_stargan.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/wren.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/geppetto.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/clause.ron", schema: "moveset", version: 1),
         (path: "data/movesets/cellular_automaton.ron", schema: "moveset", version: 1),
         (path: "data/movesets/director.ron", schema: "moveset", version: 1),
         (path: "data/movesets/emmy_noether.ron", schema: "moveset", version: 1),
@@ -201,6 +204,9 @@
         (path: "data/fighters/goblin.ron", schema: "smash_fighter", version: 1),
         (path: "data/fighters/npc_emmy_noether.ron", schema: "smash_fighter", version: 1),
         (path: "data/fighters/npc_carl_stargan.ron", schema: "smash_fighter", version: 1),
+        (path: "data/fighters/npc_wren.ron", schema: "smash_fighter", version: 1),
+        (path: "data/fighters/npc_geppetto.ron", schema: "smash_fighter", version: 1),
+        (path: "data/fighters/npc_clause.ron", schema: "smash_fighter", version: 1),
         (path: "data/fighters/special_patent_clerk.ron", schema: "smash_fighter", version: 1),
         (path: "data/fighters/projectile_polygon.ron", schema: "smash_fighter", version: 1),
         (path: "data/fighters/pugnacious_polygon.ron", schema: "smash_fighter", version: 1),
@@ -277,6 +283,8 @@
         (path: "data/ambition_text.ron", schema: "ambition_text", version: 1),
         // Save flags that set other save flags: the intro route's consequences.
         (path: "data/flag_chains.ron", schema: "flag_chains", version: 1),
+        // The points of the story, which scenes and conversations ask for.
+        (path: "data/milestones.ron", schema: "milestones", version: 1),
         // Its NPC lives: planning domains and who lives by them.
         (path: "data/npc_lives.ron", schema: "npc_lives", version: 1),
         // Its areas: the card shown on entering each, and the rooms it holds.

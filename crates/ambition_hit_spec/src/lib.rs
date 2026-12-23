@@ -39,11 +39,14 @@ impl HitTargets {
 }
 
 /// Transcendent attacks pass through other attacks. They can still hit bodies.
+/// An opposed swing destroys a cuttable shot, at any damage and in a room
+/// where attacks do not clank. The swing goes on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ClashPolicy {
     #[default]
     Normal,
     Transcendent,
+    Cuttable,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

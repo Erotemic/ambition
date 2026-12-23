@@ -1,6 +1,6 @@
 # Agent 2: story spine
 
-**In hand:** nothing.
+**In hand:** item 3, start at a milestone (2026-12-23).
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.
@@ -18,12 +18,6 @@ keep their cursors. A milestone is a declared fact that they share.
 
 ## Items
 
-1. **Milestones as data.** A row gives an id, what must be true before it,
-   what makes it true and what replaces it. A condition can ask for a
-   milestone. Use the first Western item as the first customer.
-2. **Checks at load.** Report a fact that is read but that nothing writes, a
-   milestone that nothing can reach, and two scenes that can start together.
-   Count all the ways to write a flag, `seen_flag` and arrival facts included.
 3. **Start at a milestone.** A run and a test can begin at any milestone, with
    its facts, cast places and items. It uses the ordinary save road.
 4. **What next.** The journal shows the current lead in the words of a
@@ -34,7 +28,9 @@ keep their cursors. A milestone is a declared fact that they share.
 6. **Close Act Zero.** Start after agent 5's item 3. Make one continuous recorded run, correct what the run
    shows, and close the list in [its owner](../game/act-zero.md).
 7. **Then move Act Zero to milestones.** The two recorded orders of the opening
-   must give the same scenes before and after.
+   must give the same scenes before and after. `story_links.rs` lists 213
+   pairs of older scenes that it cannot tell apart: run
+   `cargo test -p ambition_content --lib -- the_shipped_story --nocapture`.
 
 ## Acceptance
 

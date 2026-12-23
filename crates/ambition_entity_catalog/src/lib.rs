@@ -1015,6 +1015,15 @@ pub enum VolumeShape {
 }
 
 impl VolumeShape {
+    /// This volume on a body `ratio` times the size.
+    pub fn scaled(self, ratio: f32) -> Self {
+        let by = |(x, y): (f32, f32)| (x * ratio, y * ratio);
+        match self {
+            Self::Rect { offset, half_extents } => Self::Rect { offset: by(offset), half_extents: by(half_extents) },
+            Self::Circle { offset, radius } => Self::Circle { offset: by(offset), radius: radius * ratio },
+        }
+    }
+
     /// How far in front of the body this volume reaches, body-local.
     ///
     /// Call this; do not write `offset + half_extent` at a call site, which
@@ -4143,6 +4152,30 @@ pub struct MovesetContract {
 }
 
 impl MovesetContract {
+    /// Grow (or shrink) the reach of every move by `ratio`, for a body built
+    /// at another size than its table was written for: the hit volumes, the
+    /// reflecting faces, and the place and size of the move's effects. Times,
+    /// damage, launches and the body's own motion do not change.
+    pub fn scale_reach(&mut self, ratio: f32) {
+        if !ratio.is_finite() || ratio <= 0.0 { return; }
+        for spec in &mut self.moves {
+            for window in &mut spec.windows {
+                if let WindowTag::ReflectProjectiles { shape, .. } = &mut window.tag {
+                    *shape = shape.scaled(ratio);
+                }
+                for volume in &mut window.volumes {
+                    volume.shape = volume.shape.scaled(ratio);
+                }
+            }
+            for event in &mut spec.events {
+                if let MoveEventKind::Vfx { at, scale, .. } = &mut event.kind {
+                    *at = (at.0 * ratio, at.1 * ratio);
+                    *scale *= ratio;
+                }
+            }
+        }
+    }
+
     /// Give ordinary smash strikes a payoff after the move bindings resolve.
     /// An explicit policy or payoff takes priority. A zero maximum disables charge.
     pub fn apply_smash_charge_defaults(&mut self) {

@@ -20,8 +20,7 @@ pub(crate) const FUMBLE: InputAction = InputAction::device_verb("Fumble");
 /// The one who plays.
 pub(crate) const PLAYER: ParticipantId = ParticipantId::PRIMARY;
 
-/// The keys of a lane are one for each finger, and a number. The first is the
-/// one that the track names.
+/// The lanes are the number keys, from the left.
 pub(crate) fn controls() -> GameControls {
     use GamepadButton as Pad;
     use KeyCode as Key;
@@ -29,11 +28,6 @@ pub(crate) fn controls() -> GameControls {
     let pad = |button, verb| bind(InputProfile::Gameplay, OverrideControl::Button(button), verb);
     let [one, two, three, four, five] = LANES;
     GameControls::speaking(LANES.into_iter().chain([STAR, FUMBLE])).with_changes([
-        key(Key::KeyA, one),
-        key(Key::KeyS, two),
-        key(Key::KeyJ, three),
-        key(Key::KeyK, four),
-        key(Key::KeyL, five),
         key(Key::Digit1, one),
         key(Key::Digit2, two),
         key(Key::Digit3, three),

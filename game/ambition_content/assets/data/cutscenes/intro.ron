@@ -462,7 +462,7 @@
         // behind, gate-sick. They go to the Lie-Down Inn, where they stay
         // (`intro_arrived_siding`).
         starts_in: ["frontier_siding_station"],
-        starts_when: Some("world.flag_set intro_alice_at_station and world.flag_set intro_bob_at_station"),
+        starts_when: Some("story.now west.arrival"),
         roles: [("alice", FirstOf("npc_alice")), ("bob", FirstOf("npc_bob"))],
         beats: [
             SetFlag(id: "intro_departed", on: true),
@@ -485,7 +485,7 @@
         // while Scout plays on. Each is a body on the way (`actor.travel_to`);
         // Alice's arrival at the inn is `intro_arrived_siding`.
         starts_in: ["frontier_siding_station"],
-        starts_when: Some("world.flag_set intro_siding_arrival_seen"),
+        starts_when: Some("story.now west.walk_to_the_inn"),
         roles: [("alice", FirstOf("npc_alice")), ("bob", FirstOf("npc_bob"))],
         beats: [
             Command(line: "actor.release @alice"),

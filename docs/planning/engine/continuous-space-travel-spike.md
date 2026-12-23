@@ -1,12 +1,12 @@
 # Continuous surface-to-space travel: the design spike
 
-**State:** PLANNED, on hold (Jon, 2026-12-22: "I don't want to start it yet";
-profiling work comes first). A first pass of measurements ran on 2026-12-22;
-no code is written. **Selected for Western (Jon, 2026-12-23),** and in the
-hands of the space travel session. It does not wait for the railway; see the
-[Western queue](../queues/western.md#sky-and-space). An agent judges each step from traces and captured frames; no step waits
-for a person to fly it. To start, read [the design](#the-design-jon-2026-12-22)
-and build [the first slice](#the-first-slice). Story mechanics SM18,
+**State:** ACTIVE, **selected for Western (Jon, 2026-12-23),** and in the hands
+of the space travel session; see the
+[Western queue](../queues/western.md#sky-and-space).
+[The first slice](#the-first-slice) is built: `./run_game.sh -- --start-room
+sky_trial/western`. S2 is next. An agent judges each step from traces and
+captured frames; no step waits for a person to fly it. A first set of
+measurements ran on 2026-12-22. Story mechanics SM18,
 [`../game/story-mechanics.md`](../game/story-mechanics.md).
 
 **Customer:** the story's Ship of the Imagination voyages: a learned
@@ -165,7 +165,7 @@ work is in steps that each give the game something and can each be the last:
 |---|---|---|
 | **S1. A ring world** | A planet you can walk all the way round. Good without any ship | **Built for Western:** the Iron Road and the desert road wrap at the Outer and West Salt Plains, 64,944 units round ([world composition](../game/world-composition.md#western-capital)). Science is open at both ends |
 | **S2. The band of sky** | Flight over a whole world, and dropping in anywhere | Medium: long flights over many rooms at speed, with no hitch |
-| **S3. The seam** | Sky to space to another sky | **High: decide here whether to go on** |
+| **S3. The seam** | Sky to space to another sky | **Decide here whether to go on.** The sky-to-space half is [built as a trial](#the-first-slice); the second planet is not |
 | **S4. Space from a chart** | A large place to fly in | Medium: the generator exists, the format and the content do not |
 | **S5. Warp and voyages** | The Society's expeditions | Content |
 
@@ -182,8 +182,45 @@ with God Mode's All Abilities, which also lifts the Mana cost of flight.
    stretch.
 
 One planet is enough. It is a trial to look at, so placeholder art will do,
-and it may be thrown away. Jon flies it, and then S2, the full seam and the
-rest are worth planning in detail or are dropped.
+and it may be thrown away.
+
+**Built 2026-12-23.** `game/ambition_content/src/sky_trial.rs` (the room and
+its geometry) and `presentation/sky_trial.rs` (the picture). To fly it: start
+in the room above, press the flight toggle, and go up. No door leads to it.
+
+- **There is no seam to match.** The simulation stays one flat room: across is
+  a place on the ring, up is height. Only the picture bends. One set of meshes
+  draws the road and the planet, flat below 800 px and a full circle above
+  2,600 px, so no picture takes the place of another. Gravity does not tilt.
+- **The place under the body is the place it lands on,** at every height. This
+  is the design's "you land where you come down" with no mapping to do.
+- **The planet is at true size.** The ring is two stretches of the road (Sage
+  Basin and Red Mesa), 8,192 px round, a radius of 1,304 px.
+- **It writes no map.** It reads `frontier_belt_sage_basin` and
+  `frontier_belt_red_mesa` from `frontier.ldtk` when the room is made: their
+  blocks, props, scenery and coach roofs. New land in them shows in the trial.
+  It needs each of them 4,096 px wide with the road at y 1408, and it does not
+  draw a platform that moves.
+- **The far country** keeps its parallax over the road and comes to stand on
+  the rim as the ground bends.
+- **The stars** stay fixed while the body goes round, so the turn shows.
+- **The camera** needed one engine part: a camera zone can state how fast its
+  zoom follows (`zoom_hz`). The view's own fixed rate fell behind a body that
+  climbs at flight speed.
+- **Checked:** `the_sky_trial_flies_to_space_and_back` flies the trip with the
+  player's controls, and flies it again under a session that rewinds 4 ticks
+  each tick: the two paths are the same.
+
+What it does not answer:
+
+| Question | Now |
+|---|---|
+| Scout is very small in space (about 14 px on a 1080p screen, less farther out) | A ship three times as long helps. A marker or a smaller planet are the other ways |
+| A real world's size | Western's ring is 64,944 px, a radius of 10,336 px. At true size Scout is not visible beside it, so a real planet must shrink as the ground bends |
+| Another planet | Not built. Near a planet, down is always the planet. The free turn of the camera begins where a second one pulls |
+| Things that live on the road (the beests) | Left out: a body is drawn flat, so it would float when the ground bends |
+| The ends of the room | The ring repeats five times side by side and the sky stops at 5,000 px. A real ring joins its ends |
+| Cost | Not measured in a release build |
 
 ### The ship
 
@@ -217,6 +254,46 @@ smaller), whether Western is a moon, a belt or a cloud world (the story keeps
 all three), and what stands in the sky over a place whose rooms
 are tall.
 
+## S2, the sky over the whole ring
+
+Planned from the map and the code, 2026-12-23. No code is written.
+
+**Measured.** Each place round the ring has an outdoor room with an open top:
+there is no gap. For 45,664 units of the 64,944 the first ground under the sky
+is a town roof or street (tops at y -2176 to -768); for 19,280 it is the road.
+A crossing through a top or bottom edge already keeps the body's place along
+the edge (`edge_crossing_arrival`), and a `Continuous` one has no fade.
+
+**The shape.**
+
+1. **One sky room, `sky/western`,** from a room source, as the trial is. It is
+   the ring wide, and its bottom follows the outdoor tops.
+2. **The openings are derived, not authored.** World preparation takes the
+   topmost outdoor room at each place from the map positions, and adds an edge
+   exit along the part of its top that nothing covers, with its twin in the
+   sky. New land needs no edit for the sky, and `frontier.ldtk` does not
+   change. An interior (a closed top) is never topmost.
+3. **The ends meet.** The sky's left and right edges are exits to each other,
+   as the salt plains are on the ground.
+4. **The planet shrinks as the ground bends.** At true size the radius is
+   10,336 and Scout is not visible beside it. The ground is drawn smaller about
+   the place under the body, down to about the trial's radius, so that place
+   does not move and the landing stays true.
+5. **Flight gets faster with height,** by the same amount that the ground gets
+   smaller, so that the ground passes at one speed on the screen. At 760 units
+   each second a turn of the ring takes 85 seconds; from full height, about 11.
+6. **The ground's picture** is one strip for each room, baked from the room, at
+   the size it has on the rim. The full art of 30 rooms is too much to load.
+
+**Passes when** a headless flight leaves from a road room and a town room,
+crosses the join, and lands in a different room at the place under it; the same
+flight under rewinds is the same; and frames on each side of an opening agree.
+
+**Not known:** whether the view can show the room below and the sky together
+while the body is near an opening. A room draws its own ground, so the sky draws
+the strip where the room was. If the two do not agree to the pixel, the change
+shows.
+
 ## S3, the second pass: the seam
 
 Prove sky to space to another sky before anything else.
@@ -231,10 +308,10 @@ Prove sky to space to another sky before anything else.
    the ground's far edges bend down, so that the last picture of the sky and
    the first of space agree. Coming down is the same in reverse.
 
-Rooms can already join with no fade (`LoadingZonePresentation::Continuous`),
-and more than one room can be live. Not known: whether two rooms of
-different worlds can be drawn at once over the seam, or whether one matching
-picture is enough. Find that first; it decides the build.
+The first slice changes this plan: near a planet, the flat room and the round
+picture are one place, so the crossing from sky to space needs no second room.
+The room to cross into begins far out, where the view holds the whole planet
+and nothing but stars and discs has to match.
 
 It passes when a player takes off, crosses and lands with no cut, no loss of
 control and no hitch, from either side of a planet; a sync-test session with

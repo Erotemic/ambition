@@ -361,15 +361,23 @@ fn faceted(outline: &[Vec2], rings: &[Ring], uv: Vec2) -> Mesh {
         let flat = middle + (outline[corner % outline.len()] - middle) * ring.0;
         Vec3::new(flat.x, ring.1, flat.y)
     };
+    let mut faces = Vec::new();
     for pair in rings.windows(2) {
         let (outer, inner) = (&pair[0], &pair[1]);
         if outer.0 == inner.0 && outer.1 == inner.1 {
             continue;
         }
         for corner in 0..outline.len() {
-            let points = [at(outer, corner), at(outer, corner + 1), at(inner, corner + 1), at(inner, corner)];
+            faces.push(([at(outer, corner), at(outer, corner + 1), at(inner, corner + 1), at(inner, corner)], outer.2, inner.2));
+        }
+    }
+    // The far faces first: a blended solid has no depth to sort its own.
+    let depth = |points: &[Vec3; 4]| points.iter().map(|point| point.z).sum::<f32>();
+    faces.sort_by(|a, b| depth(&a.0).total_cmp(&depth(&b.0)));
+    for (points, outer, inner) in faces {
+        {
             let normal = (points[1] - points[0]).cross(points[2] - points[0]);
-            let [a, b, c, d] = [0, 1, 2, 3].map(|i| shape.vertex(points[i], normal, uv, if i < 2 { outer.2 } else { inner.2 }));
+            let [a, b, c, d] = [0, 1, 2, 3].map(|i| shape.vertex(points[i], normal, uv, if i < 2 { outer } else { inner }));
             shape.indices.extend([a, b, c, a, c, d]);
         }
     }

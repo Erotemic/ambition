@@ -174,6 +174,16 @@ Port `ambition.boss.perform@1`, request: `this.requests.push(request("<alias>", 
 | `serial` | list of integer (u32) | required |  |
 | `row` | text or () | `()` | The row of its sheet the minion plays. Omit the row to let it go into the fight. |
 
+## `size_summon`
+
+Port `ambition.boss.size_summon@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `label` | text | required |  |
+| `serial` | list of integer (u32) | required |  |
+| `height` | number | required | How tall it stands, in world units. |
+
 ## `boss_drive`
 
 Port `ambition.boss.drive@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
@@ -443,7 +453,7 @@ Port `ambition.projectiles.spawn@3`, request: `this.requests.push(request("<alia
 | field | value | when absent | meaning |
 |---|---|---|---|
 | `reply` | { request: integer (u32), selector: text } or () | `()` | Optional action_result callback for actual creation or refusal. |
-| `properties` | { targets: { grounded: bool, airborne: bool, prone: bool }, clash: one of: "normal" \| "transcendent", hitlag_scale: number, sdi_scale: number, tech: one of: "normal" \| "deny", weight: number or (), armor: one of: "respect" \| "bypass", cuts_scenery: bool } | `#{ targets: #{ grounded: true, airborne: true, prone: true }, clash: "normal", hitlag_scale: 1.0, sdi_scale: 1.0, tech: "normal", weight: (), armor: "respect", cuts_scenery: false }` | Contact policy. |
+| `properties` | { targets: { grounded: bool, airborne: bool, prone: bool }, clash: one of: "normal" \| "transcendent" \| "cuttable", hitlag_scale: number, sdi_scale: number, tech: one of: "normal" \| "deny", weight: number or (), armor: one of: "respect" \| "bypass", cuts_scenery: bool } | `#{ targets: #{ grounded: true, airborne: true, prone: true }, clash: "normal", hitlag_scale: 1.0, sdi_scale: 1.0, tech: "normal", weight: (), armor: "respect", cuts_scenery: false }` | Contact policy. |
 | `guard` | integer (u32) or () | `0` | Shield damage bonus, or unit for an unblockable shot. |
 | `origin` | [x, y] | required | Where the shot starts (world units, +Y down). |
 | `dir` | [x, y] | required | Its direction; the domain normalizes it. |

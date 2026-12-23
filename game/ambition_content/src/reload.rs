@@ -837,6 +837,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_flag_chains,
     },
     PackDerivedFamily {
+        domain: ambition_persistence::story::MILESTONES_SCHEMA,
+        publish: publish_milestones,
+    },
+    PackDerivedFamily {
         domain: ambition_content_schemas::npc_lives::NPC_LIVES_SCHEMA,
         publish: crate::npc_lives::publish,
     },
@@ -1492,6 +1496,15 @@ pub(crate) fn publish_flag_chains(
 ) {
     let chains = ambition_content_schemas::flag_chains::lowered_flag_chains(pack).cloned().unwrap_or_default();
     world.insert_resource(crate::intro::route_state::FlagChains(chains));
+}
+
+/// Absent in the candidate means a story with no milestones, as at startup.
+pub(crate) fn publish_milestones(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    let rows = ambition_persistence::story::lowered_story(pack).map(|story| story.milestones.clone()).unwrap_or_default();
+    world.insert_resource(ambition_platformer2d_runtime::milestones::Milestones(rows));
 }
 
 /// Absent in the candidate means remove: every line takes the generic blip,

@@ -287,6 +287,9 @@ pub enum InterruptTrigger {
     OnPhaseEnter { phase: BossEncounterPhase },
     /// Every `every_s` seconds of pattern time.
     OnTimer { every_s: f32 },
+    /// The boss's health is below this fraction (`0..=1`). It holds for as long
+    /// as the health is there, so the rule's `cooldown_s` says how often.
+    OnHpBelow { fraction: f32 },
 }
 
 /// A rule that yanks the boss out of its timeline and into a named stance.

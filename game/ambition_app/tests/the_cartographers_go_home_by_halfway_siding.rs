@@ -73,7 +73,7 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
 
     let flag = |sim: &mut ambition_app::Platformer2dSimHarness, id: &str| save(sim).flag(id);
     for frame in 0..60 * 180 {
-        if flag(&mut sim, "intro_arrived_siding") && flag(&mut sim, "intro_bob_at_the_inn") {
+        if flag(&mut sim, "milestone.west.at_the_inn") {
             break;
         }
         sim.step(ambition_app::AgentAction { confirm: frame % 10 == 0, ..crate::common::base() });
@@ -98,6 +98,13 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
         [true; 5],
         "(came out, arrival played, walk started, Alice at the inn, Bob at the inn) at Halfway Siding; journeys {journeys}; bodies {bodies}"
     );
+    let story = |sim: &ambition_app::Platformer2dSimHarness| {
+        use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, ConditionCatalog};
+        let catalog = sim.world().resource::<ConditionCatalog>();
+        ["story.now west.arrival", "story.now west.walk_to_the_inn", "story.now west.at_the_inn", "story.reached west.arrival"]
+            .map(|line| catalog.holds(sim.world(), &catalog.prepare_line(line).unwrap(), &AuthoredAsk::new("test", "west")))
+    };
+    assert_eq!(story(&sim), [false, false, true, true], "each milestone of the arrival replaced the one before it");
     assert_eq!(room_id(&mut sim), STATION, "Scout stays where the ring put it");
 
     // Rebuild the inn from the saved journeys after both travelers arrived offscreen.

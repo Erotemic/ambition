@@ -9,7 +9,7 @@ use bevy_note_highway_core::{Note, NoteKind, NoteState, RunEvent, MAX_LANES};
 
 use crate::geometry::{lane_x, GemShape};
 use crate::kit::{Kit, FORMS, NEAR_END};
-use crate::{Highway, HighwayClock, HighwayEvent, HighwayLook, HighwayStep, HighwaySystems, NoteStyle};
+use crate::{Highway, HighwayClock, HighwayEvent, HighwayLook, HighwayPart, HighwayStep, HighwaySystems, NoteStyle};
 
 /// Seconds that the light takes up the track when the quasar power starts.
 const SURGE: f32 = 0.6;
@@ -132,27 +132,28 @@ fn build_tracks(
         let layers = layers.cloned().unwrap_or_default();
         let kit = Kit::new(look, lanes, &mut meshes, &mut materials, &mut images);
         commands.entity(highway).with_children(|parts| {
-            parts.spawn((Mesh3d(kit.board.clone()), MeshMaterial3d(kit.board_material.clone()), layers.clone()));
+            parts.spawn((HighwayPart, Mesh3d(kit.board.clone()), MeshMaterial3d(kit.board_material.clone()), layers.clone()));
             for mesh in [&kit.lines, &kit.rails] {
-                parts.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(kit.rail_material.clone()), layers.clone()));
+                parts.spawn((HighwayPart, Mesh3d(mesh.clone()), MeshMaterial3d(kit.rail_material.clone()), layers.clone()));
             }
             let above = |y: f32| Transform::from_xyz(0.0, y, 0.0);
-            parts.spawn((Current(highway), Mesh3d(kit.board.clone()), MeshMaterial3d(kit.current.clone()), above(0.006), layers.clone()));
-            parts.spawn((Mesh3d(kit.rail_lights.clone()), MeshMaterial3d(kit.rail_light.clone()), layers.clone()));
+            parts.spawn((HighwayPart, Current(highway), Mesh3d(kit.board.clone()), MeshMaterial3d(kit.current.clone()), above(0.006), layers.clone()));
+            parts.spawn((HighwayPart, Mesh3d(kit.rail_lights.clone()), MeshMaterial3d(kit.rail_light.clone()), layers.clone()));
             let bar = above(0.02).with_scale(Vec3::new(lanes as f32, 1.0, 0.16));
-            parts.spawn((Mesh3d(kit.plate.clone()), MeshMaterial3d(kit.strike.clone()), bar, layers.clone()));
-            parts.spawn((Wave(highway), Mesh3d(kit.plate.clone()), MeshMaterial3d(kit.wave.clone()), above(0.03), Visibility::Hidden, layers.clone()));
+            parts.spawn((HighwayPart, Mesh3d(kit.plate.clone()), MeshMaterial3d(kit.strike.clone()), bar, layers.clone()));
+            parts.spawn((HighwayPart, Wave(highway), Mesh3d(kit.plate.clone()), MeshMaterial3d(kit.wave.clone()), above(0.03), Visibility::Hidden, layers.clone()));
             for side in [-1.0, 1.0] {
                 let rail = Transform::from_xyz(side * (lanes as f32 * 0.5 + 0.08), 0.2, 0.0);
                 let bolt = Bolt { highway, side };
-                parts.spawn((bolt, Mesh3d(kit.bolts[0].clone()), MeshMaterial3d(kit.bolt.clone()), rail, Visibility::Hidden, layers.clone()));
+                parts.spawn((HighwayPart, bolt, Mesh3d(kit.bolts[0].clone()), MeshMaterial3d(kit.bolt.clone()), rail, Visibility::Hidden, layers.clone()));
             }
             for (lane, art) in kit.lanes.iter().enumerate() {
                 let at = Vec3::X * lane_x(lane, lanes);
                 let ring = kit.gem.at(1.0).expect("a whole gem has a material").clone();
-                parts.spawn((Mesh3d(kit.targets[lane].clone()), MeshMaterial3d(ring), Transform::from_translation(at), layers.clone()));
-                parts.spawn((Mesh3d(kit.lane_light.clone()), MeshMaterial3d(art.light.clone()), Transform::from_translation(at), layers.clone()));
+                parts.spawn((HighwayPart, Mesh3d(kit.targets[lane].clone()), MeshMaterial3d(ring), Transform::from_translation(at), layers.clone()));
+                parts.spawn((HighwayPart, Mesh3d(kit.lane_light.clone()), MeshMaterial3d(art.light.clone()), Transform::from_translation(at), layers.clone()));
                 parts.spawn((
+                    HighwayPart,
                     Button { highway, lane, down: 0.0, kick: 0.0 },
                     Mesh3d(kit.button.clone()),
                     MeshMaterial3d(art.button.clone()),
@@ -232,7 +233,7 @@ fn scroll(
         });
         for (piece, next) in wanted {
             let entity = commands
-                .spawn((Mesh3d(next.mesh), MeshMaterial3d(next.material), next.at, layers.cloned().unwrap_or_default(), ChildOf(highway)))
+                .spawn((HighwayPart, Mesh3d(next.mesh), MeshMaterial3d(next.material), next.at, layers.cloned().unwrap_or_default(), ChildOf(highway)))
                 .id();
             pieces.0.insert(piece, entity);
         }
@@ -466,7 +467,7 @@ fn start_fires(
     }
     for (highway, fire, at) in fires {
         let layers = highways.get(highway).ok().and_then(|(.., layers)| layers).cloned().unwrap_or_default();
-        commands.spawn((fire, Transform::from_translation(at).with_scale(Vec3::ZERO), Visibility::default(), layers, ChildOf(highway)));
+        commands.spawn((HighwayPart, fire, Transform::from_translation(at).with_scale(Vec3::ZERO), Visibility::default(), layers, ChildOf(highway)));
     }
 }
 

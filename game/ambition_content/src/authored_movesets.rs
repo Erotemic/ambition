@@ -97,6 +97,8 @@ mod reach_tests {
         "polygon_projectile_grab",
         // Its void, which borrows the same grab.
         "void_projectile_polygon_grab",
+        // Geppetto can catch a fighter with his thread.
+        "npc_geppetto_grab",
     ];
 
     /// Is this move a declared tether, or the running variant the engine derives

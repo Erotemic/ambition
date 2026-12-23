@@ -2,7 +2,7 @@
 
 use ambition_snapshot::{snapshot::SnapshotState, snapshot_unit_enum};
 
-snapshot_unit_enum!(crate::ClashPolicy { Normal = 0, Transcendent = 1 });
+snapshot_unit_enum!(crate::ClashPolicy { Normal = 0, Transcendent = 1, Cuttable = 2 });
 snapshot_unit_enum!(crate::TechPolicy { Normal = 0, Deny = 1 });
 snapshot_unit_enum!(crate::ArmorInteraction { Respect = 0, Bypass = 1 });
 

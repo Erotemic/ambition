@@ -114,6 +114,16 @@ pub struct FormOwners {
 #[derive(bevy::prelude::Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct FlightStatedByRole;
 
+/// This body's size is its role's, not its character's: a boss at its
+/// encounter's `scale`. The character it wears states its art, its moves and
+/// its hurtboxes, and leaves its box and its quad as they were built.
+///
+/// ⛔ Without it the first grant of the character's form stood a boss of twice
+/// its character's size back in the character's own box: it was drawn large,
+/// stood low, and could be hit only at the shins.
+#[derive(bevy::prelude::Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SizeStatedByRole;
+
 /// The live fields a change of form rebinds. Each is optional: a body that
 /// carries no such field has nothing of it to rebind.
 pub struct FormRebindTargets<'a> {

@@ -48,24 +48,37 @@
         id: "boss_leaves_the_stage",
         roles: [("boss", Placement("boss_stage.bossofthegame"))],
         beats: [
-            // His resolve is spent, and he is not: the last blow staggers him
-            // (`hit`), it does not fell him (`death`). The end is his to call
-            // (Q176).
-            Command(line: "actor.pose @boss hit hold"),
-            CameraTrack(roles: ["boss"], seconds: 0.18),
-            Command(line: "actor.push @boss 1100 70"),
-            Wait(seconds: 1.0),
+            // His resolve is spent, and he is not: he loses his balance, sits
+            // down hard on Full Stack's top, and gets his breath. The end is
+            // his to call (Q176).
+            Command(line: "actor.pose @boss death hold"),
+            CameraTrack(roles: ["boss"], seconds: 0.35),
+            Wait(seconds: 0.9),
+            Command(line: "actor.pose @boss sit_slump loop"),
+            Wait(seconds: 1.6),
+            Command(line: "actor.pose @boss sit_talk loop"),
             Dialogue(
                 speaker_character_id: "npc_bossofthegame",
                 text: "...Okay. That was a good one.",
             ),
-            Command(line: "actor.pose @boss getup hold"),
-            Wait(seconds: 0.56),
+            Command(line: "actor.pose @boss sit_rise hold"),
+            Wait(seconds: 0.95),
             Command(line: "actor.release @boss"),
             Dialogue(
                 speaker_character_id: "npc_bossofthegame",
                 text: "I'm taking five. Full Stack, leave the lights on.",
             ),
+            // Full Stack is a body and not a floor, so no route leads off his
+            // top. The Boss makes an exit of it: a sliding leap across the top
+            // and a second to the east truss, where the way on begins. From
+            // either shoulder the two leaps end on the truss.
+            Command(line: "actor.face @boss right"),
+            Command(line: "actor.pose @boss knee_slide hold"),
+            Command(line: "actor.push @boss 1380 -300"),
+            Wait(seconds: 0.75),
+            Command(line: "actor.push @boss 1200 -380"),
+            Wait(seconds: 0.75),
+            Command(line: "actor.release @boss"),
             // The departure answers at the crossing, or says why it was
             // refused; either way the scene goes on.
             Attempt(line: "actor.leave_through @boss boss_stage_green_door goes_on_its_way", seconds_at_most: 24.0),

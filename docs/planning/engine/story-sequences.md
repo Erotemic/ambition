@@ -293,6 +293,37 @@ Each piece it needed is general, so a later scene uses the same ones:
   `wakes_when <condition>`: it sleeps until the condition holds, which
   replaces its wake radius.
 
+## Milestones (2026-12-23)
+
+A milestone is a named point of the story that scenes, doors and
+conversations share. It is not a sequencer: each scene keeps its own cursor.
+
+- **Data.** `game/ambition_content/assets/data/milestones.ron`, schema
+  `milestones` (`ambition_persistence::story`). A row has an `id`, the
+  milestones that come before it (`after`), the condition line that makes it
+  true (`when`) and the milestones that end it (`replaced_by`). The compiler
+  refuses an unknown name, two rows with one id and a circle in `after`.
+- **State.** Reaching one sets the save flag `milestone.<id>`, on the ordinary
+  flag path, so a save, a rewind and a quest see it with no new state
+  (`ambition_platformer2d_runtime::milestones`). It is reached once and kept.
+- **Conditions.** `story.now <id>` holds until a replacement is reached.
+  `story.reached <id>` holds from then on. A name with no row is unanswerable,
+  not false.
+- **Use.** Ask for the point that a scene belongs to. Do not add
+  `not world.flag_set ...` terms to keep a scene out of its neighbours' way:
+  `story.now` already excludes them.
+- **First customer.** Halfway Siding: `west.arrival`, `west.walk_to_the_inn`,
+  `west.at_the_inn`.
+- **Check.** `ambition_content::story_links`, part of the content check. It
+  refuses a fact that content reads and nothing writes, a milestone or a scene
+  that nothing can reach, and two scenes of one milestone that can start on one
+  tick. Each message names the row. A fact that waits for a later chapter has a
+  row in `not_yet` of `milestones.ron`, and the check refuses that row once the
+  fact has a writer. It counts pickups, chests, switches, talks, Yarn, commands,
+  arrival facts, seen flags, flag chains and scripts as writers.
+- **Limit.** A placement's `present_when` reads flags only. It can name
+  `milestone.<id>`, but not `story.now`.
+
 ## Remaining work: bound calls and gameplay completion
 
 ### SS7 — bind roles once for an authored invocation

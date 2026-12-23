@@ -218,6 +218,9 @@ pub fn add_presentation_plugins(app: &mut App) {
     // What the room on screen has still to draw, which each cover waits on.
     app.add_plugins(ambition_platformer2d::render::rendering::presentation_settling::PresentationSettlingPlugin);
     // How a room change looks (the engine's default: a fade to black).
+    // The note highway over the final boss's stage.
+    #[cfg(feature = "card_view")]
+    app.add_plugins(ambition_rhythm::final_boss::FinalBossHighwayPlugin);
 }
 
 /// Visible-side resources, registered types, and presentation child

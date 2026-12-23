@@ -202,6 +202,8 @@ struct MusicVoice {
     /// The layer gain (before master and envelope) last sent, so a state's
     /// new layer gain ramps while a master or envelope change does not.
     applied_gain: Option<f32>,
+    /// The duck last sent.
+    ducked: f32,
     stop_sent: bool,
 }
 
@@ -291,6 +293,32 @@ impl MusicPlaybackGroup {
     }
 }
 
+/// How much of each layer of the playing music a game lets through, by slot:
+/// 1 is all of it and 0 is none. For a moment of play, as a musician who
+/// misses a note. It is presentation, and the cue's own mix does not change.
+#[derive(Resource, Clone, Copy, Debug, PartialEq)]
+pub struct MusicLayerDuck(pub [f32; MAX_LAYERS]);
+
+impl Default for MusicLayerDuck {
+    fn default() -> Self {
+        Self([1.0; MAX_LAYERS])
+    }
+}
+
+/// Hold the music where it is, as a hand on a record does: it runs down, and
+/// when the hold ends it goes on from the moment it was held. The transport
+/// stops with it, so a planned entry or exit keeps its place in the song. A
+/// game whose play keeps time with the music holds it with its pause.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MusicHold(pub bool);
+
+/// Seconds that held music takes to run down, and to run up again.
+const HOLD_DOWN: std::time::Duration = std::time::Duration::from_millis(240);
+const HOLD_UP: std::time::Duration = std::time::Duration::from_millis(30);
+
+/// Seconds that a layer takes to go out and come back for a duck.
+const DUCK_SECONDS: f32 = 0.03;
+
 /// One pending choice and at most two submitted, running, or retiring groups.
 #[derive(Resource, Default, Debug)]
 pub struct MusicPlayback {
@@ -306,6 +334,9 @@ pub struct MusicPlayback {
     /// The boundary whose admission came too late. It is not submitted again;
     /// the director plans a later one under the same use.
     expired: Option<MusicStartAfter>,
+    duck: MusicLayerDuck,
+    /// The voices a [`MusicHold`] stopped, each at the place it was held.
+    held: Option<Vec<(Handle<AudioInstance>, f64)>>,
     outcome: MusicRequestOutcome,
     pub last_terminal: Option<(MusicPlaybackOccurrence, MusicTerminalReason)>,
 }
@@ -840,8 +871,9 @@ impl MusicPlayback {
                     group.envelope.value(envelope_now)
                 };
                 let layer_fade = group.request.layer_fade_seconds;
-                for voice in &mut group.voices {
-                    let gain = master * voice.gain * envelope;
+                for (voice, source) in group.voices.iter_mut().zip(&group.request.voices) {
+                    let duck = self.duck.0[source.slot];
+                    let gain = master * voice.gain * duck * envelope;
                     if voice.last_gain != Some(gain) {
                         let ramp = voice
                             .applied_gain
@@ -849,10 +881,17 @@ impl MusicPlayback {
                             .map(|applied| MusicGainRamp {
                                 seconds: layer_fade,
                                 rising: voice.gain > applied,
+                            })
+                            .or_else(|| {
+                                (voice.last_gain.is_some() && voice.ducked != duck).then_some(MusicGainRamp {
+                                    seconds: DUCK_SECONDS,
+                                    rising: duck > voice.ducked,
+                                })
                             });
                         output.gain(&voice.handle, gain, ramp);
                         voice.last_gain = Some(gain);
                         voice.applied_gain = Some(voice.gain);
+                        voice.ducked = duck;
                     }
                 }
             }
@@ -910,6 +949,7 @@ impl MusicPlayback {
                 gain: source.gain,
                 last_gain: None,
                 applied_gain: None,
+                ducked: 1.0,
                 stop_sent: false,
             })
             .collect();
@@ -1235,11 +1275,17 @@ pub fn advance_music_playback(
     mut director: Option<ResMut<MusicDirectorState>>,
     unlock: Option<Res<crate::web_unlock::AudioUnlockState>>,
     conditions: Option<Res<crate::output::AudioPlaybackConditions>>,
-    clock: Option<Res<MusicTransportClock>>,
+    mut clock: Option<ResMut<MusicTransportClock>>,
     mut native: ResMut<NativeMusicGroups>,
     mut backend: Option<NonSendMut<bevy_kira_audio::AudioOutput>>,
+    (duck, hold): (Option<Res<MusicLayerDuck>>, Option<Res<MusicHold>>),
 ) {
     let mode = output.as_deref().copied().unwrap_or_default();
+    if mode.emits_to_device()
+        && hold_music(hold.is_some_and(|hold| hold.0), &mut playback, &mut instances, clock.as_deref_mut())
+    {
+        return;
+    }
     let can_start = !mode.emits_to_device()
         || (unlock.as_ref().is_none_or(|state| state.unlocked)
             && conditions
@@ -1261,6 +1307,7 @@ pub fn advance_music_playback(
         .current_completion
         .as_ref()
         .map(|completed| completed.occurrence);
+    playback.duck = duck.map_or_else(MusicLayerDuck::default, |duck| *duck);
     playback.advance(&mut sink, time.elapsed_secs_f64(), mix.effective_music());
     if let Some(director) = director.as_deref_mut() {
         if let Some(group) = playback.current().filter(|group| {
@@ -1362,11 +1409,55 @@ pub fn advance_music_playback(
     }
 }
 
+/// Start, keep or end a hold. Returns whether the music is held.
+fn hold_music(
+    hold: bool,
+    playback: &mut MusicPlayback,
+    instances: &mut Assets<AudioInstance>,
+    clock: Option<&mut MusicTransportClock>,
+) -> bool {
+    match (hold, playback.held.is_some()) {
+        (true, false) => {
+            if let Some(clock) = clock {
+                clock.0.pause();
+            }
+            let handles: Vec<_> = playback.groups().flat_map(|group| group.instances().cloned()).collect();
+            let held = handles
+                .into_iter()
+                .filter_map(|handle| {
+                    let mut voice = instances.get_mut(&handle)?;
+                    let (PlaybackState::Playing { position } | PlaybackState::Resuming { position }) = voice.state() else {
+                        return None;
+                    };
+                    voice.set_playback_rate(0.0, AudioTween::linear(HOLD_DOWN));
+                    Some((handle, position))
+                })
+                .collect();
+            playback.held = Some(held);
+        }
+        (false, true) => {
+            for (handle, position) in playback.held.take().into_iter().flatten() {
+                if let Some(mut voice) = instances.get_mut(&handle) {
+                    voice.seek_to(position);
+                    voice.set_playback_rate(1.0, AudioTween::linear(HOLD_UP));
+                }
+            }
+            if let Some(clock) = clock {
+                clock.0.start();
+            }
+        }
+        _ => {}
+    }
+    hold
+}
+
 pub fn add_music_playback(app: &mut App) {
     app.init_resource::<MusicPlayback>()
         .init_resource::<RecordedMusicOutput>()
         .init_resource::<NativeMusicGroups>()
         .init_resource::<MusicMix>()
+        .init_resource::<MusicLayerDuck>()
+        .init_resource::<MusicHold>()
         .add_systems(
             PostUpdate,
             advance_music_playback

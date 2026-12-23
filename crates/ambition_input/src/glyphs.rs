@@ -290,7 +290,11 @@ impl PhysicalControl {
     /// table as the glyph path, so a prompt and a glyph always agree.
     pub fn label_for(&self, style: crate::GamepadStyle) -> String {
         match self {
-            Self::Key(key) => key_label(*key),
+            // A digit key prints its digit. Its picture keeps the key's name.
+            Self::Key(key) => {
+                let name = key_label(*key);
+                name.strip_prefix("Digit").map_or(name.clone(), str::to_string)
+            }
             Self::Button(button) => crate::glyphs::button_label(*button, style).to_string(),
             Self::Axis(source) => source.label().to_string(),
             Self::Touch(button) => format!("Touch {button:?}"),

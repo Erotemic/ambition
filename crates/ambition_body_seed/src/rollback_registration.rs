@@ -12,6 +12,7 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
     // Who owns the body's flight across a change of form: restored with the
     // body, so a rewound boss keeps its role's flight.
     registrar.rollback_component_clone::<crate::FlightStatedByRole>(OWNER, "actor.flight_stated_by_role");
+    registrar.rollback_component_clone::<crate::SizeStatedByRole>(OWNER, "actor.size_stated_by_role");
     registrar.rollback_component_clone_probed::<crate::PersonaBaseline>(
         OWNER,
         "actor.persona_baseline",

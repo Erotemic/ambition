@@ -35,7 +35,7 @@ use ambition_platformer2d_shared_tangle::body::{AncillaryMovementBundle, SpawnBa
 pub mod clusters;
 pub mod physical_baseline;
 mod intrinsic_form;
-pub use intrinsic_form::{FlightStatedByRole, FormOwners, FormRebindTargets, IntrinsicForm};
+pub use intrinsic_form::{FlightStatedByRole, FormOwners, FormRebindTargets, IntrinsicForm, SizeStatedByRole};
 mod snapshot_impls;
 pub use physical_baseline::{
     BaselineBoundary, BodySizes, DisplacedPhysicals, PersonaBaseline, PhysicalBaseline,

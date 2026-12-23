@@ -17,6 +17,9 @@ use serde::{Deserialize, Serialize};
 /// The hand slots use the convention of the canonical view. A track named
 /// `right_hand` or `left_hand` identifies the hand across views. The paint
 /// order can change during a pose or when the body turns.
+///
+/// The renderer publishes recorded geometry for these tracks and [`BOX_TRACKS`]
+/// only (`GAME_GEOMETRY_TRACKS` in `part_flipbook.py`). Add a name there too.
 pub const LANDMARK_TRACKS: [&[&str]; 8] = [
     &["near_hand", "front_hand", "right_hand"],
     &["far_hand", "back_hand", "left_hand"],

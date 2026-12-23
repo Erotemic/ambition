@@ -1290,6 +1290,23 @@ fighter scoring.
 
 ### F6 — move-distribution readability
 
+**A low score is not a reason to hold the press (2026-12-23).** Four pairs at
+rung 9, two 60 s matches each, 444 attacks. The first number is how often the
+attack hit, the second how often the foe landed a hit from just before the
+press to 0.75 s after it.
+
+| Score of the chosen attack | Attacks | Hit | Foe hit |
+|---|---:|---:|---:|
+| above 0.7 | 144 | 63% | 26% |
+| 0.3 to 0.7 | 169 | 62% | 24% |
+| 0 to 0.3 | 37 | 43% | 37% |
+| -0.3 to 0 | 32 | 59% | 37% |
+| below -0.3 | 29 | 41% | 48% |
+
+The other 33 were recoveries or had no ranked score. Only the last row loses
+its exchange, and it is 7% of the attacks. No gate was added. The sample of
+that row is small; measure it again on 48 seeds before you add one.
+
 **Current resolver:** the kit and the press use the same `MoveRequest` and
 `resolve_press`. A running body can score the dash attack that the press
 starts. This is unconditional since Q117. The offer also follows the press

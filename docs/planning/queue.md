@@ -2483,9 +2483,8 @@ Not playtested yet.
 1. **The body, the rest.** The air facing, the roll's recovery and the
    knockdown are done (`ActorFootwork`). Compare acceleration and fall with the
    Smash body that the brain is tuned on.
-2. **The press.** The CPU presses the best admitted attack whatever its score
-   ([F6](engine/fighter-brain.md#f6--move-distribution-readability)). Trace a
-   missed punish first; two score changes moved no stock.
+The press is measured and stays as it is
+([F6](engine/fighter-brain.md#f6--move-distribution-readability)).
 
 **Acceptance:** each step has a headless trace of an ordinary Ambition fight
 before and after, and the Smash suites pass.

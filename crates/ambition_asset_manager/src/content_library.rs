@@ -477,11 +477,12 @@ fn declared_roots(config: &serde_json::Value) -> impl Iterator<Item = &str> {
 }
 
 /// True when the publication unit `unit` is a product of `family`. The sprite
-/// renderer publishes the `sprites` family as `target:` and `atlas:` units.
+/// renderer publishes the `sprites` family as `target:`, `atlas:` and
+/// `wardrobe:` units.
 fn publishes(family: &str, unit: &str) -> bool {
     let producer = format!("producer:{family}");
     unit == producer || unit.starts_with(&format!("{producer}:"))
-        || (family == "sprites" && (unit.starts_with("target:") || unit.starts_with("atlas:")))
+        || (family == "sprites" && (unit.starts_with("target:") || unit.starts_with("atlas:") || unit.starts_with("wardrobe:")))
 }
 
 fn regular_files(root: &Path, selected: Option<&Selection>) -> Result<Vec<(String, PathBuf)>, String> {

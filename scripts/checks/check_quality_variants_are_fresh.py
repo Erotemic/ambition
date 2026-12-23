@@ -63,7 +63,7 @@ def main() -> int:
         for unit, key in selected["bundles"].items():
             if requested is not None and unit not in requested:
                 continue
-            if not unit.startswith(("target:", "atlas:")):
+            if not unit.startswith(("target:", "atlas:", "wardrobe:")):
                 continue
             manifest = store.bundle(key)
             checked += 1

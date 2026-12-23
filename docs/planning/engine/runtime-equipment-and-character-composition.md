@@ -941,6 +941,25 @@ colours its border.
 A shared set must not depend on the History rooms. Any dimension can place
 these characters.
 
+**Built 2026-12-23: wardrobes.** A resident file names a standard body in
+`game.wardrobe` (`data/wardrobes.yaml` of the sprite renderer has seven). The
+generator then draws the resident in neutral colours, with a tint for each part.
+The wardrobe stage of the publisher compares the finished tables of all
+characters on that body. A picture or a movement that two or more have goes to
+the table `wardrobe_<body>`. The table of each character holds the rest: its
+face, its extras, its paint orders and its tints. The game joins the two when it
+loads them (`Published::dressed`, part schema 10).
+
+- Sharing is by content. A track that agrees with no other stays with its
+  character, so a character with another skeleton is still correct.
+- To put any character on a shared body, add `wardrobe:` to its file. There is no
+  list to change.
+- To state how a garment is cut on a body, use `cut` in `data/wardrobes.yaml`. A
+  resident with an overlay on the halves of a robe states `outer_drape: legged`.
+- Not built: characters composed while the game runs (a body, clothes and
+  colours from a seed). The joined table already holds what this needs: tracks,
+  tints and swapped pictures.
+
 ### EQ7 — Later customers, conditional on a demonstrated need
 
 A flowing witch's robe (joint-crossing deformation), mount and rider

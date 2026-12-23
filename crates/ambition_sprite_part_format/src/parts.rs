@@ -94,6 +94,48 @@ pub struct Published {
     /// parts that the look adds. [`Published::over`] makes the full table.
     #[serde(default)]
     pub over: Option<LookOver>,
+    /// Schema 10. This character takes pictures and movements from a table
+    /// that many characters share. [`Published::dressed`] makes the full table.
+    #[serde(default)]
+    pub worn: Option<Worn>,
+}
+
+/// What a character takes from a shared table, its wardrobe. The draws that
+/// only this character has are in its `clips`. In those draws, and in `swap`,
+/// a part number is that of the joined table: the parts of the wardrobe come
+/// first.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+pub struct Worn {
+    /// The target of the wardrobe. Its files are in the same directory.
+    pub base: String,
+    /// Added to the place of each shared draw. Each character has the feet of
+    /// its own frame.
+    #[serde(default)]
+    pub shift: (f32, f32),
+    /// The tracks of this character that move as a track of the wardrobe does.
+    #[serde(default)]
+    pub tracks: Vec<WornTrack>,
+    /// The distinct paint orders, as numbers of this table's `tracks`. A track
+    /// that draws twice is there twice.
+    #[serde(default)]
+    pub orders: Vec<Vec<u16>>,
+    /// For each clip and frame: its paint order in `orders`.
+    #[serde(default)]
+    pub paint: BTreeMap<String, Vec<u16>>,
+}
+
+/// One track of a character with the movement of a wardrobe track.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+pub struct WornTrack {
+    pub track: u16,
+    /// The name of the wardrobe track.
+    pub motion: String,
+    /// The colour of the track in all clips. Absent: as painted.
+    #[serde(default)]
+    pub tint: Option<(f32, f32, f32)>,
+    /// `(from, to)`: draw the part `to` where the wardrobe track draws `from`.
+    #[serde(default)]
+    pub swap: Vec<(u16, u16)>,
 }
 
 /// How a look changes its base table. Both tables have the same frame, feet

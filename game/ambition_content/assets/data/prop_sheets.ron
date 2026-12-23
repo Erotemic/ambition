@@ -1124,6 +1124,12 @@
     "castle_specimen_vat": (),
     "castle_operating_table": (),
     "castle_iron_throne": (),
+    // The hall behind Wolfenstein's fight and the chase
+    // (`targets/props/castle_throne_backdrop.py`): the far wall, the arcade
+    // and the chains, each a tile the room repeats as a `SceneryCard`.
+    "castle_throne_wall": (backdrop: true),
+    "castle_throne_arcade": (backdrop: true),
+    "castle_throne_chains": (backdrop: true),
     // Wolfenstein's slab: he lies on it under his sheet until he wakes
     // (`wolfenstein` rows `bench_sleep`, `bench_wake`); it stays after.
     "wolfenstein_bench": (),

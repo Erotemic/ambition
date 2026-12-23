@@ -225,13 +225,13 @@
         decay_per_second: 0.0,
     ),
     // Fighters who change form as a match goes (`ascent.rs`). Mallory starts
-    // as herself, turns to Malice on her first swing, and a full Limit turns
+    // as herself, turns to Malice on the first hit she lands or takes, and a full Limit turns
     // her to Heart of Gold until the meter runs down, then back to Malice. A
     // lost stock starts her over.
     ascents: [
         (
             fighter: "npc_mallory",
-            on_first_strike: "npc_mallory_malice",
+            on_first_hit: "npc_mallory_malice",
             on_full_limit: "npc_mallory_heart_of_gold",
             full_limit_seconds: 12.0,
         ),

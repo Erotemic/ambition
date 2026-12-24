@@ -1,8 +1,6 @@
 # Agent 5: engine and release
 
-**In hand:** nothing. Done on 2026-12-24: the look of Western Falls, the Eastern
-Pass, the High Pass and the bothy. A door needs ground behind it (Jon): the doors
-of all the worlds were checked.
+**In hand:** the frame cost of the belt (Jon, 2026-12-24, below).
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -74,6 +72,26 @@ and Hobford 362 MB in 2,017.
   compile of the Yarn files was the largest part in the profile. The files are now
   parsed on 6 threads (2026-12-24); measure the start again.
 
+## The frame cost of the belt
+
+Jon's capture of 2026-12-24 (RTX 3090, VSync off, VM under load): 10.3 ms a frame
+in small rooms, 14.1 ms in `frontier_belt`, 42 ms for 40 s after another agent
+published art. Two causes of the 42 ms are fixed: the watch parsed every sprite
+again, and it used every core.
+
+- **A slow machine is slowed more than it should be.** The simulation runs 60
+  ticks a second whatever the frame rate. So a frame costs `R / (1 - 60 T)`: `R` is
+  the work of a frame, `T` the seconds of a tick. The formula gives the
+  capture to 7%. In the belt `T` is 5.5 ms and `R` 9.7 ms. A load that makes all
+  code 1.9 times slower makes a frame 3 times slower. Less `T` is worth more than
+  less `R`.
+- **`T` is a fixed cost.** 666 systems run in each tick, in any room. The first
+  ones to cut asked the same questions each tick: whole-world scenes and
+  `present_when`. Next: `ask_door_lock_conditions`.
+- **`R` grows with the room.** The belt has 6,572 transforms and 2,455 meshes; a
+  small room has 989 and 722. `Update` is 5.6 ms there against 3.1 ms. Which systems
+  grow is not known: it needs a Tracy capture in the belt.
+
 ## Limits
 
 - No new guard or meta-test, unless it stops a failure that has occurred more
@@ -93,3 +111,6 @@ owner page. None has a new failing test yet.
   fall, a rewind of one hosted room ends the table games in the others, and a
   replayed room loses messages.
   Owner: [static review findings](../static-code-review-2026-12-24.md#3-findings).
+- **The Mother Lode's crystal lanes move in its second phase.** (2026-12-24)
+  `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`
+  fails with "the lanes must stay fixed". Nobody has found the commit.

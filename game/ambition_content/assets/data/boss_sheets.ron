@@ -73,6 +73,7 @@
         // Drawn from its character's PARTS (npc_flying_spaghetti_monster_boss: the same sheet), row by
         // row by name, where rigged sprites are admitted.
         parts: Some("npc_flying_spaghetti_monster_boss"),
+        attack_tint: false,
     ),
     // ADR 0020 mount/rider split (G1): the giant GNU MOUNT, without the
     // scholar (840x680; the six rows a boss sheet reads by index, then
@@ -121,6 +122,7 @@
         // Drawn from its character's PARTS (npc_giant_gnu: the same sheet), row by
         // row by name, where rigged sprites are admitted.
         parts: Some("npc_giant_gnu"),
+        attack_tint: false,
     ),
     // GNU2 (GNUTON-GNU2-FINALE): the giant's sheet in its harness
     // (`giant_gnu2`, 840x680), the same rows as `giant_gnu` above, so the six
@@ -172,6 +174,7 @@
         // Drawn from its character's PARTS (npc_giant_gnu2: the same sheet), row by
         // row by name, where rigged sprites are admitted.
         parts: Some("npc_giant_gnu2"),
+        attack_tint: false,
     ),
     // GNU-ton, the scholar who rides the giant: the consolidated scholar sheet
     // `gnu_ton_scholar_fighter` (which also carries the rider-only rows; 248x262
@@ -227,6 +230,7 @@
         frame_sample_inset: 1,
         body_centered: true,
         authored_faces_left: false,
+        attack_tint: false,
     ),
     // The bossofthegame, the final boss: the sheet `bossofthegame_boss`, the
     // Director's own drawing and moves with a keyboard slung on a strap
@@ -308,6 +312,7 @@
         // Drawn from its character's PARTS (npc_bossofthegame: the same sheet), row by
         // row by name, where rigged sprites are admitted.
         parts: Some("npc_bossofthegame"),
+        attack_tint: false,
     ),
     // The three sentinel bosses share one skeleton and these seven rows; each
     // sheet crops its frame to its own drawing (`gradient_sentinel_boss`,
@@ -362,6 +367,8 @@
         // Drawn from its character's PARTS (npc_boss: the same sheet), row by
         // row by name, where rigged sprites are admitted.
         parts: Some("npc_boss"),
+        // He raises his arms to cast, and so do the bosses that wear his sheet.
+        attack_tint: false,
     ),
     "clockwork_warden": (
         label_width: 100,
@@ -458,6 +465,7 @@
         body_centered: false,
         authored_faces_left: false,
         parts: Some("npc_mode_collapse"),
+        attack_tint: false,
     ),
     // rest->Rest, thrust->DashEcho, bite->FloorSlam, slash->SpikeHalo (the
     // fireball tell), hit, death. The SVG-rigged redesign
@@ -510,6 +518,7 @@
         // Drawn from its character's PARTS (npc_mockingbird_boss: the same sheet), row by
         // row by name, where rigged sprites are admitted.
         parts: Some("npc_mockingbird_boss"),
+        attack_tint: false,
     ),
     // rest->Rest, mouth_open->FloorSlam, eye_beam->SpikeHalo, death->Death.
     // A tight 208x288 body; collision_scale 1.0 makes the sprite, the combat
@@ -548,6 +557,7 @@
         // Drawn from its character's PARTS (npc_smirking_behemoth_boss: the same sheet), row by
         // row by name, where rigged sprites are admitted.
         parts: Some("npc_smirking_behemoth_boss"),
+        attack_tint: false,
     ),
     // Reuses the T-Rex enemy PNG. idle->Rest, walk->DashEcho, charge->FloorSlam,
     // bite->SideSweep, roar->SpikeHalo, tail_swipe and stomp (duplicate labels,
@@ -624,6 +634,7 @@
         // Drawn from the T-rex character's PARTS (the rig his hurtboxes are
         // posed from), row by row by name, where rigged sprites are admitted.
         parts: Some("npc_trex_enemy"),
+        attack_tint: false,
     ),
     // A NEW CAR! wears the prize car's sheet (`targets/characters/math_show_car.py`):
     // boss_idle->Rest, boss_drive->DashEcho, attack_side->SideSweep,
@@ -795,6 +806,7 @@
         // Drawn from his character's PARTS, row by row by name, where rigged
         // sprites are admitted.
         parts: Some("npc_hunny_horror_boss"),
+        attack_tint: false,
     ),
     // Wolfenstein wears his character's sheet (`wolfenstein`), every row in
     // PNG order. His conductor draws his rows by name (each phase of a move
@@ -1370,6 +1382,7 @@
         body_centered: false,
         authored_faces_left: false,
         parts: None,
+        attack_tint: false,
     ),
     // Rocq (`targets/characters/rocq.py`): the marshal's build and frame, with
     // the rows that his own fight and scenes use, in PNG order.
@@ -1445,6 +1458,7 @@
         body_centered: false,
         authored_faces_left: false,
         parts: None,
+        attack_tint: false,
     ),
     // The Supreme Leader (renderer `supreme_leader`): rows in the PNG's
     // order. His conductor pins every row by name
@@ -1560,6 +1574,7 @@
         body_centered: false,
         authored_faces_left: false,
         parts: None,
+        attack_tint: false,
     ),
     "mother_lode": (
         label_width: 100,
@@ -1619,5 +1634,6 @@
         body_centered: false,
         authored_faces_left: false,
         parts: None,
+        attack_tint: false,
     ),
 }

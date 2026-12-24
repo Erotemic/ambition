@@ -40,6 +40,7 @@ This check cannot tell that from a stale row, so a row in that state puts
 from __future__ import annotations
 
 import argparse
+import json
 import pathlib
 import re
 import sys
@@ -80,7 +81,7 @@ COMPLETE_HERE = re.compile(r"\b(COMPLETE|COMPLETED|CLOSED)\b")
 # `**HOLD:**` marker nor inside a row that announces its own discharge. It is
 # ordinary prose in a document with no status table at all.
 #
-# ⇒ So this rule crosses FILES: `queue.md` row headers are the authority on which
+# ⇒ So this rule crosses FILES: `campaigns.json` row headers are the authority on which
 # campaigns are done, and a GATE SENTENCE anywhere in the corpus that names one
 # of them is stale. ⚠ It needs a gate VERB near the id, because the corpus is
 # full of legitimate history ("A10's room scope landed first") that names a
@@ -112,14 +113,16 @@ GATE_NEAR_ID = re.compile(
 )
 
 
-def rows_marked_done(queue: pathlib.Path) -> set[str]:
-    """Which campaigns `queue.md` announces as finished, from its row headers."""
-    out = set()
-    for line in queue.read_text(encoding="utf-8").split("\n"):
-        m = QUEUE_ROW.match(line)
-        if m and QUEUE_DONE.search(line):
-            out.add(m.group(1))
-    return out
+def campaigns(path: pathlib.Path) -> tuple[set[str], set[str]]:
+    """The old campaigns, and those of them that are finished."""
+    states = json.loads(path.read_text(encoding="utf-8"))
+    done = set(states["done"])
+    return done | set(states["closed"]), done
+
+
+def rows_marked_done(path: pathlib.Path) -> set[str]:
+    """Which campaigns are finished, from `campaigns.json`."""
+    return campaigns(path)[1]
 
 
 def stale_gates(text: str, done: set[str]) -> list[tuple[int, str, str]]:
@@ -197,7 +200,7 @@ def main() -> int:
                     )
 
     # RULE 3: a gate sentence anywhere in the corpus naming a FINISHED campaign.
-    queue = pathlib.Path("docs/planning/queue.md")
+    queue = pathlib.Path("docs/planning/consolidation/campaigns.json")
     done_rows = rows_marked_done(queue) if queue.exists() else set()
     if done_rows:
         for root in args.roots:
@@ -209,7 +212,7 @@ def main() -> int:
                 ):
                     findings.append(
                         f"  {path}:{n}\n"
-                        f"     GATES work on {name}, which `queue.md` marks finished\n"
+                        f"     GATES work on {name}, which `campaigns.json` marks finished\n"
                         f"     :{n} {line.strip()[:78]}"
                     )
 
@@ -227,7 +230,7 @@ def main() -> int:
             "  scrolls to the gate is the reader deciding whether to start.\n"
             "⚠ If the row genuinely delivers ONE half of a two-part hold and is still\n"
             "  held on the other, put `hold-ok` on the hold line and say which half.\n"
-            "⚠ For a RULE 3 finding (a prose gate naming a campaign `queue.md` marks\n"
+            "⚠ For a RULE 3 finding (a prose gate naming a campaign `campaigns.json` marks\n"
             "  finished): if the sentence is HISTORY rather than a gate, rewrite it in\n"
             "  the past tense. This check needs a gate VERB beside the id, so an\n"
             "  ordinary mention of a closed campaign is already invisible to it."

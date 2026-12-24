@@ -1,0 +1,40 @@
+(
+    characters: {
+        // The robber baron: a tycoon in a top hat and a fur coat, with a cigar
+        // and a sack of money. He keeps his distance and throws coins (the
+        // `shoot` of a skirmisher): the coin comes out of the sack and goes back
+        // over his shoulder first (his windup row). It flies as a thrown `Rock`
+        // does, and looks like a coin (`ranged_vfx`).
+        "robber_baron": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Robber Baron",
+            tumbles: true,
+            manifest: "sprites/full/robber_baron_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(62.0),
+            composition: None,
+            default_action_set: "robber_baron_coin",
+            ranged_vfx: Some("coin"),
+            locomotion: Some((run_speed: 100.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 600.0,
+                attack_range: 320.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.6,
+                // Into the sack, a coin back over the shoulder, and throw.
+                ranged_volley: Some((windup_s: 0.55, firing_s: 0.2, recovery_s: 1.1)),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "history", "industrial", "tycoon"],
+        barks: (
+            on_hit: ["My hat! That hat cost more than your house!", "Sue him! Sue everybody!"],
+            provoked: ["Here. Have a coin. Have MANY coins. Very fast."],
+            idle: ["*he counts*", "I bought the railroad. Then I bought the other railroad.", "Competition is a sin. I read that somewhere. I own the paper."],
+            hall: ["They call us robber barons. We call ourselves captains of industry. The men in my mills call me something I will not repeat in a gallery.", "I gave a library to every town and put my name over every door. Philanthropy is a long word for a very large sign."],
+        ),
+        hall_dialogue_id: Some("hall_robber_baron"),
+        ),
+    },
+)

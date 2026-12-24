@@ -1,0 +1,18 @@
+(
+    characters: {
+        "npc_capital_salvager": (
+            display_name: "Merritt Voss",
+            manifest: "sprites/full/capital_salvager_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(68.1),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (idle: ["Brass low, steel high."]),
+        ),
+    },
+)

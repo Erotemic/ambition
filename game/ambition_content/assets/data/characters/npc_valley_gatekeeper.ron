@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_valley_gatekeeper": (
+            display_name: "Gatekeeper",
+            // The gatekeeper, who keeps the gate office: strangers stamped in, freight out.
+            tumbles: true,
+            manifest: "sprites/full/valley_gatekeeper_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
+            tags: ["townsfolk", "valley_village", "gatekeeper", "peaceful"],
+            barks: (
+                idle: ["Name, origin, purpose.", "Keep your freight receipt."],
+                hall: ["Every stranger gets a stamp. Most of them do not know what it means. Neither do I, exactly.", "The gate does not keep records. That is why it needs me."],
+            ),
+            hall_dialogue_id: Some("hall_npc_valley_gatekeeper"),
+        ),
+    },
+)

@@ -20,7 +20,7 @@
 //! crate can name both `ambition_platformer2d_core::ConfirmedFrameBoundary`
 //! and the simulation schedule the reconciliation has to run in.
 
-use ambition_platformer2d_shared_tangle::authored_logic::AuthoredVerdictLog;
+use ambition_authored_logic::AuthoredVerdictLog;
 use ambition_platformer2d_shared_tangle::schedule::{GameplaySimulationRoot, SimScheduleExt as _};
 use bevy::prelude::{resource_exists, App, IntoScheduleConfigs, Plugin, Res};
 

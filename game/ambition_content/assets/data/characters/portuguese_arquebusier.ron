@@ -1,0 +1,35 @@
+(
+    characters: {
+        // A soldier of Portugal's colony in Angola in the 1620s: a morion
+        // helmet, a padded jack and an arquebus fired with a match.
+        "portuguese_arquebusier": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Arquebusier of Luanda",
+            manifest: "sprites/full/portuguese_arquebusier_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "portuguese_arquebusier_shot",
+            locomotion: Some((run_speed: 130.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 600.0,
+                attack_range: 340.0,
+                patrol_effort: 0.4,
+                chase_effort: 0.7,
+                // The match to the pan is slow: he aims for a long time.
+                ranged_volley: Some((windup_s: 1.0, firing_s: 0.2, recovery_s: 1.8)),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "history", "ndongo", "soldier"],
+        barks: (
+            on_hit: ["Ai!", "*he fumbles for the match cord*"],
+            provoked: ["Halt! In the name of the governor!"],
+            idle: ["*he blows on the match to keep it lit*", "The rain puts out the match. The rain puts out everything.", "*he looks at the trees, where nothing moves*"],
+            hall: ["They sent us inland for slaves and silver. We found no silver. We found Nzinga.", "Load, prime, blow on the match, aim, and pray the powder is dry. She attacked while we were blowing on the match."],
+        ),
+        hall_dialogue_id: Some("hall_portuguese_arquebusier"),
+        ),
+    },
+)

@@ -1,0 +1,39 @@
+(
+    characters: {
+        // The hippo: a hippopotamus of the lakes of the Green Sahara, very
+        // angry, its mouth always a little open. It yawns its jaws wide (its
+        // windup row), charges a short heavy way and bites down, then stands a
+        // long moment: the opening.
+        "hippo": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Hippo",
+            manifest: "sprites/full/hippo_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "hippo_chomp",
+            locomotion: Some((run_speed: 120.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 520.0,
+                attack_range: 64.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.9,
+                // Slow between bites: the gap is the opening.
+                attack_cooldown_s: 1.2,
+                tactics: (notice_s: 0.7, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(12),
+            mass: Some(8.0),
+            tags: ["enemy", "history", "green_sahara", "beast"],
+        barks: (
+            on_hit: ["HRRUMPH!", "You will regret that. I already regret you."],
+            provoked: ["*the jaws open. And open. And keep opening.*"],
+            idle: ["*an angry snort*", "*glug*", "Hmph."],
+            hall: ["When the Sahara was green there were lakes all the way across it, and hippos in all of them. Then it dried up. I blame you.", "People say I look sleepy. I am not sleepy. I am waiting for someone to come close enough."],
+        ),
+        hall_dialogue_id: Some("hall_hippo"),
+        ),
+    },
+)

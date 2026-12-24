@@ -13,14 +13,14 @@ source reading shows that two values have different semantic owners.
 
 The current authority map is [`architecture-census.md`](architecture-census.md).
 Durable rulings are in [`maintainer-decisions.md`](../maintainer-decisions.md).
-Executable slices go to [`queue.md`](../queue.md).
+Executable slices go to [the work queues](../queues/README.md).
 
 ## Priority table
 
 | Rank | ID | Opportunity | State | Size | Gate |
 | --- | --- | --- | --- | --- | --- |
 | 1 | C01 | One live room/session replacement transaction (A10) | ✅ DONE 2026-09-15 | large | — |
-| 2 | C02 | Separate local lifetime/correlation identity from peer-stable provenance | ✅ DONE 2026-10-03 as [ID-PEER](../queue.md#id-peer--remove-host-local-lineage-from-peer-stable-mechanical-identity---done-2026-10-03): every road closed | large | — |
+| 2 | C02 | Separate local lifetime/correlation identity from peer-stable provenance | ✅ DONE 2026-10-03 as [ID-PEER](../engine/simulation-authority-and-determinism.md): every road closed | large | — |
 | 3 | C03 | Consolidate session-owned state and reduce reset-only App globals | OPEN — seven families landed; further moves need a two-session leak witness | large | none |
 | 4 | C04 | Activated generation mechanics are the only live construction source | ✅ DONE 2026-09-20 | medium | — |
 | 5 | C05 | Collapse live content/session publication onto one admitted candidate | ⛔ DECIDED 2026-09-19: do not start; kept for its regression rule | none | — |
@@ -29,7 +29,7 @@ Executable slices go to [`queue.md`](../queue.md).
 | 8 | C08 | Prune compatibility facades and forwarding mirrors | OPEN — later cleanup | medium | stay off identity surfaces while ID-PEER runs |
 | 9 | C09 | Review crate boundaries by semantic ownership, consumers and resolved closure | OPEN — audit can start independently; no mergers selected | medium-large | For an individual merge: concrete ownership and closure evidence; C03 only when that dependency actually matters |
 | 10 | C10 | Separate current planning state from history | ✅ DONE 2026-09-14 | small | — |
-| 11 | C11 | Authority polish: one owner per mechanical fact, no mirror in the rollback kernel | CLOSED 2026-10-09 on a fresh census ([AUTHORITY-POLISH](../queue.md#authority-polish--one-owner-per-mechanical-fact-and-no-mirror-in-the-rollback-kernel---done-2026-10-09) receipt); AP14 continues as its own deferred queue row | medium | — |
+| 11 | C11 | Authority polish: one owner per mechanical fact, no mirror in the rollback kernel | CLOSED 2026-10-09 on a fresh census (AUTHORITY-POLISH receipt); AP14 continues as its own deferred queue row | medium | — |
 
 ## Converged shapes (closed campaigns)
 
@@ -134,7 +134,7 @@ the system menu is shell-hosted); do not build it until a shell-less one exists.
 
 ### C10 — planning separation
 
-`queue.md` holds open executable work. `status.md` is a short orientation.
+The pages in `queues/` hold open executable work. `status.md` is a short orientation.
 Closed investigation history lives in Git. The ledger row
 `TRANS-PLANNING-HISTORY` is the receipt. **Regression rule:** when a control-plane
 file grows case files again, compress it in place. Do not add an archive page.

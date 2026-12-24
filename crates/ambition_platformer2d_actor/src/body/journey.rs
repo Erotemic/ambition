@@ -41,7 +41,7 @@ pub struct Journey {
     pub arrival_fact: Option<String>,
     pub via: Option<String>,
     /// The group commitment that can change this journey.
-    pub(crate) commitment: Option<String>,
+    pub commitment: Option<String>,
     pub outcome: JourneyOutcome,
     /// Legs that failed since the last one the body completed. A failed leg
     /// is a setback, not the end: the body tries it again after a wait, and
@@ -133,7 +133,7 @@ pub struct JourneyRecord {
     pub brain: String,
     pub arrival_fact: Option<String>,
     pub via: Option<String>,
-    pub(crate) commitment: Option<String>,
+    pub commitment: Option<String>,
     /// The traveler's top walking speed (px/s), for the dormant estimate.
     pub speed: f32,
     /// Last live body dimensions. A traveler first sent while absent has no measurement.
@@ -310,7 +310,6 @@ fn zone_approach(
 #[allow(clippy::type_complexity)]
 pub fn drive_journeys(
     mut commands: Commands,
-    lives: Option<bevy::prelude::Res<super::life::LifeLedger>>,
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     admission: ambition_platformer2d_world::rooms::JourneyRouting,
     mut save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
@@ -320,7 +319,7 @@ pub fn drive_journeys(
         &mut Journey,
         &ae::BodyKinematics,
         &ambition_characters::actor::BodyHealth,
-        Option<&mut Visit>,
+        Option<&Visit>,
         Option<&Leaving>,
         bevy::prelude::Has<super::direction::Posed>,
         Option<&ambition_characters::control::brain_binding::BrainBinding>,
@@ -330,7 +329,7 @@ pub fn drive_journeys(
 ) {
     let Some(specs) = specs else { return };
     let rooms = specs.rooms();
-    for (body, id, mut journey, kinematics, health, mut visit, leaving, posed, binding) in &mut bodies {
+    for (body, _, mut journey, kinematics, health, visit, leaving, posed, binding) in &mut bodies {
         // A scene holds the body in a pose: the journey waits.
         if journey.outcome != JourneyOutcome::Pending || posed {
             continue;
@@ -341,18 +340,9 @@ pub fn drive_journeys(
             continue;
         }
         // Another owner's walk holds the body; the journey waits for it.
-        if let Some(leg) = visit.as_mut() {
-            if leg.owner != VisitOwner::Journey {
-                continue;
-            }
-            let paused = journey.commitment.as_deref().is_some_and(|name| {
-                lives.as_ref().is_some_and(|ledger| ledger.expeditions.waiting(name, id))
-            });
-            if leg.paused != paused {
-                leg.paused = paused;
-            }
+        if visit.is_some_and(|leg| leg.owner != VisitOwner::Journey) {
+            continue;
         }
-        let visit = visit.as_deref();
         if binding.is_some_and(|binding| binding.is_provoked()) {
             if visit.is_some() || leaving.is_some() {
                 commands.entity(body).remove::<(Visit, Leaving)>();
@@ -441,7 +431,7 @@ pub fn drive_journeys(
         let here_spec = rooms.spec(here);
         if here.id() == journey.room {
             // The last leg: to the place, in this room.
-            let Some(place) = super::life::place_named(here_spec, &journey.place, kinematics.pos) else {
+            let Some(place) = super::place::place_named(here_spec, &journey.place, kinematics.pos) else {
                 journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoRoute);
                 commands.entity(body).remove::<(Visit, Leaving)>();
                 continue;
@@ -576,18 +566,16 @@ pub fn end_journey_of(world: &mut bevy::prelude::World, id: &SimId) {
 pub fn resume_journeys(
     mut commands: Commands,
     mut journeys: ResMut<Journeys>,
-    mut bodies: Query<
-        (Entity, &SimId, Option<&mut super::life::Life>, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>),
+    bodies: Query<
+        (Entity, &SimId, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>),
         (Without<Journey>, With<ae::BodyKinematics>),
     >,
     mut brains: bevy::prelude::MessageWriter<super::brain_command::BrainCommand>,
 ) {
-    for (body, sim_id, life, room) in &mut bodies {
+    for (body, sim_id, room) in &bodies {
         let Some(record) = journeys.records.get_mut(sim_id) else { continue };
         record.dormant = None;
-        if let Some(mut life) = life {
-            super::life::yield_to_direction(&mut life);
-        }
+        commands.trigger(super::direction::TakenOver { entity: body });
         let mut journey = Journey::to(record.room.clone(), record.place.clone(), record.brain.clone());
         journey.arrival_fact = record.arrival_fact.clone();
         journey.via = record.via.clone();
@@ -807,7 +795,7 @@ pub fn place_feet(room: &ambition_platformer2d_world::rooms::RoomSpec, place: &s
     if let Some(record) = room.placements.iter().find(|record| record.id.as_str() == place) {
         return Some(ae::Vec2::new((record.aabb.min.x + record.aabb.max.x) * 0.5, record.aabb.max.y));
     }
-    super::life::place_named(room, place, here)
+    super::place::place_named(room, place, here)
 }
 
 /// The placements of `character` that are present with these flags, outside
@@ -896,7 +884,7 @@ pub fn send_unseen(
     send_unseen_on(world, id, journey)
 }
 
-pub(crate) fn send_unseen_on(world: &mut bevy::prelude::World, id: SimId, journey: Journey) -> Result<(), String> {
+pub fn send_unseen_on(world: &mut bevy::prelude::World, id: SimId, journey: Journey) -> Result<(), String> {
     use ambition_platformer2d_shared_tangle::lifecycle::OccurrenceWhereabouts;
     let key = id.as_str().to_owned();
     if let Some(row) = world

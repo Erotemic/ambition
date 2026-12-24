@@ -1,0 +1,36 @@
+(
+    characters: {
+        // ===== THE RESONANT REACH: the music quarter of the Art dimension. Its
+        // sheets are in the renderer (`targets/characters/_art_cast_kit.py`).
+        // The discord note: two eighth notes one sour step apart, joined by a
+        // beam. It floats in, pulls its heads apart (its windup row) and dives
+        // to clap them together on you.
+        "discord_note": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Discord Note",
+            manifest: "sprites/full/discord_note_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(44.0),
+            composition: None,
+            default_action_set: "discord_note_clash",
+            locomotion: Some((run_speed: 160.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 520.0,
+                attack_range: 140.0,
+                shares_sightings: false,
+                tactics: (dive_tell_s: 0.3, notice_s: 0.35),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "art", "music"],
+        barks: (
+            on_hit: ["Ow! Flat!", "That was SHARP."],
+            provoked: ["We disagree! With YOU!"],
+            idle: ["No. Me.", "*a sour buzz*", "You are a semitone off. No, YOU are."],
+            hall: ["We are a minor second. We have been arguing since the first bar.", "Somebody wrote us side by side and never resolved us. Rude."],
+        ),
+        hall_dialogue_id: Some("hall_discord_note"),
+        ),
+    },
+)

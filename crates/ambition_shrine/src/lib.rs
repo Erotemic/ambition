@@ -60,6 +60,7 @@ pub fn heal_save_shrine_system(
         &mut BodyHealth,
         Option<&mut ambition_platformer2d_core::resources::ActorResources>,
         Option<&ambition_characters::control::DrivingParticipant>,
+        Option<&ae::DepthPlane>,
     )>,
     // The subject on the startup frame, before a seat is attached.
     primary: Query<Entity, ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
@@ -77,10 +78,14 @@ pub fn heal_save_shrine_system(
     }
     let mut checkpoint_written = false;
     for subject in subjects {
-        let Ok((control, kin, mut health, mut bank, driver)) = bodies.get_mut(subject) else {
+        let Ok((control, kin, mut health, mut bank, driver, plane)) = bodies.get_mut(subject) else {
             continue;
         };
         if !control.0.interact_pressed {
+            continue;
+        }
+        // Inside a vehicle, the press is for getting out.
+        if plane.is_some_and(|plane| !plane.is_playable()) {
             continue;
         }
         let player_aabb = kin.aabb();

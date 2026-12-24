@@ -35,7 +35,7 @@ use ambition_dialog::YarnStateMirror;
 
 use ambition_conversation::NarrativeInputWriter;
 use ambition_conversation::dialog::authored_conditions::decided;
-use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome};
+use ambition_authored_logic::{AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome};
 
 /// The host installer: registers Ambition's generic Yarn vocabulary
 /// (commands + functions) on the runner. Pushed into
@@ -516,8 +516,8 @@ pub fn cmd_camera_zoom(In(factor): In<f32>) {
 /// live conversation (a fixture), the subject says so.
 fn asking_node(
     world: &bevy::prelude::World,
-) -> ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk {
-    ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new(
+) -> ambition_authored_logic::AuthoredAsk {
+    ambition_authored_logic::AuthoredAsk::new(
         "dialogue",
         // The runner asked, so it is the presented conversation's node.
         world
@@ -690,6 +690,14 @@ fn ask_can_sell(In((id, price)): In<(String, f32)>, world: &mut World) -> bool {
 /// The purse is the conversation's payer, the one `can_afford` asks and
 /// `<<buy_item>>` charges. With no single payer the line shows 0: a display
 /// value, not a balance any gate reads.
+/// Coins that the body in this conversation owes the resident
+/// (`resident.settle`).
+fn ask_owed_to(In(resident): In<String>, world: &mut World) -> f32 {
+    conversation_payer(world)
+        .and_then(|payer| world.get::<ambition_platformer2d::platformer::sim_id::SimId>(payer))
+        .map_or(0.0, |payer| ambition_platformer2d::lives::property::owed(world, &resident, payer) as f32)
+}
+
 fn ask_wallet_balance(In(()): In<()>, world: &mut World) -> f32 {
     conversation_payer(world)
         .and_then(|payer| world.get::<ambition_characters::actor::BodyWallet>(payer))
@@ -733,6 +741,8 @@ pub fn register_functions(
     runner.library_mut().add_function("can_afford_verdict", can_afford_verdict);
     let wallet_balance = commands.register_system(ask_wallet_balance);
     runner.library_mut().add_function("wallet_balance", wallet_balance);
+    let owed_to = commands.register_system(ask_owed_to);
+    runner.library_mut().add_function("owed_to", owed_to);
     // A merchant's offer: the item and the price together, asked of the deal's
     // own exchange (A7).
     let can_buy = commands.register_system(ask_can_buy);

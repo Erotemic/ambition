@@ -14,7 +14,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use ambition_platformer2d::actors::body::performance::{SitInSlots, SittingIn};
+use ambition_platformer2d::lives::performance::{SitInSlots, SittingIn};
 use ambition_platformer2d::characters::control::DrivingParticipant;
 use ambition_platformer2d::engine_core::snapshot::{checksum_bytes, put_str, put_u64};
 use ambition_platformer2d::engine_core::ActivityPress;

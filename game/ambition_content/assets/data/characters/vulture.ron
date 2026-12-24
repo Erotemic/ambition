@@ -1,0 +1,37 @@
+(
+    characters: {
+        // The vulture capitalist circles what is running out of runway. The
+        // big slow flyer: it takes many blows and its beak hurts.
+        "vulture": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Vulture Capitalist",
+            manifest: "sprites/full/vulture_spritesheet.ron",
+            tier: MainHall,
+            // Floating = no gravity, so the Aerial policy flies it.
+            body_kind: Floating,
+            standing_height: Some(66.0),
+            composition: None,
+            default_action_set: "vulture_tear",
+            // A bird states its own flight, as the parrot does.
+            locomotion: Some((run_speed: 165.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 700.0,
+                attack_range: 60.0,
+                shares_sightings: false,
+                // The tell before its dive (Jon 2026-10-30: "telegraph, attack"): it circles, hangs, then comes down.
+                tactics: (dive_tell_s: 0.6, notice_s: 0.5),
+            )),
+            max_health: Some(5),
+            tags: ["enemy", "bird", "minion"],
+            cues: (notice: Some("enemy.vulture.notice"), tell: Some("enemy.vulture.tell"), swing: Some("enemy.vulture.swing"), hit: Some("enemy.vulture.hit")),
+        barks: (
+            on_hit: ["Hsss.", "I can wait."],
+            provoked: ["Your runway just ended."],
+            idle: ["You look tired. I like that.", "I do not hunt. I wait.", "Hsssss."],
+            hall: ["I do not hunt. I circle things that are running out of money and I wait. It is called patience, and it scales.", "Hsss. How long is your runway? ...Only asking."],
+        ),
+        hall_dialogue_id: Some("hall_vulture"),
+        ),
+    },
+)

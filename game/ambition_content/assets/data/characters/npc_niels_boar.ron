@@ -1,0 +1,26 @@
+(
+    characters: {
+        "npc_niels_boar": (
+            display_name: "Niels Boar",
+            manifest: "sprites/full/niels_boar_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 175 cm.
+            standing_height: Some(67.7),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["story", "boar", "physicist", "scientist", "peaceful"],
+            fallback_dialogue: [
+                "The opposite of a small truth is a falsehood. The opposite of a great truth is another great truth.",
+                "You are asking where the electron IS. I am telling you that is the wrong verb.",
+            ],
+        barks: (
+            on_hit: ["A transition!", "I have changed levels. Loudly."],
+            idle: ["The opposite of a great truth is another great truth.", "Have you tried drawing the wave function?", "An orbital is not a little track around the nucleus."],
+            hall: ["Complementarity is not a dodge. It is the admission that one question can only be answered by giving up another.", "Prediction is very difficult, especially about the future — and I am told I said that, which is itself hard to predict.", "Everything we call real is made of things that cannot be regarded as real. I have made my peace with this. You may take longer.", "The orbits are a lie I keep because it is a USEFUL lie, and you can see it from across the room."],
+        ),
+        hall_dialogue_id: Some("hall_npc_niels_boar"),
+        ),
+    },
+)

@@ -9,7 +9,7 @@ single body of generated art in the tree.
 `build_prop_sprite_asset_packed` (character_sprites/assets.rs) is called from
 one place — the prop sheet loader (`load_prop_sheet` in the monolith's
 `game_assets`) — and only for a prop sheet row of a pack that states
-`packed: true` (`data/prop_sheets.ron`). Characters never take it: `load_character_sprites_in` goes to the per-target `*_spritesheet.ron`
+`packed: true` (`data/prop_sheets*`). Characters never take it: `load_character_sprites_in` goes to the per-target `*_spritesheet.ron`
 every time. So a packed target that no prop row opts into is art that is
 generated, stored and shipped, and that nothing can ask for.
 
@@ -49,6 +49,7 @@ REPO = Path(
         ["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, cwd=Path(__file__).resolve().parents[2]).stdout.strip()
 )
 from lib.content_libraries import runtime_files
+from lib.content_tables import PROP_SHEETS, files, tables
 TIERS = ["full", "half", "quarter", "potato"]
 
 # A `prop_sheets` row: `"kind": ( fields ),` where a field value can hold one
@@ -60,7 +61,7 @@ PACKED_RE = re.compile(r'packed\s*:\s*true')
 
 def prop_sheet_files() -> list[Path]:
     """Each game's prop sheet rows."""
-    return sorted(REPO.glob("game/*/assets/data/prop_sheets.ron"))
+    return [path for table in tables(REPO, PROP_SHEETS) for path in files(table)]
 
 
 def read_prop_rows(files: list[Path] | None = None) -> str:
@@ -142,7 +143,7 @@ def main(argv: list[str]) -> int:
         return 2
     files = prop_sheet_files()
     if not files:
-        print("NO game/*/assets/data/prop_sheets.ron — cannot read the opt-in rows.")
+        print("NO game/*/assets/data/prop_sheets* — cannot read the opt-in rows.")
         return 2
 
     targets = opted_in_targets(read_prop_rows(files))

@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_business_barista": (
+            display_name: "Ines Vale",
+            // The barista of The Bottom Line, the café of Founders' Plaza.
+            manifest: "sprites/full/business_barista_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["What can I get you?", "We don't take equity. Cash or coin."],
+                hall: ["A man paid for a coffee with a business card. I framed it. He still owes me two.", "Everyone in here is pitching. I sell the coffee they pitch over."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_barista"),
+        ),
+    },
+)

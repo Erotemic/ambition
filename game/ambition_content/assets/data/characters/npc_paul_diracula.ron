@@ -1,0 +1,30 @@
+(
+    characters: {
+        "npc_paul_diracula": (
+            display_name: "Paul Diracula",
+            // The Count, redrawn 2026-10-23 (`paul_diracula_v2`); the old sheet is
+            // still published as `paul_diracula`.
+            tumbles: true,
+            manifest: "sprites/full/paul_diracula_v2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 183 cm.
+            standing_height: Some(70.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "striker_swipe",
+            tags: ["story", "humanoid", "scientist", "mathematician", "physicist", "vampire_parody", "precision_duelist", "playable_candidate"],
+            fallback_dialogue: [
+                "I vant to annihilate your positron.",
+                "The equation demanded a mirror. I merely opened it.",
+                "Antimatter, darling. Not undeath.",
+                "Symmetry. Always symmetry.",
+                "The mathematics predicted a partner nobody had seen. I trusted the mathematics.",
+                "Beauty in an equation is not decoration. It is usually a load-bearing wall.",
+                "Every particle has a reflection waiting to cancel it. I find that romantic.",
+                "I speak rarely. When the algebra is correct there is not much left to add.",
+            ],
+            hall_dialogue_id: Some("hall_npc_paul_diracula"),
+        ),
+    },
+)

@@ -242,7 +242,13 @@ pub(crate) fn bob_beside_alice(
             .single(world)
             .expect("Alice's body is in the world")
             .pos;
-        (alice.x + 40.0, alice.y)
+        // Clear ground with space to run: the room can have a stone there.
+        let room = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).expect("one live room");
+        let clear = |x: f32| ambition_platformer2d::world::rooms::body_fits(
+            &room.spec().world, ambition_platformer2d::engine_core::Vec2::new(x + 12.0, alice.y), ambition_platformer2d::engine_core::Vec2::new(48.0, 32.0),
+        );
+        let x = [40.0, 200.0].map(|away| alice.x + away).into_iter().find(|x| clear(*x)).expect("space for Bob beside Alice");
+        (x, alice.y)
     };
     sim.spawn_enemy_character_at(
         BOB,

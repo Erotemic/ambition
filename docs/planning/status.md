@@ -90,9 +90,9 @@ These are implemented shapes as of their cited baselines, not irrevocable choice
 
 | Campaign | Where it is tracked |
 | --- | --- |
-| One owner per mechanical fact | [AUTHORITY-POLISH](queue.md#authority-polish--one-owner-per-mechanical-fact-and-no-mirror-in-the-rollback-kernel---done-2026-10-09) (C11, closed on a fresh census 2026-10-09) |
+| One owner per mechanical fact | [AUTHORITY-POLISH](consolidation/consolidation-plan.md) (C11, closed on a fresh census 2026-10-09) |
 | Session-owned App state | C03 in [`consolidation/consolidation-plan.md`](consolidation/consolidation-plan.md) — in progress. Move a remaining family only when a two-session test shows a leak |
-| Safe reload across every registry | [I2/I3](queue.md#i2i3--finish-independent-content-authoring-and-safe-reload) |
+| Safe reload across every registry | [I2/I3](engine/extension-model.md) |
 | Truthful minimal engine profiles | A9 profile proof completed; further composition customers are [conditional tracks](tracks.md#queue-cleanup-unselected-or-conditional-residuals-2026-11-06) |
 | Persistent world | OW cuts in [`engine/open-world-runtime-and-residency.md`](engine/open-world-runtime-and-residency.md) |
 
@@ -108,7 +108,7 @@ its follow-ups are at their owners. Model evaluation was not run
 
 Read your page in [`queues/`](queues/README.md) before you pick up work. The
 five pages are the only list of selected work, and this page does not copy
-them. [`queue.md`](queue.md) keeps old rows for their detail. Customer-gated
+them. Customer-gated
 work belongs in [`tracks.md`](tracks.md) until its prerequisite is met.
 
 A row that waits on a maintainer ruling names it in its `**Blocked by:**`

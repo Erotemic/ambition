@@ -1,0 +1,24 @@
+(
+    characters: {
+        // The Central Hub, the Gate Authority's capital (gate address
+        // LEGAL, `docs/planning/game/central-hub-dimension.md`): its residents.
+        "npc_authority_information": (
+            display_name: "Ottilie",
+            // At the information booth on the Concourse; she will tell you any address you like, so long as it is this one.
+            manifest: "sprites/full/authority_information_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "authority", "peaceful"],
+            barks: (
+                idle: ["Information!", "You are here. That much I can tell you."],
+                hall: ["I can give you directions to anywhere. Here. I can give you directions to here.", "The address is up there if you need to copy it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_information"),
+        ),
+    },
+)

@@ -29,7 +29,7 @@ python3 scripts/measure/measure_minimum_profile_closure.py --minimum
 
 They are inventories. None of them proves correct ownership.
 
-The capability-footprint sentinel (`fixtures/minimal_game`) links 72 other
+The capability-footprint sentinel (`fixtures/minimal_game`) links 75 other
 workspace packages besides the facade — the `ambition_closure` of
 `scripts/baselines/capability-footprint-baseline.json`, a different subject
 from the facade closure. Re-quote this sentence in the commit that changes the

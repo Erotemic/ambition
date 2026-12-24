@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_village_sato": (
+            display_name: "Sato",
+            // The keeper of the gate shrine.
+            manifest: "sprites/full/village_sato_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 152 cm.
+            standing_height: Some(58.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "ninja_village", "peaceful"],
+            barks: (
+                idle: ["*the slow sound of a broom*", "Leaves do not stop falling because a gate opened."],
+                hall: ["I sweep round the ring each morning. It has never thanked me. Neither has the moon.", "Travellers bow to the gate. Some of them because they are dizzy."],
+            ),
+            hall_dialogue_id: Some("hall_npc_village_sato"),
+        ),
+    },
+)

@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_shearer": (
+            display_name: "Ike Dunmore",
+            // A passenger on the railway: a ram, a shearer who follows the flocks up and down the line.
+            manifest: "sprites/full/frontier_shearer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Watch for the ropes.", "Three hundred head by Friday."],
+                hall: ["Yes, I shear sheep. No, it is not strange. A barber has hair.", "Good shears, a flat floor, and do not talk to them about the weather."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_shearer"),
+        ),
+    },
+)

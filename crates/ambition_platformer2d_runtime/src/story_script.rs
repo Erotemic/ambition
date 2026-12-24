@@ -8,8 +8,8 @@ use ambition_extension_host::{
 };
 use ambition_extension_sdk::{phases::ACTOR_THINK, Port};
 use ambition_platformer2d_core as ae;
+use ambition_authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
 use ambition_platformer2d_shared_tangle::{
-    authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand},
     lifecycle::{LiveRoomInstance, LiveRooms, RoomFreeze, RoomInstanceRoot},
     sim_id::SimId,
 };

@@ -1,3 +1,5 @@
+import "ambition/boss_beats.rhai" as beats;
+
 // Marshal Gallus's moves (`docs/planning/game/leadensaddle.md`): each is a
 // `Special` of his pattern (`boss_profiles.ron`, "marshal_gallus"). The
 // pattern says which move and when; this script says what each one throws.
@@ -80,6 +82,11 @@ fn declare() {
                #{ tag: 1, name: "thrown", kind: "bool" },
                #{ tag: 2, name: "cooldown_s", kind: "f32" },
            ] },
+           beats::schema("marshal_gallus.beat"),
+           #{ key: "marshal_gallus.rows", fields: [
+               #{ tag: 1, name: "pinned", kind: "bool" },
+               #{ tag: 2, name: "change_s", kind: "f32" },
+           ] },
            #{ key: "marshal_gallus.haul", fields: [
                #{ tag: 1, name: "pulled", kind: "bool" },
            ] },
@@ -92,6 +99,12 @@ fn declare() {
            ] },
        ],
        entries: [
+           #{ key: "marshal_rows", phase: "boss_conduct",
+              trigger: #{ port: "boss_conduct", selector: "marshal_gallus" },
+              writes: ["marshal_gallus.beat", "marshal_gallus.rows"], requests: ["drawn_row"], limit: 1 },
+           #{ key: "rocq_rows", phase: "boss_conduct",
+              trigger: #{ port: "boss_conduct", selector: "rocq" },
+              writes: ["marshal_gallus.beat", "marshal_gallus.rows"], requests: ["drawn_row"], limit: 1 },
            #{ key: "quickdraw", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "gallus_quickdraw" },
               writes: ["marshal_gallus.draw"], requests: ["attack_mark", "projectile", "effect", "sound"], limit: 8, idle: "reset" },
@@ -115,6 +128,74 @@ fn declare() {
               writes: ["marshal_gallus.noon"], requests: ["attack_mark", "projectile", "effect", "sound"], limit: 14, idle: "reset" },
        ],
     }
+}
+
+// The row that draws each move, and the seconds in it where the move lands and
+// where it is over. The warning plays the row up to the first; the strike plays
+// the rest, so a shot, a kick or a throw is drawn when it can hurt.
+fn row_of(key) {
+    switch key {
+        "side_sweep" => ["spur_kick", 0.325, 0.64],
+        "gallus_quickdraw" => ["quickdraw", 0.49, 0.83],
+        "gallus_lasso" => ["lasso", 0.60, 1.04],
+        "gallus_dynamite" => ["dynamite", 0.525, 0.89],
+        "gallus_whistle" => ["whistle", 0.45, 0.89],
+        "gallus_high_noon" => ["high_noon", 0.42, 1.11],
+        _ => (),
+    }
+}
+
+fn marshal_rows() { this.draw_moves(); }
+
+fn rocq_rows() { this.draw_moves(); }
+
+fn draw_moves() {
+    let boss = this.trigger;
+    let frame = beats::advance(this.state.beat, boss, this.dt);
+    let beat = frame.beat;
+    let rows = this.state.rows;
+    let row = row_of(beat.key);
+    let name = "";
+    let at = 0.0;
+    if boss.alive && boss.awake && boss.between_phases {
+        name = "enrage";
+        at = rows.change_s;
+        rows.change_s += this.dt;
+    } else {
+        rows.change_s = 0.0;
+        let warns = beat.stage == "warning";
+        if warns || beat.stage == "strike" {
+            if beat.key == "gallus_tumbleweeds" {
+                // He whistles for as long as they come.
+                name = "call";
+                at = beat.age % 0.64;
+            } else if row != () {
+                name = row[0];
+                at = if warns { frame.progress * (row[1] - 0.01) } else { row[1] + frame.progress * (row[2] - row[1]) };
+                // The loop turns over his head at its own speed until he throws it.
+                if warns && beat.key == "gallus_lasso" { at = beat.age % row[1]; }
+                if !warns && beat.key == "gallus_dynamite" { at = throw_at(beat.age); }
+            }
+        } else if beat.stage == "recovery" && beat.key == "gallus_high_noon" && beat.age < 0.9 {
+            // His gun is empty: the time to go in.
+            name = "reload";
+            at = beat.age;
+        }
+    }
+    if name != "" || rows.pinned { this.requests.push(beats::pose(name, at)); }
+    rows.pinned = name != "";
+    this.state.beat = beat;
+    this.state.rows = rows;
+}
+
+// One throw for each stick: it leaves his hand, and the arm comes back with
+// the next one.
+fn throw_at(age) {
+    let n = floor(age / global::STICK_INTERVAL_S);
+    let since = age - n * global::STICK_INTERVAL_S;
+    if n >= (global::STICKS - 1).to_float() { 0.525 + age - (global::STICKS - 1).to_float() * global::STICK_INTERVAL_S }
+    else if since < 0.10 { 0.525 + since }
+    else { 0.38 + (since - 0.10) * 1.7 }
 }
 
 fn floor_y(caster) {
@@ -183,7 +264,7 @@ fn quickdraw() {
             let hole = [plank_x(draw.mark_x, draw.shots), roof];
             this.requests.push(request("projectile", #{
                 origin: hole, dir: [0.0, 1.0], speed: global::SHOT_SPEED,
-                damage: 1, max_lifetime: 0.6, half_extent: [8.0, 4.0], visual_id: "pistol_round",
+                damage: 1, max_lifetime: 0.6, half_extent: [8.0, 4.0], visual_id: "marshal_round",
             }));
             this.requests.push(request("effect", #{ at: hole, fx: "alert_ping", scale: 0.7 }));
             this.requests.push(request("sound", #{ cue: "enemy.pirate.pistol_shoot", at: hole }));
@@ -198,7 +279,7 @@ fn quickdraw() {
         if draw.cooldown_s <= 0.0 && draw.shots < global::DRAW_SHOTS {
             this.requests.push(request("projectile", #{
                 origin: gun, dir: aim(gun, caster.target), speed: global::SHOT_SPEED,
-                damage: 1, max_lifetime: 1.6, half_extent: [8.0, 4.0], visual_id: "pistol_round",
+                damage: 1, max_lifetime: 1.6, half_extent: [8.0, 4.0], visual_id: "marshal_round",
             }));
             this.requests.push(request("sound", #{ cue: "enemy.pirate.pistol_shoot", at: gun }));
             draw.shots += 1;
@@ -311,7 +392,8 @@ fn lasso() {
     let rope = this.state.rope;
     rope.cooldown_s = max(0.0, rope.cooldown_s - this.dt);
     if caster.telegraphing {
-        this.requests.push(mark(0, caster.target, [44.0, 44.0], caster.telegraph_progress, "round", 0.0, 0.0));
+        // The loop lies round your feet, on the floor.
+        this.requests.push(mark(0, [caster.target[0], caster.target[1] + 4.0], [44.0, 20.0], caster.telegraph_progress, "round", 0.0, 0.0));
     }
     if caster.pressed && !rope.thrown {
         // The loop drops where you are; whoever is in it is hauled to him.
@@ -382,7 +464,7 @@ fn high_noon() {
             let gun = muzzle(caster);
             this.requests.push(request("projectile", #{
                 origin: gun, dir: aim(gun, [noon.mark_x, noon.mark_y]), speed: global::NOON_SPEED,
-                damage: 2, max_lifetime: 1.2, half_extent: [10.0, 5.0], visual_id: "pistol_round",
+                damage: 2, max_lifetime: 1.2, half_extent: [10.0, 5.0], visual_id: "marshal_round",
             }));
             if noon.shots % 2 == 0 {
                 this.requests.push(request("sound", #{ cue: "enemy.pirate.pistol_shoot", at: gun }));

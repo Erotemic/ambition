@@ -663,6 +663,23 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 rebinds: Default::default(),
             },
         );
+        // The toy guitar: the plastic controller of a rhythm game. Its attack
+        // is a riff whose notes hit people.
+        items.insert(
+            "toy_guitar",
+            HeldItemSpec {
+                id: "toy_guitar".into(),
+                melee: Some(MeleeActionSpec::Riff(RiffSpec {
+                    damage: 1,
+                    press_damage: 1,
+                    reach_px: 204.0,
+                    knockback: 260.0,
+                })),
+                ranged: None,
+                use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
+            },
+        );
         // The chain gun fires a burst and can strike with its housing.
         items.insert(
             "evil_chain_gun",
@@ -777,6 +794,10 @@ pub enum MeleeActionSpec {
     /// and its own sounds, and the item turns through the swing in the hand
     /// (`moveset_prefabs::ITEM_SWING_CLIP`).
     Batter(BatterSpec),
+    /// A riff on the instrument in the hand (`moveset_prefabs::riff`): the
+    /// notes hit whoever stands before its player, and a press on a note
+    /// hits a little harder.
+    Riff(RiffSpec),
     /// A fuse, then the body ends itself (`ambition_entity_catalog::detonate`):
     /// it plants and swells for the fuse, and its own death traits make the
     /// blast. The move carries no hit volume; the blast is the death's.
@@ -1389,6 +1410,7 @@ impl MeleeActionSpec {
             Self::Bite(s) => s.windup_s + s.active_s + s.recover_s,
             Self::PunchWeak(s) => s.windup_s + s.active_s + s.recover_s,
             Self::Batter(s) => s.windup_s + s.active_s + s.recover_s,
+            Self::Riff(_) => crate::moveset_prefabs::RIFF_S,
             Self::Detonate(s) => s.fuse_s + DetonateSpec::ACTIVE_S,
         }
     }
@@ -1403,6 +1425,7 @@ impl MeleeActionSpec {
             Self::Bite(s) => s.damage,
             Self::PunchWeak(s) => s.damage,
             Self::Batter(s) => s.damage,
+            Self::Riff(s) => s.damage,
             // The blast's damage is the body's death trait, not the move's.
             Self::Detonate(_) => 0,
         }
@@ -1418,6 +1441,7 @@ impl MeleeActionSpec {
             Self::Bite(s) => s.reach_px,
             Self::PunchWeak(s) => s.reach_px,
             Self::Batter(s) => s.reach_px,
+            Self::Riff(s) => s.reach_px,
             Self::Detonate(s) => s.reach_px,
         }
     }
@@ -1437,6 +1461,10 @@ impl MeleeActionSpec {
             Self::Bite(s) => (s.windup_s, s.active_s, s.recover_s, s.damage, s.reach_px),
             Self::PunchWeak(s) => (s.windup_s, s.active_s, s.recover_s, s.damage, s.reach_px),
             Self::Batter(s) => (s.windup_s, s.active_s, s.recover_s, s.damage, s.reach_px),
+            Self::Riff(s) => {
+                let [first, .., last] = crate::moveset_prefabs::RIFF_NOTES_S;
+                (first, last - first, crate::moveset_prefabs::RIFF_S - last, s.damage, s.reach_px)
+            }
             Self::Detonate(s) => (s.fuse_s, DetonateSpec::ACTIVE_S, 0.0, 0, s.reach_px),
         }
     }
@@ -1462,7 +1490,7 @@ impl MeleeActionSpec {
     pub fn strike_rush_px(self) -> Option<f32> {
         match self {
             Self::Lunge(s) => Some(s.rush_px),
-            Self::Swipe(_) | Self::Slam(_) | Self::Bite(_) | Self::PunchWeak(_) | Self::Batter(_) | Self::Detonate(_) => None,
+            Self::Swipe(_) | Self::Slam(_) | Self::Bite(_) | Self::PunchWeak(_) | Self::Batter(_) | Self::Riff(_) | Self::Detonate(_) => None,
         }
     }
 
@@ -1471,7 +1499,7 @@ impl MeleeActionSpec {
     pub fn strike_leap_speed(self) -> f32 {
         match self {
             Self::Lunge(s) => s.leap_speed,
-            Self::Swipe(_) | Self::Slam(_) | Self::Bite(_) | Self::PunchWeak(_) | Self::Batter(_) | Self::Detonate(_) => 0.0,
+            Self::Swipe(_) | Self::Slam(_) | Self::Bite(_) | Self::PunchWeak(_) | Self::Batter(_) | Self::Riff(_) | Self::Detonate(_) => 0.0,
         }
     }
 
@@ -1480,7 +1508,7 @@ impl MeleeActionSpec {
     pub fn windup_step_px(self) -> Option<f32> {
         match self {
             Self::Lunge(s) => Some(s.step_px),
-            Self::Swipe(_) | Self::Slam(_) | Self::Bite(_) | Self::PunchWeak(_) | Self::Batter(_) | Self::Detonate(_) => None,
+            Self::Swipe(_) | Self::Slam(_) | Self::Bite(_) | Self::PunchWeak(_) | Self::Batter(_) | Self::Riff(_) | Self::Detonate(_) => None,
         }
     }
 
@@ -1493,7 +1521,7 @@ impl MeleeActionSpec {
             Self::Swipe(s) => s.armored,
             Self::Lunge(s) => s.armored,
             Self::Slam(s) => s.armored,
-            Self::Bite(_) | Self::PunchWeak(_) | Self::Batter(_) | Self::Detonate(_) => false,
+            Self::Bite(_) | Self::PunchWeak(_) | Self::Batter(_) | Self::Riff(_) | Self::Detonate(_) => false,
         }
     }
 }
@@ -1550,6 +1578,19 @@ pub enum SpecialActionSpec {
 // damage + a hitbox half-extent. Today these values mirror the
 // pre-refactor enemy archetype constants so Chunk 3's migration is
 // a one-for-one move. Chunk 4 / data-table work shrinks duplication.
+
+/// What a riff's notes do (`moveset_prefabs::riff`).
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct RiffSpec {
+    /// Of each note but the last, which does twice as much.
+    pub damage: i32,
+    /// Of a press on a note, on top.
+    pub press_damage: u32,
+    /// How far the notes reach before the player.
+    pub reach_px: f32,
+    /// The launch of the last note.
+    pub knockback: f32,
+}
 
 /// Light melee swing. Striker default.
 /// The swing of an item in the hand: its timeline, and how far it sends what
@@ -1885,6 +1926,7 @@ impl ActionRequest {
                 MeleeActionSpec::Bite(_) => "melee_bite",
                 MeleeActionSpec::PunchWeak(_) => "melee_punch_weak",
                 MeleeActionSpec::Batter(_) => "melee_batter",
+                MeleeActionSpec::Riff(_) => "melee_riff",
                 MeleeActionSpec::Detonate(_) => "melee_detonate",
             },
             Self::Ranged { spec, .. } => match spec.style {

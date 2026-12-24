@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use ambition_platformer2d_core::config::{WORLD_Z_BLOCK, WORLD_Z_FX, WORLD_Z_PLAYER};
+use ambition_platformer2d_core::config::{WORLD_Z_DUMMY, WORLD_Z_FX, WORLD_Z_PLAYER};
 use ambition_platformer2d_shared_tangle::body::geometry::PartSource;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, LiveRoomInstance, LiveRooms, SessionSpawnScope, SpawnSessionScopedExt,
@@ -228,9 +228,9 @@ fn light_mesh(mark: &Light, owner: Option<Entity>) -> FoldedMesh {
         root: mark.center,
         source: PartSource::World { owner },
         // Scenery and actors can cover a warning if it uses the terrain depth.
-        // A halo is round a body in the air: the floor covers the part under it.
+        // A halo is round a body: before the scenery, behind who stands in it.
         z: match (mark.active, mark.shape) {
-            (_, MarkShape::Round) => WORLD_Z_BLOCK - 0.5,
+            (_, MarkShape::Round) => WORLD_Z_DUMMY + 4.5,
             (true, _) => WORLD_Z_FX - 1.0,
             (false, _) => WORLD_Z_PLAYER + 1.0,
         },

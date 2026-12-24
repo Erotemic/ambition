@@ -856,7 +856,7 @@ fn replay_room_ticks(
         Some(live) => world.insert_resource(live),
         // What the replay's verdicts were stamped with is settled now.
         None => {
-            if let Some(log) = world.get_resource::<ambition_platformer2d_shared_tangle::authored_logic::AuthoredVerdictLog>() {
+            if let Some(log) = world.get_resource::<ambition_authored_logic::AuthoredVerdictLog>() {
                 log.confirm_through(session, now as i32);
             }
         }

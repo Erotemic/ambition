@@ -98,9 +98,9 @@ impl RoomPropSheets<'_> {
 
 /// Decode the prop sheets the session can show soon, and no others.
 ///
-/// Load sheets for live or reachable rooms and for live feature requests.
-/// For shared art and art of the active provider, a sheet with no room
-/// reference can serve a dynamic feature.
+/// Load sheets for live or reachable rooms, for live feature requests, and
+/// for what a reader asked for ([`CharacterSpriteAssets::asked_props`]). A
+/// `resident` sheet of shared art or of the active provider loads at once.
 /// A loaded one stays, as character
 /// sheets do. It does the work only when the rooms in reach, the loaded art or
 /// the rows changed, or a replacement needs a readiness check.
@@ -125,7 +125,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
     mut assets: ResMut<GameAssets>,
     dynamic: Option<Res<ambition_sim_view::DynamicFeatureViews>>,
-    mut seen: Local<Option<(Vec<String>, Vec<String>, Vec<String>, Option<String>)>>,
+    mut seen: Local<Option<(Vec<String>, Vec<String>, Vec<String>, Option<String>, std::collections::BTreeSet<String>)>>,
     mut pending: Local<HashMap<String, CharacterSpriteAsset>>,
 ) {
     if config.no_assets {
@@ -144,7 +144,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     far.dedup();
     let requested: std::collections::BTreeSet<&str> = dynamic.iter().flat_map(|rows| rows.0.iter())
         .filter_map(|row| row.sheet.as_ref().map(ambition_sim_view::FeatureSheet::look)).collect();
-    let signature = (reach, far, requested.iter().map(|kind| (*kind).to_owned()).collect(), provider.map(str::to_owned));
+    let signature = (reach, far, requested.iter().map(|kind| (*kind).to_owned()).collect(), provider.map(str::to_owned), assets.characters.asked_props());
     if seen.as_ref() == Some(&signature)
         && pending.is_empty()
         && !assets.is_changed()
@@ -156,7 +156,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     {
         return;
     }
-    let (live, far, _, _) = signature.clone();
+    let (live, far, _, _, asked) = signature.clone();
     *seen = Some(signature);
     // The live rooms, their neighbours and the far rooms of the network:
     // each resolved once, so a room a source resolves is read like an
@@ -170,7 +170,6 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
         .collect();
     near.extend(neighbours);
     near.extend(far.iter().filter_map(|room| set.resolve(room).ok()));
-    let placed: std::collections::BTreeSet<&str> = set.rooms().iter().flat_map(room_prop_kinds).collect();
     let in_reach: std::collections::BTreeSet<String> =
         near.iter().flat_map(|room| room_prop_kinds(room.spec())).map(str::to_owned).collect();
     let quality = ambition_persistence::settings::ResolvedVisualQuality::current(quality.as_deref(), settings.as_deref())
@@ -180,8 +179,8 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     let needed: Vec<_> = sheets
         .iter()
         .filter(|(kind, source)| {
-            in_reach.contains(*kind) || requested.contains(kind)
-                || (!placed.contains(kind)
+            in_reach.contains(*kind) || requested.contains(kind) || asked.contains(*kind)
+                || (source.resident
                     && source.world_provider.as_deref().is_none_or(|owner| Some(owner) == provider))
         })
         .filter(|(kind, _)| assets.characters.props.get(*kind).is_none_or(|asset| asset.requested_tier != tier))

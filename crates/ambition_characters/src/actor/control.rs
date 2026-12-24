@@ -400,6 +400,19 @@ impl ActorControlFrame {
         Self::default()
     }
 
+    /// What a body inside a vehicle still asks for: to go somewhere, and to
+    /// get out. Every action of its own is left out.
+    pub fn travel_only(&self) -> Self {
+        Self {
+            locomotion: self.locomotion,
+            undamped_locomotion: self.undamped_locomotion,
+            velocity_target: self.velocity_target,
+            facing: self.facing,
+            interact_pressed: self.interact_pressed,
+            ..Self::neutral()
+        }
+    }
+
     /// Did this frame carry an ACTION press — something the body did on purpose
     /// that is not a way of MOVING?
     ///

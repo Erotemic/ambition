@@ -1,0 +1,18 @@
+(
+    characters: {
+        "dodo": (
+            display_name: "Dodo",
+            manifest: "sprites/full/dodo_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(39.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "bird", "flightless", "dodo", "history"],
+            hall_dialogue_id: Some("hall_dodo"),
+            max_health: Some(3),
+            barks: (hall: ["*it noses a fallen seed out of the leaf litter*"]),
+        ),
+    },
+)

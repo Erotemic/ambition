@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_andre_reboucas": (
+            display_name: "André Rebouças",
+            // André Rebouças (1838-1898), Black Brazilian engineer and abolitionist, with rolled engineering plans.
+            manifest: "sprites/full/history_andre_reboucas_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "rio", "peaceful"],
+            barks: (
+                idle: ["Measure twice, build once.", "*he unrolls a plan of the docks*", "The law is signed. Now the land."],
+                hall: ["I built docks and railways, and I taught engineering. I was one of the few Black men at the emperor's court, and I used my place there to argue for abolition.", "Freedom is not enough, I said: the freed need land, and schools. In 1889 the Republic came, and I went into exile with the emperor's family. I never came home."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_andre_reboucas"),
+        ),
+    },
+)

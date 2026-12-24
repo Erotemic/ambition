@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_begum_rokeya": (
+            display_name: "Begum Rokeya",
+            // Begum Rokeya Sakhawat Hossain (1880-1932), writer and educator, author of Sultana's Dream (1905), with a book and a model air-car.
+            manifest: "sprites/full/history_begum_rokeya_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 155 cm.
+            standing_height: Some(60.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "bengal", "peaceful"],
+            barks: (
+                idle: ["Educate the girls. Then see.", "*she adjusts the end of her sari*", "In my story, the men stay indoors."],
+                hall: ["Girls in my family were not supposed to learn Bengali or English. I learned them at night, by candlelight, with my brother's help.", "In Sultana's Dream women run the country with science: they cook with sunlight, fly air-cars, and win a war with the sun's heat. In 1911 I opened a school for girls in Calcutta, with eight pupils."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_begum_rokeya"),
+        ),
+    },
+)

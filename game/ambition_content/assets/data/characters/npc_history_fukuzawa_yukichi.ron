@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_fukuzawa_yukichi": (
+            display_name: "Fukuzawa Yukichi",
+            // Fukuzawa Yukichi (1835-1901), writer, teacher and founder of Keiō, in kimono and hakama.
+            manifest: "sprites/full/history_fukuzawa_yukichi_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "meiji", "peaceful"],
+            barks: (
+                idle: ["Learn, or be learned about.", "*he reads an English dictionary*", "Independence of the person, then of the country."],
+                hall: ["I sailed to America in 1860 and to Europe in 1862, and came home and wrote about everything: banks, newspapers, elections, the steam engine. My books sold millions.", "'Heaven does not make one person above another, nor below.' I wrote that in 1872. I also wrote that Japan should leave Asia behind. Read all of me, not only the banknote."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_fukuzawa_yukichi"),
+        ),
+    },
+)

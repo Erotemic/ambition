@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_salt_raker": (
+            display_name: "Barnaby Tull",
+            // A passenger on the railway: a walrus, a raker from the salt plains going home with a new rake.
+            manifest: "sprites/full/frontier_salt_raker_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 183 cm.
+            standing_height: Some(70.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["White as far as you can see. Then more.", "New rake. Ash handle."],
+                hall: ["People say the salt plains are empty. They say it standing on nine feet of salt.", "You lick your lips for a year after."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_salt_raker"),
+        ),
+    },
+)

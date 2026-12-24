@@ -61,6 +61,23 @@ title: frontier_liveryman
 title: frontier_barkeep
 ---
 <<present_speaker "npc_frontier_barkeep">>
+<<if condition_pair("resident.is_owed", "npc_frontier_barkeep", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_frontier_barkeep", "@initiator")>>
+        Mae: That's {owed_to("npc_frontier_barkeep")} coins of mine on the floor. I'm not pouring for you until it's paid.
+    <<else>>
+        Mae: {owed_to("npc_frontier_barkeep")} for the breakage. I count them when I sweep up.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_frontier_barkeep", "@initiator")>>
+        <<command "resident.settle" "npc_frontier_barkeep" "@initiator">>
+        Mae: Thank you. Mind your feet, there's always one piece left.
+    -> I could sweep up.
+        <<command "world.wait" 3>>
+        <<command "resident.forgive" "npc_frontier_barkeep" "@initiator">>
+        Mae: Three hours. You're thorough, I'll give you that. We're even.
+    -> Later.
+        Mae: It'll be the same number later.
+    <<stop>>
+<<endif>>
 <<if verdict("encounter.cleared", "frontier.marshal_gallus") == "satisfied">>
     Mae: First glass of water's on the house. Three of the night crew came in together, and for once nobody got up to listen for the whistle.
     -> How are they doing?
@@ -156,6 +173,13 @@ title: frontier_prospector
     -> Where's the lead?
         Elias: In the creek, if you believe me, and nobody does. Lead in the gravel, grey as a bad tooth.
         Elias: The refinery pays by the pound. Gallus has been taking his cut before I get to the weigh station.
+    -> A man on a comet wants dinner guests. <<if verdict("world.flag_set", "comet_dinner_on") == "satisfied" and verdict("world.flag_set", "comet_elias_coming") == "not_satisfied">>
+        Elias: Has he heard about the lead?
+        Elias: None of it? (He is already up.) Where's my hat? Never mind, I'm wearing it. Tell him I'm coming.
+        <<command "world.set_flag" "comet_elias_coming" true>>
+        <<if verdict("world.flag_set", "comet_clerk_coming") == "satisfied" and verdict("world.flag_set", "comet_mechanic_coming") == "satisfied">>
+            <<command "world.set_flag" "comet_guests_ready" true>>
+        <<endif>>
     -> How did the Marshal end up with all those mechanical parts?
         Elias: Accident at the cracking tower, back when he was a plain rooster on a plain farm. So they say.
         Elias: Then the company built him back up out of the parts they had. I'd have asked for fewer guns.
@@ -592,6 +616,7 @@ title: capital_oiler_settles
 <<transform "npc_oiler">>
 <<present_speaker "npc_oiler">>
 Oiler: Found the jack.
+Oiler: I'm going back to the shop. Come by when you've finished looking at the sky.
 ===
 
 title: capital_fia_repair
@@ -756,6 +781,19 @@ Oiler: Set it on the bench when you come in. If it still runs, let me hear it fi
 title: capital_fia
 ---
 <<present_speaker "npc_fia">>
+<<if verdict("world.flag_set", "west_date_dealt") == "satisfied" && verdict("world.flag_set", "west_date_over") == "not_satisfied">>
+    Fia: Stay close.
+    <<stop>>
+<<elseif verdict("world.flag_set", "west_date_talked") == "satisfied" && verdict("world.flag_set", "west_date_dealt") == "not_satisfied">>
+    <<jump whistle_date__deal>>
+<<elseif verdict("world.flag_set", "west_date_asked") == "satisfied" && verdict("world.flag_set", "west_date_agreed") == "not_satisfied">>
+    Fia: Ready to go?
+    -> Ready.
+        <<command "world.set_flag" "west_date_agreed" true>>
+    -> Nearly.
+        Fia: He's been ready since the spring. Another minute won't hurt him.
+    <<stop>>
+<<endif>>
 <<if verdict("world.flag_set", "west_bear_in_custody") == "satisfied" && verdict("world.flag_set", "west_rode_the_mary") == "not_satisfied">>
     Fia: The Contrary Mary's running. Hettie says you ride for nothing, out to the dunes and back. Sit on the left. The right side rattles.
 <<endif>>
@@ -775,6 +813,142 @@ Galwah: The railway has put up the freight rates again. I thought I'd add the fi
 -> Have you been up here long?
     Galwah: Long enough for Rima to send me a roll on a broom handle. There are worse ways to get reminded to eat.
 -> ‹go›
+===
+title: capital_date
+---
+<<command "world.set_flag" "west_date_asked" true>>
+<<present_speaker "npc_galwah">>
+Galwah: Fia? Are you busy?
+<<present_speaker "npc_fia">>
+Fia: I'm halfway into a bearing. Come down, I can't talk to your boots.
+<<present_speaker "npc_galwah">>
+Galwah: I can't. I rehearsed it from up here.
+Galwah: I'd like to take you to the Wet Whistle this evening. I'd like it to be a date.
+<<present_speaker "npc_fia">>
+Fia: You were here yesterday. You ate half my bread.
+<<present_speaker "npc_galwah">>
+Galwah: That was a visit. I've looked into the difference.
+<<present_speaker "npc_fia">>
+Fia: And what is it?
+<<present_speaker "npc_galwah">>
+Galwah: I think I pay for the bread.
+<<present_speaker "npc_fia">>
+Fia: Then yes. I'd like that.
+<<present_speaker "npc_oiler">>
+Oiler: I'll be out on the line till morning. There's a wagon that hums, and nobody can tell me which end.
+<<present_speaker "npc_fia">>
+Fia: Then who's here with Scout? I made that knee myself. I haven't heard it take a stair yet.
+-> I'll be all right here.
+    Fia: You will, until it locks. Then you'll be on the floor until morning.
+-> I could go with Oiler.
+    Fia: On a moving wagon? Ask me again next week.
+-> I've never been on a date.
+    <<present_speaker "npc_galwah">>
+    Galwah: Neither have I. Not officially.
+    <<present_speaker "npc_fia">>
+<<present_speaker "npc_fia">>
+Fia: Come with us. You can sit down the whole time.
+<<present_speaker "npc_galwah">>
+Galwah: Yes. Of course. All three of us.
+-> Ready when you are.
+    <<command "world.set_flag" "west_date_agreed" true>>
+-> I need a minute.
+    <<present_speaker "npc_fia">>
+    Fia: Tell me when. I'll go and find a clean shirt.
+===
+title: whistle_date
+---
+<<command "world.set_flag" "west_date_talked" true>>
+<<present_speaker "npc_fia">>
+Fia: Take the wall. Nobody can walk into you there. How's the knee?
+-> It clicks.
+    Fia: Going up or coming down?
+    -> Coming down.
+        Fia: That's the new pin. It'll wear in.
+-> It's fine.
+    Fia: Good. Tell me when it isn't.
+<<present_speaker "npc_galwah">>
+Galwah: I made a list of things to talk about. It's in my other coat.
+<<present_speaker "npc_fia">>
+Fia: You only have the one coat.
+<<present_speaker "npc_galwah">>
+Galwah: Then I've lost it. I remember the last one. If nothing in the capital needed mending tomorrow, what would you do?
+<<present_speaker "npc_fia">>
+Fia: Take something apart. Something big, that nobody was fond of. Then I'd sign the gap.
+<<present_speaker "npc_galwah">>
+Galwah: I'd put down "rest".
+<<present_speaker "npc_frontier_barkeep">>
+Mae: Two coffees. What does the little one drink?
+-> Water, please.
+    Mae: Best thing on the shelf.
+-> The blue one.
+    Mae: No, you don't.
+<<present_speaker "npc_fia">>
+Fia: You keep looking over my shoulder.
+<<present_speaker "npc_galwah">>
+Galwah: I was looking at you. There happens to be a card game behind you.
+<<present_speaker "card_shark">>
+Card Shark: Three chairs going, if anybody's tired of talking.
+<<present_speaker "npc_galwah">>
+Galwah: Does the house take a cut?
+<<present_speaker "loan_shark">>
+Loan Shark: There's no house here. Only us fish.
+<<jump whistle_date__deal>>
+===
+title: whistle_date__deal
+---
+<<present_speaker "npc_fia">>
+Fia: Four hands, and then I want my coffee. Scout, do you play?
+-> Deal me in.
+    <<present_speaker "card_shark">>
+    Card Shark: Pull up a chair. A thousand in chips each, and it's all friendly.
+    <<command "poker.sit" "@initiator" "wet_whistle_date">>
+    <<command "world.set_flag" "west_date_dealt" true>>
+-> I'll watch.
+    <<present_speaker "npc_fia">>
+    Fia: Watch his sleeves, then. Tell me after.
+    <<command "world.set_flag" "west_date_dealt" true>>
+-> Give me a minute.
+    <<present_speaker "npc_fia">>
+    Fia: The cards aren't going anywhere.
+===
+title: whistle_after
+---
+<<present_speaker "npc_frontier_barkeep">>
+<<if verdict("breakable.broken", "placement:whistle_mirror") == "satisfied">>
+    Mae: That mirror came over the pass in a feather bed. Nineteen years I've had it.
+<<else>>
+    Mae: Nobody hit the mirror. I want you all to know I noticed.
+<<endif>>
+Mae: They ran off without their chips. That'll do for the rest.
+<<present_speaker "npc_galwah">>
+Galwah: I'd thought we might walk out to the water tower afterwards.
+<<present_speaker "npc_fia">>
+Fia: We still can.
+<<present_speaker "npc_galwah">>
+Galwah: I drew a pistol at dinner.
+<<present_speaker "npc_fia">>
+Fia: You didn't shoot the piano. There's a sign about it.
+-> Is it always like this?
+    <<present_speaker "npc_galwah">>
+    Galwah: I've nothing to compare it with. I thought it went well.
+    <<present_speaker "npc_fia">>
+    Fia: It did.
+-> I can find my own way home.
+    Fia: I know. I heard you go up those steps. The pin's fine.
+<<present_speaker "npc_fia">>
+Fia: Go on, Scout. We'll be back late. Leave the lamp.
+<<command "world.set_flag" "west_date_over" true>>
+===
+title: whistle_card_shark
+---
+<<present_speaker "card_shark">>
+Card Shark: I'm not here for the music.
+===
+title: whistle_loan_shark
+---
+<<present_speaker "loan_shark">>
+Loan Shark: You've got an honest face. I could lend you a better one.
 ===
 title: frontier_piano_tuner
 ---

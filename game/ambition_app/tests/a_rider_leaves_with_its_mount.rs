@@ -178,7 +178,7 @@ fn a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived() {
 
     // What a scene that sent it asks (TR4): it departed, though it lives on.
     let ask = |sim: &mut ambition_app::Platformer2dSimHarness, question: &str| {
-        use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId};
+        use ambition_platformer2d::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId};
         let id = sim.world().get::<ambition_platformer2d::platformer::sim_id::SimId>(rider).cloned().expect("the pirate's id");
         sim.world_mut().resource_scope::<ConditionCatalog, _>(|world, catalog| {
             catalog

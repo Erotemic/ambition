@@ -13,7 +13,7 @@ tuning, placement and dialogue are game content in `ambition_content`.
 This is the **content/design owner**, not a second execution queue. Built systems
 and moves are described below so the intended encounters remain recoverable;
 remaining acceptance work is recorded here until it is selected in
-[`../queue.md`](../queue.md). Unselected work is indexed in
+[the work queues](../queues/README.md). Unselected work is indexed in
 [`../tracks.md`](../tracks.md). Dated measurements describe their recorded
 build, not necessarily current HEAD; revalidate before reopening a fix.
 
@@ -23,7 +23,7 @@ build, not necessarily current HEAD; revalidate before reopening a fix.
 | T-rex | `fight_discovery` balance run and human playtest |
 | Hunny Horror | Audition voice/SFX and `hunny_horror_lullaby` (its own cue since 2026-11-29); consider biome, slowed-body feedback, poppable balloon, orphaned sentry gauntlet; run fight discovery/playtest |
 | Wolfenstein | Verify post-rework move/pose/effect coverage and current roster fairness findings; finish missing art/cues/coil involvement and playtest, not a default short-reach rewrite |
-| Inugami Wolfenstein | **next: [the fight and the shared aura](wolfenstein-fight-and-aura.md)**; `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
+| Inugami Wolfenstein | **built: [the fight and the shared aura](wolfenstein-fight-and-aura.md)**; `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
 | Mockingbird | SFX audition, rescue cost decision, fight tuning and GPU look review; optional space-gravity and alternate-art follow-ups |
 | Hall of Bosses | Verify whether main-game boss copies need conversion to `practice` without changing hall-only bosses' story semantics |
 | GNU-ton | Review remaining presentation, line/limb, arena/practice, tests, tuning and GPU issues against [`gnu-ton-fight-debts.md`](gnu-ton-fight-debts.md) and current phase-3 implementation |
@@ -52,6 +52,15 @@ boss's.
 - **The arena is the boss's own place.** A practice arena takes the biome and
   parallax theme of the story room.
 - **The health bar names the boss,** so its floating name is hidden in a fight.
+
+**The fall and the reward.** A boss whose fall ends the fight takes
+`slow_motion_finish`. GNU-ton and the bossofthegame do not: each has a staged
+ending of its own. A boss's chest (`reward: DropChest`) falls where the boss
+fell and stays until it is opened. Write a reward that `grant_pickup` can
+spend: a `Custom` id pays nothing. The Barrow King, Mother Lode and the Gram
+Reaper drop no chest on purpose, because their rooms open onto what they
+guarded (the grave goods, the ore behind the seam, the treasury). A chest does
+not land on a `MovingPlatform` floor, such as the Reaper's ballroom tiles.
 
 ## The Perfect Cell-ular Automaton (the exemplar)
 

@@ -1,0 +1,41 @@
+(
+    characters: {
+        // The jaguar: the great cat of the forests of the Americas, gold with
+        // black rosettes. A pouncer, quicker and lighter than the smilodon: a
+        // low crouch with the tail lashing (its windup row), a leap, and a
+        // short moment to stand.
+        "jaguar": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Jaguar",
+            manifest: "sprites/full/jaguar_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(42.0),
+            composition: None,
+            default_action_set: "jaguar_pounce",
+            locomotion: Some((run_speed: 230.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 560.0,
+                attack_range: 110.0,
+                patrol_effort: 0.5,
+                chase_effort: 1.0,
+                // In with the pounce, and away into the maize again.
+                retreat_after_swing_s: 0.4,
+                attack_cooldown_s: 0.8,
+                tactics: (notice_s: 0.4, backs_out_of_melee_gap: true,
+                    footsies: Some((hold_px: 130.0, wait_s: 0.5)), flinch_back_s: 0.3),
+            )),
+            max_health: Some(4),
+            mass: Some(2.5),
+            tags: ["enemy", "history", "first_maize", "cat"],
+        barks: (
+            on_hit: ["Hrrff!", "Not the spots!"],
+            provoked: ["*a low, sawing roar*"],
+            idle: ["*it washes a paw*", "*its tail twitches in the maize*", "Mmrr."],
+            hall: ["I swim, I climb, and I bite through a turtle's shell. The other big cats find me exhausting.", "Every spot on me is a rosette with a dot in the middle. Leopards have no dot. I like to mention it."],
+        ),
+        hall_dialogue_id: Some("hall_jaguar"),
+        ),
+    },
+)

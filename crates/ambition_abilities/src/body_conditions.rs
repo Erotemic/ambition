@@ -23,7 +23,7 @@
 
 use ambition_platformer2d_core::abilities::AbilitySet;
 use ambition_platformer2d_core::body_clusters::{BodyAbilities, BodyKinematics};
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, WhyNot,
 };
 use bevy::prelude::World;
@@ -277,7 +277,7 @@ pub struct BodyCapabilityConditionsPlugin;
 
 impl bevy::prelude::Plugin for BodyCapabilityConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
-        use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+        use ambition_authored_logic::PublishCondition;
         app.publish_subject_condition(can_descriptor(), can, can_for);
         app.publish_subject_condition(fits_descriptor(), fits, fits_for);
     }

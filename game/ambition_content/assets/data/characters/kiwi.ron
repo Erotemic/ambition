@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The kiwi and the cassowary are one algorithm in two sizes (Cassowary,
+        // the constraint solver, and the small fast `kiwisolver` that does the
+        // same work). The kiwi is tiny, low and quick; it stabs with its beak.
+        "kiwi": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Kiwi Solver",
+            tumbles: true,
+            manifest: "sprites/full/kiwi_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(26.0),
+            composition: None,
+            default_action_set: "kiwi_stab",
+            locomotion: Some((run_speed: 175.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 600.0,
+                attack_range: 26.0,
+                patrol_effort: 0.5,
+                chase_effort: 1.0,
+                // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): Skittish: hit it and it bolts.
+                tactics: (notice_s: 0.3, flinch_back_s: 0.5, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(1),
+            tags: ["enemy", "bird", "minion"],
+            cues: (notice: Some("enemy.kiwi.notice"), tell: Some("enemy.kiwi.tell"), swing: Some("enemy.kiwi.swing"), hit: Some("enemy.bird.hit")),
+        barks: (
+            on_hit: ["Kee-wee!", "Eep."],
+            provoked: ["Same answer as the big one. Faster."],
+            idle: ["Sniff. Sniff sniff.", "Kee-wee.", "...sniff."],
+            hall: ["The cassowary solves it. I solve it too, in less room. Nobody thanks the small one.", "Sniff. Your constraints are loose. I can smell it."],
+        ),
+        hall_dialogue_id: Some("hall_kiwi"),
+        ),
+    },
+)

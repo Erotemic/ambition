@@ -1,0 +1,19 @@
+(
+    characters: {
+        "black_wallaroo": (
+            display_name: "Black Wallaroo",
+            manifest: "sprites/full/black_wallaroo_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(52.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "marsupial", "macropod", "wallaroo"],
+            cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
+            barks: (idle: ["*thumps a foot and stays put*"], hall: ["*thumps a foot and stays put*"]),
+            hall_dialogue_id: Some("hall_black_wallaroo"),
+            max_health: Some(4),
+        ),
+    },
+)

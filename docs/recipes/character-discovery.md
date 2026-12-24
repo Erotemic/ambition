@@ -9,7 +9,7 @@ related_docs:
 
 # Find a character, its art, its uses and its Hall seat
 
-Ask the owners; do not grep `character_catalog.ron`. Ambition is one of five
+Ask the owners; do not grep `data/characters/`. Ambition is one of five
 packs the hub installs, so a character missing from that one file may still be
 in the game.
 

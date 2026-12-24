@@ -647,6 +647,20 @@
         label: "pistol_round",
         expiry_vfx: None,
     ),
+    // The marshal's and Rocq's round: the same bullet, longer. Their yard and
+    // their train are seen from far off, and the service round is a speck there.
+    "marshal_round": (
+        source: Sheet(
+            target: "pistol_round",
+            animation: "travel",
+            animate: true,
+        ),
+        size: FixedWidth(40.0),
+        rotation: FlipToTravel,
+        debug_tint: (0.97, 0.81, 0.42, 1.0),
+        label: "marshal_round",
+        expiry_vfx: None,
+    ),
     // The PCA's charge blast (his Mewtwo Shadow Ball), in five tiers told apart
     // by the Life oscillator inside the membrane (blinker, toad, beacon,
     // clock, pulsar). `Body` sizing, so the drawn ball follows the hitbox the

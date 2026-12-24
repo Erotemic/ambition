@@ -45,7 +45,7 @@ Use a costume when the clothes are drawn for one character. Use
 
 1. Add its groups to the SVG, with a new `data-costume` name, and a row to
    `COSTUMES`. Publish the look with `scripts/regen/sprites.sh --target <look>`.
-2. Add the look to `character_catalog.ron` and the item to `items.ron`.
+2. Add the look as a file in `data/characters/` (with its line in `pack.ron`) and the item to `items.ron`.
 3. Add the item to the `costumes` group of `inventory_grid.ron`.
 
 ## Boxes of the Equipment page

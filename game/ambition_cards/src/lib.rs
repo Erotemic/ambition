@@ -114,7 +114,7 @@ impl Plugin for AmbitionCardsPlugin {
             )
                 .before(bevy_cards::TableSystems::Input),
         );
-        app.add_systems(Update, (in_world::send_the_presses, house_war::run_the_house_game).after(bevy_cards::TableSystems::Input).before(bevy_cards::TableSystems::Present));
+        app.add_systems(Update, (in_world::press_at_the_table, house_war::run_the_house_game).after(bevy_cards::TableSystems::Input).before(bevy_cards::TableSystems::Present));
         app.add_systems(
             Update,
             (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues, sounds::click_controls, music::follow_the_table)

@@ -12,7 +12,7 @@ use ambition_platformer2d::combat::death_rules::OutOfPlay;
 use ambition_platformer2d::engine_core::{ActivityPress, BodyKinematics};
 use ambition_platformer2d::input::participant::{context_priority, ContextClaim, InputContextId};
 use ambition_platformer2d::input::{InputParticipant, ParticipantContexts};
-use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, CommandContext};
+use ambition_platformer2d::authored_logic::{AuthoredArg, CommandContext};
 use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, LiveRooms, RoomInstanceRoot, WorldCommitAuthority};
 use ambition_platformer2d::platformer::sim_id::SimId;
 use bevy::ecs::system::SystemParam;

@@ -187,6 +187,12 @@ abstraction. A cycle inside one control or custody authority can be correct.
   dependency injection or global plugin discovery.
 - Shared vocabulary needs a semantic owner and a bounded interpreter. Two
   consumers of one type is not a reason to put it in `shared_tangle`.
+- `ambition_npc_lives` owns the days of residents: routines, expeditions, news,
+  seats and property. The actor kernel does not name it. The kernel sends
+  `direction::TakenOver` when a scene or a player takes a body.
+- `ambition_authored_logic` owns authored conditions and commands.
+  `ambition_durable_sections` joins a domain to the save file. Each is out of
+  `shared_tangle`, so that crate does not depend on persistence or input.
 
 ### Public API and naming
 

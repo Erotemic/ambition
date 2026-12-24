@@ -11,7 +11,7 @@
 //! in, each talks shop: the line its life authors is said over its head.
 
 use crate::common::{base, fixed_60hz_room_options, fixed_60hz_room_sim};
-use ambition_platformer2d::actors::body::life::{Doing, Life, LifeStop, Value};
+use ambition_platformer2d::lives::life::{Doing, Life, LifeStop, Value};
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::time::{DayClock, DayCycle};
 use ambition_platformer2d::vfx::vfx::{VfxInRoom, VfxMessage};

@@ -17,6 +17,13 @@
 //! a preset kind, so the refusal can list the presets that DO exist rather than
 //! the characters.
 //!
+//! ## One cast, several files
+//!
+//! A pack states its cast in one file or in several: the shared presets in one,
+//! and a file for each character. Each file has the shape of the whole catalog
+//! and leaves out the tables it does not add to. The files merge into one
+//! [`CharacterCatalogData`], and a name that two files state is refused.
+//!
 //! ## Presets stay load-bearing
 //!
 //! `peaceful`, `striker_swipe` and the rest are shared across many rows and are
@@ -27,8 +34,8 @@
 use std::sync::Arc;
 
 use ambition_content_pack::{
-    AssetRequirement, CapabilityId, ContentId, ContentKind, ContentSchemaHandler, DiagnosticCode,
-    FacetOutcome, FacetSource, PendingRef, RuntimeDisposition, SchemaId, SchemaRegistration,
+    AggregateOutcome, Aggregation, AssetRequirement, CapabilityId, ContentId, ContentKind,
+    ContentSchemaHandler, Diagnostic, DiagnosticCode, FacetOutcome, FacetSource, LoweredFragment, PendingRef, RuntimeDisposition, SchemaId, SchemaRegistration,
     SchemaVersion,
 };
 
@@ -98,6 +105,11 @@ impl ContentSchemaHandler for CharacterCatalogSchema {
             out.lower(catalog);
         }
     }
+
+    fn aggregate(&self, fragments: &[LoweredFragment<'_>], out: &mut AggregateOutcome) -> Aggregation {
+        aggregate(fragments, out);
+        Aggregation::Defined
+    }
 }
 
 fn preset_id(facet: &FacetSource<'_>, schema: &str, name: &str) -> ContentId {
@@ -151,98 +163,134 @@ fn declare(facet: &FacetSource<'_>, catalog: &CharacterCatalogData, out: &mut Fa
     }
 
     // The row rules are the validator's; this shows each one as a pack
-    // diagnostic, and a preset reference as a pack reference.
-    for Finding {
-        character,
-        field,
-        kind,
-    } in findings(catalog)
-    {
-        let id = preset_id(facet, CHARACTER_SCHEMA, character);
-        let diagnostic = match kind {
-            FindingKind::Reference { table, name } => {
-                match preset_schema(table) {
-                    // LOCAL: the preset is authored in this same catalog, so an
-                    // unknown one is a typo, not a missing dependency, and the
-                    // fix line says "define it here", not "install another pack".
-                    Some((schema, noun)) => {
-                        out.refer(
-                            PendingRef::new(SchemaId::new(schema), name, noun, id, field).local(),
-                        );
-                        continue;
-                    }
-                    // A shared policy is not a content identity of its own, so
-                    // the name is checked against this catalog's table here.
-                    None if table.contains(catalog, name) => continue,
-                    None => facet
-                        .diagnostic(
-                            DiagnosticCode::UnknownPreset,
-                            format!(
-                                "character `{character}` names `{name}` in `{field}`, which \
-                                 `{}` does not state",
-                                table.field()
-                            ),
-                        )
-                        .fix(format!(
-                            "state it in `{}`, or name one that is there",
-                            table.field()
-                        )),
-                }
+    // diagnostic, and a preset reference as a pack reference. A rule that reads
+    // more than its own row waits for the merged cast ([`aggregate`]).
+    for finding in findings(catalog) {
+        if needs_the_whole_cast(&finding.kind) {
+            continue;
+        }
+        let id = preset_id(facet, CHARACTER_SCHEMA, finding.character);
+        if let FindingKind::Reference { table, name } = finding.kind {
+            // LOCAL: the preset is authored in this same pack, so an unknown one
+            // is a typo, not a missing dependency, and the fix line says "define
+            // it here", not "install another pack".
+            if let Some((schema, noun)) = preset_schema(table) {
+                out.refer(PendingRef::new(SchemaId::new(schema), name, noun, id, finding.field).local());
             }
-            FindingKind::Needs { needed, why } => facet
-                .diagnostic(
-                    DiagnosticCode::MalformedSource,
-                    format!("character `{character}` states `{field}` without `{needed}`"),
-                )
-                .fix(format!("state `{needed}` too, or drop `{field}`: {why}")),
-            FindingKind::OutOfRange { rule } => facet
-                .diagnostic(
-                    DiagnosticCode::MalformedSource,
-                    format!("character `{character}` states a `{field}` that cannot be built"),
-                )
-                .fix(rule.to_string()),
-            FindingKind::Tree { problem } => facet
-                .diagnostic(
-                    DiagnosticCode::MalformedSource,
-                    format!("character `{character}` states a `{field}` tree that cannot be evaluated"),
-                )
-                .fix(problem),
-            FindingKind::BothStated { inline_field, what } => facet
-                .diagnostic(
-                    DiagnosticCode::MalformedSource,
-                    format!("character `{character}` states both `{inline_field}` and `{field}`"),
-                )
-                .fix(format!(
-                    "state one {what}: the named one, or the row's own `{inline_field}`"
-                )),
-            FindingKind::Empty => {
-                let diagnostic = facet.diagnostic(
-                    DiagnosticCode::MalformedProviderBinding,
-                    format!("character `{character}` has an empty `{field}`"),
-                );
-                match field {
-                    "manifest" => {
-                        diagnostic.fix("point it at a sheet, or remove the character")
-                    }
-                    "display_name" => diagnostic,
-                    _ => diagnostic
-                        .fix("fill all three portrait fields, or drop `portrait` entirely"),
-                }
+            continue;
+        }
+        let field = finding.field;
+        out.report(refusal(finding, &|code, message| facet.diagnostic(code, message)).about(id).at_field(field));
+    }
+}
+
+/// Whether a rule reads facts that another file of the cast can state: another
+/// row's name, a shared policy, or the fragments and hit tags of a death tree.
+fn needs_the_whole_cast(kind: &FindingKind<'_>) -> bool {
+    match kind {
+        FindingKind::SharedDisplayName { .. } | FindingKind::Tree { .. } => true,
+        FindingKind::Reference { table, .. } => preset_schema(*table).is_none(),
+        FindingKind::Empty
+        | FindingKind::BothStated { .. }
+        | FindingKind::Needs { .. }
+        | FindingKind::OutOfRange { .. } => false,
+    }
+}
+
+/// The diagnostic that shows `finding`; `make` starts it at the reader's stage.
+fn refusal(finding: Finding<'_>, make: &dyn Fn(DiagnosticCode, String) -> Diagnostic) -> Diagnostic {
+    let Finding { character, field, kind } = finding;
+    match kind {
+        // A shared policy is not a content identity of its own, so an unknown
+        // name is refused here and not by the pack's reference resolution.
+        FindingKind::Reference { table, name } => make(
+            DiagnosticCode::UnknownPreset,
+            format!(
+                "character `{character}` names `{name}` in `{field}`, which `{}` does not state",
+                table.field()
+            ),
+        )
+        .fix(format!("state it in `{}`, or name one that is there", table.field())),
+        FindingKind::Needs { needed, why } => make(
+            DiagnosticCode::MalformedSource,
+            format!("character `{character}` states `{field}` without `{needed}`"),
+        )
+        .fix(format!("state `{needed}` too, or drop `{field}`: {why}")),
+        FindingKind::OutOfRange { rule } => make(
+            DiagnosticCode::MalformedSource,
+            format!("character `{character}` states a `{field}` that cannot be built"),
+        )
+        .fix(rule.to_string()),
+        FindingKind::Tree { problem } => make(
+            DiagnosticCode::MalformedSource,
+            format!("character `{character}` states a `{field}` tree that cannot be evaluated"),
+        )
+        .fix(problem),
+        FindingKind::BothStated { inline_field, what } => make(
+            DiagnosticCode::MalformedSource,
+            format!("character `{character}` states both `{inline_field}` and `{field}`"),
+        )
+        .fix(format!("state one {what}: the named one, or the row's own `{inline_field}`")),
+        FindingKind::Empty => {
+            let diagnostic = make(
+                DiagnosticCode::MalformedProviderBinding,
+                format!("character `{character}` has an empty `{field}`"),
+            );
+            match field {
+                "manifest" => diagnostic.fix("point it at a sheet, or remove the character"),
+                "display_name" => diagnostic,
+                _ => diagnostic.fix("fill all three portrait fields, or drop `portrait` entirely"),
             }
-            // One display name owned by two ids is an authority conflict: every
-            // surface that shows a name has to pick, and they will not all pick
-            // the same one.
-            FindingKind::SharedDisplayName { first, display } => facet
-                .diagnostic(
-                    DiagnosticCode::ConflictingModuleContribution,
-                    format!("characters `{first}` and `{character}` share display_name `{display}`"),
+        }
+        // One display name owned by two ids is an authority conflict: every
+        // surface that shows a name has to pick, and they will not all pick the
+        // same one.
+        FindingKind::SharedDisplayName { first, display } => make(
+            DiagnosticCode::ConflictingModuleContribution,
+            format!("characters `{first}` and `{character}` share display_name `{display}`"),
+        )
+        .fix(
+            "give one of them its own name — a display name is how a player identifies a \
+             character, so two owners is a conflict, not a duplicate",
+        ),
+    }
+}
+
+/// One cast from every file, in manifest order, and the rules that read all of it.
+fn aggregate(fragments: &[LoweredFragment<'_>], out: &mut AggregateOutcome) {
+    let mut cast = CharacterCatalogData::default();
+    let mut stated_in = std::collections::BTreeMap::new();
+    for fragment in fragments {
+        let Some(part) = fragment.get::<CharacterCatalogData>() else { continue };
+        for id in part.characters.keys() {
+            stated_in.entry(id.clone()).or_insert(fragment.declared_path);
+        }
+        for name in cast.merge(part.clone()) {
+            out.report(
+                AggregateOutcome::refusal(
+                    DiagnosticCode::DuplicateIdentity,
+                    format!("`{name}` is stated by this file and by an earlier file of the cast"),
                 )
-                .fix(
-                    "give one of them its own name — a display name is how a player \
-                     identifies a character, so two owners is a conflict, not a duplicate",
-                ),
-        };
-        out.report(diagnostic.about(id).at_field(field));
+                .in_source(fragment.declared_path)
+                .fix("state it in one file"),
+            );
+        }
+    }
+    for finding in findings(&cast) {
+        if !needs_the_whole_cast(&finding.kind) {
+            continue;
+        }
+        if let FindingKind::Reference { table, name } = finding.kind {
+            if table.contains(&cast, name) {
+                continue;
+            }
+        }
+        let field = finding.field;
+        let source = stated_in.get(finding.character).copied().unwrap_or_default();
+        out.report(refusal(finding, &|code, message| AggregateOutcome::refusal(code, message)).in_source(source).at_field(field));
+    }
+    if !out.failed() {
+        out.lower(cast);
     }
 }
 

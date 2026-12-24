@@ -54,7 +54,7 @@ use ambition_combat::held_items::{HeldItem, HeldSource};
 use ambition_held_items::{GroundItem, ItemCustody};
 use ambition_items::BodyInventory;
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId,
     ConditionOutcome, ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot,
 };
@@ -231,7 +231,7 @@ pub(super) fn publish(app: &mut App) {
             params: &[CHARACTER, ITEM],
         },
         draw,
-        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: DRAW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::Owner(cancel_item_gesture) },
+        ambition_authored_logic::Deferred { outcomes: DRAW_OUTCOMES, cancel: ambition_authored_logic::DeferredCancel::Owner(cancel_item_gesture) },
     );
     app.publish_command(
         CommandDescriptor {
@@ -256,7 +256,7 @@ pub(super) fn publish(app: &mut App) {
             params: &[CHARACTER, TARGET],
         },
         throw,
-        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: THROW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::Owner(cancel_item_gesture) },
+        ambition_authored_logic::Deferred { outcomes: THROW_OUTCOMES, cancel: ambition_authored_logic::DeferredCancel::Owner(cancel_item_gesture) },
     );
     app.publish_deferred_command(
         CommandDescriptor {
@@ -265,7 +265,7 @@ pub(super) fn publish(app: &mut App) {
             params: &[CHARACTER, PLACE],
         },
         throw_at,
-        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: THROW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::Owner(cancel_item_gesture) },
+        ambition_authored_logic::Deferred { outcomes: THROW_OUTCOMES, cancel: ambition_authored_logic::DeferredCancel::Owner(cancel_item_gesture) },
     );
     app.publish_condition(
         ConditionDescriptor {
@@ -594,7 +594,7 @@ fn bodies_named(world: &World, who: Who) -> Vec<Entity> {
 }
 
 /// The owner of a body's draw or throw, asked to cancel `reply`'s
-/// ([`DeferredCancel::Owner`](ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::Owner)).
+/// ([`DeferredCancel::Owner`](ambition_authored_logic::DeferredCancel::Owner)).
 ///
 /// Before the beat it settles everything before it answers: the gesture
 /// ends (the hand is free, and its row's pin is taken away at the next
@@ -816,7 +816,7 @@ pub fn pin_item_gestures(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_platformer2d_shared_tangle::authored_logic::CommandContext;
+    use ambition_authored_logic::CommandContext;
 
     fn world_with_a_goblin() -> (World, Entity) {
         let mut world = World::new();

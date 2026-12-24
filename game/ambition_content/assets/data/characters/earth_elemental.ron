@@ -1,0 +1,35 @@
+(
+    characters: {
+        // Earth elemental: a rocky bruiser with moss seams and blunt fists.
+        "earth_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Earth Elemental",
+            hall_dialogue_id: Some("hall_earth_elemental"),
+            manifest: "sprites/full/earth_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(84.0),
+            composition: None,
+            default_action_set: "earth_elemental_slam",
+            locomotion: Some((run_speed: 88.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 520.0,
+                attack_range: 66.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.8,
+                attack_cooldown_s: 1.1,
+                tactics: (notice_s: 0.55, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(8),
+            mass: Some(6.0),
+            tags: ["enemy", "fantasy", "elemental", "earth", "rock"],
+            barks: (
+                hall: ["*small pebbles fall*"],
+                on_hit: ["*stone chips away*"],
+                provoked: ["*a deep grinding rumble*"],
+                idle: ["*grind*", "*small pebbles fall*"],
+            ),
+        ),
+    },
+)

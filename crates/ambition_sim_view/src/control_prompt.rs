@@ -339,7 +339,13 @@ pub fn rebuild_control_prompt(
     driven: ambition_platformer2d_world::governing_rules::RulesOf<
         ambition_characters::action_scheme::DrivenTechniques,
     >,
-    mut last_driven: Local<Option<ambition_characters::action_scheme::DrivenTechniques>>,
+    // A body inside a vehicle has the vehicle's controls, as at the gate.
+    cabins: ambition_mount::Cabins,
+    // The driven techniques and the vehicle of the last rebuild.
+    mut last_rules: Local<(
+        Option<ambition_characters::action_scheme::DrivenTechniques>,
+        Option<ambition_characters::action_scheme::VehicleControls>,
+    )>,
     // The words of the game on screen: a slot whose verb the game does not
     // speak is not a control there, whatever the driven body could do with it.
     controls: Option<Res<ambition_input::GameControls>>,
@@ -390,9 +396,10 @@ pub fn rebuild_control_prompt(
     let naming = naming.of_subject(subject).copied().unwrap_or_default();
     // A room change can change the driven techniques without touching any body.
     let driven = if is_driven { subject.and_then(|entity| driven.of(entity)) } else { None };
-    let driven_changed = last_driven.as_ref() != driven;
+    let cabin = subject.and_then(|entity| cabins.controls_of(entity));
+    let driven_changed = last_rules.0.as_ref() != driven || last_rules.1.as_ref() != cabin;
     if driven_changed {
-        *last_driven = driven.cloned();
+        *last_rules = (driven.cloned(), cabin.cloned());
     }
     let inputs_changed = driven_changed
         || mode.is_changed()
@@ -501,12 +508,15 @@ pub fn rebuild_control_prompt(
         driven,
         worn.as_deref(),
     );
-    let scheme = derive_action_scheme(
-        &available,
-        moveset.as_deref().map(|m| &m.0),
-        action_set.as_deref(),
-        &techniques,
-    );
+    let scheme = match cabin {
+        Some(controls) => controls.scheme(),
+        None => derive_action_scheme(
+            &available,
+            moveset.as_deref().map(|m| &m.0),
+            action_set.as_deref(),
+            &techniques,
+        ),
+    };
     let speaks = |slot| {
         ambition_input::action_for_slot(slot)
             .is_none_or(|action| controls.as_deref().is_none_or(|controls| controls.speaks(action)))
@@ -791,7 +801,7 @@ mod tests {
                 autocancel_after_s: None,
                 sprite_spin_hz: None,
                 equips: None,
-                shot_damage: None,
+                shot_damage: None, beats: None,
                 id: move_id.to_string(),
                 clip: ClipBinding {
                     clip: move_id.to_string(),

@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_frontier_pianist": (
+            display_name: "Bea Flatt",
+            // An elephant, who plays the piano at the Wet Whistle.
+            manifest: "sprites/full/frontier_pianist_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 172 cm.
+            standing_height: Some(66.5),
+            composition: None,
+            max_health: Some(4),
+            default_brain: "keeps_to_its_tasks",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["townsfolk", "frontier", "musician", "peaceful"],
+            barks: (
+                idle: ["The keys are celluloid. I checked.", "Flat since spring. The piano, not me."],
+                hall: ["I play the piano at the Whistle, noon to midnight.", "Four bullets in the case so far. It holds its tune about as well as before."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_pianist"),
+        ),
+    },
+)

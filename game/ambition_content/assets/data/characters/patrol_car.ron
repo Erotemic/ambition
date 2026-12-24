@@ -1,0 +1,22 @@
+(
+    characters: {
+        "patrol_car": (
+            display_name: "Patrol Car",
+            nameplate: false,
+            manifest: "sprites/full/patrol_car_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            standing_height: Some(46.0),
+            composition: None,
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 486.0, move_style: Walk)),
+            mount: Some((class: Some("patrol"), saddle: Some((0.0, -17.0)),
+                         jump_off_speed: Some(501.0),
+                         drive: Some((launch: (486.0, 365.0), impact_speed: 310.0,
+                                      damage: 12, knockback: 255.0, break_sfx: "boss.new_car.crash")))),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            max_health: Some(22),
+            tags: ["mount"],
+        ),
+    },
+)

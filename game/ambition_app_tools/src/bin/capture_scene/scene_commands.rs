@@ -1,7 +1,7 @@
 //! `--command "LINE@TICK"`: ask for one authored command in each live room, as
 //! a room script does, so a film shows what a scene can do.
 
-use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
+use ambition_platformer2d::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
 use ambition_platformer2d::world::rooms::LiveRoomSpecs;
 use bevy::prelude::*;
 

@@ -28,6 +28,7 @@ mod facts;
 mod live_room_rows;
 pub mod local_view;
 mod passage_view;
+mod tall_mount;
 mod pose_view;
 pub mod presented_pose;
 mod rollback_registration;
@@ -79,6 +80,7 @@ pub use local_view::{
 #[cfg(feature = "simulation")]
 pub use local_view::split_views_by_live_room;
 pub use passage_view::{PassageLookView, PassageViews};
+pub use tall_mount::TallMounts;
 #[cfg(feature = "simulation")]
 use passage_view::rebuild_passage_views;
 pub use pose_view::{StopClock, TurnClock};

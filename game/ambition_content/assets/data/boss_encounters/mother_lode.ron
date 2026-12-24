@@ -2,6 +2,7 @@
     id: "mother_lode",
     name: "Mother Lode",
     max_hp: 30,
+    slow_motion_finish: true,
     phase1_to_transition_hp: 0.72,
     phase2_to_enrage_hp: 0.40,
     intro_seconds: 1.05,

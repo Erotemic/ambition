@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_freedom_fighter_poet": (
+            display_name: "Poet of 1971",
+            // An original young poet of Bangladesh's war of independence, 1971, with a notebook and a transistor radio.
+            manifest: "sprites/full/history_freedom_fighter_poet_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "bengal", "peaceful"],
+            barks: (
+                idle: ["Listen: the radio.", "*he writes a line, then hides the notebook*", "Joy Bangla."],
+                hall: ["On 25 March 1971 the army struck Dhaka. Nine months of war followed. Some ten million people fled to India, and many of our teachers and writers were killed in the last days.", "On 16 December the war ended, and Bangladesh was free. Every 21 February we walk barefoot to the Shaheed Minar with flowers."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_freedom_fighter_poet"),
+        ),
+    },
+)

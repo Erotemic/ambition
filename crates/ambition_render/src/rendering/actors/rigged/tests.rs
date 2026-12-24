@@ -527,6 +527,7 @@ fn a_root_whose_sheet_loses_its_flipbook_draws_itself_again() {
     insert_live_room_component(app.world_mut(), geometry);
     app.init_resource::<HostileWieldedItemsView>();
     app.insert_resource(HeldItemView(vec![HeldItemFact {
+        played: false,
         hand_world: Vec2::new(50.0, 50.0),
         support: None,
         pos: Vec2::new(100.0, 200.0),

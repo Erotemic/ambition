@@ -3,10 +3,11 @@
 **State:** NH1 is playable (2026-12-22) and in review: `crates/bevy_note_highway_core`,
 `crates/bevy_note_highway` and `game/ambition_rhythm`. Run it with `./run_game.sh rhythm`.
 The board and flame pictures are plain ones that the crate makes. Authored art is open.
-**Execution:** [FINAL-BOSS](../queue.md#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant).
+**Execution:** [FINAL-BOSS](../game/final-boss.md).
 **First customer:** [a standalone game](#the-standalone-game) on the selection screen.
 **Second customer:** the Boss's show in [the final boss](../game/final-boss.md#the-note-highway-2026-12-23).
 **Third customer:** [a tavern minigame](#the-tavern-minigame).
+**Fourth customer:** [a riff in a fight](#a-riff-in-a-fight).
 
 ## Direction
 
@@ -35,6 +36,11 @@ A **performer** plays the notes. It is one of these:
 
 - input from a player, judged against the hit windows;
 - a script that plays each note, and that the host can tell to miss.
+
+The drawing does not read the rules. It reads a `HighwayTrack`: the chart, the
+state of each note, the buttons that are down, the colour of the rails and the
+quasar power. A `Highway` has a `Run`, and the run writes its track. A host
+that owns its notes spawns the track alone. Do not make a second drawing.
 
 ## Look
 
@@ -163,6 +169,24 @@ Open questions:
 - What does the minigame draw on a device that uses the 2D view? It can own the
   view while the player plays, so one 3D camera can replace the game's camera.
   Measure this on Android before a decision.
+
+## A riff in a fight
+
+BUILT 2026-12-24. A move can have notes that its player can press
+(`MoveSpec::beats`). The simulation judges the presses, and each note names
+what a press on it does. Any press plays any lane. The move does its usual
+damage without them.
+
+`ambition_riff_track` shows the notes of any such move on a `HighwayTrack`.
+The track goes into the background, and its near end is the ground that the
+move hits. The host app adds `RiffPlugin`. Ambition does; the standalone
+Smash game has no fighter with a riff. A CPU presses the notes as well as its execution noise lets it.
+
+- The Director's grounded down special, *Guitar Solo*
+  (`movesets/director.ron`).
+- The held item `toy_guitar`, with the same notes, for any body
+  (`MeleeActionSpec::Riff`). It is in the Boss's lobby and on his practice
+  stage.
 
 ## References
 

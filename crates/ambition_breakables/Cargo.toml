@@ -22,6 +22,7 @@ ambition_combat = { path = "../ambition_combat" }
 ambition_damage = { path = "../ambition_damage" }
 ambition_interaction = { path = "../ambition_interaction" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
+ambition_authored_logic = { path = "../ambition_authored_logic" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }

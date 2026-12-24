@@ -21,6 +21,7 @@ import re
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from content_tables import catalog_text  # noqa: E402
 from repo_walk import files_under  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -43,7 +44,7 @@ _PRESENTS = re.compile(r'<<present_speaker\s+"([a-z_0-9]+)"\s*>>')
 
 def _pedestals() -> dict[str, tuple[str, str]]:
     """`character id -> (display name, hall node id)` for rows that name a node."""
-    text = CATALOG.read_text(encoding="utf8")
+    text = catalog_text(CATALOG)
     out: dict[str, tuple[str, str]] = {}
     for match in _ROW.finditer(text):
         start = match.end()

@@ -36,6 +36,12 @@ a nearby peaceful ally when a foe is actually fighting the faction that
 ally supports. Merely seeing a hostile actor is insufficient. The rally
 ends when the relevant fight ends, restoring the authored brain.
 
+A town defends itself in any room. When a foe of the residents' side strikes
+a resident, each resident who sees both of them, can fight, and is inside the
+`aggro_radius` of its own fighting mind joins with its own moves. It leaves its
+day's plan for the fight, and goes back to it after. The player's blow on a
+resident is not such an attack: only a friend of the victim answers it.
+
 Ambition authors the `dangerous` room field in LDtk and declares its NPC
 alliance in provider setup. For gameplay changes, inspect
 `crates/ambition_platformer2d_actor/src/body/rally.rs` and the

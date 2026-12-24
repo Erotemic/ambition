@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_william_sheppard": (
+            display_name: "William Sheppard",
+            // William Henry Sheppard (1865-1927), African-American missionary and explorer, in a white tropical suit.
+            manifest: "sprites/full/history_william_sheppard_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 188 cm.
+            standing_height: Some(72.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "congo_free_state", "peaceful"],
+            barks: (
+                idle: ["Mind the river.", "*he writes in a small notebook*", "Count them. Write it down. Send it."],
+                hall: ["I learned the Kuba language and was the first outsider their king received. In 1899 I found the dead of a raid by the State's soldiers, counted them, and told the world.", "The rubber company sued me for libel in 1909. A Congolese court found me not guilty. The Kuba art I brought home is still at Hampton, in Virginia."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_william_sheppard"),
+        ),
+    },
+)

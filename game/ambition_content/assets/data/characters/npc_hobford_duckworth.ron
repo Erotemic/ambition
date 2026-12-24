@@ -1,0 +1,25 @@
+(
+    characters: {
+        "npc_hobford_duckworth": (
+            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_richard_duckling`.
+            display_name: "Duckworth",
+            tumbles: true,
+            manifest: "sprites/full/hobford_duckworth_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(58.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_adventurer_defender"),
+            max_health: Some(4),
+            tags: ["intro", "hobford"],
+            barks: (
+                idle: ["Two each. One for supplies.", "Did we use all the lamp oil?", "I'll get the next round."],
+                on_hit: ["Hey!", "Come on now."],
+                provoked: ["That's enough."],
+                hall: ["We keep a little aside for supplies.", "The shield goes where it is needed."],
+            ),
+        ),
+    },
+)

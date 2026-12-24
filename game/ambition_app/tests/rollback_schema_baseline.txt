@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v612
+ggrs-rollback-schema-v614
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -134,6 +134,7 @@ body.ground	component-canonical	BodyGroundState	bevy_ggrs canonical codec snapsh
 body.guard_state	component-clone-custom-checksum	GuardState	bevy_ggrs clone snapshot + run, since_deflect_s, deflects, broken_s
 body.health	component-canonical	BodyHealth	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.jump	component-canonical	BodyJumpState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.kept_down	component-canonical	KeptDown	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.kinematics	component-canonical	BodyKinematics	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.launched	component-clone	Launched	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 body.passes_solids	component-clone-custom-checksum	PassesSolids	bevy_ggrs clone snapshot + a body whose own movement meets none of its room's solids

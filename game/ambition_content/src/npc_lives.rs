@@ -5,11 +5,12 @@
 use std::sync::Arc;
 
 use ambition_content_schemas::npc_lives::{lowered_npc_lives, NpcLives, Observation as Authored};
-use ambition_platformer2d::actors::body::expedition::{Departure, Expedition};
+use ambition_platformer2d::lives::expedition::{Departure, Expedition, OpenRoad};
 use ambition_content_schemas::npc_lives::Departure as AuthoredDeparture;
-use ambition_platformer2d::actors::body::gathering::{Attendance, Cue, Gathering};
-use ambition_platformer2d::actors::body::life::{LifeBook, LifePlanner, LifeSpec, Observation};
-use ambition_platformer2d::actors::body::social::{Relationship, SocialBook};
+use ambition_platformer2d::lives::gathering::{Attendance, Cue, Gathering};
+use ambition_platformer2d::lives::life::{LifeBook, LifePlanner, LifeSpec, Observation};
+use ambition_platformer2d::lives::property::{PropertyBook, RoomProperty};
+use ambition_platformer2d::lives::social::{Relationship, SocialBook};
 use bevy::prelude::App;
 
 /// The book of `lives`. Absent means no lives: no body plans.
@@ -69,6 +70,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                 AuthoredDeparture::GuardRequest => Departure::GuardRequest,
             },
             hours: trip.hours, rendezvous: trip.rendezvous.clone(),
+            open_road: trip.open_road.as_ref().map(|road| OpenRoad { when: road.when.clone(), stop: road.stop.clone() }),
             rally: trip.rally.clone(), brain: trip.brain.clone(), members: trip.members.clone(),
             leg_minutes: trip.leg_minutes.unwrap_or(120), site_minutes: trip.site_minutes.unwrap_or(8),
             prep_minutes: trip.prep_minutes.unwrap_or(0), prep_rows: trip.prep_rows.clone(),
@@ -93,11 +95,10 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
         }).collect(),
         holds: lives.holds.clone(),
         seats: lives.seats.clone(),
-        beds: lives.places.values().flat_map(|place| place.beds.iter().cloned()).collect(),
         seated_rows: lives.seated_rows.clone(),
         instruments: lives.instruments.iter().map(|(name, instrument)| {
             use ambition_content_schemas::npc_lives::Instrument as Authored;
-            use ambition_platformer2d::actors::body::performance::Instrument;
+            use ambition_platformer2d::lives::performance::Instrument;
             let instrument = match instrument {
                 Authored::Seated { row, prop_row } => Instrument::Seated { row: row.clone(), prop_row: prop_row.clone() },
                 Authored::Portable { item, row } => Instrument::Portable { item: item.clone(), row: row.clone() },
@@ -125,8 +126,18 @@ pub(crate) fn publish(world: &mut bevy::ecs::world::World, pack: &ambition_conte
     let lives = lowered_npc_lives(pack);
     world.insert_resource(life_book(lives));
     world.insert_resource(social_book(lives));
+    world.insert_resource(property_book(lives));
     #[cfg(feature = "audio")]
     world.insert_resource(PerformanceScores(lives.map_or_else(Vec::new, |book| book.performance_scores.clone())));
+}
+
+fn property_book(lives: Option<&NpcLives>) -> PropertyBook {
+    PropertyBook(lives.into_iter().flat_map(|lives| &lives.property).map(|(room, row)| (room.clone(), RoomProperty {
+        owner: row.owner.clone(),
+        worth: row.worth.clone(),
+        limit: row.limit,
+        excused: row.excused.clone(),
+    })).collect())
 }
 
 fn social_book(lives: Option<&NpcLives>) -> SocialBook {
@@ -173,10 +184,10 @@ fn publish_performance_music(
     scenes: Option<bevy::prelude::Res<ambition_cutscene::ActiveCutscene>>,
     save: Option<bevy::prelude::Res<ambition_persistence::save::AmbitionGameSave>>,
     rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
-    playing: bevy::prelude::Query<(bevy::prelude::Entity, Option<&ambition_platformer2d::actors::body::seating::FurnitureUse>,
-        Option<&ambition_platformer2d::actors::body::performance::PlayingItem>), bevy::prelude::Or<(
-        bevy::prelude::With<ambition_platformer2d::actors::body::seating::FurnitureUse>,
-        bevy::prelude::With<ambition_platformer2d::actors::body::performance::PlayingItem>,
+    playing: bevy::prelude::Query<(bevy::prelude::Entity, Option<&ambition_platformer2d::lives::seating::FurnitureUse>,
+        Option<&ambition_platformer2d::lives::performance::PlayingItem>), bevy::prelude::Or<(
+        bevy::prelude::With<ambition_platformer2d::lives::seating::FurnitureUse>,
+        bevy::prelude::With<ambition_platformer2d::lives::performance::PlayingItem>,
     )>>,
 ) {
     use std::collections::{BTreeMap, BTreeSet};

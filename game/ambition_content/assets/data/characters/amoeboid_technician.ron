@@ -1,0 +1,18 @@
+(
+    characters: {
+        "amoeboid_technician": (
+            display_name: "Amoeboid Technician",
+            manifest: "sprites/full/amoeboid_technician_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(42.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["alien", "amoeboid", "cell", "technician"],
+            hall_dialogue_id: Some("hall_amoeboid_technician"),
+            max_health: Some(3),
+            barks: (hall: ["Hold this. No, with the other pseudopod."]),
+        ),
+    },
+)

@@ -4,7 +4,7 @@
 //! charge through a barn door) waits on the door itself, not on a flag some
 //! native observer sets for it.
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, WhyNot,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::{

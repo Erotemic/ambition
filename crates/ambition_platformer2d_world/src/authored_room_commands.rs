@@ -17,7 +17,7 @@ use bevy_app::prelude::*;
 use bevy_log::warn;
 use bevy_ecs::prelude::*;
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredAsk, AuthoredCommandSet, CommandCatalog, ConditionCatalog, PreparedCommand, PreparedCondition,
     RunAuthoredCommand,
 };

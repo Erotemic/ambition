@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_ngatu_maker": (
+            display_name: "Ngatu Maker",
+            // An original Tongan woman who makes ngatu (bark cloth), with a wooden beater (ike).
+            manifest: "sprites/full/history_ngatu_maker_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 163 cm.
+            standing_height: Some(63.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "tonga_samoa", "peaceful"],
+            barks: (
+                idle: ["Thud, thud, thud.", "*she beats the bark thinner*", "Do not ask what the ngatu says. It holds all the gossip."],
+                hall: ["We beat the inner bark of the paper mulberry thin and wide, glue it, and print it brown. A great ngatu is tens of metres long.", "A ngatu is wealth: you give it away at a wedding or a funeral, and everyone remembers."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_ngatu_maker"),
+        ),
+    },
+)

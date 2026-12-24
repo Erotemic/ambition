@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_station_lindqvist": (
+            display_name: "Bo Lindqvist",
+            manifest: "sprites/full/station_lindqvist_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 186 cm.
+            standing_height: Some(72.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["station", "dockhand", "peaceful"],
+            barks: (
+                idle: ["Lift with the legs.", "Backlog's backlogged."],
+                hall: ["They doubled the passenger slots. Freight waits. I wait.", "Every crate through the ring is a crate I carry.", "Ring throughput is down a third this cycle."],
+            ),
+            hall_dialogue_id: Some("hall_npc_station_lindqvist"),
+        ),
+    },
+)

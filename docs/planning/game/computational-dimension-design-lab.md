@@ -60,7 +60,7 @@ comparison, not a claim that the original topology remains current.
 7. Keep source provenance and approval status visible. An LLM proposal is not
    a maintainer decision. A plan entry is not proof of shipped content.
 8. Do not edit current canon, gate addresses, or
-   `docs/planning/queue.md` as part of numerical exploration.
+   `docs/planning/queues/` as part of numerical exploration.
 
 ## How to use the tool for one design cycle
 

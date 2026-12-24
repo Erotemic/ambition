@@ -24,8 +24,10 @@ python scripts/agent_query.py "CharacterDefinition character catalog prepared ch
 python scripts/agent_query.py tests "try_register_character PreparedCharacterDefinition"
 ```
 
-Ambition's `game/ambition_content/assets/data/character_catalog.ron` contains
-provider cast rows, including presentation, writing, and character composition
+Ambition has one file for each character, in
+`game/ambition_content/assets/data/characters/`. The file has the character's ID
+as its name, and `assets/pack.ron` has a line for it. The presets that
+characters share are in `data/character_catalog.ron`. A character's row holds presentation, writing, and character composition
 fragments. Code-authored characters register `CharacterDefinition` values.
 Preparation folds the registered definitions and provider fragments into the
 single runtime value. Read a nearby character that uses the features you need.
@@ -55,7 +57,7 @@ Choose existing typed fields or presets where possible:
 
 These are examples, not a parallel schema. Consult the actual catalog row and
 `CharacterDefinition` API for supported fields. For Ambition's human characters,
-`character_catalog.ron` documents the current standing-height convention; the
+the header of `character_catalog.ron` documents the current standing-height convention; the
 standard default body is intentionally shorter than most people in that cast.
 
 A character's faction/hostility in one encounter, session seat, spawn point, and

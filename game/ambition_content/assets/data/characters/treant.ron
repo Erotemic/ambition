@@ -1,0 +1,36 @@
+(
+    characters: {
+        "treant": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Treant",
+            hall_dialogue_id: Some("hall_treant"),
+            manifest: "sprites/full/treant_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(108.0),
+            composition: None,
+            default_action_set: "treant_branch_sweep",
+            locomotion: Some((run_speed: 84.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 410.0,
+                attack_range: 70.0,
+                patrol_effort: 0.30,
+                chase_effort: 0.78,
+                shares_sightings: false,
+                attack_cooldown_s: 0.9,
+                tactics: (notice_s: 0.52, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(12),
+            mass: Some(6.0),
+            tags: ["enemy", "fantasy", "monster", "treant", "plant", "wood", "multileg", "rooted"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*it creaks, slowly, the way a sentence would if it took a season*", "*a bird has nested in it. It has decided not to mind.*"],
+                on_hit: ["*green wood cracks*"],
+                idle: ["*leaves rustle with no wind*"],
+            ),
+        ),
+    },
+)

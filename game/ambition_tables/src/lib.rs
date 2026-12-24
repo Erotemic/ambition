@@ -97,7 +97,7 @@ impl Plugin for TablesPlugin {
                     poker::play.run_if(|games: Query<&poker::PokerGames>| games.iter().any(|games| !games.0.is_empty())),
                     war::play.run_if(|games: Query<&war::WarGames>| games.iter().any(|games| !games.0.is_empty())),
                     band::play.run_if(|songs: Query<&band::BandSongs>| songs.iter().any(|songs| !songs.0.is_empty())),
-                    band::join.run_if(any_with_component::<ambition_platformer2d::actors::body::performance::SittingIn>),
+                    band::join.run_if(any_with_component::<ambition_platformer2d::lives::performance::SittingIn>),
                 )
                     .chain()
                     .in_set(ActivitySet::Play),

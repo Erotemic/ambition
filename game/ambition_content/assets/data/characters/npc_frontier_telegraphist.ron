@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_telegraphist": (
+            display_name: "Tess Ollery",
+            // A passenger on the railway: a finch, a telegraph operator sent out to find where the salt line keeps going quiet.
+            manifest: "sprites/full/frontier_telegraphist_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 158 cm.
+            standing_height: Some(61.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Dot dot. Sorry. Habit.", "The wire is fine as far as Copper."],
+                hall: ["I know everybody on this line by their hand. I have met four of them.", "The key is quicker than talking and nobody asks you to repeat it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_telegraphist"),
+        ),
+    },
+)

@@ -554,6 +554,6 @@ pub fn count_candidate_insertions(world: &mut bevy::prelude::World) {
 
 /// The authored catalog used by construction conformance tests.
 pub fn catalog() -> ambition_characters::actor::character_catalog::CharacterCatalog {
-    use ambition_characters::actor::character_catalog::{parse_catalog, CharacterCatalog};
-    CharacterCatalog::from_data(parse_catalog(include_str!("../../../../game/ambition_content/assets/data/character_catalog.ron")))
+    use ambition_characters::actor::character_catalog::{shipped_catalog_for_test, CharacterCatalog};
+    CharacterCatalog::from_data(shipped_catalog_for_test())
 }

@@ -755,10 +755,10 @@ fn booted_in_the_lab(role: HostedRole) -> Platformer2dSimHarness {
 
 fn lives(
     sim: &mut Platformer2dSimHarness,
-) -> std::collections::BTreeMap<ambition_platformer2d::platformer::sim_id::SimId, ambition_platformer2d::actors::body::life::Life> {
+) -> std::collections::BTreeMap<ambition_platformer2d::platformer::sim_id::SimId, ambition_platformer2d::lives::life::Life> {
     let world = sim.world_mut();
     world
-        .query::<(&ambition_platformer2d::platformer::sim_id::SimId, &ambition_platformer2d::actors::body::life::Life)>()
+        .query::<(&ambition_platformer2d::platformer::sim_id::SimId, &ambition_platformer2d::lives::life::Life)>()
         .iter(world)
         .map(|(id, life)| (id.clone(), life.clone()))
         .collect()
@@ -778,7 +778,7 @@ fn a_hosted_guest_holds_the_hosts_lives() {
     simulate_nothing(&mut guest);
     simulate_nothing(&mut control);
     host.app_mut().connect_client(guest.app_mut());
-    let holds_the_bench = |lives: &std::collections::BTreeMap<_, ambition_platformer2d::actors::body::life::Life>| {
+    let holds_the_bench = |lives: &std::collections::BTreeMap<_, ambition_platformer2d::lives::life::Life>| {
         lives.values().any(|life| life.claim.as_deref() == Some("workbench"))
     };
     let (mut frames, mut differ, mut bytes, mut after_the_bench) = (0usize, 0usize, 0usize, None);
@@ -802,7 +802,7 @@ fn a_hosted_guest_holds_the_hosts_lives() {
     }
     let on_host = lives(&mut host);
     let on_control = lives(&mut control);
-    let summary = |lives: &std::collections::BTreeMap<_, ambition_platformer2d::actors::body::life::Life>| {
+    let summary = |lives: &std::collections::BTreeMap<_, ambition_platformer2d::lives::life::Life>| {
         lives
             .values()
             .map(|life| format!("{:?} claim {:?} plan {:?} #{}", life.doing, life.claim, life.planned_in, life.revision))

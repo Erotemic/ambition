@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_business_records_clerk": (
+            display_name: "Marguerite Pell",
+            // The senior clerk of Records & Processing, who has processed the same form for eleven years.
+            manifest: "sprites/full/business_records_clerk_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 158 cm.
+            standing_height: Some(61.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["Take a number.", "Form 27-B goes in the tube. The other tube."],
+                hall: ["Eleven years on one form. It's nearly done. Someone keeps sending it back for a signature.", "I'm not on strike. Somebody has to process the strike notices."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_records_clerk"),
+        ),
+    },
+)

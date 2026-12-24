@@ -1,0 +1,39 @@
+(
+    characters: {
+        "card_shark": (
+            hall_dialogue_id: Some("hall_card_shark"),
+            display_name: "Card Shark",
+            tumbles: true,
+            manifest: "sprites/full/card_shark_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(76.0),
+            default_brain: "stand_still",
+            default_action_set: "card_shark_cards",
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("card_shark_defender"),
+            locomotion: Some((run_speed: 109.0, move_style: Walk)),
+            cast: (importance: Background),
+            tags: ["aquatic"],
+            max_health: Some(5),
+            barks: (
+                hall: ["Care to cut the deck? I'll even let you see the top card.", "House always wins. I am the house. Also the shark."],
+                on_hit: ["Misdeal!", "I was bluffing!"],
+                idle: ["*it shuffles one-handed, the cards never touching the fins*"],
+                // Table talk (`game/ambition_cards`): provisional, not story.
+                occasions: {
+                    "poker.all_in": ["Let's see what you're made of.", "All of it. Pay up or go home."],
+                    "poker.big_bet": ["You're bluffing. I can smell it.", "Raise. Keep up."],
+                    "poker.big_win": ["Read 'em and weep.", "Cards always come home to me."],
+                    "poker.won": ["Thank you kindly.", "Easy money."],
+                    "poker.folded": ["Not this time.", "I'll get you next hand."],
+                    "poker.faced_big_bet": ["Oh, now we're playing.", "Cute."],
+                    "poker.strong_reveal": ["Don't look so surprised."],
+                    "poker.eliminated": ["This deck is cold. I'm done."],
+                    "poker.seat_peeked": ["Your hand is bleeding.", "Hold it closer, friend."],
+                    "poker.lost": ["Lucky river."],
+                },
+            ),
+        ),
+    },
+)

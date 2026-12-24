@@ -1,0 +1,32 @@
+(
+    characters: {
+        "power_creep_5": (
+            display_name: "Power Creep V",
+            manifest: "sprites/full/power_creep_5_spritesheet.ron",
+            tier: Giant,
+            body_kind: Wide,
+            standing_height: Some(240.0),
+            default_action_set: "power_creep_5_strike",
+            locomotion: Some((run_speed: 175.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            contact_damage: None,
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 800.0,
+                attack_range: 760.0,
+                turns_at_ledges: true,
+                patrol_effort: 0.35,
+                chase_effort: 0.62,
+                attack_cooldown_s: 1.25,
+                tactics: (notice_s: 0.9),
+                ranged_volley: Some((windup_s: 0.85, firing_s: 0.18, recovery_s: 1.45)),
+            )),
+            max_health: Some(70),
+            mass: Some(55.0),
+            tags: ["enemy", "beast", "quadruped", "no_hands", "power_creep"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            authoring_description: "An enormous winged storm dragon: a two-beat Final Escalation slam and ground discharge, a wing-assisted Storm Pounce, and a telegraphed native lightning volley at range. Use as a room anchor or miniboss on a broad arena floor.",
+            barks: (on_hit: ["*a crackle*"], idle: ["*a rumble of thunder*"]),
+        ),
+    },
+)

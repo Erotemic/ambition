@@ -504,7 +504,7 @@ mod tests {
         let aboard = update(&mut state, &mut snapshot, &mut view, 10.0, true);
         assert!(aboard.velocity_target.vec().x < 0.0, "the carrier left a clear route");
 
-        snapshot.own_move = Some(OwnMoveFact {
+        snapshot.own_move = Some(OwnMoveFact { next_note: None,
             guided_shot: None,
             instance: 8,
             spec: std::sync::Arc::new(MoveSpec {
@@ -529,7 +529,7 @@ mod tests {
                 autocancel_after_s: None,
                 sprite_spin_hz: None,
                 equips: None,
-                shot_damage: None,
+                shot_damage: None, beats: None,
                 flow: None,
                 source_motion: None,
             }),

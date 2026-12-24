@@ -1,0 +1,19 @@
+(
+    characters: {
+        "beaver": (
+            display_name: "Beaver",
+            manifest: "sprites/full/beaver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(26.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 105.0, move_style: Walk)),
+            tags: ["animal", "rodent", "beaver", "quadruped", "no_hands"],
+            cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
+            barks: (idle: ["*gnaws thoughtfully*"], hall: ["*gnaws thoughtfully*"]),
+            hall_dialogue_id: Some("hall_beaver"),
+            max_health: Some(2),
+        ),
+    },
+)

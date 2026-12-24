@@ -32,6 +32,12 @@ pub struct ContentSourceWatch {
     root: std::path::PathBuf,
     files: Vec<(std::path::PathBuf, Option<std::time::SystemTime>)>,
     frames_until_poll: u32,
+    /// The files a background watch has looked at since its last poll. It
+    /// looks at a share of them each frame, so a cast of a thousand files
+    /// makes no frame wait.
+    looked: usize,
+    /// The changes seen by those looks.
+    noted: Vec<std::path::PathBuf>,
     /// A change was seen and no reload has answered for it yet.
     dirty: bool,
     /// The last answer that kept the change waiting, so it is reported once.
@@ -76,6 +82,8 @@ impl ContentSourceWatch {
             root,
             files,
             frames_until_poll: POLL_FRAMES,
+            looked: 0,
+            noted: Vec::new(),
             dirty: false,
             waiting: None,
             requested: 0,
@@ -98,6 +106,20 @@ impl ContentSourceWatch {
     /// Look at the files now, at the next poll.
     pub fn poll_now(&mut self) {
         self.frames_until_poll = 0;
+        self.looked = 0;
+    }
+
+    /// Look at the files up to `end`, and note each change.
+    fn look_up_to(&mut self, end: usize) {
+        let end = end.min(self.files.len());
+        for (path, seen) in self.files.get_mut(self.looked..end).into_iter().flatten() {
+            let now = modified(&self.root.join(&*path));
+            if now != *seen {
+                *seen = now;
+                self.noted.push(path.clone());
+            }
+        }
+        self.looked = end;
     }
 }
 
@@ -182,6 +204,11 @@ pub fn watch_content_sources(world: &mut World) {
         }
         if watch.frames_until_poll > 0 {
             watch.frames_until_poll -= 1;
+            if watch.background {
+                let share = watch.files.len().div_ceil(POLL_FRAMES as usize);
+                let end = watch.looked + share;
+                watch.look_up_to(end);
+            }
             return;
         }
         watch.frames_until_poll = POLL_FRAMES;
@@ -200,14 +227,9 @@ pub fn watch_content_sources(world: &mut World) {
 fn compile_in_the_background(world: &mut World) {
     let mut watch = world.resource_mut::<ContentSourceWatch>();
     let watch = &mut *watch;
-    let mut changed = Vec::new();
-    for (path, seen) in &mut watch.files {
-        let now = modified(&watch.root.join(&*path));
-        if now != *seen {
-            *seen = now;
-            changed.push(path.clone());
-        }
-    }
+    watch.look_up_to(usize::MAX);
+    watch.looked = 0;
+    let changed = std::mem::take(&mut watch.noted);
     if !changed.is_empty() {
         info!("content sources changed: {changed:?}");
         watch.dirty = true;

@@ -134,7 +134,8 @@ COMMON_EXCLUDES = (
     "**/*.ipfs",
 )
 PROFILE_EXCLUDES = {
-    "android": (),
+    # Records of a sheet's build. The runtime reads the sheet and its parts.
+    "android": ("**/*_spritesheet.yaml", "**/*_actor.ron"),
     "steamdeck": ("fonts/local/**",),
     # The served-web persona (`build_for_web.sh --served`). Bevy's wasm asset
     # reader fetches `/assets/<path>` over HTTP from the page origin, so the
@@ -771,7 +772,10 @@ def android_replaced_images(
         if not relative.startswith("sprites/full/"):
             continue
         owners = pack.assets.get(relative, set()) | pack.assets.get(logical, set())
-        if not owners or not all(":character/" in owner for owner in owners):
+        # The pack names character sheets. A prop or an effect names its sheet by
+        # target, so it has no owner here. Each of these loaders takes the texture
+        # scale of the device. Another owner can ask for the page itself.
+        if not all(":character/" in owner for owner in owners):
             continue
         parts = logical.removesuffix("_spritesheet.ron") + "_parts.ron"
         tables = [logical, parts] if parts in selected else [logical]
@@ -792,6 +796,19 @@ def android_replaced_images(
             if all(variant in selected for variant in variants(logical)):
                 replaced.add(path)
     return replaced
+
+
+def embedded_sprite_tables(files: dict[str, SourceFile]) -> set[str]:
+    """The sprite tables of a library. The app holds each one in its binary
+    (`ambition_content_pack::embed`), and `SheetTexts` reads only those: a
+    library with no embedded table is an error there, not a read of the package.
+    """
+    suffixes = ("_spritesheet.ron", "_parts.ron", "_body_rig.ron", "_portraits.ron")
+    return {
+        path for path, item in files.items()
+        if item.logical_path and item.logical_path.split("/", 2)[2].startswith("sprites/")
+        and item.logical_path.endswith(suffixes)
+    }
 
 
 def build_contract(
@@ -855,7 +872,7 @@ def build_contract(
 
     # Select before deduplication. A retained image can share an omitted image's bytes.
     if profile == "android" and pack is not None:
-        for path in android_replaced_images(source_files, declarations, pack):
+        for path in android_replaced_images(source_files, declarations, pack) | embedded_sprite_tables(source_files):
             del source_files[path]
             del entries[path]
     packaged_files = package_sources(source_files, policy=policy)

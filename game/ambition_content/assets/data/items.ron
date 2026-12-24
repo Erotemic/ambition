@@ -491,6 +491,17 @@
         starting: 1,
     ),
     (
+        // An upgrade of the ship: its Warp button (`src/sky/warp.rs`). Every
+        // Item fits it always. In the story it is the thanks for the dinner on
+        // the comet (`comet_dinner` in `quests.ron`).
+        id: "warpdrive",
+        display_name: "Warp Drive",
+        description: "An upgrade for the Ship of the Imagination. Dash starts and stops warp: far faster in space, and faster everywhere.",
+        category: KeyItem,
+        held_item_id: None,
+        starting: 1,
+    ),
+    (
         // Story mechanics SM15: the menu's Use calls through it, where
         // there is coverage. It is kept.
         id: "wirelessreceiver",

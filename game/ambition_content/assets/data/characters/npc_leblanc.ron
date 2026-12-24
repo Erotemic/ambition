@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_leblanc": (
+            display_name: "Madam LeBlanc",
+            manifest: "sprites/full/m_leblanc_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(61.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["mathematician", "peaceful"],
+        barks: (
+            idle: ["Algebra does not care whose name is on the envelope.", "I taught myself by the candlelight they kept trying to take away."],
+            hall: ["The M stands for Madam. Do keep up.", "I brought a proof. They brought a locked door. The proof won.", "Bring me a prime, its companion, and an academy to embarrass."],
+        ),
+        hall_dialogue_id: Some("hall_npc_leblanc"),
+        ),
+    },
+)

@@ -4,7 +4,7 @@
 //! kind; it is distinct from occurrence-level custody. Item spelling and aliases
 //! are resolved only by [`ItemCatalog::item_by_dialog_id`](ambition_items::ItemCatalog::item_by_dialog_id).
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec,
 };
 use bevy::prelude::World;
@@ -53,7 +53,7 @@ pub fn holds(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     // has no stored quantity, the object in the hand is the record. Any body a
     // participant is driving, or the player population, counts as "the player".
     ConditionOutcome::from_bool(player_hand_holds(world, item), || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+        ambition_authored_logic::WhyNot::new(
             "inventory.holds",
             catalog.id(item).unwrap_or("an item the catalog does not name"),
             "the bag stores none and no player or driven hand wields one",
@@ -90,7 +90,7 @@ pub struct InventoryConditionsPlugin;
 
 impl bevy::prelude::Plugin for InventoryConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
-        use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+        use ambition_authored_logic::PublishCondition;
         app.publish_condition(holds_descriptor(), holds);
     }
 }

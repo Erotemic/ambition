@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_robot_spool": (
+            display_name: "Spool",
+            manifest: "sprites/full/robot_spool_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(56.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "civic_robot_ram",
+            locomotion: Some((run_speed: 75.0, move_style: Walk, baseline_free_flight: Some(false))),
+            abilities: Some([Walk, Attack]),
+            max_health: Some(5),
+            tags: ["machine", "civilian_robot", "peaceful", "wheel_robot", "mono"],
+            cast: (importance: Background),
+            authoring_description: "Cable installer. Proposed objective: Route and maintain designated cables without damaging their surroundings.",
+        ),
+    },
+)

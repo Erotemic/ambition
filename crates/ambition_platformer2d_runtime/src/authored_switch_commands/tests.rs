@@ -10,7 +10,7 @@ use ambition_platformer2d_ldtk::{
     ActiveLdtkProject, LdtkEntityInstance, LdtkFieldInstance, LdtkLayerInstance, LdtkLevel,
     LdtkProject,
 };
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec, PublishCommand,
 };
 use serde_json::Value;
@@ -126,6 +126,8 @@ fn an_authored_switch_verb_is_found_with_its_switch_id() {
         vec![AuthoredSwitchCommand {
             switch_id: SWITCH.to_string(),
             line: LINE.to_string(),
+            requires: None,
+            otherwise: None,
         }]
     );
 }
@@ -157,7 +159,7 @@ fn switches_in_another_room_are_not_found() {
 #[derive(Resource, Default)]
 struct Bell(Vec<String>);
 
-fn ring(world: &mut World, args: &[AuthoredArg], _context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn ring(world: &mut World, args: &[AuthoredArg], _context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(note) = args[0].as_name() else {
         return CommandOutcome::refused("not a name");
     };
@@ -198,7 +200,7 @@ fn world_with_one_authored_switch(on_activate: Option<&str>) -> App {
         (
             prepare_authored_switch_commands,
             request_authored_switch_commands,
-            ambition_platformer2d_shared_tangle::authored_logic::commands::run_requested_authored_commands,
+            ambition_authored_logic::commands::run_requested_authored_commands,
         )
             .chain(),
     );
@@ -402,4 +404,54 @@ fn each_live_rooms_switch_asks_for_its_own_rooms_verb() {
     press_in(&mut app, SWITCH, Some(first));
     app.update();
     assert_eq!(rung(&app), ["D", "C"], "each press did not ring the verb of its own room");
+}
+
+/// ⭐ A PANEL WANTS ITS CREDENTIAL. The same press runs `otherwise` while the
+/// `requires` condition is not satisfied, and `on_activate` once it is. A panel
+/// whose condition cannot be asked runs neither: it must not open for everybody.
+#[test]
+fn a_panel_runs_the_verb_its_condition_selects() {
+    use ambition_authored_logic::{
+        ConditionDescriptor, ConditionId, ConditionOutcome, PublishCondition as _, WhyNot,
+    };
+    #[derive(Resource)]
+    struct Badge(bool);
+    fn holds(world: &World, _args: &[AuthoredArg]) -> ConditionOutcome {
+        if world.resource::<Badge>().0 {
+            ConditionOutcome::Satisfied
+        } else {
+            ConditionOutcome::NotSatisfied(WhyNot::new("bystander.badge", "badge", "it is not held".to_owned()))
+        }
+    }
+    let panel = |requires: &str| {
+        let mut app = world_with_one_authored_switch(Some(LINE));
+        app.insert_resource(Badge(false));
+        app.publish_condition(
+            ConditionDescriptor { id: ConditionId::new("bystander", "badge"), summary: "holds the badge", params: &[] },
+            holds,
+        );
+        let mut room = room_with_one_switch(Some(LINE), "symmetry_room");
+        room.switch_commands[0].requires = Some(requires.into());
+        room.switch_commands[0].otherwise = Some("bystander.ring refused".into());
+        ambition_platformer2d_world::rooms::insert_room_set(
+            app.world_mut(),
+            ambition_platformer2d_world::rooms::RoomSet::from_parts_or_panic("symmetry_room", vec![room], Vec::new()),
+        );
+        app
+    };
+    let mut app = panel("bystander.badge");
+    app.update();
+    press(&mut app, SWITCH);
+    app.update();
+    assert_eq!(rung(&app), ["refused"]);
+    app.world_mut().resource_mut::<Badge>().0 = true;
+    press(&mut app, SWITCH);
+    app.update();
+    assert_eq!(rung(&app), ["refused", "C"]);
+
+    let mut broken = panel("bystander.no_such_question");
+    broken.update();
+    press(&mut broken, SWITCH);
+    broken.update();
+    assert!(rung(&broken).is_empty());
 }

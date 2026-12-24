@@ -221,7 +221,7 @@ pub struct DoorLockWants {
 #[derive(Default)]
 pub struct DoorLockQuestions {
     made_from: Option<(bevy_ecs::change_detection::Tick, bevy_ecs::change_detection::Tick)>,
-    by_zone: Vec<(String, Option<ambition_platformer2d_shared_tangle::authored_logic::PreparedCondition>)>,
+    by_zone: Vec<(String, Option<ambition_authored_logic::PreparedCondition>)>,
 }
 
 /// Ask each lock's condition (the `gated_by` grammar of a lock wall) and
@@ -232,7 +232,7 @@ pub fn ask_door_lock_conditions(
     world: &mut bevy_ecs::world::World,
     mut questions: bevy_ecs::system::Local<DoorLockQuestions>,
 ) {
-    use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, ConditionCatalog};
+    use ambition_authored_logic::{AuthoredAsk, ConditionCatalog};
     use bevy_ecs::change_detection::DetectChanges as _;
     let Some(locks) = world.get_resource_ref::<DoorLockRegistry>() else { return };
     let Some(catalog) = world.get_resource_ref::<ConditionCatalog>() else { return };

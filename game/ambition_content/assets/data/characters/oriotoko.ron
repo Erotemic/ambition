@@ -1,0 +1,26 @@
+(
+    characters: {
+        "oriotoko": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            hall_dialogue_id: Some("hall_oriotoko"),
+            display_name: "Oriotoko",
+            manifest: "sprites/full/oriotoko_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(70.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            provoked_profile: Some("oriotoko_defender"),
+            locomotion: Some((run_speed: 95.0, move_style: WalkHeavy)),
+            cast: (importance: Background),
+            tags: ["fantasy"],
+            max_health: Some(8),
+            barks: (
+                hall: ["*it lifts its head. Behind it, the space folds a little*", "*the opening in its body shows a room that isn't this one*"],
+                on_hit: ["*the fold wavers*"],
+                provoked: ["*it raises a hand*"],
+                idle: ["*its long arms rest on the ground, patiently*"],
+            ),
+        ),
+    },
+)

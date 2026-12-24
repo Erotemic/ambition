@@ -1,0 +1,33 @@
+(
+    characters: {
+        // The Element of Surprise, a living pop-up illustration.
+        "surprise_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Surprise Elemental",
+            hall_dialogue_id: Some("hall_surprise_elemental"),
+            manifest: "sprites/full/surprise_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(48.0),
+            composition: None,
+            default_action_set: "surprise_elemental_pop",
+            death_traits: Some((corpse: Some(Vanish))),
+            locomotion: Some((run_speed: 154.0, move_style: Float, baseline_free_flight: Some(true))),
+            abilities: Some([Walk, Flight, Attack]),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 350.0,
+                attack_range: 52.0,
+                shares_sightings: false,
+                tactics: (dive_tell_s: 0.20, notice_s: 0.25),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "art", "elemental", "surprise", "paper"],
+            barks: (
+                hall: ["Surprise!"],
+                provoked: ["Surprise!"],
+                on_hit: ["Oh!"],
+            ),
+        ),
+    },
+)

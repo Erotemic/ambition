@@ -1,0 +1,18 @@
+(
+    characters: {
+        "green_alien_raygunner": (
+            display_name: "Green Alien Raygunner",
+            manifest: "sprites/full/green_alien_raygunner_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(42.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["alien", "little_green_man", "humanoid", "western", "raygunner"],
+            hall_dialogue_id: Some("hall_green_alien_raygunner"),
+            max_health: Some(5),
+            barks: (hall: ["It has a stun setting. I keep forgetting which knob selects it."]),
+        ),
+    },
+)

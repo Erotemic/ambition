@@ -79,6 +79,16 @@ KNOWN_PER_ATTEMPT = {"BrokenBricks", "SpentPowerBlocks", "SpentMonitors"}
 #: the cost of adding one is a line and a sentence, and the alternative is the
 #: Sanic bug, which cost a whole run's speed shoes.
 NOT_PER_ATTEMPT = {
+    "GlyphIcons": "a loaded picture and its cells; a death does not change the art",
+    "WatchedTable": "the card table as this machine shows it, drawn again from the seats and the game",
+    "Choices": "what a player keeps between songs, stored beside the settings",
+    "Songs": "the authored songs and their charts",
+    "TavernSound": "the loaded layers of the song that this machine plays",
+    "Bands": "the authored stages and charts",
+    "WarTables": "the authored War tables",
+    "BandSongs": "the songs in play by stage, in rollback, checksummed, and reset with each session. A death does not end it: the band plays on, and a player leaves with the chair",
+    "PokerGames": "the card games by table, in rollback, checksummed, and reset with each session. A death does not end it: the table plays on, and a player leaves with the chair",
+    "WarGames": "the War games by table, as `PokerGames`",
     "HotelLift": (
         "the hotel lift's cabin, a world fact: rollback-registered (a rewind "
         "restores it), its floor saved, reset with each session. A death leaves "

@@ -172,6 +172,8 @@ allow = [
     "ambition_tables",
     # The rhythm game, a hub game route (2026-12-22).
     "ambition_rhythm",
+    # The note track of a move with a riff (2026-12-24).
+    "ambition_riff_track",
     "ambition_sim_harness",
     "ambition_causal",
     # The visible app as a hosted world's host or guest, behind the

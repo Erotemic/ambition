@@ -116,7 +116,18 @@ struct RoomTravelRequestedRecord {
     ticket: TravelTicket,
 }
 
+/// The ticket of a request that has none.
+const NO_TICKET: TravelTicket = TravelTicket(u64::MAX);
+
 impl TravelOutcomes {
+    /// Request a travel from inside the simulation, in any phase of the tick:
+    /// the next admission takes it. A `RoomTravelRequested` that is written
+    /// after [`admit_room_travel`] ran is lost, because a rewind clears that
+    /// channel between ticks. No receipt answers this request.
+    pub fn request(&mut self, body: LiveBodyId, destination: String, arrive_through: Option<String>) {
+        self.waiting.push((RoomTravelRequestedRecord { body, destination, arrive_through, ticket: NO_TICKET }, 0));
+    }
+
     /// The outcome of `ticket`, if the book holds its receipt.
     pub fn of(&self, ticket: TravelTicket) -> Option<&TravelOutcome> {
         self.receipts.answer_of(&ticket).map(|(_, outcome)| outcome)
@@ -187,7 +198,7 @@ pub fn admit_room_travel(
             body: request.body.clone(),
             destination: request.destination.clone(),
             arrive_through: request.arrive_through.clone(),
-            ticket: request.ticket.unwrap_or(TravelTicket(u64::MAX)),
+            ticket: request.ticket.unwrap_or(NO_TICKET),
         };
         // A ticketed request opens its receipt first; one the book does not
         // take is not admitted (its ticket's receipt, if any, stays the
@@ -202,10 +213,11 @@ pub fn admit_room_travel(
                 continue;
             }
         }
-        fresh.push((record, request.ticket.is_some(), 0u32));
+        fresh.push((record, 0u32));
     }
-    let all: Vec<_> = waited.into_iter().map(|(record, since)| (record, true, since + 1)).chain(fresh).collect();
-    for (request, ticketed, since) in all {
+    let all: Vec<_> = waited.into_iter().map(|(record, since)| (record, since + 1)).chain(fresh).collect();
+    for (request, since) in all {
+        let ticketed = request.ticket != NO_TICKET;
         let mut answer = |outcome: TravelOutcome| {
             if let (true, Some(outcomes)) = (ticketed, outcomes.as_deref_mut()) {
                 let settled = outcome.settled();
@@ -229,7 +241,8 @@ pub fn admit_room_travel(
             continue;
         };
         if pending.peek().is_some() {
-            if !ticketed {
+            // A request that never waited, and has nobody to tell, is dropped.
+            if !ticketed && since == 0 {
                 continue;
             }
             if since >= TRAVEL_WAIT_TICKS {

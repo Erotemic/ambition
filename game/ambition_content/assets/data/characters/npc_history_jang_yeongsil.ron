@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_jang_yeongsil": (
+            display_name: "Jang Yeong-sil",
+            // Jang Yeong-sil (about 1390-after 1442), engineer of King Sejong's court, born a government slave, with a rain gauge and a ruler.
+            manifest: "sprites/full/history_jang_yeongsil_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "joseon", "peaceful"],
+            barks: (
+                idle: ["Measure twice.", "*he reads the water in the gauge, and writes it down*", "The same rain gauge in every province. Now we can compare."],
+                hall: ["I was born a government slave. King Sejong made me an official, and I made him clocks that ring the hours by themselves, and sundials for the streets.", "People say I made the rain gauge. The records say the crown prince did, in 1441. I will settle for the water clock."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_jang_yeongsil"),
+        ),
+    },
+)

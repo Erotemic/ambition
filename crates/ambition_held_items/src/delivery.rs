@@ -98,8 +98,8 @@ pub fn deliver_held_object(world: &mut World, object: Entity, room_id: &str, at:
 /// `custody.deliver <occurrence> <carrier> <anchor>`: authored content sends
 /// a carried object to a placed anchor, so a story names what goes where in
 /// its own data.
-pub fn deliver_descriptor() -> ambition_platformer2d_shared_tangle::authored_logic::CommandDescriptor {
-    use ambition_platformer2d_shared_tangle::authored_logic::{CommandDescriptor, CommandId, ParamKind, ParamSpec};
+pub fn deliver_descriptor() -> ambition_authored_logic::CommandDescriptor {
+    use ambition_authored_logic::{CommandDescriptor, CommandId, ParamKind, ParamSpec};
     const PARAMS: &[ParamSpec] = &[
         ParamSpec { name: "occurrence", kind: ParamKind::Reference, summary: "the carried object (`placement:<id>`)" },
         ParamSpec { name: "carrier", kind: ParamKind::Name, summary: "the character whose body must hold it, in the caller's room" },
@@ -118,10 +118,10 @@ pub fn deliver_descriptor() -> ambition_platformer2d_shared_tangle::authored_log
 /// a refused command fails the scene, so the flag is not written.
 pub fn deliver(
     world: &mut World,
-    args: &[ambition_platformer2d_shared_tangle::authored_logic::AuthoredArg],
-    context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext,
-) -> ambition_platformer2d_shared_tangle::authored_logic::CommandOutcome {
-    use ambition_platformer2d_shared_tangle::authored_logic::CommandOutcome;
+    args: &[ambition_authored_logic::AuthoredArg],
+    context: &ambition_authored_logic::CommandContext,
+) -> ambition_authored_logic::CommandOutcome {
+    use ambition_authored_logic::CommandOutcome;
     use ambition_platformer2d_shared_tangle::lifecycle::OccurrenceWhereabouts;
 
     let (Some(occurrence), Some(carrier), Some(anchor)) = (args[0].as_reference(), args[1].as_name(), args[2].as_name()) else {

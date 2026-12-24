@@ -1,0 +1,16 @@
+// The `unfinished_*` prop sheets. The fields are in `README.md` here.
+{
+    // The Unfinished dimension's scenery (`targets/props/unfinished_props.py`):
+    // each piece drawn in its room's coordinates.
+    "unfinished_site_cabin": (),
+    "unfinished_shipping_crate": (),
+    "unfinished_small_crate": (),
+    "unfinished_survey_post": (),
+    "unfinished_half_trees": (),
+    "unfinished_spill": (),
+    "unfinished_scaffold_dressing": (),
+    "unfinished_cranes": (),
+    "unfinished_office_wall": (backdrop: true),
+    "unfinished_gauges": (),
+    "unfinished_backlog": (),
+}

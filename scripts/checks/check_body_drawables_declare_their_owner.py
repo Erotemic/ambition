@@ -39,6 +39,11 @@ FIELD = re.compile(r"^\s*(?:pub )?(body|owner|source): Entity,")
 #: Components that name a body, and what each is. A drawable that DRAWS the body
 #: needs the seam; one that merely references it does not, and says why here.
 CENSUS = {
+    "Outline": (
+        "the cell a rig presentation draws its dark edge from: it is on the "
+        "presentation, which `RiggedPresentationOf` ties to the body, and its slots "
+        "are that rig's children, so a consumer asks the rig"
+    ),
     "CardBody": (
         "the card backend's copy of a rigged body: `owner` is the 2D rig "
         "presentation it mirrors (`RiggedPresentationOf` names the body), and "

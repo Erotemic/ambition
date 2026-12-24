@@ -1,0 +1,33 @@
+(
+    characters: {
+        // A shaggy, heavy woodland goblinoid, not another goblin skin.
+        "bugbear": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Bugbear",
+            hall_dialogue_id: Some("hall_bugbear"),
+            tumbles: true,
+            manifest: "sprites/full/bugbear_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(84.0),
+            composition: None,
+            default_action_set: "bugbear_club",
+            locomotion: Some((run_speed: 95.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 360.0,
+                attack_range: 58.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.85,
+                retreat_after_swing_s: 0.40,
+                attack_cooldown_s: 0.9,
+                shares_sightings: false,
+                tactics: (notice_s: 0.5, waits_its_turn: true),
+            )),
+            max_health: Some(6),
+            tags: ["enemy", "fantasy", "monster", "goblinoid", "heavy", "woodland"],
+            barks: (hall: ["*a low growl*"], idle: ["*a low growl*"], provoked: ["*it hefts its club*"], on_hit: ["Grrrah!"]),
+        ),
+    },
+)

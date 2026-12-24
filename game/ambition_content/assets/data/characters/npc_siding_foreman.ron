@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_siding_foreman": (
+            // In the look of `npc_goblin_bruiser`.
+            display_name: "Foreman",
+            sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
+            manifest: "sprites/full/goblin_bruiser_club_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(56.8),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["intro", "goblin", "peaceful"],
+            barks: (
+                idle: [
+                    "Get off that crate.",
+                    "Keep an eye on the track.",
+                    "I thought the freight was due by now.",
+                ],
+            ),
+        ),
+    },
+)

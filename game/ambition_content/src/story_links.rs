@@ -528,9 +528,9 @@ mod tests {
     #[test]
     fn a_result_that_no_activity_gives_is_a_broken_link() {
         let mut played = story();
-        played.reads.push(("a door".into(), condition("activity.ended song.waltz passed and activity.ended fight.yard lost")));
-        assert!(played.broken_links()[0].contains("`song.waltz.passed`"));
-        played.written.extend(written_by("activity.end song.waltz passed"));
+        played.reads.push(("a door".into(), condition("activity.ended dance.waltz passed and activity.ended fight.yard lost")));
+        assert!(played.broken_links()[0].contains("`dance.waltz.passed`"));
+        played.written.extend(written_by("activity.end dance.waltz passed"));
         assert_eq!(played.broken_links(), Vec::<String>::new());
     }
 

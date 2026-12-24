@@ -1,0 +1,31 @@
+(
+    characters: {
+        // Water elemental: a cresting wave that surges forward in a slap.
+        "water_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Water Elemental",
+            hall_dialogue_id: Some("hall_water_elemental"),
+            manifest: "sprites/full/water_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "water_elemental_surge",
+            locomotion: Some((run_speed: 108.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 500.0,
+                attack_range: 120.0,
+                tactics: (dive_tell_s: 0.48, notice_s: 0.45),
+            )),
+            max_health: Some(5),
+            tags: ["enemy", "fantasy", "elemental", "water", "wave"],
+            barks: (
+                hall: ["*a quiet splash*"],
+                on_hit: ["*splash*"],
+                provoked: ["*the surface crests*"],
+                idle: ["*slosh*", "*drip*"],
+            ),
+        ),
+    },
+)

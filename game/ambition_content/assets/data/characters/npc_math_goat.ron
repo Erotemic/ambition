@@ -1,0 +1,33 @@
+(
+    characters: {
+        // What stands behind Monty's doors on the ballroom stage
+        // (`math_hotel_ballroom`), drawn to move
+        // (`targets/characters/math_show_prizes.py`). Each is placed with
+        // `present_when` the round's flag, so it is behind its door only
+        // when the show has opened that door on it.
+        "npc_math_goat": (
+            display_name: "Goat",
+            manifest: "sprites/full/math_show_goat_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            // 44 high, hooves to horn tips: a big nanny goat (about 1.1 m)
+            // beside a person's 68. The old closet prop's 80 stood her taller
+            // than the townsfolk.
+            standing_height: Some(44.0),
+            composition: None,
+            default_brain: "grazing_roam",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 70.0, move_style: Walk, baseline_free_flight: Some(false), balance: Some(()))),
+            abilities: Some([Walk]),
+            max_health: Some(3),
+            tags: ["animal", "goat", "quadruped", "math_town", "peaceful"],
+            fallback_dialogue: ["Mehh.", "The goat chews, unimpressed."],
+            barks: (
+                on_hit: ["MEHH!", "*the goat glares*"],
+                idle: ["Mehh.", "*chew, chew*"],
+                hall: ["Mehh.", "The goat chews, unimpressed. She has been behind a lot of doors."],
+            ),
+            hall_dialogue_id: Some("hall_npc_math_goat"),
+        ),
+    },
+)

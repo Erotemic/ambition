@@ -26,7 +26,7 @@ activities. The authoring guide explains how a life binds roles to
 - `ambition_life_planning::LifePlanner` is the planner interface: given
   `Facts`, produce steps, then apply a completed step's effects. Ambition's
   authored domains use the `ambition_htn` implementation.
-- `ambition_platformer2d_actor/src/body/life.rs` owns the `Life`
+- `ambition_npc_lives/src/life.rs` owns the `Life`
   executor, live-room claims, interruptions, offscreen catch-up, and ledger.
 
 A life can name an animation row for a timed verb in `activity_rows`.
@@ -107,7 +107,11 @@ unloaded rooms skip the sitting plan. In Hobford each member approaches a
 preferred seat and claims it on arrival. If another body takes it first,
 the member can take the spare stool. Scout can use any free stool.
 
-Beds use the same claim and furniture action. The prop sets the approach
+Beds use the same claim and furniture action. A prop is a bed when its
+sheet has the `pillow`, `foot` and `approach` contacts. A driven body can lie
+down in any free bed if its form has the `sleep_start`, `sleep` and `wake`
+rows. In a place, list a bed only for the residents who sleep there. The
+prop sets the approach
 point, the pillow contact, and the direction from head to foot. The
 physical body stands at the approach while its lie-down and sleep poses
 move to the pillow. The wake pose returns to the approach. Interact can

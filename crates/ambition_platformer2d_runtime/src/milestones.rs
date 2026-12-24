@@ -8,7 +8,7 @@
 use ambition_combat::events::SetFlagsRequested;
 use ambition_persistence::save::AmbitionGameSave;
 use ambition_persistence::story::{milestone_flag, Milestone};
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec,
     PreparedCondition, PublishCondition as _, WhyNot,
 };

@@ -1,0 +1,12 @@
+(
+    characters: {
+        "stochastic_parrot_first_look": (
+            display_name: "Stochastic Parrot (First Look)",
+            manifest: "sprites/full/stochastic_parrot_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            form_of: Some("stochastic_parrot"),
+            generation: Some((lineage: "stochastic_parrot", era: "8f5f2f3dce")),
+        ),
+    },
+)

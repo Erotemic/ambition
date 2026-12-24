@@ -1,0 +1,35 @@
+(
+    characters: {
+        "imp": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Imp",
+            hall_dialogue_id: Some("hall_imp"),
+            manifest: "sprites/full/imp_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(32.0),
+            composition: None,
+            default_action_set: "imp_ember",
+            death_traits: Some((corpse: Some(Vanish))),
+            locomotion: Some((run_speed: 148.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 360.0,
+                attack_range: 150.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.85,
+                shares_sightings: false,
+                tactics: (notice_s: 0.35),
+                ranged_volley: Some((windup_s: 0.56, firing_s: 0.18, recovery_s: 0.9)),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "fantasy", "monster", "imp", "winged"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*it pockets the nearest small thing, then looks innocent*", "*a giggle, and a smell of struck matches*"],
+                on_hit: ["*a hiss of sparks*"],
+                idle: ["*wings buzz*"],
+            ),
+        ),
+    },
+)

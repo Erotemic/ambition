@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_pemulwuy": (
+            display_name: "Pemulwuy",
+            // Pemulwuy (about 1750-1802), of the Bidjigal, who led the resistance to the colony for twelve years.
+            manifest: "sprites/full/history_pemulwuy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(69.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "sydney_cove", "peaceful"],
+            barks: (
+                idle: ["I see you.", "*he watches the tree line*", "Remember whose land you walk on."],
+                hall: ["The newcomers took our land for farms, so we fought them, from 1790. They shot me many times. They said I could not be killed. In 1802 they killed me.", "The governor sent my head to England. It has never been found. My son Tedbury fought on."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_pemulwuy"),
+        ),
+    },
+)

@@ -98,7 +98,7 @@ mod emmy_noether_moveset;
 #[cfg(test)]
 mod goblin_moveset;
 pub mod input_techniques;
-/// The prop sheets its rooms name: the pack's `data/prop_sheets.ron`.
+/// The prop sheets its rooms name: the pack's `data/prop_sheets/`.
 pub(crate) mod prop_sheets;
 /// The gate portals its rooms hold: the pack's `data/gate_portals.ron`.
 pub(crate) mod gate_portals;
@@ -212,5 +212,5 @@ fn ambition_owns_the_sandbox_save_file() {
 
 // Character, hostile-archetype, and boss catalog machinery lives in reusable
 // engine crates; this provider contributes only its authored fragments. The
-// character entries live in `assets/data/character_catalog.ron`.
+// character entries live in `assets/data/characters/`.
 

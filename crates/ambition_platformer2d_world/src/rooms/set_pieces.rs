@@ -237,7 +237,7 @@ mod tests {
     }
 }
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
@@ -257,7 +257,7 @@ const SHOWN: ParamSpec = ParamSpec { name: "shown", kind: ParamKind::Truth, summ
 
 /// Publish the `set_piece` commands.
 pub fn publish_set_piece_commands(app: &mut bevy_app::App) {
-    use ambition_platformer2d_shared_tangle::authored_logic::PublishCommand as _;
+    use ambition_authored_logic::PublishCommand as _;
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("set_piece", "slide"),

@@ -1,0 +1,36 @@
+(
+    characters: {
+        // The performance-target referee, made literal.
+        "moving_goalposts": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Moving Goalposts",
+            tumbles: true,
+            manifest: "sprites/full/moving_goalposts_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(82.0),
+            composition: None,
+            default_action_set: "moving_goalposts_charge",
+            locomotion: Some((run_speed: 96.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 340.0,
+                attack_range: 124.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.85,
+                attack_cooldown_s: 0.95,
+                tactics: (notice_s: 0.45, footsies: Some((hold_px: 120.0, wait_s: 0.55))),
+            )),
+            max_health: Some(7),
+            mass: Some(3.0),
+            tags: ["enemy", "business", "machine"],
+            barks: (
+                on_hit: ["That doesn't count.", "We're measuring something else now."],
+                provoked: ["Revised target!"],
+                idle: ["Almost there.", "The benchmark has been updated."],
+                hall: ["You met the goal. We have revised the goal.", "Targets are not set in stone. Mine are set in telescoping steel."],
+            ),
+            hall_dialogue_id: Some("hall_moving_goalposts"),
+        ),
+    },
+)

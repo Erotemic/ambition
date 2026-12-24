@@ -34,6 +34,7 @@
     "ambition_abilities",
     "ambition_asset_manager",
     "ambition_audio",
+    "ambition_authored_logic",
     "ambition_binding",
     "ambition_body_seed",
     "ambition_boss_encounter",
@@ -48,6 +49,7 @@
     "ambition_damage",
     "ambition_dev_tools",
     "ambition_dialog",
+    "ambition_durable_sections",
     "ambition_encounter",
     "ambition_entity_catalog",
     "ambition_extension_host",
@@ -67,6 +69,7 @@
     "ambition_match",
     "ambition_menu",
     "ambition_mount",
+    "ambition_npc_lives",
     "ambition_persistence",
     "ambition_platformer2d",
     "ambition_platformer2d_actor",
@@ -105,7 +108,7 @@
     "ambition_world_port",
     "ambition_world_returns"
   ],
-  "closure_size": 73,
+  "closure_size": 76,
   "never_asked_for": [
     "ambition_abilities",
     "ambition_audio",

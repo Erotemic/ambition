@@ -96,7 +96,7 @@ MIN_DECLARED = 40
 #: which is the same bargain `per_attempt_resource_census.py` strikes.
 #: ⚠ A COUNT, never an allowlist of names: a name list is an amnesty, and adding
 #: a row to it reads as housekeeping.
-MAX_UNREAD = 7
+MAX_UNREAD = 6
 
 
 def rust_files() -> list[pathlib.Path]:

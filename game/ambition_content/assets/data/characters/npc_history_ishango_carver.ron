@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_ishango_carver": (
+            display_name: "Ishango Carver",
+            // An original carver of Ishango, about 20,000 years ago, with a notched bone handle and a stone burin.
+            manifest: "sprites/full/history_ishango_carver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 158 cm.
+            standing_height: Some(61.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "ishango", "peaceful"],
+            barks: (
+                idle: ["Eleven. Thirteen. Seventeen. Nineteen.", "*scratch, scratch*", "Do not make me lose count."],
+                hall: ["My bone has three columns of notches. One holds 11, 13, 17 and 19, the primes between ten and twenty. Arithmetic, or the moon, or a good grip? I am not telling.", "A Belgian dug it up in 1950 and it went to Brussels. It is still there. So are many things from the Congo."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_ishango_carver"),
+        ),
+    },
+)

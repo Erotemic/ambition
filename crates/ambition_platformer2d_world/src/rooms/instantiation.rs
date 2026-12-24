@@ -195,7 +195,7 @@ mod tests {
         let mut room = RoomSpec::new("template", world);
         let unlocked = |_: &str| false;
         assert!(room.instantiation_problems(&unlocked).is_empty());
-        room.switch_commands.push(SwitchCommandSpec { switch_id: "lever".to_string(), line: "open_wall gate".to_string() });
+        room.switch_commands.push(SwitchCommandSpec { switch_id: "lever".to_string(), line: "open_wall gate".to_string(), requires: None, otherwise: None });
         room.lock_walls.push(EncounterLockWallSpec {
             id: "gate".to_string(),
             gated_by: None,

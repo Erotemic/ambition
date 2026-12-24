@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_port_bram": (
+            display_name: "Bram",
+            cast: (importance: Tertiary, roles: {"service": ["harbour-master"]}),
+            // The harbour master.
+            manifest: "sprites/full/port_bram_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 188 cm.
+            standing_height: Some(72.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "pirate_port", "peaceful"],
+            barks: (
+                idle: ["Moorings by the hour, and the hour is long.", "Mind the gap. The harbour will."],
+                hall: ["I keep the docks. The cove keeps its own counsel. The sky keeps the rest.", "A ship takes a week to bring what the ring brings in a breath. I still trust the ship."],
+            ),
+            hall_dialogue_id: Some("hall_npc_port_bram"),
+        ),
+    },
+)

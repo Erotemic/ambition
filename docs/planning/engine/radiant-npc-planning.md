@@ -6,7 +6,7 @@ planned and remain separately selectable.
 The proposed [settlement extension](#settlement-routines-and-activities) uses
 Hobford to test routines and activities across a map redesign.
 This page owns the plan for
-[RADIANT-NPC-HTN](../queue.md#radiant-npc-htn--authored-npc-lives-and-replaceable-planning---done-2026-11-17).
+RADIANT-NPC-HTN.
 **Related:** [agentic character runtime](agentic-character-runtime.md) (the
 layering: facts → observations → goals → policy → typed action),
 [world facts, observations and memory](world-facts-observations-and-memory.md),
@@ -480,7 +480,7 @@ between a predicted fact and a settled local outcome.
 
 This review recorded the following behavior before the correction:
 
-| Owner in [`body::life`](../../../crates/ambition_platformer2d_actor/src/body/life.rs) | Current decision |
+| Owner in [`ambition_npc_lives::life`](../../../crates/ambition_npc_lives/src/life.rs) | Current decision |
 | --- | --- |
 | `carry_out`, `hold` | A walk needs a valid place and `VisitOutcome::Arrived`; a timed step completes only when due |
 | `live_lives` | A new hour replaces the old plan before `carry_out` settles it |

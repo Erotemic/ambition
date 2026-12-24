@@ -1,6 +1,6 @@
 # The Frontier dimension: Dry Dock and Marshal Gallus (started 2026-11-20)
 
-**Queue row:** [LEADENSADDLE](../queue.md#leadensaddle--the-frontier-dimension-and-marshal-gallus).
+**Queue row:** [LEADENSADDLE](../queues/western.md).
 **Gate address:** `LEADENSADDLE` (Λ Ε Α Δ Ε Ν Σ Α Δ Δ Λ Ε, every letter on the ring).
 
 Jon, 2026-11-20 (relayed by the coordinator): a robot chicken boss, "Foghorn
@@ -174,7 +174,11 @@ move on the `boss_special` port), and one generic body strike:
 | Dynamite | `gallus_dynamite` | the `dynamite` row; the three places lit on the floor, and each stays lit until its stick lands. | Three sticks lobbed to land round you (96 apart), each a burst (`splash_half_extent` 52). | Stand between the bursts, or on a catwalk. |
 | Tumbleweeds | `gallus_tumbleweeds` | the `call` or `whistle` row; dust and light at both docks. | A pair of tumbleweeds bounds in from the docks' inner faces each second of the strike. | Jump each one, or stand on a dock. |
 | Shift whistle | `gallus_whistle` | the `whistle` row; he puffs up and crows, rings of sound from his beak. | A ring of sound runs the floor both ways from his feet. | Jump it. |
-| High noon | `gallus_high_noon` | the `high_noon` row; he marks where you stand the mark pings, and the line of fire is lit until he fires. | Six shots down the line to the mark, 0.05 s apart. | Be off the line when the warning ends. |
+| High noon | `gallus_high_noon` | the `high_noon` row; he marks where you stand, the mark pings, and the line of fire is lit until he fires. | Six shots down the line to the mark, 0.05 s apart. | Be off the line when the warning ends. |
+
+The script's `draw_moves` draws each move on its row, for him and for Rocq:
+the warning plays the row up to the shot, the kick or the throw, and the
+strike plays the rest.
 
 Each move is classified in `boss_seeds.ron` (the quick draw a spread
 volley, the dynamite a slam, the tumbleweeds projectile rain, the whistle a

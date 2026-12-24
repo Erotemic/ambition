@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_star_watcher": (
+            display_name: "Star Watcher of Cheomseongdae",
+            // An original astronomer of Silla, about 640 CE, with a bamboo sighting tube and a star chart.
+            manifest: "sprites/full/history_star_watcher_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "silla", "peaceful"],
+            barks: (
+                idle: ["Quiet, please. The stars are speaking.", "*he squints along the bamboo tube*", "Clear skies."],
+                hall: ["Cheomseongdae, built in Queen Seondeok's reign, still stands: the oldest standing observatory in East Asia.", "People count 362 stones and 27 courses in the tower and argue about what the numbers mean. I just climbed it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_star_watcher"),
+        ),
+    },
+)

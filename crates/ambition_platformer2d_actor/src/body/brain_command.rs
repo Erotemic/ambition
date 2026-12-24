@@ -540,6 +540,7 @@ impl Plugin for BrainCommandPlugin {
                 // A rally's end restores the authored mind through the same
                 // command, applied the same frame.
                 crate::body::rally_allies_to_the_fight
+                    .in_set(crate::body::BodyStep::AlliesRally)
                     .after(crate::body::apply_actor_stimuli)
                     .before(apply_brain_commands),
                 apply_brain_commands,

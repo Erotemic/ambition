@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_station_dobbs": (
+            display_name: "Dobbs",
+            // Keeps the souvenir kiosk at the tether terminus.
+            manifest: "sprites/full/station_dobbs_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["station", "townsfolk", "peaceful"],
+            barks: (
+                idle: ["Shirts! Globes! Genuine orbit air!", "You look like a first time up. Everyone does."],
+                hall: ["I sell bottled orbit air at the top of the ribbon. The vacuum kept escaping, so it is station air. Bottled up here, though.", "Everyone who comes up the tether wants something to hold. I sell them something to hold."],
+            ),
+            hall_dialogue_id: Some("hall_npc_station_dobbs"),
+        ),
+    },
+)

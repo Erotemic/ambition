@@ -1,0 +1,25 @@
+(
+    characters: {
+        "npc_eureka_pryce": (
+            display_name: "Range Officer Pryce",
+            // The Test Range's officer, who has signed off every test as probably fine.
+            tumbles: true,
+            manifest: "sprites/full/eureka_pryce_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.7),
+            composition: None,
+            default_brain: "stand_still",
+            // A fighter: the officer of the Test Range. Its kit is the body's, so it fights back when
+            // struck, and joins the player's fight in a dangerous room.
+            default_action_set: "striker_swipe",
+            tags: ["townsfolk", "eureka", "peaceful"],
+            barks: (
+                idle: ["Hard hats past this line. Hard heads optional.", "Probably fine. Sign here."],
+                hall: ["Thirty years on the range. I have signed off nine hundred tests as probably fine. Eight hundred and ninety were.", "The rocket is not leaning. The ground is."],
+            ),
+            hall_dialogue_id: Some("hall_npc_eureka_pryce"),
+        ),
+    },
+)

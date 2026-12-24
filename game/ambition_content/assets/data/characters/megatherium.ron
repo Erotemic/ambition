@@ -1,0 +1,19 @@
+(
+    characters: {
+        "megatherium": (
+            display_name: "Megatherium",
+            manifest: "sprites/full/megatherium_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(96.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "ground_sloth", "ice_age", "prehistoric", "quadruped", "no_hands"],
+            cast: (importance: Background, roles: {"ecology": ["prehistoric"]}),
+            barks: (idle: ["*hooks a claw over a branch that is not there*"], hall: ["*hooks a claw over a branch that is not there*"]),
+            hall_dialogue_id: Some("hall_megatherium"),
+            max_health: Some(12),
+        ),
+    },
+)

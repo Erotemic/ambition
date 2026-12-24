@@ -1,0 +1,24 @@
+(
+    characters: {
+        // Micronesia (wave L2a). Hurao, Isokelekel (of Pohnpei's histories),
+        // Hammer DeRoburt and Juda Kessibuki are real; the others are original.
+        "npc_history_latte_builder": (
+            display_name: "Latte Builder",
+            // An original CHamoru woman of Guåhan, about 1000 CE, who builds houses on latte stones.
+            manifest: "sprites/full/history_latte_builder_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 157 cm.
+            standing_height: Some(60.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "marianas", "peaceful"],
+            barks: (
+                idle: ["Håfa adai.", "*she checks the capstone is level*", "Mind your head."],
+                hall: ["Latte: a pillar and a cap shaped like half a coconut. We build the house on top, off the ground, in the sea wind.", "Our ancestors sailed here more than three thousand years ago, further over open sea than anyone had gone."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_latte_builder"),
+        ),
+    },
+)

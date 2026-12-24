@@ -41,7 +41,7 @@ fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
 
 /// Which of the arrival's milestones the story is at.
 fn story(sim: &ambition_app::Platformer2dSimHarness) -> [bool; 4] {
-    use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, ConditionCatalog};
+    use ambition_platformer2d::authored_logic::{AuthoredAsk, ConditionCatalog};
     let catalog = sim.world().resource::<ConditionCatalog>();
     ["story.now west.arrival", "story.now west.walk_to_the_inn", "story.now west.at_the_inn", "story.reached west.arrival"]
         .map(|line| catalog.holds(sim.world(), &catalog.prepare_line(line).unwrap(), &AuthoredAsk::new("test", "west")))
@@ -88,7 +88,7 @@ fn a_run_begins_at_each_milestone_of_the_arrival() {
 /// scene of another point starts in it and moves the story or its cast.
 #[test]
 fn a_run_begins_at_each_milestone_of_act_zero() {
-    use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, ConditionCatalog};
+    use ambition_platformer2d::authored_logic::{AuthoredAsk, ConditionCatalog};
     let pack = ambition_content::pack::shipped();
     let manifest = ambition_content::worlds::world_manifest();
     let vocabulary = ambition_platformer2d::ldtk_map::LdtkVocabulary::engine();
@@ -96,7 +96,7 @@ fn a_run_begins_at_each_milestone_of_act_zero() {
     // The scenes that can begin in the first second at each point.
     for (id, own) in [
         ("day", &[][..]),
-        ("night", &["intro_close_the_workshop", "intro_survey_meeting_ends"]),
+        ("night", &["intro_close_the_workshop", "intro_nightfall", "intro_survey_meeting_ends"]),
         ("raid", &["intro_raid_at_the_door", "intro_brute_takes_the_case"]),
         ("bob_is_held", &[]),
         ("bob_is_out", &["intro_bob_freed"]),
@@ -654,4 +654,65 @@ fn papa_bear_is_acquitted_and_oiler_finds_his_jack() {
     stand_primary_at(&mut home, ae::Vec2::new(1600.0, 610.0));
     play_until(&mut home, 90, "Oiler sends him over the horizon", |app| has(app, "west_bear_over_the_horizon"));
     play_until(&mut home, 40, "Oiler goes back to the shop", |app| residents(app) == ["npc_capital_salvager"]);
+}
+
+/// Galwah asks Fia out, Scout goes with them, one of the three wins the last
+/// hand, the sharks fight about it, and everybody goes home.
+#[test]
+fn fia_and_galwah_go_to_the_whistle_and_scout_goes_too() {
+    use crate::alices_reading_reaches_bob::dialog_active;
+    use crate::common::world::{live_room, settle, stand_primary_at};
+    use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
+    use ambition_platformer2d::characters::control::{PlayerSlot, SeatActivityPresses};
+    use ambition_platformer2d::engine_core as ae;
+    use ambition_tables::poker::{rules::{PlayerAction, TablePhase}, Ask, PokerGame, PokerGames};
+    const TABLE: &str = "wet_whistle_date";
+    fn table(app: &App) -> Option<std::sync::Arc<PokerGame>> {
+        ambition_tables::claim::games_everywhere::<PokerGames>(app.world()).into_iter().find_map(|games| games.0.get(TABLE).cloned())
+    }
+    let go = |app: &mut App, room: &str| {
+        let body = primary_body(app);
+        cross(app, body, PlayerSlot(0), room);
+        settle(app);
+    };
+    let mut app = begin("frontier_capital_salvage", &[&STEPS[..], &["west_bear_over_the_horizon", "west_bear_away", "west_oiler_went_home"]].concat());
+    play_until(&mut app, 5, "Galwah climbs up", |app| has(app, "west_galwah_at_the_window"));
+    go(&mut app, "frontier_capital_workshop");
+    assert!(residents(&mut app).contains(&"npc_galwah".to_owned()), "{:?}", residents(&mut app));
+    stand_primary_at(&mut app, ae::Vec2::new(800.0, 520.0));
+    play_until(&mut app, 60, "Fia takes Scout along", |app| has(app, "west_date_agreed"));
+    play_until(&mut app, 10, "they go to Dry Dock", |app| live_room(app) == "frontier_main_street");
+    play_until(&mut app, 5, "the two go in", |app| has(app, "west_date_at_the_whistle"));
+    go(&mut app, "frontier_wet_whistle");
+    let here = residents(&mut app);
+    assert!(["npc_fia", "npc_galwah"].iter().all(|who| here.contains(&(*who).to_owned())), "{here:?}");
+    stand_primary_at(&mut app, ae::Vec2::new(640.0, 480.0));
+    play_until(&mut app, 90, "the cards are dealt", |app| has(app, "west_date_dealt") && table(app).is_some());
+    for _ in 0..60 * 400 {
+        let Some(game) = table(&app) else { break };
+        let press = match game.table.phase() {
+            TablePhase::Over(_) => Some(ae::ActivityPress::LEAVE),
+            _ => game.waits_for().map(|legal| Ask::Act(if legal.can_check { PlayerAction::Check } else { PlayerAction::Call }).press()),
+        };
+        if let Some(press) = press {
+            app.world_mut().resource_mut::<SeatActivityPresses>().press(PlayerSlot(0), press);
+        }
+        app.update();
+    }
+    assert!(table(&app).is_none(), "the game ends");
+    let winner = ["player", "npc_fia", "npc_galwah"].into_iter().find(|who| has(&app, &ambition_platformer2d::persistence::story::activity_fact(&format!("poker.{TABLE}.last_hand"), who)));
+    eprintln!("DATE: the last hand goes to {winner:?}");
+    play_until(&mut app, 60, "the brawl begins", |app| has(app, "west_whistle_fight"));
+    let from = app.world().resource::<ambition_platformer2d::time::SimTick>().0;
+    play_until(&mut app, 80, "the brawl ends", |app| has(app, "west_whistle_quiet"));
+    let ticks = app.world().resource::<ambition_platformer2d::time::SimTick>().0 - from;
+    eprintln!("DATE: the brawl takes {} s", ticks / 60);
+    play_until(&mut app, 20, "the sharks leave", |app| has(app, "west_sharks_gone"));
+    stand_primary_at(&mut app, ae::Vec2::new(640.0, 480.0));
+    play_until(&mut app, 90, "Fia and Galwah stay for their coffee", |app| has(app, "west_date_over") && !dialog_active(app));
+    go(&mut app, "frontier_main_street");
+    play_until(&mut app, 5, "they go home", |app| has(app, "west_date_home"));
+    go(&mut app, "frontier_capital_workshop");
+    stand_primary_at(&mut app, ae::Vec2::new(560.0, 520.0));
+    play_until(&mut app, 30, "Oiler mentions the door", |app| has(app, "west_front_door"));
 }

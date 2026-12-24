@@ -1,0 +1,26 @@
+(
+    characters: {
+        "sea_serpent": (
+            hall_dialogue_id: Some("hall_sea_serpent"),
+            display_name: "Sea Serpent",
+            manifest: "sprites/full/sea_serpent_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(92.0),
+            default_brain: "stand_still",
+            default_action_set: "sea_serpent_fire",
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("sea_serpent_defender"),
+            locomotion_preset: Some("hall_walk"),
+            cast: (importance: Background),
+            tags: ["aquatic", "fantasy"],
+            max_health: Some(10),
+            barks: (
+                hall: ["*it is mostly elsewhere; this is only the part that fits the hall*", "*the kind of thing old maps draw in the margins*"],
+                on_hit: ["Hss."],
+                provoked: ["Hssss!"],
+                idle: ["*a coil rises and settles*"],
+            ),
+        ),
+    },
+)

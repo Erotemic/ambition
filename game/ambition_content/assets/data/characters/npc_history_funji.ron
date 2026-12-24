@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_funji": (
+            display_name: "Kifunji",
+            // Kifunji (died about 1647), Nzinga's sister, who spied for her from captivity in Luanda.
+            manifest: "sprites/full/history_funji_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(62.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "ndongo", "peaceful"],
+            barks: (
+                idle: ["Speak quietly.", "*she folds a tiny letter very small*", "The walls have ears. So do I."],
+                hall: ["The Portuguese caught me in 1646 and kept me in Luanda. They thought a prisoner was harmless. I sent my sister their plans, hidden in letters.", "They found the letters. The records say they drowned me in the Kwanza. Remember that a prisoner can still fight."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_funji"),
+        ),
+    },
+)

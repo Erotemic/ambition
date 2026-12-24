@@ -395,12 +395,14 @@ def dress_palette(repo: Path, room: str = "") -> dict:
     layer can paint."""
     import re
 
+    from .tables import catalog_text, files, prop_sheets_text
+
     data = repo / "game" / "ambition_content" / "assets" / "data"
     sheets, catalog = data / "prop_sheets.ron", data / "character_catalog.ron"
-    stamp = tuple(path.stat().st_mtime_ns for path in (sheets, catalog))
+    stamp = tuple((path, path.stat().st_mtime_ns) for table in (sheets, catalog) for path in files(table))
     if _PALETTE.get("stamp") != stamp:
-        kinds = sorted(set(re.findall(r'^\s{4}"([a-z0-9_]+)": \(', sheets.read_text(), re.M)))
-        text = catalog.read_text()
+        kinds = sorted(set(re.findall(r'^\s{4}"([a-z0-9_]+)": \(', prop_sheets_text(sheets), re.M)))
+        text = catalog_text(catalog)
         characters = []
         rows = list(re.finditer(r'^\s{8}"([a-z0-9_]+)": \(', text, re.M))
         for match, after in zip(rows, rows[1:] + [None]):

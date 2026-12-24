@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_fantasy_knight": (
+            display_name: "Sir Cumference",
+            hall_dialogue_id: Some("hall_npc_fantasy_knight"),
+            tumbles: true,
+            manifest: "sprites/full/valley_knight_spritesheet.ron",
+            tier: MainHall, body_kind: Standard, standing_height: Some(68.0),
+            default_brain: "townsfolk_roam", default_action_set: "knight_sweep",
+            locomotion_preset: Some("hall_walk"),
+            provoked_profile: Some("hobford_knight_defender"),
+            max_health: Some(4),
+            tags: ["fantasy", "math_town", "adventurer", "peaceful"],
+            fallback_dialogue: ["I walked out of Math Town and took the long way here."],
+            barks: (
+                idle: ["Cricket, may I borrow your notes when you're finished?", "I think I've left a term out.", "Eleven coins. A good afternoon."],
+                on_hit: ["Careful with that.", "Would you stop?"],
+                provoked: ["Enough of that."],
+                hall: ["I rather like this valley.", "I should check the calculation again."],
+            ),
+        ),
+    },
+)

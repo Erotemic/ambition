@@ -1,0 +1,18 @@
+(
+    characters: {
+        "sheet_ghost": (
+            display_name: "Sheet Ghost",
+            manifest: "sprites/full/sheet_ghost_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(55.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful_float",
+            locomotion: Some((run_speed: 140.0, move_style: Float)),
+            tags: ["ghost", "sheet_ghost", "rider"],
+            hall_dialogue_id: Some("hall_sheet_ghost"),
+            max_health: Some(6),
+            barks: (hall: ["*a corner of the sheet rises in greeting*"]),
+        ),
+    },
+)

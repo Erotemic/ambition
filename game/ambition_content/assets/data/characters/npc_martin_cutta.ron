@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_martin_cutta": (
+            display_name: "Martin Cutta",
+            // The redesign (2026-10-23); `martin_cutta` is the first design.
+            tumbles: true,
+            manifest: "sprites/full/martin_cutta_v2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            default_brain: "melee_brute_striker",
+            default_action_set: "striker_swipe",
+            tags: ["developed", "mathematician", "kernel_raider", "numerical_duelist"],
+        barks: (
+            on_hit: ["Noted. Adjusting the midpoint.", "That is a stiff problem.", "Runga! Weights!"],
+            idle: ["He is the name on the method. I am the reason it converges.", "Someone has to carry the coefficients."],
+            hall: ["Runga does the shouting. I check the weights.", "Two of us, four evaluations, one step. Do the arithmetic on that partnership.", "We are refining its ownership.", "History gave him top billing. History was rounding."],
+        ),
+        hall_dialogue_id: Some("hall_npc_martin_cutta"),
+        ),
+    },
+)

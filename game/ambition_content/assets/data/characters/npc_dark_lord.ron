@@ -1,0 +1,28 @@
+(
+    characters: {
+        "npc_dark_lord": (
+            display_name: "Dark Lord",
+            manifest: "sprites/full/dark_lord_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            // Its MEASURED height under the ONE spawn box every level places it
+            // with, authored 2026-08-28 (D129). This row had no default, so its
+            // size came out of `ldtk_box x collision_scale / FRAME_H` — a level
+            // rectangle and the sheet's publishing padding, neither of which is a
+            // claim about how tall anybody is. Same output today; the point is
+            // that changing it is now one number.
+            standing_height: Some(90.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "placeholder_brain"],
+        barks: (
+            on_hit: ["Your resistance is adorable.", "I've endured worse from interns.", "Pain. Yes. I know pain."],
+            provoked: ["Darkness, attend me!"],
+            idle: ["This realm will kneel. Eventually.", "The shadows whisper. I listen, mostly.", "Evil is a long game."],
+            hall: ["Evil paces itself. Amateurs sprint.", "The brooding is genuine. The cape is for the silhouette."],
+        ),
+        hall_dialogue_id: Some("hall_npc_dark_lord"),
+        ),
+    },
+)

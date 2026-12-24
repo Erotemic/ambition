@@ -1,0 +1,38 @@
+(
+    characters: {
+        "npc_fascist_enforcer": (
+            display_name: "Fascist Enforcer",
+            tumbles: true,
+            manifest: "sprites/full/fascist_enforcer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 183 cm.
+            standing_height: Some(70.8),
+            composition: None,
+            // The soldier of the Evil dimension: he fights with his fists and
+            // his boots (Castle Godwin). In the hall he stands still; that is
+            // the hall's placement, not what he is able to do.
+            default_action_set: "striker_swipe",
+            locomotion: Some((run_speed: 260.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 640.0,
+                attack_range: 50.0,
+                patrol_effort: 0.4,
+                chase_effort: 0.9,
+                // A drilled fighter: it holds just out of your reach, steps in to
+                // swing, and steps out again; it climbs after you; hit, it gives ground.
+                navigates: true,
+                retreat_after_swing_s: 0.3,
+                tactics: (notice_s: 0.5, lurk_px: 80.0, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.9)), flinch_back_s: 0.25, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "evil", "minion"],
+            cues: (notice: Some("enemy.fascist.notice"), tell: Some("enemy.fascist_enforcer.tell"), swing: Some("enemy.fascist_enforcer.swing")),
+        barks: (
+            hall: ["Papers.", "The order authorizes itself.", "If it is wrong, I will have obeyed correctly."],
+        ),
+        hall_dialogue_id: Some("hall_npc_fascist_enforcer"),
+        ),
+    },
+)

@@ -22,6 +22,10 @@
 //! cargo run -p ambition_app_tools --features game --bin whiff_drill -- \
 //!     --whiffer pugnacious_polygon --verb smash_forward --cpu pointed_polygon --level 9 --seconds 60
 //! ```
+#[allow(dead_code)]
+#[path = "../probe_stage.rs"]
+mod probe_stage;
+
 use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
 use ambition_sim_harness::move_exercise;
 use bevy::prelude::*;
@@ -92,14 +96,19 @@ fn place(app: &mut App, gap: f32, percent: u32) {
     let middle = (platform.min.x + platform.max.x) * 0.5;
     let world = app.world_mut();
     let mut q = world.query::<(
+        Entity,
         &ambition_platformer2d::actor::MatchSeat,
-        &mut ambition_platformer2d::actor::BodyKinematics,
+        &ambition_platformer2d::actor::BodyKinematics,
     )>();
-    for (seat, mut kin) in q.iter_mut(world) {
-        let side = if seat.0 == 0 { -0.5 } else { 0.5 };
-        kin.pos.x = middle + side * gap;
-        kin.pos.y = platform.min.y - kin.size().y * 0.5;
-        kin.vel = Default::default();
+    let places: Vec<_> = q
+        .iter(world)
+        .map(|(body, seat, kin)| {
+            let side = if seat.0 == 0 { -0.5 } else { 0.5 };
+            (body, ambition_platformer2d::engine_core::Vec2::new(middle + side * gap, platform.min.y - kin.size().y * 0.5))
+        })
+        .collect();
+    for (body, at) in places {
+        probe_stage::pin_grounded_at_rest(app, body, at);
     }
 }
 

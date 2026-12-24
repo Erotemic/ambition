@@ -1,0 +1,25 @@
+(
+    characters: {
+        // ===== Faction leaders (hub NPCs).
+        "npc_general": (
+            sprite_tuning: Some((collision_scale: 1.15, frame_sample_inset: 2)),
+            display_name: "General",
+            cast: (importance: Primary),
+            manifest: "sprites/full/authority_general_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.7),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["hub", "faction_leader"],
+        barks: (
+            on_hit: ["Stand down.", "That is insubordination.", "Enough!"],
+            provoked: ["Weapons free!"],
+            hall: ["At ease.", "I want the watch reports before supper."],
+        ),
+        hall_dialogue_id: Some("hall_npc_general"),
+        ),
+    },
+)

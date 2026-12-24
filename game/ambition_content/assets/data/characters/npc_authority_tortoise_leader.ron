@@ -1,0 +1,17 @@
+(
+    characters: {
+        "npc_authority_tortoise_leader": (
+            display_name: "Gate Administration Elder",
+            manifest: "sprites/full/authority_tortoise_leader_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "faction_leader", "ga_duty_civilian_command", "tortoise"],
+            hall_dialogue_id: Some("hall_npc_authority_tortoise_leader"),
+        ),
+    },
+)

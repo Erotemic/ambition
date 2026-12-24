@@ -34,15 +34,8 @@ _loader.loader.exec_module(cov)
 
 def _table(moves: list[tuple[str, str]]) -> str:
     """A moveset RON spelled the way `clip_of_move` reads it."""
-    body = "".join(
-        f'        id: "{move}",\n'
-        f'        display_name: "whatever",\n'
-        f"        clip: (\n"
-        f'            clip: "{clip}",\n'
-        f"        ),\n"
-        for move, clip in moves
-    )
-    return "(\n" + body + ")\n"
+    body = "".join(f'(id: "{move}", clip: (clip: "{clip}")),' for move, clip in moves)
+    return f'(entities: [(id: "fake", contracts: (moveset: Some((verbs: {{}}, moves: [{body}]))))])'
 
 
 def _spec(clip: str, *, extend=1.0, inflate=None, bone=True) -> dict:

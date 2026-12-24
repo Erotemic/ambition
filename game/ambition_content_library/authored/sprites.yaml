@@ -201,6 +201,7 @@ static_props:
   seam_gauge: seam_gauge
   creator_case: creator_case
   pool_noodle: pool_noodle
+  toy_guitar: toy_guitar
   noodle_colander: noodle_colander
   noodle_spaghetti_fork: noodle_spaghetti_fork
   noodle_pasta_tongs: noodle_pasta_tongs

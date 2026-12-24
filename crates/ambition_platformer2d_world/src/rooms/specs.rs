@@ -553,6 +553,11 @@ pub struct SwitchCommandSpec {
     pub switch_id: String,
     /// The authored command line, already trimmed and known non-empty.
     pub line: String,
+    /// The authored condition line that a press must satisfy (`requires`).
+    pub requires: Option<String>,
+    /// The command line for a press that does not satisfy `requires`
+    /// (`otherwise`).
+    pub otherwise: Option<String>,
 }
 
 /// An authored encounter's lock wall, in the room IR. One per area at most.

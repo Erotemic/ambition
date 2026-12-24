@@ -1,0 +1,40 @@
+(
+    characters: {
+        // The scarab beetle: a big blue-green scarab that rolls a dung ball,
+        // as the god Khepri rolls the sun. Fast and low: it backs off and digs
+        // in (its windup row), shoves the ball at you and runs in behind it,
+        // and skips back.
+        "scarab_beetle": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Scarab Beetle",
+            tumbles: true,
+            manifest: "sprites/full/scarab_beetle_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(28.0),
+            composition: None,
+            default_action_set: "scarab_beetle_shove",
+            locomotion: Some((run_speed: 240.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 460.0,
+                attack_range: 90.0,
+                patrol_effort: 0.6,
+                chase_effort: 1.0,
+                // A shove, and it scuttles back to its ball's distance.
+                retreat_after_swing_s: 0.4,
+                attack_cooldown_s: 0.45,
+                tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.45)), flinch_back_s: 0.3),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "history", "nile", "beetle"],
+        barks: (
+            on_hit: ["Click! Mind the ball!", "Not the ball!"],
+            provoked: ["This ball is the SUN. Back off."],
+            idle: ["*push* *push*", "Roll. Roll. Roll.", "*it pats its ball, proudly*"],
+            hall: ["The priests say I roll the sun across the sky. I do not correct them. It is good for business.", "Yes, it is dung. It is SACRED dung."],
+        ),
+        hall_dialogue_id: Some("hall_scarab_beetle"),
+        ),
+    },
+)

@@ -64,10 +64,10 @@ impl Plugin for HeldItemSimulationPlugin {
         // listed somewhere central would not be a provider, it would be a case
         // in somebody else's match.
         {
-            use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+            use ambition_authored_logic::PublishCondition;
             app.publish_condition(conditions::is_held_descriptor(), conditions::is_held);
             app.publish_condition(conditions::held_by_a_player_descriptor(), conditions::held_by_a_player);
-            use ambition_platformer2d_shared_tangle::authored_logic::PublishCommand;
+            use ambition_authored_logic::PublishCommand;
             app.publish_command(delivery::deliver_descriptor(), delivery::deliver);
         }
         // The durable-room ledger (`AuthoredOccurrences`) is NOT installed here:

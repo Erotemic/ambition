@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_hone_heke": (
+            display_name: "Hōne Heke",
+            // Hōne Heke Pōkai (about 1807-1850), Ngāpuhi chief, first to sign the Treaty, who cut down the British flagstaff at Kororāreka four times.
+            manifest: "sprites/full/history_hone_heke_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 175 cm.
+            standing_height: Some(67.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "waitangi", "peaceful"],
+            barks: (
+                idle: ["Mind the flagstaff. It falls over a lot.", "*he weighs his axe in his hand*", "Four times."],
+                hall: ["I was the first chief to sign at Waitangi. Within a few years the flag on the hill said who was master. So in 1844 I cut it down.", "They put it up again. I cut it down again. The fourth time it was sheathed in iron and guarded, in March 1845. We cut it down anyway."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_hone_heke"),
+        ),
+    },
+)

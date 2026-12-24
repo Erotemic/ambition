@@ -113,8 +113,8 @@ fn lower_cutscenes(world: &mut World) {
                     })?;
                     let refused = crate::script_line_refusals(
                         &scene,
-                        world.get_resource::<ambition_platformer2d_shared_tangle::authored_logic::CommandCatalog>(),
-                        world.get_resource::<ambition_platformer2d_shared_tangle::authored_logic::ConditionCatalog>(),
+                        world.get_resource::<ambition_authored_logic::CommandCatalog>(),
+                        world.get_resource::<ambition_authored_logic::ConditionCatalog>(),
                     );
                     if !refused.is_empty() {
                         detail = refused.join("; ");

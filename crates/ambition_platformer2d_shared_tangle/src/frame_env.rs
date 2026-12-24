@@ -63,6 +63,13 @@ impl ResolvedMotionFrame {
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct CarriedAcceleration(pub Vec2);
 
+/// The down that a body keeps, whatever pulls where it is. A game gives it to a
+/// body where the room has no down of its own (open space): the body keeps its
+/// last down there until the game lets the next pull turn it. Rollback state: it
+/// is what happened to the body, and not a fact of where it is.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct KeptDown(pub Vec2);
+
 /// An authored region contributing world-space acceleration WITHOUT defining
 /// orientation — wind, conveyor updrafts, tractor fields. A body overlapping the
 /// region accumulates `accel` on top of its gravity contribution; its reference
@@ -205,6 +212,7 @@ impl FrameEnv<'_, '_> {
         room: impl FnOnce() -> Option<crate::lifecycle::LiveRoomInstance>,
         canonical_response: f32,
         carried: CarriedAcceleration,
+        kept: Option<&KeptDown>,
     ) -> MotionFrame {
         let uniform = self.gravity.uniform_direction()
             .filter(|_| self.forces.as_deref().is_none_or(|forces| forces.zones.is_empty()));
@@ -212,6 +220,7 @@ impl FrameEnv<'_, '_> {
             Some(down) => (AccelerationFrame::new(down), Vec2::ZERO),
             None => self.environment_at(body.aabb(), room()),
         };
+        let basis = kept.map_or(basis, |kept| AccelerationFrame::new(kept.0));
         match body.material.gravity_response(canonical_response) {
             Ok(response) => compose_frame(basis, external, response, carried),
             Err(_) => compose_frame(basis, external, 0.0, carried).with_refused_response(),

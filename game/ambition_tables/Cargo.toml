@@ -15,7 +15,7 @@ ambition_hosted_world = { path = "../../crates/ambition_hosted_world", optional 
 bevy = { version = "0.19.1", default-features = false }
 # Simulation only: no drawing capability is asked for here. `ambition_cards`
 # draws what this crate decides.
-ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false }
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["rollback"] }
 serde = { workspace = true }
 ron = { workspace = true }
 

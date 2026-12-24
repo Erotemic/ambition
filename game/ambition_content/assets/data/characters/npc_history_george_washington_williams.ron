@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_george_washington_williams": (
+            display_name: "George Washington Williams",
+            // George Washington Williams (1849-1891), soldier, minister, lawyer and historian, who exposed the Congo Free State in 1890.
+            manifest: "sprites/full/history_george_washington_williams_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 175 cm.
+            standing_height: Some(67.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "congo_free_state", "peaceful"],
+            barks: (
+                idle: ["Write it down.", "*he writes, fast*", "The king promised schools. I found none."],
+                hall: ["I fought in the Civil War at fourteen and wrote the first history of Black Americans. In 1890 I came to see the Congo for myself, and wrote King Leopold an open letter listing what I saw.", "To the American Secretary of State I called it 'crimes against humanity'. I died the next year, at forty-one. Others carried it on."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_george_washington_williams"),
+        ),
+    },
+)

@@ -10,6 +10,7 @@
     id: "trex_boss",
     name: "T-Rex",
     max_hp: 44,
+    slow_motion_finish: true,
     phase1_to_transition_hp: 0.62,
     phase2_to_enrage_hp: 0.26,
     intro_seconds: 2.6,

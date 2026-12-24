@@ -596,14 +596,18 @@ pub(super) fn integrate_velocity_clusters(
                     Ok(settled) => settled,
                     Err(reason) => { events.motion_refusal = Some(reason); return; }
                 };
-                if let Some((delta, step)) = settled {
+                if let Some((delta, crate::walkable_lines::LineStep::Slid(_))) = settled {
+                    clusters.kinematics.pos += delta;
+                } else if let Some((delta, step)) = settled {
                     clusters.kinematics.pos += delta;
                     let toward_feet = clusters.kinematics.vel.dot(g).max(0.0);
                     clusters.kinematics.vel -= g * toward_feet;
                     clusters.ground.on_ground = true;
                     let landed = matches!(step, crate::walkable_lines::LineStep::Landed(_));
                     let contact = match step {
-                        crate::walkable_lines::LineStep::Landed(line) | crate::walkable_lines::LineStep::Held(line) => {
+                        crate::walkable_lines::LineStep::Landed(line)
+                        | crate::walkable_lines::LineStep::Held(line)
+                        | crate::walkable_lines::LineStep::Slid(line) => {
                             crate::collision_semantics::Contact { met: None,
                                 kind: crate::collision_semantics::ContactKind::Support,
                                 point: line.point,

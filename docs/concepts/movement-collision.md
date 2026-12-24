@@ -100,6 +100,8 @@ steeper than the walker's limit is not ground for it; below the limit it does
 not slide. A walking body stays on the ground over a crest. A stair is a
 slope: the art draws the steps and the body walks one line. Landing, standing
 and settling use one face rule.
+A line with `fill` is the top of a hill. No body goes into its earth: one that
+rises, flies or drops into it slides along the face and keeps its speed.
 
 The step proposes the supported path before the sideways sweep. A sideways
 sweep and then a drop is a different path: it stops at a ramp that is free,

@@ -259,6 +259,41 @@ fn a_jump_under_the_ramp_passes_up_through_it_and_lands_on_it() {
     assert!(on_ramp, "the body jumped up through the ramp and landed on it (feet {})", feet(&scratch));
 }
 
+/// The ramp as the top of a hill: the earth under it is drawn, so no body goes
+/// into it. The control is the same flight at the ramp that is a line.
+#[test]
+fn no_body_flies_or_drops_into_the_earth_of_a_hill() {
+    let deepest = |filled: bool, drive: &dyn Fn(usize, &mut BodyClusterScratch) -> InputState| {
+        let mut world = ramp_world();
+        world.chains.last_mut().unwrap().filled = filled;
+        let mut scratch = standing_body(380.0);
+        let mut deepest = f32::MIN;
+        for tick in 0..90 {
+            let input = drive(tick, &mut scratch);
+            step_scratch(&world, &mut scratch, input);
+            // How far the feet are under the ramp at the uphill corner.
+            let corner = scratch.kinematics.aabb().max.x.clamp(400.0, 700.0);
+            deepest = deepest.max(feet(&scratch) - (852.0 - (corner - 400.0) * 0.5));
+        }
+        (deepest, scratch.kinematics.pos.x)
+    };
+    // A flight that rises more slowly than the hill.
+    let fly = |_: usize, body: &mut BodyClusterScratch| {
+        body.flight.fly_enabled = true;
+        body.kinematics.vel = Vec2::new(300.0, -40.0);
+        InputState::default()
+    };
+    let (depth, x) = deepest(true, &fly);
+    assert!(depth < 1.0, "the flight went {depth} into the hill");
+    assert!(x > 650.0, "the hill took the speed of the flight: at x {x}");
+    let (through, _) = deepest(false, &fly);
+    assert!(through > 30.0, "control: a line is passed ({through})");
+    // Down and jump on the slope.
+    let drop = |tick: usize, _: &mut BodyClusterScratch| if tick < 40 { walk(1.0) } else { jump(1.0, tick == 45) };
+    let (depth, _) = deepest(true, &drop);
+    assert!(depth < 3.0, "the drop went {depth} into the hill");
+}
+
 #[test]
 fn a_drop_through_leaves_the_ramp() {
     let world = ramp_world();

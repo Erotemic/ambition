@@ -37,16 +37,6 @@ not use it when it is provoked; it gets the default provoked policy.
 
 ### Medium
 
-- **R5. Filled slopes are one-way lines.** (T694, code checked)
-  `crates/ambition_platformer2d_core/src/movement/collision.rs:202`. Only a
-  closed `Solid` chain blocks from each side. A `SurfaceChain` with
-  `fill: true` looks like earth, but a body that flies or jumps in from the
-  side or from below goes through. Seen in `intro_moor`,
-  `intro_barrow_cairnfield`, `hobford_east_farm`, `hobford_iron_mine` and some
-  `frontier_*` rooms. A closed solid is not the fix:
-  it stops a walker who goes uphill, and a landing on the slope loses its speed.
-  Direction: keep the line for a walker. Stop a body in the air that enters the
-  earth from the side or below, and keep its speed along the slope.
 - **R6. Four boss copies in the Hall give story rewards.** (T231, checked)
   `hall_of_bosses.ldtk`: `gnu_ton_arena`, `flying_spaghetti_monster_arena`,
   `trex_arena` and `overflow_arena` do not set `practice`, and
@@ -84,10 +74,6 @@ not use it when it is provoked; it gets the default provoked policy.
   A `stand_still` body keeps its facing in a talk
   (`crates/ambition_platformer2d_actor/src/body/talk_spacing.rs:206`), and about
   20 ordinary people in `fantasy.ldtk` use that brain. `TurnToVisitors` exists.
-- **R19. A talker always takes the press from a chest or a mount.** (T250,
-  traced) `crates/ambition_platformer2d_interaction/src/lib.rs:264`. With an NPC
-  beside a chest, the player cannot open the chest. Direction: rank all kinds by
-  distance, and use the kind only for a tie.
 - **R20. Stings are not loaded before they are needed.** (T190, T761, traced)
   `crates/ambition_platformer2d/src/world_flow/music_preparation.rs:65` omits
   the tracks that a game claims itself, such as the death and flag cues, and

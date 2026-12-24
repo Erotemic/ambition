@@ -775,10 +775,10 @@ at the other side; a light shows the place half a second before.
 
 | Move | What it is | A fuller number |
 | --- | --- | --- |
-| `ov_shift` | a fan of shots at where you stood when it began | adds a shot for each 52 |
-| `ov_claws` | both claws out to the sides at once | they reach further |
-| `ov_burst` | a ring of light off his body | the ring is wider |
-| `ov_flood` | from the second phase: values fall across the room, all but the lane you held | no change |
+| `ov_shift` | a fan of shots, the middle one at where you stood when it began | adds two shots for each 104 |
+| `ov_claws` | he stoops to the floor beside you, both claws out to the sides at once | they reach further |
+| `ov_burst` | he comes part of the way down to you, and a ring of light opens off his body | the ring is wider |
+| `ov_flood` | from the second phase: values fall across the room, all but a lane beside you (the light on the floor stops there) | no change |
 
 **Where and how.** The conductor is `game/ambition_content/rhai/overflow.rhai`,
 and the size of his register, his counts and his fall are at its head. The pattern is `overflow_boss` in

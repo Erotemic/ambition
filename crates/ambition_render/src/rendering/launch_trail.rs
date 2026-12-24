@@ -291,8 +291,8 @@ pub fn emit_launch_trails(
             count: puff.particles,
             speed: PUFF_SPREAD_SPEED,
             color: [rgb[0], rgb[1], rgb[2], puff.alpha],
-            // Dust already grows and drags as it ages, like a plume.
-            kind: ParticleKind::Dust,
+            // Smoke grows and drags as it ages, like a plume.
+            kind: ParticleKind::Smoke,
         });
     }
 }
@@ -580,7 +580,7 @@ mod tests {
                 matches!(
                     m,
                     VfxMessage::Burst {
-                        kind: ParticleKind::Dust,
+                        kind: ParticleKind::Smoke,
                         ..
                     }
                 )

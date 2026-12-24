@@ -23,28 +23,31 @@ pub fn a_portal_or_shot_exists(
 /// [`PortalGenerator`]. What a generator is (a gun in a hand, a gun lying on
 /// the floor, a turret) is the host's; any one of them keeps its pair open.
 ///
-/// Checked per pair: a generator of a different pair does not keep these
-/// portals open.
+/// Checked for each pair in each live room, because a pair links only inside
+/// its room ([`crate::rooms`]): a generator of a different pair, or of the
+/// same pair in another room, does not keep these portals open.
 pub fn despawn_orphaned_portals(
     mut commands: Commands,
-    generators: Query<&PortalGenerator>,
+    generators: Query<(Entity, &PortalGenerator)>,
     portals: Query<(Entity, &PlacedPortal)>,
     shots: Query<(Entity, &PortalShot)>,
+    rooms: crate::PortalRooms,
 ) {
-    // Every pair with a generator still in the world.
-    let live: std::collections::HashSet<u8> = generators.iter().map(|generator| generator.pair()).collect();
-    let orphaned = |channel: &crate::PortalChannel| match channel {
-        crate::PortalChannel::Gun(color) => !live.contains(&color.pair()),
+    // Every pair with a generator, in the room of that generator.
+    let live: std::collections::HashSet<(crate::rooms::PortalRoom, u8)> =
+        generators.iter().map(|(entity, generator)| (rooms.of(entity), generator.pair())).collect();
+    let orphaned = |entity: Entity, channel: &crate::PortalChannel| match channel {
+        crate::PortalChannel::Gun(color) => !live.contains(&(rooms.of(entity), color.pair())),
         // Authored pairs are not generator-owned and never orphaned.
         crate::PortalChannel::Authored(_) => false,
     };
     for (entity, portal) in &portals {
-        if orphaned(&portal.channel) {
+        if orphaned(entity, &portal.channel) {
             commands.entity(entity).despawn();
         }
     }
     for (entity, shot) in &shots {
-        if orphaned(&shot.channel) {
+        if orphaned(entity, &shot.channel) {
             commands.entity(entity).despawn();
         }
     }
@@ -97,6 +100,27 @@ mod tests {
             "pair 3's portals outlived the only generator that could have made them, \
              or pair 0's were taken with them"
         );
+    }
+
+    /// Two live rooms each have a pair 0. The generator of one room leaves: its
+    /// portals close, and the other room keeps its own.
+    #[test]
+    fn a_generator_does_not_keep_the_same_pair_open_in_another_room() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
+        let mut app = app();
+        let (here, there) = (LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next());
+        for room in [here, there] {
+            app.world_mut().spawn((RoomInstanceRoot, room));
+        }
+        let pair = PortalChannel::Gun(PortalGunColor::for_pair(0));
+        let left = app.world_mut().spawn((floor_portal(pair, 100.0), InRoomInstance(here))).id();
+        let kept = app.world_mut().spawn((floor_portal(pair, 100.0), InRoomInstance(there))).id();
+        app.world_mut().spawn((PortalGenerator::for_pair(0), InRoomInstance(there)));
+
+        app.update();
+
+        assert!(app.world().get_entity(left).is_err(), "a generator of another room kept the pair open");
+        assert!(app.world().get_entity(kept).is_ok(), "a pair lost its portals beside its own generator");
     }
 
     /// Authored pairs are not generator-owned, and a world with no generator

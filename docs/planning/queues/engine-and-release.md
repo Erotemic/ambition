@@ -84,18 +84,6 @@ owner page. None has a new failing test yet.
 - **A guest builds spawn rows into the room that it leaves.** The notes say the
   `inn-split` case of `scripts/checks/check_hosted_world_link.py` fails. Run it
   first. Owner: [hosted prediction](../engine/hosted-prediction-contract.md).
-- **A generator keeps the portals of another room open.**
-  `despawn_orphaned_portals` compares pair numbers across all rooms.
-  Owner: [portal open work](../engine/portal-parts-similarity-and-chirality.md).
-- **A script drive can stay on a body after its script entry is gone.**
-  `CommandedVelocity` keeps no issuer. Owner:
-  [scripted travel](../engine/scripted-travel-and-navigation-execution.md) (TR1).
-- **Audio.** `AudioEnvironment::advance` depends on the frame rate, against its
-  own comment. `gate_portal_audio.rs` compares ripple counts, so a gate sound is
-  lost when one body replaces another. Owner:
-  [remaining gameplay work](../engine/remaining-gameplay-and-authoring-work.md).
-- **The colorblind setting does nothing.** No renderer reads it. Owner:
-  [UI and accessibility](../engine/ui-localization-and-accessibility.md).
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).

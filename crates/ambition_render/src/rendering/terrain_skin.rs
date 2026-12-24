@@ -48,7 +48,7 @@ use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
 use ambition_sprite_sheet::game_assets::{
-    GameAssets, ParallaxTheme, RoomDressingPart, DECOR_CELL_PX, DECOR_VARIANTS, LEDGE_END_VARIANTS, PILLAR_MAX_WIDTH,
+    GameAssets, ParallaxTheme, RoomDressingPart, BURIED_VARIANTS, DECOR_CELL_PX, DECOR_VARIANTS, LEDGE_END_VARIANTS, PILLAR_MAX_WIDTH,
     PILLAR_MIN_HEIGHT,
 };
 
@@ -470,6 +470,8 @@ pub enum SkinLayer {
     /// The fill of a block, the field of a blink wall or a hazard, a one-way
     /// platform.
     Fill,
+    /// What lies in the ground.
+    Buried,
     /// The motif on a large wall face.
     Motif,
     /// The shade on a left or right edge.
@@ -495,6 +497,7 @@ impl SkinLayer {
             SkinLayer::Underhang => -0.01,
             SkinLayer::Trailing => -0.008,
             SkinLayer::Fill => 0.005,
+            SkinLayer::Buried => 0.006,
             SkinLayer::Motif => 0.007,
             SkinLayer::Side => 0.01,
             SkinLayer::Under => 0.02,
@@ -1147,7 +1150,7 @@ pub fn lay_room_skin(
     let index = NearBlocks::new(&surfaces);
     let (mut indices, mut near) = (Vec::new(), Vec::new());
     let mut quads = Vec::new();
-    let skins = blocks
+    let skins: Vec<BlockSkin> = blocks
         .iter()
         .map(|(owner, surface, with_art)| {
             if *with_art {
@@ -1157,7 +1160,84 @@ pub fn lay_room_skin(
             lay_block_skin(*owner, surface, &near, keep_out, decor_spacing, parts, &mut quads)
         })
         .collect();
+    if let Some(strip) = parts.size(RoomDressingPart::Buried) {
+        lay_buried(blocks, &skins, &surfaces, &index, keep_out, strip, &mut quads);
+    }
     (skins, quads)
+}
+
+/// The distance between two places in the ground that can have something
+/// buried, and how many of them have it.
+const BURIED_PITCH: Vec2 = Vec2::new(104.0, 84.0);
+const BURIED_SHARE: f32 = 0.6;
+/// How much ground there is on each side of a buried thing. The top has more:
+/// the line that a player walks stays clear.
+const BURIED_CLEARANCE: Vec2 = Vec2::new(6.0, 6.0);
+const BURIED_BELOW_TOP: f32 = 22.0;
+
+/// Put the buried things of the theme (`strip` is their picture, in world
+/// units) in the ground of a room. A thing can lie across the join of two
+/// blocks, so its place is found in the room and not in a block. It lies whole
+/// in ground that draws the fill, and clear of each thing of the play.
+fn lay_buried(
+    blocks: &[(Entity, TerrainSurface, bool)],
+    skins: &[BlockSkin],
+    surfaces: &[TerrainSurface],
+    index: &NearBlocks,
+    keep_out: Option<&TerrainKeepOut>,
+    strip: Vec2,
+    out: &mut Vec<SkinQuad>,
+) {
+    let size = Vec2::new(strip.x / BURIED_VARIANTS as f32, strip.y);
+    let ground = |at: usize| {
+        surfaces[at].kind == TerrainSurfaceKind::Solid
+            && matches!(skins[at], BlockSkin::Laid | BlockSkin::OwnFill(RoomDressingPart::Fill))
+            && !is_pillar(surfaces[at].size)
+    };
+    let inside = |at: usize, point: Vec2| surfaces[at].min.cmple(point).all() && point.cmple(surfaces[at].max()).all();
+    let places: std::collections::BTreeSet<(i32, i32)> = (0..surfaces.len())
+        .filter(|&at| ground(at))
+        .flat_map(|at| {
+            let lo = (surfaces[at].min / BURIED_PITCH).floor();
+            let hi = (surfaces[at].max() / BURIED_PITCH).floor();
+            (lo.x as i32..=hi.x as i32).flat_map(move |x| (lo.y as i32..=hi.y as i32).map(move |y| (x, y)))
+        })
+        .collect();
+    for (x, y) in places {
+        let seed = (x as u32).wrapping_mul(73_856_093) ^ (y as u32).wrapping_mul(19_349_663);
+        let roll = |salt: u32| dice(seed.wrapping_add(salt.wrapping_mul(2_654_435_761)));
+        if roll(1) > BURIED_SHARE {
+            continue;
+        }
+        let centre = (Vec2::new(x as f32, y as f32) + Vec2::new(0.25 + 0.5 * roll(2), 0.25 + 0.5 * roll(3))) * BURIED_PITCH;
+        let (min, max) = (centre - size * 0.5, centre + size * 0.5);
+        if !clear_of(keep_out, min, max) {
+            continue;
+        }
+        let (from, to) = (min - Vec2::new(BURIED_CLEARANCE.x, BURIED_BELOW_TOP), max + BURIED_CLEARANCE);
+        let near: std::collections::BTreeSet<usize> =
+            NearBlocks::cells_of(from, to).filter_map(|cell| index.cells.get(&cell)).flatten().copied().filter(|&at| ground(at)).collect();
+        // A step of half the smallest block (16) sees each hole.
+        let steps = ((to - from) / 8.0).ceil();
+        let whole = (0..=steps.x as i32).all(|i| {
+            (0..=steps.y as i32).all(|j| {
+                let point = from + (to - from) * Vec2::new(i as f32 / steps.x, j as f32 / steps.y);
+                near.iter().any(|&at| inside(at, point))
+            })
+        });
+        let Some(&owner) = near.iter().find(|&&at| whole && inside(at, centre)) else { continue };
+        let variant = ((roll(4) * BURIED_VARIANTS as f32) as u32).min(BURIED_VARIANTS - 1);
+        let mut quad = SkinQuad::at_scale(
+            blocks[owner].0,
+            RoomDressingPart::Buried,
+            SkinLayer::Buried,
+            centre,
+            size,
+            Vec2::new(variant as f32 * size.x, 0.0),
+        );
+        quad.flip_x = roll(5) < 0.5;
+        out.push(quad);
+    }
 }
 
 /// The side of the square of the room one mesh of its skin covers, in world
@@ -2229,6 +2309,39 @@ mod tests {
         let door = TerrainKeepOut(vec![(centres[0] - Vec2::splat(10.0), centres[0] + Vec2::splat(10.0))]);
         assert_eq!(motifs_on(&wall, MOTIF, Some(&door)).len(), centres.len() - 1);
         assert!(motifs_on(&surface(TerrainSurfaceKind::Solid, 0.0, 0.0, 140.0, 400.0), MOTIF, None).is_empty());
+    }
+
+    /// Buried things lie whole in the ground of a large mass, also across the
+    /// join of its blocks, below its top and clear of a hole. A thin floor has
+    /// none.
+    #[test]
+    fn buried_things_lie_whole_in_a_large_mass() {
+        let size = Vec2::new(80.0, 56.0);
+        let parts = |part| match part {
+            RoomDressingPart::Buried => Some(Vec2::new(size.x * BURIED_VARIANTS as f32, size.y)),
+            _ => every_part(part),
+        };
+        // A mass of cells of 16, with a cave in the middle.
+        let hole = (Vec2::new(400.0, 200.0), Vec2::new(560.0, 320.0));
+        let cells: Vec<_> = (0..60)
+            .flat_map(|x| (0..32).map(move |y| Vec2::new(x as f32, y as f32) * 16.0))
+            .filter(|at| !(at.cmpge(hole.0).all() && at.cmplt(hole.1).all()))
+            .enumerate()
+            .map(|(at, min)| (owner(at), surface(TerrainSurfaceKind::Solid, min.x, min.y, 16.0, 16.0), false))
+            .collect();
+        let buried = |blocks: &[(Entity, TerrainSurface, bool)]| {
+            let (_, quads) = lay_room_skin(blocks, None, 0.0, &parts);
+            quads.into_iter().filter(|quad| quad.part == RoomDressingPart::Buried).collect::<Vec<_>>()
+        };
+        let found = buried(&cells);
+        assert!(found.len() >= 12, "a mass of 960 by 512 has {} buried things", found.len());
+        for quad in &found {
+            let (min, max) = (quad.centre - size * 0.5, quad.centre + size * 0.5);
+            assert!(min.x >= 0.0 && min.y >= BURIED_BELOW_TOP && max.x <= 960.0 && max.y <= 512.0, "{quad:?} is not in the mass");
+            assert!(max.x <= hole.0.x || min.x >= hole.1.x || max.y <= hole.0.y || min.y >= hole.1.y, "{quad:?} is over the cave");
+        }
+        let one_block = [(owner(0), surface(TerrainSurfaceKind::Solid, 0.0, 0.0, 960.0, 64.0), false)];
+        assert!(buried(&one_block).is_empty(), "a floor of 64 is too thin");
     }
 
     fn no_part(_: RoomDressingPart) -> Option<Vec2> {

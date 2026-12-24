@@ -176,6 +176,8 @@ pub fn install_conduct(app: &mut App) {
             // It conducts nothing: a yielded boss keeps its rest moving.
             crate::yielding::play_rest_of_yielded_bosses.run_if(any_with_component::<crate::BossEncounter>),
             crate::conduct::record_drawn_points,
+            crate::conduct::retire_drives_without_a_conductor
+                .run_if(any_with_component::<ambition_characters::control::CommandedVelocity>),
         )
             .chain(),
     );

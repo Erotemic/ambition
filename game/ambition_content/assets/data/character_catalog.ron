@@ -2538,7 +2538,7 @@
         "danger_elemental_charge": (
             move_style: Float,
         ),
-        // The gold bug lowers its horn and tosses.
+        // The gold leaf bug crouches and pounces off its hind legs.
         "gold_elemental_toss": (
             move_style: WalkHeavy,
             melee: Some(Lunge(windup_s: 0.56, active_s: 0.16, recover_s: 0.72, damage: 2, reach_px: 46.0, step_px: 0.0, rush_px: 60.0)),

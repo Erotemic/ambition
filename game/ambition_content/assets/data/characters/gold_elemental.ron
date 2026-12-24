@@ -1,13 +1,13 @@
 (
     characters: {
-        // Gold (Au): a gold leaf bug. A hammer beats it into gold leaf when it falls.
+        // Gold (Au): a gold leaf bug, from a leaf katydid. A hammer beats it into gold leaf when it falls.
         "gold_elemental": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Gold Elemental",
             manifest: "sprites/full/gold_elemental_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(52.0),
+            standing_height: Some(56.0),
             composition: None,
             default_action_set: "gold_elemental_toss",
             death_traits: Some((corpse: Some(Stay))),

@@ -195,11 +195,11 @@ against them.
 | Attach to target or terrain | C4 stick, Pikmin latch | capture and mount relationships | [Two-ended anchor binding](body-anchor-bindings.md) is selected for current saddle/capture point conversion; future stick/latch laws stay domain-owned | Relationship or world owner |
 | Reactive defense | counters, Revenge | Shipped: `ParriedBodyHit` + `smash.counter`; the stance is a module (`ambition.combat.parry_window`), and so is its answer (`hit_reaction`: `ambition.combat.parried` names the parry a live bound window caught, `ambition.combat.answer_parry` presses an arbitrary technique). A counter is a trigger | - | Combat |
 | Control impairment | Sing, sleep | Shipped: `sleep_timer` as a named cause in the hard lock, plus `smash.sleep` | Mash escape | Combat or status owner |
-| Local time alteration | Witch Time | `ProperTimeScale`; move and hurtbox clocks use entity proper time | [ACT2](body-action-execution.md#act2--resolve-body-action-time-once-per-step): movement, local hitlag, move execution and expiry intervals | Time + consuming domains |
+| Local time alteration | Witch Time | Shipped: `ProperTimeScale` and [one execution interval](../../systems/body-action-execution.md#time) | - | Time + consuming domains |
 | Timed stat modifiers | Deep Breathing, Monado | some tuning, armor, invulnerability | Scoped modifiers applied by the owner of the affected quantity; no stat-writing god system | Owner of the quantity |
 | Character meters | Limit, MP, fuel, ammo | Declared resources in `ActorResources` (Mana, Limit); `ResourceMeter` for a meter that is not a body's (projectile ammo) | Content-defined resources with prepared handles and atomic costs | Character + [resource owner](composable-actor-resources.md) |
 | Conditional move variants | Limit specials, KO Punch | move gates, repertoire resolution | State-conditioned move binding in one action-selection authority | Moveset resolution |
-| Transformations or forms | Stone, stance swaps | some body modes | One `ResolvedForm` authority that changes moveset, body, art and hurtboxes together | Character form |
+| Transformations or forms | Stone, stance swaps | Shipped: `CharacterForm` and the Smash `ascents` rule | - | Character form |
 | Summoned attack actor | Phantom, turret | generic summoning; the shark is summon + mount | Owner relation, lifetime, command policy, attribution | Actor or summon |
 | Secondary or puppet actor | Luma, Ice Climbers | parts of summon, brain and control | Participant-to-many-actors ownership and control | Future capability |
 | Stage actuator | spring, trampoline | world, items and projectiles spawn entities | Contact-triggered bounce, push or launch | World + movement reaction |
@@ -300,13 +300,10 @@ No fighter-specific system writes projectile position.
 **Status.** Do not answer Sing with a status scripting framework. Use existing
 lock machinery where the semantics match. Sleep has its own named cause.
 
-**Local time and hitlag:** the source review at `34b4ab0b7f4f` makes the
-older completeness audit concrete. [ACT2](body-action-execution.md#act2--resolve-body-action-time-once-per-step)
-supplies one effective execution interval to movement and move playback,
-preserves each hold's expiry clock, and removes the primary-body shortcut
-that bypasses the room's world-freeze policy. Witch Time remains an authored
-proper-time customer. TechniqueFlow consumes its move's clock; it does not
-become a new clock owner. Do not freeze buffer aging or every status timer
+**Local time and hitlag.** One effective execution interval feeds movement and
+move playback, and each hold has its own expiry clock
+([time](../../systems/body-action-execution.md#time)). A `TechniqueFlow` uses
+the clock of its move. Do not freeze buffer aging or every status timer
 without an explicit policy.
 
 **Resources** have a focused owner: [composable actor
@@ -316,15 +313,10 @@ one meter into all resources, and do not replace the declared resources with a s
 Fill, decay, stock and efficiency policy stays with the capability or ruleset
 that owns the rule.
 
-**Forms** already have a native `CharacterForm` authority and the Hall's
-sheep-to-cloud customer. Follow
-[FORM-REBIND](controlled-character-actor-kernel.md#form-rebind--admit-and-apply-the-complete-intrinsic-form):
-admit the selected form before publication, then apply its resolved
-intrinsic configuration through the existing body, ability and movement
-owners. Preserve explicit role terms and live state under their owners.
-Use ACT1/IN5 for affected action and input continuations at replacement.
-A skin or possession changes no intrinsic form. Do not add a second
-`ResolvedForm` authority or rebuild a live body through spawn initialization.
+**Forms.** `CharacterForm` is the authority
+([body and form](../../concepts/one-body-one-path.md#body-form-skin-possession-and-body-mode)).
+A skin or a possession changes no intrinsic form. Do not add a second
+`ResolvedForm` authority, and do not rebuild a live body through spawn.
 
 **Summons** have three levels. Summon plus mount is proven (the shark). A
 Phantom-like attacker needs a `SummonedBy` relation, lifetime, damageability,
@@ -358,7 +350,7 @@ presentation sequencing before you write a second teleport.
 ## Admission prerequisites for new authored mechanics
 
 New move content goes through installed-support admission and the flow bounds
-of A11/A12 ([frontier](actor-monolith-work-frontier.md)).
+of A11/A12 ([authored technique admission](authored-technique-admission.md)).
 
 Keep content decisions in the Smash inventory and maintainer rulings. A general
 form, limit meter, controllable projectile, counter or multi-beat command

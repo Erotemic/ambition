@@ -7,7 +7,7 @@ last_verified: 2026-10-02
 related_docs:
   - AGENTS.md
   - docs/concepts/engine-mental-model.md
-  - dev/journals/lessons_learned.md
+  - dev/journals/index.md
 ---
 
 # Invariants and traps — the ones that bite

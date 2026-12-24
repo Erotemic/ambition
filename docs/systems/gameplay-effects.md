@@ -40,6 +40,20 @@ When adding a new attack, follow an existing producer and consumer for its
 kind of strike. Prefer extending the shared hit vocabulary over inventing a
 player-only or boss-only damage request.
 
+## Results of a native action
+
+The owner that does the work reports its result. A summon answers from its
+construction receipt. An adapter does not predict an identity and does not poll
+for a live body: another request can take that identity, and a body can retire
+before the poll.
+
+A cancel is a control request. It shares the identity checks of the
+`ActionMailbox` and takes no pending slot, so it works when the mailbox is full.
+The target stays pending until its native owner accepts the cancel.
+
+A contact, an accepted hit, an accepted grab and a completed hold are different
+results. Do not use one as proof of another.
+
 ## Scheduling and rollback
 
 A message being emitted does not imply its effects have already been applied.

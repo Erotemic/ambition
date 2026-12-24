@@ -4,7 +4,7 @@
 //! differ between these two sources. F1 exposes both through the collision
 //! observers, with a separate query for the selected body's effective walls.
 //!
-//! The owner is `docs/planning/engine/geometry-observability-and-f1.md`.
+//! The owner is `docs/systems/developer-tools.md`.
 
 use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};
 use ambition_platformer2d::breakables::BreakableFeature;

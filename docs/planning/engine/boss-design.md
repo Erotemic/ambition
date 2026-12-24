@@ -1,7 +1,7 @@
 # Boss design pipeline — how mid-tier agents author genuinely good fights
 
 **Scope:** how an agent authors a boss fight that is structurally good before
-Jon's taste pass. **Mechanism:** [boss system](boss-system.md).
+Jon's taste pass. **Mechanism:** [boss system](../../systems/boss-encounter-architecture.md).
 **Playtester brain:** [fighter brain](fighter-brain.md).
 
 The pipeline transfers taste three ways: (1) a finished vocabulary, so a fight

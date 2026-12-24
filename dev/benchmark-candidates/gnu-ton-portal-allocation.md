@@ -19,7 +19,7 @@ run. The carry allocator reserves matching images first and can keep the next
 larger image if it fits the byte limit.
 
 The replay used software Vulkan. Check the reported desktop GPU for the
-original out-of-memory failure. The [portal capture plan](../../docs/planning/engine/portals-one-transit-for-every-mover.md)
+original out-of-memory failure. The [portal capture plan](../../docs/systems/portals.md#rendering)
 owns the window's capture and freshness rules. The portal census now reports
 active capture passes and their image bytes. The image census total marked
 `resident` counts insertions from startup. Camera attachments and driver

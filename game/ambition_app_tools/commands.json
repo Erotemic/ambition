@@ -117,7 +117,7 @@
       "requires": [
         "game/ambition_app_tools/src/bin/inspect_geometry.rs"
       ],
-      "docs": "docs/planning/engine/geometry-observability-and-f1.md",
+      "docs": "docs/systems/developer-tools.md",
       "inputs": "Room; ticks to step; observer names or prefixes (--provider, --list for the catalog); --subjects and --subject SIM_ID; --no-subject for the room's own view.",
       "outputs": "ambition.geometry_observation.v2 JSON: session, live room, subject and simulation tick; each observer's exact primitives, cuts, transforms, roles, state and refusal reasons.",
       "mutation": "Runs an isolated simulation; writes the requested output file.",

@@ -1,91 +1,37 @@
 # Public SDK 1.0
 
-**2026-11-21 planned direction:** The supported API should select native
-services, link their typed prepared values, and report which authored
-operations the selected composition can execute. [Capability linking and
-prepared facets](capability-linking-and-prepared-facets.md) owns this change.
-It preserves the semantic facade and ordinary Bevy extension tier. No new
-compile-closure or SDK completion is claimed here.
+**State:** open. **Scope:** the supported programmatic engine API for games
+outside the workspace: a semantic facade, validated authoring data and an
+explicit build and package path. Internal crate names are not the public
+capability model. The [work queues](../queues/README.md) select work. The
+profile packet is A9 in [the frontier](actor-monolith-decomposition.md#ownership-packets-a1-a12).
+[Capability linking](capability-linking-and-prepared-facets.md) owns the planned
+link between native services and prepared values.
+[ADR 0031](../../adr/0031-public-facade-is-the-compatibility-boundary.md) and
+[ADR 0039](../../adr/0039-evidence-based-crate-boundaries.md) own the boundary
+decisions.
 
-**2026-10-26 compatibility direction:** Keep the semantic `ambition_platformer2d` facade as the
-primary supported game API while permitting explicitly reviewed, independently useful focused
-headless/simulation and portable extension SDK surfaces. A facade import test does not prove
-Cargo feature absence. Require real external consumers for a minimum deterministic no-GGRS game,
-Smash with GGRS, and alternate physics configurations; see [ADR
-0031](../../adr/0031-public-facade-is-the-compatibility-boundary.md), [ADR
-0039](../../adr/0039-evidence-based-crate-boundaries.md), and [architecture
-reassessment](architecture-reassessment-and-composable-multiplayer.md).
-**State:** OPEN. The supported product is an ergonomic programmatic engine API, with validated
-agent-native authoring and an explicit build/package path. Internal crate names
-are not the public capability model.
+## Current authority
 
-[The work queues](../queues/README.md) choose execution. The concrete profile packet is A9 in
-[the frontier](actor-monolith-work-frontier.md).
+- `ambition_platformer2d` is the primary supported game API. An external game
+  uses `PlatformerApp` for windows, mounting and build operations. It does not
+  order internal plugins by hand.
+- A module mounts a capability with one call, `ModuleDraft::domain`. The plugin
+  implements `DomainDeclaration` and states its own rollback rows. The author
+  cannot forget a row or name it wrong. `ModuleDraft::content_domain` also gives
+  the plugin the values that the admitted packs prepared (`ContentDomain`). A
+  plugin offers its input actions from `build` (`OfferActions`); assembly refuses
+  two owners of one action id.
+- The external consumers are `fixtures/external_consumer`,
+  `fixtures/headless_profile`, the minimal game, the sim harness and the
+  capability demo. Their allowlists stop known internal imports. They do not
+  prove that each namespace is coherent, that each profile works or that Cargo
+  omits an unused capability.
 
-## Current implementation and remaining gap
-
-The external consumer can use `PlatformerApp::windowed`, mounting and build
-operations rather than hand-ordering the internal plugin sequence. Preserve that
-improvement. The facade has curated semantic namespaces but also retains
-crate-shaped mirrors, including access to unfinished implementation boundaries.
-Removing mirrors is an API task, not proof of dependency-footprint reduction.
-
-Current SDK source contracts cover the external consumer, minimal game, sim
-harness and capability-demo consumers. Their allowlists protect against known
-internal imports; they do not prove that every allowed namespace is coherent,
-that every selected profile works, or that an omitted capability is absent from
-Cargo's transitive closure. Do not add a blind-agent ritual to every API change.
-
-The facade's compile closure and the content author's compile closure are
-separate contracts. Current source and the explicitly limited manifest traversal
-are recorded in [extension evidence](extension-iteration-evidence.md). Use A9's
-feature-resolved external fixtures for composition claims; do not copy an older
-mandatory-render path or package count as current evidence.
-
-The deeper gap is not only namespace shape. `ModuleDraft` declares opaque
-capability installers, action declarations and rollback requirements through
-separate calls. Profiles select omissions while the schema, port and
-construction paths compose their own owners. A new namespace around those
-calls would retain the author's obligation to know their hidden relation.
-
-**Rollback half, 2026-12-11.** A module mounting a rewindable capability
-used to name that capability's state itself. It listed the requirement with
-`requires_rollback`, then registered each component with `provides_rollback`
-under the same owner and name, with a probe it wrote. `ModuleDraft::domain`
-now mounts a plugin that implements `DomainDeclaration`. The plugin states
-its own rows against the foundation's backend-neutral registrar, and the
-engine declares them with each registrar the composition has, the way its
-group installs a selected domain. `capability_demo` mounts Pulse this way.
-`requires_rollback`, `provides_rollback`, `RequiredRollbackState` and
-`missing_required_state` are gone: with rows declared by their owner, a
-forgotten or mismatched registration can no longer be written. The same day
-the verbs moved too: a plugin offers its semantic actions from `build`
-(`ambition_input::OfferActions`), assembly builds the registry from the
-engine's actions and every offer and still refuses two owners for one id,
-and `ModuleDraft::actions` is gone. Pulse mounts with one call,
-`module.domain(PulsePlugin::default())`. The content half followed: the
-game used to register Pulse's schema beside the engine's, compile its pack and
-pass the lowered profiles to `PulsePlugin::from_prepared`, while the
-composition compiled the same pack at admission and discarded it. A plugin
-now implements `ContentDomain` (`ambition_content_pack`): it names the
-schemas it reads and takes what the admitted packs prepared.
-`ModuleDraft::content_domain` admits the module's packs against those schemas
-too and hands the plugin the prepared packs before it installs. The demo
-game ships `pulse.ron` in its pack and mounts with
-`content_pack(&PACK).content_domain(PulsePlugin::default())`; the authored
-profile is the one that runs. `from_prepared` and `PulseContentMissing` are
-gone.
-
-**The external consumer mounts its state the same way (2026-12-12).** The
-facade did not export `DomainDeclaration` or `RollbackRegistrar`, so a game
-outside the workspace could not use `ModuleDraft::domain`. Outlander, the
-external-architecture proof, still mounted its plugin as an opaque
-`capability` and called `AmbitionRollbackApp::rollback_component_canonical`
-from its `build`, naming the owner and row there. `ambition_platformer2d::rollback`
-now exports both traits. Outlander's plugin declares its beacon row, and
-the module mounts it with `.domain(OutlanderExperiencePlugin)`.
-`rollback_is_a_promise` still finds `outlander.beacon_charge` in the
-baseline.
+**The remaining gap:** the facade keeps mirrors of internal crates. Profiles
+select omissions, while the schema, port and construction paths compose their
+own owners. A new namespace around those calls does not remove the hidden
+relation.
 
 ## A selected composition is the public unit
 
@@ -107,11 +53,10 @@ audio or boss data. A body constructor receives the facets its selected
 composition requires under one admitted generation. Do not expose a global
 `Any` lookup API or a generic mutable property map as the public answer.
 
-For the first slice, make inspection and native execution consume the same
-owner-prepared repertoire. The existing body, equip/drop, form-change and
-rollback paths are the customers. Do not wait for a replacement facade or an
-all-domain facet extraction. See L1 and L2 in the
-[linking plan](capability-linking-and-prepared-facets.md).
+The first slice makes inspection and native execution read the same prepared
+repertoire. See L1 and L2 in the
+[linking plan](capability-linking-and-prepared-facets.md). Do not wait for a
+replacement facade.
 
 ## Public surface families
 
@@ -184,14 +129,10 @@ Examples should be complete enough to compile, prepare content, advance behavior
 and explain a deliberate failure. A one-line API sample with hidden global
 initialization is insufficient for an external author.
 
-For [semantic authorability](semantic-authorability.md) (SA3/SA7), choose
-the next public surface improvement from a real consumer's unnecessary
-knowledge or competing execution paths. A narrow complete native operation,
-with its admission and result contract, is more useful than exposing a
-smaller-looking namespace that still requires manual registration or custody
-work. Reuse the selected profile and authoring projections above. Demonstrate
-the consumer with existing production interfaces and its failure case; avoid
-blanket facade renaming or crate extraction for size alone.
+Choose the next surface improvement from a real consumer's unnecessary knowledge
+or from two competing execution paths. A narrow, complete native operation with
+its admission and result is more useful than a small namespace that still needs
+manual registration. Do not rename the facade or extract crates for size alone.
 
 ## Failure and compatibility contracts
 
@@ -240,5 +181,5 @@ escape inside the portable ABI. Do not wrap every Bevy API, and do not advertise
 a static Bevy-dependent module as meeting no-host-relink iteration.
 
 Examples must show submitted versus applied actions, owner retirement, one
-populated rewind and a failed candidate reload. FI1/FI5/FI6/FI8 in
-[acceptance](fast-iteration-acceptance.md) are the independent-consumer tests.
+populated rewind and a failed candidate reload. FI1/FI5/FI6/FI8 in the
+[acceptance fixtures](fast-iteration-implementation.md#acceptance-fixtures) are the independent-consumer tests.

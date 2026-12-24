@@ -10,7 +10,7 @@
 //! room too (`ambition_hosted_world::room_rollback`). It is a mechanism, not a
 //! rollback host: it holds no resources (nor maps the entity references a
 //! resource holds), and it carries no checksum. See
-//! `docs/planning/engine/island-rollback-and-compact-peer-input.md`.
+//! `docs/systems/hosted-multiplayer.md`.
 
 use std::any::Any;
 use std::collections::BTreeSet;

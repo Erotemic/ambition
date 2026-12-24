@@ -305,7 +305,7 @@ fn a_tier_keeps_every_part_size_and_samples_its_own_rects() {
 }
 
 /// Mary-O is drawn entirely from parts
-/// (`docs/planning/engine/mary-o-part-realization.md`): every row of every
+/// (`docs/systems/rigged-sprites.md`): every row of every
 /// form, the transition clips with their effects among them, is a part clip
 /// with the sheet's frame count, at every tier.
 #[test]

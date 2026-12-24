@@ -57,4 +57,4 @@ over the public internet.
 - Explicitly document what happens when the authority disconnects, when peers partition, and
   when saved histories diverge; do not describe automatic recovery until proven.
 
-See [ADR 0036](0036-synchronization-is-an-optional-game-capability.md), [ADR 0037](0037-causally-isolated-simulation-islands.md), and [network topology research](../planning/engine/network-topology-and-authority-research.md).
+See [ADR 0036](0036-synchronization-is-an-optional-game-capability.md), [ADR 0037](0037-causally-isolated-simulation-islands.md), and [network topology research](../systems/hosted-multiplayer.md).

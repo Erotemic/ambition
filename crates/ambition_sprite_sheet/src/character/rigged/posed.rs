@@ -1,7 +1,6 @@
 //! Parts placed by a body pose: the seam through which a pose that is not the
 //! flipbook's (a ragdoll, a procedural reach) moves the same parts
-//! (`docs/planning/engine/semantic-part-rendering-and-ragdolls.md`, phases 1
-//! and 7).
+//! (`docs/systems/rigged-sprites.md`).
 //!
 //! A character that publishes both a part flipbook and a semantic body rig
 //! states its pose twice: as joint frames (the simulation's) and as one

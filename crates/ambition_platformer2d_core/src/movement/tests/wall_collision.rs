@@ -1740,7 +1740,7 @@ fn a_climber_standing_at_a_wall_climbs_it_with_up_held() {
     assert!(risen.abs() < 1.0, "a body without `wall_climb` climbed ({risen:.1} px)");
 }
 
-/// M3 (portals-are-moving-frames.md): a body that does not move along an
+/// Portals (docs/systems/portals.md): a body that does not move along an
 /// axis still meets a solid that sweeps across it in that tick. The wall
 /// starts left of the body and ends right of it, so at the endpoint nothing
 /// overlaps and repair alone saw nothing; the body was left behind.
@@ -1764,7 +1764,7 @@ fn a_still_body_is_met_by_a_wall_that_sweeps_across_it_in_one_tick() {
         "the wall carries the body to its far side: body {:?}, wall {:?}", after, wall.aabb);
 }
 
-/// M3 (portals-are-moving-frames.md), through the whole kernel step: a body
+/// Portals (docs/systems/portals.md), through the whole kernel step: a body
 /// hangs half through a floor mouth with no gravity, and the exit drifts
 /// sideways toward a still wall beside the half that is through. The drift
 /// carries that half into the wall, so the wall pushes it back: the half
@@ -1819,7 +1819,7 @@ fn a_drifting_exit_holds_the_material_through_it_at_a_still_wall() {
     assert!((held.last().unwrap() - wall.aabb.min.x).abs() < 0.01, "the far half rests at the wall face: {held:?}");
 }
 
-/// Crushing C1 (crushing-and-obstruction-response.md): a conflict names its
+/// Crushing (docs/systems/collision-geometry-and-secondary-physics.md): a conflict names its
 /// driver by relative motion. The same 32 px gap round a 48 px body: still,
 /// it is a pinch with no driver (the body was put where it does not fit);
 /// with the platform rising into the body, the platform drives and the
@@ -1880,7 +1880,7 @@ fn a_pinch_names_the_claimant_that_closes_on_the_body() {
     assert!(named(&both.obstruction().driver.expect("a driver").0, "ceiling", &blocks));
 }
 
-/// Portal M1c (portals-are-moving-frames.md): a contact met through a portal
+/// Portals (docs/systems/portals.md): a contact met through a portal
 /// keeps the chart it was met in. A body sinks into a floor mouth whose exit
 /// is a quarter turn away on a wall. Under the exit is a block sliding along
 /// its own face. The body stands on it through the pair. The response is

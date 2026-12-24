@@ -1,5 +1,5 @@
 //! What stops a light in a dark room (DR3,
-//! `docs/planning/engine/dark-rooms-and-tunnels.md`): the room's solid
+//! `docs/systems/camera-and-visual-profiles.md`): the room's solid
 //! geometry as a grid, and each light's reach along each direction from it.
 //!
 //! The grid is built once a room, from what is solid to a body and drawn as

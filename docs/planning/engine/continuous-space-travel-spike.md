@@ -128,7 +128,7 @@ are the loading zones the story asks to avoid.
   asteroids, dust, stars) with a density and a seed. The rest is generated in
   cells as the ship nears them. A cell is a room with an address, resolved
   through the `RoomSource` that Hylbert's Hotel uses
-  ([addressable worlds](addressable-worlds-and-procedural-generation.md)), so
+  ([addressed rooms](../../architecture/spatial-model.md#addressed-and-generated-rooms)), so
   the same address always gives the same cell, on every peer and after a
   rewind.
 - **Each world keeps its own level file and its flat ground,** and its

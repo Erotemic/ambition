@@ -1,5 +1,5 @@
 //! A JOURNEY OVER ROOMS (`body/journey.rs`,
-//! `docs/planning/engine/autonomous-character-travel.md`): Alice lodges at
+//! `docs/systems/character-journeys.md`): Alice lodges at
 //! the Plough in Hobford. From there she walks up to Garrett's workshop by
 //! Hobford, the millstream and the lane; when her visit ends she walks home
 //! the same way. She is live where a room is live and walks in simulation

@@ -157,7 +157,7 @@ impl RoomTransitionCooldown {
 /// resolution, hazard respawn, hitstun, post-blink grace, or room
 /// transitions where the player position is intentionally being
 /// teleported and shouldn't be remembered as safe. See
-/// `dev/journals/lessons_learned.md` for the OOB trace where a wall-cling
+/// `dev/journals/collision-and-movement.md` for the OOB trace where a wall-cling
 /// teleport polluted `last_safe_player_pos` with `(62, -23)`.
 pub fn remember_safe_player_position(
     safety: &mut PlayerSafetyState,

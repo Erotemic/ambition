@@ -32,8 +32,8 @@ not a library to incorporate. No permission to reuse the game implementation
 is established here. Implement the behavior independently.
 
 **Ambition owners:** [fighter quality campaign](../planning/demos/smash-combat-quality.md),
-[body action execution](../planning/engine/body-action-execution.md),
-[combat reception](../planning/engine/combat-reception-and-injury.md),
+[body action execution](../systems/body-action-execution.md),
+[combat reception](../systems/hit-reception.md),
 [Smash inventory](../planning/demos/smash-parity-inventory.md), and
 [Ultimate fighter reference](smash-ultimate-fighter-reference.md).
 

@@ -6,7 +6,7 @@ symbolic travel preparation; the continued closure campaign
 ([below](#remaining-work)) is under way. This page is the one description of
 the hotel's current behaviour and its remaining work: older topology and lift
 instructions are superseded and removed.
-**Architecture:** [addressable worlds and procedural generation](../engine/addressable-worlds-and-procedural-generation.md).
+**Architecture:** [addressed and generated rooms](../../architecture/spatial-model.md#addressed-and-generated-rooms).
 
 ## Agent entry point
 

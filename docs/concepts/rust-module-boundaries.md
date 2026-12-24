@@ -10,8 +10,8 @@ implemented_by:
   - crates/ambition_platformer2d_core/src
   - crates/ambition_platformer2d_actor/src
 related_memory:
-  - dev/journals/rust-module-split-import-visibility-lessons-2026-05-11.md
-  - dev/journals/movement-refactor-lessons-2026-05-11.md
+  - dev/journals/build-and-tooling.md
+
   - dev/benchmark-candidates/rust-questions.md
   - dev/benchmark-candidates/compositions.md
 last_verified: 2026-09-03

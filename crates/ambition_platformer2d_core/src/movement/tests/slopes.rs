@@ -579,7 +579,7 @@ fn a_body_meets_a_turned_solid_as_its_shape() {
     assert!(scratch.kinematics.pos.y < centre.y - 40.0, "{:?}", scratch.kinematics.pos);
 }
 
-/// M3 (portals-are-moving-frames.md): a bar spinning about a still pivot
+/// Portals (docs/systems/portals.md): a bar spinning about a still pivot
 /// sweeps across a still body inside one tick. The body ends on the far side
 /// of the bar's end pose, not inside or behind it.
 #[test]

@@ -34,7 +34,7 @@ pub struct FighterBrainProfile {
     /// Run the tactical intent (`intent.rs`): hold a spacing band outside the
     /// foe's threat, and arm a punish when its commitment leaves a window.
     /// Off on every shipped rung until the experiment's gate
-    /// (`docs/planning/engine/fighter-tactical-intent.md`) says otherwise.
+    /// (`docs/planning/engine/fighter-brain.md#tactical-intent-experiment-deferred-not-active-brain-work`) says otherwise.
     #[serde(default)]
     pub tactics: bool,
 }

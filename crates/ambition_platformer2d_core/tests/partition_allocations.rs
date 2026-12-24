@@ -1,5 +1,5 @@
 //! How many allocations a partition makes, per case of the doc's benchmark
-//! list (`docs/planning/engine/portals-a-body-in-two-places.md`, Benchmarks).
+//! list (`docs/systems/portals.md`).
 //! A measurement, not a check: `cargo test --release -p ambition_platformer2d_core
 //! --test partition_allocations -- --ignored --nocapture`. Its own test binary,
 //! for the counting allocator.

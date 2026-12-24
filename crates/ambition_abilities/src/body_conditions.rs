@@ -2,7 +2,7 @@
 //!
 //! `body.can(verb)` is the route-facing reader of [`AbilitySet`], the fifth of
 //! the gate families in
-//! `docs/planning/engine/capability-progression-and-world-gating.md` to become
+//! `docs/systems/gates-and-body-abilities.md` to become
 //! reachable from a route. It exists because a gated lock wall may now name its
 //! own condition (`gated_by = "body.can wall_climb"`); publishing this before
 //! that landed would have been a condition no author could ask.
@@ -113,7 +113,7 @@ pub fn can_for(world: &World, subject: bevy::prelude::Entity, args: &[AuthoredAr
 /// ⚠ IT IS STILL EXISTENTIAL, and that is a deliberate non-decision. With one
 /// participant the population is one body. What "any driven body qualifies"
 /// should mean when several participants drive different bodies is the co-op
-/// gate question `capability-progression-and-world-gating.md` leaves open, and
+/// gate question `docs/systems/gates-and-body-abilities.md` leaves open, and
 /// answering it here by accident would settle it in the wrong place.
 fn driven_bodies<'w, T: bevy::prelude::Component>(
     world: &'w World,

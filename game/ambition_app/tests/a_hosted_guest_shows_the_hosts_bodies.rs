@@ -1,6 +1,6 @@
 //! **A hosted guest shows the host's bodies by `SimId`, through
 //! `bevy_replicon`** (NET-AUTHORITY-EXPERIMENT's prototype,
-//! `engine/hosted-world-networking-experiment.md`).
+//! `docs/systems/hosted-multiplayer.md`).
 //!
 //! Both Apps build `switch_lab` and Bob beside Alice themselves; the guest
 //! simulates nothing. The host drives Alice, and after each of its updates the

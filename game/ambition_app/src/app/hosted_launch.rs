@@ -15,7 +15,7 @@
 //! A guest may boot anywhere. It joins once its own session has built its
 //! player's body, so that the host's bodies meet the guest's by `SimId`
 //! (`join_once_the_session_has_a_body`).
-//! The owner is `docs/planning/engine/hosted-world-networking-experiment.md`.
+//! The owner is `docs/systems/hosted-multiplayer.md`.
 
 use std::net::SocketAddr;
 

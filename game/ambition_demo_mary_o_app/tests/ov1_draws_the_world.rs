@@ -307,7 +307,7 @@ fn the_windowed_demo_selects_its_libraries_part_pages() {
     assert!(page.native_path().unwrap().is_file(), "generate the demo's selected part pages");
 }
 
-/// P5b of `docs/planning/engine/mary-o-part-realization.md`: Mary-O is
+/// See `docs/systems/rigged-sprites.md`: Mary-O is
 /// realized from her part pages alone. No page of her baked sheets is even
 /// requested, so none is decoded or resident; her part pages are requested
 /// instead.

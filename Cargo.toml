@@ -228,7 +228,7 @@ split-debuginfo = "off"
 # rebuilds 7m24s vs 2m53s. Keep split-debuginfo unset.
 # sccache cannot cache incremental Rust compilation; measure before trading
 # away incremental for compiler caching.
-# See dev/journals/compile-time-and-disk-2026-08-07.md and
+# See dev/journals/build-and-tooling.md and
 # docs/planning/demos/super-smash-siblings.md.
 [profile.dev]
 opt-level = 0

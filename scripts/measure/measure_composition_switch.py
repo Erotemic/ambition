@@ -4,7 +4,7 @@ and composited, and how far each road drifts from its baked sheet.
 
 A body is drawn directly in the world until something reads it as one image
 (a hit flash, a portal, a fade); then it is composited into an impostor cell
-for as long as that lasts (`docs/planning/engine/semantic-part-rendering-and-ragdolls.md`).
+for as long as that lasts (`docs/systems/rigged-sprites.md`).
 The same frame on the two roads should look the same, or every hit makes the
 outline pop. The world cameras blend in linear light; the impostor's compositing
 law is a knob (`AMBITION_IMPOSTOR_COMPOSITING=srgb|linear`). For each law and

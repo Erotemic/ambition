@@ -1440,7 +1440,7 @@ pub struct RiggedSpriteAdmission {
 }
 
 /// How a part-drawn body reaches the screen
-/// (`docs/planning/engine/semantic-part-rendering-and-ragdolls.md`).
+/// (`docs/systems/rigged-sprites.md`).
 ///
 /// * `Direct` (the default): its parts are drawn in world space, each a sprite
 ///   of the body's own render layers, and the root draws nothing — unless

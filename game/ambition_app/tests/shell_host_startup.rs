@@ -91,8 +91,8 @@ fn drive_synthetic_startup_input(
     // Set BOTH halves of the gamepad state, exactly as bevy's event
     // processing does for a physical pad. Leafwing computes a button's value
     // from the ANALOG side and releases any button whose value is ~0, so a
-    // digital-only press is silently dead at the ActionState (see
-    // dev/journals/lessons_learned.md, ).
+    // digital-only press is silently dead at the ActionState.
+
     let controller_confirm = std::mem::take(&mut input.controller_confirm);
     for mut gamepad in &mut gamepads {
         let south = bevy::input::gamepad::GamepadButton::South;

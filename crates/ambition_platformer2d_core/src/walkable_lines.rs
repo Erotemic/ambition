@@ -3,7 +3,7 @@
 //!
 //! A [`SurfaceChain`](crate::world::SurfaceChain) is a line of any angle. The
 //! surface-momentum rider has always ridden it; this is how a WALKER stands
-//! on one (`docs/planning/engine/slopes-feet-ride-surfaces.md`, phase B):
+//! on one (`docs/concepts/movement-collision.md`, "Slopes and moving supports"):
 //!
 //! - A segment whose outward normal is within [`WALK_SLOPE_LIMIT_DEG`] of the
 //!   body's up is ground for it. A steeper one is not (it is passed, as a

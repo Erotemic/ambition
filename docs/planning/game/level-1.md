@@ -45,7 +45,7 @@ through and the strike: the level field `withheld_verbs`
 (`RoomMetadata::withheld_verbs`), which the generator writes into each room
 of the level (`SMALL_KIT_WITHHELD`). The engine writes it into the player's
 body as a ceiling each tick (`room.withheld_verbs`,
-`docs/planning/engine/capability-progression-and-world-gating.md`), so the
+`docs/systems/gates-and-body-abilities.md`), so the
 robot has its whole kit again past the level. Withheld: the air jump, the
 wall verbs and the ledge grab, the dash and the dodge, flight and the
 glide, blink, the pogo, the special verb, the shield, the grab and the

@@ -5,7 +5,7 @@
 //! and the populate-from-LDtk-and-save registry refreshers all run in
 //! `Platformer2dSimulationPhase::Progression`.
 //!
-//! Extracted from `app/plugins.rs` (ecs-cleanup-plan #8) so the top-level
+//! Extracted from `app/plugins.rs` so the top-level
 //! simulation orchestration reads as a list of named domain plugins.
 
 use bevy::prelude::*;

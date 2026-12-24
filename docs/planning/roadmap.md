@@ -2,13 +2,13 @@
 
 ## Current architecture/product experiments (2026-11-06)
 
-Ambition's multiplayer is a **player-hosted authoritative persistent world**: a host over `bevy_replicon` and renet, client-side prediction for controlled actors, and rollback for each live room on the host. Smash keeps GGRS. The [experiment](engine/hosted-world-networking-experiment.md#closed-2026-12-15) and the [simulation islands](engine/island-rollback-and-compact-peer-input.md#acceptance-closed-2026-12-15) closed on 2026-12-15.
+Ambition's multiplayer is a **player-hosted authoritative persistent world**: a host over `bevy_replicon` and renet, client-side prediction for controlled actors, and rollback for each live room on the host. Smash keeps GGRS. The [experiment](../systems/hosted-multiplayer.md) and the [simulation islands](../systems/hosted-multiplayer.md) closed on 2026-12-15.
 
 NPC life is a first-class customer: [Radiant-style authored HTN plans and smart-object/offscreen semantics](engine/radiant-npc-planning.md) must work without an engine rebuild, not as a giant Bevy entity hierarchy tied to always-resident bodies. The first plans are built, and so are the [boss intros and the GNU2 finale](game/boss-cinematics-gnu2-and-motion.md).
 
 **2026-10-26 architecture revisit:** This roadmap's older priority and dependency ordering is
 reviewable, not a permanent maintainer constraint. The
-[reassessment](engine/architecture-reassessment-and-composable-multiplayer.md) connects
+[reassessment](../adr/0035-distributed-multiplayer-without-required-services.md) connects
 no-required-server multiplayer, optional rollback, deterministic fixed-step base, general
 persistent objects, optional Avian/ragdolls and evidence-based crate boundaries. It recommends
 vertical experiments before selecting a wholesale backend, island, or crate migration.
@@ -43,8 +43,8 @@ in [tracks](tracks.md).
 | Authored gameplay data (moves, characters, rules, items, quests, dialogue, encounters, audio registry) | Save source -> compile/validate pack -> admit -> reconstruct affected session -> observe; **no Cargo or host link** | Implemented for many families; coverage and duplicate Rust readers remain. [Content generation](engine/content-generation-and-reload.md), [I2/I3](engine/fast-iteration-implementation.md), [content-as-data queue](queue.md#content-as-data--content-still-written-as-rust) |
 | LDtk rooms and spatial relationships | Edit -> semantic validation -> candidate world rebuild -> observe; **no host link** | World reload and semantic tools exist; field authorability, typed references, diagnostics and integration with other candidate changes remain. [LDtk tools](engine/ldtk-authoring-and-world-tools.md) |
 | Images, sprite rigs, music, SFX and shaders | Produce/choose local asset -> select -> restart or safe visual refresh; **no host link** | Published assets and some live restatement exist; selected-file/tool agreement and inexpensive publish/preview remain. [Asset library](engine/asset-library-editor-and-delivery.md), [asset preparation](engine/asset-preparation-and-residency.md) |
-| Custom gameplay algorithm with new state | Build **small independent** Rust/WASM module -> admit -> run/rebase -> observe; **no host link**, but the module still compiles | The [first-class authoring receipt](engine/first-class-procedural-game-authoring.md#acceptance-receipt) proves the selected Linux project through Rhai, WASM and linked Rust, with documented limits. New services extend the existing domain contract. |
-| Literal no-compiler custom algorithm | Edit a Rhai script -> admit -> observe; **no module compilation** | Implemented. The [script-first completion handoff](engine/script-first-ambition-gameplay.md#completion-handoff-2026-11-20) records C1-C7 and Bridge Warden. Broader platform or mechanic claims need their own evidence; the interpreter choice is no longer an unbuilt proposal. |
+| Custom gameplay algorithm with new state | Build **small independent** Rust/WASM module -> admit -> run/rebase -> observe; **no host link**, but the module still compiles | The [Pulse Forge project](../../examples/projects/pulse_forge/README.md) proves the selected Linux project through Rhai, WASM and linked Rust, with documented limits. New services extend the existing domain contract. |
+| Literal no-compiler custom algorithm | Edit a Rhai script -> admit -> observe; **no module compilation** | Implemented. The [Bridge Warden project](../../examples/projects/bridge_warden/README.md) shows it. Broader platform or mechanic claims need their own evidence; the interpreter choice is no longer an unbuilt proposal. |
 | New physics/simulation/renderer service or native Bevy plugin | Build/test engine source | Intentionally outside the no-host-rebuild content promise. [Architecture](engine/architecture.md), [SDK](engine/public-sdk-1.0.md) |
 
 **Current coverage:** first-class procedural authoring has an A1-A10 receipt
@@ -67,7 +67,7 @@ implementation track.
    Cargo/host linking occurred. Establish cold/no-op/warm numbers on the same
    machine, then choose budgets from measurements. Reuse
    [M0-M3](engine/extension-iteration-evidence.md) and
-   [FI1-FI10](engine/fast-iteration-acceptance.md). This gate is partially met;
+   [FI1-FI10](engine/fast-iteration-implementation.md#acceptance-fixtures). This gate is partially met;
    do not reschedule successful fixtures.
 2. **G1 — Finish the cheap content and asset loop.** Close concrete
    [CONTENT-AS-DATA](queue.md#content-as-data--content-still-written-as-rust)
@@ -87,7 +87,7 @@ implementation track.
    [LDtk tools](engine/ldtk-authoring-and-world-tools.md),
    [authored orchestration](engine/authored-gameplay-logic-and-orchestration.md),
    [domain ports](engine/extension-domain-contracts.md) and
-   [FI8](engine/fast-iteration-acceptance.md#fi8---arbitrary-algorithm-and-actor-symmetry).
+   [FI8](engine/fast-iteration-implementation.md#acceptance-fixtures).
    General reusable compositions/prefabs remain customer-gated, not a prerequisite.
 4. **G3 — Make multi-domain change admission coherent.** Explicitly describe
    which changes are presentation-only, definition changes, room rebuilds or
@@ -111,7 +111,7 @@ implementation track.
    unselected. The editor is a client of domain tools and read-only derived
    indexes; the normal runtime never depends on its database. Owners:
    [authoring/tools](engine/authoring-and-tools.md),
-   [tooling layout](engine/tooling-layout-and-editor-consolidation.md),
+   [tool policy](../tools/tool-authoring-policy.md#where-a-tool-lives),
    [inspection](engine/inspection-diagnostics-and-workbench.md).
 6. **G5 — Independent-game and shipping proof.** An out-of-workspace game uses
    documented public profiles to author a room, body, action, item/encounter,
@@ -124,7 +124,7 @@ implementation track.
    [SDK](engine/public-sdk-1.0.md),
    [build/distribution](engine/project-build-and-distribution.md),
    [asset delivery](engine/asset-library-editor-and-delivery.md),
-   [FI9-FI10](engine/fast-iteration-acceptance.md).
+   [FI9-FI10](engine/fast-iteration-implementation.md#acceptance-fixtures).
 
 ### Missing cross-owner agreements to settle as engineering work
 
@@ -156,7 +156,7 @@ work.
 
 ## Structural composition revision (2026-11-21)
 
-The [architecture review](engine/architecture.md#structural-direction-from-the-2026-11-21-review)
+The [architecture owner](engine/architecture.md#distinctions-to-keep)
 changes the implementation path through the gates above. Its evidence comes
 from source at `6895e5168638`. Each owner records which parts have landed.
 [ARCHITECTURE-COMPOSITION](queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries)
@@ -174,7 +174,7 @@ keeps the detail; no queue selects it now.
 The later source review at `b91b29d35935` adds bounded composition work:
 [two-ended body anchors](engine/body-anchor-bindings.md),
 [occurrence-bound scene roles](engine/story-sequences.md), and
-[interaction opportunities](engine/interaction-opportunities-and-activation.md).
+[interaction opportunities](../systems/interaction.md).
 These share point evaluation, participant binding and accepted gesture
 selection while domain movement and mutation stay separate. Story SS8 also
 corrects the assumption that skipping all waits can complete arbitrary
@@ -220,7 +220,7 @@ not establish the newly selected moving, temporal and multiview cases.
 ## Engineering priority order
 
 The 2026-11-21 efficiency follow-through is
-[execution specialization and work selection](engine/execution-specialization-and-work-selection.md).
+[execution cost](../concepts/execution-cost.md).
 It gives the full/reference model and gameplay implementations distinct jobs.
 Selected domain work removes repeated query preparation, invariant animation
 analysis, static dispatch resolution and inactive delivery scans. Navigation
@@ -229,7 +229,7 @@ These refine the existing engine work within the order below; they do not
 replace product priorities or claim a measured speedup. The separate portable
 prepared-content-artifact hold remains in force.
 
-[Shared data-structure kernels](engine/data-structure-kernels.md) add an
+[Shared query operations](../concepts/execution-cost.md#shared-query-operations) add an
 independent optimization boundary within that program: bounds queries in
 geometry and strict unique lookup in the binding foundation. Direct and
 indexed implementations share observable results. Target-specific selection
@@ -327,7 +327,7 @@ Owners:
 
 - [`engine/open-world-runtime-and-residency.md`](engine/open-world-runtime-and-residency.md)
 - [`engine/item-custody-and-accounting.md`](engine/item-custody-and-accounting.md)
-- [`engine/capability-progression-and-world-gating.md`](engine/capability-progression-and-world-gating.md)
+- [`../systems/gates-and-body-abilities.md`](../systems/gates-and-body-abilities.md)
 - [`engine/platformer-navigation-and-reachability.md`](engine/platformer-navigation-and-reachability.md)
 
 Where P2 stands:
@@ -383,7 +383,7 @@ Owners:
 ### Program 3 — ownership-based engine composition and supported public profiles
 
 Use [`engine/architecture.md`](engine/architecture.md) for the target authorities
-and the [bounded packets](engine/actor-monolith-work-frontier.md) for which
+and the [bounded packets](engine/actor-monolith-decomposition.md#ownership-packets-a1-a12) for which
 packets have landed and which are open; this page does not copy that list. The
 packets are independent work streams, not sequential prerequisites for game
 development. The frontier's A12 (flow bounds) is not `queue.md`'s A12
@@ -405,7 +405,7 @@ an explicit gesture in an opt-in mode (Q153, ruled 2026-10-19). The hosted
 world connects a host and its guests over renet. The peer input's idle 96-byte preparation verdict became an 8-byte
 token on 2026-11-10 (168 to 80 bytes), which moved link traffic by 0.5–4%.
 Each live room on the host has its own rollback history. See [compact peer input and simulation
-islands](engine/island-rollback-and-compact-peer-input.md).
+islands](../systems/hosted-multiplayer.md).
 
 Owners: [`engine/multiplayer-and-multiview.md`](engine/multiplayer-and-multiview.md)
 and [`game/multiplayer.md`](game/multiplayer.md).

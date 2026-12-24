@@ -1,5 +1,5 @@
-//! The collision world's geometry, for observation (GOBS-1,
-//! `docs/planning/engine/geometry-observability-and-f1.md`).
+//! The collision world's geometry, for observation (
+//! `docs/systems/developer-tools.md`).
 //!
 //! Three views of one room, each read from [`CollisionWorld`] as a body's
 //! sweep reads it, never composed a second way. Each lists EVERY kind of

@@ -1,5 +1,5 @@
-//! Read-only observation of the geometry gameplay tests (GOBS-1,
-//! `docs/planning/engine/geometry-observability-and-f1.md`).
+//! Read-only observation of the geometry gameplay tests (
+//! `docs/systems/developer-tools.md`).
 //!
 //! A crate that owns some geometry (the collision world, the combat read
 //! model, ...) installs a provider with [`GeometryObserverAppExt::add_geometry_observer`]:

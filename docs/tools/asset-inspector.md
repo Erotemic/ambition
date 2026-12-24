@@ -114,6 +114,9 @@ change. The model is `design_history.attribution`'s: the resource ledger, a
 `Co-Authored-By` trailer or a model named in the message, and otherwise GPT
 (Jon's rule for a commit with no trailer).
 
+A record made before provenance existed stays "unknown". Do not write a guessed
+source for it. The `status` command reads records and never draws an asset.
+
 ## Catalog storage
 
 Each build keeps the current and previous distinct chunk maps. It also keeps

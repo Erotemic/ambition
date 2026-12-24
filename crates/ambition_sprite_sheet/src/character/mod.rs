@@ -83,7 +83,7 @@ pub struct CharacterSpriteAsset {
 
 /// The image a PART-DRAWN realization holds where a baked sheet's pages would
 /// be: an id no asset has, so nothing loads it, nothing keeps it resident and
-/// nothing draws it (`docs/planning/engine/mary-o-part-realization.md`, P5b).
+/// nothing draws it (`docs/systems/rigged-sprites.md`).
 pub const NO_BAKED_IMAGE: Handle<Image> = bevy::asset::uuid_handle!("8a7b51f2-3c64-4e0d-9a1f-5d2c7e9b4a10");
 
 impl CharacterSpriteAsset {

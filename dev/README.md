@@ -15,12 +15,13 @@ The main subtrees:
 dev/
   SEARCH.md                  # How to search engineering memory
   benchmark-candidates/      # Distilled hard questions from real refactor mistakes
-  journals/                  # >1hr-debug-time bug postmortems
+  journals/                  # Lessons by topic: symptom, cause, fix, takeaway
   ambition_dev_measurements/ # SUBMODULE — the append-only cost ledgers (below)
   bevy_ceiling/              # Baseline: the frame cost of an empty Bevy window
   bevy_idle_systems/         # Baseline: the frame cost of idle systems
-  experiments/  measurements/  reviews/                # Dated evidence
-  patches/  prompts/                                   # Kept one-off work
+  experiments/               # Calibration code that an open plan uses
+  patches/                   # Proposed upstream patches, not applied
+  prompts/                   # Maintainer prompts
 ```
 
 `dev/` is **not** a TODO list (use [`docs/planning/queues/`](../docs/planning/queues/README.md)), **not** a feature log
@@ -88,33 +89,22 @@ routes by invariant/failure class.
 
 ## `dev/journals/`
 
-**What it is.** Postmortem journal of bugs that effort to
-diagnose. Newest-first, written in the moment so the symptom
-language matches what a future debugger would search for.
+**What it is.** Lessons from defects that took effort to diagnose. Each topic page
+holds short entries: Symptom, Root cause, Fix, Takeaway.
 
-**Why an agent should care.**
+- **Read** here first when you see a confusing symptom. Start at
+  [`journals/index.md`](journals/index.md), or search for the symptom words
+  ("staircase smear", "down_pressed every frame", "two music sources audible").
+- **Write** here after a fix that was hard to find. Add an entry to the topic
+  page and its symptom words to the index. Do not add a dated file. Use the words
+  that you would search for before the diagnosis.
 
-- **Read** here first when you encounter a confusing symptom in
-  the same area as a past entry. The grep-target is the symptom
-  description (e.g. "duplicate sprite", "staircase smear",
-  "down_pressed every frame", "two music sources audible").
-  The entries are deliberately written so the symptom keywords
-  match what you'd search for from inside the bug, not the
-  technically correct vocabulary that comes after diagnosis.
-- **Write** here after a fix that took effort to diagnose. The
-  goal is for the next person to recognise the bug 10× faster.
-  Skip the narrative — the format at the end of the file shows
-  the canonical shape: Symptom, Root cause, Fix, Takeaway.
+`journals/code_smells.md` is the list of open smells. Delete an entry when you
+fix it.
 
-**Layout.**
-
-```text
-journals/
-  index.md             # Symptom router
-  lessons_learned.md   # Aggregate entries, newest first
-```
-
-Standalone per-incident files are preferred when a lesson has a focused symptom. Add rows to `journals/index.md` so future agents can find them by symptom language.
+A dated review, experiment or measurement does not stay after its result is
+applied. Move the rule or the open work to its owner, then delete the file. Git
+keeps it.
 
 ---
 
@@ -127,7 +117,7 @@ crates/            -> the game itself
 tools/             -> authoring + build tooling
 dev/               -> long-running engineering memory (you are here)
   benchmark-candidates/     -> distilled "hard question" corpus from real mistakes
-  journals/                 -> >1hr-debug-time bug postmortems
+  journals/                 -> lessons by topic, found by symptom
   ambition_dev_measurements/ -> SUBMODULE: the cost ledgers (see below)
   compile_ratchet_baseline.json -> the ratchet's frozen input; NOT in the submodule
   compile_telemetry_schema.md   -> the ledgers' field-by-field contract
@@ -203,14 +193,8 @@ build and invokes no cargo. ⚠ **it labels its own thin data**: where a ledger 
 one row the page draws one point and says so, because a trend line through a
 single sample is the prettiest way this instrument could lie.
 
-The auto-memory at
-`/home/agent/.claude/projects/-home-joncrall-code-ambition/memory/`
-is a parallel layer for **per-conversation** continuity (user
-preferences, recent project state, feedback rules). It cross-
-references `dev/` entries when relevant; the two layers don't
-duplicate each other. If a fact is true across many sessions, it
-goes in auto-memory. If it's a question or a postmortem, it goes
-in `dev/`.
+An agent's auto-memory is a separate layer for user preferences and session
+state. A question or a lesson goes in `dev/`.
 
 When in doubt about *where* to write something, ask: would a
 brand-new agent landing in this repo benefit from reading it

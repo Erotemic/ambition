@@ -62,8 +62,7 @@ players join or leave a region, is **not approved or promised** by this ADR.
 
 The maintainer set the flagship's direction on 2026-11-10
 ([decision](../planning/maintainer-decisions.md)); NET-AUTHORITY-EXPERIMENT's
-measurements ([results](../planning/engine/hosted-world-networking-experiment.md))
-now support it per game:
+measurements (closed 2026-12-15; summarized in the table) support it per game:
 
 | Game | Synchronization | Why, from the measurements |
 |---|---|---|

@@ -63,7 +63,12 @@ def in_owner(family: str, arguments: list[str]) -> None:
     if family == "music":
         entry = '''
 audio_env="${AMBITION_AUDIO_TOOLS_ROOT:-/data/audio-tools}/env.sh"
-if [ -f "$audio_env" ]; then source "$audio_env"; fi
+# Once: a second time puts each plugin folder on the path twice. The plugins
+# then report differently, and a song with an amp never matches its own render.
+if [ -z "${AMBITION_AUDIO_ENV_LOADED:-}" ] && [ -f "$audio_env" ]; then
+    source "$audio_env"
+    export AMBITION_AUDIO_ENV_LOADED=1
+fi
 exec "$@"
 '''
         os.execvpe("bash", ["bash", "-c", entry, "producer", python, __file__, *arguments], env)

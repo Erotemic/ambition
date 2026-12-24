@@ -32,6 +32,11 @@ pub(crate) fn a_session_accepting_joins_in(room: &str) -> App {
     a_session_of(crate::alices_reading_reaches_bob::the_shipped_session_accepting_joins(true), room)
 }
 
+/// The session `app`, with the player taken to `room`.
+pub(crate) fn moved_to(app: App, room: &str) -> App {
+    a_session_of(app, room)
+}
+
 fn a_session_of(mut app: App, room: &str) -> App {
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), room);

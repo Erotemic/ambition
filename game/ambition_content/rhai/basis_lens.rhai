@@ -14,6 +14,9 @@ const ON_LINE = 6.0;
 // A crystal goes to its place at a speed that falls with the distance (1/s).
 const EASE = 12.0;
 const TOP_SPEED = 300.0;
+// A crystal this near its place is at rest. A blow moves the body too, and the
+// ease can leave it a pixel or two short.
+const AT_REST = 4.0;
 
 fn entry(key, room) {
     #{ key: key, phase: "actor_think", trigger: #{ port: "story_tick", selector: room },
@@ -154,13 +157,22 @@ fn lens(flag) {
 
     if live.len() < 2 { return; }
     // The line shows where the crystals are now, so it swings as they slide.
-    // Only crystals at rest can light the lens.
+    // Only crystals at rest can light the lens, and then their places are
+    // judged: the places are on the cells, so the line is exact.
     let points = live.map(|body| body.position);
     let pair = ends(points);
     let straight = points.all(|point| off_line(pair[0], pair[1], point) <= global::ON_LINE);
     let at_rest = true;
     for n in 0..points.len() {
-        if abs(points[n][0] - places[n][0]) > 1.5 || abs(points[n][1] - places[n][1]) > 1.5 { at_rest = false; }
+        if abs(points[n][0] - places[n][0]) > global::AT_REST || abs(points[n][1] - places[n][1]) > global::AT_REST { at_rest = false; }
+    }
+    if at_rest && !lit {
+        let line = ends(places);
+        if places.all(|place| off_line(line[0], line[1], place) <= global::ON_LINE) && off_line(line[0], line[1], lens) <= global::ON_LINE {
+            this.command(`world.set_flag ${flag} true`);
+            this.command("world.sound world.crystal.break");
+            this.requests.push(request("burst", #{ at: lens, count: 26, speed: 240.0, color: [0.70, 0.92, 1.0, 1.0], kind: "streak" }));
+        }
     }
     if straight || lit {
         let first = if pair[0][0] < pair[1][0] { pair[0] } else { pair[1] };
@@ -171,11 +183,6 @@ fn lens(flag) {
         let meets = lit || off_line(pair[0], pair[1], lens) <= global::ON_LINE;
         this.requests.push(if meets { beam("lens.line", first, foot, "ghost_surge", [0.55, 0.86, 1.0, 0.85]) }
             else { beam("lens.line", first, foot, "ghost", [0.50, 0.74, 1.0, 0.45]) });
-        if meets && !lit && at_rest {
-            this.command(`world.set_flag ${flag} true`);
-            this.command("world.sound world.crystal.break");
-            this.requests.push(request("burst", #{ at: lens, count: 26, speed: 240.0, color: [0.70, 0.92, 1.0, 1.0], kind: "streak" }));
-        }
     } else {
         // Not one line yet: each crystal has its own thread to the lens.
         for n in 0..points.len() {

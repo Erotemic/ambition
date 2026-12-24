@@ -364,16 +364,16 @@
         bounds: Some((side: 280.0, rise: 170.0, fall: 100.0)),
         // A fighter wholly past the frame (between the camera box and the
         // blast line) is shown in a bubble at the frame's edge, ringed in its
-        // seat's HUD colour (partners by parity, as the HUD colours them).
+        // seat's colour, as `select_look.slots` has it (`smash_rules.ron`).
         bubble: Some((
             diameter_px: 96.0,
             span: 100.0,
             // One per seat, four seats (a fixed four: a tuple in RON).
             rings: (
-                (0.55, 0.85, 1.0, 1.0),
-                (1.0, 0.6, 0.55, 1.0),
-                (0.55, 0.85, 1.0, 1.0),
-                (1.0, 0.6, 0.55, 1.0),
+                (0.98, 0.36, 0.36, 1.0),
+                (0.36, 0.62, 0.99, 1.0),
+                (0.99, 0.82, 0.30, 1.0),
+                (0.44, 0.90, 0.52, 1.0),
             ),
             backdrop: (0.04, 0.05, 0.1, 0.85),
         )),

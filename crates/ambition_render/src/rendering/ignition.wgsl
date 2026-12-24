@@ -273,80 +273,41 @@ fn bed_fire(pixel: vec2<f32>, down: vec2<f32>, right: vec2<f32>, aspect: f32, t:
     return vec4<f32>(out.rgb, clamp(out.a, 0.0, 1.0) * frame.y);
 }
 
-// The reach that the aura's sizes below are given for.
+// `aura_<style>.png`: 8 frames, 4 across and 2 down. A cell covers these body
+// heights from between the feet, at the reach given (`targets/props/power_aura.py`
+// in the sprite renderer; `AURA_CELL` in `ignition.rs`).
+const AURA_GRID: vec2<f32> = vec2<f32>(4.0, 2.0);
+const AURA_LO: vec2<f32> = vec2<f32>(-1.05, -0.2);
+const AURA_HI: vec2<f32> = vec2<f32>(1.05, 2.05);
 const AURA_REACH: f32 = 0.55;
-// Distance from the body is measured short upward and long downward, so one
-// width makes tall points over the head and next to nothing under the feet.
-const AURA_UP: f32 = 0.42;
-const AURA_DOWN: f32 = 4.0;
-// How far out the body is looked for, in that measure, and how many ways.
-const AURA_FAR: f32 = 0.42;
-const AURA_RAYS: i32 = 20;
+// Frames a second. Each is held: energy snaps where fire flows.
+const AURA_RATE: f32 = 10.0;
 
-fn aura_distance(s: vec2<f32>, down: vec2<f32>, right: vec2<f32>, units: vec2<f32>, far: f32) -> f32 {
-    let steps = i32(clamp(sampling.x, 1.0, 12.0));
-    var nearest = 9.0;
-    for (var i = 0; i < AURA_RAYS; i = i + 1) {
-        let turn = f32(i) / f32(AURA_RAYS) * 6.2831853;
-        // A body below the pixel is what the points over it stand on.
-        let along = cos(turn) * far;
-        let way = right * sin(turn) * far + down * select(along / AURA_DOWN, along / AURA_UP, along > 0.0);
-        let k = edge_along(s, way * units, steps);
-        if (k <= 1.0) {
-            nearest = min(nearest, k * far);
-        }
-    }
-    return nearest;
-}
-
-// One layer of licks: 1 at the body, 0 at the edge, less outside it. The
-// field of the licks climbs, and is sheared by the distance, so a lick bends
-// upward as it leaves the body.
-fn aura_layer(side: f32, height: f32, d: f32, t: f32, seed: f32, size: f32, quick: f32) -> f32 {
-    let v = height - 2.1 * d;
-    let x = side * (1.0 + 0.35 * clamp(height, 0.0, 1.4))
-        + 0.030 * sin(v * 8.0 - t * 6.0 * quick + seed) * clamp(d * 9.0, 0.0, 1.0);
-    let fine = 0.5 / max(shape[0].x, 0.2);
-    let broad = noise(vec2<f32>(x * 9.0 * fine + 5.0 + seed, v * 4.6 - t * 3.4 * quick + seed));
-    let small = noise(vec2<f32>(x * 21.0 * fine + 11.0 - seed, v * 9.5 - t * 5.8 * quick));
-    let lick = smoothstep(0.22, 0.80, broad * 0.68 + small * 0.32);
-    let middle_out = side / 0.17;
-    let over_middle = exp(-middle_out * middle_out);
-    let over_head = smoothstep(0.62, 1.25, height);
-    let stand = 0.55 + 0.45 * smoothstep(-0.02, 0.30, height);
-    let width = ((0.055 + 0.120 * lick) * stand * (1.0 - 0.45 * over_head)
-        + over_head * over_middle * (0.085 + 0.135 * lick)) * size;
-    return 1.0 - d / width;
-}
-
-// Power round the whole body: a dim layer behind, a bright one with a thin
-// hard edge, light close to the skin, and streaks that race up it all.
-fn aura(s: vec2<f32>, pixel: vec2<f32>, down: vec2<f32>, right: vec2<f32>, units: vec2<f32>, t: f32) -> vec4<f32> {
-    let scale = max(flow.z, 0.001) / AURA_REACH;
-    let side = dot(pixel, right);
-    // From the feet: 0, and 1 at the top of the body.
-    let height = 0.5 - dot(pixel, down);
-    let streak = smoothstep(0.58, 0.88, noise(vec2<f32>(side * 26.0 + 3.0, height * 2.2 - t * 8.0)));
-    if (body(s) > 0.5) {
-        return vec4<f32>(core.rgb, clamp(core.w * (0.07 + 0.20 * streak), 0.0, 1.0) * frame.y);
-    }
-    let d = aura_distance(s, down, right, units, AURA_FAR * scale) / scale;
-    if (d > AURA_FAR) {
+// Power round the whole body, from the authored frames of its style. The
+// share `core.w` of it is over the body, and the rest is behind. `middle.w`
+// is how strong it is: a distant or a gathering power is a wash.
+fn aura(s: vec2<f32>, pixel: vec2<f32>, down: vec2<f32>, right: vec2<f32>, t: f32) -> vec4<f32> {
+    let place = vec2<f32>(dot(pixel, right), 0.5 - dot(pixel, down)) * AURA_REACH / max(flow.z, 0.001);
+    let at = (place - AURA_LO) / (AURA_HI - AURA_LO);
+    if (any(at < vec2<f32>(0.0)) || any(at > vec2<f32>(1.0))) {
         discard;
     }
-    let front = aura_layer(side, height, d, t, 0.0, 1.0, 1.0);
-    let back = aura_layer(side, height, d, t, 7.3, 1.28, 0.8);
-    let cover = smoothstep(0.0, 0.07, front);
-    let inside = smoothstep(0.10, 0.30, front);
-    let close = smoothstep(0.38, 0.95, front);
-    let race = streak * inside;
-    let rgb = mix(mix(edge.rgb, middle.rgb, inside), core.rgb, clamp(close * 0.9 + race * 0.5, 0.0, 1.0));
-    let alpha = clamp(cover * (mix(0.95, 0.66, inside) + 0.18 * close + 0.14 * race), 0.0, 1.0);
-    // The halo is gone at the last of the reach, so the quad has no edge.
-    let halo = exp(-d / 0.10) * 0.16 * (1.0 - smoothstep(0.24, AURA_FAR, d));
-    let under = 1.0 - (1.0 - smoothstep(0.0, 0.16, back) * 0.42) * (1.0 - halo);
-    let out = over(vec4<f32>(edge.rgb, under), vec4<f32>(rgb, alpha));
-    return vec4<f32>(out.rgb, clamp(out.a, 0.0, 1.0) * frame.y);
+    let step = floor(t * AURA_RATE) % (AURA_GRID.x * AURA_GRID.y);
+    let cell = vec2<f32>(step % AURA_GRID.x, floor(step / AURA_GRID.x));
+    let inset = 0.5 * AURA_GRID / vec2<f32>(textureDimensions(flame_sprites));
+    let uv = (cell + clamp(vec2<f32>(at.x, 1.0 - at.y), inset, 1.0 - inset)) / AURA_GRID;
+    let art = textureSampleLevel(flame_sprites, flame_sampler, uv, 0.0);
+    // `shape[0].z` is how much of the core colour shows: the light inside.
+    let ink = vec4<f32>(art.rg, art.b * shape[0].z, art.a * clamp(sampling.w, 0.0, 1.0));
+    let cover = ink.r + ink.g + ink.b + ink.a;
+    if (cover < 0.004) {
+        discard;
+    }
+    // `shape[1]` holds the spark colour; its z is 0, for this is no bed.
+    let spark = vec3<f32>(shape[1].x, shape[1].y, shape[1].w);
+    let rgb = (edge.rgb * ink.r + middle.rgb * ink.g + core.rgb * ink.b + spark * ink.a) / cover;
+    let before = mix(1.0, clamp(core.w, 0.0, 1.0), smoothstep(0.35, 0.65, body(s)));
+    return vec4<f32>(rgb, min(cover, 1.0) * before * clamp(middle.w, 0.0, 1.0) * frame.y);
 }
 
 fn shade(in: MeshFragment) -> vec4<f32> {
@@ -368,7 +329,7 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     }
 
     if (shape[0].w > 1.5) {
-        return aura(s, pixel, down, right, sprite_units, t);
+        return aura(s, pixel, down, right, t);
     }
 
     let wind = down - right * edge.w;

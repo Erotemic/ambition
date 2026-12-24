@@ -9,11 +9,29 @@
             body_glow: 0.0,
             rim_strength: 0.45,
         ),
-        // The power of a proud prince: a gold envelope from his feet to points
-        // well over his hair.
+        // Auras: a style in a character's own colours. Give one to a character
+        // under `characters`.
+        // The power of a proud prince.
         "royal_power": (
-            palette: (edge: (1.0, 0.50, 0.02), middle: (1.0, 0.80, 0.10), core: (1.0, 0.97, 0.62)),
-            form: Aura, direction: WorldUp, reach: 0.55, tongue: 0.5, body_glow: 0.6,
+            form: Aura(Burst), direction: WorldUp, reach: 0.55, body_glow: 1.0, rim_strength: 0.86,
+            palette: (edge: (0.88, 0.50, 0.0), middle: (1.0, 0.86, 0.04), core: (1.0, 0.98, 0.55)),
+            spark: (0.45, 0.95, 1.0),
+        ),
+        "steady_power": (
+            form: Aura(Corona), direction: WorldUp, reach: 0.55, body_glow: 0.12, rim_strength: 0.9, light: 0.0,
+            palette: (edge: (1.0, 0.70, 0.0), middle: (1.0, 0.82, 0.02), core: (1.0, 0.99, 0.80)),
+        ),
+        "gold_surge": (
+            form: Aura(Surge), direction: WorldUp, reach: 0.55, body_glow: 0.3,
+            palette: (edge: (1.0, 0.46, 0.02), middle: (1.0, 0.76, 0.07), core: (1.0, 0.98, 0.74)),
+        ),
+        "rose_shroud": (
+            form: Aura(Shroud), direction: WorldUp, reach: 0.55, body_glow: 0.1,
+            palette: (edge: (0.20, 0.0, 0.045), middle: (0.27, 0.03, 0.62), core: (0.95, 0.50, 1.0)),
+        ),
+        "silver_instinct": (
+            form: Aura(Instinct), direction: WorldUp, reach: 0.55, body_glow: 0.4,
+            palette: (edge: (0.01, 0.04, 0.40), middle: (0.10, 0.52, 1.0), core: (0.88, 0.97, 1.0)),
         ),
         // Fires that stand on a bed (`regions: Beds`), by what they burn in.
         // Heights are room units.
@@ -57,7 +75,7 @@
         "flame_lab_void_light": (look: Some("ambition.void_fire"), intensity: 1.25),
     },
     characters: {
-        "npc_hotel_prince_fajita": (look: Some("royal_power"), intensity: 1.2),
+        "npc_hotel_prince_fajita": (look: Some("royal_power"), intensity: 1.0),
         "npc_burning_flying_shark": (intensity: 0.0, regions: AuthoredOnly),
         "unicorn": (intensity: 0.0, regions: AuthoredOnly),
         "kelpie": (intensity: 0.0, regions: AuthoredOnly),

@@ -26,6 +26,8 @@ Equip Lightning from the inventory. Hold the Projectile action to send five rays
 
 The trigger gives settled body and combat-box positions, facing, projectile offset, optional target, and optional live room size. It does not expose arbitrary world mutation or another body's private state. A script must handle missing room and target observations. It must not keep a target position as if it were a durable body identity.
 
+The `pose` of a `Telegraph` step in `boss_profiles.ron` gives the tell its identity for the pattern checks. It does not draw the row. A special without a row in `strike_animations` is drawn with the sheet's `SpikeHalo` row. To draw the row of each special, add an entry on the `boss_conduct` port that sends `drawn_row` (`draw_moves` in `rhai/marshal_gallus.rhai`). Put the frame where the blow lands at the start of the strike.
+
 `effect` describes the existing `EffectPort`. Its `at` is a world point or `()` for the invocation's body at lowering. It accepts an authored effect id, scale, and clockwise angle in radians. It is presentation only. The effect cannot deal damage, change collision, or confirm a hit.
 
 Both contracts already have native and portable Rust consumers. The

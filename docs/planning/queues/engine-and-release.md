@@ -108,8 +108,8 @@ owner page. None has a new failing test yet.
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
 - **Defects from the static code review, 2026-12-24.** Nobody has reproduced them:
   confirm one before you fix it. Three are high: a second player never dies from a
-  fall, a rewind of one hosted room ends the table games in the others, and a
-  replayed room loses messages.
+  fall (S1), a replayed room loses messages (S3), and the Android package leaves
+  out the full-size art of slashes, projectiles and shrines (S42).
   Owner: [static review findings](../static-code-review-2026-12-24.md#3-findings).
 - **The Mother Lode check is behind her script.** (2026-12-24) Two checks were old
   and are corrected: she aims her lanes at each warning, and the light over a lane

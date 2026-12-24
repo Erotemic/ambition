@@ -62,7 +62,7 @@ presenting their findings as current architecture.
 | Captures, rides and possession across changes | [Body relations](body-relations.md) |
 | Wearables | [Worn gear](worn-gear.md), [Costumes](costumes.md) |
 | Factions | [Factions](factions.md) |
-| Card games | [Saloon poker](poker.md) |
+| Card games | [Card tables](card-tables.md) |
 | Death and survival | [Mortality and death styles](mortality-and-death-styles.md) |
 
 To locate current implementation symbols and test ownership, use

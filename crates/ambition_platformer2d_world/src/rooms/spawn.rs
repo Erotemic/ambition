@@ -141,6 +141,27 @@ pub fn edge_seam(zone: &LoadingZone, zones: &[LoadingZone], world: &ae::World) -
     (seam != aabb).then_some(seam)
 }
 
+/// The part of an exit's opening that the standing `gates` leave open: all of
+/// it when none stands in it, `None` when one fills it. A gate that fills a
+/// side opening from its foot up leaves the run above the gate.
+pub fn open_beside_gates(opening: ae::Aabb, gates: &[ae::Aabb]) -> Option<ae::Aabb> {
+    const SLACK: f32 = 1.0;
+    let mut open = opening;
+    for gate in gates {
+        let across = gate.left() <= open.left() + SLACK && gate.right() >= open.right() - SLACK;
+        if !across || gate.bottom() < open.bottom() - SLACK || gate.top() >= open.bottom() {
+            continue;
+        }
+        if gate.top() <= open.top() + SLACK {
+            return None;
+        }
+        if is_side_seam(opening) {
+            open.max.y = gate.top();
+        }
+    }
+    Some(open)
+}
+
 /// A side seam is a tall zone at the left or right of a room; a wide one is
 /// a top or bottom seam.
 fn is_side_seam(aabb: ae::Aabb) -> bool {

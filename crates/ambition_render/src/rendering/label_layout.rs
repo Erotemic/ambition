@@ -128,6 +128,9 @@ pub struct WorldLabel {
     /// top of the picture pushes down goes there, off the speaker's face.
     /// `0.0` for a label that nobody says.
     pub aside: f32,
+    /// The line is always beside its speaker: over their head is the face of
+    /// the mount they ride.
+    pub beside: bool,
     /// Keep the text inside these room bounds when they are set.
     pub(super) bounds: Option<Rect>,
     /// The opacity the owner asked for (a nameplate's rank fade; 1.0 for
@@ -148,6 +151,7 @@ impl WorldLabel {
             family,
             anchor,
             aside: 0.0,
+            beside: false,
             bounds: None,
             owner_opacity: 1.0,
             style: WorldLabelStyle::plain(Color::WHITE),
@@ -669,6 +673,7 @@ pub fn layout_world_labels(
                 // so a speaker that bobs at the top does not make it hop. Half
                 // a line down is on a crown already.
                 let down = ((free.y - anchor.y) / (one_line * 0.5)).clamp(0.0, 1.0);
+                let down = if label.beside { 1.0 } else { down };
                 if down > 0.0 && label.aside != 0.0 {
                     let step = label.aside + label.aside.signum() * (size.x * 0.5 + settings.padding_px);
                     anchor.x = free.x + step * down;
@@ -796,6 +801,7 @@ fn sync_world_label_outlines(
     labels: Query<(
         Entity, &WorldLabel, Option<&WorldLabelStyle>, &Text2d, &TextFont,
         &TextBounds, &TextLayout, &Anchor, Option<&Children>,
+        Option<&bevy::camera::visibility::RenderLayers>,
     ), Without<WorldLabelOutline>>,
     mut outlines: Query<(
         &mut Text2d, &mut TextFont, &mut TextBounds, &mut TextLayout,
@@ -807,7 +813,7 @@ fn sync_world_label_outlines(
         Vec2::new(-0.7, -0.7), Vec2::new(0.7, -0.7),
         Vec2::new(-0.7, 0.7), Vec2::new(0.7, 0.7),
     ];
-    for (entity, label, style, text, font, bounds, layout, anchor, children) in &labels {
+    for (entity, label, style, text, font, bounds, layout, anchor, children, layers) in &labels {
         let mut existing = children.into_iter().flat_map(|children| children.iter())
             .filter(|child| outlines.contains(*child));
         let Some(stroke) = style.unwrap_or(&label.style).stroke else {
@@ -845,10 +851,13 @@ fn sync_world_label_outlines(
                 tint.set_if_neq(color);
                 at.set_if_neq(place);
             } else {
-                commands.spawn((
+                let mut edge = commands.spawn((
                     text.clone(), font.clone(), *bounds, *layout, *anchor, color, place,
                     WorldLabelOutline, ChildOf(entity),
                 ));
+                if let Some(layers) = layers {
+                    edge.insert(layers.clone());
+                }
             }
         }
     }

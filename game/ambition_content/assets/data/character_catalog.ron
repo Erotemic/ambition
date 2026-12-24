@@ -6127,6 +6127,8 @@
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             attack_vfx: Some("fia_strike_fx"),
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             // A story look; in Smash she wears it powered (`npc_fia_partial_void`).
             tags: ["story", "variant", "void"],
             barks: (
@@ -6149,6 +6151,8 @@
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             attack_vfx: Some("fia_strike_fx"),
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             tags: ["story", "variant", "void", "smash_skin"],
             barks: (
                 idle: ["I'm only borrowing it.", "Everything is very clear."],
@@ -6171,6 +6175,8 @@
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             attack_vfx: Some("fia_strike_fx"),
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             tags: ["story", "variant", "void", "smash_skin"],
             barks: (
                 idle: ["Quiet. At last.", "Nothing out of place."],
@@ -6195,6 +6201,8 @@
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             attack_vfx: Some("fia_strike_fx"),
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             tags: ["story", "variant", "void"],
             form_of: Some("npc_fia"),
         ),

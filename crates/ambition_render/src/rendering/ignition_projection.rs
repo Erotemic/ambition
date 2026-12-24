@@ -1,10 +1,11 @@
 //! Select the current ignition look for each visible occurrence.
 
-use ambition_characters::actor::CharacterForm;
+use ambition_characters::actor::{CharacterForm, WornSkin};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms, PlayerVisual, RoomInstanceRoot};
 use ambition_platformer2d_world::governing_rules::RulesOf;
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomFire, RoomFires};
 use ambition_sim_view::{BodyPoseView, FeatureViewIndex};
+use ambition_sprite_sheet::character::CharacterAnimator;
 use ambition_vfx::{
     ignition::{
         IgnitionBinding, IgnitionIntent, IgnitionLooks, IgnitionSource, IgnitionSources,
@@ -114,12 +115,21 @@ impl IgnitionProjection {
     }
 }
 
+/// The look of a body that `stated` names: the skin it wears, else its form.
+fn burning_id<'a>(
+    (form, skin): (&'a CharacterForm, Option<&'a WornSkin>),
+    stated: impl Fn(&str) -> bool,
+) -> Option<&'a str> {
+    skin.map(WornSkin::id).into_iter().chain([form.id()]).find(|id| stated(id))
+}
+
 pub(super) fn project(
     mut projected: ResMut<IgnitionProjection>,
     native: Query<(Entity, &IgnitionSources)>,
     images: Query<(), WithBodyImageSource>,
-    characters: Query<&CharacterForm>,
+    characters: Query<(&CharacterForm, Option<&WornSkin>)>,
     poses: Query<&BodyPoseView>,
+    animators: Query<&CharacterAnimator>,
     roots: Query<
         (Entity, Option<&FeatureVisual>, Has<PlayerVisual>),
         (WithBodyImageSource, Or<(With<FeatureVisual>, With<PlayerVisual>)>),
@@ -181,10 +191,11 @@ pub(super) fn project(
                 projected.consider(visual, source, name, intent);
             }
             let binding = rules.in_live_room(room).and_then(|looks| {
-                let character = characters.get(subject).ok()?;
-                Some((looks, looks.characters.get(character.id())?))
+                let id = burning_id(characters.get(subject).ok()?, |id| looks.characters.contains_key(id))?;
+                Some((looks, looks.characters.get(id)?))
             });
-            if let Some((looks, binding)) = binding {
+            let playing = || animators.get(visual).ok().and_then(CharacterAnimator::authored_row_frame);
+            if let Some((looks, binding)) = binding.filter(|(_, binding)| binding.burns_during(playing())) {
                 projected.apply_binding(visual, &authored_source, looks, binding);
             }
             if let Some(wanted) = projected.0.get_mut(&visual) {
@@ -232,6 +243,7 @@ mod tests {
     fn prepared_images_receive_native_and_authored_ignition() {
         let mut looks = IgnitionLooks::default();
         looks.characters.insert("scout".into(), IgnitionBinding::default());
+        looks.characters.insert("scout_costume".into(), IgnitionBinding { intensity: 0.6, ..default() });
         looks.props.insert("crate".into(), IgnitionBinding { intensity: 0.5, ..default() });
         looks.prop_placements.insert("crate_b".into(), IgnitionBinding {
             look: Some("cold_fire".into()), ..default()
@@ -266,6 +278,9 @@ mod tests {
         let world = app.world_mut();
         let explicit = world.spawn((frame(), native)).id();
         let actor = world.spawn((frame(), PlayerVisual, CharacterForm::new("scout"))).id();
+        let worn = |skin: &str| WornSkin(ambition_entity_catalog::CharacterId::new(skin));
+        let costumed = world.spawn((frame(), PlayerVisual, CharacterForm::new("scout"), worn("scout_costume"))).id();
+        let plain = world.spawn((frame(), PlayerVisual, CharacterForm::new("scout"), worn("scout_plain"))).id();
         let prop = world.spawn((frame(), PropVisual {
             id: "crate_a".into(), kind: "crate".into(), name: "Crate A".into(),
             draw: Default::default(), size: Vec2::splat(8.0), flip_x: false, flip_y: false,
@@ -281,6 +296,8 @@ mod tests {
         assert_eq!(explicit.name, "cold_fire");
         assert_eq!(explicit.intent.intensity, 0.75);
         assert_eq!(projected.get(actor).unwrap().intent.intensity, 1.0);
+        assert_eq!(projected.get(plain).unwrap().intent.intensity, 1.0, "a costume with no look of its own burns as its form");
+        assert_eq!(projected.get(costumed).unwrap().intent.intensity, 0.6, "a costume burns as itself");
         assert_eq!(projected.get(prop).unwrap().intent.intensity, 0.5);
         assert_eq!(projected.get(cold_prop).unwrap().name, "cold_fire");
     }

@@ -768,9 +768,7 @@ struct PackDerivedFamily {
 const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
     PackDerivedFamily {
         domain: ambition_vfx::ignition::SCHEMA,
-        publish: |world, pack| ambition_platformer2d::content::publish_ignition_looks(
-            world, ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms, pack,
-        ),
+        publish: publish_ignition_looks,
     },
     PackDerivedFamily {
         domain: ambition_combat::room_rules::ROOM_RULES_SCHEMA,
@@ -1521,6 +1519,28 @@ pub(crate) fn publish_voice_catalog(
             world.remove_resource::<ambition_sfx::voice::DialogueVoiceCatalog>();
         }
     }
+}
+
+/// The mode of the platform-fighter stages where Ambition's cast are guests.
+pub const GUEST_STAGE_MODE: &str = "smash";
+
+/// State the fires of Ambition's rooms, and the auras of its cast on the
+/// stages where they are guests: a stage states no look for a fighter that it
+/// does not own. Its props stay its own.
+pub(crate) fn publish_ignition_looks(world: &mut bevy::ecs::world::World, pack: &ambition_content_pack::PreparedContentPack) {
+    use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
+    use ambition_vfx::ignition::{IgnitionLooks, SCHEMA};
+
+    ambition_platformer2d::content::publish_ignition_looks(world, RulesScope::UntaggedRooms, pack);
+    let cast = ambition_content_pack::lowered_rules::<IgnitionLooks>(pack, SCHEMA).map(|looks| IgnitionLooks {
+        default: looks.default.clone(),
+        looks: looks.looks.clone(),
+        characters: looks.characters.clone(),
+        ..Default::default()
+    });
+    world
+        .get_resource_or_init::<DeclaredRules<IgnitionLooks>>()
+        .restate(RulesScope::Mode(GUEST_STAGE_MODE), cast);
 }
 
 /// Absent in the candidate means remove, not keep. See

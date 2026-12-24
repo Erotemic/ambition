@@ -11,7 +11,7 @@
                     prefixes: ["polygon_brawler", "pugnacious_polygon"],
                 )),
                 moveset: Some((
-                    verbs: {},
+                    verbs: {"special_air_forward": "npc_fia_dragon_dash"},
                     moves: [
                         (
                             id: "npc_fia_jab",
@@ -276,6 +276,34 @@
                             ],
                             gates: (stance: Grounded, stops_at_ledge: true),
                         ),
+                        // Her side special in the air, a horizontal recovery. She hangs and
+                        // gathers, then flies level: with no range, the dash bends to
+                        // no foe. It spends the airtime's one recovery, so she
+                        // cannot chain it.
+                        (
+                            id: "npc_fia_dragon_dash",
+                            display_name: Some("Dragon Dash"),
+                            clip: (clip: "fia_dragon_dash", fallbacks: ["dash_attack"]),
+                            duration_s: 0.85,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.0),
+                                (start_s: 0.2, end_s: 0.5, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (20.0, 0.0), half_extents: (24.0, 17.0)),
+                                    damage: 9, knockback: 175.0, knockback_growth: Some(2.2), launch_dir: Some((0.9, -0.5)), depicted_by_owner: true,
+                                )]),
+                                (start_s: 0.5, end_s: 0.85, tag: Recovery, motion_scale: 0.6),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: Set)),
+                                (at_s: 0.0, kind: GravityModifier(scale: 0.0, seconds: 0.5)),
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.2, kind: Effect((key: "smash.homing_dash", params: ({"cone_degrees": 1.0, "duration_s": 0.3, "max_range": 0.0, "speed": 760.0})))),
+                                (at_s: 0.2, kind: Vfx(effect: "void_compression_burst", by_form: {"npc_fia": "fia_pressure_burst"}, at: (-20.0, 0.0), scale: 1.0, sfx: Some("vfx.explosion.classic_burst"))),
+                                (at_s: 0.51, kind: Impulse(local: (170.0, 0.0), mode: Set)),
+                            ],
+                            gates: (stance: Airborne, while_held: Refused, recovery: SpendWithoutFreefall),
+                            landing_lag_s: Some(0.2),
+                        ),
                         (
                             id: "npc_fia_ground_slam",
                             display_name: Some("Kickstand"),
@@ -329,5 +357,10 @@
                 )),
             ),
         ),
+        // Her other forms fight with her own table, as it is.
+        (id: "npc_fia_touched", contracts: (borrows: Some((archetype: "npc_fia", prefixes: [])))),
+        (id: "npc_fia_partial_void", contracts: (borrows: Some((archetype: "npc_fia", prefixes: [])))),
+        (id: "npc_fia_void", contracts: (borrows: Some((archetype: "npc_fia", prefixes: [])))),
+        (id: "npc_fia_descent_void", contracts: (borrows: Some((archetype: "npc_fia", prefixes: [])))),
     ],
 )

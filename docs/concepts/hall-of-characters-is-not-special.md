@@ -31,8 +31,9 @@ Supernatural, People and Communities, Machines and Constructed Beings,
 Adversaries, and Bosses. Each door leads through a passage to one room.
 Steps connect the floors in each room.
 
-Run `python -m ambition_ldtk_tools.generate_hall_of_characters` to update the
-gallery. The generator uses the catalog's cast importance and tags and the
+Run
+`PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools.generate_hall_of_characters`
+to update the gallery. The generator uses the catalog's cast importance and tags and the
 boss profiles and sheets. A `developed` tag identifies a character with
 substantial story development. Bosses have priority over this tag. Each
 character has one seat. The published sprite dimensions set the width of each
@@ -66,8 +67,8 @@ stays where it was placed. A body that moves in spite of that is an engine
 defect in how that body's motion model obeys its driver, not a reason to
 special-case the Hall or that character.
 
-**How the crawler obeys (2026-10-08).** `npc_puppy_slug` is the catalog's <!-- cite-ok: a character id in the catalog data, not a Rust item -->
-one `surface_walker: true` row, so it gets the `AdhesiveCrawler` motion model.
+**How the crawler obeys (2026-10-08).** `npc_puppy_slug` has <!-- cite-ok: a character id in the catalog data, not a Rust item -->
+`surface_walker: true` in its catalog row, so it gets the `AdhesiveCrawler` motion model.
 The crawler used to advance at its policy's pace whatever its driver
 commanded, so the one slug in the Hall crawled. Now `step_crawler`
 (`movement/adhesive_crawler.rs`) advances only on the commanded lateral axis,

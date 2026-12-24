@@ -4,7 +4,7 @@
 preparation, commit, verification and the terminal outcome. It does not choose
 multiplayer save ownership or define arbitrary ECS transactions.
 **Packet:** A1 in the [packet catalog](actor-monolith-work-frontier.md)
-(closed). **Priority:** [the queue](../queue.md).
+(closed). **Priority:** [the work queues](../queues/README.md).
 
 ## The invariant
 

@@ -6,7 +6,7 @@
 #   1. ambition_sfx_renderer fetch-samples  →  tools/ambition_sfx_renderer/public_samples/
 #      (the public recordings in sounds/public_samples.yaml; downloads only absent files)
 #   2. ambition_sfx_renderer render-all  →  tools/ambition_sfx_renderer/output/<cue>/
-#   3. ambition_sfx_pack                 →  game/ambition_content_library/generated/runtime/audio/sfx.bank
+#   3. ambition_sfx_pack                 →  audio/sfx.bank, published to the content library
 #
 # Usage:
 # ./scripts/regen/sfx.sh --only-missing     # keep existing published products
@@ -19,7 +19,7 @@
 # ./scripts/regen/sfx.sh --skip-render  # only repack from existing renders
 #
 # Environment:
-#   AMBITION_SFX_PYTHON=/path/to/python  Override the tool-local .venv.
+#   AMBITION_SFX_PYTHON=/path/to/python  Override the interpreter that scripts/lib/tool_python.sh selects.
 set -euo pipefail
 
 # ⚠ TWO LEVELS UP: this script lives in `scripts/regen/`, not the repo root.

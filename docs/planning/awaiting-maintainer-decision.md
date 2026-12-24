@@ -1,7 +1,7 @@
 # Awaiting a maintainer decision
 
 This file holds only open maintainer and product questions. Engineering work
-that can proceed without a ruling goes in [`queue.md`](queue.md).
+that can proceed without a ruling goes in the [work queues](queues/README.md).
 
 - Give each question one unique `Q<number>`. Do not reuse a retired number.
 - Use the heading shape `## Q<number> — <question>`. Other documents link to

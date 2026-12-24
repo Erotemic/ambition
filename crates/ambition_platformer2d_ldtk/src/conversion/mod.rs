@@ -502,6 +502,11 @@ impl LdtkProject {
                 .into_iter()
                 .map(|problem| format!("area '{area_id}' NpcSpawn {problem}")),
         );
+        errors.extend(
+            entity_converters::switches_without_their_prop(&placements, &props)
+                .into_iter()
+                .map(|problem| format!("area '{area_id}' Switch {problem}")),
+        );
         let mut resolved_moving_platforms = Vec::new();
         for platform in moving_platforms {
             match platform.resolve(&kinematic_paths) {

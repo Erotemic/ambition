@@ -727,7 +727,7 @@ navigation merely to complete an abstraction.
 
 ## Candidate sequence and future acceptance
 
-These are planning gates, not work selected in [queue](../queue.md).
+These are planning gates, not work selected in the [work queues](../queues/README.md).
 
 | Candidate | Smallest coherent result | Evidence required when implementation is selected |
 | --- | --- | --- |

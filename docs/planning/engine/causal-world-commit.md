@@ -9,7 +9,7 @@ dated 2026-11-24. The [completion receipt](#completion-receipt-2026-11-21)
 retains the remaining native acceptance and identity limits. This
 reconciliation ran no new runtime witness. Since then, CW3's merchant deals
 and CW4's scoped finality have landed (2026-12-14).
-[The queue](../queue.md) selects work.
+[The work queues](../queues/README.md) select work.
 
 **Owners:** room history and confirmation remain in the selected host. Items,
 quests, flags and world values keep their typed mutation owners. This plan owns

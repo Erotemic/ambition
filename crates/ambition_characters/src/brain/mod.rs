@@ -595,12 +595,11 @@ mod slot_gesture_tests;
 #[cfg(test)]
 mod tests;
 
-/// It is authored vocabulary — `character_archetypes.ron` names these variants — and the content
+/// It is authored vocabulary — the character catalog names these variants — and the content
 /// compiler cannot link the actor crate. Generic kit vocabulary: the brain module is the
 /// universal-actor abstraction and shouldn't know named enemies, and the runtime brain rebuild
 /// (provoke-to-hostile, dismount) must reconstruct a brain from projected data without naming the
-/// content archetype enum. Authored per archetype in `character_archetypes.ron` and projected onto
-/// [`BrainProfile`] at spawn.
+/// content archetype enum. A [`BrainProfile`] in the character catalog carries one.
 //  `Serialize` because a `BrainProfile` carrying one is now authorable in the
 // character catalog, and `CharacterCatalogData` round-trips through serde for
 // the content pack. Deserialize alone would have made the new map write-only.

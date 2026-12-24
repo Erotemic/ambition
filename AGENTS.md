@@ -350,8 +350,9 @@ check available space before a substantial build.
 
 Build one profile: the one your work needs. Do not build a second one, or keep a
 binary fresh, in case Jon copies it. He usually does not run the game from a VM.
-Build a release copy for him (`scripts/run_vm_recent.sh`) only when he asks for
-one in this session.
+Build a release copy for him only when he asks for one in this session: build
+`ambition_app` with `--release` on this VM. `scripts/run_vm_recent.sh` does not
+build. Jon runs it on his host to copy and start the executable.
 
 ## Test placement
 

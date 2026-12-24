@@ -15,7 +15,7 @@ does not establish which generated files the user's running game selected.
 
 **Owner:** [music programs and owned playback](music-programs-and-playback.md).
 MUS1–MUS4 and MA1 remain complete at their recorded scope. The four cuts
-below extend current owners. [Queue](../queue.md) retains execution order;
+below extend current owners. [The work queues](../queues/README.md) retain execution order;
 this review does not start a general audio replacement.
 
 ## Assessment and progress to preserve

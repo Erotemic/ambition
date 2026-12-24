@@ -12,7 +12,7 @@ navigation owners at their respective boundaries.
 [authored technique admission](authored-technique-admission.md),
 [platformer navigation and reachability](platformer-navigation-and-reachability.md),
 [Smash parity inventory](../demos/smash-parity-inventory.md).
-**Scheduling:** [queue](../queue.md) is the execution ledger; this is the focused
+**Scheduling:** the [work queues](../queues/README.md) are the execution ledger; this is the focused
 owner document, not a second queue or a new binding ADR.
 
 ## 1. Product goal and decisions

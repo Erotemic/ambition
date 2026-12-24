@@ -60,11 +60,13 @@ nor a recording. The player brain (`tick_player_brain_from_control`) is where
 the platformer's buttons become body intent.
 
 The standard gamepad uses LT for Shield, RB for Interact, and RT for Dash
-(the shared Burst slot). Right stick press toggles the run or stance modifier.
-Keyboard and touch modifier controls use hold. View/Select opens inventory.
+(the shared Burst slot). Left stick press opens the map, right stick press opens
+the inventory, and View/Select is Reset. The defaults are in
+`opinions/ambition_input_opinions/src/defaults.rs`. The run or stance modifier
+has no default pad button. If a pad button is bound to it, each press toggles
+the modifier. Keyboard and touch modifier controls use hold.
 Menus do not change the toggle. Disconnects and binding changes clear it.
-Reset uses keyboard or touch controls. Saved control changes and game controls
-can replace these defaults. Bodies with Dash show Dash for the Burst slot;
+Saved control changes and game controls can replace these defaults. Bodies with Dash show Dash for the Burst slot;
 bodies that only have Dodge keep that action name.
 
 ## Local seats and controllers
@@ -104,8 +106,7 @@ pads can play with the keyboard in no slot.
 
 Witnesses: `seating::pad_table_tests` and `local_seats::tests` in
 `ambition_input` (run with `--features input`),
-`smash_in_the_host::a_pad_that_disconnects_on_the_select_screen_moves_no_other_hand`
-in `app_it`, and `each_pad_drives_its_own_seat` in `ambition_demo_smash_app`
+and `each_pad_drives_its_own_seat` in `ambition_demo_smash_app`
 (run with `--features input`).
 
 ## Menus and shell modes
@@ -132,15 +133,16 @@ is Enter, which is also Select: outside the open menu it pauses, and the
 opening press confirms nothing underneath; inside the menu it confirms. A
 dedicated Start, such as gamepad Start, also closes the menu.
 
-Menu controls are keyed by pad button and do not move with a gameplay layout
-(`presets::MENU_BUTTONS`): A confirms, B backs out, the bumpers turn pages,
-the D-pad moves. Each keyboard preset binds the key standing in for each
-button (`KeyboardPreset::key_for_button`): the Jump key confirms and the Blink
-key backs out. The keyboard's own keys sit beside them
-(`presets::KEYBOARD_MENU_KEYS`): Enter, numpad Enter and Space confirm, Escape
-and Backspace back out, Q/E and Page Up/Down turn pages, the arrows move. A
-stand-in wins a key both claim, so no key means two things inside a menu.
-Changing a menu control is one row in one of those tables.
+Menu controls have their own binding tables in
+`opinions/ambition_input_opinions/src/defaults.rs`. They do not come from the
+gameplay bindings. On a pad (`GAMEPAD_UI`), A confirms, B backs out, the bumpers
+turn pages and the D-pad moves. All keyboard presets share `KEYBOARD_SESSION`
+and `KEYBOARD_UI`: Enter, numpad Enter and Space confirm, Escape and Backspace
+back out, Page Up/Down turn pages and the arrows move. Each preset also has its
+own table (`CLASSIC_UI`, `JKL_UI`, `QWER_UI`, `UIPO_UI`). In each preset, the
+Jump key confirms and the Blink key backs out. Q and E turn pages, but the QWER
+preset confirms with Q. To change a menu control, change its row in these
+tables. If you change a gameplay key of a preset, also check its menu table.
 
 A prompt names a control as one `ambition_input::NamedControl`: its word,
 its published picture and the control itself, chosen once

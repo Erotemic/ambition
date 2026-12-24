@@ -9,9 +9,8 @@ reassessment](architecture-reassessment-and-composable-multiplayer.md).
 **Scope:** The Ambition game's BG3-style adaptive shared/split-screen couch co-op,
 using the engine's ordinary participant, live-room and view systems. This is a
 focused integration/acceptance design, not an independent work queue or a new
-multiplayer model. The executable priorities remain in
-[`../queue.md`](../queue.md) (`LOCAL-PLAY-MODES`, `COOP-RECOVERY`, and subsequent
-multiview work).
+multiplayer model. The [work queues](../queues/README.md)
+select execution.
 
 **Architecture authorities:**
 [`multiplayer-and-multiview.md`](multiplayer-and-multiview.md) owns the generic
@@ -239,7 +238,7 @@ camera easing as authoritative input.
 
 ## Remaining integration work and evidence
 
-`queue.md` owns execution, not this document. The corrected initial camera,
+The [work queues](../queues/README.md) own execution, not this document. The corrected initial camera,
 sprite, join-position, dialogue, blink, fixed-split, friendly-fire, local
 menu/UI and debug-view slices should not be reselected from their old
 implementation sequence. Preserve the following obligations:
@@ -316,8 +315,8 @@ below are from the maintainer's two-controller playtest and a source review.
 The source review did not execute a GPU playtest. Do not mark a symptom as
 fully fixed from a source change alone.
 
-**Execution:** [`../queue.md`](../queue.md), row `MULTIPLAYER-SEAMS`, is the
-only task list. This section gives causes, owners, contracts, and test design.
+**Execution:** the state is in the `MULTIPLAYER-SEAMS` row of
+[`../queue.md`](../queue.md#multiplayer-seams--make-local-multiplayer-safe-for-netplay). This section gives causes, owners, contracts, and test design.
 It extends this integration plan; it does not replace
 [`multiplayer-and-multiview.md`](multiplayer-and-multiview.md),
 [`netcode.md`](netcode.md), or

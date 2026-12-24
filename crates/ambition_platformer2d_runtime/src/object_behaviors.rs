@@ -367,7 +367,7 @@ pub fn prepare_creation(world: &mut World, caller: Entity, groups: &[&[BehaviorB
     let population = island_population(world, island);
     if population.saturating_add(count) > limits.max_bindings_per_island as usize
         || groups.iter().any(|group| group.len() > limits.max_bindings_per_object as usize) {
-        return Err("The object or session behavior bound cannot admit this creation batch.".into());
+        return Err("The object or simulation-island behavior bound cannot admit this creation batch.".into());
     }
     groups.iter().map(|group| prepare_bindings(world, group, limits)).collect()
 }

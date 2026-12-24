@@ -8,6 +8,9 @@ possessed-verb driving all landed (G-track, archived 07-05 review).
 2026-12-11: GNU-ton no longer rides his giant; his arena authors the two as
 partners (`fights_beside`). Boss-as-rider remains (the Boss of the Game on
 Full Stack), as do the pirate riders.
+2026-12-23 note: the board and dismount action that this ADR deferred is built.
+A body boards or gets off with Interact (`MountPress` and `commandeer_mounts` in
+`crates/ambition_mount/src/lib.rs`). `ControlGrant` still has only `Total`.
 
 ## Current implications for agents
 
@@ -182,6 +185,7 @@ in-game **board action is deferred**.
 **Deferred (later features, seams reserved):**
 - The in-game **board / dismount action** (walk up to a mount and pilot it). The
   authored "already mounted" state is done now; the interaction is not.
+  (Built later; see the 2026-12-23 note in Status.)
 - **Partial/disobedient control grants** (skittish/unstable). The `ControlGrant`
   seam exists; only `Total` ships until a content use case lands.
 - **Ability grant/disable** payloads on mounts — the seam exists; the sets are

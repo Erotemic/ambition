@@ -11,7 +11,7 @@ Related owners: [sprite renderer](sprite-renderer.md),
 [semantic parts and attachments](semantic-part-rendering-and-ragdolls.md),
 [body anchor bindings](body-anchor-bindings.md), and
 [presentation order and 2.5D](presentation-order-and-25d-rendering.md).
-The [engineering queue](../queue.md) selects delivery order.
+The [work queues](../queues/README.md) select delivery order.
 
 ## Goal
 

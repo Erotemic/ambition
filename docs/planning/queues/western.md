@@ -85,6 +85,8 @@ sword) passes the main way. Better abilities find more.
    parkour course, and a shortcut that opens from the far side.
 10. **The capital as a climb.** Join its wards so that a player can go from the
     rails to the top by more than one way.
+14. **[People see what you break](../game/property-and-witnesses.md).** Mae and
+    the Wet Whistle first. The brawl of the saloon outing can use it.
 
 ## Story, on top of the place
 

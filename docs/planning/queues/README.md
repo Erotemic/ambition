@@ -15,9 +15,9 @@ first: it must be good to play with no story in it.
 | 4 | [Tables and bands](tables-and-bands.md) | Poker, War and playable songs in the world, alone or together |
 | 5 | [Engine and release](engine-and-release.md) | Less contention between agents, and a build that we can trust |
 
-**Staffed now:** agents 1, 2 and 4 (Jon, 2026-12-23). Pages 3 and 5 have
-no agent. If your item waits for one of them, do the blocking part yourself:
-write it in the **In hand** line of that page first.
+**Staffed now:** agents 1, 2, 3 and 4 (Jon, 2026-12-23). Page 5 has no agent.
+If your item waits for it, do the blocking part yourself: write it in the
+**In hand** line of that page first.
 
 ## You are agent N
 

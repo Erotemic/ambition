@@ -48,7 +48,25 @@ pub enum FlameDirection {
     BodyUp,
 }
 
-/// What burns on a fire bed.
+/// The shape of a power aura. A character's own aura is one of these in the
+/// character's own colours.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+pub enum AuraStyle {
+    /// Broad spikes thrown up and out round a clear bowl, with dashes and
+    /// lightning before the body.
+    #[default]
+    Burst,
+    /// The same ring at rest: plain even spikes round a white light.
+    Corona,
+    /// One teardrop of large curved spikes to a point over the head.
+    Surge,
+    /// A dark painted mass with a bright inner cloud, and motes.
+    Shroud,
+    /// A tall column close to the body, white at the skin.
+    Instinct,
+}
+
+/// What burns.
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
 pub enum FlameForm {
     /// Many tongues over coals.
@@ -56,6 +74,11 @@ pub enum FlameForm {
     Fire,
     /// One still flame on a wick.
     Candle,
+    /// Power round a whole body, in the authored frames of this style.
+    /// `reach` is its size (0.55 as drawn), `flow_speed` its pace, `body_glow`
+    /// how much of it is over the body, `rim_strength` how strong it is (below
+    /// 1 it is a wash) and `embers` how much of its sparks.
+    Aura(AuraStyle),
 }
 
 /// Shape and timing of the flames on one visible occurrence.
@@ -63,6 +86,8 @@ pub enum FlameForm {
 #[serde(default, deny_unknown_fields)]
 pub struct IgnitionLook {
     pub palette: FlamePalette,
+    /// The colour of an aura's sparks.
+    pub spark: [f32; 3],
     pub direction: FlameDirection,
     pub reach: f32,
     /// Flame height in room units. It replaces `reach`, which is a share of
@@ -75,7 +100,9 @@ pub struct IgnitionLook {
     pub crown: f32,
     pub embers: f32,
     pub form: FlameForm,
-    /// How much a fire bed lights the room round it.
+    /// How much a fire bed lights the room round it. For an aura, how much of
+    /// its core colour shows: the light inside the corona, the highlights of
+    /// the burst.
     pub light: f32,
     pub lean: f32,
     pub flow_speed: f32,
@@ -88,6 +115,7 @@ pub struct IgnitionLook {
 impl IgnitionLook {
     pub const FIRE: Self = Self {
         palette: FlamePalette::WARM,
+        spark: [0.45, 0.95, 1.0],
         direction: FlameDirection::GravityUp,
         reach: 0.42,
         height: None,
@@ -109,7 +137,7 @@ impl IgnitionLook {
     };
 
     pub fn problems(&self) -> impl Iterator<Item = &'static str> + '_ {
-        let palette_ok = [self.palette.edge, self.palette.middle, self.palette.core]
+        let palette_ok = [self.palette.edge, self.palette.middle, self.palette.core, self.spark]
             .into_iter()
             .flatten()
             .all(|value| (0.0..=1.0).contains(&value));

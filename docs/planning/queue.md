@@ -1371,11 +1371,10 @@ no duplicate Rust reader remains. Report edit-to-test time for the slice.
 
 ### TEST-LANES — keep required test lanes executable
 
-**Owner:** [test consolidation action plan](test-suite-consolidation-action-plan-2026-10-26.md)
-and [test corpus evidence](test-corpus-static-audit-findings-2026-10-26.md).
-**Since 2026-12-04:** [test-suite rationalization](test-suite-rationalization.md)
+**Owner:** [test-suite rationalization](test-suite-rationalization.md)
 (Jon: too many tests, not only slow ones; routine verification under 20 minutes).
 It removes low-value tests by group, with the reasons and the coverage that remains.
+The earlier action plan (2026-10-26) and its records are in Git history.
 
 **Selected next action:** keep the lanes green. Steps 1 to 5 of the action
 plan are done, so what is left is the reds the lanes find; each is recorded
@@ -1385,13 +1384,13 @@ below with its cause. Steps 1 to 4:
   observes (2026-11-21);
 - step 3, the first diagnostic queue is classified (2026-11-21);
 - step 4, the repeated inputs of six modules are shared, with no test merged
-  (2026-11-21, [record](test-suite-consolidation-action-plan-2026-10-26.md#step-4-consolidate-repeated-inputs-not-the-behaviors)).
+  (2026-11-21).
 
 Step 5 is read in full. `two_players_two_live_rooms.rs` (71 tests),
 `a_room_rewinds_alone.rs` (18 witnesses, 14 hand-run controls) and the three
-reload modules (27 tests) gave 0 removals ([record](test-suite-consolidation-action-plan-2026-10-26.md#step-5-record-two_players_two_live_roomsrs-2026-11-21)).
+reload modules (27 tests) gave 0 removals (2026-11-21).
 The hosted-Smash half, `smash_in_the_host.rs`, went from 79 to 73 tests
-(2026-11-28, [record](test-suite-consolidation-action-plan-2026-10-26.md#step-5-record-smash_in_the_hostrs-2026-11-28)).
+(2026-11-28).
 Four tests that made the same call as a sibling were merged into it, and two
 print-only diagnostics whose questions are asserted elsewhere were deleted.
 No assertion was lost, and seven hosted boots are saved per run. Use
@@ -2595,9 +2594,11 @@ twelve rooms west of Dry Dock in `frontier.ldtk`, the auxiliary gate
 and Alice and Bob at the inn, two cues (`halfway_siding`, `the_rustler`)
 rendered here and not in this VM's registry.
 
-**Next action:** walk the route by hand and judge the staging (the drop
-through the trestle's planks, the cars' gaps, the jump off the Rustler);
-decide the slice's gameplay beats with Jon. **Done when:** a dial of
+The fall from the trestle, Rocq's robbery and the repair play
+(`cutscenes/west.ron`).
+
+**Next action:** none here. [Agent 1](queues/western.md) has the open work.
+**Done when:** a dial of
 `SIDING` arrives at the station, the inn, the trestle and Sprocket Row are
 walked, a drop from the trestle lands on the freight, the freight's head
 lets out into Clinker Flats, and both of Clinker's routes reach Pad Three.
@@ -2767,7 +2768,7 @@ Done 2026-12-10: SA1–SA7 landed, each with a real customer: `./run_tests.sh --
 
 ### BOSS-CHARACTER — one character path for bosses — ✅ DONE 2026-11-21
 
-Done 2026-11-21: a boss is an instance of its prepared character; each profile names its `character`, the pack refuses a name no row answers, the Hall shows every boss character, and the inspector bridge is deleted. Owner: [boss character unification](engine/boss-character-unification.md).
+Done 2026-11-21: a boss is an instance of its prepared character; each profile names its `character`, the pack refuses a name no row answers, the Hall shows every boss character, and the inspector bridge is deleted. Owner: [boss system](engine/boss-system.md#character-construction-unification).
 
 ### RADIANT-NPC-HTN — authored NPC lives and replaceable planning — ✅ DONE 2026-11-17
 
@@ -2821,16 +2822,10 @@ Done 2026-11-18: the long Jungle and Magical worlds are folded into connected re
 
 Done 2026-11-23: music handoffs are owned and entrances prepared. The prior same-product continuation finding is closed by explicit continuation-use identity (`2fb366d1e`); retain the owner's native-capture limits. Owner: [music programs and owned playback](engine/music-programs-and-playback.md#a-continuation-use-is-distinct-from-its-scheduling-deadline); [diagnostics](../systems/music-playback-diagnostics.md).
 
-**Gameplay follow-through, 2026-11-29:** the
-[MUS5–MUS8 source review](engine/music-gameplay-review.md) preserves that
-receipt. First retain Yarn source scope and retire the cut-rope retry
-entrance with its canonical attempt. Separate missed-plan recovery from
-real backend retry, then connect Inugami's published intro/body products
-and GNU-ton's retained intro ring to explicit native policy. The current
-executor, group limits and preparation remain. The reinforcement binding
-and typed script cue/state request are further authoring work in
-[tracks](tracks.md#combat-ai-and-behavior-reservoir), not conditions for
-reopening the completed November 23 work.
+**Gameplay follow-through:** MUS5–MUS7 landed 2026-12-01, and MUS8's first half
+on 2026-12-14. The [gameplay music review](engine/music-gameplay-review.md)
+holds the receipts and their limits. The typed script request that remains is
+in [tracks](tracks.md#combat-ai-and-behavior-reservoir).
 
 ### SCALE-FEEL — the same body behavior at a different scale
 
@@ -2842,7 +2837,7 @@ Done 2026-11-16: every outdoor pair of the other worlds keeps its door, each wit
 
 ### SMASH-DEFECTS — select-screen, respawn and result lifecycle
 
-Done 2026-11-10: SD-01 to SD-05 (off-page portraits drawn, default air jumps at respawn, a result clock that ran while paused, a stale mouse at route entry, invisible page controls), each with a headless test at its owner that a poison of its fix reddens. SD-06 (47 select-screen components marked changed on every idle frame, now 0) and SD-07 (one portrait resolution per occupied card per frame, now 0; a failed load restarted every frame, 8 ms a card on a VM missing two portraits) measured before and after; the windowed UI-layout saving of SD-06 is unmeasured and not claimed. Owner: [Smash defect review](demos/smash-defect-review-2026-10-31.md).
+Done 2026-11-10: SD-01 to SD-05 (off-page portraits drawn, default air jumps at respawn, a result clock that ran while paused, a stale mouse at route entry, invisible page controls), each with a headless test at its owner that a poison of its fix reddens. SD-06 (47 select-screen components marked changed on every idle frame, now 0) and SD-07 (one portrait resolution per occupied card per frame, now 0; a failed load restarted every frame, 8 ms a card on a VM missing two portraits) measured before and after; the windowed UI-layout saving of SD-06 is unmeasured and not claimed.
 
 ### NET-INPUT-WIDTH — remove idle room consensus from every frame
 

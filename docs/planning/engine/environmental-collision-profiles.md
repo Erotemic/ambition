@@ -7,7 +7,7 @@ quadrupeds first, and leave rounded shapes available for later customers.
 The art must communicate collision and hits. Prefer axis-aligned platforms
 and jumpable steps in level design, but make correctly authored ramps a
 reliable engine capability. This document proposes delivery gates; it does
-not select work in [the live queue](../queue.md).
+not select work in [the work queues](../queues/README.md).
 
 **Evidence:** current engine source, exported map-authoring assets, the
 maintainer's Hobford companion-dog report and the references below. This pass
@@ -756,7 +756,7 @@ and rebuilds cannot change authoritative movement or route choice.
 
 These are candidate milestones, not a second execution queue. Revalidate
 HEAD, choose a concrete customer and move only the next executable slice into
-[queue](../queue.md). ECP numbers identify scope, not a requirement to finish
+the [work queues](../queues/README.md). ECP numbers identify scope, not a requirement to finish
 all work before further game development.
 
 | Gate | Deliverable | Evidence before promotion of dependent work |

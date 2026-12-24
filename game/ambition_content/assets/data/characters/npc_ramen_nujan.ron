@@ -20,9 +20,11 @@
             // THE BODY: a little quicker than the hall walk, and the humanoid
             // four. Ordinary tuning values: change them if play says so.
             locomotion: Some((run_speed: 230.0, move_style: Walk)),
+            // His licence for cab 1729.
+            mount: Some((pilotable_classes: ["taxicab"])),
             max_health: Some(4),
             tags: ["mathematician", "humanoid", "fsm_faction", "playable_candidate"],
-            gameplay_description: "A light fighter whose blows are chalk-gold symbols written at arm's length from him: his body is seldom in the blow. His smashes are the factorial and the seal of -1/12; his grab is his scarf, which reaches far and is slow. His specials: a partition (a long poke), 1729 (he goes forward; two blows), a divergent series (a save), and -1/12 (a counter).",
+            gameplay_description: "A light fighter whose blows are chalk-gold symbols written at arm's length from him: his body is seldom in the blow. His smashes are the factorial and the seal of -1/12; his grab is his scarf, which reaches far and is slow. His specials: a partition (a long poke), taxicab 1729 (he drives a London cab across a gap, and can jump out of it), a divergent series (a save), and -1/12 (a counter).",
         barks: (
             idle: ["I dreamt the formulae; I merely wrote them down.", "The partitions grow faster than anyone expects."],
             hall: ["I woke up with a formula. I still need to prove it.", "1729: one cubed plus twelve cubed, or nine cubed plus ten cubed.", "I brought my notebooks from Math Town.", "You owe me an egg."],

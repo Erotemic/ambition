@@ -77,6 +77,7 @@ tween_rows:
   carl_runga: [idle, walk, run, fall, land_hard, attack_up, attack_down, hit, taunt, stage_smash]
   cassowary: [idle, walk, run, jump, fall, slash, taunt, notice, windup]
   patrol_car: [idle, run, fly, jump, fall]
+  london_taxicab: [idle, run, fly, jump, fall, "idle~mirrored", "run~mirrored", "fly~mirrored", "jump~mirrored", "fall~mirrored"]
   chicken: [idle, walk, run, jump, fall, fly, slash, taunt, notice, windup]
   chicken_hen: [idle, walk, run, jump, fall, fly, slash, taunt, notice, windup]
   compsognathus: [idle, walk, run, jump, fall, slash, taunt, notice, windup]

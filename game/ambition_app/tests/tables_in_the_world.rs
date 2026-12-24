@@ -185,6 +185,87 @@ fn a_game_of_war_has_a_winner_that_a_story_can_ask_for() {
     }
 }
 
+/// Elias deals Scout in for coins, and Scout plays War at the inn. After a
+/// save and a load, the purse and both results are as they were, and Elias
+/// and Cricket speak about them.
+#[test]
+fn a_poker_night_and_a_war_are_remembered_after_a_load() {
+    use crate::a_playthrough_of_the_persistent_world::{a_session_loaded_from, the_save_file};
+    use crate::alices_reading_reaches_bob::{converse, the_shipped_session};
+    use crate::neighbor_prefetch_prepares_rooms::cross;
+    const FUNDS: i32 = 2000;
+    const ELIAS: &str = "npc_frontier_prospector";
+    const CARDS: &str = "Is there a card game in this town?";
+    let mut app = the_shipped_session();
+    let scout = the_primary(&mut app);
+    cross(&mut app, scout, PlayerSlot(0), "frontier_wet_whistle");
+    app.world_mut().get_mut::<BodyWallet>(scout).unwrap().balance = FUNDS;
+    converse(&mut app, ELIAS, &["Lead?"]);
+    let before = converse(&mut app, ELIAS, &[CARDS, "Another time."]);
+    assert!(!before.iter().any(|line| line.contains("shark's hat money")), "{before:?}");
+
+    converse(&mut app, ELIAS, &[CARDS, "Deal me in — 40g"]);
+    until(&mut app, 60, "seat at the table", |app| game(app).is_some());
+    // All in each hand, and a new seat after a loss, until Scout wins.
+    let mut paid = 40;
+    let mut last = 0;
+    until(&mut app, 60_000, "win", |app| {
+        if game(app).is_none() {
+            sit(app, scout).unwrap();
+            paid += 40;
+            app.update();
+        }
+        press(app, 0, Ask::Pace(64).press());
+        press(app, 0, Ask::Act(PlayerAction::AllIn).press());
+        press(app, 0, Ask::Act(PlayerAction::Call).press());
+        let result = ended(app, "poker.wet_whistle");
+        if result == ["won"] {
+            return true;
+        }
+        if result == ["lost"] && last != paid {
+            last = paid;
+            press(app, 0, ActivityPress::LEAVE);
+            updates(app, 3);
+        }
+        false
+    });
+    press(&mut app, 0, ActivityPress::LEAVE);
+    updates(&mut app, 3);
+    let coins = purse(&app, scout);
+    assert!(coins > FUNDS - paid, "a win pays: {coins} coins after {paid} of buy-ins");
+
+    cross(&mut app, scout, PlayerSlot(0), "hobford_plough");
+    converse(&mut app, "npc_hobford_duckworth", &["Is that a deck of cards?", "Deal me in."]);
+    until(&mut app, 60, "game of War", |app| !app.world().resource::<WarGames>().0.is_empty());
+    until(&mut app, 20_000, "end of the war", |app| {
+        press(app, 0, TURN_UP);
+        !ended(app, "war.hobford_inn.winner").is_empty()
+    });
+    let winner = ended(&app, "war.hobford_inn.winner");
+    press(&mut app, 0, ActivityPress::LEAVE);
+    updates(&mut app, 3);
+
+    let (root, written) = the_save_file(&mut app);
+    drop(app);
+    let mut app = a_session_loaded_from(&root, &written);
+    let scout = the_primary(&mut app);
+    assert_eq!(purse(&app, scout), coins);
+    assert_eq!(ended(&app, "poker.wet_whistle"), ["won"]);
+    assert_eq!(ended(&app, "war.hobford_inn.winner"), winner);
+    cross(&mut app, scout, PlayerSlot(0), "frontier_wet_whistle");
+    let after = converse(&mut app, ELIAS, &[CARDS, "Another time."]);
+    assert!(after.iter().any(|line| line.contains("shark's hat money")), "{after:?}");
+    cross(&mut app, scout, PlayerSlot(0), "hobford_plough");
+    let said = converse(&mut app, "npc_hobford_cricket", &["Who won at cards?"]).join("\n");
+    let names = match winner[0].as_str() {
+        "player" => "You did!",
+        "npc_hobford_cricket" => "Me",
+        "npc_hobford_duckworth" => "Duckworth",
+        _ => "Sir Cumference",
+    };
+    assert!(said.contains(names), "{winner:?} won, and Cricket says: {said}");
+}
+
 #[test]
 fn each_player_at_a_war_table_has_a_table_and_turns_its_own_card() {
     let (mut app, pads, bodies) = two_players();

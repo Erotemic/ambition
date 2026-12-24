@@ -202,6 +202,18 @@ fn declare(facet: &FacetSource<'_>, rows: &[ItemMeta], out: &mut FacetOutcome) {
                     .fix("a Costume gives each character that can wear it a look: `looks: {\"player\": \"player_pirate\"}`"),
             );
         }
+        if (row.category == crate::ItemCategory::Vehicle) != row.calls.is_some() {
+            out.report(
+                facet
+                    .diagnostic(
+                        DiagnosticCode::MalformedProviderBinding,
+                        format!("item `{item_id}` is a Vehicle or names what it `calls`, and not both"),
+                    )
+                    .about(id.clone())
+                    .at_field("calls")
+                    .fix("a Vehicle names the character it calls out: `calls: Some(\"patrol_car\")`"),
+            );
+        }
         if row.use_effect.is_some() && row.category != crate::ItemCategory::Consumable {
             out.report(
                 facet

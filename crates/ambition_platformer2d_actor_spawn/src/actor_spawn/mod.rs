@@ -848,6 +848,9 @@ pub fn spawn_runtime_minion_into(sprite_content: &ambition_sprite_sheet::SpriteC
             1.0,
             &mount.pilotable_classes,
         );
+        if mount.encloses {
+            scope.insert(ambition_mount::EnclosesRider);
+        }
     }
     if let Some(rs) = render {
         scope.insert(ambition_combat::components::ActorRenderSize(rs));
@@ -1275,6 +1278,9 @@ pub fn attach_character_mount_role(
         definition.vitals.mass.unwrap_or(1.0),
         &mount.pilotable_classes,
     );
+    if mount.encloses {
+        scope.insert(ambition_mount::EnclosesRider);
+    }
 }
 
 /// The mount role, from values: a CHARACTER that states it is rideable is the

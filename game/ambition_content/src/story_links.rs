@@ -34,6 +34,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../rhai/barrow_king.rhai"),
     include_str!("../rhai/overflow.rhai"),
     include_str!("../rhai/barrow_wheelworks.rhai"),
+    include_str!("../rhai/basis_lens.rhai"),
     include_str!("../rhai/bossofthegame.rhai"),
     include_str!("../rhai/cloud_sheep.rhai"),
     include_str!("../rhai/intro_training.rhai"),

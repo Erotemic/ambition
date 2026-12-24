@@ -25,6 +25,11 @@ const HOTEL_SQUARE: &str = "math_hotel_square";
 const LOBBY: &str = "math_hotel_lobby";
 const CORRIDOR: &str = "hotel/floor/0";
 const SPECTRAL_LANDING: &str = "math_hotel_spectral_landing";
+const GALLERY: &str = "math_hotel_eigen_gallery";
+const STAIR: &str = "math_hotel_grand_stair";
+const GAP: &str = "math_hotel_spectral_gap";
+const SUITES: &str = "math_hotel_shifted_suites";
+const CHUTE: &str = "math_hotel_laundry_chute";
 const SPECTRAL_SERVICE: &str = "math_hotel_service_landing";
 const REAPER_HALL: &str = "math_hotel_gram_reaper";
 const REAPER: &str = "hylbert_hotel.gram_reaper";
@@ -46,23 +51,28 @@ fn the_haunted_wing_is_walkable_and_its_service_lift_opens_from_the_far_end() {
     protect_the_walker(&mut app);
     go(&mut app, SPECTRAL_LANDING, Some("math_hotel_lobby_spectral"));
     assert!(standing_walls(&mut app).contains("math_hotel_spectral_landing_lift_lock"));
+    // Solving the three lenses is the player's work (`the_lenses_light_*`);
+    // here their flags are set, so that the walk is of the ways they open.
+    for lens in ["spectral_lens_gallery", "spectral_lens_gap", "spectral_lens_suites"] {
+        app.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data_mut().set_flag(lens, true);
+    }
     let mut cast = std::collections::BTreeSet::new();
-    for room in [SPECTRAL_LANDING, "math_hotel_eigen_gallery", "math_hotel_spectral_gap", "math_hotel_shifted_suites", SPECTRAL_SERVICE] {
-        if live_room(&mut app) != room {
-            go(&mut app, room, None);
-        }
+    let mut seen = |app: &mut bevy::prelude::App| {
         let world = app.world_mut();
         let mut q = world.query::<&CharacterForm>();
         cast.extend(q.iter(world).map(|worn| worn.id().to_owned()));
+    };
+    seen(&mut app);
+    // Out along the gap, up the chute, and back over the suites to the stair;
+    // then down to the Reaper's floor.
+    for room in [GALLERY, STAIR, GAP, CHUTE, SUITES, CHUTE, GAP, STAIR, SPECTRAL_SERVICE] {
+        go(&mut app, room, None);
+        seen(&mut app);
     }
     for enemy in ["eigenghost", "decomposing_specter", "spectral_perturbation", "shift_operator"] {
         assert!(cast.contains(enemy), "the dungeon did not build {enemy}");
     }
     assert!(standing_walls(&mut app).contains("math_hotel_service_landing_lift_lock"));
-    for room in ["math_hotel_shifted_suites", "math_hotel_spectral_gap", "math_hotel_eigen_gallery", SPECTRAL_LANDING,
-                 "math_hotel_eigen_gallery", "math_hotel_spectral_gap", "math_hotel_shifted_suites", SPECTRAL_SERVICE] {
-        go(&mut app, room, None);
-    }
     go_to(&mut app, ae::Vec2::new(332.0, 552.0), "the service lift breaker");
     tap(&mut app, bevy::prelude::KeyCode::KeyF);
     for _ in 0..30 { app.update(); }
@@ -71,6 +81,76 @@ fn the_haunted_wing_is_walkable_and_its_service_lift_opens_from_the_far_end() {
     go(&mut app, SPECTRAL_SERVICE, Some("math_hotel_spectral_landing_service"));
     go(&mut app, REAPER_HALL, Some("math_hotel_service_landing_east"));
     assert!(standing_walls(&mut app).contains("hylbert_reaper_treasury_seal"));
+}
+
+const CRYSTAL: &str = "hylbert_basis_crystal";
+
+/// The live crystals of a lens room.
+fn crystals_of(app: &mut bevy::prelude::App, form: &str) -> Vec<(bevy::prelude::Entity, ae::Vec2)> {
+    use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
+    let world = app.world_mut();
+    let mut q = world.query::<(bevy::prelude::Entity, &CharacterForm, &ae::BodyKinematics, &BodyHealth)>();
+    q.iter(world).filter(|(_, worn, _, health)| worn.id() == form && health.alive()).map(|(e, _, body, _)| (e, body.pos)).collect()
+}
+
+/// Each lens room can be solved with the blows its crystals take, its gate
+/// stands until then, and the lens is lit by the last blow and not before.
+#[test]
+#[ignore = "dev check: change the lenses of the spectral wing"]
+fn the_lenses_light_when_their_crystals_and_the_lens_are_on_one_line() {
+    use ambition_platformer2d::characters::actor::CharacterForm;
+    use ambition_platformer2d::combat::components::ActorDisposition;
+    use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
+    const LEVEL: &str = "hylbert_basis_crystal_level";
+    const RISE: &str = "hylbert_basis_crystal_rise";
+    const FREE: &str = "hylbert_basis_crystal_free";
+    // A blow: the crystal, the place it is near, how far to the side of it the
+    // player stands (on the floor, so 0 is under it), and the damage.
+    type Blow = (&'static str, f32, f32, i32);
+    let rooms: [(&str, &str, Vec<Blow>); 3] = [
+        (GALLERY, "spectral_lens_gallery", vec![(LEVEL, 1520.0, -60.0, 1), (LEVEL, 1552.0, -60.0, 1)]),
+        (GAP, "spectral_lens_gap", vec![(LEVEL, 1624.0, 60.0, 1), (LEVEL, 1592.0, 60.0, 1), (RISE, 1848.0, 0.0, 1), (RISE, 1848.0, 0.0, 1)]),
+        (SUITES, "spectral_lens_suites", vec![(CRYSTAL, 1720.0, 0.0, 99), (LEVEL, 1592.0, -60.0, 1), (LEVEL, 1624.0, -60.0, 1),
+            (FREE, 1832.0, -60.0, 1), (FREE, 1864.0, -60.0, 1), (FREE, 1896.0, 0.0, 1), (FREE, 1896.0, 0.0, 1)]),
+    ];
+    for (room, lit, blows) in rooms {
+        let gate = format!("{room}_lens_gate");
+        let mut app = a_session_in(room);
+        protect_the_walker(&mut app);
+        let foes: Vec<bevy::prelude::Entity> = {
+            let world = app.world_mut();
+            let mut q = world.query::<(bevy::prelude::Entity, &ActorDisposition, &CharacterForm)>();
+            q.iter(world).filter(|(_, d, worn)| d.is_hostile() && !worn.id().starts_with(CRYSTAL)).map(|(e, ..)| e).collect()
+        };
+        for foe in foes { app.world_mut().despawn(foe); }
+        for _ in 0..30 { app.update(); }
+        assert!(standing_walls(&mut app).contains(&gate), "{gate} stands before its lens is lit");
+        assert!(!flag(&app, lit), "{lit} is not lit by the crystals as they first stand");
+        for (i, &(form, near, aside, damage)) in blows.iter().enumerate() {
+            let (node, at) = crystals_of(&mut app, form).into_iter()
+                .min_by(|a, b| (a.1.x - near).abs().total_cmp(&(b.1.x - near).abs()))
+                .unwrap_or_else(|| panic!("no live {form} in {room}"));
+            assert!((at.x - near).abs() < 3.0, "blow {i}: {form} is at {at:?}, not at x {near}");
+            let stand = |app: &mut bevy::prelude::App| {
+                let world = app.world_mut();
+                let mut q = world.query_filtered::<&mut ae::BodyKinematics, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>();
+                for mut body in q.iter_mut(world) { body.pos = ae::Vec2::new(at.x + aside, 680.0); body.vel = ae::Vec2::ZERO; }
+            };
+            stand(&mut app);
+            app.update();
+            app.world_mut().write_message(HitEvent { status: None, origin: None,
+                properties: Default::default(), contact: None, pieces: Vec::new(),
+                volume: ae::Aabb::new(at, ae::Vec2::splat(21.0)).into(),
+                damage, source: HitSource::Melee, attacker: None, room: None,
+                target: HitTarget::Body(node), mode: HitMode::Knockback, knockback: None,
+                ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
+            });
+            for _ in 0..60 { stand(&mut app); app.update(); }
+            let now: Vec<_> = [CRYSTAL, LEVEL, RISE, FREE].iter().flat_map(|form| crystals_of(&mut app, form)).map(|(_, at)| at).collect();
+            assert_eq!(flag(&app, lit), i + 1 == blows.len(), "blow {i} on {form}: the last blow lights {lit} (crystals {now:?})");
+        }
+        assert!(!standing_walls(&mut app).contains(&gate), "{gate} opens when its lens is lit");
+    }
 }
 
 #[test]
@@ -101,6 +181,13 @@ mod reaper_basis {
     use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::{App, Entity};
+
+    /// The Reaper and his health, while he is in the room.
+    pub fn reaper_hp(app: &mut App) -> Option<(Entity, i32)> {
+        let world = app.world_mut();
+        let mut bosses = world.query::<(Entity, &BossConfig, &BodyHealth)>();
+        bosses.iter(world).find(|(_, config, _)| config.id == REAPER).map(|(boss, _, health)| (boss, health.current()))
+    }
 
     pub fn guarded(app: &mut App) -> bool {
         let world = app.world_mut();
@@ -206,8 +293,34 @@ mod reaper_basis {
         use ambition_platformer2d::characters::actor::CharacterForm;
         let found = crystals(app);
         found.into_iter().filter(|(e, _)| {
-            app.world().get::<CharacterForm>(*e).is_some_and(|form| form.id() == "gram_reaper_basis_anchor")
+            app.world().get::<CharacterForm>(*e).is_some_and(|form| form.id().starts_with("gram_reaper_basis_anchor"))
         }).collect()
+    }
+
+    /// The anchored crystal of one kind: which ways a blow slides it.
+    pub fn anchor_of(app: &mut App, kind: &str) -> Entity {
+        use ambition_platformer2d::characters::actor::CharacterForm;
+        anchors(app).into_iter().map(|(e, _)| e)
+            .find(|e| app.world().get::<CharacterForm>(*e).is_some_and(|form| form.id() == kind))
+            .unwrap_or_else(|| panic!("no {kind} in this basis"))
+    }
+
+    /// The frames a shoved crystal takes to be nearly at its place. The line
+    /// he can cross moves with it, so a check does not wait longer.
+    const SETTLE: usize = 14;
+
+    /// Strike `node` from under it, on the floor, and let it settle.
+    pub fn raise(app: &mut App, node: Entity) -> ae::Vec2 {
+        let at = app.world().get::<ae::BodyKinematics>(node).unwrap().pos;
+        stand_player_at(app, at.x);
+        app.update();
+        hit(app, node, 1);
+        for _ in 0..SETTLE {
+            stand_player_at(app, at.x);
+            app.update();
+        }
+        app.world().get::<ae::BodyKinematics>(node).map(|body| body.pos)
+            .unwrap_or_else(|| panic!("the crystal struck at {at:?} went (his core {:?}, guarded {})", core(app), guarded(app)))
     }
 
     /// Put the player at `x` on the hall's floor, standing still.
@@ -297,11 +410,12 @@ mod reaper_basis {
         stand_player_at(app, at.x - dir * 60.0);
         app.update();
         hit(app, node, 1);
-        for _ in 0..40 {
+        for _ in 0..SETTLE {
             stand_player_at(app, at.x - dir * 60.0);
             app.update();
         }
-        app.world().get::<ae::BodyKinematics>(node).unwrap().pos
+        app.world().get::<ae::BodyKinematics>(node).map(|body| body.pos)
+            .unwrap_or_else(|| panic!("the crystal struck at {at:?} went (his core {:?}, guarded {})", core(app), guarded(app)))
     }
 
     /// Wound him to `hp`, or until a phase change makes him untouchable.
@@ -360,9 +474,9 @@ fn the_gram_reaper_weakens_when_he_lines_up_with_a_dependent_pair() {
 }
 
 /// Each phase raises a larger basis. Phase II's five include two ANCHORED
-/// crystals: a blow cannot break one, only slide it along its level track,
-/// away from the player. Their line starts out of his reach; slide them
-/// together and it tilts into it, and luring him onto it weakens him. The
+/// crystals: a blow cannot break one, only slide it away from the player, one
+/// level and one up or down. Their line starts out of his reach; raise the
+/// one that rises and it tilts into it, and luring him onto it weakens him. The
 /// enrage's six hold a line of three anchored at its ends: break the three
 /// off it, lure him on, and he weakens. Each phase lock plays its transition
 /// row, and an open Reaper's heart beats.
@@ -403,27 +517,29 @@ fn the_gram_reapers_basis_grows_and_keeps_a_dependent_line_each_phase() {
     for _ in 0..30 { app.update(); }
     assert_eq!(crystals(&mut app).len(), 2, "only the anchored crystals stand");
     assert!(guarded(&mut app), "two anchored crystals off his core still guard him");
-    // A blow slides one level, away from the player.
-    let (a, b) = (held[0].0, held[1].0);
+    // A blow slides the level one level, away from the player.
+    let (a, b) = (anchor_of(&mut app, "gram_reaper_basis_anchor"), anchor_of(&mut app, "gram_reaper_basis_anchor_rise"));
     let pos = |app: &mut bevy::prelude::App, e| app.world().get::<ae::BodyKinematics>(e).unwrap().pos;
     let before = pos(&mut app, a);
     let toward = pos(&mut app, b).x;
     let after = shove(&mut app, a, toward);
-    assert!((after.y - before.y).abs() < 0.5, "a shoved anchor stays on its level track ({before:?} -> {after:?})");
+    assert!((after.y - before.y).abs() < 0.5, "a level anchor stays on its level track ({before:?} -> {after:?})");
     assert!((after.x - before.x).abs() > 30.0, "a blow shoves an anchor along its track ({before:?} -> {after:?})");
     assert!((after.x - before.x).signum() == (toward - before.x).signum(), "it slides away from the player");
-    // Out of his reach at first: slide them together until their line
-    // meets his core's height inside the hall, well clear of both.
-    let mut shoves = 1;
+    // Out of his reach at first: raise the other until their line meets his
+    // core's height inside the hall, well clear of both. A few blows do it.
+    let before = pos(&mut app, b);
+    let after = raise(&mut app, b);
+    assert!((after.x - before.x).abs() < 0.5, "a rising anchor stays on its upright track ({before:?} -> {after:?})");
+    assert!(after.y < before.y - 20.0, "struck from below, it goes up ({before:?} -> {after:?})");
+    let mut blows = 2;
     loop {
         let (pa, pb) = (pos(&mut app, a), pos(&mut app, b));
         let x = crossing(pa, pb, core(&mut app).y);
         if (360.0..1240.0).contains(&x) && (x - pa.x).abs() > 60.0 && (x - pb.x).abs() > 60.0 { break; }
-        assert!(shoves < 14, "fourteen shoves did not bring the anchors' line into his reach (crossing at {x})");
-        let far = if (pa.x - 800.0).abs() > (pb.x - 800.0).abs() { a } else { b };
-        let other = if far == a { pb } else { pa };
-        shove(&mut app, far, other.x);
-        shoves += 1;
+        assert!(blows < 6, "six blows did not bring the anchors' line into his reach (crossing at {x}: {pa:?} {pb:?})");
+        raise(&mut app, b);
+        blows += 1;
     }
     assert!(guarded(&mut app), "a line he is not on does not open him");
     let (pa, pb) = (pos(&mut app, a), pos(&mut app, b));
@@ -437,8 +553,25 @@ fn the_gram_reapers_basis_grows_and_keeps_a_dependent_line_each_phase() {
     let third_lines = lines(&third);
     assert_eq!(third_lines.len(), 1, "the enrage has one line of three");
     weaken_on(&mut app, &third, &third_lines[0]);
-    let (_, before, _) = reaper(&mut app);
-    wound_to(&mut app, before - 2);
+    // The last opening ends him: the treasury opens, and stays open.
+    use ambition_platformer2d::persistence::{save::AmbitionGameSave, save_data::PersistedEncounterState};
+    let seal = "hylbert_reaper_treasury_seal";
+    let cleared = |app: &bevy::prelude::App| matches!(app.world().resource::<AmbitionGameSave>().data().boss(REAPER), PersistedEncounterState::Cleared);
+    assert!(standing_walls(&mut app).contains(seal), "the seal stands while he lives");
+    for _ in 0..40 {
+        if reaper_hp(&mut app).is_none_or(|(boss, hp)| { if hp > 0 { hit(&mut app, boss, 4); } hp <= 0 }) { break; }
+        for _ in 0..3 { app.update(); }
+    }
+    for _ in 0..600 {
+        app.update();
+        if cleared(&app) { break; }
+    }
+    assert!(cleared(&app), "his defeat is saved (he has {:?})", reaper_hp(&mut app));
+    for _ in 0..30 { app.update(); }
+    assert!(!standing_walls(&mut app).contains(seal), "the seal opens when he falls");
+    go(&mut app, "math_hotel_spectral_treasury", Some("math_hotel_gram_reaper_east"));
+    go(&mut app, REAPER_HALL, Some("math_hotel_spectral_treasury_west"));
+    assert!(!standing_walls(&mut app).contains(seal), "the seal stays open");
 }
 
 #[test]
@@ -545,55 +678,6 @@ fn a_complete_live_basis_is_required_for_the_gram_reapers_guard() {
         app.update();
     }
     panic!("the Reaper did not restore a complete basis after re-entry");
-}
-
-#[test]
-#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
-fn defeating_the_gram_reaper_opens_the_treasury_and_keeps_it_open() {
-    use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter};
-    use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
-    use ambition_platformer2d::persistence::{save::AmbitionGameSave, save_data::PersistedEncounterState};
-    let mut app = a_session_in(REAPER_HALL);
-    protect_the_walker(&mut app);
-    assert!(standing_walls(&mut app).contains("hylbert_reaper_treasury_seal"));
-    go_to(&mut app, ae::Vec2::new(680.0, 672.0), "the Reaper's reach");
-    let mut struck = false;
-    for _ in 0..600 {
-        let target = {
-            let world = app.world_mut();
-            let mut q = world.query::<(bevy::prelude::Entity, &BossConfig, &BossEncounter, &ae::BodyKinematics)>();
-            q.iter(world).find_map(|(entity, config, status, body)| {
-                (config.id == REAPER && !status.guarded && status.encounter.as_ref().is_some_and(|phase| !phase.boss_invulnerable()))
-                    .then_some((entity, body.pos))
-            })
-        };
-        if let Some((reaper, at)) = target {
-            app.world_mut().write_message(HitEvent { status: None,
-                origin: None,
-                properties: Default::default(),
-                contact: None,
-                pieces: Vec::new(), volume: ae::Aabb::new(at, ae::Vec2::splat(200.0)).into(),
-                damage: 9999, source: HitSource::Melee, attacker: None, room: None,
-                target: HitTarget::Body(reaper), mode: HitMode::Knockback, knockback: None,
-                ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
-            });
-            struck = true;
-            app.update();
-            break;
-        }
-        app.update();
-    }
-    assert!(struck, "the authored Reaper never entered a vulnerable phase");
-    for _ in 0..600 {
-        app.update();
-        if matches!(app.world().resource::<AmbitionGameSave>().data().boss(REAPER), PersistedEncounterState::Cleared) { break; }
-    }
-    assert!(matches!(app.world().resource::<AmbitionGameSave>().data().boss(REAPER), PersistedEncounterState::Cleared));
-    for _ in 0..30 { app.update(); }
-    assert!(!standing_walls(&mut app).contains("hylbert_reaper_treasury_seal"));
-    go(&mut app, "math_hotel_spectral_treasury", Some("math_hotel_gram_reaper_east"));
-    go(&mut app, REAPER_HALL, Some("math_hotel_spectral_treasury_west"));
-    assert!(!standing_walls(&mut app).contains("hylbert_reaper_treasury_seal"));
 }
 
 /// Enter from Hotel Square. Walk up to floor 1 and return to the square.

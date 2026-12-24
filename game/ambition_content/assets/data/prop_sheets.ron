@@ -1536,6 +1536,8 @@
     // treasury's sealed grille (lock-wall looks).
     "hylbert_lift_gate": (),
     "hylbert_treasury_seal": (),
+    "hylbert_basis_lens": (),
+    "hylbert_basis_lens_lit": (),
     "hylbert_wall_sconce": (),
     "hylbert_chandelier": (),
     "hylbert_case_trunk": (),

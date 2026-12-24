@@ -2159,6 +2159,8 @@ mod prompt_tests {
         let stick = app.world_mut().spawn((TouchSurface::Movement, Visibility::Hidden)).id();
         let player = app.world_mut().query_filtered::<Entity, With<InputParticipant>>().iter(app.world()).next().unwrap();
         let mut contexts = ParticipantContexts::default();
+        // The menu under it has the input again when it closes.
+        contexts.declare(ContextClaim::capturing(ambition_input::PAUSE_CONTEXT, 10));
         contexts.declare(ContextClaim::capturing(KEYPAD, 500));
         app.world_mut().entity_mut(player).insert(contexts);
         app.world_mut().resource_mut::<TouchScreenContexts>().declare(KEYPAD);

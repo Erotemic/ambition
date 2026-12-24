@@ -53,9 +53,9 @@ impl AtActivity {
 /// Whether an authored argument names the body `id`, of the character `form`.
 pub(crate) fn names(who: &AuthoredArg, id: &SimId, form: Option<&str>) -> bool {
     match who {
-        AuthoredArg::Reference(wanted) => wanted == id,
         AuthoredArg::Name(character) => form == Some(character.as_str()),
-        _ => false,
+        // A conversation in a live room names the body and its room.
+        who => who.as_reference() == Some(id),
     }
 }
 

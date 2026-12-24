@@ -663,6 +663,11 @@ pub struct LiveRoomSpecs<'w, 's> {
 }
 
 impl<'w, 's> LiveRoomSpecs<'w, 's> {
+    /// Whether some live room has the definition `id`.
+    pub fn is_live(&self, id: &str) -> bool {
+        self.roots.iter().any(|(_, definition)| definition.spec().id == id)
+    }
+
     /// A traveler can approach an edge to leave. A route inside the room
     /// cannot jump through that edge or walk off it to a lower floor.
     pub fn edge_barriers(

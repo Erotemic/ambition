@@ -524,7 +524,7 @@ fn hear_the_song(
     };
     // The band's own music stops in the room where the song plays.
     let stage = musicians.iter().filter_map(|(body, seat, item)| {
-        let slot = seat.and_then(|seat| seat.performance().map(|(slot, _)| slot)).or_else(|| item.map(PlayingItem::slot))?;
+        let slot = seat.and_then(|seat| seat.performance().map(|(slot, _)| slot)).or_else(|| item.and_then(PlayingItem::playing_at))?;
         def.parts.get(slot).map(|layer| (rooms.of(body), layer.clone()))
     });
     let (mut taken, mut with) = (BTreeSet::new(), BTreeSet::new());

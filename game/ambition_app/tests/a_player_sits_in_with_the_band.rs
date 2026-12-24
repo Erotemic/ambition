@@ -143,7 +143,7 @@ fn scout_borrows_the_guitar_and_puts_it_down() {
     the_band_plays(&mut sim);
     let sable = who(sim.world_mut(), "npc_hobford_bard_sable");
     for _ in 0..2400 {
-        if sim.world().get::<PlayingItem>(sable).is_some_and(|item| item.slot() == "inn_stage_guitar") {
+        if sim.world().get::<PlayingItem>(sable).is_some_and(|item| item.playing_at() == Some("inn_stage_guitar")) {
             break;
         }
         sim.step(base());

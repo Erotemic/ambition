@@ -1664,7 +1664,7 @@ fn a_charged_release_scales_the_spawned_hitbox() {
                             autocancel_after_s: None,
                             sprite_spin_hz: None,
                             equips: None,
-                            shot_damage: None,
+                            shot_damage: None, beats: None,
                             windows: [
                                 (start_s: 0.0, end_s: 0.2, tag: Startup, volumes: []),
                                 (start_s: 0.2, end_s: 0.4, tag: Active, volumes: [
@@ -2161,7 +2161,7 @@ fn gesture_test_move(id: &str) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }
@@ -2327,7 +2327,7 @@ fn lunge_facing_left_at(unmirrored: bool, scale: f32) -> (ae::Vec2, f32) {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     };
@@ -5146,7 +5146,7 @@ fn uncancelable(id: &str) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }
@@ -5480,7 +5480,7 @@ fn charging_smash() -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }
@@ -5978,7 +5978,7 @@ fn defended_move() -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }
@@ -6280,7 +6280,7 @@ fn chain_link(
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }
@@ -7109,7 +7109,7 @@ fn a_buffered_up_special_replays_as_an_up_special_after_the_stick_centres() {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     };

@@ -9,7 +9,7 @@ use bevy_note_highway_core::{Note, NoteKind, NoteState, RunEvent, MAX_LANES};
 
 use crate::geometry::{lane_x, GemShape};
 use crate::kit::{Kit, FORMS, NEAR_END};
-use crate::{Highway, HighwayClock, HighwayEvent, HighwayLook, HighwayPart, HighwayStep, HighwaySystems, NoteStyle};
+use crate::{Highway, HighwayTrack, HighwayClock, HighwayEvent, HighwayLook, HighwayPart, HighwayStep, HighwaySystems, NoteStyle};
 
 /// Seconds that the light takes up the track when the quasar power starts.
 const SURGE: f32 = 0.6;
@@ -28,7 +28,7 @@ const REST_LIGHT: f32 = 0.0;
 pub(crate) fn build(app: &mut App) {
     app.add_systems(
         Update,
-        (build_tracks, feel, start_fires, (scroll, press_targets, burn))
+        (show_the_runs, build_tracks, feel, start_fires, (scroll, press_targets, burn))
             .chain()
             .in_set(HighwaySystems::Draw)
             // A headless host has no meshes: its tracks play and draw nothing.
@@ -119,16 +119,29 @@ enum FireLook {
     Splinter,
 }
 
+/// Each run writes the track that is drawn for it.
+fn show_the_runs(mut commands: Commands, mut runs: Query<(Entity, &Highway, &HighwayClock, Option<&mut HighwayTrack>)>) {
+    for (entity, highway, clock, track) in &mut runs {
+        if let Some(mut track) = track {
+            track.follow(&highway.run, clock.0);
+        } else {
+            let mut track = HighwayTrack::new(highway.run.chart().clone());
+            track.follow(&highway.run, clock.0);
+            commands.entity(entity).insert(track);
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn build_tracks(
     mut commands: Commands,
-    highways: Query<(Entity, &Highway, &HighwayLook, Option<&RenderLayers>), Without<Kit>>,
+    highways: Query<(Entity, &HighwayTrack, &HighwayLook, Option<&RenderLayers>), Without<Kit>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut images: ResMut<Assets<Image>>,
 ) {
     for (highway, track, look, layers) in &highways {
-        let lanes = track.run.chart().lanes;
+        let lanes = track.chart.lanes;
         let layers = layers.cloned().unwrap_or_default();
         let kit = Kit::new(look, lanes, &mut meshes, &mut materials, &mut images);
         commands.entity(highway).with_children(|parts| {
@@ -201,7 +214,7 @@ struct Drawn {
 #[allow(clippy::type_complexity)]
 fn scroll(
     mut commands: Commands,
-    mut highways: Query<(Entity, &Highway, &HighwayClock, &HighwayLook, &Kit, &Mood, &mut Pieces, Option<&RenderLayers>)>,
+    mut highways: Query<(Entity, &HighwayTrack, &HighwayClock, &HighwayLook, &Kit, &Mood, &mut Pieces, Option<&RenderLayers>)>,
     mut drawn: Query<(&mut Transform, &mut Mesh3d, &mut MeshMaterial3d<StandardMaterial>)>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
@@ -242,9 +255,8 @@ fn scroll(
 
 /// `front` is how much of the track has the star colour. A note changes as the
 /// front goes by it.
-fn laid_out(track: &Highway, now: f64, look: &HighwayLook, kit: &Kit, front: f32) -> HashMap<Piece, Drawn> {
-    let run = &track.run;
-    let chart = run.chart();
+fn laid_out(track: &HighwayTrack, now: f64, look: &HighwayLook, kit: &Kit, front: f32) -> HashMap<Piece, Drawn> {
+    let chart = &track.chart;
     let z_at = |time: f64| ((now - time) * f64::from(look.speed)) as f32;
     let from = now - f64::from(NEAR_END / look.speed);
     let to = now + f64::from(look.length / look.speed);
@@ -259,7 +271,7 @@ fn laid_out(track: &Highway, now: f64, look: &HighwayLook, kit: &Kit, front: f32
     }
     for index in chart.notes_between(from, to) {
         let note = &chart.notes[index];
-        let state = run.state(index);
+        let state = track.notes[index];
         let z = z_at(note.time);
         let star = front > 0.0 && -z <= front * look.length;
         for lane in note.lanes() {
@@ -322,14 +334,14 @@ fn laid_out(track: &Highway, now: f64, look: &HighwayLook, kit: &Kit, front: f32
 /// The buttons follow the performer's fingers, and light when pressed.
 fn press_targets(
     (time, step): (Res<Time>, Res<HighwayStep>),
-    highways: Query<(&Highway, &HighwayClock, &Kit, &HighwayLook)>,
+    highways: Query<(&HighwayTrack, &Kit, &HighwayLook)>,
     mut buttons: Query<(&mut Button, &mut Transform)>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     let dt = step.seconds(&time);
     for (mut button, mut transform) in &mut buttons {
-        let Ok((track, clock, kit, look)) = highways.get(button.highway) else { continue };
-        let pressed = track.run.fingers(clock.0)[button.lane];
+        let Ok((track, kit, look)) = highways.get(button.highway) else { continue };
+        let pressed = track.down[button.lane];
         let rate = if pressed { 40.0 } else { 14.0 };
         let toward = f32::from(u8::from(pressed));
         button.down += (toward - button.down) * (1.0 - (-rate * dt).exp());
@@ -339,7 +351,7 @@ fn press_targets(
             material.emissive = material.base_color.to_linear() * (1.4 * button.down + 2.4 * button.kick);
         }
         if let Some(mut light) = materials.get_mut(&kit.lanes[button.lane].light) {
-            let color = if track.run.star_active() { look.star } else { look.lanes[button.lane % look.lanes.len()] };
+            let color = if track.star { look.star } else { look.lanes[button.lane % look.lanes.len()] };
             light.base_color = Color::from(color.to_linear() * (0.26 * button.down + 0.5 * button.kick));
         }
     }
@@ -355,7 +367,7 @@ fn start_fires(
     mut commands: Commands,
     (time, step): (Res<Time>, Res<HighwayStep>),
     mut events: MessageReader<HighwayEvent>,
-    highways: Query<(Entity, &Highway, &HighwayClock, &Mood, Option<&RenderLayers>)>,
+    highways: Query<(Entity, &HighwayTrack, &HighwayClock, &Mood, Option<&RenderLayers>)>,
     looks: Query<&HighwayLook>,
     mut buttons: Query<&mut Button>,
     mut embers: Local<f32>,
@@ -365,7 +377,7 @@ fn start_fires(
     let mut phrases: Vec<(Entity, usize)> = Vec::new();
     for HighwayEvent { highway, event } in events.read() {
         let Ok((_, track, ..)) = highways.get(*highway) else { continue };
-        let chart = track.run.chart();
+        let chart = &track.chart;
         match event {
             RunEvent::Hit { note } => lit.extend(chart.notes[*note].lanes().map(|lane| (*highway, lane, true))),
             // Every target answers a whole star phrase.
@@ -377,7 +389,7 @@ fn start_fires(
     let mut erupts: Vec<(Entity, usize)> = Vec::new();
     for (highway, track, _, mood, _) in &highways {
         if mood.surge == Some(0.0) {
-            erupts.extend((0..track.run.chart().lanes).map(|lane| (highway, lane)));
+            erupts.extend((0..track.chart.lanes).map(|lane| (highway, lane)));
         }
     }
     *embers += step.seconds(&time);
@@ -387,12 +399,12 @@ fn start_fires(
             for far in FOUNTAINS {
                 let since = mood.surge.map_or(-1.0, |age| age - far / look_length(&looks, highway) * SURGE);
                 if (0.0..FOUNTAIN_SECONDS).contains(&since) {
-                    let side = track.run.chart().lanes as f32 * 0.5 + 0.45;
+                    let side = track.chart.lanes as f32 * 0.5 + 0.45;
                     fountains.extend([-side, side].map(|x| (highway, Vec3::new(x, 0.0, -far))));
                 }
             }
-            let chart = track.run.chart();
-            for note in chart.notes_between(clock.0, clock.0).filter(|note| track.run.state(*note) == NoteState::Held) {
+            let chart = &track.chart;
+            for note in chart.notes_between(clock.0, clock.0).filter(|note| track.notes[*note] == NoteState::Held) {
                 lit.extend(chart.notes[note].lanes().map(|lane| (highway, lane, false)));
             }
         }
@@ -413,7 +425,7 @@ fn start_fires(
         fires.push((highway, Fire { look, lane, age: 0.0, life, size, velocity, form, turned }, at));
     };
     let place = |highway: Entity, lane: usize| {
-        highways.get(highway).map(|(_, track, ..)| Vec3::new(lane_x(lane, track.run.chart().lanes), 0.12, 0.0)).unwrap_or_default()
+        highways.get(highway).map(|(_, track, ..)| Vec3::new(lane_x(lane, track.chart.lanes), 0.12, 0.0)).unwrap_or_default()
     };
     for (highway, lane) in phrases {
         let at = place(highway, lane);
@@ -476,7 +488,7 @@ fn start_fires(
 fn feel(
     (time, step): (Res<Time>, Res<HighwayStep>),
     mut events: MessageReader<HighwayEvent>,
-    mut highways: Query<(Entity, &Highway, &HighwayClock, &HighwayLook, &Kit, &mut Mood)>,
+    mut highways: Query<(Entity, &HighwayTrack, &HighwayClock, &HighwayLook, &Kit, &mut Mood)>,
     mut waves: Query<(&Wave, &mut Transform, &mut Visibility), (Without<Bolt>, Without<Current>)>,
     mut currents: Query<(&Current, &mut Transform), Without<Bolt>>,
     mut bolts: Query<(&Bolt, &mut Transform, &mut Visibility, &mut Mesh3d)>,
@@ -487,8 +499,7 @@ fn feel(
     *elapsed += dt;
     let missed: Vec<Entity> = events.read().filter(|event| matches!(event.event, RunEvent::Missed { .. })).map(|event| event.highway).collect();
     for (highway, track, clock, look, kit, mut mood) in &mut highways {
-        let run = &track.run;
-        let star = run.star_active();
+        let star = track.star;
         if star && !mood.was_star {
             mood.surge = Some(0.0);
         }
@@ -500,7 +511,7 @@ fn feel(
         mood.star += (f32::from(u8::from(star)) - mood.star) * (1.0 - (-rate * dt).exp());
         // How far the surge is, and how bright: 1 at its start.
         let surge = mood.surge.map_or(0.0, |age| (1.0 - age / SURGE).max(0.0));
-        let pulse = (1.0 - run.chart().beat_phase(clock.0)).powi(2);
+        let pulse = (1.0 - track.chart.beat_phase(clock.0)).powi(2);
         let star_color = look.star.to_linear();
         let mut paint = |material: &Handle<StandardMaterial>, color: LinearRgba| {
             if let Some(mut material) = materials.get_mut(material) {
@@ -510,7 +521,7 @@ fn feel(
         let calm = LinearRgba::WHITE;
         let board = calm.mix(&(star_color * 1.6), 0.42 * mood.star).mix(&LinearRgba::rgb(3.2, 0.25, 0.2), 0.7 * mood.miss);
         paint(&kit.board_material, board);
-        let multiplier = look.multipliers[(run.streak_multiplier() as usize - 1).min(3)].to_linear();
+        let multiplier = look.multipliers[(track.multiplier.max(1) as usize - 1).min(3)].to_linear();
         let rail = multiplier.mix(&star_color, mood.star) * (0.75 + 0.55 * pulse + 1.6 * surge) * (1.0 - 0.8 * mood.miss);
         paint(&kit.rail_light, rail);
         paint(&kit.strike, LinearRgba::WHITE.mix(&star_color, mood.star) * (0.16 + 0.22 * pulse + 0.8 * surge));
@@ -528,7 +539,7 @@ fn feel(
         for (_, mut at, mut visibility) in waves.iter_mut().filter(|(wave, ..)| wave.0 == highway) {
             let up = 1.0 - surge;
             at.translation.z = -look.length * up;
-            at.scale = Vec3::new(run.chart().lanes as f32 + 0.4, 1.0, 4.0 + 8.0 * up);
+            at.scale = Vec3::new(track.chart.lanes as f32 + 0.4, 1.0, 4.0 + 8.0 * up);
             visibility.set_if_neq(if surge > 0.0 { Visibility::Inherited } else { Visibility::Hidden });
         }
         for (bolt, mut at, mut visibility, mut mesh) in bolts.iter_mut().filter(|(bolt, ..)| bolt.highway == highway) {
@@ -552,7 +563,7 @@ fn feel(
 fn burn(
     mut commands: Commands,
     (time, step): (Res<Time>, Res<HighwayStep>),
-    highways: Query<(&Highway, &Kit)>,
+    highways: Query<(&HighwayTrack, &Kit)>,
     mut fires: Query<(Entity, &mut Fire, &mut Transform, &ChildOf, Option<&Mesh3d>, Option<&mut MeshMaterial3d<StandardMaterial>>)>,
     mut lights: Query<(&HitLight, &mut PointLight)>,
 ) {
@@ -566,7 +577,7 @@ fn burn(
             commands.entity(entity).try_despawn();
             continue;
         }
-        let star = track.run.star_active();
+        let star = track.star;
         let art = if star { &kit.star } else { &kit.lanes[fire.lane] };
         let flame = match kit.style {
             NoteStyle::Prism => &art.blade,

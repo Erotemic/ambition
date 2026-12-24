@@ -419,7 +419,7 @@ pub fn taunt(id: &str, duration_s: f32) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }
@@ -477,7 +477,7 @@ pub fn hitless_special(id: &str, clip: &str, commits_at_s: f32, duration_s: f32)
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }
@@ -900,7 +900,7 @@ pub fn strike(spec: Strike<'_>) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }

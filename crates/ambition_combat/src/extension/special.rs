@@ -129,16 +129,16 @@ pub fn special_params(params: &ambition_entity_catalog::ParamValue) -> Vec<(Stri
 pub fn lower_body_strikes(
     mut commands: Commands,
     mut outbox: ResMut<ExtensionOutbox>,
-    bodies: Query<&ae::BodyKinematics>,
+    bodies: Query<(&ae::BodyKinematics, Option<&crate::moveset::MovePlayback>)>,
 ) {
     for submitted in outbox.drain::<BodyStrikePort>(&TECHNIQUE_EXECUTION) {
-        let Ok(kin) = bodies.get(submitted.scope) else {
+        let Ok((kin, playback)) = bodies.get(submitted.scope) else {
             warn!("extension entry {} asked for a strike with no body material; refused", submitted.entry);
             continue;
         };
         let strike = submitted.value;
         let facing = kin.facing.signum();
-        crate::strike::spawn_body_strike(
+        let struck = crate::strike::spawn_body_strike(
             &mut commands,
             submitted.scope,
             // The move use whose event ran this entry, or none: never the
@@ -152,6 +152,10 @@ pub fn lower_body_strikes(
             strike.lifetime_s,
             strike.hit_sound.as_deref().map(ambition_sfx::SfxId::new),
         );
+        // The note track of a riff shows a press on a note.
+        if playback.is_some_and(|playback| submitted.occurrence == Some(playback.instance) && playback.spec.beats.is_some()) {
+            commands.entity(struck).insert(crate::strike::DepictedByOwner);
+        }
     }
 }
 

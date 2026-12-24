@@ -223,7 +223,7 @@ pub fn grab_shell(id: &str, clip: &str, startup_s: f32, active_s: f32, recover_s
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }
@@ -255,7 +255,7 @@ pub fn capture_beat(id: &str, clip: &str, duration_s: f32) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }
@@ -321,6 +321,7 @@ fn running_grab_from(standing: &MoveSpec) -> MoveSpec {
         // A map of the whole timeline: rebuilt below, so the clip shows the
         // standing grab's frame at each shifted beat.
         source_motion,
+        beats,
     } = standing.clone();
     // The standing grab's instants the rewrite below moves: the end of its
     // leading Startup (stretched), the start of Recovery (shifted) and its end
@@ -375,6 +376,7 @@ fn running_grab_from(standing: &MoveSpec) -> MoveSpec {
         shot_damage,
         flow,
         source_motion,
+        beats,
     };
     // Events happen at the same point in the swing, which is now later. An
     // unshifted event would fire during the added startup.
@@ -707,7 +709,7 @@ mod tests {
             autocancel_after_s: None,
             sprite_spin_hz: None,
             equips: None,
-            shot_damage: None,
+            shot_damage: None, beats: None,
         flow: None,
             source_motion: None,
         }

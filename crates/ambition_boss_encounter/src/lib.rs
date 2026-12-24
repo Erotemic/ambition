@@ -30,6 +30,7 @@ mod curtain;
 pub mod ecs;
 pub mod conduct;
 pub mod extension;
+mod aftermath;
 pub mod finish;
 pub mod guard_tell;
 pub mod hall;
@@ -260,6 +261,7 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
                 // this tick counted (`apply_clock_scale_requests` reduces by
                 // `min`, so no other order matters).
                 crate::finish::request_boss_finish_slow_motion.run_if(bevy::prelude::any_with_component::<BossConfig>),
+                crate::aftermath::clear_what_a_fallen_boss_sent.run_if(bevy::prelude::any_with_component::<BossConfig>),
                 // The phase this tick ended must not keep a move it chose.
                 crate::ecs::interrupt_boss_windups_on_phase_change
                     .run_if(ambition_platformer2d_core::a_message_waits::<crate::BossPhaseChanged>),

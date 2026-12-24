@@ -6,6 +6,7 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`aftermath`](src/aftermath.rs) | What a fallen boss leaves in the air: nothing that still fights. |
 | [`anim`](src/anim.rs) | Boss animation-state derivation from boss-owned runtime state. |
 | [`assembly`](src/assembly.rs) | The boss body: a character's body, built by the common seed, with the boss role stated over it. |
 | [`attack_geometry`](src/attack_geometry/mod.rs) | Pure authored attack/body volume math; no ECS access or mutation. |
@@ -41,7 +42,7 @@
 | [`view_rows`](src/view_rows.rs) | The bosses' rows in the core's read models: each boss's feature view, its render identity and its frame. |
 | [`yielding`](src/yielding.rs) | A boss that yields: beaten, it is not dead. |
 
-_34 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_35 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

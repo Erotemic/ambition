@@ -31,7 +31,7 @@ fn authored() -> AuthoredMusicCues {
                 sections: vec![MusicSectionSpec {
                     id: "loop".into(),
                     duration_beats: 8.0,
-                    looped: true,
+                    looping: true,
                     sources: vec![MusicLayerSourceSpec {
                         layer_id: "bed".into(),
                         path: "bed.ogg".into(),
@@ -283,7 +283,7 @@ fn whole_asset_recipes_need_no_score_clock_or_copied_duration() {
     source.cues[0].media = MusicCueMedia::Assets {
         sections: vec![MusicAssetSectionSpec {
             id: "loop".into(),
-            looped: false,
+            looping: false,
             sources: vec![MusicLayerSourceSpec {
                 layer_id: "bed".into(),
                 path: "audio/one-shot.ogg".into(),
@@ -356,7 +356,7 @@ fn a_partial_policy_keeps_the_whole_asset_recipes_exit_defaults() {
     source.cues[0].media = MusicCueMedia::Assets {
         sections: vec![MusicAssetSectionSpec {
             id: "loop".into(),
-            looped: true,
+            looping: true,
             sources: vec![MusicLayerSourceSpec {
                 layer_id: "bed".into(),
                 path: "audio/loop.ogg".into(),

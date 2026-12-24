@@ -68,7 +68,7 @@ pub enum MusicCueMedia {
 #[serde(deny_unknown_fields)]
 pub struct MusicAssetSectionSpec {
     pub id: String,
-    pub looped: bool,
+    pub looping: bool,
     pub sources: Vec<MusicLayerSourceSpec>,
 }
 
@@ -97,7 +97,7 @@ impl MusicCueMedia {
 pub struct MusicSectionSpec {
     pub id: String,
     pub duration_beats: f32,
-    pub looped: bool,
+    pub looping: bool,
     pub sources: Vec<MusicLayerSourceSpec>,
 }
 

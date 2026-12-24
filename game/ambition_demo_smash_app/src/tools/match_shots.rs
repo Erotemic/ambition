@@ -270,13 +270,13 @@ pub fn run(args: MatchShotsArgs) {
         let mut settled = false;
         for _ in 0..240 {
             app.update();
-            if app.world().resource::<CaptureProgress>().completed {
+            if app.world().resource::<CaptureProgress>().is_over() {
                 settled = true;
                 break;
             }
         }
-        let progress = app.world().resource::<CaptureProgress>();
-        if !settled || progress.failed {
+        let progress = *app.world().resource::<CaptureProgress>();
+        if !settled || progress == CaptureProgress::Failed {
             eprintln!(
                 "match_shots: shot {index} did not land at {}",
                 path.display()

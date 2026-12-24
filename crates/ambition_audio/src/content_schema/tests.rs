@@ -277,8 +277,8 @@ const CUES: &str = r#"(
             bpm: 120.0,
             beats_per_bar: 4.0,
             sections: [
-                (id: "fight", duration_beats: 32.0, looped: true, sources: [(layer_id: "full", path: "fight.ogg")]),
-                (id: "done", duration_beats: 8.0, looped: false, sources: [(layer_id: "full", path: "done.ogg")]),
+                (id: "fight", duration_beats: 32.0, looping: true, sources: [(layer_id: "full", path: "fight.ogg")]),
+                (id: "done", duration_beats: 8.0, looping: false, sources: [(layer_id: "full", path: "done.ogg")]),
             ],
         ),
         relative_volume: 1.0,
@@ -357,7 +357,7 @@ fn a_cue_the_director_cannot_play_refuses_the_cue_file() {
 
 #[test]
 fn a_misspelt_cue_field_is_refused() {
-    let failure = refuse_cues("cue_unknown", &cues_with("looped: false", "loops: false"));
+    let failure = refuse_cues("cue_unknown", &cues_with("looping: false", "loops: false"));
     assert!(failure.has(DiagnosticCode::UnknownField), "{:?}", failure.codes());
 }
 

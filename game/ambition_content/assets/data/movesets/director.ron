@@ -48,6 +48,8 @@
                 moveset: Some((
                     verbs: {
                         "special": "director_chekhovs_gun",
+                        // In the air too: the archetype has an air move of its own there.
+                        "special_air_down": "director_guitar_solo",
                         "special_down": "director_guitar_solo",
                         "special_forward": "director_train_of_thought",
                         "special_up": "director_revision",
@@ -296,7 +298,7 @@
                         // (`0.05,`)
                         // Faster to open than the riposte and shorter: he is noticing, not
                         // blocking.
-                        // Down special, on the ground: he pulls out the toy guitar (the held item
+                        // Down special, on the ground and in the air: he pulls out the toy guitar (the held item
                         // `toy_guitar`, which anybody can pick up) and plays its five-note riff
                         // (`moveset_prefabs::riff`), at Smash's numbers. A note track (`ambition_riff_track`) runs out of the
                         // background over the ground before him, and each note that reaches him hits everybody who
@@ -532,7 +534,7 @@
                                 ],
                             )),
                             gates: (
-                                stance: Grounded,
+                                stance: Either,
                                 roots_steering: true,
                                 stops_at_ledge: true,
                             ),

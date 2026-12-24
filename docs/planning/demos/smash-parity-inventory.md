@@ -215,7 +215,7 @@ landed 2026-12-14).
 | Feature | Status | Effort | Engine | Notes |
 |---|---:|---:|---:|---|
 | Fighter movement in Ultimate's band | ◐ | M | E1 | 2026-10-18. Before, 21 of 23 fighters moved on the wandering-enemy body (fall cap 2.6× Ultimate's, short hop half its smallest, run speed leaking in from NPC wander speeds, as low as 110 px/s). Now every fighter plays on Smash's default fighter (`base_body`, `match_rules.ron`), unless its `smash_fighter` facet states differences or its catalog row brings a whole feel (Mary-O). The jump squat decides the hop (`AxisJumpLaw::SquatDecided`); a launch slows at Ultimate's rate (`launch_decay`); an air dodge is weightless and its push runs down to nothing; the spot dodge owes recovery. Measure with `fighter_motion`, against `docs/related-work/smash-ultimate-fighter-reference.md`. Per-fighter shapes: 14 fighters' facets carry a body derived from an Ultimate archetype at 60% strength (`scripts/measure/smash_fighter_shape.py`; the anchor and command are in each facet's comment). Robot v3, George, Mary-O, Sanic and the easter eggs keep their own or the default. **Open:** the anchors are a first pass for Jon; directional vs neutral air dodge timing (one number serves both); air dodge landing lag. A short-hop button ships (`SHORT_HOP`). |
-| Walk distinct from run | ◐ | S | E1 | Analog continuum plus a keyboard `Walk` cap. A D-pad-only pad player still cannot walk. |
+| Walk distinct from run | ✔ 2026-12-24 | S | E1 | Analog continuum, and a walk cap (`InputAction::ShiftLayer`) held on Shift or on the click of the left stick, which lets the D-pad walk. A pad with no stick needs a remap. |
 | Initial dash, foxtrot, dash dance | ✔ | M | E1 | One direction-change edge. A dash may only speed a body up. |
 | Turnaround / pivot | ✔ | M | E1 | Arm on the request edge, not the condition. |
 | Pivot grab | ✔ | S | — | Aim resolves against the flipped facing. |
@@ -321,8 +321,8 @@ eventually will, but not right now."*). The machinery is built and tested.
 | Directional / smash item throws | ✔ | M | E1 | 2026-10-11: forward (and a centred stick), back, up and down, from the press as the body's gesture interpreter reads it; a flick with the press is a smash throw (×1.7); the item keeps half the thrower's velocity. Back does not turn the body. `ambition_held_items::throw_launch`, witness `a_throw_goes_the_way_the_stick_points_and_a_flick_throws_harder`. |
 | Z-drop | ✔ | S | E1 | Same custody transition as a throw. |
 | Item catch | ▢ | M | E1 | Deterministic interception; not inventory acquisition. |
-| Thrown-item damage/knockback | ◐ | M | E1 | Route free-flight contact through normal hit attribution. |
-| Thrower/KO attribution | ▢ | M | E1 | |
+| Thrown-item damage/knockback | ◐ | M | E1 | Route free-flight contact through normal hit attribution. Smash has its items off (Jon's call), so only the items that fighters make reach this. |
+| Thrower/KO attribution | ◐ 2026-12-24 | M | E1 | A bomb, a mine or a summoned body counts for the fighter that made it (`tally_the_match`, `SimId::descends_from`). Not built: credit for a fighter that catches another's bomb and throws it. |
 | Healing food | ▢ | S | — | |
 | Melee weapon item | ✔ | S/M | — | Admiral's side-B draws the gun-sword via `MoveSpec::equips`. |
 | Projectile weapon / ammo | ◐ | S/M | — | The weapon fires (`AimAssist`); nothing counts ammo. |
@@ -336,12 +336,12 @@ eventually will, but not right now."*). The machinery is built and tested.
 | Feature | Status | Effort | Engine | Notes |
 |---|---:|---:|---:|---|
 | Right-stick tilt/smash mode | ✔ | S | E1 | `ControlSettings::right_stick_mode`. |
-| Smash-input sensitivity options | ◐ | S | — | Expose `AttackGestureTuning` presets. |
+| Smash-input sensitivity options | ✔ 2026-12-24 | S | — | The "Flick Smash" control setting. Off, direction with attack is a tilt, or a dash attack from a run; the strong attack button and the right stick still smash (`AttackStrengthHint::NoSmash`). The flick's own thresholds stay the ruleset's, as they are in the match and not in the device. |
 | Tap-jump option | ✔ | S/M | E1 | Re-measured 2026-11-20: `controls.tap_jump` (settings menu `TapJump`) makes stick-up emit the ordinary Jump semantic (`ambition_input::control`). |
 | Short-hop aerial macro | ✔ 2026-12-23 | S/M | E1 | An attack pressed with the jump, or in its three-frame squat, is an aerial on a short hop (`AxisManeuverState::jump_squat_attack`; the posture in `resolve_attack_gestures`). It used to start the standing jab, which rode a full hop up. An up smash or a grab in the squat cancels the leap and stays on the floor (`MotionModel::cancel_jump_squat`), as in Melee. Measure with `whiff_drill --with-jump LEAD`. Not playtested yet. |
 | Alternate costume per seat | ▢ | M | — | Presentation variant; identity unchanged. |
 | Player tags | ▢ | S/M | — | Not simulation identity. |
-| Ready/start polish | ◐ | S/M | — | |
+| Ready/start polish | ✔ | S/M | — | The count, GO and their sounds ship. The count runs at ten times its speed (Q91), so nothing more is planned on it. |
 
 ## 10. Stages
 
@@ -380,7 +380,7 @@ stage beside the others rather than editing one, and keep the shared envelope
 | Handicap / starting damage | ✔ | S/M | — | 2026-11-21: `MatchParticipant::starting_damage` is prepared onto the seed's meter (`BodyHealth::set_damage_taken`: a stated meter, not a hit; negative is a seat problem), and `FighterStocks::respawn_damage` brings a stock KO back on it, so the handicap lasts every life (rollback schema 523). Smash: a per-card button right of the fighter walks `handicap_choices` in `smash_rules.ron` (+0/+50/+100%), kept across picks and cleared with the slot; START scales it by the ruleset's `health_pool`. Guards `spawned_seats_start_on_their_own_handicaps`, `a_handicapped_fighter_comes_back_on_its_handicap`, `each_card_s_handicap_button_sets_its_seat_s_starting_damage`. |
 | CPU difficulty selector | ✔ | S/M | — | 2026-11-21: a CPU card shows a level button left of its fighter, mirroring the handicap button. It walks `cpu_levels` in `smash_rules.ron` (1–9). A card starts on `default_cpu_level` (5) when it first seats a CPU and keeps it while it stays one. START asks for `duelist_l{level}`. Guards `the_cpu_level_button_offers_published_levels_starting_on_the_duelist` (every offered level is a published policy at that level; the default is the `duelist` policy's own level) and `a_cpu_card_s_level_button_sets_the_level_its_seat_plays_at`. |
 | Full results screen and stats | ◐ | M | E1 | 2026-12-24: a card at the left shows the winner's face and name, and a row per fighter with its KOs, falls and damage dealt (`HudFigure::Results`, drawn by `ambition_render::hud::results_card`; the counts are `ambition_match::MatchTally`, rollback state; the words are `results.*` in `smash_text.ron`). It is not centred, because the camera ends on the winner. A fall credits the last fighter that damaged the victim in the last 10 s. Pummels and throws count (`CaptureDamaged`). Film it with `capture_scene --route smash_gameplay --character ID --stocks 1`. Not built: a separate screen, placings, poses. Not playtested yet. |
-| Victory poses, fanfare, stock cues | ◐ | S/M | — | 2026-12-23: the opening count, GO, sudden death, a win and a draw each sound (`cues` in `smash_rules.ron`; `sound_the_match`). The knockout beat has its own sound. No victory pose: the match freezes on its last frame under the winner's name (Jon's ruling, `state_the_matchs_pace`). A winner's own fanfare is not built. Not playtested yet. |
+| Victory poses, fanfare, stock cues | ✔ 2026-12-24 | S/M | — | A win stops the stage's song and plays the winner's fanfare: one tune in six bands, by fighter (`winner_music` in `smash_rules.ron`, `play_the_winners_music`; `dev/compose_smash_victory.py` in the music renderer). 2026-12-23: the opening count, GO, sudden death, a win and a draw each sound (`cues` in `smash_rules.ron`; `sound_the_match`). The knockout beat has its own sound. No victory pose: the match freezes on its last frame under the winner's name (Jon's ruling, `state_the_matchs_pace`). Not playtested yet. |
 | Meter + authored super | ▢ | C | E1 | No cinematic Final Smash manager first. |
 
 ## 12. Presentation and audio

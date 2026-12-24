@@ -583,7 +583,7 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
             .after(ambition_platformer2d::combat::stocks::MatchOutcomeDecided);
         app.add_systems(
             sim,
-            sound_the_match
+            (sound_the_match, play_the_winners_music)
                 .in_set(ambition_platformer2d::platformer::schedule::CombatSet::Settle)
                 .after(ambition_platformer2d::combat::stocks::MatchOutcomeDecided)
                 .run_if(gate.clone()),
@@ -726,10 +726,25 @@ pub fn publish_smash_hud(
     active: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::ActiveMatch>>,
     prepared: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::PreparedMatch>>,
     tally: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::MatchTally>>,
+    name_tints: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::NameplateTints>>,
     mut readouts: bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadouts>,
 ) {
     let selected_generation = packs.of(&crate::smash_pack::PACK);
     let rules = crate::rules::smash_rules_in(&selected_generation);
+    // Two fighters of one character have one name, so the name has the colour of
+    // its panel.
+    if let Some((mut name_tints, prepared)) = name_tints.zip(prepared.as_deref()) {
+        bevy::prelude::DetectChangesMut::set_if_neq(&mut name_tints, ambition_platformer2d_shared_tangle::gameplay_presentation::NameplateTints(
+            prepared
+                .seats()
+                .iter()
+                .map(|seat| {
+                    let side = seat.team.as_ref().map(|team| team.as_str());
+                    (seat.feature_id.clone(), side_color(rules, side, seat.seat))
+                })
+                .collect(),
+        ));
+    }
     // A panel says whose it is, so a fighter who changes form as the match goes
     // keeps the face it was picked by.
     let picked = |form: &str| {
@@ -1392,6 +1407,60 @@ fn sound_the_match(
     }
 }
 
+/// The source of the winner's music claim.
+const WINNER_MUSIC_OWNER: &str = "smash_winner";
+
+/// Play the winner's fanfare from the decision on, in place of the stage's
+/// song. A draw and a no contest have none.
+///
+/// It reads the latch, which rolls back with the match, so the claim is the
+/// same on a replay.
+fn play_the_winners_music(
+    settled: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::StocksMatchSettled>>,
+    active: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::ActiveMatch>>,
+    prepared: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::PreparedMatch>>,
+    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    tick: Option<bevy::prelude::Res<ambition_platformer2d::time::SimTick>>,
+    music: Option<
+        ambition_platformer2d::platformer::lifecycle::SessionWorldMut<ambition_platformer2d::encounter::EncounterMusicRequest>,
+    >,
+    packs: ambition_platformer2d::content::SelectedPacks,
+) {
+    let Some(mut music) = music else {
+        return;
+    };
+    let winner = settled
+        .as_deref()
+        .zip(active.as_deref())
+        .and_then(|(settled, active)| settled.verdict(active))
+        .and_then(|verdict| verdict.winner());
+    let Some(side) = winner else {
+        if music.holds_claims_of_kind(WINNER_MUSIC_OWNER) {
+            music.release_priority_where(WINNER_MUSIC_OWNER, |_, _| true);
+        }
+        return;
+    };
+    let fighter = prepared
+        .as_deref()
+        .filter(|prepared| prepared.seats_on_side(side) == 1)
+        .and_then(|prepared| winning_seat(prepared, side))
+        .map(|seat| seat.character_id.as_str());
+    let selected = packs.of(&crate::smash_pack::PACK);
+    let track = crate::rules::smash_rules_in(&selected).winner_music.track(fighter);
+    music.claim_priority(live.sole(), WINNER_MUSIC_OWNER, track, tick.map_or(0, |tick| tick.get()));
+}
+
+/// The first seat of `side`.
+fn winning_seat<'a>(
+    prepared: &'a ambition_platformer2d::versus_match::PreparedMatch,
+    side: &str,
+) -> Option<&'a ambition_platformer2d::versus_match::PreparedSeat> {
+    prepared
+        .seats()
+        .iter()
+        .find(|seat| ambition_platformer2d::combat::stocks::side_label(seat.seat, seat.team.as_ref()) == side)
+}
+
 /// The cue of the opening that starts `elapsed` ticks into a match.
 fn opening_cue<'a>(
     rules: &ambition_platformer2d::versus_match::MatchRules,
@@ -1547,11 +1616,7 @@ fn announce_the_winner(
         };
         let banner = victory_banner(selected_pack, verdict, named.as_deref());
         let won = verdict.winner().map(|side| {
-            let seat = prepared.as_deref().and_then(|prepared| {
-                prepared.seats().iter().find(|seat| {
-                    ambition_platformer2d::combat::stocks::side_label(seat.seat, seat.team.as_ref()) == side
-                })
-            });
+            let seat = prepared.as_deref().and_then(|prepared| winning_seat(prepared, side));
             ambition_platformer2d_shared_tangle::gameplay_presentation::HudResultsWinner {
                 name: named.clone().unwrap_or_else(|| side.to_string()),
                 // A side of several has no one face; its fighters have theirs in the rows.

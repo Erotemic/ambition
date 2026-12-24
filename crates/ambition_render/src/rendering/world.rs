@@ -278,6 +278,9 @@ pub fn spawn_room_visuals(
         spawn_water_region(commands, session_scope, world, region, look, matte);
     }
     for region in &world.climbable_regions {
+        if the_room_draws_the_ladder(spec, region) {
+            continue;
+        }
         spawn_climbable_region(commands, session_scope, world, region, look_at(region.aabb.center()));
     }
     for structure in &spec.structures {
@@ -927,6 +930,25 @@ mod water_backdrop_tests {
         assert_eq!(transform.translation, Vec3::new(0.0, -376.0, WATER_BACKDROP_Z));
         assert!(WATER_BACKDROP_Z > -15.0 && WATER_BACKDROP_Z < WORLD_Z_BLOCK);
     }
+}
+
+/// If the room's own art draws this ladder: a narrow card or prop on the play
+/// plane that stands on the region along nearly all of its height. The engine
+/// then draws no ladder over it.
+fn the_room_draws_the_ladder(spec: &ambition_platformer2d_world::rooms::RoomSpec, region: &ae::ClimbableRegion) -> bool {
+    use ambition_platformer2d_world::rooms::SceneryPlane;
+    if region.kind != ae::ClimbableKind::Ladder {
+        return false;
+    }
+    let (centre, half) = (region.aabb.center(), region.aabb.half_size());
+    let is_the_ladder = |at: ae::Vec2, size: ae::Vec2| {
+        let shared = (at.y + size.y * 0.5).min(centre.y + half.y) - (at.y - size.y * 0.5).max(centre.y - half.y);
+        (at.x - centre.x).abs() <= half.x * 0.5 && size.x <= half.x * 8.0 && shared >= half.y * 2.0 * 0.85
+    };
+    spec.scenery
+        .iter()
+        .any(|card| card.plane == SceneryPlane::Xy && card.depth.abs() < 1.0 && is_the_ladder(card.min + card.size * 0.5, card.size))
+        || spec.props.iter().any(|prop| is_the_ladder(prop.pos, prop.size))
 }
 
 /// Render a single `ClimbableRegion` as a tinted overlay quad with rung

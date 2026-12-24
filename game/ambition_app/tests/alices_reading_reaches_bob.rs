@@ -506,6 +506,23 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
         if voices.len() == 2 { break; }
     }
     assert_eq!(voices, ["dialogue.blip.creator", "dialogue.blip.alice"]);
+    // The pause menu hides the talk and holds it.
+    let set_mode = |app: &mut App, mode: GameMode| {
+        app.world_mut().resource_mut::<bevy::prelude::NextState<GameMode>>().set(mode);
+        app.update();
+        app.update();
+    };
+    let view = |app: &App| app.world().resource::<ambition_content::overheard::OverheardView>().0.clone();
+    let before = view(&app);
+    set_mode(&mut app, GameMode::Paused);
+    for _ in 0..600 {
+        app.update();
+        assert!(!view(&app).active, "the talk is drawn over the pause menu");
+    }
+    set_mode(&mut app, GameMode::Playing);
+    let after = view(&app);
+    assert_eq!((&after.dialogue_id, &after.speaker_label), (&before.dialogue_id, &before.speaker_label),
+        "the talk went on under the pause menu");
     let host = app.world().get::<BodyKinematics>(garrett).unwrap();
     let guest = app.world().get::<BodyKinematics>(alice).unwrap();
     assert!(host.pos.x < guest.pos.x && host.facing > 0.0 && guest.facing < 0.0);

@@ -47,8 +47,8 @@ installed, the entities have their markers, and the message moves the state.
   road that they need exists.
 - **HUD readouts are one for each session.** The declared readouts must follow the
   participant. Two HUDs in one stack must also show whose they are.
-- **The colorblind setting has no effect.** Make it change the palette, or remove
-  it until it does.
+- **The colorblind filter does not reach the HUD and the menus.** They are drawn
+  after the camera filter. Find each cue there that is a colour alone.
 - Text and UI size that the player sets, when a target needs it.
 - The Bevy accessibility tree, when menu use without sight has a target.
 - Captions for sounds that are not dialogue.

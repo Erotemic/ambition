@@ -43,7 +43,10 @@ not use it when it is provoked; it gets the default provoked policy.
   `fill: true` looks like earth, but a body that flies or jumps in from the
   side or from below goes through. Seen in `intro_moor`,
   `intro_barrow_cairnfield`, `hobford_east_farm`, `hobford_iron_mine` and some
-  `frontier_*` rooms. Direction: lower a filled line as a closed solid.
+  `frontier_*` rooms. A closed solid is not the fix:
+  it stops a walker who goes uphill, and a landing on the slope loses its speed.
+  Direction: keep the line for a walker. Stop a body in the air that enters the
+  earth from the side or below, and keep its speed along the slope.
 - **R6. Four boss copies in the Hall give story rewards.** (T231, checked)
   `hall_of_bosses.ldtk`: `gnu_ton_arena`, `flying_spaghetti_monster_arena`,
   `trex_arena` and `overflow_arena` do not set `practice`, and
@@ -58,11 +61,6 @@ not use it when it is provoked; it gets the default provoked policy.
   aliens, Quison, the mine crew, the Hobford bards, `npc_moor_eli`. Direction:
   each row that can be provoked has an attack, or states that it cannot be
   provoked.
-- **R8. Mary-O freezes when her fireball or shell hits something far away.**
-  (T450, T753, checked)
-  `crates/ambition_platformer2d_actor/src/body/damage/mod.rs:762`. The flash
-  skips a carried hit, but the freeze does not. Other bodies skip both.
-  Direction: one rule for all bodies.
 - **R9. Heart of Gold is no stronger than Malice in Smash.** (T787, checked)
   The three `fighters/npc_mallory*.ron` files are the same apart from the id. A
   full Limit changes the art only. Owner of the numbers: Jon or the Smash queue.
@@ -76,24 +74,12 @@ not use it when it is provoked; it gets the default provoked policy.
 - **R12. A one-way zone that scene art draws has no warning.** (T210, checked)
   `crates/ambition_render/src/rendering/world.rs:1684` returns before it draws
   the one-way sign. Live case: `math_hotel_spectral_treasury_return`.
-- **R13. Bob's sick tint can stay for the rest of the game.** (T638, checked)
-  `game/ambition_content/src/presentation/gate_sickness.rs:12`. It ends only on
-  the flag that his talk at the inn sets, and the story can go on without that
-  talk. Direction: end the look with the sickness.
-- **R14. A body with no back view climbs through doors.** (T892, checked)
-  `crates/ambition_sim_view/src/passage_view.rs:72`. The fallback for
-  `turn_away` and `walk_away` is `climb`. Bob's sheet source has neither row.
-  Direction: fall back to `idle_back` and then `walk`, and draw the rows for Bob.
 - **R15. Alice names the gaol before anyone knows that Bob is there.** (T894,
   checked) `dialogue/sandbox/intro.yarn:731`. She also says that she will follow
   the thread, and then waits until Scout holds the crown key.
 - **R16. Bob follows Scout at 40 px/s over the trestle.** (T888, traced)
   `cutscenes/west.ron:36`. Scout runs at 200. `actor.follow` has no pace of its
   own and does not read the leader's.
-- **R17. Overheard talk continues under the pause menu and is drawn over it.**
-  (T513, T517, traced) `game/ambition_content/src/overheard.rs:118`. It uses
-  `Time`, which the pause menu does not stop, so lines go past unread.
-  Conversations already had this fix.
 - **R18. Many Hobford talkers do not turn to the player.** (T506, T566, traced)
   A `stand_still` body keeps its facing in a talk
   (`crates/ambition_platformer2d_actor/src/body/talk_spacing.rs:206`), and about
@@ -107,10 +93,6 @@ not use it when it is provoked; it gets the default provoked policy.
   the tracks that a game claims itself, such as the death and flag cues, and
   they are dropped after each use. The death hold is exactly as long as its cue,
   so a late start cuts the end. Worst on the web.
-- **R21. Math town music takes 6 s to return after a fight or a talk.** (T745,
-  checked) `crates/ambition_platformer2d_audio/src/music/intent.rs:676`. The
-  long fade is for a change of the time of day, but the test asks only whether
-  the room has a time-of-day track.
 
 ### Low
 

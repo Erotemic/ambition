@@ -36,7 +36,7 @@ pub struct AudioEnvironment {
     pub target: AudioEnvironmentMode,
     /// 0.0 = fully dry / open-air, 1.0 = full target effect.
     pub wetness: f32,
-    /// Approximate seconds to traverse the full 0→1 range. 0.35 s
+    /// Seconds to traverse the full 0→1 range. 0.35 s
     /// lands inside the brief's 200–600 ms band.
     pub transition_secs: f32,
 }
@@ -61,23 +61,16 @@ impl AudioEnvironment {
 
     /// Deterministically advance `wetness` toward `target_wetness()`.
     ///
-    /// Uses a saturating linear step rather than a per-frame
-    /// exponential so the transition is frame-rate-independent and
-    /// pinnable in unit tests. Stepping with `dt == transition_secs`
-    /// reaches the target in exactly one call.
+    /// The step is linear in time, so the transition is the same at each
+    /// frame rate. A full 0 to 1 range takes `transition_secs`.
     pub fn advance(&mut self, dt: f32) {
         let target = self.target_wetness();
         if dt <= 0.0 || self.transition_secs <= 0.0 {
             self.wetness = target;
             return;
         }
-        let step = (dt / self.transition_secs).clamp(0.0, 1.0);
-        let delta = target - self.wetness;
-        self.wetness += delta * step;
-        if (self.wetness - target).abs() < 1e-4 {
-            self.wetness = target;
-        }
-        self.wetness = self.wetness.clamp(0.0, 1.0);
+        let step = dt / self.transition_secs;
+        self.wetness += (target - self.wetness).clamp(-step, step);
     }
 
     /// Multiplier applied to user music gain by the occurrence mixer. 1.0 = unmodified; lower = ducked.

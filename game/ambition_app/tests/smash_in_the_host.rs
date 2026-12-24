@@ -2774,37 +2774,11 @@ fn the_capture_tools_documented_taps_seat_two_cpus_on_two_fighters() {
     // The `--press touch:...` list in `capture_scene`'s header, in order.
     const ROLE_BUTTON_0: Vec2 = Vec2::new(167.0, 523.0);
     const ROLE_BUTTON_1: Vec2 = Vec2::new(482.0, 523.0);
-    // ⛔⛔ AND THE FIRST ONE HAD DRIFTED AGAIN — measured 2026-08-26, and the
-    // check below is why nobody saw it. `PORTRAIT_A` was landing on grid CELL 0
-    // (`player_robot_v3`), not cell 1, so the command this row exists to
-    // document answered *"do the two AUTHORED kits read differently"* with the
-    // wrong half of the pair. The assertion only said the two picks DIFFER, and
-    // two wrong fighters differ perfectly well.
-    //
-    // ⭐ SO THE FIGHTERS ARE NAMED NOW, not just counted. A grid cell is a
-    // POSITION and the roster behind it grows — appending a fighter moves cell
-    // one — so a literal that is only checked for being ON the grid is a literal
-    // that goes quietly wrong every time the cast changes.
-    //
-    // Re-derived from `SelectLayout::portrait` centres, not by eye. With 25
-    // cells (since Fia) the grid is 5 x 5: cell 1 is (574.96, 96.0) and cell 4
-    // is (770.08, 96.0).
-    //
-    // ⛔⛔ AND THEY MOVED AGAIN ON 2026-08-27, for a reason the last drift did
-    // not have: `6a7517dc6` seated two more fighters, and 21 cells re-flow the
-    // grid to SIX columns where 19 gave a different pitch. So the cells did not
-    // shift along by one — every column moved, and the old points landed in the
-    // GAPS between cells. Both taps missed, both tokens went home, and the picks
-    // came back `[Random, Random]`. ⭐ The FIGHTERS are unchanged: George Booul
-    // is still cell 1 and R. Badely still cell 4, which is exactly why
-    // naming them rather than trusting the literals is what caught this.
-    //
-    // Moved again 2026-12-14, when Mallory and her forms joined the roster
-    // (`5a5bb1ce0`) and the grid's pitch changed. George Booul is still cell
-    // 1, at (542.44, 96.0), and R. Badely still cell 4, at (737.56, 96.0),
-    // read from `SelectLayout::portrait`.
-    const PORTRAIT_A: Vec2 = Vec2::new(542.0, 96.0);
-    const PORTRAIT_B: Vec2 = Vec2::new(738.0, 96.0);
+    // The centres of grid cells 1 and 4 (`SelectLayout::portrait`). Every new
+    // fighter can move the cells, so the test names the fighters it wants: a
+    // tap that is only somewhere on the grid can pick the wrong one.
+    const PORTRAIT_A: Vec2 = Vec2::new(215.0, 123.0);
+    const PORTRAIT_B: Vec2 = Vec2::new(579.0, 123.0);
     /// The pair the documented capture is FOR: the demo's own authored fighter
     /// against Ambition's own. Named, because a cell index is not a character.
     const WANTED: [&str; 2] = ["smash_george_booul", "npc_pirate_admiral"];
@@ -3818,6 +3792,25 @@ fn smash_inputs_survive_running_and_buffering_on_the_host() {
     }
     pad_hold(&mut app, pad, GamepadButton::South, 1.0);
     expect_move(&mut app, alice, "attack_dash");
+
+    // With the flick off, the two together are a tilt, and a run is still a
+    // dash attack.
+    app.world_mut().resource_mut::<UserSettings>().controls.flick_smash = false;
+    for (x, y, run, verb) in [
+        (-1.0, 0.0, 0, "attack_forward"),
+        (0.0, 1.0, 0, "attack_up"),
+        (0.0, -1.0, 0, "attack_down"),
+        (-1.0, 0.0, 15, "attack_dash"),
+    ] {
+        reset(&mut app);
+        left_stick(&mut app, x, y);
+        for _ in 0..run {
+            app.update();
+        }
+        pad_hold(&mut app, pad, GamepadButton::South, 1.0);
+        expect_move(&mut app, alice, verb);
+    }
+    app.world_mut().resource_mut::<UserSettings>().controls.flick_smash = true;
 
     for (mode, verb) in [
         (RightStickMode::SmashAttack, "smash_forward"),

@@ -63,7 +63,12 @@ def in_owner(family: str, arguments: list[str]) -> None:
     if family == "music":
         entry = '''
 audio_env="${AMBITION_AUDIO_TOOLS_ROOT:-/data/audio-tools}/env.sh"
-if [ -f "$audio_env" ]; then source "$audio_env"; fi
+# Once: a second time puts each plugin folder on the path twice. The plugins
+# then report differently, and a song with an amp never matches its own render.
+if [ -z "${AMBITION_AUDIO_ENV_LOADED:-}" ] && [ -f "$audio_env" ]; then
+    source "$audio_env"
+    export AMBITION_AUDIO_ENV_LOADED=1
+fi
 exec "$@"
 '''
         os.execvpe("bash", ["bash", "-c", entry, "producer", python, __file__, *arguments], env)
@@ -724,7 +729,9 @@ def take_jobs(arguments: list[str]) -> list[str]:
 
 def accepted_scenery_status(store, selected, hashes):
     from ambition_sprite2d_renderer import publication, scenery_publication
-    units = [unit for unit in selected["bundles"] if unit.split(":", 1)[0] in scenery_publication.SCENERY_KINDS]
+    # A published product that has no source now is not one to build.
+    known = scenery_publication.every_unit(scenery_publication.describe({})[0])
+    units = [unit for unit in known if unit in selected["bundles"]]
     if not units:
         return {}
     _, states = scenery_publication.selection(units, store, selected, publication.source_files(),

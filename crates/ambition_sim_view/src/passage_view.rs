@@ -40,9 +40,21 @@ pub struct PassageLookView {
 pub struct PassageViews {
     /// A door's room and zone, and how open it is (0 shut, 1 open).
     pub doors: Vec<(Option<LiveRoomInstance>, String, f32)>,
-    /// A gate's room and zone, the ripple row it plays (`swallow`, `emit`)
-    /// and how far through it.
-    pub gates: Vec<(Option<LiveRoomInstance>, String, &'static str, f32)>,
+    /// Each body that a gate takes in or gives out.
+    pub gates: Vec<GateRipple>,
+}
+
+/// One body that goes through a gate.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GateRipple {
+    pub room: Option<LiveRoomInstance>,
+    pub zone: String,
+    /// The ripple row the gate plays: `swallow` or `emit`.
+    pub row: &'static str,
+    /// How far through the row it is, 0 to 1.
+    pub progress: f32,
+    /// The body: two that follow each other with no gap are two ripples.
+    pub body: Entity,
 }
 
 impl PassageViews {
@@ -61,17 +73,18 @@ impl PassageViews {
     pub fn gate_ripple(&self, room: Option<LiveRoomInstance>, zone: &str) -> Option<(&'static str, f32)> {
         self.gates
             .iter()
-            .find(|(at, id, ..)| *at == room && id == zone)
-            .map(|(.., row, k)| (*row, *k))
+            .find(|ripple| ripple.room == room && ripple.zone == zone)
+            .map(|ripple| (ripple.row, ripple.progress))
     }
 }
 
 #[cfg(feature = "simulation")]
 pub(crate) fn row_of(pose: PassagePose) -> (&'static [&'static str], CharacterAnim) {
+    // A body with no back view walks through. It does not climb.
     match pose {
-        PassagePose::TurnAway => (&["turn_away", "climb"], CharacterAnim::LadderClimb),
-        PassagePose::WalkAway => (&["walk_away", "climb"], CharacterAnim::LadderClimb),
-        PassagePose::BackTo => (&["climb"], CharacterAnim::LadderClimb),
+        PassagePose::TurnAway => (&["turn_away", "idle_back", "walk"], CharacterAnim::LadderClimb),
+        PassagePose::WalkAway => (&["walk_away", "idle_back", "walk"], CharacterAnim::LadderClimb),
+        PassagePose::BackTo => (&["idle_back", "climb"], CharacterAnim::LadderClimb),
         PassagePose::Walk => (&["walk"], CharacterAnim::Walk),
         PassagePose::Jump => (&["jump"], CharacterAnim::Jump),
         PassagePose::Fall => (&["fall"], CharacterAnim::Fall),
@@ -105,7 +118,7 @@ pub(crate) fn rebuild_passage_views(
             next.doors.push((room, zone.to_string(), open));
         }
         if let Some((zone, row, k)) = passage.gate_ripple() {
-            next.gates.push((room, zone.to_string(), row, k));
+            next.gates.push(GateRipple { room, zone: zone.to_string(), row, progress: k, body: entity });
         }
         match passage.look() {
             Some(look) => {

@@ -253,9 +253,9 @@ impl FramePaceCap {
     }
 }
 
-/// Colorblind accessibility mode. The full palette remap is future work;
-/// for now the setting is a resource so HUD/debug can show it and
-/// future render systems can consult it.
+/// Colour-vision aid. A filter over the world view moves the colours that the
+/// eye cannot tell apart (`ambition_render::screen_effects`). It does not
+/// reach the HUD and the menus, which are drawn over the filter.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ColorblindMode {
     #[default]

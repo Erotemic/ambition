@@ -1,7 +1,9 @@
 # Agent 5: engine and release
 
-**In hand:** the requests at the end of this page, then item 4 (2026-12-24, the main
-checkout). The sprite publication there is in use: do not start a second one.
+**In hand:** the look and layout of the valley rooms, one room at a time
+(2026-12-24, the main checkout). Done: Western Falls, the
+Eastern Pass, the High Pass and the bothy. A door in rock needs a mountain behind it (Jon).
+The other doors were checked. Then item 3, the pictures.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -22,8 +24,8 @@ story that we can trust.
    WebP makes the pictures about 18% smaller, but the image loader and the
    publication must learn it. The library is 895 MiB before compression, and the
    sprite part tables are 391 MiB of it.
-4. **Make the dependency chain shorter.** The longest one is 23 packages. A join
-   of `actor_spawn` with construction gives 22. Join two crates when that makes
+4. **Make the dependency chain shorter.** The longest one is 21 packages. A join
+   of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below.
 
@@ -81,21 +83,6 @@ and Hobford 362 MB in 2,017.
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.
 
-- **A guest builds spawn rows into the room that it leaves.** The notes say the
-  `inn-split` case of `scripts/checks/check_hosted_world_link.py` fails. Run it
-  first. Owner: [hosted prediction](../engine/hosted-prediction-contract.md).
-- **A generator keeps the portals of another room open.**
-  `despawn_orphaned_portals` compares pair numbers across all rooms.
-  Owner: [portal open work](../engine/portal-parts-similarity-and-chirality.md).
-- **A script drive can stay on a body after its script entry is gone.**
-  `CommandedVelocity` keeps no issuer. Owner:
-  [scripted travel](../engine/scripted-travel-and-navigation-execution.md) (TR1).
-- **Audio.** `AudioEnvironment::advance` depends on the frame rate, against its
-  own comment. `gate_portal_audio.rs` compares ripple counts, so a gate sound is
-  lost when one body replaces another. Owner:
-  [remaining gameplay work](../engine/remaining-gameplay-and-authoring-work.md).
-- **The colorblind setting does nothing.** No renderer reads it. Owner:
-  [UI and accessibility](../engine/ui-localization-and-accessibility.md).
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).

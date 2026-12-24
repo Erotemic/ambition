@@ -120,6 +120,11 @@ impl SimId {
             .is_some_and(|sequence| !sequence.is_empty() && sequence.bytes().all(|byte| byte.is_ascii_digit()))
     }
 
+    /// Did `ancestor` spawn this, or spawn what spawned it, at any depth?
+    pub fn descends_from(&self, ancestor: &SimId) -> bool {
+        self.0.strip_prefix(ancestor.0.as_str()).is_some_and(|rest| rest.starts_with('/'))
+    }
+
     /// A DEATH DROP: the object a defeated body left behind, by which drop it is.
     ///
     /// ⭐ DERIVED, not sequenced, and the drop road's own provenance already

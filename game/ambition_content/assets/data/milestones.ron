@@ -308,6 +308,7 @@
             id: "west.after_the_whistle",
             after: ["west.at_the_whistle"],
             when: "world.flag_set west_date_over",
+            replaced_by: ["west.at_home"],
             start: (
                 room: "frontier_main_street",
                 facts: ["west_date_talked", "west_date_dealt", "west_whistle_fight", "west_whistle_quiet", "west_sharks_gone"],
@@ -338,6 +339,7 @@
             id: "west.after_the_ride",
             after: ["west.on_the_line"],
             when: "world.flag_set west_ride_over",
+            replaced_by: ["west.at_home"],
             start: (
                 room: "frontier_capital_terminus",
                 facts: [
@@ -348,6 +350,21 @@
                     ("npc_oiler", "frontier_capital_workshop", "shop_oiler"),
                     ("npc_fia", "frontier_capital_workshop", "shop_fia"),
                     ("npc_galwah", "frontier_capital_workshop", "shop_window"),
+                ],
+            ),
+        ),
+        // After either outing: supper on the loft, and a cot of one's own.
+        (
+            id: "west.at_home",
+            after: ["west.bear_over_the_horizon"],
+            when: "world.flag_set west_supper_over",
+            start: (
+                room: "frontier_capital_workshop",
+                facts: [
+                    "west_date_asked", "west_date_agreed", "west_left_for_the_whistle", "west_date_at_the_whistle", "west_date_talked",
+                    "west_date_dealt", "west_whistle_fight", "west_whistle_quiet", "west_sharks_gone", "west_date_over", "west_date_home",
+                    "west_front_door", "west_day_in_town", "west_day_after_the_whistle",
+                    "west_dinner_asked", "west_dinner_agreed", "west_went_up", "west_galwah_said_good_night",
                 ],
             ),
         ),

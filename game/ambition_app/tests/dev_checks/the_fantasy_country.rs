@@ -280,6 +280,17 @@ fn the_lower_street_and_millstream_doors_lead_both_ways() {
 }
 
 #[test]
+#[ignore = "dev check: walk the Western Falls down to the river and back up"]
+fn the_western_falls_can_be_walked_both_ways() {
+    let mut sim = fixed_60hz_room_sim("hobford_western_falls");
+    sim.step_n(base(), 30);
+    let mut pad = Pad::new(&mut sim);
+    walk_through(&mut pad, "hobford_narrows").unwrap_or_else(|why| panic!("down to the river: {why}"));
+    walk_through(&mut pad, "hobford_western_falls").unwrap_or_else(|why| panic!("back to the falls: {why}"));
+    walk_through(&mut pad, "intro_salt_adit").unwrap_or_else(|why| panic!("up through the cliff: {why}"));
+}
+
+#[test]
 #[ignore = "dev check: walk Hobford's town doors and roofwalk"]
 fn the_town_doors_join_the_street_and_the_inn_roofwalk() {
     use crate::common::walk::walk_through_zone;

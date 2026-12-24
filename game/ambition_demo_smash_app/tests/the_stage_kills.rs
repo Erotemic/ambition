@@ -790,6 +790,12 @@ fn a_match_whose_last_loser_is_removed_still_decides() {
         .get(&ambition_demo_smash::SMASH_ANNOUNCE_HUD_SLOT.into())
         .and_then(|readout| readout.results_of().cloned())
         .expect("a decided match shows its results card");
+    let claimed = ambition_platformer2d::platformer::lifecycle::session_world_component::<ambition_platformer2d::encounter::EncounterMusicRequest>(app.world())
+        .expect("the session holds the music claims")
+        .candidates()
+        .filter_map(|claim| claim.track.map(str::to_string))
+        .collect::<Vec<_>>();
+    assert!(claimed.iter().any(|track| track.starts_with("smash_victory_")), "the winner has no fanfare: {claimed:?}");
     let active = app.world().resource::<ambition_platformer2d::versus_match::ActiveMatch>().clone();
     let tally = app.world().resource::<ambition_platformer2d::versus_match::MatchTally>().seats(&active).to_vec();
     assert_eq!(card.rows.len(), 2, "{card:?}");

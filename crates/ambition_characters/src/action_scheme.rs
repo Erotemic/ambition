@@ -400,6 +400,9 @@ fn movement_actions(abilities: &AbilitySet) -> Vec<ActionSpec> {
     // Bodies with Dash use that name for this shared slot. Bodies with only
     // Dodge retain their action name.
     let burst_word = if abilities.dash { "Dash" } else { "Dodge" };
+    // The guard's button also asks for the evade, so a body whose bare burst is
+    // its dash needs that button to roll, with a shield or without one.
+    let evades_on_guard = abilities.dodge && abilities.dash && abilities.burst_dash;
     // (has-capability, slot, id) — id doubles as the movement-action gate string.
     let table: [(bool, ControlSlot, &str); 5] = [
         (abilities.jump, ControlSlot::Jump, ids::JUMP),
@@ -414,7 +417,7 @@ fn movement_actions(abilities: &AbilitySet) -> Vec<ActionSpec> {
             ControlSlot::Utility,
             ids::FLY_TOGGLE,
         ),
-        (abilities.shield, ControlSlot::Shield, ids::SHIELD),
+        (abilities.shield || evades_on_guard, ControlSlot::Shield, ids::SHIELD),
     ];
     table
         .into_iter()
@@ -422,9 +425,13 @@ fn movement_actions(abilities: &AbilitySet) -> Vec<ActionSpec> {
         .map(|(_, slot, id)| ActionSpec {
             id: ActionId::new(id),
             slot,
-            // Only the burst row needs one; every other movement id title-cases
-            // into the word a player already uses ("jump" -> "Jump").
-            display_name: (slot == ControlSlot::Burst).then(|| burst_word.to_owned()),
+            // Every other movement id title-cases into the word a player
+            // already uses ("jump" -> "Jump").
+            display_name: match slot {
+                ControlSlot::Burst => Some(burst_word.to_owned()),
+                ControlSlot::Shield if !abilities.shield => Some("Roll".to_owned()),
+                _ => None,
+            },
             visual: None,
             gate: ActionGate::Movement(id.to_owned()),
         })

@@ -427,8 +427,8 @@ impl Plugin for HostedWorldPlugin {
                 // Signed before each receive as well: a body the guest's own
                 // room construction made late in a frame must carry its
                 // signature before the host's copy of it arrives.
-                app.add_systems(Update, sign_own_bodies);
-                app.add_systems(PreUpdate, sign_own_bodies.before(ClientSystems::Receive));
+                app.add_systems(Update, (keep_the_hosts_copy, sign_own_bodies).chain());
+                app.add_systems(PreUpdate, (keep_the_hosts_copy, sign_own_bodies).chain().before(ClientSystems::Receive));
                 app.add_systems(PostUpdate, (send_local_input, report_own_room).before(ClientSystems::Send));
                 app.add_systems(
                     PreUpdate,
@@ -675,7 +675,8 @@ struct AuthoredPlacements<'w, 's> {
 #[allow(clippy::too_many_arguments)]
 fn build_spawned_bodies(
     mut commands: Commands,
-    rows: Query<(Entity, &SpawnRow, Option<&BodyRow>), (With<Remote>, Without<BodyKinematics>, Without<BuiltFromSpawnRow>)>,
+    rows: Query<(Entity, &SpawnRow, Option<&BodyRow>, Option<&RoomNamed>), (With<Remote>, Without<BodyKinematics>, Without<BuiltFromSpawnRow>)>,
+    live: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
     authored_sheets: Res<ambition_sprite_sheet::character::sheets::AuthoredSheets>,
     characters: Res<ambition_characters::actor::character_catalog::CharacterCatalog>,
@@ -692,7 +693,18 @@ fn build_spawned_bodies(
     };
     let mut staged = Vec::new();
     let mut placed = Vec::new();
-    for (root, row, at) in &rows {
+    let standing = home
+        .seat
+        .as_deref()
+        .and_then(|own| watched(home.seated.iter().map(|(body, driver, _)| (body, driver.0)), own.0))
+        .and_then(|body| live.spec_of(body));
+    for (root, row, at, named) in &rows {
+        // A row of another room waits until the guest stands there. Built into
+        // the room that the guest is leaving, the body would go with that room.
+        // A guest with no seat yet has no place to stand.
+        if named.is_some_and(|named| standing.map_or(!live.is_live(&named.0), |here| here.id != named.0)) {
+            continue;
+        }
         if let Some(seat) = row.seat {
             if build_player_body(&mut commands, &sprite_content, session, active_session.as_deref(), &home, root, row, seat, at) {
                 commands
@@ -915,6 +927,24 @@ fn build_player_body(
         ambition_platformer2d_session::setup::build_home_body_into(sprite_content, commands, scope, body, (), root);
     }
     true
+}
+
+/// The guest's room built a body whose spawn row was already here. Keep the
+/// host's copy, which [`build_spawned_bodies`] builds next: a signature cannot
+/// join two entities. A seat's body stays, as its own session built it.
+fn keep_the_hosts_copy(
+    mut commands: Commands,
+    waiting: Query<&SpawnRow, (With<Remote>, Without<BodyKinematics>)>,
+    own: Query<(Entity, &SimId), (With<BodyKinematics>, Without<Signature>, Without<Remote>)>,
+) {
+    if waiting.is_empty() {
+        return;
+    }
+    for (body, id) in &own {
+        if waiting.iter().any(|row| row.seat.is_none() && row.sim_id == id.as_str()) {
+            commands.entity(body).despawn();
+        }
+    }
 }
 
 /// The guest signs the bodies it built, so the host's replication continues

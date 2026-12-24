@@ -916,14 +916,35 @@ pub fn drive_bosses(
                     .entity(submitted.scope)
                     .try_insert(ambition_characters::control::CommandedVelocity { velocity: ae::Vec2::from(v) });
             }
-            (None, Some(_)) => {
-                commands.entity(submitted.scope).try_remove::<ambition_characters::control::CommandedVelocity>();
-                if mounted {
-                    ae::claim_pose_hold(&mut commands, submitted.scope, ae::PoseHold::Ride);
-                }
-            }
+            (None, Some(_)) => end_drive(&mut commands, submitted.scope, mounted),
             (None, None) => {}
         }
+    }
+}
+
+/// End the drive of each boss that no admitted entry conducts any more (its
+/// module was reloaded without the entry, or unloaded): nobody is left to
+/// change the velocity, so the body goes back to its pattern.
+pub fn retire_drives_without_a_conductor(
+    admitted: Option<Res<AdmittedExtensions>>,
+    driven: Query<
+        (Entity, &BossConfig, Has<ambition_mount::Mounted>),
+        With<ambition_characters::control::CommandedVelocity>,
+    >,
+    mut commands: Commands,
+) {
+    for (boss, config, mounted) in &driven {
+        if admitted.as_ref().is_some_and(|admitted| admitted.0.wants(&BossConductPort::KEY, &config.behavior.id)) {
+            continue;
+        }
+        end_drive(&mut commands, boss, mounted);
+    }
+}
+
+fn end_drive(commands: &mut Commands, boss: Entity, mounted: bool) {
+    commands.entity(boss).try_remove::<ambition_characters::control::CommandedVelocity>();
+    if mounted {
+        ae::claim_pose_hold(commands, boss, ae::PoseHold::Ride);
     }
 }
 
@@ -2070,5 +2091,58 @@ mod drawn_point_tests {
         status.sprite_metrics = Some(ambition_sprite_sheet::ActorSpriteMetrics { frame_width: 100, frame_height: 200, ..Default::default() });
         let bare = world.spawn((kin, config, status, health, BossAttackState::default(), pin, ConductedFacing(1.0))).id();
         assert!(points_of(&mut world, bare).is_empty(), "a sheet with no points publishes none");
+    }
+}
+
+#[cfg(test)]
+mod drive_retirement_tests {
+    use super::*;
+    use crate::clusters::test_support::test_boss_config;
+    use ambition_characters::control::CommandedVelocity;
+    use ambition_extension_host::{admit, Admitted, DeclaredModule, PortOffer};
+    use ambition_extension_sdk::{
+        CodeIdentity, EntryCode, EntryDescriptor, IdlePolicy, Limits, ModuleDescriptor, ModuleKey, PortRole, TriggerBinding, API_VERSION,
+    };
+
+    /// An admission with one entry that conducts the boss `id`.
+    fn conducting(id: &str) -> Admitted {
+        let offers = [PortOffer { key: BossConductPort::KEY, role: PortRole::Trigger, phase: BOSS_CONDUCT, owner: "test" }];
+        let entry = EntryDescriptor {
+            replies: Vec::new(),
+            key: "conduct".into(),
+            phase: BOSS_CONDUCT,
+            trigger: TriggerBinding { port: BossConductPort::KEY, selector: id.to_owned().into() },
+            reads: Vec::new(),
+            writes: Vec::new(),
+            requests: Vec::new(),
+            after: Vec::new(),
+            limits: Limits { max_requests: 1 },
+            on_idle: IdlePolicy::Invoke,
+            run: EntryCode::Native(|_| Ok(())),
+        };
+        let module = ModuleDescriptor {
+            key: ModuleKey::new("test", "conductor"),
+            api: API_VERSION,
+            code: CodeIdentity::StaticNative { build: None, crate_name: "test".into(), version: "0".into() },
+            schemas: Vec::new(),
+            entries: vec![entry],
+        };
+        admit(API_VERSION, &offers, &[DeclaredModule::from(module)]).expect("the conductor is admitted")
+    }
+
+    /// A drive holds while an entry conducts its boss, and ends when a reload
+    /// drops that entry.
+    #[test]
+    fn a_drive_ends_with_the_entry_that_conducts_the_boss() {
+        let mut app = App::new();
+        app.add_systems(Update, retire_drives_without_a_conductor);
+        let config = test_boss_config("boss_1", "Boss", "gnu_ton");
+        app.insert_resource(AdmittedExtensions(std::sync::Arc::new(conducting(&config.behavior.id))));
+        let boss = app.world_mut().spawn((config, CommandedVelocity { velocity: ae::Vec2::new(295.0, 0.0) })).id();
+        app.update();
+        assert!(app.world().get::<CommandedVelocity>(boss).is_some(), "a conducted boss keeps its drive");
+        app.insert_resource(AdmittedExtensions(std::sync::Arc::new(Admitted::default())));
+        app.update();
+        assert!(app.world().get::<CommandedVelocity>(boss).is_none(), "nobody conducts the boss, and it still drives");
     }
 }

@@ -87,10 +87,45 @@
     // The sounds of the match, by their ids in the sound bank.
     cues: (
         count: "ui.toggle.on",
-        go: "boss.new_car.horn",
+        go: "match.go",
         sudden_death: "show.reveal_crash",
         winner: "show.crowd_cheer",
         draw: "show.crowd_aww",
+    ),
+    // The fanfare over the results card, once, in place of the stage's song
+    // (`dev/compose_smash_victory.py` in the music renderer: one tune, six
+    // bands). Each is shorter than `return_to_select_seconds`.
+    winner_music: (
+        // A team, and each fighter not named below.
+        anyone: "smash_victory_house",
+        fighters: {
+            "avecicicic_runner": "smash_victory_rock",
+            "director": "smash_victory_rock",
+            "performer": "smash_victory_rock",
+            "npc_pirate_admiral": "smash_victory_shanty",
+            "npc_oiler": "smash_victory_shanty",
+            "goblin": "smash_victory_shanty",
+            "npc_geppetto": "smash_victory_shanty",
+            "smash_george_booul": "smash_victory_scholars",
+            "npc_alice": "smash_victory_scholars",
+            "npc_emmy_noether": "smash_victory_scholars",
+            "npc_carl_stargan": "smash_victory_scholars",
+            "special_patent_clerk": "smash_victory_scholars",
+            "npc_gnu_ton": "smash_victory_scholars",
+            "npc_ramen_nujan": "smash_victory_scholars",
+            "npc_wren": "smash_victory_scholars",
+            "player_robot_v3": "smash_victory_machines",
+            "perfect_cellular_automaton": "smash_victory_machines",
+            "npc_clause": "smash_victory_machines",
+            "pointed_polygon": "smash_victory_machines",
+            "projectile_polygon": "smash_victory_machines",
+            "pugnacious_polygon": "smash_victory_machines",
+            "smash_duelist_a": "smash_victory_machines",
+            "smash_duelist_b": "smash_victory_machines",
+            "npc_ninja_shadow_oni_leader": "smash_victory_shadow",
+            "npc_mallory": "smash_victory_shadow",
+            "npc_eve": "smash_victory_shadow",
+        },
     ),
     // Seconds one press burns off a sleep (the Performer's song, the Shadow
     // Oni's seal: every sleep shares it). Against a mash of about ten presses

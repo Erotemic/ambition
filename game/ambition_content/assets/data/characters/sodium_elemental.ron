@@ -1,6 +1,7 @@
 (
     characters: {
-        // Sodium (Na): soft solid metal, with a stylized yellow reaction.
+        // Sodium (Na): a pat of soft metal with a fresh cut for a face. Its
+        // fire is `sodium_elemental` in `ignition_looks.ron`.
         "sodium_elemental": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Sodium Elemental",

@@ -188,7 +188,7 @@ fn bool_field(value: &serde_json::Value, key: &str) -> bool {
 /// What strength did this recorded press ask for, across both trace generations?
 ///
 /// Two keys, one question. Older traces carry `attack_strong_hint: bool`;
-/// newer ones carry the three-valued `attack_strength_hint`
+/// newer ones carry the `attack_strength_hint`
 /// (`AttackStrengthHint`), which can force a tilt at full deflection
 /// (`RightStickMode::TiltAttack`). Reading only the new key would replay every
 /// archived trace with no smashes and report no divergence. `Tilt` must stay
@@ -204,6 +204,7 @@ fn strength_hint_field(
         return match hint {
             "Smash" => Hint::Smash,
             "Tilt" => Hint::Tilt,
+            "NoSmash" => Hint::NoSmash,
             _ => Hint::Auto,
         };
     }

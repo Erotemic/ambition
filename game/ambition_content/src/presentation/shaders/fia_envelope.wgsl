@@ -1,4 +1,4 @@
-// Draw a small red field during a base-form strike. The Void's quads rise
+// Draw red bands that turn about her body during a base-form strike. The Void's quads rise
 // through the sprite field and lose rank. At Touched they leave her hands.
 #import ambition_sprite_fx::mesh_fragment::MeshFragment
 #import ambition_render::frame_in_sprite
@@ -108,53 +108,52 @@ fn quads(p: vec2<f32>, uv_per_band: vec2<f32>, t: f32, px: f32) -> vec2<f32> {
     return laid;
 }
 
-fn red_rise(uv: vec2<f32>, pixel: vec2<f32>, t: f32) -> vec2<f32> {
-    var result = vec2<f32>(0.0);
-    for (var k = 0; k < 3; k++) {
-        let i = f32(k);
-        let phase = t * (0.65 + 0.11 * i) + i * 0.61;
-        let age = fract(phase);
-        let seed = hash(vec2<f32>(i, floor(phase)));
-        let side = select(-1.0, 1.0, k % 2 == 0);
-        let x = 0.5 + side * (0.21 + 0.14 * seed);
-        let height = mix(0.12, 0.32, seed) * mix(0.55, 1.25, style.w / 1.6) * 0.55;
-        let base = mix(0.93, 0.59, age);
-        let up = (base - uv.y) / height;
-        let taper = max(0.0, 1.0 - up);
-        let half_width = (0.017 + seed * 0.018) * taper;
-        let dx = abs(uv.x - x - side * (0.03 * up - 0.035 * age));
-        let width_px = max(pixel.x, 1e-4);
-        let mask = smoothstep(0.0, 0.15, up) * (1.0 - smoothstep(0.82, 1.0, up));
-        let life = smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.66, 1.0, age));
-        let core = 1.0 - cut(dx, half_width, width_px);
-        let edge = 1.0 - cut(abs(dx - half_width), 0.65 * width_px, width_px);
-        result = max(result, vec2<f32>(core, edge) * mask * life);
-    }
-    return result;
-}
-
-// Two tilted rings about a fist at `hand` (bands), turning, each broken into
-// two arcs. The half of each ring nearer the viewer is drawn by the front
-// overlay, the far half by the one behind her.
-fn rings(p: vec2<f32>, hand: vec2<f32>, t: f32, px: f32) -> f32 {
-    var light = 0.0;
+// Two bands of light that turn about her body, each a bright head with a long
+// tail, on tilted rings. The near half of a ring is drawn by the front overlay,
+// the far half by the one behind her. `p` is in bands. x = band, y = hot middle.
+fn orbits(p: vec2<f32>, middle: vec2<f32>, t: f32, px: f32) -> vec2<f32> {
+    var laid = vec2<f32>(0.0);
     for (var k = 0; k < 2; k++) {
-        let tilt = 0.5 + f32(k) * 1.9 + t * (0.5 + 0.3 * f32(k));
-        let d = rotation(-tilt) * (p - hand);
-        let squash = vec2<f32>(1.0, 2.8 - 0.9 * f32(k));
-        let radius = 1.7 + 0.5 * f32(k);
-        let r = length(d * squash);
-        let angle = atan2(d.y * squash.y, d.x);
-        let arcs = step(0.3, fract(angle / TAU * 2.0 - t * (1.4 + 0.6 * f32(k))));
-        // The near half of a tilted ring is the one below its axis.
+        let i = f32(k);
+        let way = select(-1.0, 1.0, k == 0);
+        let tilt = way * (0.24 + 0.10 * sin(t * 1.7 + i * 2.0));
+        let d = rotation(-tilt) * (p - middle - vec2<f32>(0.0, 2.6 * i - 1.0));
+        let squash = 3.4;
+        let radius = 5.6 - 0.9 * i;
+        let round = length(d * vec2<f32>(1.0, squash));
+        let angle = atan2(d.y * squash, d.x);
+        // 0 at the head, 1 at the end of the tail.
+        let back = fract(way * (t * 1.35 - angle / TAU) + 0.37 * i);
+        let tail = pow(max(0.0, 1.0 - back / 0.62), 1.4) * smoothstep(0.0, 0.03, back);
         let near_half = step(0.0, d.y);
         let mine = select(1.0 - near_half, near_half, style.y > 0.5);
-        let off = abs(r - radius) / max(squash.x, 1.0);
-        let line = 1.0 - cut(off, 1.2 * px, px);
-        let glow = exp(-off / (1.4 * px)) * 0.4;
-        light = max(light, max(line, glow) * arcs * mine);
+        // The ring is squashed, so its line is thinner at the front and back.
+        let slope = mix(squash, 1.0, abs(d.x) / max(radius, 0.01));
+        let off = abs(round - radius) / clamp(slope, 1.0, squash);
+        let half_width = 0.34 * tail + 0.02;
+        let band = (1.0 - cut(off, half_width, px)) * step(0.01, tail);
+        let core = (1.0 - cut(off, half_width * 0.38, px)) * smoothstep(0.15, 0.6, tail);
+        let glow = exp(-off * 2.6) * 0.30 * tail;
+        laid = max(laid, vec2<f32>(max(band * (0.45 + 0.55 * tail), glow), core) * mine);
     }
-    return light;
+    return laid;
+}
+
+// One thin tilted ring about a fist at `hand` (bands), in two short arcs. It is
+// wide of the hand and faint, so the hand itself is what a player sees. The
+// half nearer the viewer is drawn by the front overlay, the far half by the one
+// behind her.
+fn ring(p: vec2<f32>, hand: vec2<f32>, t: f32, px: f32) -> f32 {
+    let d = rotation(-(0.5 + t * 0.5)) * (p - hand);
+    let squash = 2.4;
+    let r = length(d * vec2<f32>(1.0, squash));
+    let angle = atan2(d.y * squash, d.x);
+    let arc = fract(angle / TAU * 2.0 - t * 1.2);
+    let near_half = step(0.0, d.y);
+    let mine = select(1.0 - near_half, near_half, style.y > 0.5);
+    let off = abs(r - 2.7);
+    let line = 1.0 - cut(off, 0.9 * px, px);
+    return line * smoothstep(0.45, 0.95, arc) * mine * 0.6;
 }
 
 fn shade(mesh: MeshFragment) -> vec4<f32> {
@@ -176,23 +175,23 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
     let body = style.x > 0.5;
     let front = style.y > 0.5;
     let red = style.z > 0.5;
-    let pixel = max(fwidth(uv), vec2<f32>(1e-4));
     let border = min(min(mesh.uv.x, 1.0 - mesh.uv.x), min(mesh.uv.y, 1.0 - mesh.uv.y));
     let room = smoothstep(0.0, 0.05, border);
     if red {
-        if front {
+        let light = orbits(p, vec2<f32>(0.5, 0.56) / uv_per_band, t, px);
+        let colour = mix(FIGHTER_RED * 1.25, FIGHTER_HIGHLIGHT * 1.1, light.y);
+        let shown = max(light.x, light.y) * room * strength * control.w * 0.9;
+        if shown < 0.004 {
             discard;
         }
-        let cuts = red_rise(uv, pixel, t);
-        let colour = mix(FIGHTER_RED, FIGHTER_HIGHLIGHT, cuts.y * 0.8);
-        return vec4<f32>(colour, max(cuts.x, cuts.y) * room * strength * control.w * 0.74);
+        return vec4<f32>(colour, shown);
     }
     let q = quads(p, uv_per_band, t, px);
     var white = q.y;
     if !body {
         let near_hand = hand_uv(hands.xy) / uv_per_band;
         let far_hand = hand_uv(hands.zw) / uv_per_band;
-        white = max(white, max(rings(p, near_hand, t, px), rings(p, far_hand, t + 1.7, px)));
+        white = max(white, max(ring(p, near_hand, t, px), ring(p, far_hand, t + 1.7, px)));
     }
     let laid = ink(q.x * room, white * room);
     let alpha = laid.a * strength * control.w;

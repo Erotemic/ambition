@@ -338,8 +338,16 @@ pub fn update_boss_encounters(
         if cleared_here(&feature.config.id) {
             // A chest left unopened is there when the room is built again; one
             // that stands already is left as it is.
-            if let Some((room, anchor)) = anchor_at(feature_spawn) {
-                boss_anchors.entry(room).or_default().push(anchor);
+            // One this room saw fall drops it where its body came to rest, once
+            // the fall has been watched.
+            let fallen_for = feature.status.encounter.as_ref()
+                .filter(|phase| matches!(phase.phase, crate::BossEncounterPhase::Death))
+                .map_or(0.0, |phase| phase.phase_elapsed);
+            let falls = !retreats && fallen_for > 0.0;
+            if !falls || fallen_for >= crate::rewards::CHEST_AFTER_THE_FALL_S {
+                if let Some((room, anchor)) = anchor_at(if falls { feature.kin.pos } else { feature_spawn }) {
+                    boss_anchors.entry(room).or_default().push(anchor);
+                }
             }
             if retreats {
                 let mount_talks = feature.config.behavior.mount_talks.clone();
@@ -601,9 +609,6 @@ pub fn update_boss_encounters(
             }
         }
 
-        if let Some((room, anchor)) = anchor_at(feature.kin.pos) {
-            boss_anchors.entry(room).or_default().push(anchor);
-        }
     }
 
 

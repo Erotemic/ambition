@@ -732,6 +732,17 @@
             arrival: "@whistle_stage_arrival",
             instruments: ["whistle_stage_piano", "whistle_stage_drums", "whistle_stage_bass"],
         ),
+        // The capital of the West: Oiler's building, and three neighbors.
+        "oiler_shop": (arrival: "@shop_oiler"),
+        "oiler_loft": (arrival: "@home_oiler"),
+        "fia_bench": (arrival: "@shop_fia"),
+        "fia_loft": (arrival: "@home_fia"),
+        "rima_stall": (arrival: "@market_rima"),
+        "rima_home": (arrival: "@rima_home_arrival"),
+        "nell_platform": (arrival: "@terminus_nell"),
+        "nell_home": (arrival: "@nell_home_arrival"),
+        "merritt_yard": (arrival: "@yard_merritt"),
+        "merritt_home": (arrival: "@merritt_home_arrival"),
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
         "agnes_home": (arrival: "@kit_home_arrival", beds: ["agnes_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
@@ -1011,6 +1022,52 @@
                 (id: "evening_at_the_inn", hours: (18, 21), activity: Visit("$inn"), remain: Some("$inn")),
             ],
         ),
+        // Oiler's household, once Scout has supper there (`cutscenes/west.ron`):
+        // the shop by day, the loft from six.
+        "workshop_day": (
+            otherwise: Some("$bench"),
+            windows: [
+                (id: "up_the_stair", hours: (18, 7), activity: Visit("$loft"), remain: Some("$loft")),
+                (id: "at_the_bench", hours: (7, 18), activity: Visit("$bench"), remain: Some("$bench")),
+            ],
+        ),
+        // Rima bakes at three. After two she takes Merritt the bread that she
+        // has put aside.
+        "roll_stall_day": (
+            otherwise: Some("$stall"),
+            windows: [
+                (id: "home_early", hours: (18, 4), activity: Visit("$home"), remain: Some("$home")),
+                (id: "morning_rolls", hours: (4, 14), activity: Visit("$stall"), remain: Some("$stall")),
+                (id: "took_merritt_his_bread", hours: (14, 15), at: Some("$yard"),
+                 activity: Visit("yard_merritt_rack"), requires: Some("npc_capital_salvager"),
+                 greeting: Some("bread"), linger: Some("use"), then: Some("$stall"), remain: Some("$stall")),
+                (id: "rolls_for_the_night_shift", hours: (15, 18), activity: Visit("$stall"), remain: Some("$stall")),
+            ],
+        ),
+        // Nell sees the noon train off, and has a roll.
+        "dispatch_day": (
+            otherwise: Some("$platform"),
+            windows: [
+                (id: "home_in_earshot", hours: (19, 6), activity: Visit("$home"), remain: Some("$home")),
+                (id: "morning_trains", hours: (6, 12), activity: Visit("$platform"), remain: Some("$platform")),
+                (id: "had_a_roll", hours: (12, 13), at: Some("$stall"),
+                 activity: Visit("market_rima_counter"), requires: Some("npc_capital_vendor"),
+                 greeting: Some("roll"), linger: Some("use"), then: Some("$platform"), remain: Some("$platform")),
+                (id: "afternoon_trains", hours: (13, 19), activity: Visit("$platform"), remain: Some("$platform")),
+            ],
+        ),
+        // Merritt takes Oiler what he has found.
+        "salvage_day": (
+            otherwise: Some("$yard"),
+            windows: [
+                (id: "home_to_the_ward", hours: (18, 7), activity: Visit("$home"), remain: Some("$home")),
+                (id: "sorted_the_morning", hours: (7, 10), activity: Visit("$yard"), remain: Some("$yard")),
+                (id: "took_oiler_a_housing", hours: (10, 11), at: Some("$shop"),
+                 activity: Visit("shop_counter"), requires: Some("npc_oiler"),
+                 greeting: Some("housing"), linger: Some("use"), then: Some("$yard"), remain: Some("$yard")),
+                (id: "sorted_the_afternoon", hours: (11, 18), activity: Visit("$yard"), remain: Some("$yard")),
+            ],
+        ),
         "mayor_day": (
             otherwise: Some("$home"),
             windows: [
@@ -1053,6 +1110,39 @@
         "npc_frontier_bassist": (
             domain: "whistle_bassist",
             places: { "stage": "wet_whistle_stage", "rest": "@whistle_bassist_rest" },
+        ),
+        "npc_oiler": (
+            domain: "workshop_day",
+            active_after_flag: Some("west_galwah_said_good_night"),
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"bench": "oiler_shop", "loft": "oiler_loft"},
+        ),
+        "npc_fia": (
+            domain: "workshop_day",
+            active_after_flag: Some("west_galwah_said_good_night"),
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"bench": "fia_bench", "loft": "fia_loft"},
+        ),
+        "npc_capital_vendor": (
+            domain: "roll_stall_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"home": "rima_home", "stall": "rima_stall", "yard": "merritt_yard"},
+            lines: {"bread": "Merritt. Your bread. It's been aside since nine."},
+            activity_rows: {"use": "interact"},
+        ),
+        "npc_capital_dispatcher": (
+            domain: "dispatch_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"home": "nell_home", "platform": "nell_platform", "stall": "rima_stall"},
+            lines: {"roll": "One from the right, Rima. I want to hear it land."},
+            activity_rows: {"use": "interact"},
+        ),
+        "npc_capital_salvager": (
+            domain: "salvage_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"home": "merritt_home", "yard": "merritt_yard", "shop": "oiler_shop"},
+            lines: {"housing": "Oiler. Another housing. That's four, and one of them has to be good."},
+            activity_rows: {"use": "interact"},
         ),
         // The hood is up while they are out in an occupied dimension.
         "npc_wren": (

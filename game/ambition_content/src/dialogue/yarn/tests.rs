@@ -144,3 +144,19 @@ fn the_yarn_files_are_the_packs_dialogue_sources() {
         .expect_err("a node with no end"));
     assert!(open.contains("node `unended`") && open.contains("dialogue/sandbox/dojo.yarn"), "{open}");
 }
+
+/// The threads that share the files give each one back in its place, the same
+/// as a parse of one file after the other.
+#[cfg(feature = "ui")]
+#[test]
+fn the_shared_parse_keeps_each_file_and_its_order() {
+    let sources = super::yarn_sources();
+    let started = std::time::Instant::now();
+    let shared = super::parse_yarn_files(sources);
+    let shared_took = started.elapsed();
+    let started = std::time::Instant::now();
+    let one_by_one: Vec<_> =
+        sources.iter().map(|(name, text)| bevy_yarnspinner::prelude::YarnFile::new(*name, *text)).collect();
+    println!("[yarn-parse] shared {shared_took:?}, one by one {:?}", started.elapsed());
+    assert!(shared == one_by_one, "a file moved or changed");
+}

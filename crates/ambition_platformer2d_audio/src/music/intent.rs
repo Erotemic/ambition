@@ -679,7 +679,9 @@ pub fn compute_music_intent(
                 .map_or(0.22, |previous| {
                     if previous.choice == choice {
                         previous.crossfade_s
-                    } else if phase_track.is_some() {
+                    } else if phase_track.is_some() && previous.claim.source == format!("room:{}", spec.id) {
+                        // The room's own track for the hour before. Music that
+                        // comes back after a fight or a talk returns at once.
                         DAY_PHASE_CROSSFADE_SECONDS
                     } else if spec.look_zones.iter().any(|zone| zone.music_track.is_some()) {
                         PLACE_CROSSFADE_SECONDS

@@ -61,6 +61,7 @@ pub mod crossing;
 pub mod life;
 pub mod expedition;
 pub mod gathering;
+pub mod property;
 pub mod social;
 pub mod knowledge;
 pub mod erasure;
@@ -482,6 +483,19 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
         );
         crate::body::social::publish_conditions(app);
+        // An owner sees a player break their things, once the hits have landed.
+        app.init_resource::<crate::body::property::PropertyBook>();
+        app.add_systems(
+            sim,
+            crate::body::property::see_what_broke
+                .after(ambition_platformer2d_shared_tangle::schedule::ObjectHitSlot)
+                .after(crate::body::social::observe_harm)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
+        );
+        crate::body::property::publish(app);
+        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
+            crate::body::property::BillsSection, _, _,
+        >(app, crate::body::property::mirror, crate::body::property::restore);
         // Residents who stand together pass on the news they learned.
         app.add_systems(
             sim,

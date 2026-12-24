@@ -111,6 +111,10 @@
     "frontier_line_box": (row: "idle", frame_px: (1016.0, 496.0), span_px: (28.0, 988.0), top_px: 16.0),
     // The wreckers' magnet (`targets/props/frontier_wreckers_cut.py`), under its chain.
     "frontier_yard_magnet": (row: "idle", frame_px: (320.0, 464.0), span_px: (8.0, 312.0), top_px: 352.0),
+    // The box car of the Contrary Mary. Its east damper is stuck, and it shakes
+    // when she runs at about half (`cutscenes/west.ron`).
+    "frontier_line_humming_box": (sheet: Some("frontier_line_box"), row: "idle", frame_px: (1016.0, 496.0), span_px: (28.0, 988.0), top_px: 16.0,
+        hum: Some((at_px_s: 330.0, within_px_s: 110.0, shake_px: 9.0, east_end: true, mended_by: Some("west_wagon_mended")))),
     "frontier_line_engine": (row: "idle", frame_px: (1544.0, 784.0), span_px: (24.0, 484.0), top_px: 400.0),
     "history_congo_steamer": (row: "idle", frame_px: (512.0, 320.0), span_px: (118.0, 476.0), top_px: 236.0),
     "history_nawi": (row: "idle", frame_px: (384.0, 160.0), span_px: (60.0, 324.0), top_px: 112.0),

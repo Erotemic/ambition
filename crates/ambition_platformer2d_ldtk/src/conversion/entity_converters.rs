@@ -668,9 +668,9 @@ pub(super) fn convert_npc_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission,
         },
     )
     .requiring_facing(field_bool(entity, "requires_facing").unwrap_or(false));
-    let (id, name, aabb) = authored_triple(entity, display_name, min, size);
+    let (iid, name, aabb) = authored_triple(entity, display_name, min, size);
     let mut record = ambition_platformer2d_world::placements::PlacementRecord::new(
-        id,
+        field_text(entity, "id").unwrap_or(iid),
         PlacementSchema::Interactable(interactable),
         aabb,
     );

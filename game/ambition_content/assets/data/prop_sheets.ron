@@ -2887,6 +2887,8 @@
     "frontier_line_coal_heap_1": (),
     "frontier_line_coal_heap_2": (),
     "frontier_line_coal_heap_3": (),
+    "frontier_line_damper_pin": (),
+    "frontier_line_rust_collar": (),
     "frontier_line_platform": (),
     "frontier_line_halt": (),
     "frontier_line_stair": (),

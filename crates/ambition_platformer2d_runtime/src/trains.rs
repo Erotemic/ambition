@@ -46,7 +46,7 @@ use ambition_platformer2d_world::platforms::timetable::TrainsSeen;
 use ambition_platformer2d_world::platforms::MovingPlatformState;
 use ambition_platformer2d_actor::body::direction::Posed;
 use ambition_platformer2d_core as ae;
-use bevy::prelude::{Commands, Entity, Has, Query, Res, ResMut, World};
+use bevy::prelude::{Commands, Entity, Has, Mut, Query, Res, ResMut, World};
 
 const DOMAIN: &str = "world";
 
@@ -136,6 +136,55 @@ pub fn train_stopped(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
             "a car of the train moves",
         )
     })
+}
+
+/// `world.wait_for_train(train)`: pass the time until the timetable has the
+/// train at its line's first station, about to leave. Every train of the live
+/// rooms is then on time, and the people on a car stay on it. A scene covers
+/// the cut.
+pub fn wait_for_train_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(DOMAIN, "wait_for_train"),
+        summary: "pass the time until a train that keeps a timetable is next at its line's first station; every train is then on time, and a scene covers the cut",
+        params: &[TRAIN],
+    }
+}
+
+/// `world.wait_for_train`: refuses when no live room has a car of the train on a path.
+pub fn wait_for_train(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+    let Some(train) = args[0].as_name() else {
+        return CommandOutcome::refused("`world.wait_for_train` takes a train name");
+    };
+    let (Some(clock), Some(cycle)) =
+        (world.get_resource::<ambition_time::DayClock>().copied(), world.get_resource::<ambition_time::DayCycle>().copied())
+    else {
+        return CommandOutcome::refused("the world has no day clock");
+    };
+    let now = timetable_seconds(&clock, &cycle);
+    let mut rooms = world.query::<(&LiveRoomInstance, &mut MovingPlatformSet)>();
+    let wait = rooms.iter(world).flat_map(|(_, set)| &set.0).filter(|car| is_car_of(car, train))
+        .filter_map(|car| car.next_start(now)).find(|wait| wait.is_finite());
+    let Some(wait) = wait else {
+        return CommandOutcome::refused(format!("no live room has a car of train `{train}` on a line it comes back along"));
+    };
+    let mut bodies = world.query::<(Entity, &InRoomInstance, &ae::BodyKinematics, &ae::BodyGroundState)>();
+    let riders: Vec<(Entity, Ride)> = bodies.iter(world)
+        .filter_map(|(body, at, kin, ground)| {
+            let (_, set) = rooms.iter(world).find(|(room, _)| **room == at.0)?;
+            let car = set.0.iter().filter(|car| car.path_phase().is_some())
+                .find(|car| car.is_supporting_body(kin.aabb(), ground.on_ground, ae::Vec2::Y))?;
+            Some((body, Ride { platform: car.id.clone(), along: kin.pos.x - car.pos.x }))
+        })
+        .collect();
+    for (body, ride) in riders {
+        world.entity_mut(body).insert(BodyStart { rides: Some(ride), ..Default::default() });
+    }
+    let hours = wait / f64::from(cycle.day_length_s.max(f32::EPSILON)) * 24.0;
+    world.insert_resource(crate::world_facts::waited(clock, &cycle, hours as f32));
+    world.resource_scope(|world, mut seen: Mut<TrainsSeen>| {
+        seen.take_new_places(rooms.iter_mut(world).flat_map(|(_, set)| &mut set.into_inner().0));
+    });
+    CommandOutcome::Done
 }
 
 /// `actor.ride(who, platform, along)`: put a person on a moving platform,

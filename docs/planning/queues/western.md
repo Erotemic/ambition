@@ -1,10 +1,7 @@
 # Agent 1: Western
 
-**In hand:** the saloon outing (2026-12-24, the main checkout). The stage and
-its trio are in, and the date plays from the invitation to the walk home
-(milestones `west.at_the_whistle`, `west.after_the_whistle`). The belt is one
-stage ([the railway](../game/seamless-railway.md)), and Oiler's ride is next. Files:
-`generators/frontier/`, `frontier.ldtk`, `cutscenes/west.ron`, `frontier.yarn`.
+**In hand:** item 7, the salt plains (2026-12-24, the main checkout). Files:
+`generators/frontier/`, `frontier.ldtk`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -64,6 +61,22 @@ resident lives, `KinematicPath` and the train code.
   from her visit until he is in custody. The judge lets him go, and Oiler comes
   out to the yard. A scene that opens a talk ends there: the talk takes its
   presses only when no scene plays (`conversation.has` starts the next scene).
+- **The outing has its fork** (2026-12-24). At the window of the shop, Scout goes
+  to the Wet Whistle with Fia and Galwah (`west.at_the_whistle`,
+  `west.after_the_whistle`), or out on the salt line with Oiler
+  (`west.on_the_line`, `west.after_the_ride`; `generators/frontier/mary_ride.py`).
+  On the ride one end of the box car shakes at half speed
+  (`platform_looks.ron`: `hum`), two bandits stop the train at Copper Flats, and
+  Scout knocks the rust off its damper. Both ways come back to the shop the
+  next morning.
+- **A scene puts the trains where it needs them.** `world.wait_for_train` passes
+  the time until a train is about to leave its first station, and puts all the
+  lines on time; `actor.ride` puts a person on a car. A scene that slows a train
+  puts it off its timetable, and at a shared station it can then stand in the
+  same place as the train of the other line.
+- **A role of a playing scene stands still,** unless a player drives it. A scene
+  names a body that must fight or walk by its character, or by
+  `placement:<id>` when the room has more of its character.
 - **A scene can go on through the side of a room:** a body that crosses a
   `Continuous` side exit keeps its place, so a car carries its rider over the
   edge with no jump.
@@ -100,7 +113,6 @@ waits only for the items named here.
 | Part | Needs | Leaves behind |
 |---|---|---|
 | A home in the capital | 10 | Neighbors who keep hours |
-| The saloon outing | [tables and bands](tables-and-bands.md) | A table and a stage in regular use |
 | The research and the trip for help | 8 | A field site, and Math Town as a real visit |
 | The gate operation and its result | the parts above | Two gate towns that stay changed |
 

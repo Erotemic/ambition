@@ -1079,3 +1079,13 @@ pub fn through_the_raid(walker: &mut impl Walker) -> Result<usize, String> {
     }
     Err(format!("the raid is not won after {frames} frames"))
 }
+
+/// Does a body that goes east along the tops of a Western train jump now? `at`
+/// is its place from the train's west end and `middle` the height of its middle
+/// (`rail_line.SURFACES`): from the flat car's floor to its crates, from them to
+/// the roof of the box car, and up from that roof's edge.
+pub(crate) fn jumps_along_the_train(at: f32, middle: f32) -> bool {
+    (570.0..590.0).contains(&middle) && (1480.0..1600.0).contains(&at)
+        || (510.0..525.0).contains(&middle) && (1625.0..1744.0).contains(&at)
+        || (495.0..505.0).contains(&middle) && (1700.0..1744.0).contains(&at)
+}

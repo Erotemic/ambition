@@ -228,7 +228,7 @@ fn a_low_bridge_sweeps_a_rider_off_the_roof_unless_she_crouches() {
 
 /// `world.set_train_speed` on one line's train: its cars keep their places in
 /// the train and its passengers keep their seats at each speed, the other
-/// lines' trains go on, and a rider walks from the engine to the last car.
+/// lines' trains go on, and a rider keeps her place on a roof.
 #[test]
 fn one_train_changes_its_speed_and_keeps_its_cars_its_people_and_its_rider() {
     use crate::story_mechanics_land::run_line;
@@ -252,17 +252,12 @@ fn one_train_changes_its_speed_and_keeps_its_cars_its_people_and_its_rider() {
     }
     let train = west_ends(&mut sim);
 
-    // The rider, from the engine's hood to the first coach's roof, at half speed.
-    run_line(&mut sim, &format!("world.set_train_speed {MESA_LINE} 0.5"));
-    let ((hood, top), _) = car(&mut sim, MESA_LINE, "engine_boiler");
-    crate::common::walk::put_feet_on(sim.world_mut(), ae::Vec2::new(hood, top - 8.0));
-    let walked = (0..60 * 20).any(|frame| {
-        let last = car(&mut sim, MESA_LINE, "coach_1").0 .0;
-        sim.step(AgentAction { move_x: -1.0, jump: frame % 45 == 0, jump_held: frame % 45 < 25, ..base() });
-        assert!(feet(&mut sim) < 640.0, "she fell off the train at {:?}, the last car at {last}", sim.observation().player_pos);
-        sim.observation().on_ground && sim.observation().player_pos.0 < last + 200.0
-    });
-    assert!(walked, "she reaches the last car: {:?}", sim.observation().player_pos);
+    // The rider, on the first coach's roof.
+    let ((roof, top), _) = car(&mut sim, MESA_LINE, "coach_1_roof");
+    crate::common::walk::put_feet_on(sim.world_mut(), ae::Vec2::new(roof, top - 8.0));
+    sim.step_n(base(), 5);
+    let place = |sim: &mut Platformer2dSimHarness| sim.observation().player_pos.0 - car(sim, MESA_LINE, "coach_1_roof").0 .0;
+    let stood = place(&mut sim);
 
     for fraction in [0.0, 0.5, 1.0, 2.0] {
         run_line(&mut sim, &format!("world.set_train_speed {MESA_LINE} {fraction}"));
@@ -275,6 +270,8 @@ fn one_train_changes_its_speed_and_keeps_its_cars_its_people_and_its_rider() {
         assert_eq!([LINE, "frontier_salt_line"].map(|line| speed(&mut sim, line)), [1.0, 1.0], "the other trains go on");
         assert_eq!(speed(&mut sim, MESA_LINE), fraction);
         the_passengers_are_seated(&mut sim, &format!("at speed {fraction}"));
+        let stands = place(&mut sim);
+        assert!((stands - stood).abs() < 2.0, "at {fraction} the rider is at {stands} on the roof, not {stood}");
     }
 }
 

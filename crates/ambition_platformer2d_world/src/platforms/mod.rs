@@ -859,6 +859,23 @@ impl MovingPlatformState {
         }
     }
 
+    /// The seconds from `phase` until it is next at its line's first station.
+    pub fn seconds_to_the_start(&self, phase: ae::PathPhase) -> f64 {
+        match &self.motion {
+            MovingPlatformMotion::Path { path, .. } => path.seconds_to_the_start(phase),
+            _ => f64::INFINITY,
+        }
+    }
+
+    /// The seconds until the timetable has it at its line's first station,
+    /// `seconds` after its seed. `None` for a platform on no path.
+    pub fn next_start(&self, seconds: f64) -> Option<f64> {
+        match &self.motion {
+            MovingPlatformMotion::Path { path, .. } => Some(path.seconds_to_the_start(path.phase_after(seconds))),
+            _ => None,
+        }
+    }
+
     /// Does its path have it stand at the first point at `phase`?
     pub fn stands_at_the_start_in(&self, phase: ae::PathPhase) -> bool {
         matches!(&self.motion, MovingPlatformMotion::Path { path, .. } if path.stands_at_the_start(phase))

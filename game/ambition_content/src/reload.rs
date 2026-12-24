@@ -2470,7 +2470,10 @@ pub fn register(app: &mut bevy::prelude::App) {
         let root = crate::pack::selected(app.world())
             .map(|pack| pack.root.clone())
             .filter(|root| !root.as_os_str().is_empty())
-            .or_else(|| cfg!(not(feature = "static_content")).then(crate::pack::source_root));
+            .or_else(|| cfg!(not(feature = "static_content")).then(crate::pack::source_root))
+            // A long run beside a person or an agent who edits the content:
+            // each save would start its session again.
+            .filter(|_| std::env::var_os("AMBITION_NO_CONTENT_WATCH").is_none());
         if let Some(root) = root {
             let watch = crate::content_watch::ContentSourceWatch::new(root, app.world()).in_background();
             app.insert_resource(watch);

@@ -18,7 +18,7 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         "actor.persona_baseline",
         |baseline| {
             use std::hash::{Hash, Hasher};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
             baseline.id.hash(&mut hasher);
             // The STANDING physicals are in the probe for the same reason
             // `ProjectedCharacterKit.granted` is: retraction is driven from them,

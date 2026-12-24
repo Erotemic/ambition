@@ -283,11 +283,6 @@ pub fn apply_breakable_hits(
     }
 }
 
-/// Install the hit system in [`ObjectHitSlot`], under the mode gate.
-///
-/// Its only condition is a waiting hit, as the bodies' drain reads every
-/// tick: a condition on the breakables' presence would leave this tick's
-/// hits unread, and a breakable built next tick would take them.
 /// State whether a shot strikes each breakable now: it stands, a hit breaks
 /// it, and it is not a pogo refresher (a refresher answers a pogo, not a
 /// shot). The projectile step reads it in place of the breakable's state.
@@ -300,6 +295,11 @@ pub fn offer_breakables_to_shots(
     }
 }
 
+/// Install the hit system in [`ObjectHitSlot`], under the mode gate.
+///
+/// Its only condition is a waiting hit, as the bodies' drain reads every
+/// tick: a condition on the breakables' presence would leave this tick's
+/// hits unread, and a breakable built next tick would take them.
 pub(crate) fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::{GameplayGated, SimScheduleExt as _};
     let sim = app.sim_schedule();

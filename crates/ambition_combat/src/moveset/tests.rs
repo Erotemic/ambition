@@ -6646,6 +6646,48 @@ fn a_held_flurry_repeats_its_authored_window_and_exits_on_release() {
     panic!("the flurry never left its loop after the button came up");
 }
 
+/// A press in the finisher does not send the move back into the loop it left.
+/// The clock past the loop's end was read as a crossing on every tick.
+#[test]
+fn a_press_in_the_finisher_does_not_go_back_into_the_loop() {
+    let looped = ambition_entity_catalog::MoveLoop { from_s: 0.02, to_s: 0.08, max_s: 1.0 };
+    let moveset = MovesetContract {
+        verbs: [(ATTACK_VERB.to_string(), "rapid".to_string())].into_iter().collect(),
+        moves: vec![chain_link("rapid", &[], Some(looped))],
+    };
+    let (mut app, body) = playing_app(moveset);
+    set_frame(&mut app, body, |f| {
+        f.melee_pressed = true;
+        f.melee_held = true;
+    });
+    app.update();
+    set_frame(&mut app, body, |f| {
+        f.melee_pressed = false;
+        f.melee_held = false;
+        f.melee_released = true;
+    });
+    let clock = |app: &App| app.world().get::<MovePlayback>(body).map(|pb| (pb.t, pb.looped_s));
+    let mut out = None;
+    for _ in 0..30 {
+        app.update();
+        out = clock(&app).filter(|(t, _)| *t > looped.to_s);
+        if out.is_some() {
+            break;
+        }
+    }
+    let (left_at, laps) = out.expect("the released flurry reaches its finisher");
+    set_frame(&mut app, body, |f| {
+        f.melee_released = false;
+        f.melee_pressed = true;
+        f.melee_held = true;
+    });
+    app.update();
+    if let Some((t, looped_s)) = clock(&app) {
+        assert!(t > left_at, "the press sent the clock from {left_at} back to {t}");
+        assert_eq!(looped_s, laps, "a lap was counted after the loop ended");
+    }
+}
+
 /// The other exit, and the reason it exists: a held button is not a stall.
 #[test]
 fn a_flurry_held_forever_still_ends() {
@@ -11643,4 +11685,23 @@ fn a_press_during_the_guards_release_outlives_the_buffer_window() {
     // 12 ticks is 0.2 s, past the 0.1667 s window.
     assert!(!buffered_after(0.0, 12), "control: with no guard release the press expires with its window");
     assert!(buffered_after(0.3, 12), "a press made as the guard came down expired during its release");
+}
+
+/// A peer that already fired a move's event does not fire it again, and a
+/// move begun in the air is another move: two peers that disagree on either
+/// disagree in the checksum.
+#[test]
+fn what_a_move_already_fired_and_its_stance_are_in_its_checksum() {
+    use ambition_platformer2d_core::snapshot::SnapshotResolve as _;
+    let bytes = |change: fn(&mut MovePlayback)| {
+        let mut playback = MovePlayback::new(chain_link("jab", &[], None), 1.0);
+        playback.fired = vec![false; 2];
+        change(&mut playback);
+        let mut out = Vec::new();
+        playback.encode_ref(&mut out);
+        out
+    };
+    let plain = bytes(|_| {});
+    assert_ne!(plain, bytes(|playback| playback.fired[1] = true));
+    assert_ne!(plain, bytes(|playback| playback.started_grounded = !playback.started_grounded));
 }

@@ -154,6 +154,65 @@ fn the_chips_a_player_gets_up_with_are_coins() {
     assert_eq!(ended(&app, "poker.wet_whistle"), result, "getting up does not change the result");
 }
 
+/// The first player loses a game in its first hand, with the second player
+/// waiting for the next one if `second` sits. The first still sits there.
+fn a_lost_first_hand(app: &mut App, first: Entity, second: Option<Entity>) {
+    for _ in 0..40 {
+        for body in [first, second.unwrap_or(first)] {
+            app.world_mut().entity_mut(body).insert(BodyWallet { balance: PURSE });
+        }
+        sit(app, first).unwrap();
+        until(app, 200, "hand in play", |app| game(app).is_some_and(|game| game.table.hands_dealt() == 1));
+        if let Some(second) = second {
+            sit(app, second).unwrap();
+            assert_eq!(game(app).unwrap().players().count(), 1, "premise: the second player waits for a hand");
+        }
+        press(app, 0, Ask::Pace(64).press());
+        let mut lost = false;
+        until(app, 6000, "end of the hand", |app| {
+            press(app, 0, Ask::Act(PlayerAction::AllIn).press());
+            press(app, 0, Ask::Act(PlayerAction::Call).press());
+            let table = &game(app).unwrap().table;
+            lost = matches!(table.phase(), ambition_tables::poker::rules::TablePhase::Over(_));
+            lost || table.hands_dealt() > 1
+        });
+        if lost && purse(app, first) <= PURSE {
+            return;
+        }
+        for slot in 0..2 {
+            press(app, slot, ActivityPress::LEAVE);
+        }
+        updates(app, 3);
+        assert!(game(app).is_none(), "both players got up");
+    }
+    panic!("the first player never lost in its first hand");
+}
+
+/// Static review 2026-12-24, S15.
+#[test]
+fn a_player_who_waits_for_a_hand_that_is_not_dealt_gets_up() {
+    let (mut app, _, [first, second]) = two_players();
+    a_lost_first_hand(&mut app, first, Some(second));
+    updates(&mut app, 3);
+    assert!(app.world().get::<AtActivity>(second).is_none(), "no table is drawn for the second player, so it cannot press back");
+    assert_eq!(purse(&app, second), PURSE, "it paid nothing");
+}
+
+/// Static review 2026-12-24, S20.
+#[test]
+fn a_new_game_gets_the_player_of_the_finished_one_up() {
+    let (mut app, _, [first, second]) = two_players();
+    a_lost_first_hand(&mut app, first, None);
+    // Not paid yet, or paid: the player is paid one time.
+    sit(&mut app, second).unwrap();
+    updates(&mut app, 3);
+    assert!(app.world().get::<AtActivity>(first).is_none(), "the first player sat in a chair of the second's game");
+    assert!(app.world().get::<AtActivity>(second).is_some());
+    assert_eq!(purse(&app, first), PURSE - 40, "the lost game was paid once");
+    assert_eq!(ended(&app, "poker.wet_whistle"), ["lost"]);
+    assert_eq!(game(&app).unwrap().players().count(), 1, "one player in the new game");
+}
+
 #[test]
 fn a_game_of_war_has_a_winner_that_a_story_can_ask_for() {
     let (mut app, _, [first, second]) = two_players();

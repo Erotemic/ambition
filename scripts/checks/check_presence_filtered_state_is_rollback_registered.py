@@ -185,9 +185,15 @@ WAIVERS = {
         "reads it as `Option<&ItemBody>`; so a recreated bomb is weighed again "
         "before its first step"
     ),
+    "ItemStruckBody": (
+        "this tick's body strike, as `ItemStruckSurface`: the one filter site is "
+        "`ground_item_physics`, which only REMOVES both from every item before the "
+        "step that can insert them; `thrown_items_strike` reads it after that step"
+    ),
     "ItemStruckSurface": (
         "this tick's surface strike. `ground_item_physics` (`HeldItemStep::Physics`) "
-        "inserts or removes it for each item it steps, every tick; "
+        "removes it from every item, also in a tick with no time, and inserts it for "
+        "an item that strikes; "
         "`carry_or_wake_settled_items` (`HeldItemStep::Settle`, before it) only "
         "REMOVES it from a settled item; `tick_bomb_fuses` reads it after the "
         "physics step. No read sees a value from before a rewind"

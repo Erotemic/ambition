@@ -106,13 +106,19 @@ owner page. None has a new failing test yet.
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
-- **Defects from the static code review, 2026-12-24.** Nobody has reproduced them:
-  confirm one before you fix it. Three are high: a second player never dies from a
-  fall (S1), a replayed room loses messages (S3), and the Android package leaves
-  out the full-size art of slashes, projectiles and shrines (S42).
-  Owner: [static review findings](../static-code-review-2026-12-24.md#3-findings).
-- **Run the Mother Lode check again.** (2026-12-24) It failed with "the lanes must
-  stay fixed". The script aims the lanes at the player at each warning, and the
-  test compared a second attack with the first one. The test now compares within
-  one attack. Not run since that change:
+- **Code that the static review of 2026-12-24 did not read.** Its findings are
+  settled. Read next: `movement/authority.rs` (second half) and the movement
+  `kernel.rs`; room `construction` and `publication`; fighter `recovery`,
+  `reeling`, `charge` and `ladder`; `actors/update.rs`; audio and camera files;
+  the drawing code; the Python tools and the submodules.
+- **Some rules take world +y as down.** No shipped room turns gravity where they
+  run. Correct one before such a room uses it: `rescue_falling_bodies`,
+  stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
+  `past_the_rise_line`, and the sky edge of `detect_room_transition_system`.
+- **The Mother Lode check is behind her script.** (2026-12-24) Two checks were old
+  and are corrected: she aims her lanes at each warning, and the light over a lane
+  goes when its crystal falls. The check now stops at the split: the test's player
+  is in the air, 21 px from the middle of the gap, when the blow lands
+  ("reach the gap at 978, got 957"). It is the same on each run. Find if the
+  warning is too short from there, or if the test starts its walk too late:
   `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`.

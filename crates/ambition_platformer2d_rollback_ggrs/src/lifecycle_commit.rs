@@ -697,7 +697,12 @@ fn retire_committed_room_transition(world: &mut World, commit_duration: std::tim
     let talking = world
         .get_resource::<bevy::prelude::State<ambition_platformer2d_shared_tangle::schedule::GameMode>>()
         .is_some_and(|mode| *mode.get() == ambition_platformer2d_shared_tangle::schedule::GameMode::Dialogue);
-    if talking {
+    // A restore that did not come back whole keeps its pause.
+    let blocked = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<
+        ambition_platformer2d_session::checkpoint::SessionCheckpointOutcomes,
+    >(world)
+    .is_some_and(ambition_platformer2d_session::checkpoint::SessionCheckpointOutcomes::blocks_play);
+    if talking || blocked {
         return;
     }
     ambition_platformer2d_shared_tangle::world_log::note_game_mode_request(

@@ -508,6 +508,18 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 .in_set(ambition_platformer2d_shared_tangle::lifecycle::SessionScopeSet::Activate)
                 .run_if(bevy::prelude::on_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>),
         );
+        // The day clock's jumps, so a rewind of one room keeps another's.
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<crate::world_facts::ClockJumpsInRooms>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
+            app,
+            "resource.clock_jumps_in_rooms",
+            crate::world_facts::ClockJumpsInRooms::retract_room,
+        );
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_replay_view(
+            app,
+            "resource.clock_jumps_in_rooms",
+            crate::world_facts::ClockJumpsInRooms::present_for_replay,
+        );
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<ambition_platformer2d_items::narrative::BagUsesInRooms>(app);
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
             app,

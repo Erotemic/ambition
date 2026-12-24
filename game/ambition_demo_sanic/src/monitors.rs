@@ -203,7 +203,7 @@ impl SpentMonitors {
         use std::hash::{Hash, Hasher};
         self.0.iter().fold(0u64, |acc, (room, names)| {
             names.iter().fold(acc, |acc, name| {
-                let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
                 room.ordinal().hash(&mut hasher);
                 name.hash(&mut hasher);
                 acc ^ hasher.finish()

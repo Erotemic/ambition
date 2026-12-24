@@ -85,6 +85,7 @@ mod coop_friendly_fire;
 mod readiness_gate;
 mod two_peers;
 mod hosted_world;
+mod a_rewind_keeps_to_its_room;
 mod a_room_rewinds_alone;
 mod a_hit_in_one_room_does_not_freeze_the_other;
 mod a_hosted_guest_shows_the_hosts_bodies;

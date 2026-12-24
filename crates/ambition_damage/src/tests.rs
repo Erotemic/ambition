@@ -2599,3 +2599,61 @@ fn an_unblockable_hit_lands_through_a_guard_and_a_guard_breaker_spends_more() {
         "an unblockable strike met the guard: {resolution:?}, depleted {depleted}, health {current}"
     );
 }
+
+/// A room that loads or replays drops the hits staged for its own bodies, and
+/// not those of another live room: the strike's ledger already holds the
+/// victim, so a dropped hit never comes again.
+#[test]
+fn a_rooms_new_attempt_keeps_the_hits_staged_in_another_room() {
+    use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveBodyId, LiveRoomInstance, RoomInstanceRoot};
+    use ambition_platformer2d_shared_tangle::sim_id::SimId;
+    let [alices, bobs] = [1, 2].map(LiveRoomInstance::from_ordinal);
+    for (replayed, kept) in [(bobs, 1), (alices, 0)] {
+        let mut app = App::new();
+        app.add_message::<ambition_combat::RoomReplayAdmitted>()
+            .add_message::<ambition_platformer2d_world::rooms::RoomLoaded>()
+            .init_resource::<ambition_combat::events::PendingPlayerHitEvents>()
+            .add_systems(Update, void_pending_player_hits_at_lifecycle_boundaries);
+        for room in [alices, bobs] {
+            app.world_mut().spawn((room, RoomInstanceRoot));
+        }
+        let alice = app.world_mut().spawn(InRoomInstance(alices)).id();
+        let mut event = FeatureHitEvent { status: None, origin: None, properties: Default::default(),
+            contact: None, pieces: Vec::new(), strike_sfx: None,
+            volume: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::splat(8.0)).into(),
+            damage: 1, source: ambition_combat::HitSource::Melee, attacker: None, room: None,
+            target: ambition_combat::HitTarget::Body(alice),
+            mode: ambition_combat::HitMode::Knockback, knockback: None, ignored_targets: Vec::new(),
+            attacker_move_instance: None };
+        event.damage = 2;
+        app.world_mut().resource_mut::<ambition_combat::events::PendingPlayerHitEvents>().0.push(
+            ambition_combat::events::StagedPlayerHit { reaction_replaced: false, event, attacker_id: None, victim_id: None },
+        );
+        let mut replay = ambition_combat::RoomReplayAdmitted::manual();
+        replay.subject = Some(LiveBodyId::new(SimId::placement("subject"), Some(replayed)));
+        app.world_mut().write_message(replay);
+        app.update();
+        assert_eq!(app.world().resource::<ambition_combat::events::PendingPlayerHitEvents>().0.len(), kept, "room {replayed:?} replays");
+    }
+}
+
+/// The player road resolves one event a tick. A gust that came first does not
+/// take the place of the strike behind it, and two strikes keep their order.
+#[test]
+fn a_strike_is_resolved_before_a_gust_of_the_same_tick() {
+    use ae::hit_response::HitReaction;
+    let event = |reaction, damage| FeatureHitEvent { status: None, origin: None, properties: Default::default(),
+        contact: None, pieces: Vec::new(), strike_sfx: None,
+        volume: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::splat(8.0)).into(),
+        damage, source: ambition_combat::HitSource::Melee, attacker: None, room: None,
+        target: ambition_combat::HitTarget::Body(bevy::prelude::Entity::PLACEHOLDER),
+        mode: ambition_combat::HitMode::Knockback,
+        knockback: Some(ambition_combat::HitKnockback {
+            reaction, dir: 1.0, magnitude: ambition_combat::HitKnockbackMagnitude::LaunchSpeed(120.0),
+            source_pos: ae::Vec2::ZERO, impact_pos: ae::Vec2::ZERO, launch_dir: None, follow: None, guard: Default::default(),
+        }),
+        ignored_targets: Vec::new(), attacker_move_instance: None };
+    let mut events = vec![event(HitReaction::Windbox, 0), event(HitReaction::Strike, 2), event(HitReaction::Strike, 3)];
+    strikes_before_gusts(&mut events);
+    assert_eq!(events.iter().map(|event| event.damage).collect::<Vec<_>>(), vec![2, 3, 0]);
+}

@@ -590,6 +590,29 @@ pub fn retract_room(world: &mut World, room: LiveRoomInstance, saved_at: u64) {
     }
 }
 
+impl HeldBagOperations {
+    /// A checkpoint restore put the bag and the purse back to the checkpoint
+    /// with the changes that `kept` names. What is still open and is not kept
+    /// ends here: its settlement would give the bag an item that the restore
+    /// already put back, or the goods of a deal whose coins went back.
+    ///
+    /// A cell has no record since the checkpoint, so the restored bag always
+    /// holds it. A use that no decision took yet took nothing from the bag.
+    pub fn after_restore(&mut self, kept: &crate::pickup::minted_horizon::KeptRetentions) {
+        self.proposed.retain(|row| match &row.operation {
+            BagOperation::Grant { .. } => kept.facts,
+            BagOperation::Exchange { retention, .. } => kept.keeps(retention),
+            BagOperation::Use { .. } => true,
+        });
+        for row in self.allocated.iter_mut().filter(|row| !row.settled) {
+            row.settled = match &row.allocation {
+                Allocation::Cell(_) => true,
+                Allocation::Exchange { retention, .. } => !kept.keeps(retention),
+            };
+        }
+    }
+}
+
 /// A new session starts with nothing held.
 pub fn forget(mut store: ResMut<HeldBagOperations>) {
     *store = HeldBagOperations::default();
@@ -621,6 +644,31 @@ mod retirement_tests {
         world.init_resource::<HeldBagOperations>();
         world.init_resource::<bevy::ecs::message::Messages<ambition_damage::healing::BodyHealRequested>>();
         world
+    }
+
+    /// The bag a restore put back holds the cell that an open allocation set
+    /// aside, so that allocation gives nothing back when it settles.
+    #[test]
+    fn a_restore_ends_an_open_allocation() {
+        let mut world = world();
+        let cell = ambition_items::test_item("healthcell");
+        let who = body(&mut world, "patient", LAB);
+        assert_eq!(admit_use(&mut world, who, cell), BagAdmission::Held);
+        // Confirmed: the bag sets the cell aside. Its body is gone by then,
+        // so the cell stays unused.
+        world.despawn(who);
+        world.insert_resource(ambition_time::SimTick(12));
+        world.insert_resource(ConfirmedFrameBoundary { current: 12, confirmed: 11, session: 0 });
+        settle_bag_operations(&mut world);
+        assert_eq!(world.resource::<HeldBagOperations>().open_allocations(), 1, "premise: the cell is set aside");
+        assert_eq!(world.resource::<OwnedItems>().count(cell), 0);
+        // The restore puts the checkpoint's bag back, the cell in it.
+        world.resource_mut::<OwnedItems>().put_back(cell, 1);
+        world.resource_mut::<HeldBagOperations>().after_restore(&Default::default());
+        world.insert_resource(ambition_time::SimTick(20));
+        world.insert_resource(ConfirmedFrameBoundary { current: 20, confirmed: 19, session: 0 });
+        settle_bag_operations(&mut world);
+        assert_eq!(world.resource::<OwnedItems>().count(cell), 1, "one cell became two");
     }
 
     /// A body of placement `id` in `room`, with its occurrence (the room's

@@ -1411,7 +1411,7 @@ impl Plugin for MaryORulesPlugin {
         // govern, and a hosted game's player is the same body from room to
         // room.
         app.register_required_components::<
-            ambition_platformer2d::platformer::markers::PrimaryPlayer,
+            ambition_platformer2d::platformer::markers::PlayerEntity,
             pipe::PipeEntryLatch,
         >();
 
@@ -1846,7 +1846,8 @@ fn spend_lives_on_death(
         bevy::prelude::Entity,
         ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
     >,
-    mut deaths: bevy::prelude::MessageReader<
+    players: bevy::prelude::Query<(), bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>>,
+    mut deaths: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<
         ambition_platformer2d::combat::death_rules::ActorDiedMessage,
     >,
     mut worn: bevy::prelude::Query<
@@ -1870,6 +1871,21 @@ fn spend_lives_on_death(
     let Ok(mut level) = level.single_mut() else {
         return;
     };
+    // Each player that died starts again with no power.
+    for &victim in victims.iter().filter(|victim| players.contains(**victim)) {
+        // Clearing the worn set is the whole form revert: `sync_grown_form`
+        // reads it, and a size written here would be a second authority for
+        // the shape.
+        if let Ok(mut worn) = worn.get_mut(victim) {
+            worn.rows.clear();
+        }
+        // The quasar was already spent out of the worn set into its own
+        // application, so clearing the rows above cannot reach it: retire it
+        // (and only its own grant).
+        star::retire_quasar(&mut commands, victim, grants.get(victim).ok().flatten());
+    }
+    // The lives, the clock and the card are the run's, and the run is the
+    // first player's.
     let Some(body) = bodies.iter().next() else {
         return;
     };
@@ -1890,16 +1906,6 @@ fn spend_lives_on_death(
     // A fresh attempt gets a fresh card — it is how the player reads how many
     // lives that death cost them.
     level.intro_card = rules.level.intro_card_seconds;
-    // And she starts it as small Mary-O. Clearing the worn set is what makes
-    // that true: `sync_grown_form` reads it, so emptying it is the whole form
-    // revert and writing a size here would be a second authority for her shape.
-    if let Ok(mut worn) = worn.get_mut(body) {
-        worn.rows.clear();
-    }
-    // The quasar was already spent out of the worn set into its own
-    // application, so clearing the rows above cannot reach it: retire it
-    // (and only its own grant).
-    star::retire_quasar(&mut commands, body, grants.get(body).ok().flatten());
 }
 
 /// Running out of time is a death, so it goes out the same door.
@@ -1980,9 +1986,11 @@ fn warp_through_secret_pipe(
             &ae::BodyKinematics,
             &ambition_platformer2d::characters::control::ActorControl,
             &mut pipe::PipeEntryLatch,
+            bevy::prelude::Has<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
         ),
         (
-            ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
+            // Every player, so a second one can follow into the bonus area.
+            bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>,
             bevy::prelude::Without<pipe::PipeTransit>,
             // A body that something holds does not go in: the transit would
             // take the pose from its holder, and give it to nobody at its end.
@@ -2012,10 +2020,12 @@ fn warp_through_secret_pipe(
     const NO_ROOM_NO_TUBES: &[PipeTube] = &[];
     const NO_ROOM_NO_WARPS: &[WarpPipe] = &[];
 
-    for (entity, kin, control, mut latch) in &mut bodies {
+    for (entity, kin, control, mut latch, first_player) in &mut bodies {
         let room = room_set.as_ref().and_then(|set| set.spec_of(entity));
         let tubes = room.map_or(NO_ROOM_NO_TUBES, |spec| tubes_for_room(&spec.id));
-        let warps = room.map_or(NO_ROOM_NO_WARPS, |spec| warp_pipes_for_room(&spec.id));
+        // A pipe to another level ends this one, and the run is the first
+        // player's (`leave_through_a_warp_pipe`).
+        let warps = room.filter(|_| first_player).map_or(NO_ROOM_NO_WARPS, |spec| warp_pipes_for_room(&spec.id));
         let down = control.0.locomotion.y > DIR_DEADZONE;
         let up = control.0.locomotion.y < -DIR_DEADZONE;
         let body = ae::Aabb::new(kin.pos, kin.size() * 0.5);

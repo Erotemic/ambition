@@ -2799,8 +2799,10 @@ pub fn break_the_publication_lease_when_the_boundary_closes(
         }
     };
     // Drop the content half first and unconditionally. The shell's response
-    // to the cancel can race with the transaction ending this frame.
-    take_pending_generation(world);
+    // to the cancel can race with the transaction ending this frame. The
+    // scripts staged with it go too: with no generation to own them, nothing
+    // else would let them go.
+    discard_staged_reload(world);
     bevy::log::warn!(
         target: "ambition_content::reload",
         "the pending content generation was cancelled: {detail}. Publishing \

@@ -301,6 +301,23 @@ fn talking_seat(
     seat_of(conversation.input_owner()?)
 }
 
+/// The body of the player who talks: the one the talking seat drives, or the
+/// first player's where the conversation names no seat.
+#[derive(bevy::ecs::system::SystemParam)]
+pub(crate) struct TalkerBody<'w, 's> {
+    conversation: ambition_conversation::RunnerConversation<'w, 's>,
+    drivers: Query<'w, 's, (Entity, &'static ambition_characters::control::DrivingParticipant)>,
+    first: Query<'w, 's, Entity, ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
+}
+
+impl TalkerBody<'_, '_> {
+    pub(crate) fn body(&self) -> Option<Entity> {
+        talking_seat(&self.conversation)
+            .and_then(|seat| self.drivers.iter().find(|(_, driver)| driver.0 == seat).map(|(body, _)| body))
+            .or_else(|| self.first.iter().next())
+    }
+}
+
 /// The seat an input owner names: a conversation every seat drives names none.
 fn seat_of(owner: ambition_input::InputOwner) -> Option<ambition_characters::control::PlayerSlot> {
     match owner {
@@ -469,17 +486,15 @@ pub fn cmd_music(
 /// can verify the explosion pipeline without entering a boss room.
 pub fn cmd_spawn_fireworks(
     mut fireworks: MessageWriter<ambition_vfx::vfx::FireworksRequest>,
-    // Slot 0 by design: Yarn's `$player_x`/`$player_y` refer to the local
-    // player; dialogue is told to a human, not to a body.
-    player_q: Query<
-        (Entity, &ambition_platformer2d_core::BodyKinematics),
-        ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly,
-    >,
+    // Around the player who talks.
+    player_q: Query<(Entity, &ambition_platformer2d_core::BodyKinematics)>,
+    talker: TalkerBody,
     // The fireworks are drawn in the live room of the player they are near.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
-    let (room, origin) = player_q
-        .single()
+    let (room, origin) = talker
+        .body()
+        .and_then(|body| player_q.get(body).ok())
         .map(|(player, kin)| (rooms.of(player), kin.pos + ae::Vec2::new(0.0, -40.0)))
         .unwrap_or((rooms.sole(), ae::Vec2::new(480.0, 260.0)));
     fireworks.write(ambition_vfx::vfx::FireworksRequest::around(room, origin));

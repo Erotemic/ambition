@@ -40,7 +40,7 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         "item.pickup_magnet",
         |magnet| {
             use std::hash::{Hash, Hasher};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
             magnet.range.to_bits().hash(&mut hasher);
             magnet.speed.to_bits().hash(&mut hasher);
             hasher.finish()

@@ -309,6 +309,41 @@ impl SnapshotResolve for crate::moveset::MovePlayback {
             }
             None => put_bool(out, false),
         }
+        // What already went off (a peer that fired an event does not fire it
+        // again), the stance the use began in, and the shots the stick steers.
+        put_bool(out, self.started_grounded);
+        let (fired, guided) = self.timed_state();
+        put_u32(out, fired.len() as u32);
+        for fired in fired {
+            put_bool(out, *fired);
+        }
+        put_u32(out, guided.len() as u32);
+        for (index, shot) in guided {
+            put_u32(out, *index as u32);
+            for value in [shot.speed, shot.offset.0, shot.offset.1, shot.radius, shot.lifetime_s, shot.turn_rate_rad_s] {
+                put_f32(out, value);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod grudge_checksum_tests {
+    use super::*;
+
+    /// That a body holds a grudge is a fact peers share; which entity it is
+    /// against is not.
+    #[test]
+    fn a_grudge_against_a_body_is_in_the_checksum_and_its_entity_is_not() {
+        use crate::components::{ActorAggression, Grudge};
+        let bytes = |grudge| {
+            let mut out = Vec::new();
+            ActorAggression { grudge, ..Default::default() }.encode_cursor(&mut out);
+            out
+        };
+        let body = |raw| Some(Grudge::Body(bevy::prelude::Entity::from_raw_u32(raw).unwrap()));
+        assert_ne!(bytes(None), bytes(body(1)));
+        assert_eq!(bytes(body(1)), bytes(body(2)));
     }
 }
 
@@ -347,7 +382,10 @@ impl SnapshotCursor for crate::components::ActorAggression {
         use crate::components::Grudge;
         use ambition_characters::actor::ActorFaction;
         match self.grudge {
-            None | Some(Grudge::Body(_)) => put_u8(out, 0),
+            None => put_u8(out, 0),
+            // The body is an entity handle, which peers do not share. That it
+            // holds a grudge at all is a fact they do.
+            Some(Grudge::Body(_)) => put_u8(out, 6),
             Some(Grudge::Faction(faction)) => put_u8(
                 out,
                 match faction {

@@ -241,7 +241,7 @@ fn dealt_to(seed: u64, hand: u32, seats: usize, players: &[Seat], among: &[Seat]
 pub struct PokerGames(pub BTreeMap<String, Arc<PokerGame>>);
 
 impl PokerGames {
-    pub(crate) fn checksum(&self) -> u64 {
+    pub fn checksum(&self) -> u64 {
         let mut bytes = Vec::new();
         for (id, game) in &self.0 {
             put_str(&mut bytes, id);
@@ -384,6 +384,17 @@ impl PokerGame {
     /// Coins for `chips`, at the rate of the buy-in.
     fn worth(&self, chips: Chips) -> i32 {
         (u64::from(chips) * u64::from(self.buy_in) / u64::from(self.stack.max(1))).min(i32::MAX as u64) as i32
+    }
+
+    /// Give the player who leaves with `chips` what it won, or take what it lost.
+    fn pay(&self, chips: Chips, wallet: &mut BodyWallet) {
+        let change = self.worth(chips) - self.worth(self.stack);
+        if change >= 0 {
+            wallet.add(change);
+        } else {
+            let loss = (-change).min(wallet.balance.max(0));
+            wallet.balance -= loss;
+        }
     }
 
     fn show(&mut self, tick: u64, what: TableBeat) {
@@ -625,7 +636,11 @@ pub fn sit_down(world: &mut World, body: Entity, def: &TableDef) -> Result<(), S
     let tick = world.get_resource::<SimTick>().map_or(0, |tick| tick.0);
     let root = claim::root_of(world, body).ok_or("the body is in no live room")?;
     let open = world.get::<PokerGames>(root).and_then(|games| games.0.get(&def.id).cloned());
-    let (seat, game) = match open.filter(|game| !matches!(game.table.phase(), TablePhase::Over(_))) {
+    let (open, finished) = match open {
+        Some(game) if matches!(game.table.phase(), TablePhase::Over(_)) => (None, Some(game)),
+        open => (open, None),
+    };
+    let (seat, game) = match open {
         Some(mut game) => {
             let seat = chair_for(&game, &character).ok_or("every chair at the table has a player")?;
             let playing = Arc::make_mut(&mut game);
@@ -642,8 +657,33 @@ pub fn sit_down(world: &mut World, body: Entity, def: &TableDef) -> Result<(), S
         }
     };
     claim::take_seat(world, body, &activity(&def.id), seat as u8)?;
+    if let Some(finished) = finished {
+        // Players still look at the last game. It is over, so each is paid
+        // now if it was not yet, and gets up.
+        settle_the_last_of(world, &finished, &activity(&def.id));
+        claim::release_the_others(world, body);
+    }
     world.entity_mut(root).entry::<PokerGames>().or_default().get_mut().0.insert(def.id.clone(), game);
     Ok(())
+}
+
+/// Pay each player of a finished game that the table did not pay yet.
+fn settle_the_last_of(world: &mut World, game: &PokerGame, activity: &str) {
+    for (seat, chair) in game.chairs.iter().enumerate() {
+        let Sitter::Player { body: sim, settled: false } = &chair.sitter else { continue };
+        let chips = game.table.stacks()[seat];
+        let mut wallets = world.query::<(Entity, &SimId, &mut BodyWallet)>();
+        let mut paid = None;
+        if let Some((body, _, mut wallet)) = wallets.iter_mut(world).find(|(_, id, _)| *id == sim) {
+            game.pay(chips, &mut wallet);
+            paid = Some(body);
+        }
+        let mut state = bevy::ecs::system::SystemState::<Endings>::new(world);
+        if let Ok(mut endings) = state.get_mut(world) {
+            endings.record(paid, activity, game.ending(seat, chips));
+        }
+        state.apply(world);
+    }
 }
 
 /// The chair a new player takes: a chair of the same character, else one with
@@ -692,9 +732,12 @@ pub(crate) fn play(
         games.0.retain(|id, game| {
             let activity = activity(id);
             let game = Arc::make_mut(game);
-            // An arrival that got up again before it was dealt in.
+            // An arrival that got up again before it was dealt in, or whose
+            // game ended before its first hand: it paid nothing, and it has no
+            // chair to get up from.
+            let no_more_hands = matches!(game.table.phase(), TablePhase::Over(_));
             game.arrivals.retain(|arrival| match seated.at(room, &activity, arrival.seat as u8) {
-                Some((body, ActivityPress::LEAVE)) => {
+                Some((body, press)) if no_more_hands || press == ActivityPress::LEAVE => {
                     commands.entity(body).remove::<AtActivity>();
                     false
                 }
@@ -715,16 +758,10 @@ pub(crate) fn play(
                 let over = game.wait <= 0.0
                     && (matches!(game.table.phase(), TablePhase::Over(_)) || (*game.table.phase() == TablePhase::BetweenHands && chips == 0 && game.last_hand_to.is_none()));
                 if !settled && (leaves || over) {
-                    let change = game.worth(chips) - game.worth(game.stack);
                     let mut body = None;
                     if let Some((entity, _, mut wallet)) = wallets.iter_mut().find(|(_, id, _)| **id == sim) {
                         body = Some(entity);
-                        if change >= 0 {
-                            wallet.add(change);
-                        } else {
-                            let loss = (-change).min(wallet.balance.max(0));
-                            wallet.balance -= loss;
-                        }
+                        game.pay(chips, &mut wallet);
                     }
                     let ending = game.ending(seat, chips);
                     info!("poker: seat {seat} is done at {id} with {chips} chips: {ending}");

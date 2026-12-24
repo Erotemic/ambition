@@ -1,12 +1,12 @@
 crates/ambition_body_seed/src/snapshot_impls.rs	4	f6a58fd6b6a7c6c7
 crates/ambition_boss_encounter/src/clusters.rs	7	74d25c89ab527d86
 crates/ambition_boss_encounter/src/conduct.rs	2	335fa17331478011
-crates/ambition_characters/src/snapshot_impls.rs	468	a84d4b63b2c21b43
+crates/ambition_characters/src/snapshot_impls.rs	491	da4eda482be4c694
 crates/ambition_combat/src/extension/body_query.rs	2	2129b50cb9fa606a
 crates/ambition_combat/src/extension.rs	4	a6f9c44535332e26
 crates/ambition_combat/src/projectile_spawn/pending.rs	24	cd2b9c5f11f1776b
 crates/ambition_combat/src/rollback_registration.rs	51	a828fb506db35304
-crates/ambition_combat/src/snapshot_impls.rs	112	7b3f41cf50fcfa1f
+crates/ambition_combat/src/snapshot_impls.rs	120	412c7f59037ca5d7
 crates/ambition_cutscene/src/lib.rs	135	6ce3f948d30cb877
 crates/ambition_cutscene_playback/src/script_port.rs	1	9e2720c86e063ff7
 crates/ambition_encounter/src/snapshot_impls.rs	37	4d268275def8bd1a

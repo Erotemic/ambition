@@ -104,7 +104,7 @@ impl ConversationsInRooms {
     /// Entity-free value projection.
     pub fn checksum(&self) -> u64 {
         use std::hash::{Hash, Hasher};
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
         self.seen.len().hash(&mut hasher);
         for live in &self.seen {
             live.instance.hash(&mut hasher);

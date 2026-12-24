@@ -33,7 +33,7 @@ pub fn consume_in_removal_volumes(world: &mut World) {
     if volumes.is_empty() {
         return;
     }
-    let mut removed: Vec<(Entity, Option<SimId>)> = {
+    let mut removed: Vec<(Entity, Option<SimId>, Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>)> = {
         let mut bodies = world.query_filtered::<(
             Entity,
             &ae::BodyKinematics,
@@ -48,15 +48,18 @@ pub fn consume_in_removal_volumes(world: &mut World) {
                 let room = room.map(|at| at.0);
                 volumes.iter().any(|(at, volume)| *at == room && kinematics.aabb().strict_intersects(*volume))
             })
-            .map(|(entity, _, id, _, _)| (entity, id.cloned()))
+            .map(|(entity, _, id, _, room)| (entity, id.cloned(), room.map(|at| at.0)))
             .collect()
     };
     // In a stable order, so every peer removes the same bodies the same way.
-    removed.sort_by_key(|(entity, _)| *entity);
-    for (entity, id) in removed {
+    removed.sort_by_key(|(entity, ..)| *entity);
+    for (entity, id, room) in removed {
         if let Some(placement) = id.as_ref().and_then(SimId::placement_key) {
-            if let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() {
-                save.data_mut().set_flag(ambition_persistence::save_data::erased_flag(&placement), true);
+            let flag = ambition_persistence::save_data::erased_flag(&placement);
+            if !ambition_platformer2d_shared_tangle::lifecycle::hold_flag_write(world, room, &flag, true) {
+                if let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() {
+                    save.data_mut().set_flag(flag, true);
+                }
             }
         }
         if let Ok(entity) = world.get_entity_mut(entity) {

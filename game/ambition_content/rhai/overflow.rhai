@@ -33,6 +33,9 @@ fn declare() {
                     #{ tag: 3, name: "speed", kind: "f32" },
                     #{ tag: 4, name: "wait", kind: "f32" },
                 ] } } },
+                // Where a stoop starts and where it ends.
+                #{ tag: 10, name: "stoop_from", kind: "vec2" },
+                #{ tag: 11, name: "stoop_to", kind: "vec2" },
             ] },
         ],
         entries: [#{
@@ -145,12 +148,38 @@ fn carry(at, dir, speed, room) {
 // How many shots an attack throws: from `least`, one more for each `per`.
 fn many(count, least, per) { least + count / per }
 
-fn claws(boss, count) {
+fn claws(boss, at, count) {
     let reach = 78.0 + 0.14 * count.to_float();
     let out = boss.size[0] * 0.42 + reach * 0.5;
-    let y = boss.position[1] + 8.0;
-    [#{ center: [boss.position[0] - out, y], half: [reach * 0.5, 62.0] },
-     #{ center: [boss.position[0] + out, y], half: [reach * 0.5, 62.0] }]
+    // Down to his hem, which a stoop puts on the floor.
+    let y = at[1] + boss.size[1] * 0.5 - 62.0;
+    [#{ center: [at[0] - out, y], half: [reach * 0.5, 62.0] },
+     #{ center: [at[0] + out, y], half: [reach * 0.5, 62.0] }]
+}
+
+// He flies too high for a claw or a burst to reach the floor, so he comes
+// down for both, to the height you stand at. The claws land beside you, on the side he came from: go
+// under him or away. The burst opens part of the way to you, and never on
+// you: his body must not land before the light has said where.
+fn stoop_end(boss, key, aim, room) {
+    let from = boss.position;
+    let side = if from[0] < aim[0] { -1.0 } else { 1.0 };
+    let half = boss.size[0] * 0.5 + 20.0;
+    let floor = floor_of(boss);
+    let to = if key == "ov_claws" {
+        [aim[0] + side * (boss.size[0] * 0.42 + 44.0), min(aim[1], floor - boss.size[1] * 0.5 - 2.0)]
+    } else {
+        [from[0] + max(-150.0, min(150.0, aim[0] + side * (boss.size[0] * 0.5 + 40.0) - from[0])), min(aim[1], floor - 118.0)]
+    };
+    [max(half, min(room[0] - half, to[0])), to[1]]
+}
+
+// He draws up a little, and then falls on the place.
+fn stooped(from, to, progress) {
+    if progress < 0.3 { return [from[0], from[1] - 16.0 * progress / 0.3]; }
+    let f = min(1.0, (progress - 0.3) / 0.6);
+    let f = f * f;
+    [from[0] + (to[0] - from[0]) * f, from[1] - 16.0 + (to[1] - from[1] + 16.0) * f]
 }
 
 fn floor_of(boss) {
@@ -215,7 +244,16 @@ fn perform() {
         let room = if boss.room != () { boss.room } else { [1280.0, 640.0] };
         let aim = if boss.target_body != () { boss.target_body.position } else if boss.target != () { boss.target }
                   else { [boss.position[0] + boss.facing * 200.0, boss.position[1] + 100.0] };
-        if frame.started { reg.aim = aim; }
+        let stoops = beat.key == "ov_claws" || beat.key == "ov_burst";
+        if frame.started {
+            reg.aim = aim;
+            reg.stoop_from = boss.position;
+            reg.stoop_to = stoop_end(boss, beat.key, aim, room);
+        }
+        if stoops && (beat.stage == "warning" || beat.stage == "strike") {
+            let at = if beat.stage == "warning" { stooped(reg.stoop_from, reg.stoop_to, frame.progress) } else { reg.stoop_to };
+            requests.push(request("conducted_pose", #{ pose: #{ position: at, velocity: [0.0, 0.0] } }));
+        }
         let color = heat(reg.count);
         let shots = [];
         let strikes = beat.stage == "strike" && frame.entered;
@@ -223,9 +261,9 @@ fn perform() {
             // Claws, both sides at once.
             "ov_claws" => {
                 if beat.stage == "warning" {
-                    for (box, i) in claws(boss, reg.count) { requests.push(beats::show_box(i, box, frame.progress, false, color)); }
+                    for (box, i) in claws(boss, reg.stoop_to, reg.count) { requests.push(beats::show_box(i, box, frame.progress, false, color)); }
                 } else if beat.stage == "strike" {
-                    for (box, i) in claws(boss, reg.count) {
+                    for (box, i) in claws(boss, reg.stoop_to, reg.count) {
                         requests.push(beats::show_box(i, box, 1.0, true, color));
                         requests.push(beats::strike_box(i, box, beat.generation, 2, 1.1));
                         if strikes { requests.push(request("effect", #{ at: box.center, fx: "air_slice", scale: 2.6, angle: if i == 0 { 3.1416 } else { 0.0 } })); }
@@ -236,13 +274,13 @@ fn perform() {
             "ov_burst" => {
                 let radius = 120.0 + 0.32 * reg.count.to_float();
                 if beat.stage == "warning" || beat.stage == "strike" {
-                    requests.push(request("attack_mark", #{ slot: 0, center: boss.position, half_extent: [radius, radius],
+                    requests.push(request("attack_mark", #{ slot: 0, center: reg.stoop_to, half_extent: [radius, radius],
                         progress: if beat.stage == "warning" { frame.progress } else { 0.0 }, active: beat.stage == "strike",
                         shape: "round", color: [color[0], color[1], color[2], if beat.stage == "strike" { 3.0 } else { 1.3 }] }));
                 }
                 // The box is inside the ring, so its corners never hit out of it.
                 if beat.stage == "strike" {
-                    let box = #{ center: boss.position, half: [radius * 0.72, radius * 0.72] };
+                    let box = #{ center: reg.stoop_to, half: [radius * 0.72, radius * 0.72] };
                     requests.push(beats::strike_box(0, box, beat.generation, 2, 1.3));
                 }
             }
@@ -253,7 +291,8 @@ fn perform() {
                         progress: frame.progress, active: false, shape: "round", color: color }));
                 }
                 if strikes {
-                    let n = many(reg.count, 3, 52);
+                    // An odd number: the middle shot is for you, so you must move.
+                    let n = many(reg.count, 1, 104) * 2 + 1;
                     let middle = toward(boss.position, reg.aim);
                     for i in 0..n {
                         let by = (i.to_float() - (n - 1).to_float() * 0.5) * 0.2;
@@ -261,11 +300,13 @@ fn perform() {
                     }
                 }
             }
-            // Values fall across the whole room, but for the lane you held.
+            // Values fall across the whole room, but for a lane beside you:
+            // the light on the floor stops where it is.
             "ov_flood" => {
                 let gap = 84.0;
                 let n = (room[0] / 72.0).to_int();
-                let lane = max(gap + 40.0, min(room[0] - gap - 40.0, reg.aim[0]));
+                let beside = if reg.aim[0] < room[0] * 0.5 { 180.0 } else { -180.0 };
+                let lane = max(gap + 40.0, min(room[0] - gap - 40.0, reg.aim[0] + beside));
                 if beat.stage == "warning" {
                     let floor = floor_of(boss);
                     let spans = [[32.0, lane - gap], [lane + gap, room[0] - 32.0]];
@@ -306,6 +347,7 @@ fn perform() {
             requests.push(beats::pose(row, long * (0.45 + through)));
             reg.pinned = true;
         } else if reg.pinned {
+            requests.push(request("conducted_pose", #{}));
             requests.push(beats::pose("", 0.0));
             reg.pinned = false;
         }

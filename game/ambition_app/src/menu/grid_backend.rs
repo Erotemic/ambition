@@ -378,6 +378,8 @@ pub(crate) fn grid_menu_nav(
         if bump != 0 {
             let n = MenuPage::ALL.len() as i32;
             let next = ((active_tab_index(&pages) as i32 + bump).rem_euclid(n)) as usize;
+            // As each other way off the page: the choice was not confirmed.
+            quality_confirm.cancel();
             system_nav.open_entry = None;
             system_nav.open_items = None;
             tab_state.system_window_start = None;

@@ -184,6 +184,14 @@ pub fn hand_over(world: &mut World, giver: Entity, taker: Entity) -> Result<Held
     }
     let (held, object) = own_object(world, giver)?;
     let material = world.get::<BodyKinematics>(taker).map_or(ae::frame::BodyMaterial::IDENTITY, |body| body.material);
+    // The object as the giver's hand holds it now: it changed with the giver
+    // since the take, and the taker's basis starts from there.
+    let now = world.get::<HeldMaterialBasis>(object).copied().zip(world.get::<BodyKinematics>(object).map(|body| body.material))
+        .zip(world.get::<BodyKinematics>(giver).map(|body| body.material))
+        .and_then(|((basis, stored), giver)| basis.present(stored, giver).ok());
+    if let (Some(now), Some(mut body)) = (now, world.get_mut::<BodyKinematics>(object)) {
+        body.material = now;
+    }
     if let Some(mut custody) = world.get_mut::<ItemCustody>(object) {
         *custody = ItemCustody::Held { holder: taker };
     }

@@ -15,7 +15,7 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         "actor.projected_character_kit",
         |projected| {
             use std::hash::{Hash, Hasher};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
             projected.id.hash(&mut hasher);
             projected.granted.techniques.hash(&mut hasher);
             projected.granted.hurtboxes.hash(&mut hasher);

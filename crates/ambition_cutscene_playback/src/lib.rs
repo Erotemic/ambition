@@ -1402,7 +1402,6 @@ impl Plugin for CutsceneSchedulePlugin {
         app.add_systems(
             sim,
             log_cutscene_changes_in_rooms
-                .run_if(cutscene_room_is_running)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::FeatureViewSync),
         );
         app.add_systems(
@@ -1441,7 +1440,9 @@ impl Plugin for CutsceneSchedulePlugin {
                 reserve_scene_objects.run_if(a_scene_reserves),
             )
                 .chain()
-                .run_if(cutscene_room_is_running)
+                // It runs in each room's replay, also when only another room
+                // plays a scene: the replayed room's entry can start one. A
+                // system that acts on a scene asks the replay whose it is.
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Cutscene),
         );
     }
@@ -1901,15 +1902,6 @@ mod tests {
         assert_eq!(queued, [("a", None), ("b", None), ("c", Some(7))]);
     }
 
-}
-
-fn cutscene_room_is_running(
-    active: Res<ActiveCutscene>,
-    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
-) -> bool {
-    replay.is_none_or(|replay| {
-        !active.is_playing() || active.iter().any(|cutscene| replay.allows(cutscene.room.map(LiveRoomInstance::from_ordinal)))
-    })
 }
 
 #[cfg(feature = "dialogue")]

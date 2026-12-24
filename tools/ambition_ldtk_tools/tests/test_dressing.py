@@ -77,6 +77,32 @@ def test_the_editors_fast_path_moves_an_exit_with_its_pair(monkeypatch):
     assert len(applied) == 1
 
 
+def test_a_failed_edit_of_the_paired_world_is_not_kept(monkeypatch):
+    """Static review 2026-12-24, S41: when the second world's step fails after
+    it changed that world in memory, the next edit reads the file again."""
+    import pytest
+
+    layout = dressing._layout
+    rooms = []
+
+    def half_made(room, *args):
+        lines = layout(room, *args)
+        rooms.append(room)
+        if len(rooms) == 2:
+            raise RuntimeError("halfway")
+        return lines
+
+    monkeypatch.setattr(dressing, "_layout", half_made)
+    dressing._WORKING.clear()
+    try:
+        with pytest.raises(RuntimeError, match="halfway"):
+            dressing.fast_apply("intro_wake_room", [{"op": "move_exit", "id": "lane_to_woodland", "dy": -16}])
+        assert len(rooms) == 2, "premise: the pair is in a second room"
+        assert not dressing._WORKING, f"a half-made parse is kept: {list(dressing._WORKING)}"
+    finally:
+        dressing._WORKING.clear()
+
+
 def test_a_building_takes_its_door_with_it():
     report = dressing.prepare("intro_high_meadow", [{"op": "move_prop", "kind": "hill_meadow_hut", "dx": 32}])
     carried = [line for line in report["lines"] if "a door of" in line]

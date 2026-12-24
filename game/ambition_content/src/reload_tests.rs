@@ -3640,6 +3640,37 @@ fn a_foreign_timeline_that_goes_live_mid_flight_cancels_the_pending_generation()
     );
 }
 
+/// Static review 2026-12-24, S28: scripts that were staged with a generation go
+/// with it when the boundary cancels it.
+#[test]
+fn a_cancelled_generation_lets_its_staged_scripts_go() {
+    #[derive(bevy::prelude::Resource)]
+    struct Discarded;
+    let mut app = host_with_a_live_cast();
+    let _ = reload_move_tables_selecting(
+        app.world_mut(),
+        std::sync::Arc::new(pack_of(&doc_text(0.2)).expect("compiles")));
+    shell_active_on(&mut app, true);
+    app.add_systems(
+        bevy::app::Update,
+        (adopt_preparation_transaction, break_the_publication_lease_when_the_boundary_closes, commit_content_generation).chain(),
+    );
+    assert!(matches!(request_reload(app.world_mut(), a_publishable_candidate()), ReloadRequest::Requested { .. }));
+    app.world_mut().insert_resource(PairedModuleCandidate {
+        publish: |_| panic!("the scripts of a cancelled generation published"),
+        discard: |world| {
+            world.insert_resource(Discarded);
+            true
+        },
+    });
+    let _ = a_preparation_for(&mut app, "shell.game.1");
+    app.world_mut().insert_resource(live_authority());
+    app.update();
+    assert!(!app.world().contains_resource::<PendingGeneration>(), "premise: the generation was cancelled");
+    assert!(!app.world().contains_resource::<PairedModuleCandidate>(), "the scripts are still held");
+    assert!(app.world().contains_resource::<Discarded>());
+}
+
 /// The other half: a timeline this host maintains goes live mid-flight and the
 /// generation still publishes. A reload re-prepares the current route, so the
 /// replaced session normally owns a healthy speculating timeline. A breaker

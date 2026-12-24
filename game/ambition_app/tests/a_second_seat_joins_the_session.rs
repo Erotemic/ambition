@@ -394,6 +394,37 @@ pub(crate) fn seat_one_goes_through_the_door(sim: &mut Platformer2dSimHarness, b
     crossed
 }
 
+/// Static review 2026-12-24, S29: the safe place of a second player that
+/// crossed is its place in the new room, before it stands on its ground.
+#[test]
+fn a_second_seat_that_crosses_has_its_safe_place_in_the_new_room() {
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    use ambition_platformer2d::platformer::safe_position::PlayerSafetyState;
+    const HUB: &str = "central_hub_complex";
+    let mut sim = booted_in(HUB);
+    let body = seat_one_joins(&mut sim);
+    let before = room_of(&sim, body);
+    let door = crate::two_players_two_live_rooms::door_of(&mut sim, HUB, "duel_arena").aabb.center();
+    put_body_at(&mut sim, body, door);
+    let far = ambition_platformer2d::engine_core::Vec2::new(-9000.0, -9000.0);
+    for _ in 0..180 {
+        // A place no room has, so a crossing that leaves it is seen.
+        sim.world_mut().get_mut::<PlayerSafetyState>(body).expect("a player has a safe place").last_safe_pos = far;
+        sim.drive_seat(SEAT, ControlFrame {
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT),
+            ..Default::default()
+        });
+        sim.step(AgentAction::default());
+        if room_of(&sim, body) != before {
+            let safe = sim.world().get::<PlayerSafetyState>(body).unwrap().last_safe_pos;
+            let at = sim.world().get::<BodyKinematics>(body).unwrap().pos;
+            assert!(safe.distance(at) < 64.0, "its safe place is {safe:?}, and it arrived at {at:?}");
+            return;
+        }
+    }
+    panic!("seat 1 did not cross");
+}
+
 /// COOP-RECOVERY: A PARTICIPANT WHOSE ROOM A PARTNER HOLDS COMES BACK ALONE.
 /// The primary falls beside seat 1: after Ambition's declared wait it comes
 /// back in play in its own room, with no checkpoint restore, and seat 1 plays
@@ -844,4 +875,54 @@ fn with_the_setting_a_primary_alone_in_its_room_comes_back_beside_its_partner_ne
     let (at, partner) = (place_of(&sim, primary), place_of(&sim, body));
     assert!((at.0 - partner.0).abs() <= 96 && (at.1 - partner.1).abs() <= 64, "the primary came back at {at:?}, far from seat 1 at {partner:?}");
     assert_eq!(latest_restore(&sim), before, "the primary's fall sent its room back though a partner plays next door");
+}
+
+/// A second seat that falls out of the world dies of it, as the primary does,
+/// and comes back into play. The kill is the world's own: this test writes no
+/// death.
+#[test]
+fn a_second_seat_that_falls_out_of_the_world_comes_back() {
+    let mut sim = booted_in(ROOM);
+    let body = seat_one_joins(&mut sim);
+    let height = {
+        let world = sim.world_mut();
+        world.query::<&ambition_platformer2d::engine_core::RoomGeometry>().iter(world).map(|room| room.0.size.y).fold(0.0, f32::max)
+    };
+    let x = place_of(&sim, body).0 as f32;
+    put_body_at(&mut sim, body, ambition_platformer2d::engine_core::Vec2::new(x, height + 4000.0));
+    let mut fell = false;
+    for _ in 0..240 {
+        sim.step(AgentAction::default());
+        fell |= out_of_play(&sim, body);
+    }
+    assert!(fell, "the fall never took seat 1 out of play: it is at {:?}", place_of(&sim, body));
+    assert!(!out_of_play(&sim, body), "seat 1 is still out of play");
+    assert!((place_of(&sim, body).1 as f32) < height, "seat 1 did not come back into the room: {:?}", place_of(&sim, body));
+}
+
+/// The replay of seat 1's room clears seat 1's gestures, and not the primary's.
+#[test]
+fn a_replay_for_the_second_seat_clears_its_own_gestures() {
+    use ambition_platformer2d::characters::control::SlotInteractionState;
+    use ambition_platformer2d::combat::{RoomReplayAdmitted, RoomResetReason};
+    let mut sim = booted_in(ROOM);
+    let body = seat_one_joins(&mut sim);
+    sim.step_n(AgentAction::default(), 5);
+    let subject = ambition_platformer2d::platformer::lifecycle::LiveBodyId::new(
+        sim.world().get::<SimId>(body).expect("a body has its id").clone(),
+        room_of(&sim, body).map(|room| room.0),
+    );
+    {
+        let mut gestures = sim.world_mut().resource_mut::<SlotInteractionState>();
+        for seat in [PlayerSlot::PRIMARY, PlayerSlot(SEAT)] {
+            gestures.get_mut(seat).expect("a seat").interact_buffer_timer = 5.0;
+        }
+    }
+    let mut replay = RoomReplayAdmitted::because(RoomResetReason::Manual);
+    replay.subject = Some(subject);
+    sim.world_mut().write_message(replay);
+    sim.step(AgentAction::default());
+    let gestures = sim.world().resource::<SlotInteractionState>();
+    assert_eq!(gestures.get(PlayerSlot(SEAT)).interact_buffer_timer, 0.0, "seat 1 kept a press from before its replay");
+    assert!(gestures.get(PlayerSlot::PRIMARY).interact_buffer_timer > 4.0, "the replay of seat 1 took the primary's press");
 }

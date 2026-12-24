@@ -136,13 +136,14 @@ pub fn apply_shop_transactions(
             .map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room: room.0, tick });
         let payer = world.get::<ambition_platformer2d_shared_tangle::sim_id::SimId>(payer).cloned();
         if let Some(mut since) = world.get_resource_mut::<crate::pickup::BagChangesSinceCheckpoint>() {
-            for change in &applied.items {
+            for (row, change) in applied.items.iter().enumerate() {
                 since.record(crate::pickup::BagChange {
                     item: Some(change.item),
                     gained: change.added,
                     gave: change.removed,
                     payer: payer.clone(),
-                    coins: applied.coins,
+                    // The deal's coins, once.
+                    coins: if row == 0 { applied.coins } else { Default::default() },
                     written,
                     retention: retention.clone(),
                 });

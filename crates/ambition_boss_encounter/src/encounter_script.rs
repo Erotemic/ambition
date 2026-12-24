@@ -79,6 +79,7 @@ pub fn tick_encounter_scripts(
     // The tick, which dates a music claim.
     sim_tick: Option<bevy::prelude::Res<ambition_time::SimTick>>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
+    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
 ) {
     let dt = world_time.sim_dt();
     let now = sim_tick.as_ref().map_or(0, |tick| tick.0);
@@ -106,8 +107,9 @@ pub fn tick_encounter_scripts(
         .iter()
         .map(|(occurrence, _, _, encounter_id, _)| (script_music_source(encounter_id), live.of(occurrence)))
         .collect();
+    // A room replay hides the scripts of the other rooms: they are not gone.
     music.release_priority_where(SCRIPT_MUSIC_OWNER, |source, room| {
-        !scripted.iter().any(|(live_source, live_room)| live_source == source && *live_room == room)
+        replay.as_ref().is_none_or(|replay| replay.allows(room)) && !scripted.iter().any(|(live_source, live_room)| live_source == source && *live_room == room)
     });
 
     for (occurrence, participants, mut script, encounter_id, mut counter) in &mut scripts {

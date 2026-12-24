@@ -944,7 +944,7 @@ _NESTED_FIELD = re.compile(
 
 @functools.cache
 def bundle_fields_matching(
-    field: re.Pattern[str], repo: Path = REPO
+    field: re.Pattern[str], repo: Path = REPO, leaves: frozenset[str] = frozenset()
 ) -> tuple[tuple[str, tuple[tuple[str, str], ...]], ...]:
     """`bundle -> ((dotted field path, captured type), ..)` for one field shape.
 
@@ -964,6 +964,9 @@ def bundle_fields_matching(
     `_SYSTEM_PARAM_STRUCT`, `_NESTED_FIELD` and `_braced`, which is where the
     next caller will look.
 
+    A bundle named in `leaves` is not walked into from another bundle: the
+    caller counts it by another rule.
+
     ⚠ The `field` pattern stays with the CALLER, because the three differ in
     what they mean, not in how they are found. Only the walk is shared.
     """
@@ -981,7 +984,7 @@ def bundle_fields_matching(
     def resolve(name: str, seen: frozenset[str]) -> dict[str, str]:
         out = {field_name: ty for field_name, ty in direct.get(name, ())}
         for field_name, candidate in nested.get(name, ()):
-            if candidate == name or candidate in seen or candidate not in direct:
+            if candidate == name or candidate in seen or candidate in leaves or candidate not in direct:
                 continue
             for path, ty in resolve(candidate, seen | {name}).items():
                 out.setdefault(f"{field_name}.{path}", ty)

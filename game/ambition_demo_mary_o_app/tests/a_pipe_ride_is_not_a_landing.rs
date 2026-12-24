@@ -205,3 +205,39 @@ fn a_grown_mary_o_rides_a_pipe_with_no_landing_cue() {
     }
     each_ride_of_1_1_is_quiet(&mut app, "grown");
 }
+
+/// Static review 2026-12-24, S14: a second player on the mouth of a pipe goes
+/// down it with the same press.
+#[test]
+fn a_second_player_goes_down_the_pipe() {
+    use ambition_platformer2d::characters::{actor::control::ActorControlFrame, control::ActorControl};
+    use ambition_platformer2d::platformer::schedule::{Platformer2dSimulationPhase, SimScheduleExt};
+    #[derive(Component)]
+    struct Second;
+    let mut app = boot();
+    let sim = app.sim_schedule();
+    // Nobody drives this body, so its press is written after each brain ran.
+    app.add_systems(sim, (|mut second: Query<&mut ActorControl, With<Second>>| {
+        for mut control in &mut second {
+            control.0 = ActorControlFrame { locomotion: ae::LocalAxes::from_vec(ae::Vec2::new(0.0, 1.0)), ..Default::default() };
+        }
+    }).after(Platformer2dSimulationPhase::CoreSimulation).before(Platformer2dSimulationPhase::GameplayEffects));
+    let tubes = ambition_demo_mary_o::tubes_for_room(ambition_demo_mary_o::LEVEL_1_1_ROOM_ID);
+    let down = tubes.iter().find(|tube| tube.entrance.mouth == MaryOPipeMouth::Up).expect("1-1 has a tube down");
+    let band = down.entrance.mouth_band();
+    let (_, size) = player_body(&mut app);
+    let second = {
+        let world = app.world_mut();
+        let mut primary = world.query_filtered::<(&ae::BodyKinematics, &ambition_platformer2d::platformer::lifecycle::InRoomInstance), With<PrimaryPlayer>>();
+        let (kin, room) = primary.single(world).expect("one primary");
+        let mut kin = *kin;
+        kin.pos = Vec2::new(band.center().x, band.center().y - size.y * 0.5);
+        let room = *room;
+        world.spawn((ambition_platformer2d::platformer::markers::PlayerEntity, Second, kin, room, ActorControl::default())).id()
+    };
+    for _ in 0..10 {
+        step(&mut app, ControlFrame::default());
+    }
+    assert!(app.world().get::<PipeTransit>(second).is_some(), "the second player stands on the pipe and holds down");
+    assert!(!in_a_pipe(&mut app), "and the first player did not press");
+}

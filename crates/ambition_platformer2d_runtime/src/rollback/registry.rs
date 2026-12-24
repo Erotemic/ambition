@@ -556,7 +556,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // `beats_judged`).
 // 613 -> 614: `HeldPortalPairs`' cursor encodes the phase that holds each pair
 // and whether the pair closes on use. Both change what the pair does next.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 614;
+// 614 -> 615: The AI mode cursor names the sniper, charge-crash, aerial and
+// patrol modes, a body's grudge is hashed, and a move's playback hashes its
+// opening stance, its fired events and its guided shots.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 615;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

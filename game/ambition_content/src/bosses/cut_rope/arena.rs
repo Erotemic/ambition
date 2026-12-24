@@ -82,11 +82,16 @@ pub fn detect_cut_rope_rope_cut(
     mut vfx: VfxWriter,
     mut gate_writer: MessageWriter<EncounterGate>,
     tuning: Res<crate::tuning::AmbitionTuning>,
+    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
 ) {
     // An arena whose live room is gone is forgotten; a new live room of the
     // arena starts with its rope hanging.
-    let arenas: Vec<LiveRoomInstance> = live_arenas(&rooms).into_iter().map(|(room, _)| room).collect();
-    state.arenas.retain(|room, _| arenas.contains(room));
+    // A room replay hides the other rooms, which are not gone, so it forgets
+    // none.
+    if replay.is_none() {
+        let arenas: Vec<LiveRoomInstance> = live_arenas(&rooms).into_iter().map(|(room, _)| room).collect();
+        state.arenas.retain(|room, _| arenas.contains(room));
+    }
     for event in hit_events.read() {
         if !matches!(&event.source, HitSource::Melee) {
             continue;

@@ -694,3 +694,32 @@ fn a_rewind_puts_back_the_rows_its_room_wrote_after_the_save() {
     assert_eq!(ledger.placed_in("x").collect::<Vec<_>>(), vec![&ended], "the placed index");
     assert_eq!(rows(&elsewhere), (Some(OccurrenceWhereabouts::Consumed), true), "another room's write went");
 }
+
+/// A magnet pickup in a room with no collector stops only itself: the pickups
+/// after it are still pulled, whichever was made first.
+#[test]
+fn a_pickup_with_no_collector_in_its_room_does_not_stop_the_others() {
+    use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
+    for empty_first in [true, false] {
+        let mut app = App::new();
+        app.insert_resource(ambition_time::WorldTime::new(0.0, 0.1));
+        app.add_systems(Update, magnetize_pickups);
+        let [empty, played] = [1, 2].map(LiveRoomInstance::from_ordinal);
+        for room in [empty, played] {
+            app.world_mut().spawn((room, RoomInstanceRoot));
+        }
+        let player = player_at(&mut app, ae::Vec2::new(100.0, 100.0));
+        app.world_mut().entity_mut(player).insert(InRoomInstance(played));
+        let rooms = if empty_first { [empty, played] } else { [played, empty] };
+        let coins = rooms.map(|room| {
+            let coin = health_pickup_at(&mut app, "coin", ae::Vec2::new(200.0, 100.0));
+            app.world_mut().entity_mut(coin).insert((super::PickupMagnet::classic(), InRoomInstance(room)));
+            (room, coin)
+        });
+        app.update();
+        for (room, coin) in coins {
+            let x = app.world().get::<CenteredAabb>(coin).unwrap().center.x;
+            assert_eq!(x < 200.0, room == played, "empty first {empty_first}, room {room:?}: the coin is at {x}");
+        }
+    }
+}

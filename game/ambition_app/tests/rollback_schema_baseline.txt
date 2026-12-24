@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v614
+ggrs-rollback-schema-v615
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -708,4 +708,5 @@ tables.at_activity	component-clone	AtActivity	bevy_ggrs clone snapshot; value-pr
 tables.band_songs	component-clone-custom-checksum	BandSongs	bevy_ggrs clone snapshot + the song on each stage where a player sits in: its clock and each player's run
 tables.poker_games	component-clone-custom-checksum	PokerGames	bevy_ggrs clone snapshot + each open table: its cards, chips, players, pace and pending arrivals
 tables.war_games	component-clone-custom-checksum	WarGames	bevy_ggrs clone snapshot + each open game of War: the piles, the players and the pace
+world.clock_jumps_in_rooms	resource-clone-custom-checksum	ClockJumpsInRooms	bevy_ggrs clone snapshot + the day-clock jumps rooms made within the rewind horizon, which the replay of another room takes on their ticks
 world.trains_seen	resource-clone-custom-checksum	TrainsSeen	bevy_ggrs clone snapshot + where each timetabled car was when a room last showed it, Debug-text FNV

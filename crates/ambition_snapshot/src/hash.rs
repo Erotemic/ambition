@@ -32,6 +32,37 @@ impl StateHasher {
     }
 }
 
+/// A [`std::hash::Hasher`] for a checksum that peers compare: FNV-1a, with
+/// `usize` and `isize` as 64 bits. `DefaultHasher` hashes a length and an
+/// enum's discriminant in the word size of the machine, so a 32-bit web peer
+/// and a 64-bit desktop peer would report a desync that is not real.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PortableHasher(StateHasher);
+
+impl PortableHasher {
+    pub const fn new() -> Self {
+        Self(StateHasher::new())
+    }
+}
+
+impl std::hash::Hasher for PortableHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        self.0.write(bytes);
+    }
+
+    fn write_usize(&mut self, value: usize) {
+        self.0.write(&(value as u64).to_ne_bytes());
+    }
+
+    fn write_isize(&mut self, value: isize) {
+        self.0.write(&(value as i64).to_ne_bytes());
+    }
+
+    fn finish(&self) -> u64 {
+        self.0.finish()
+    }
+}
+
 pub const fn fnv1a(bytes: &[u8]) -> u64 {
     let mut hash = StateHasher::new();
     hash.write(bytes);
@@ -41,6 +72,20 @@ pub const fn fnv1a(bytes: &[u8]) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A list, a string and an enum hash their length and their discriminant
+    /// as 64 bits: the value is the one a 32-bit machine gives too.
+    #[test]
+    fn a_portable_hash_does_not_depend_on_the_word_size() {
+        use std::hash::{Hash as _, Hasher as _};
+        let mut hashed = PortableHasher::new();
+        (vec![7_u32], Some(3_usize)).hash(&mut hashed);
+        let mut by_hand = StateHasher::new();
+        for part in [&1_u64.to_ne_bytes()[..], &7_u32.to_ne_bytes(), &1_i64.to_ne_bytes(), &3_u64.to_ne_bytes()] {
+            by_hand.write(part);
+        }
+        assert_eq!(hashed.finish(), by_hand.finish());
+    }
 
     #[test]
     fn the_const_and_incremental_hash_match_known_fnv1a_values() {

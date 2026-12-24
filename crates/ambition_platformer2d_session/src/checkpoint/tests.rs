@@ -933,6 +933,7 @@ fn the_commit_applies_the_operation_it_was_opened_for_and_always_removes_its_inp
                     grants: Default::default(),
                     spends: Default::default(),
                     changes: Default::default(),
+                    kept: Default::default(),
                 },
             ),
             facts: None,
@@ -1278,6 +1279,7 @@ fn the_accepted_restores_checksum_separates_every_field_that_changes_what_it_bui
                     grants: Default::default(),
                     spends: Default::default(),
                     changes: Default::default(),
+                    kept: Default::default(),
                 },
             ),
             facts: None,
@@ -2294,6 +2296,34 @@ fn two_reset_requests_in_one_tick_become_one_operation() {
     );
 }
 
+/// Static review 2026-12-24, S34: with three or four participants two can fall
+/// alone. Each recovery is owed, one after the other, and a wipe answers all.
+#[test]
+fn a_second_recovery_waits_for_the_first() {
+    use super::{OutstandingCheckpointRequest, RestoreTo};
+    use ambition_characters::control::PlayerSlot;
+    let recover = |slot| RestoreTo::Recover(PlayerSlot(slot));
+    let mut owed = OutstandingCheckpointRequest::default();
+    for slot in [2, 1, 2, 3, 1] {
+        owed.ask(recover(slot));
+    }
+    let one_waits = owed.checksum();
+    let mut served = Vec::new();
+    while let Some(next) = owed.0 {
+        served.push(next);
+        owed.spend();
+    }
+    assert_eq!(served, [recover(2), recover(1), recover(3)]);
+    let mut alone = OutstandingCheckpointRequest::default();
+    alone.ask(recover(2));
+    assert_ne!(alone.checksum(), one_waits, "a waiting recovery is state that a rewind compares");
+    alone.ask(recover(1));
+    alone.ask(RestoreTo::LastCheckpoint);
+    assert_eq!(alone.0, Some(RestoreTo::LastCheckpoint));
+    alone.spend();
+    assert_eq!(alone.0, None, "a wipe brings everyone back");
+}
+
 /// ⭐⭐ **AN ADMITTED OPERATION IS NOT RETARGETED BY ANYTHING THAT HAPPENS WHILE
 /// IT WAITS.** (Acceptance rows: "control changes after admission" and "capture
 /// changes while load waits".)
@@ -2781,4 +2811,20 @@ fn cancelling_a_restore_preserves_an_equal_intent_from_another_admission() {
         assert!(accepted.accepted().is_none());
         assert!(outcomes.outcome_for(restore.key).is_some());
     }
+}
+
+/// A checkpoint asked for in a talk waits for play. A session that ends in
+/// that talk takes the request with it: the next one would commit it at its
+/// own spawn point, over the checkpoint in the save.
+#[test]
+fn a_checkpoint_that_waits_ends_with_its_session() {
+    use ambition_platformer2d_shared_tangle::lifecycle::{declare_session, SessionScopeActivated, SessionScopeId};
+    let mut app = App::new();
+    declare_session::<crate::GameplaySessionDomain>(&mut app);
+    app.insert_resource(PendingAuthoredCheckpoint { asked: Some(None), rest: true });
+    app.update();
+    assert_eq!(app.world().resource::<PendingAuthoredCheckpoint>().asked, Some(None), "it waits while its session lives");
+    app.world_mut().write_message(SessionScopeActivated(SessionScopeId(2)));
+    app.update();
+    assert_eq!(*app.world().resource::<PendingAuthoredCheckpoint>(), PendingAuthoredCheckpoint::default());
 }

@@ -289,7 +289,7 @@ impl HotelLift {
     /// A stable checksum for the rollback desync check.
     pub fn checksum(&self) -> u64 {
         use std::hash::{Hash, Hasher};
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
         self.hash(&mut hasher);
         hasher.finish()
     }
@@ -464,7 +464,7 @@ impl LiftCues<'_, '_> {
 /// it when no other body holds it. A press while another body holds it is
 /// refused, and the cabin's players see why.
 pub fn admit_panel_users(
-    mut pressed: MessageReader<super::express::LiftPanelPressed>,
+    mut pressed: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<super::express::LiftPanelPressed>,
     mut released: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<LiftPanelReleased>,
     identities: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
     out_of_play: Query<(), With<ambition_platformer2d::combat::death_rules::OutOfPlay>>,
@@ -554,7 +554,7 @@ pub fn answer_lift_requests(
 /// Note a press on a lift door whose route is closed: at a landing, a call
 /// (its lamp lights) unless the cabin already comes there. A press on the
 /// cabin's own doors while it moves does nothing (the panel says why).
-pub fn answer_lift_calls(mut refused: MessageReader<ZoneRouteRefused>, mut lift: ResMut<HotelLift>) {
+pub fn answer_lift_calls(mut refused: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<ZoneRouteRefused>, mut lift: ResMut<HotelLift>) {
     for press in refused.read() {
         let Some(floor) = landing_floor(&press.room, &press.zone) else { continue };
         if matches!(lift.call_status(&floor), CallStatus::Here | CallStatus::Coming) || lift.calls.contains(&floor) {

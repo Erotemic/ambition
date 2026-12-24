@@ -137,6 +137,21 @@ pub fn take_seat(world: &mut World, body: Entity, activity: &str, seat: u8) -> R
     Ok(())
 }
 
+/// Get every other body up from the activity that `body` sat down to: its new
+/// game takes the place of a finished one that they still look at.
+pub(crate) fn release_the_others(world: &mut World, body: Entity) {
+    let Some(own) = world.get::<AtActivity>(body).cloned() else { return };
+    let others: Vec<Entity> = world
+        .query::<(Entity, &AtActivity)>()
+        .iter(world)
+        .filter(|(other, claim)| *other != body && claim.activity == own.activity && claim.room == own.room)
+        .map(|(other, _)| other)
+        .collect();
+    for other in others {
+        world.entity_mut(other).remove::<AtActivity>();
+    }
+}
+
 /// End each claim whose body cannot keep it.
 #[allow(clippy::type_complexity)]
 pub(crate) fn end_disturbed_claims(

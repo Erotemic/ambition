@@ -1060,8 +1060,9 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
         ops, pairs = _expand_exits(level, room, ops, lines)
         layout_ops = [op for op in ops if op["op"] in LAYOUT_OPS]
         if layout_ops:
-            lines.extend(_layout(room, world, project, layout_ops, stage, touched_props))
+            # Named before the edit: when it fails halfway, the kept parse goes.
             worlds.setdefault(world.resolve(), []).append(room)
+            lines.extend(_layout(room, world, project, layout_ops, stage, touched_props))
         for other, pair_op in pairs:
             other_world = _WORLD_OF.get(other)
             if other_world is None or not other_world.exists():
@@ -1069,15 +1070,15 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
             other_project, _ = _working(other_world)
             [pair_op] = resolve_targets(_level(other_project, other), [pair_op])
             lines.append(f"move_exit: its pair {pair_op['iid']} in {other} moves with it")
-            lines.extend(_layout(other, other_world, other_project, [pair_op], stage, touched_props))
             worlds.setdefault(other_world.resolve(), []).append(other)
+            lines.extend(_layout(other, other_world, other_project, [pair_op], stage, touched_props))
         if rooms_to_dress:
             staged_backdrops = stage.take(scenery.BACKDROPS)
             recipes = json.loads(staged_backdrops.read_text())["backdrops"]
             for r in rooms_to_dress:
                 other = default_worlds_dir() / r["world"]
-                lines.append(redress(r, _working(other)[0], scenes, recipes))
                 worlds.setdefault(other.resolve(), []).append(r["room"])
+                lines.append(redress(r, _working(other)[0], scenes, recipes))
             _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])
         for real, room_ids in worlds.items():
             kept, text = _working(real)

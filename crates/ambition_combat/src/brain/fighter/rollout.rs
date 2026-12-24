@@ -318,7 +318,8 @@ impl ShadowState {
                 .iter()
                 .filter(|p| p.hostile_to_self)
                 .map(|p| ShadowProjectile {
-                    pos: p.pos,
+                    // Carried to the present as the foe is.
+                    pos: p.pos + p.vel * age,
                     vel: p.vel,
                     damage: p.damage,
                 })

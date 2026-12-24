@@ -19,7 +19,7 @@ where
             if !conversation.is_live() {
                 return 0;
             }
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
             for live in conversation.conversations() {
                 live.instance.hash(&mut hasher);
                 match live.input_owner {

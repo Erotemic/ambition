@@ -11,7 +11,7 @@ use ambition_characters::prepared::SessionCast;
 use ambition_platformer2d_shared_tangle::{
     camera_ease::{CameraShakeRequest, PlayerBlinkCameraState, hard_fall_shake_amplitude},
     lifecycle::InRoomInstance,
-    markers::PrimaryPlayer,
+    markers::PlayerEntity,
 };
 use ambition_sfx::{BodyPresentationSource, SfxWriter};
 use ambition_vfx::vfx::VfxWriter;
@@ -30,7 +30,8 @@ pub(crate) fn emit_body_movement_feedback(
         Option<&mut PlayerBlinkCameraState>,
         Option<&BodyPresentationSource>,
         Option<&InRoomInstance>,
-        Has<PrimaryPlayer>,
+        // A player's body, whose room a view shows.
+        Has<PlayerEntity>,
         Option<&CharacterForm>,
     )>,
     cast: SessionCast,

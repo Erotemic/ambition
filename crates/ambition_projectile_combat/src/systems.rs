@@ -171,6 +171,10 @@ pub fn charge_projectile_input(
             state.charging = None;
             state.charge_driver = None;
         }
+        // A shot that waits for the cooldown ends with its route too.
+        if !routed {
+            state.buffered = None;
+        }
         state.spawner.tick(dt);
 
         // Motion input uses the same +Y-down convention as `MotionDirection::from_axis`.

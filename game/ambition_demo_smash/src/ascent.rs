@@ -181,7 +181,7 @@ pub fn ascend_on_a_full_limit(
 /// form's arrival beat (its way back from the forms it had).
 pub fn a_lost_stock_starts_over(
     rule: ambition_platformer2d::world::governing_rules::RulesOf<SmashAscents>,
-    mut due: MessageReader<ambition_platformer2d::actor::FighterRespawnDue>,
+    mut due: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<ambition_platformer2d::actor::FighterRespawnDue>,
     mut wardrobe: Wardrobe,
     sprite_content: Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
     authored: Option<Res<ambition_platformer2d::character::AuthoredSheets>>,

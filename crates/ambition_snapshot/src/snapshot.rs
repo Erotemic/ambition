@@ -97,6 +97,8 @@ pub fn checksum_bytes(bytes: &[u8]) -> u64 {
     crate::hash::fnv1a(bytes)
 }
 
+pub use crate::hash::PortableHasher;
+
 /// ⭐⭐ **THE ONE WAY TO BUILD A PEER CHECKSUM PROJECTION.**
 ///
 /// A rollback checksum registered through a `*_checksum` registrar compares only

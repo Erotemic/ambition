@@ -1024,6 +1024,10 @@ fn kaleidoscope_focus_nav(
         // Left bumper rotates to the viewer-left page, right bumper to the viewer-right page. The
         // cursor lands on the new page's back-edge button.
         let bump = (menu.page_right as i32) - (menu.page_left as i32);
+        if bump != 0 {
+            // The page goes, and with it a quality choice nobody confirmed.
+            quality_confirm.cancel();
+        }
         if bump < 0 {
             turn_page_seeded(
                 &mut pages,

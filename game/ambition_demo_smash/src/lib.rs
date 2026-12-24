@@ -949,7 +949,7 @@ fn announce_the_opening_countdown(
 /// `ae::BodyRestarted` for providers.
 fn place_respawning_fighters(
     mut commands: bevy::prelude::Commands,
-    mut due: bevy::prelude::MessageReader<ambition_platformer2d::actor::FighterRespawnDue>,
+    mut due: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<ambition_platformer2d::actor::FighterRespawnDue>,
     mut bodies: bevy::prelude::Query<(
         ambition_platformer2d::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
@@ -1927,7 +1927,7 @@ fn abandon_the_match_when_the_shell_asks(
 /// `last_side_standing` decides among the contenders.
 fn open_the_sudden_death_round(
     mut commands: bevy::prelude::Commands,
-    mut began: bevy::prelude::MessageReader<
+    mut began: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<
         ambition_platformer2d::runtime::stocks_match::SuddenDeathBegan,
     >,
     mut fighters: bevy::prelude::Query<

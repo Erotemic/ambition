@@ -74,6 +74,7 @@ fn zap() {
         return;
     }
     let pulse = false;
+    let started = !c.crackling;
     if c.crackling {
         c.since_pulse += this.dt;
         c.crackled += this.dt;
@@ -128,7 +129,7 @@ fn zap() {
     }
     this.requests.push(request("drawn_row", #{ on: "upper_body", names: rows,
                                                elapsed: c.crackled, looping: true }));
-    if pulse && c.generation % global::CRACKLE_EVERY == 0 {
+    if pulse && !started && c.generation % global::CRACKLE_EVERY == 0 {
         this.requests.push(request("sound", #{ cue: "boss.wolfenstein.zap", at: () }));
     }
     this.state.cadence = c;

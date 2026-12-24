@@ -119,7 +119,7 @@ impl Departure {
     /// A value-complete checksum of the departure, for its rollback probe.
     pub fn checksum(&self) -> u64 {
         use std::hash::{Hash, Hasher};
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
         match &self.state {
             DepartureState::Staying => 0u8.hash(&mut hasher),
             DepartureState::Requested(to) => {

@@ -23,6 +23,7 @@ use ambition_platformer2d_shared_tangle::action_results::{
 };
 use ambition_authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot, RoomReplay};
+use bevy::ecs::entity_disabling::Disabled;
 use bevy::prelude::*;
 
 /// The caller entry a script's attempts are asked under.
@@ -52,7 +53,13 @@ pub fn try_cutscene_attempts(world: &mut World) {
         .map(|(root, room)| (root, room.ordinal()))
         .collect();
     {
-        let live: Vec<u32> = roots.iter().map(|(_, room)| *room).collect();
+        // A room replay hides the other rooms, their roots too. A hidden room
+        // is not a gone one, so this list holds it.
+        let live: Vec<u32> = world
+            .query_filtered::<&LiveRoomInstance, (With<RoomInstanceRoot>, Allow<Disabled>)>()
+            .iter(world)
+            .map(|room| room.ordinal())
+            .collect();
         world.resource_mut::<ActiveCutscene>().forget_failures_outside(&live);
         // A room's scene whose room is no longer live, at a line that waits
         // for a dismiss: no seat is in its room to give it, so it would wait
@@ -124,6 +131,17 @@ fn settle(
         return;
     };
     let ticket = mailbox.pending_ticket(entry, request).cloned();
+    // Neither waiting nor answered: the room that was asked is gone, and this
+    // one never held the question (a whole-world scene asks through the first
+    // live room). No answer can come.
+    if ticket.is_none() && mailbox.results_for(entry, request).next().is_none() {
+        if cutscene.runtime.at_command() {
+            cutscene.runtime.settle_command(Err("the room that was asked is gone".to_owned()));
+        } else {
+            cutscene.runtime.settle_attempt(false);
+        }
+        return;
+    }
     let succeeded = |stage: ActionStage| matches!(stage, ActionStage::Applied | ActionStage::Completed);
     // A command's first answer decides (admitted is enough, the work runs on);
     // an attempt's terminal one does.

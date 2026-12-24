@@ -404,7 +404,12 @@ fn drive_room_transition_presentation(
     contributed: Res<ContributedRoomAssets>,
     mut presentation: MessageWriter<LoadPresentationCommand>,
     mut loads: ResMut<LoadCoordinator>,
-    (mode, mut next_mode): (Res<State<GameMode>>, ResMut<NextState<GameMode>>),
+    // The outcomes say whether a restore blocks play.
+    (mode, mut next_mode, outcomes): (
+        Res<State<GameMode>>,
+        ResMut<NextState<GameMode>>,
+        Option<crate::platformer::lifecycle::SessionWorldRef<crate::session::checkpoint::SessionCheckpointOutcomes>>,
+    ),
     mut telemetry: ResMut<RoomTransitionTelemetry>,
 ) {
     runtime.update_serial = runtime.update_serial.saturating_add(1);
@@ -550,8 +555,10 @@ fn drive_room_transition_presentation(
         loads.retire(&active_snapshot.barrier.load_id);
         transitions.retire_presentation(sequence);
         runtime.entries.remove(&sequence);
-        // A talk that went on across the edge keeps its mode.
-        if transitions.active.is_none() && *mode.get() != GameMode::Dialogue {
+        // A talk that went on across the edge keeps its mode, and a restore
+        // that did not come back whole keeps its pause.
+        let blocked = outcomes.as_ref().is_some_and(|outcomes| outcomes.blocks_play());
+        if transitions.active.is_none() && *mode.get() != GameMode::Dialogue && !blocked {
             crate::platformer::world_log::note_game_mode_request(GameMode::Playing, "room_transition_retire");
             next_mode.set(GameMode::Playing);
         }

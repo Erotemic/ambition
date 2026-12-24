@@ -65,7 +65,12 @@ pub fn update_ecs_breakables(
         if feature.broken() {
             if let Some(mut timer) = respawn_timer {
                 timer.0 = (timer.0 - dt).max(0.0);
-                if timer.0 <= 0.0 {
+                // A solid one waits for the body that stands in its place.
+                let blocked = feature.state().collision == ambition_interaction::BreakableCollision::Solid
+                    && bodies.iter().any(|(body, kin)| {
+                        body != entity && rooms.of(body) == room && ae::AabbExt::strict_intersects(kin.aabb(), aabb.aabb())
+                    });
+                if timer.0 <= 0.0 && !blocked {
                     feature.breakable.state = ambition_interaction::BreakableState::Intact;
                     feature.breakable.health.reset();
                     feature.crack_origin = None;

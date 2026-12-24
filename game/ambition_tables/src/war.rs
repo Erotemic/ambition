@@ -339,6 +339,7 @@ pub fn sit_down(world: &mut World, body: Entity, def: &WarTableDef) -> Result<()
     let tick = world.get_resource::<SimTick>().map_or(0, |tick| tick.0);
     let root = claim::root_of(world, body).ok_or("the body is in no live room")?;
     let open = world.get::<WarGames>(root).and_then(|games| games.0.get(&def.id).cloned()).filter(|game| game.war.winner().is_none());
+    let new_game = open.is_none();
     let (seat, game) = match open {
         Some(mut game) => {
             let playing = Arc::make_mut(&mut game);
@@ -352,6 +353,10 @@ pub fn sit_down(world: &mut World, body: Entity, def: &WarTableDef) -> Result<()
         }
     };
     claim::take_seat(world, body, &activity(&def.id), seat as u8)?;
+    if new_game {
+        // Players who still look at the last game get up from it.
+        claim::release_the_others(world, body);
+    }
     world.entity_mut(root).entry::<WarGames>().or_default().get_mut().0.insert(def.id.clone(), game);
     Ok(())
 }

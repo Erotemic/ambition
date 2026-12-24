@@ -441,6 +441,10 @@ pub fn technique_module_routes(admitted: &ambition_extension_host::Admitted) -> 
 /// pressed, held or released. Bodies in the order of their `SimId`, as for
 /// wielded uses, so two bodies' costs settle in one order on every peer.
 ///
+/// A technique that left the scheme while it was active gets IDLE
+/// invocations until its records are initial again. Without them its entry
+/// is not called, and what it holds (a pinned row, a held ray) never ends.
+///
 /// Whether a technique has a module route is the admission's prepared
 /// dispatch, the relation the technique link checked every binding against.
 #[allow(clippy::type_complexity)]
@@ -459,6 +463,7 @@ pub fn queue_technique_uses(
         Has<ambition_platformer2d_shared_tangle::sim_id::SimIdCounter>,
         Option<&crate::ability_cooldown::AbilityCooldown>,
         Option<&ambition_platformer2d_core::movement::MotionModel>,
+        Option<&ambition_extension_host::BodyRecords>,
     )>,
 ) {
     let dispatch = admitted.0.dispatch();
@@ -466,16 +471,37 @@ pub fn queue_technique_uses(
         return;
     }
     let routed = |id: &str| !dispatch.bound_to(&TECHNIQUE_EXECUTION, &TechniqueUsePort::KEY, id).is_empty();
+    // Whether an entry `id` starts still holds a record that is not initial.
+    let unfinished = |id: &str, records: &ambition_extension_host::BodyRecords| {
+        dispatch
+            .bound_to(&TECHNIQUE_EXECUTION, &TechniqueUsePort::KEY, id)
+            .iter()
+            .flat_map(|index| &admitted.0.entries[*index].descriptor.writes)
+            .any(|key| records.get(key).is_some_and(|record| *record != admitted.0.schemas[key].schema.initial_record()))
+    };
     let driven = driven.entities();
     let mut using: Vec<_> = users
         .iter()
-        .filter(|(_, _, edges, ..)| edges.0.iter().any(|(id, _)| routed(id)))
+        .filter_map(|user| {
+            let (edges, records) = (user.2, user.10);
+            let mut uses: Vec<(String, ambition_platformer2d_core::Edge)> =
+                edges.0.iter().filter(|(id, _)| routed(id)).cloned().collect();
+            if let Some(records) = records {
+                uses.extend(
+                    dispatch
+                        .selectors_of(&TECHNIQUE_EXECUTION, &TechniqueUsePort::KEY)
+                        .filter(|id| edges.0.iter().all(|(own, _)| own != id) && unfinished(id, records))
+                        .map(|id| (id.to_owned(), ambition_platformer2d_core::Edge::NONE)),
+                );
+            }
+            (!uses.is_empty()).then_some((user, uses))
+        })
         .collect();
-    using.sort_by(|a, b| {
+    using.sort_by(|(a, _), (b, _)| {
         (a.6.map(SimId::as_str), a.0.to_bits()).cmp(&(b.6.map(SimId::as_str), b.0.to_bits()))
     });
-    for (entity, control, edges, kin, frame, bank, id, counts, cooldown, model) in using {
-        for (technique, edge) in edges.0.iter().filter(|(id, _)| routed(id)) {
+    for ((entity, control, _, kin, frame, bank, id, counts, cooldown, model, _), uses) in using {
+        for (technique, edge) in uses {
             let used = TechniqueUse {
                 held: edge.held,
                 released: edge.released,
@@ -492,7 +518,7 @@ pub fn queue_technique_uses(
                 ),
             };
             let idle = !used.is_active();
-            invocations.trigger::<TechniqueUsePort>(&TECHNIQUE_EXECUTION, technique.clone(), entity, None, idle, used);
+            invocations.trigger::<TechniqueUsePort>(&TECHNIQUE_EXECUTION, technique, entity, None, idle, used);
         }
     }
 }

@@ -67,11 +67,13 @@ pub fn share_news(
     tick: Option<Res<ambition_time::SimTick>>,
     book: Option<Res<SocialBook>>,
     save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
+    mut hold: ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     residents: Query<(Entity, &CharacterForm, &ambition_platformer2d_core::BodyKinematics)>,
 ) {
     let (Some(book), Some(mut save)) = (book, save) else { return };
-    if tick.is_some_and(|tick| tick.0 % SHARE_EVERY != 0) {
+    let now = tick.map(|tick| tick.0);
+    if now.is_some_and(|now| now % SHARE_EVERY != 0) {
         return;
     }
     let present: Vec<(Entity, &str, ambition_platformer2d_core::Vec2)> = residents
@@ -92,7 +94,7 @@ pub fn share_news(
             for (from, to) in [(*a, *b), (*b, *a)] {
                 for fact in news_of(save.data(), from) {
                     if !learned(save.data(), to, &fact) {
-                        learned_now.push(learned_flag(to, &fact));
+                        learned_now.push((rooms.of(*a_body), learned_flag(to, &fact)));
                     }
                 }
             }
@@ -101,9 +103,23 @@ pub fn share_news(
     if learned_now.is_empty() {
         return;
     }
-    let data = save.data_mut();
-    for flag in learned_now {
-        data.set_flag(flag, true);
+    for (room, flag) in learned_now {
+        // Held where rooms rewind alone: a rewind can take the meeting back.
+        let written = room.zip(now).map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick });
+        let bit = ambition_platformer2d_shared_tangle::lifecycle::SaveBit::Flag(flag.clone());
+        if hold.hold_or_apply(bit, true, written).is_some() {
+            save.data_mut().set_flag(flag, true);
+        }
+    }
+}
+
+/// Record that `resident` learned `fact`, from a line in `room`.
+fn record_learned(world: &mut World, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, resident: &str, fact: &str) {
+    let flag = learned_flag(resident, fact);
+    if !ambition_platformer2d_shared_tangle::lifecycle::hold_flag_write(world, room, &flag, true) {
+        if let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() {
+            save.data_mut().set_flag(flag, true);
+        }
     }
 }
 
@@ -115,29 +131,33 @@ const FACT: ParamSpec = ParamSpec {
     summary: "the fact; a name that starts with `news.` passes on when residents meet",
 };
 
-fn learn(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+fn learn(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
     let (Some(resident), Some(fact)) = (args[0].as_name(), args[1].as_name()) else {
         return CommandOutcome::refused("`resident.learn` takes a resident and a fact");
     };
-    let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
+    if !world.contains_resource::<ambition_persistence::save::AmbitionGameSave>() {
         return CommandOutcome::refused("no save layer is installed");
-    };
-    save.data_mut().set_flag(learned_flag(resident, fact), true);
+    }
+    record_learned(world, context.room, resident, fact);
     CommandOutcome::Done
 }
 
-fn tell(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+fn tell(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
     let (Some(teller), Some(resident), Some(fact)) = (args[0].as_name(), args[1].as_name(), args[2].as_name()) else {
         return CommandOutcome::refused("`resident.tell` takes a teller, a listener and a fact");
     };
     let authored = world.get_resource::<SocialBook>().is_some_and(|book| book.knows(teller, fact));
-    let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
+    let Some(save) = world.get_resource::<ambition_persistence::save::AmbitionGameSave>() else {
         return CommandOutcome::refused("no save layer is installed");
     };
-    if !authored && !learned(save.data(), teller, fact) {
+    // A fact learned a tick ago can still be held.
+    let held = world.get_resource::<ambition_platformer2d_shared_tangle::lifecycle::HeldSaveWrites>().and_then(|held| {
+        held.latest(&ambition_platformer2d_shared_tangle::lifecycle::SaveBit::Flag(learned_flag(teller, fact)))
+    });
+    if !authored && !held.unwrap_or_else(|| learned(save.data(), teller, fact)) {
         return CommandOutcome::refused(format!("`{teller}` does not know `{fact}`"));
     }
-    save.data_mut().set_flag(learned_flag(resident, fact), true);
+    record_learned(world, context.room, resident, fact);
     CommandOutcome::Done
 }
 

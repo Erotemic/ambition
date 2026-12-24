@@ -86,10 +86,9 @@ pub fn register_duel_content_staging(registry: &mut RoomContentStagingRegistry, 
 /// does NOT touch the dialog-challenged PCA (separate ids).
 #[cfg(feature = "ui")]
 fn cmd_duel(
-    player: Query<
-        &ambition_platformer2d_core::BodyKinematics,
-        ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly,
-    >,
+    bodies: Query<&ambition_platformer2d_core::BodyKinematics>,
+    // The duel is beside the player who asks for it.
+    talker: crate::yarn_vocabulary::TalkerBody,
     // not `MessageWriter`. Spawning two fighters is a simulation act, and
     // `SpawnActorRequest` is cleared on rollback by a host that will not re-run
     // this presentation-side command — so a rewind past the duel deleted the
@@ -97,7 +96,7 @@ fn cmd_duel(
     mut spawns: ambition_conversation::NarrativeInputWriter<SpawnActorRequest>,
     tuning: Res<crate::tuning::AmbitionTuning>,
 ) {
-    let Some(kin) = player.iter().next() else {
+    let Some(kin) = talker.body().and_then(|body| bodies.get(body).ok()) else {
         warn!("<<duel>>: no player to center the duel on; ignoring");
         return;
     };

@@ -27,6 +27,7 @@ ambition_platformer2d_ldtk = { path = "../ambition_platformer2d_ldtk", default-f
 # already wired those two systems; it names their owner now.
 ambition_mount = { path = "../ambition_mount" }
 ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }
+ambition_npc_lives = { path = "../ambition_npc_lives" }
 ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default-features = false, features = [
     "headless",
 ] }
@@ -153,6 +154,7 @@ dialogue = [
     "dep:ambition_dialog",
     "ambition_platformer2d_session/dialogue",
     "ambition_sim_view/dialogue",
+    "ambition_npc_lives/dialogue",
     "ambition_platformer2d_actor/dialogue",
 ]
 # Structured causal facts. Optional and default-OFF for the same §2e reason the

@@ -244,7 +244,7 @@ fn registered_prop_sheets_load_with_the_first_game_assets() {
         &ambition_sprite_sheet::test_support::shared_libraries().snapshot().unwrap(),
         &config,
         &characters,
-        &bosses,
+        bosses.sprite_filenames(),
         &ambition_audio::spec::MusicRegistry {
             default_track: String::new(),
             tracks: Vec::new(),
@@ -303,7 +303,7 @@ fn a_prop_row_draws_its_records_page_or_the_pack() {
         &ambition_sprite_sheet::test_support::shared_libraries().snapshot().unwrap(),
         &config,
         &characters,
-        &bosses,
+        bosses.sprite_filenames(),
         &ambition_audio::spec::MusicRegistry { default_track: String::new(), tracks: Vec::new() },
         &ambition_platformer2d_world::world_manifest::WorldManifest::default(),
     );
@@ -369,7 +369,7 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
     let catalog = ambition_platformer2d_assets::platformer_assets::build_platformer2d_asset_catalog(
         &ambition_sprite_sheet::test_support::shared_libraries().snapshot().unwrap(), &config,
         &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
-        &ambition_boss_encounter::BossCatalog::default(),
+        [],
         &ambition_audio::spec::MusicRegistry {default_track: String::new(), tracks: vec![]},
         &Default::default());
     app.insert_resource(config).insert_resource(catalog).init_resource::<GameAssets>()

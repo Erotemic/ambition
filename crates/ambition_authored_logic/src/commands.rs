@@ -301,7 +301,7 @@ impl CommandCatalog {
         if outcome == CommandOutcome::Queued && matches!(row.answers, CommandAnswers::AtOnce) {
             // Nothing declares how this work ends or is canceled.
             tracing::error!(
-                target: "crate",
+                target: "ambition_authored_logic",
                 "command `{id}` queued work but is published to answer at once; publish it with \
                  `publish_deferred_command`"
             );
@@ -406,7 +406,7 @@ fn cancel_authored_command(
         Some(CommandAnswers::Later(Deferred { cancel: DeferredCancel::Owner(owner), .. })) => owner(world, reply),
         Some(CommandAnswers::AtOnce) | None => {
             tracing::error!(
-                target: "crate",
+                target: "ambition_authored_logic",
                 "an authored command ticket stands {stage:?} under {operation:?}, which declares no deferred work"
             );
             Err(Refusal::WorkNotHeld)
@@ -504,7 +504,7 @@ pub fn run_requested_authored_commands(world: &mut World) {
     }
     if !world.contains_resource::<CommandCatalog>() {
         tracing::warn!(
-            target: "crate",
+            target: "ambition_authored_logic",
             "{} authored command(s) were requested but no domain in this composition \
              has published any command",
             requests.len(),
@@ -527,7 +527,7 @@ pub fn run_requested_authored_commands(world: &mut World) {
                 CommandOutcome::Refused(reason) => {
                     publish_action_result(world, context.reply.as_ref(), ActionStage::Rejected, true,
                         "command_refused", reason.clone(), Vec::new());
-                    tracing::warn!(target: "crate", "authored command `{}` was refused: {reason}", request.id);
+                    tracing::warn!(target: "ambition_authored_logic", "authored command `{}` was refused: {reason}", request.id);
                 }
                 CommandOutcome::Done | CommandOutcome::Queued => {
                     if let Some(reply) = context.reply.as_ref() {

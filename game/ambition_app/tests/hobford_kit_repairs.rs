@@ -1,7 +1,8 @@
 #![cfg(feature = "rl_sim")]
 
 use crate::common::{base, fixed_60hz_room_sim, reseat_quietly};
-use ambition_platformer2d::actors::body::life::{Life, Value, place_named};
+use ambition_platformer2d::actors::body::place::place_named;
+use ambition_platformer2d::lives::life::{Life, Value};
 use ambition_platformer2d::characters::actor::{CharacterForm, Landmark};
 use ambition_platformer2d::combat::body_landmarks::{BodyLandmarks, LandmarkPose};
 use ambition_platformer2d::engine_core::{BodyKinematics, Vec2};
@@ -147,7 +148,7 @@ fn kit_works_at_the_moved_bench_and_returns_for_customers() {
 
 #[test]
 fn kit_comes_home_and_sleeps_in_the_rented_room() {
-    use ambition_platformer2d::actors::body::life::LifeBook;
+    use ambition_platformer2d::lives::life::LifeBook;
     use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
 
     let mut sim = fixed_60hz_room_sim("hobford_rented_home");

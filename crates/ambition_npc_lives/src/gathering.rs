@@ -12,11 +12,9 @@ use ambition_vfx::vfx::{VfxMessage, VfxWriter};
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use super::{
-    actors::VoiceHeld,
-    life::{LifeBook, LifeLedger},
-    seating::FurnitureUse,
-};
+use ambition_platformer2d_actor::body::VoiceHeld;
+use crate::life::{LifeBook, LifeLedger};
+use crate::seating::FurnitureUse;
 
 #[derive(Clone, Debug)]
 pub struct Gathering {
@@ -130,7 +128,7 @@ pub(crate) fn hold_voices(
                 .spec_of(entity)
                 .and_then(|room| book.seats.get(&room.id))
                 .and_then(|slots| slots.get(&chair.slot))?;
-            let resident = super::npcs::npc_character_id(&interaction?.interactable)?;
+            let resident = ambition_platformer2d_actor::body::npcs::npc_character_id(&interaction?.interactable)?;
             ledger.gatherings.voice_held_through(book, chair.room, table, resident)
         })();
         held.set_if_neq(VoiceHeld(through));

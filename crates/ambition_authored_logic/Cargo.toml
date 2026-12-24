@@ -10,7 +10,9 @@ description = "Authored conditions and commands: the catalogs that domains publi
 crate-type = ["rlib"]
 
 [dependencies]
+ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 bevy = { version = "0.19.1", default-features = false, features = ["bevy_state"] }
 serde = { workspace = true }
+tracing = "0.1"

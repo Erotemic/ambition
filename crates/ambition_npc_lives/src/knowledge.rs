@@ -19,7 +19,7 @@ use ambition_authored_logic::{
     PublishCommand,
 };
 
-use super::social::{Relationship, SocialBook};
+use crate::social::{Relationship, SocialBook};
 
 /// The prefix of a fact that residents pass on when they meet.
 pub const NEWS: &str = "news.";
@@ -181,7 +181,7 @@ mod tests {
     /// learns nothing.
     #[test]
     fn friends_who_meet_share_the_news() {
-        use super::super::social::ResidentProfile;
+        use crate::social::ResidentProfile;
         let mut app = App::new();
         let mut book = SocialBook::default();
         book.0.insert(

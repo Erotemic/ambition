@@ -2,7 +2,7 @@
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
-use ambition_platformer2d::actors::body::{performance::{PlayingItem, SittingIn}, seating::FurnitureUse};
+use ambition_platformer2d::lives::{performance::{PlayingItem, SittingIn}, seating::FurnitureUse};
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::control::PlayerSlot;
 use ambition_platformer2d::combat::components::FeatureId;

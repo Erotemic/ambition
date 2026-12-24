@@ -26,7 +26,7 @@ activities. The authoring guide explains how a life binds roles to
 - `ambition_life_planning::LifePlanner` is the planner interface: given
   `Facts`, produce steps, then apply a completed step's effects. Ambition's
   authored domains use the `ambition_htn` implementation.
-- `ambition_platformer2d_actor/src/body/life.rs` owns the `Life`
+- `ambition_npc_lives/src/life.rs` owns the `Life`
   executor, live-room claims, interruptions, offscreen catch-up, and ledger.
 
 A life can name an animation row for a timed verb in `activity_rows`.

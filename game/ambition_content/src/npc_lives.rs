@@ -5,11 +5,11 @@
 use std::sync::Arc;
 
 use ambition_content_schemas::npc_lives::{lowered_npc_lives, NpcLives, Observation as Authored};
-use ambition_platformer2d::actors::body::expedition::{Departure, Expedition, OpenRoad};
+use ambition_platformer2d::lives::expedition::{Departure, Expedition, OpenRoad};
 use ambition_content_schemas::npc_lives::Departure as AuthoredDeparture;
-use ambition_platformer2d::actors::body::gathering::{Attendance, Cue, Gathering};
-use ambition_platformer2d::actors::body::life::{LifeBook, LifePlanner, LifeSpec, Observation};
-use ambition_platformer2d::actors::body::social::{Relationship, SocialBook};
+use ambition_platformer2d::lives::gathering::{Attendance, Cue, Gathering};
+use ambition_platformer2d::lives::life::{LifeBook, LifePlanner, LifeSpec, Observation};
+use ambition_platformer2d::lives::social::{Relationship, SocialBook};
 use bevy::prelude::App;
 
 /// The book of `lives`. Absent means no lives: no body plans.
@@ -97,7 +97,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
         seated_rows: lives.seated_rows.clone(),
         instruments: lives.instruments.iter().map(|(name, instrument)| {
             use ambition_content_schemas::npc_lives::Instrument as Authored;
-            use ambition_platformer2d::actors::body::performance::Instrument;
+            use ambition_platformer2d::lives::performance::Instrument;
             let instrument = match instrument {
                 Authored::Seated { row, prop_row } => Instrument::Seated { row: row.clone(), prop_row: prop_row.clone() },
                 Authored::Portable { item, row } => Instrument::Portable { item: item.clone(), row: row.clone() },
@@ -173,10 +173,10 @@ fn publish_performance_music(
     scenes: Option<bevy::prelude::Res<ambition_cutscene::ActiveCutscene>>,
     save: Option<bevy::prelude::Res<ambition_persistence::save::AmbitionGameSave>>,
     rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
-    playing: bevy::prelude::Query<(bevy::prelude::Entity, Option<&ambition_platformer2d::actors::body::seating::FurnitureUse>,
-        Option<&ambition_platformer2d::actors::body::performance::PlayingItem>), bevy::prelude::Or<(
-        bevy::prelude::With<ambition_platformer2d::actors::body::seating::FurnitureUse>,
-        bevy::prelude::With<ambition_platformer2d::actors::body::performance::PlayingItem>,
+    playing: bevy::prelude::Query<(bevy::prelude::Entity, Option<&ambition_platformer2d::lives::seating::FurnitureUse>,
+        Option<&ambition_platformer2d::lives::performance::PlayingItem>), bevy::prelude::Or<(
+        bevy::prelude::With<ambition_platformer2d::lives::seating::FurnitureUse>,
+        bevy::prelude::With<ambition_platformer2d::lives::performance::PlayingItem>,
     )>>,
 ) {
     use std::collections::{BTreeMap, BTreeSet};

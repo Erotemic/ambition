@@ -1,8 +1,9 @@
 #![cfg(feature = "rl_sim")]
 
 use crate::common::{base, fixed_60hz_room_sim};
-use ambition_platformer2d::actors::body::life::{Life, Value, place_named};
-use ambition_platformer2d::actors::body::seating::FurnitureUse;
+use ambition_platformer2d::actors::body::place::place_named;
+use ambition_platformer2d::lives::life::{Life, Value};
+use ambition_platformer2d::lives::seating::FurnitureUse;
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::actor::Landmark;
 use ambition_platformer2d::combat::body_landmarks::{BodyLandmarks, LandmarkPose};

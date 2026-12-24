@@ -16,16 +16,11 @@ use ambition_platformer2d_world::rooms::{live_room_spec_of, RoomSet};
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use super::{
-    direction::{direct_journey, Fighting, Posed},
-    errand::Errand,
-    journey::{
-        canonical_occurrence, place_feet, send_unseen_on, whereabouts_of, Journey, Journeys,
-        Whereabouts,
-    },
-    life::{LifeBook, LifeLedger},
-    visit::{Visit, VisitOwner},
-};
+use ambition_platformer2d_actor::body::direction::{direct_journey, Fighting, Posed};
+use ambition_platformer2d_actor::body::errand::Errand;
+use ambition_platformer2d_actor::body::journey::{ canonical_occurrence, place_feet, send_unseen_on, whereabouts_of, Journey, Journeys, Whereabouts, };
+use crate::life::{LifeBook, LifeLedger};
+use ambition_platformer2d_actor::body::visit::{Visit, VisitOwner};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Departure {
@@ -197,7 +192,7 @@ impl Commitment {
         for member in &self.party {
             let Some(body) = live.get(&SimId::from_snapshot(member.occurrence.clone())) else { continue };
             let Some(visit) = world.get::<Visit>(*body).filter(|v| {
-                v.owner == VisitOwner::Journey && v.outcome == super::visit::VisitOutcome::Pending
+                v.owner == VisitOwner::Journey && v.outcome == ambition_platformer2d_actor::body::visit::VisitOutcome::Pending
             }) else { continue };
             let Some((_, room, at)) = positions.iter().find(|(e, ..)| e == body) else { continue };
             let remaining = at.distance(visit.place);
@@ -327,7 +322,7 @@ pub(crate) fn publish_operations(app: &mut App) {
             let [AuthoredArg::Name(name), who] = args else {
                 return CommandOutcome::refused("expected an expedition and a requester");
             };
-            match super::direction::individual(world, who, context.room) {
+            match ambition_platformer2d_actor::body::direction::individual(world, who, context.room) {
                 Ok(id) => request(world, name, Some(&id)),
                 Err(why) => CommandOutcome::refused(why),
             }
@@ -374,7 +369,7 @@ pub(crate) fn publish_operations(app: &mut App) {
             answer(world, args, |trip| trip.active() && trip.companions.iter().any(|key| {
                 if let Some(id) = who.as_reference() { return key == id.as_str(); }
                 let id = SimId::from_snapshot(key.clone());
-                super::direction::bound_body(world, &id, None).ok()
+                ambition_platformer2d_actor::body::direction::bound_body(world, &id, None).ok()
                     .and_then(|(body, _)| world.get::<ambition_characters::actor::CharacterForm>(body))
                     .is_some_and(|form| Some(form.id()) == who.as_name())
             }))
@@ -484,7 +479,7 @@ fn traveler(
         return None;
     };
     let condition = world
-        .resource::<super::condition::OccurrenceConditions>()
+        .resource::<ambition_platformer2d_actor::body::condition::OccurrenceConditions>()
         .by_occurrence
         .get(id);
     Some(Traveler {
@@ -578,7 +573,7 @@ fn accompany(world: &mut World, args: &[AuthoredArg], context: &CommandContext, 
     let [AuthoredArg::Name(name), who] = args else {
         return CommandOutcome::refused("expected an expedition and a companion");
     };
-    let id = match super::direction::individual(world, who, context.room) {
+    let id = match ambition_platformer2d_actor::body::direction::individual(world, who, context.room) {
         Ok(id) => id,
         Err(why) => return CommandOutcome::refused(why),
     };
@@ -602,7 +597,7 @@ fn accompany(world: &mut World, args: &[AuthoredArg], context: &CommandContext, 
 // A volunteer can finish a short action first. Its life keeps that action
 // until it ends. The promise reserves the resident for one request.
 fn finishing(world: &World, body: Entity) -> bool {
-    use super::life::{Doing, Life};
+    use crate::life::{Doing, Life};
     world.get::<Life>(body).is_some_and(|life| {
         matches!(life.doing, Doing::GoingTo(_) | Doing::Sitting | Doing::Holding { .. })
     })
@@ -614,19 +609,19 @@ fn willing_guard(
 ) -> bool {
     let Some(health) = world.get::<BodyHealth>(body) else { return false };
     if health.current() <= health.max() / 2
-        || !super::rally::has_fighting_move(world.get(body), world.get(body))
+        || !ambition_platformer2d_actor::body::rally::has_fighting_move(world.get(body), world.get(body))
         || ambition_characters::prepared::session_cast(world).and_then(|cast| {
             ambition_platformer2d_actor_spawn::brain_builders::authored_provoked_policy(cast, resident)
         }).is_none()
-        || world.get_resource::<super::witnesses::ResidentWitnesses>()
+        || world.get_resource::<ambition_platformer2d_actor::body::witnesses::ResidentWitnesses>()
             .is_some_and(|memory| memory.distrusts(resident, requester.as_str()))
     {
         return false;
     }
     let delay = u64::from(spec.prep_minutes);
-    if let Some(super::life::Doing::Holding { until }) = world.get::<super::life::Life>(body).map(|life| &life.doing) {
+    if let Some(crate::life::Doing::Holding { until }) = world.get::<crate::life::Life>(body).map(|life| &life.doing) {
         let cycle = world.resource::<ambition_time::DayCycle>();
-        let now = super::life::day_seconds(world.resource(), cycle);
+        let now = crate::life::day_seconds(world.resource(), cycle);
         if *until > now + delay as f64 * f64::from(cycle.day_length_s) / 1440.0 {
             return false;
         }
@@ -728,8 +723,8 @@ fn admit(
     } else if !deferred {
         for (_, here, _, _) in &ready {
             let Some(body) = here.body else { continue };
-            if let Some(mut life) = world.get_mut::<super::life::Life>(body) {
-                super::life::yield_to_direction(&mut life);
+            if let Some(mut life) = world.get_mut::<crate::life::Life>(body) {
+                crate::life::yield_to_direction(&mut life);
             }
             if world.get::<Visit>(body).is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
                 world.entity_mut(body).remove::<Visit>();
@@ -1023,6 +1018,22 @@ pub fn advance_expeditions(world: &mut World) {
                 .expeditions
                 .0
                 .insert(name, trip);
+        }
+    }
+}
+
+/// A member whose party waits stands still on its journey's leg.
+pub(crate) fn pause_waiting_members(
+    ledger: Res<LifeLedger>,
+    mut members: Query<(&SimId, &Journey, &mut Visit)>,
+) {
+    for (id, journey, mut leg) in &mut members {
+        if leg.owner != VisitOwner::Journey {
+            continue;
+        }
+        let paused = journey.commitment.as_deref().is_some_and(|name| ledger.expeditions.waiting(name, id));
+        if leg.paused != paused {
+            leg.paused = paused;
         }
     }
 }

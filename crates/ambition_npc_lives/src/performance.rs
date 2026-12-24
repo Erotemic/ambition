@@ -1,8 +1,8 @@
 //! Instrument activities use the body's furniture contacts and item custody.
 
-use super::life::{Doing, Life, LifeBook, PLAY, place_named};
-use super::prop_contacts::PropContacts;
-use super::seating::{self, FurniturePlace, FurnitureUse, Posture};
+use crate::life::{Doing, Life, LifeBook, PLAY};
+use ambition_platformer2d_actor::body::prop_contacts::PropContacts;
+use crate::seating::{self, FurniturePlace, FurnitureUse, Posture};
 use ambition_combat::hand::RepertoireQuery;
 use ambition_held_items::{GroundItem, HeldMaterialBasis, ItemCustody, ItemReleaseWorld};
 use ambition_platformer2d_core as ae;
@@ -184,7 +184,7 @@ pub struct BorrowedInstrument(pub(crate) SimId);
 pub(crate) fn floor_of(contacts: &PropContacts, book: &LifeBook, room: &RoomSpec, slot: &str, feet: ae::Vec2) -> Option<ae::Vec2> {
     match book.instruments.get(slot)? {
         Instrument::Seated { .. } => seated_place(contacts, room, slot).map(|place| place.floor),
-        Instrument::Portable { .. } => place_named(room, slot, feet),
+        Instrument::Portable { .. } => ambition_platformer2d_actor::body::place::place_named(room, slot, feet),
     }
 }
 

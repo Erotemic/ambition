@@ -31,6 +31,7 @@ ambition_combat = { path = "../ambition_combat" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_time = { path = "../ambition_time" }
 ambition_platformer2d_runtime = { path = "../ambition_platformer2d_runtime" }
+ambition_npc_lives = { path = "../ambition_npc_lives" }
 ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor" }
 ambition_platformer2d_session = { path = "../ambition_platformer2d_session" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }

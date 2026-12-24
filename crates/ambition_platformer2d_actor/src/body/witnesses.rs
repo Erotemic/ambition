@@ -32,12 +32,12 @@ ambition_persistence::canonical_encoding!(HarmFact {
 /// strike with no injury is forgotten.
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct ResidentWitnesses {
-    pub(crate) settled: BTreeSet<HarmFact>,
-    pub(crate) recent: Vec<(RoomWrite, SeenAttack)>,
+    pub settled: BTreeSet<HarmFact>,
+    pub recent: Vec<(RoomWrite, SeenAttack)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum SeenAttack {
+pub enum SeenAttack {
     Harm(HarmFact),
     Strike { observer: String, source: String },
 }
@@ -65,13 +65,13 @@ impl ResidentWitnesses {
         ambition_platformer2d_core::snapshot::checksum_bytes(text.as_bytes())
     }
 
-    pub(crate) fn facts(&self) -> impl Iterator<Item = &HarmFact> {
+    pub fn facts(&self) -> impl Iterator<Item = &HarmFact> {
         self.settled
             .iter()
             .chain(self.recent.iter().filter_map(|(_, attack)| attack.harm()))
     }
 
-    pub(crate) fn sources<'a>(
+    pub fn sources<'a>(
         &'a self,
         observer: &'a str,
         room: LiveRoomInstance,
@@ -84,7 +84,7 @@ impl ResidentWitnesses {
         })
     }
 
-    pub(crate) fn active_rooms(
+    pub fn active_rooms(
         &self,
         now: u64,
     ) -> impl Iterator<Item = LiveRoomInstance> + Clone + '_ {
@@ -93,18 +93,18 @@ impl ResidentWitnesses {
         })
     }
 
-    pub(crate) fn witnessed(&self, observer: &str, victim: &str, fatal: bool) -> bool {
+    pub fn witnessed(&self, observer: &str, victim: &str, fatal: bool) -> bool {
         self.facts().any(|fact| {
             fact.observer == observer && fact.victim == victim && (!fatal || fact.fatal)
         })
     }
 
-    pub(crate) fn distrusts(&self, observer: &str, source: &str) -> bool {
+    pub fn distrusts(&self, observer: &str, source: &str) -> bool {
         self.facts()
             .any(|fact| fact.observer == observer && fact.source == source)
     }
 
-    pub(crate) fn settle(&mut self, now: u64) {
+    pub fn settle(&mut self, now: u64) {
         if self
             .recent
             .iter()

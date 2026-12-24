@@ -15,8 +15,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use ambition_platformer2d::actors::body::performance::PlayingItem;
-use ambition_platformer2d::actors::body::seating::FurnitureUse;
+use ambition_platformer2d::lives::performance::PlayingItem;
+use ambition_platformer2d::lives::seating::FurnitureUse;
 use ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog;
 use ambition_platformer2d::audio::music::LiveRoomMusic;
 use ambition_platformer2d::audio::{AudioOutputMode, MusicMix};

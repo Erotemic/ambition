@@ -1,8 +1,8 @@
 //! Furniture use for a driven body or a body that follows a routine.
 
-use super::life::{Life, LifeBook, place_named};
-use super::performance::{PlayingItem, SitInSlots, SittingIn, floor_of};
-use super::prop_contacts::{PlacedContacts, PropContacts, face_point, in_reach};
+use crate::life::{Life, LifeBook};
+use crate::performance::{PlayingItem, SitInSlots, SittingIn, floor_of};
+use ambition_platformer2d_actor::body::prop_contacts::{PlacedContacts, PropContacts, face_point, in_reach};
 use ambition_characters::actor::{BodyCombat, BodyHealth, CharacterForm};
 use ambition_characters::control::{ActingParticipant, DrivingParticipant};
 use ambition_combat::components::ActorDisposition;
@@ -101,10 +101,10 @@ impl FurnitureBodyItem<'_, '_> {
 
 /// A body that occupies furniture. Keep the claim until it stands or leaves.
 ///
-/// A seated body carries [`VoiceHeld`](super::actors::VoiceHeld) for the
+/// A seated body carries [`VoiceHeld`](ambition_platformer2d_actor::body::VoiceHeld) for the
 /// scenes at its table (`gathering::hold_voices`).
 #[derive(Component, Clone, Debug, PartialEq)]
-#[require(super::actors::VoiceHeld)]
+#[require(ambition_platformer2d_actor::body::VoiceHeld)]
 pub struct FurnitureUse {
     pub(crate) room: LiveRoomInstance,
     pub(crate) slot: String,
@@ -220,7 +220,7 @@ pub(crate) fn seat_place(contacts: &PropContacts, room: &RoomSpec, slot: &str, f
     let prop = contacts.named(room, slot)?;
     let floor = prop.point("contact:approach")?;
     let contact = prop.point("contact:seat")?;
-    (contact.y < floor.y).then_some(FurniturePlace { floor, contact, focus: place_named(room, focus, floor)?, hands: None })
+    (contact.y < floor.y).then_some(FurniturePlace { floor, contact, focus: ambition_platformer2d_actor::body::place::place_named(room, focus, floor)?, hands: None })
 }
 
 /// A prop is a bed when its sheet has a pillow, a foot and an approach.
@@ -262,7 +262,7 @@ pub(crate) fn advance(
     for (entity, body, life, mut chair) in &mut bodies {
         let seated = body.is_some_and(|body| {
             body.still()
-                && (!chair.routine || life.is_some_and(|life| life.doing == super::life::Doing::Sitting))
+                && (!chair.routine || life.is_some_and(|life| life.doing == crate::life::Doing::Sitting))
                 && body.driven != chair.routine
                 && body.feet().is_some_and(|feet| in_reach(feet, chair.floor))
         });

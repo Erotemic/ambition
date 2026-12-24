@@ -15,7 +15,7 @@ pub mod brain_command;
 mod movement;
 mod integration;
 pub use ae::{BodyFrameOutput, BodyReset};
-pub(crate) mod npcs;
+pub mod npcs;
 
 
 pub use dismounted_rider::install_dismounted_rider_rebuild;
@@ -58,17 +58,13 @@ pub mod follow;
 pub(crate) mod companion;
 pub mod condition;
 pub mod crossing;
-pub mod life;
-pub mod expedition;
-pub mod gathering;
-pub mod social;
-pub mod knowledge;
 pub mod erasure;
 pub mod watch;
 pub mod instrument;
 pub mod delight;
 pub mod riding;
 pub mod visit;
+pub mod place;
 pub mod direction;
 #[cfg(test)]
 mod fighter_harness;
@@ -76,12 +72,11 @@ mod interact;
 pub mod navigation;
 pub mod perception;
 mod pet;
-mod rally;
-pub(crate) mod witnesses;
-pub(crate) use rally::{WitnessedThreat, rally_allies_to_the_fight};
-pub mod seating;
-pub mod performance;
-mod prop_contacts;
+pub mod rally;
+pub mod witnesses;
+pub use rally::WitnessedThreat;
+pub use rally::rally_allies_to_the_fight;
+pub mod prop_contacts;
 mod beat_cues;
 pub use beat_cues::play_beat_cues;
 mod reactions;
@@ -380,7 +375,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .before(crate::body::journey::resume_journeys),
         );
-        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
+        ambition_durable_sections::DurableSectionApp::durable_section::<
             crate::body::condition::ConditionsSection,
             _,
             _,
@@ -430,7 +425,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .after(crate::body::direction::leave_through_zones),
         );
         // The journeys in the durable save; a New Game clears them.
-        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
+        ambition_durable_sections::DurableSectionApp::durable_section::<
             crate::body::journey::JourneysSection,
             _,
             _,
@@ -465,143 +460,13 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .run_if(any_with_component::<ambition_platformer2d_shared_tangle::body::Launched>)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated),
         );
-        // A life plans and carries its plan out after its visit is settled,
-        // so a step that arrived this tick is done this tick.
-        app.init_resource::<crate::body::life::LifeBook>();
-        app.init_resource::<crate::body::life::LifeLedger>();
         app.init_resource::<crate::body::witnesses::ResidentWitnesses>();
-        app.init_resource::<crate::body::social::SocialBook>();
-        // A resident sees the harm a stimulus did before a rally reads who
-        // saw it. The lives' group installs its own observer; the dispatch
-        // names none of it.
-        app.add_systems(
-            sim,
-            crate::body::social::observe_harm
-                .after(crate::body::apply_actor_stimuli)
-                .before(crate::body::rally_allies_to_the_fight)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
-        );
-        crate::body::social::publish_conditions(app);
-        // Residents who stand together pass on the news they learned.
-        app.add_systems(
-            sim,
-            crate::body::knowledge::share_news
-                .after(crate::body::social::observe_harm)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
-        );
-        crate::body::knowledge::publish(app);
         crate::body::erasure::publish(app);
         crate::body::watch::publish(app);
         crate::body::instrument::publish(app);
         crate::body::delight::publish(app);
         crate::body::riding::publish(app);
-        crate::body::expedition::publish_operations(app);
-        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
-            crate::body::social::SocialMemorySection, _, _,
-        >(app, crate::body::social::mirror, crate::body::social::restore);
-        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
-            crate::body::expedition::ExpeditionsSection, _, _,
-        >(app, crate::body::expedition::mirror, crate::body::expedition::restore);
-        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
-            crate::body::gathering::GatheringsSection, _, _,
-        >(app, crate::body::gathering::mirror, crate::body::gathering::restore);
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
-            app, "resource.gatherings", crate::body::gathering::retract,
-        );
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
-            app, "resource.resident_witnesses", crate::body::social::retract_room_witnesses,
-        );
-        // A rewound room takes back the bookings its lives made after the
-        // tick it was saved at (ISL-2c).
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
-            app,
-            "resource.life_ledger_bookings",
-            crate::body::life::retract_room_bookings,
-        );
         ambition_platformer2d_shared_tangle::lifecycle::declare_session::<crate::ActorDomain>(app);
-        app.add_systems(
-            sim,
-            (
-                crate::body::seating::advance.run_if(any_with_component::<crate::body::seating::FurnitureUse>),
-                crate::body::seating::press
-                    .after(ambition_platformer2d_interaction::InteractSelectionSet)
-                    .run_if(any_with_component::<ambition_characters::control::DrivingParticipant>),
-                crate::body::life::attach_lives.run_if(|book: Res<crate::body::life::LifeBook>| !book.lives.is_empty()),
-                crate::body::life::live_lives.run_if(any_with_component::<crate::body::life::Life>),
-                crate::body::performance::release.run_if(any_with_component::<crate::body::performance::PlayingItem>),
-                crate::body::performance::attend_sitters.run_if(
-                    any_with_component::<crate::body::performance::SittingIn>
-                        .or_else(any_with_component::<crate::body::performance::BorrowedInstrument>)
-                        .or_else(any_with_component::<crate::body::seating::FurnitureUse>),
-                ),
-                crate::body::life::put_returning_lives.run_if(any_with_component::<crate::body::life::Life>),
-                crate::body::life::keep_life_ledger.run_if(any_with_component::<crate::body::life::Life>),
-                crate::body::gathering::advance
-                    .run_if(|book: Res<crate::body::life::LifeBook>| !book.gatherings.is_empty())
-                    .run_if(any_with_component::<crate::body::seating::FurnitureUse>),
-            )
-                .chain()
-                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
-                .after(crate::body::visit::settle_visits)
-                .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Use),
-        );
-        // What the seats offer each body, for the Interact selection, which
-        // reads the offers and names none of this group.
-        app.init_resource::<ambition_platformer2d_interaction::SeatOffers>();
-        app.init_resource::<crate::body::performance::SitInSlots>();
-        app.add_systems(
-            sim,
-            crate::body::seating::offer_seats
-                .run_if(
-                    any_with_component::<crate::body::seating::FurnitureUse>
-                        .or_else(any_with_component::<ambition_characters::control::DrivingParticipant>)
-                        .or_else(|offers: Res<ambition_platformer2d_interaction::SeatOffers>| !offers.0.is_empty()),
-                )
-                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)
-                .after(ambition_characters::control::PrimarySlotInputCommit)
-                .before(ambition_platformer2d_interaction::InteractSelectionSet),
-        );
-        // The scenes at a table hold their residents' voices; the ambient
-        // bark reads the held value and names none of this group.
-        app.add_systems(
-            sim,
-            crate::body::gathering::hold_voices
-                .run_if(any_with_component::<VoiceHeld>)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
-                .before(tick_npc_idle_barks),
-        );
-        // The lives in the durable save: mirrored like every other durable
-        // family, restored on the tick a loaded save is applied, and cleared
-        // by a New Game.
-        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
-            crate::body::life::DayClockSection,
-            _,
-            _,
-        >(app, crate::body::life::mirror_day_clock, crate::body::life::restore_day_clock);
-        app.add_systems(
-            sim,
-            crate::body::life::persist_lives_to_save
-                .in_set(ambition_platformer2d_shared_tangle::lifecycle::DurableHorizonSet::DomainMirror),
-        );
-        app.add_systems(
-            sim,
-            crate::body::life::restore_lives_from_save
-                .after(ambition_platformer2d_shared_tangle::lifecycle::RestoreSection::of::<crate::body::life::DayClockSection>())
-                .in_set(ambition_platformer2d_shared_tangle::lifecycle::DurableRestoreSet::Domains),
-        );
-        app.add_systems(
-            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
-            crate::body::life::start_lives_fresh,
-        );
-        // Outside the gate: a conversation stops gated systems, and this is
-        // what stops a talked-to body's plan.
-        #[cfg(feature = "dialogue")]
-        app.add_systems(
-            sim,
-            crate::body::life::interrupt_talked_to_lives
-                .run_if(any_with_component::<crate::body::life::Life>)
-                .before(crate::body::life::live_lives),
-        );
         // A body crosses to its item's room after the held items and after
         // this tick's custody is derived: it reads `InCustodyOf` (what goes
         // with it), which is derived and not rolled back, so before its

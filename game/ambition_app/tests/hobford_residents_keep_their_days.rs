@@ -8,7 +8,7 @@ use crate::common::{base, fixed_60hz_room_options};
 use ambition_app::Platformer2dSimHarness;
 use ambition_app::rl_sim::AmbitionSim as _;
 use ambition_platformer2d::actors::body::journey::Journeys;
-use ambition_platformer2d::actors::body::life::Life;
+use ambition_platformer2d::lives::life::Life;
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::platformer::sim_id::SimId;
 

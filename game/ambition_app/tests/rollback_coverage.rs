@@ -58,7 +58,7 @@ const WAIVED: &[(&str, &str)] = &[
         "the session's content generation: written only by a content authority in `Update` (activation, hot reload), never by the simulation; the hot reload restarts the local session and refuses an external one, so no rewind crosses a change",
     ),
     (
-        "ambition_platformer2d_actor::body::life::LifeBook",
+        "ambition_npc_lives::life::LifeBook",
         "the authored NPC lives (domains, schedules, holds): prepared content, published at build and by a content reload's publication, which stops and rebases the local timeline, so no rewind crosses a change; the simulation only reads it",
     ),
     (
@@ -1064,7 +1064,7 @@ fn every_component_in_a_live_match_is_registered_derived_or_waived() {
 /// [`WAIVED`] apply here too; this list holds the resource-specific remainder.
 const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
-        "ambition_platformer2d_actor::body::social::SocialBook",
+        "ambition_npc_lives::social::SocialBook",
         "the authored NPC relationships (who knows, helps or protects whom, from `npc_lives.ron`): prepared content, published beside `LifeBook` at build and by a content reload's publication, which stops and rebases the local timeline, so no rewind crosses a change; the simulation only reads it.",
     ),
     (
@@ -1090,7 +1090,7 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the authored stages and their songs (`assets/data/bands.ron`), loaded once at app build and never written.",
     ),
     (
-        "ambition_platformer2d_actor::body::performance::SitInSlots",
+        "ambition_npc_lives::performance::SitInSlots",
         "the instruments that a player can take, from the authored stages: written once at app build.",
     ),
     (

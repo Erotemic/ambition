@@ -9,7 +9,7 @@
 //! The reload prepares the session again, so the lab and Nikobolt are built
 //! anew from the edited pack (measured: another entity, with no plan yet).
 
-use ambition_platformer2d::actors::body::life::{Life, LifeBook, Value};
+use ambition_platformer2d::lives::life::{Life, LifeBook, Value};
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::game_shell::ShellCommand;
 use ambition_platformer2d::time::{DayClock, DayCycle};

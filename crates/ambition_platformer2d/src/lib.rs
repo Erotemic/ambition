@@ -1157,6 +1157,8 @@ pub use ambition_menu as menu;
 pub use ambition_mount as mount;
 pub use ambition_persistence as persistence;
 pub use ambition_platformer2d_actor as actors;
+/// Residents' daily lives.
+pub use ambition_npc_lives as lives;
 /// Actor construction planning: a room's placements and staged actors lowered
 /// into one checked plan.
 pub use ambition_platformer2d_construction as construction;

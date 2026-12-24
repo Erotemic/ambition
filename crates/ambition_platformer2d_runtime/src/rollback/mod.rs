@@ -84,6 +84,7 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     <ambition_match::MatchDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_damage::DamageDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_platformer2d_actor::ActorDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_npc_lives::NpcLivesDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_platformer2d_session::GameplaySessionDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_mount::MountDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_characters::CharactersDomain as DomainDeclaration>::rollback_rows(registrar);

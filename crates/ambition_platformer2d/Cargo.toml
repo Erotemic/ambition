@@ -112,6 +112,7 @@ dialogue = [
     "dep:ambition_dialog",
     "ambition_platformer2d_runtime/dialogue",
     "ambition_platformer2d_host/dialogue",
+    "ambition_npc_lives/dialogue",
     "ambition_platformer2d_actor/dialogue",
     # The dialogue box a cutscene's line types into, where playback is selected.
     "ambition_cutscene_playback?/dialogue",
@@ -240,6 +241,7 @@ ambition_damage = { path = "../ambition_damage" }
 ambition_mount = { path = "../ambition_mount" }
 ambition_shrine = { path = "../ambition_shrine", optional = true }
 ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }
+ambition_npc_lives = { path = "../ambition_npc_lives" }
 ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default-features = false }
 ambition_platformer2d_publication = { path = "../ambition_platformer2d_publication" }
 ambition_platformer2d_construction = { path = "../ambition_platformer2d_construction" }

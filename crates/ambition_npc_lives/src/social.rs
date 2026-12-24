@@ -18,10 +18,8 @@ use ambition_platformer2d_world::rooms::LiveRoomSpecs;
 use ambition_time::SimTick;
 use bevy::prelude::*;
 
-use super::{
-    perception::SenseExtent,
-    witnesses::{HarmFact, ResidentWitnesses, SeenAttack},
-};
+use ambition_platformer2d_actor::body::perception::SenseExtent;
+use ambition_platformer2d_actor::body::witnesses::{HarmFact, ResidentWitnesses, SeenAttack};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Relationship {
@@ -261,12 +259,12 @@ fn answer(world: &World, args: &[AuthoredArg], name: &str) -> ConditionOutcome {
         return ConditionOutcome::unanswerable("this session has no resident memory");
     };
     let answer = match name {
-        // Authored knowledge, or a fact learned in play (`body/knowledge.rs`).
+        // Authored knowledge, or a fact learned in play (`knowledge.rs`).
         "knows" => {
             book.knows(resident, subject)
                 || world
                     .get_resource::<ambition_persistence::save::AmbitionGameSave>()
-                    .is_some_and(|save| super::knowledge::learned(save.data(), resident, subject))
+                    .is_some_and(|save| crate::knowledge::learned(save.data(), resident, subject))
         }
         "witnessed_harm" => witnesses.witnessed(resident, subject, false),
         "witnessed_death" => witnesses.witnessed(resident, subject, true),

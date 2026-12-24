@@ -6,7 +6,7 @@
 //!
 //! - `actor.walk_to <character> <place> <brain>`: each body of the character
 //!   in the asking room goes to the place and stays there. The place is any
-//!   name [`place_named`](super::life::place_named) knows in the body's room
+//!   name [`place_named`](super::place::place_named) knows in the body's room
 //!   (a sign, a placement, a prop, a zone). `<brain>` is the brain preset the
 //!   body walks with (`keeps_to_its_tasks` walks; a roam preset with
 //!   `playful: 1.0` runs); it is switched through the one brain authority
@@ -1130,7 +1130,7 @@ fn cast_of(world: &mut World, who: Who, room: Option<LiveRoomInstance>) -> Resul
     }
 }
 
-pub(super) fn individual(world: &mut World, arg: &AuthoredArg, room: Option<LiveRoomInstance>) -> Result<SimId, String> {
+pub fn individual(world: &mut World, arg: &AuthoredArg, room: Option<LiveRoomInstance>) -> Result<SimId, String> {
     let who = Who::of(arg).ok_or("expected a character or a bound body")?;
     match cast_of(world, who, room)?.as_slice() {
         [(_, id, _)] => Ok(id.clone()),
@@ -1140,7 +1140,7 @@ pub(super) fn individual(world: &mut World, arg: &AuthoredArg, room: Option<Live
 
 /// The one body a condition's bound argument names, by the same rules as
 /// [`cast_of`]: `room` (the invocation's) tells apart two bodies carrying it.
-pub(super) fn bound_body(world: &World, id: &SimId, room: Option<LiveRoomInstance>) -> Result<(Entity, bool), ConditionOutcome> {
+pub fn bound_body(world: &World, id: &SimId, room: Option<LiveRoomInstance>) -> Result<(Entity, bool), ConditionOutcome> {
     match carrying_in(world, id, room).as_slice() {
         [] => Err(ConditionOutcome::Unanswerable(format!("no body is `{id}`: it retired"))),
         [(body, _, alive)] => Ok((*body, *alive)),
@@ -1204,7 +1204,7 @@ fn place_of(world: &mut World, body: Entity, name: &str, zone_only: bool) -> Opt
         let zone = room.loading_zones.iter().find(|zone| zone.id == name)?;
         return Some(here.clamp(zone.aabb.min, zone.aabb.max));
     }
-    super::life::place_named(room, name, here)
+    super::place::place_named(room, name, here)
 }
 
 fn send(
@@ -1301,11 +1301,18 @@ fn cancel_fight(world: &mut World, body: Entity) {
     }
 }
 
+/// Direction has just taken `entity` over: a walk, a pose, a journey. Whatever
+/// moved it by its own plan (a resident's life) stops that plan now.
+#[derive(bevy::prelude::EntityEvent, Clone, Copy, Debug)]
+pub struct TakenOver {
+    pub entity: Entity,
+}
+
 /// A direction takes `body` over for new work: the one place a scene's or a
 /// script's command replaces what the body was doing. The work it held ends
 /// (a reply it owed is answered `*_replaced`, [`cancel_replaced`]), its
 /// journey ends with its record (no rebuilt body takes it up again), its
-/// life yields (`life::yield_to_direction`), it is bound to direction, and
+/// own plan stops ([`TakenOver`]), it is bound to direction, and
 /// where it goes is kept (`KeepsItsWhereabouts`). The caller then gives it
 /// the new work.
 fn take_over(world: &mut World, body: Entity, sim_id: &SimId) {
@@ -1316,9 +1323,7 @@ fn take_over(world: &mut World, body: Entity, sim_id: &SimId) {
     entity.remove::<(Errand, Departed, super::journey::Journey, Visit, Leaving)>();
     // Where direction takes the body, the world keeps.
     entity.insert(ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts);
-    if let Some(mut life) = entity.get_mut::<super::life::Life>() {
-        super::life::yield_to_direction(&mut life);
-    }
+    world.trigger(TakenOver { entity: body });
 }
 
 fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
@@ -1401,7 +1406,7 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authore
         let Some(destination) = specs.rooms().definition_by_id(room_id) else {
             return CommandOutcome::refused(format!("no room `{room_id}`"));
         };
-        if super::life::place_named(destination.spec(), place, ae::Vec2::ZERO).is_none() {
+        if super::place::place_named(destination.spec(), place, ae::Vec2::ZERO).is_none() {
             return CommandOutcome::refused(format!("room `{room_id}` has no place named `{place}`"));
         }
     }
@@ -1485,7 +1490,7 @@ fn stage_offscreen(world: &mut World, args: &[AuthoredArg], _: &ambition_authore
     CommandOutcome::Done
 }
 
-pub(crate) fn direct_journey(
+pub fn direct_journey(
     world: &mut World, body: Entity, live: LiveBodyId, journey: super::journey::Journey,
 ) {
     let brain = journey.brain.clone();
@@ -1864,9 +1869,8 @@ fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_log
         remember_autonomous_source(&mut entity);
         // A takeover, as a walk is: the life stops its plan, and its own walk
         // ends so the body stands in the pose (TR3).
-        if let Some(mut life) = entity.get_mut::<super::life::Life>() {
-            super::life::yield_to_direction(&mut life);
-        }
+        world.trigger(TakenOver { entity: body });
+        let mut entity = world.entity_mut(body);
         // A journey's leg stops too; the journey waits for the pose to end
         // and gives the body its leg again (`journey::drive_journeys`).
         if entity.get::<Visit>().is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. } | VisitOwner::Journey)) {
@@ -2180,7 +2184,7 @@ fn landed_at(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::Unanswerable(format!("{id} has no position"));
     };
     let Some(at) = ambition_platformer2d_world::rooms::live_room_definition_in(world, room)
-        .and_then(|definition| super::life::place_named(definition.spec(), mark, kin.pos))
+        .and_then(|definition| super::place::place_named(definition.spec(), mark, kin.pos))
     else {
         return ConditionOutcome::Unanswerable(format!("no floor mark {mark} in the room of {id}"));
     };
@@ -2287,104 +2291,69 @@ fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     }
 }
 
-/// Draw scene poses and timed activities on their own clocks. A scene pose
-/// has priority over an activity. Both can replace the rest row. Other
-/// writers keep their pins.
+/// Draw scene poses on their own clocks. A pose replaces the rest row and an
+/// activity's row ([`ACTIVITY_ROW_WRITER`]). Other writers keep their pins.
 pub fn pin_poses(
     tick: bevy::prelude::Res<ambition_time::SimTick>,
-    book: Option<bevy::prelude::Res<super::life::LifeBook>>,
-    ledger: Option<bevy::prelude::Res<super::life::LifeLedger>>,
-    clock: Option<bevy::prelude::Res<ambition_time::DayClock>>,
-    cycle: Option<bevy::prelude::Res<ambition_time::DayCycle>>,
-    landmarks: Option<ambition_combat::body_landmarks::BodyLandmarks>,
     mut bodies: Query<
-        (
-            Entity,
-            Option<&Posed>,
-            Option<(&super::seating::FurnitureUse, &CharacterForm, &ae::BodyKinematics)>,
-            Option<(
-                &super::life::Life, &CharacterForm, &SimId, &ae::BodyGroundState, &ae::BodyKinematics,
-                &ambition_characters::actor::BodyHealth,
-                Option<&ambition_characters::actor::BodyCombat>,
-                Option<&ambition_combat::components::ActorDisposition>,
-                Option<&super::journey::Journey>,
-                Option<&super::performance::PlayingItem>,
-            )>,
-            Option<&mut ambition_sprite_sheet::character::PinnedRow>,
-        ),
+        (Entity, Option<&Posed>, Option<&mut ambition_sprite_sheet::character::PinnedRow>),
         bevy::prelude::Or<(
             bevy::prelude::With<Posed>,
-            bevy::prelude::With<super::life::Life>,
-            bevy::prelude::With<super::seating::FurnitureUse>,
             bevy::prelude::With<ambition_sprite_sheet::character::PinnedRow>,
         )>,
     >,
     mut commands: Commands,
 ) {
-    use ambition_sprite_sheet::character::PinnedRow;
     const TICK_S: f32 = 1.0 / 60.0;
-    for (body, posed, chair, life, pinned) in &mut bodies {
-        let pose = posed.map(|posed| {
-            (POSE_ROW_WRITER, posed.row.as_str(), tick.get().saturating_sub(posed.since) as f32 * TICK_S, posed.looping, ae::Vec2::ZERO)
-        }).or_else(|| {
-            let (chair, character, kin) = chair?;
-            let row = chair.posture.idle(book.as_deref()?, character.id())?;
-            let landmarks = landmarks.as_ref()?;
-            let slide = chair.slide(landmarks, body, kin);
-            if let Some((gesture, elapsed)) = chair.gesture() {
-                if let Some(contact) = chair.posture.contact(landmarks, body, gesture) {
-                    let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?, slide);
-                    return Some((ACTIVITY_ROW_WRITER, gesture, elapsed, false, offset));
-                }
-            }
-            let row = chair.performance_row.as_deref().filter(|_| chair.settled_for().is_some()).unwrap_or(row);
-            let contact = chair.posture.contact(landmarks, body, row)?;
-            let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?, slide);
-            let (row, elapsed, looping) = chair.pose(row);
-            Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, offset))
-        }).or_else(|| {
-            let (life, character, id, ground, motion, health, combat, disposition, journey, playing) = life?;
-            if !ground.on_ground || motion.vel.length_squared() > 1.0 || !health.alive()
-                || combat.is_some_and(|combat| combat.is_knocked())
-                || disposition.is_some_and(|disposition| disposition.is_hostile())
-            {
-                return None;
-            }
-            let (book, clock, cycle) = (book.as_deref()?, clock.as_deref()?, cycle.as_deref()?);
-            if let Some((playing, started)) = playing.filter(|playing| life.uses_slot(super::life::PLAY, &playing.slot))
-                .and_then(|playing| Some((playing, playing.started?)))
-            {
-                let elapsed = (super::life::day_seconds(clock, cycle) - started).max(0.0) as f32;
-                return Some((ACTIVITY_ROW_WRITER, playing.row.as_str(), elapsed, true, ae::Vec2::ZERO));
-            }
-            let traveling = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending);
-            let party_pose = ledger.as_ref().filter(|_| !traveling).and_then(|ledger| {
-                ledger.expeditions.activity_pose(book, id, character.id(), clock, cycle)
-                    .map(|(row, elapsed)| (row, elapsed, true))
-            });
-            let (row, elapsed, looping) = party_pose.or_else(|| book.activity_pose(character.id(), life, clock, cycle))?;
-            Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, ae::Vec2::ZERO))
+    for (body, posed, pinned) in &mut bodies {
+        let pose = posed.map(|posed| PinnedPose {
+            row: &posed.row,
+            elapsed: tick.get().saturating_sub(posed.since) as f32 * TICK_S,
+            looping: posed.looping,
+            offset: ae::Vec2::ZERO,
         });
-        let owns = |pin: &PinnedRow| pin.written_by(POSE_ROW_WRITER) || pin.written_by(ACTIVITY_ROW_WRITER);
-        match (pose, pinned) {
-            (Some((writer, row, elapsed, looping, offset)), None) => {
-                let mut pin = PinnedRow::default();
-                pin.pin_as(writer, &[row], elapsed, looping);
-                pin.world_offset = offset;
-                commands.entity(body).try_insert(pin);
-            }
-            (Some((writer, row, elapsed, looping, offset)), Some(mut pinned))
-                if owns(&pinned)
-                    || pinned.written_by(ambition_sprite_sheet::character::rest_row::REST_ROW_WRITER)
-                    || pinned.written_by(ambition_sprite_sheet::character::rest_row::HELD_ROW_WRITER)
-                    || !pinned.is_pinned() =>
-            {
-                pinned.pin_as(writer, &[row], elapsed, looping);
-                pinned.world_offset = offset;
-            }
-            (None, Some(mut pinned)) if owns(&pinned) => pinned.clear(),
-            _ => {}
+        pin_pose(&mut commands, body, pinned, POSE_ROW_WRITER, &[ACTIVITY_ROW_WRITER], pose);
+    }
+}
+
+/// A row to draw on a body, at `elapsed` seconds of its clock.
+pub struct PinnedPose<'a> {
+    pub row: &'a str,
+    pub elapsed: f32,
+    pub looping: bool,
+    pub offset: ae::Vec2,
+}
+
+/// Pin `pose` as `writer`, or take `writer`'s pin off when there is none. It
+/// replaces a rest row, a held row and the pins of the writers in `over`.
+pub fn pin_pose(
+    commands: &mut Commands,
+    body: Entity,
+    pinned: Option<bevy::prelude::Mut<ambition_sprite_sheet::character::PinnedRow>>,
+    writer: &'static str,
+    over: &[&'static str],
+    pose: Option<PinnedPose<'_>>,
+) {
+    use ambition_sprite_sheet::character::{rest_row, PinnedRow};
+    match (pose, pinned) {
+        (Some(pose), None) => {
+            let mut pin = PinnedRow::default();
+            pin.pin_as(writer, &[pose.row], pose.elapsed, pose.looping);
+            pin.world_offset = pose.offset;
+            commands.entity(body).try_insert(pin);
         }
+        (Some(pose), Some(mut pinned))
+            if pinned.written_by(writer)
+                || over.iter().any(|other| pinned.written_by(other))
+                || pinned.written_by(rest_row::REST_ROW_WRITER)
+                || pinned.written_by(rest_row::HELD_ROW_WRITER)
+                || !pinned.is_pinned() =>
+        {
+            pinned.pin_as(writer, &[pose.row], pose.elapsed, pose.looping);
+            pinned.world_offset = pose.offset;
+        }
+        (None, Some(mut pinned)) if pinned.written_by(writer) => pinned.clear(),
+        _ => {}
     }
 }
 

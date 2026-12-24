@@ -76,9 +76,9 @@ use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSet, RoomSpec};
 use bevy::ecs::change_detection::DetectChanges as _;
 use bevy::prelude::{Commands, Component, Entity, In, Local, Query, Res, ResMut, Resource, Without, World};
 
-use super::visit::{Visit, VisitOutcome, VisitOwner};
-use super::prop_contacts::{PropContacts, face_point, in_reach};
-use super::seating::{self, FurnitureUse, FurnitureBody, Posture};
+use ambition_platformer2d_actor::body::visit::{Visit, VisitOutcome, VisitOwner};
+use ambition_platformer2d_actor::body::prop_contacts::{PropContacts, face_point, in_reach};
+use crate::seating::{self, FurnitureUse, FurnitureBody, Posture};
 
 /// The planning contract's types, so a reader of a [`Life`] or a game
 /// publishing a [`LifeBook`] needs no second crate. The executor names no
@@ -113,15 +113,15 @@ pub struct LifeBook {
     pub lives: BTreeMap<String, LifeSpec>,
     /// Brain presets for residents that can start a journey while dormant.
     pub dormant_brains: BTreeMap<String, String>,
-    pub expeditions: BTreeMap<String, super::expedition::Expedition>,
-    pub gatherings: BTreeMap<String, super::gathering::Gathering>,
+    pub expeditions: BTreeMap<String, crate::expedition::Expedition>,
+    pub gatherings: BTreeMap<String, crate::gathering::Gathering>,
     /// How long a verb holds a body at its task (hours of the day).
     pub holds: BTreeMap<String, f32>,
     /// Room names, seat points, and the focus point for each seat.
     pub seats: BTreeMap<String, BTreeMap<String, String>>,
     /// The chair idle row for each form that can sit.
     pub seated_rows: BTreeMap<String, String>,
-    pub instruments: BTreeMap<String, super::performance::Instrument>,
+    pub instruments: BTreeMap<String, crate::performance::Instrument>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -200,8 +200,8 @@ pub struct LifeLedger {
     pub(crate) dormant_hour: Option<(u32, i64)>,
     /// Residents that were still traveling when this hour started.
     dormant_deferred: BTreeMap<String, SimId>,
-    pub(crate) expeditions: super::expedition::ExpeditionLog,
-    pub(crate) gatherings: super::gathering::GatheringLog,
+    pub(crate) expeditions: crate::expedition::ExpeditionLog,
+    pub(crate) gatherings: crate::gathering::GatheringLog,
     /// The hours offscreen catch-ups have booked each thing for, by (room
     /// definition id, thing, day * 24 + hour): a body that comes back on a
     /// later tick, or into a room built again, books against what the bodies
@@ -462,42 +462,6 @@ pub fn put_returning_lives(
     }
 }
 
-/// The place `name` in `room`: the room itself when it is the room's name,
-/// else the first authored thing of the room with that name, in a fixed order
-/// of kinds (signs, placements, props, doors).
-pub fn place_named(room: &RoomSpec, name: &str, here: ae::Vec2) -> Option<ae::Vec2> {
-    // A follow's place is a body, not a place of the room: any point of the
-    // room is on the way (`body/follow.rs`).
-    if super::follow::followed(name).is_some() {
-        return Some(here);
-    }
-    if let Some(anchor) = name.strip_prefix('@') {
-        return room.debug_labels.iter().find(|label| label.name == anchor).map(|label| label.payload.position);
-    }
-    // `room:place` is a place of that room only.
-    let name = match name.split_once(':') {
-        Some((in_room, place)) if in_room == room.id => place,
-        Some(_) => return None,
-        None => name,
-    };
-    if room.id == name {
-        return Some(here);
-    }
-    let center = |aabb: &ae::Aabb| (aabb.min + aabb.max) * 0.5;
-    room.debug_labels
-        .iter()
-        .find(|label| label.name == name)
-        .map(|label| label.payload.position)
-        .or_else(|| {
-            room.placements
-                .iter()
-                .find(|record| record.id.as_str() == name || record.name == name)
-                .map(|record| center(&record.aabb))
-        })
-        .or_else(|| room.props.iter().find(|prop| prop.name == name).map(|prop| prop.pos))
-        .or_else(|| room.loading_zones.iter().find(|zone| zone.id == name).map(|zone| center(&zone.aabb)))
-}
-
 /// Who holds what, and who is where, as the executor reads it this tick. It
 /// is updated as each body claims or lets go, so a later body sees an earlier
 /// one's claim on the same tick.
@@ -612,7 +576,7 @@ impl RoomFacts<'_> {
 /// Start cross-room travel from a dormant resident's current plan.
 /// A live body executes the rest of the plan when its room opens.
 pub fn start_dormant_lives(world: &mut World) {
-    use super::journey::{canonical_occurrence, send_unseen, whereabouts_of, Journeys, Whereabouts};
+    use ambition_platformer2d_actor::body::journey::{canonical_occurrence, send_unseen, whereabouts_of, Journeys, Whereabouts};
     use ambition_platformer2d_shared_tangle::lifecycle::{session_world_component, AuthoredOccurrences};
     use bevy::prelude::With;
 
@@ -683,14 +647,14 @@ pub fn start_dormant_lives(world: &mut World) {
         facts.extend(spec.authored.clone());
         facts.insert("hour".into(), Value::Int(hour));
         facts.insert(WEEKDAY.into(), weekday(now.0.into()));
-        let social = world.get_resource::<super::social::SocialBook>();
+        let social = world.get_resource::<crate::social::SocialBook>();
         for (key, observation) in &spec.observes {
             let known = match observation {
                 Observation::InRoom(place) => &room == place,
                 Observation::AtPlace(anchor) => rooms.anchor_room(anchor) == Some(room.as_str()),
                 Observation::Knows(fact) => social.is_some_and(|book| book.knows(&name, fact)),
                 Observation::WitnessedHarm(person) => world
-                    .get_resource::<super::witnesses::ResidentWitnesses>()
+                    .get_resource::<ambition_platformer2d_actor::body::witnesses::ResidentWitnesses>()
                     .is_some_and(|witnesses| witnesses.witnessed(&name, person, false)),
                 Observation::Free(_) | Observation::Present(_) => {
                     facts.remove(key);
@@ -727,18 +691,18 @@ struct Look<'a> {
     /// kept under.
     place: Option<String>,
     rooms: Option<&'a RoomSet>,
-    social: Option<(&'a super::social::SocialBook, &'a super::witnesses::ResidentWitnesses, &'a str)>,
+    social: Option<(&'a crate::social::SocialBook, &'a ambition_platformer2d_actor::body::witnesses::ResidentWitnesses, &'a str)>,
     here: ae::Vec2,
     /// The feet of a body that can use a prop, and whether the body is still.
     ready: Option<(ae::Vec2, bool)>,
     chair: Option<&'a FurnitureUse>,
-    playing: Option<&'a super::performance::PlayingItem>,
+    playing: Option<&'a crate::performance::PlayingItem>,
     /// Where a speech bubble over the body goes.
     speaks_at: ae::Vec2,
     visit: Option<&'a Visit>,
     spec: Option<&'a LifeSpec>,
     /// The body's journey, if it has one (under way or ended).
-    journey: Option<&'a super::journey::Journey>,
+    journey: Option<&'a ambition_platformer2d_actor::body::journey::Journey>,
     /// The brain preset the body walks with now: a journey keeps it.
     brain: Option<String>,
 }
@@ -766,21 +730,21 @@ pub(crate) fn live_lives(
         &CharacterForm,
         &ae::BodyKinematics,
         Option<&Visit>,
-        bevy::prelude::Has<super::errand::Errand>,
+        bevy::prelude::Has<ambition_platformer2d_actor::body::errand::Errand>,
         // A scene's pose or departure holds the body as its walk does; so
         // does a journey under way.
         (
-            bevy::prelude::Has<super::direction::Posed>,
-            bevy::prelude::Has<super::direction::Leaving>,
-            Option<&super::journey::Journey>,
+            bevy::prelude::Has<ambition_platformer2d_actor::body::direction::Posed>,
+            bevy::prelude::Has<ambition_platformer2d_actor::body::direction::Leaving>,
+            Option<&ambition_platformer2d_actor::body::journey::Journey>,
             Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
             Option<&ambition_characters::control::brain_binding::BrainBinding>,
         ),
         Option<FurnitureBody>,
-        (Option<&FurnitureUse>, Option<&super::performance::PlayingItem>),
+        (Option<&FurnitureUse>, Option<&crate::performance::PlayingItem>),
     )>,
-    (chairs, sitters): (Query<(Entity, &FurnitureUse)>, Query<(Entity, &super::performance::SittingIn)>),
-    journeys: Option<Res<super::journey::Journeys>>,
+    (chairs, sitters): (Query<(Entity, &FurnitureUse)>, Query<(Entity, &crate::performance::SittingIn)>),
+    journeys: Option<Res<ambition_platformer2d_actor::body::journey::Journeys>>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     mut ledger: ResMut<LifeLedger>,
     tick: Option<Res<ambition_time::SimTick>>,
@@ -788,9 +752,9 @@ pub(crate) fn live_lives(
     (contacts, landmarks, social, witnesses, mut instruments): (
         PropContacts,
         Option<ambition_combat::body_landmarks::BodyLandmarks>,
-        Option<Res<super::social::SocialBook>>,
-        Res<super::witnesses::ResidentWitnesses>,
-        super::performance::PortableInstruments,
+        Option<Res<crate::social::SocialBook>>,
+        Res<ambition_platformer2d_actor::body::witnesses::ResidentWitnesses>,
+        crate::performance::PortableInstruments,
     ),
 ) {
     if book.is_changed() {
@@ -847,7 +811,7 @@ pub(crate) fn live_lives(
         // A journey under way owns where the body is and where it goes: a
         // body a room just built with a journey record has it before its
         // `Journey` component is back (`resume_journeys`).
-        let journeying = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending)
+        let journeying = journey.is_some_and(|journey| journey.outcome == ambition_platformer2d_actor::body::journey::JourneyOutcome::Pending)
             || sim_id.zip(journeys.as_ref()).is_some_and(|(id, journeys)| journeys.records.contains_key(id));
         let committed = ledger.expeditions.commits(&character);
         let ready = seat_body.and_then(|seat| seat.routine_ready());
@@ -1142,7 +1106,7 @@ fn catch_up(
         if target.starts_with('@') || elsewhere(target, look.place.as_deref()).is_some()
             || look.place.as_ref().and_then(|room| book.seats.get(room)).is_some_and(|seats| seats.contains_key(target))
             || life.steps.iter().any(|step| matches!(step.action.verb.as_str(), WORK | SLEEP | PLAY) && step.action.target.as_deref() == Some(target))
-            || room.and_then(|room| place_named(room, target, look.here)).is_none()
+            || room.and_then(|room| ambition_platformer2d_actor::body::place::place_named(room, target, look.here)).is_none()
         {
             break;
         }
@@ -1150,7 +1114,7 @@ fn catch_up(
         finish_step(life, book);
     }
     life.put_at = last_place
-        .and_then(|name| specs.spec_of(look.body).and_then(|room| place_named(room, &name, look.here)))
+        .and_then(|name| specs.spec_of(look.body).and_then(|room| ambition_platformer2d_actor::body::place::place_named(room, &name, look.here)))
         .filter(|place| *place != look.here);
 }
 
@@ -1233,7 +1197,7 @@ fn admit_past_hour<'a>(
             break;
         }
         match verb {
-            GO_TO if !target.starts_with('@') && room.and_then(|room| place_named(room, target, here)).is_some() => {}
+            GO_TO if !target.starts_with('@') && room.and_then(|room| ambition_platformer2d_actor::body::place::place_named(room, target, here)).is_some() => {}
             CLAIM => claim = Some(target),
             RELEASE => {
                 if claim == Some(target) {
@@ -1312,6 +1276,15 @@ fn directed(visit: Option<&Visit>, held: bool) -> bool {
 /// its plan, which it makes again from what it then sees when the direction
 /// ends. The life's own walk is replaced by the direction's, not removed
 /// here.
+pub(crate) fn yield_when_taken_over(
+    taken: bevy::prelude::On<ambition_platformer2d_actor::body::direction::TakenOver>,
+    mut lives: Query<&mut Life>,
+) {
+    if let Ok(mut life) = lives.get_mut(taken.event().entity) {
+        yield_to_direction(&mut life);
+    }
+}
+
 pub(crate) fn yield_to_direction(life: &mut Life) {
     if life.steps.is_empty() && life.claim.is_none() {
         return;
@@ -1364,7 +1337,7 @@ fn carry_out(
     contacts: &PropContacts,
     pose: (&str, Option<&ambition_combat::body_landmarks::BodyLandmarks>),
     kin: &ae::BodyKinematics,
-    instruments: &mut super::performance::PortableInstruments,
+    instruments: &mut crate::performance::PortableInstruments,
 ) -> Carried {
     let body = look.body;
     // Each pass either waits (return) or finishes a step; a plan's steps are
@@ -1394,9 +1367,9 @@ fn carry_out(
                 // The journey there was refused: a failed step. The journey
                 // goes, so the next plan tries again.
                 if look.journey.is_some_and(|journey| {
-                    journey.room == room && journey.place == place && matches!(journey.outcome, super::journey::JourneyOutcome::Refused(_))
+                    journey.room == room && journey.place == place && matches!(journey.outcome, ambition_platformer2d_actor::body::journey::JourneyOutcome::Refused(_))
                 }) {
-                    commands.entity(body).remove::<super::journey::Journey>();
+                    commands.entity(body).remove::<ambition_platformer2d_actor::body::journey::Journey>();
                     stop(life, LifeStop::NoRoute(target));
                     return Carried::Waits;
                 }
@@ -1405,7 +1378,7 @@ fn carry_out(
                     return Carried::Waits;
                 };
                 commands.entity(body).remove::<Visit>().insert((
-                    super::journey::Journey::to(room, place, brain),
+                    ambition_platformer2d_actor::body::journey::Journey::to(room, place, brain),
                     ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts,
                 ));
                 facts.release(body, look.room, life);
@@ -1418,7 +1391,7 @@ fn carry_out(
                         seating::seat_place(contacts, room, &target, focus).map(|seat| seat.floor)
                     } else {
                         contacts.named(room, &target).and_then(|prop| prop.point("contact:approach"))
-                            .or_else(|| place_named(room, &target, look.here))
+                            .or_else(|| ambition_platformer2d_actor::body::place::place_named(room, &target, look.here))
                     }
                 }) else {
                     stop(life, LifeStop::NoPlace(target));
@@ -1463,12 +1436,12 @@ fn carry_out(
                 finish_step(life, book);
             }
             Doing::Starting | Doing::Holding { .. } if step.action.verb == PLAY
-                && matches!(book.instruments.get(&target), Some(super::performance::Instrument::Portable { .. })) =>
+                && matches!(book.instruments.get(&target), Some(crate::performance::Instrument::Portable { .. })) =>
             {
-                let Some(super::performance::Instrument::Portable { item, row }) = book.instruments.get(&target) else {
+                let Some(crate::performance::Instrument::Portable { item, row }) = book.instruments.get(&target) else {
                     unreachable!();
                 };
-                let floor = specs.spec_of(body).and_then(|room| place_named(room, &target, look.here));
+                let floor = specs.spec_of(body).and_then(|room| ambition_platformer2d_actor::body::place::place_named(room, &target, look.here));
                 let ready = floor.zip(look.ready).filter(|(floor, (feet, _))| in_reach(*feet, *floor));
                 if let Doing::Holding { until } = life.doing {
                     if life.uses_slot(PLAY, &target) && ready.is_some_and(|(_, (_, still))| still)
@@ -1498,7 +1471,7 @@ fn carry_out(
                             (None, Some(_)) => None,
                         };
                         if let Some(item) = item {
-                            commands.entity(body).insert(super::performance::PlayingItem {
+                            commands.entity(body).insert(crate::performance::PlayingItem {
                                 item, room, slot: target, row: row.clone(), started: Some(now),
                             });
                             life.doing = Doing::Holding { until: now + length };
@@ -1517,7 +1490,7 @@ fn carry_out(
                             && !in_reach(ae::Vec2::new(kin.pos.x, kin.aabb().max.y), floor)).then_some(floor),
                         None => instruments.lies_away(kin, Some(room), item).or_else(|| {
                             let item = instruments.take(commands, body, kin, room, item)?;
-                            commands.entity(body).insert(super::performance::PlayingItem {
+                            commands.entity(body).insert(crate::performance::PlayingItem {
                                 item, room, slot: target.clone(), row: row.clone(), started: None,
                             });
                             Some(floor)
@@ -1537,7 +1510,7 @@ fn carry_out(
                 let verb = step.action.verb.as_str();
                 let posture = if verb == SLEEP { Posture::Bed } else { Posture::Chair };
                 let performance = match book.instruments.get(&target) {
-                    Some(super::performance::Instrument::Seated { row, .. }) if verb == PLAY => Some(row),
+                    Some(crate::performance::Instrument::Seated { row, .. }) if verb == PLAY => Some(row),
                     _ => None,
                 };
                 let supported = pose.1.zip(posture.idle(book, pose.0))
@@ -1547,7 +1520,7 @@ fn carry_out(
                 let points = seat.zip(specs.spec_of(body)).and_then(|(seat, room)| {
                     if verb == PLAY {
                         performance?;
-                        super::performance::seated_place(contacts, room, seat)
+                        crate::performance::seated_place(contacts, room, seat)
                     } else if posture == Posture::Chair {
                         let focus = book.seats.get(&room.id)?.get(seat)?;
                         seating::seat_place(contacts, room, seat, focus)
@@ -1863,7 +1836,7 @@ pub fn restore_day_clock(
 pub fn start_lives_fresh(
     fresh: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>>,
     mut ledger: ResMut<LifeLedger>,
-    mut witnesses: ResMut<super::witnesses::ResidentWitnesses>,
+    mut witnesses: ResMut<ambition_platformer2d_actor::body::witnesses::ResidentWitnesses>,
 ) {
     if fresh.is_some() {
         *ledger = LifeLedger::default();
@@ -1960,7 +1933,7 @@ mod tests {
             .insert_resource(cycle)
             .insert_resource(ambition_time::DayClock::at_hour(&cycle, cycle.start_hour))
             .init_resource::<LifeLedger>()
-            .init_resource::<crate::body::witnesses::ResidentWitnesses>()
+            .init_resource::<ambition_platformer2d_actor::body::witnesses::ResidentWitnesses>()
             .add_message::<ambition_vfx::vfx::VfxInRoom>()
             .add_systems(Update, live_lives);
         let room = |id| RoomSpec::new(id, ae::World::new(id, ae::Vec2::splat(1000.0), ae::Vec2::ZERO, Vec::new()));

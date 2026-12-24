@@ -217,7 +217,7 @@ pub struct CostumesPlugin;
 impl Plugin for CostumesPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ParticipantCostumes>();
-        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<CostumesSection, _, _>(app, mirror, restore);
+        ambition_durable_sections::DurableSectionApp::durable_section::<CostumesSection, _, _>(app, mirror, restore);
         app.publish_command(
             CommandDescriptor {
                 id: CommandId::new(DOMAIN, "wear"),

@@ -1507,7 +1507,7 @@
           "summary": "the body that travels with the party under its own control"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "ask one available guard to accompany an individual to a stop and return"
     },
     {
@@ -1528,7 +1528,7 @@
           "summary": "the body that travels with the party under its own control"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "ask the party to keep pace with a companion"
     },
     {
@@ -1549,7 +1549,7 @@
           "summary": "the body that travels with the party under its own control"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "stop waiting for a companion without ending the expedition"
     },
     {
@@ -1565,7 +1565,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "start an outing when the party is together and available"
     },
     {
@@ -1761,7 +1761,7 @@
           "summary": "the fact; a name that starts with `news.` passes on when residents meet"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/knowledge.rs",
+      "published_at": "crates/ambition_npc_lives/src/knowledge.rs",
       "summary": "the resident learns a fact (it saves; `news.` facts pass on when residents meet)"
     },
     {
@@ -1787,7 +1787,7 @@
           "summary": "the fact; a name that starts with `news.` passes on when residents meet"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/knowledge.rs",
+      "published_at": "crates/ambition_npc_lives/src/knowledge.rs",
       "summary": "a resident who knows a fact tells it to another"
     },
     {
@@ -2700,7 +2700,7 @@
           "summary": "the body that travels with the party under its own control"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is travelling with this companion"
     },
     {
@@ -2713,7 +2713,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party has an outing in progress"
     },
     {
@@ -2726,7 +2726,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is going to the meeting point"
     },
     {
@@ -2744,7 +2744,7 @@
           "summary": "resident name"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "this resident has a task on the active expedition"
     },
     {
@@ -2757,7 +2757,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is working at the objective"
     },
     {
@@ -2770,7 +2770,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "a volunteer must finish a task before leaving"
     },
     {
@@ -2783,7 +2783,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is gathering before entry"
     },
     {
@@ -2796,7 +2796,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party ended the outing after a member was hurt"
     },
     {
@@ -2809,7 +2809,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party returned without a member who died on the trip"
     },
     {
@@ -2822,7 +2822,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is on the way to the objective"
     },
     {
@@ -2835,7 +2835,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is preparing to leave"
     },
     {
@@ -2848,7 +2848,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party returned after it completed the objective"
     },
     {
@@ -2861,7 +2861,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is on the way home"
     },
     {
@@ -2874,7 +2874,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party ended the outing because its route failed"
     },
     {
@@ -2887,7 +2887,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party ended the outing before it completed the objective"
     },
     {
@@ -2962,7 +2962,7 @@
           "summary": "the body that caused the harm"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
@@ -2980,7 +2980,7 @@
           "summary": "the fact or resident id"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
@@ -2998,7 +2998,7 @@
           "summary": "the fact or resident id"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
@@ -3016,7 +3016,7 @@
           "summary": "the fact or resident id"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
@@ -3229,12 +3229,12 @@
     "crates/ambition_platformer2d_actor/src/body/direction.rs": "6231bb3229d218c9",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "4ea3a1ca5210b329",
-    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
+    "crates/ambition_npc_lives/src/expedition.rs": "14bbf911a25c7cc6",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "f4e90e833cdcac4f",
     "crates/ambition_platformer2d_actor/src/body/instrument.rs": "64ef3151c800b7ba",
-    "crates/ambition_platformer2d_actor/src/body/knowledge.rs": "61f5dc02f37503de",
+    "crates/ambition_npc_lives/src/knowledge.rs": "61f5dc02f37503de",
     "crates/ambition_platformer2d_actor/src/body/riding.rs": "e858875633bac4f5",
-    "crates/ambition_platformer2d_actor/src/body/social.rs": "4c553f9293ecc524",
+    "crates/ambition_npc_lives/src/social.rs": "4c553f9293ecc524",
     "crates/ambition_platformer2d_actor/src/body/watch.rs": "711d96ce1702d502",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/costumes.rs": "0da90ae8da1b203d",

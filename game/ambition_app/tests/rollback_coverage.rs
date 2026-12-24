@@ -1076,7 +1076,7 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the authored performance scores (which cue plays when which instruments sound, from `npc_lives.ron`): prepared content, published beside `SocialBook` at build and by a content reload's publication; only the `Update` music publication reads it, never the simulation.",
     ),
     // The tables of the world are simulation (`ambition_tables`), and their
-    // state is registered. What `ambition_poker` holds is their picture.
+    // state is registered. What `ambition_cards` holds is their picture.
     (
         "ambition_tables::poker::PokerTables",
         "the authored poker tables (`assets/data/poker.ron`), loaded once at app build and never written.",
@@ -1102,27 +1102,27 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "what each seat asks of its table until the device frame takes it: host input that has not reached a tick, as the raw seat frames are. The simulation reads it from the seat's `ControlFrame`.",
     ),
     (
-        "ambition_poker::in_world::WatchedTable",
+        "ambition_cards::in_world::WatchedTable",
         "which table the players of this machine are shown, and the next beat to show: presentation, written in Update; the simulation never reads it.",
     ),
     (
-        "ambition_poker::RouteTable",
-        "the shell activation a poker route opened its table in: Update bookkeeping of the shell router, which the simulation never reads.",
+        "ambition_cards::RouteTable",
+        "the shell activation a card route opened in, and the game at its table: Update bookkeeping of the shell router, which the simulation never reads.",
     ),
     (
-        "ambition_poker::TableActivation",
+        "ambition_cards::TableActivation",
         "the shell activation an open table belongs to, so the table closes when its route ends: Update bookkeeping that the simulation never reads.",
     ),
     (
-        "ambition_poker::skin::PendingTable",
+        "ambition_cards::skin::PendingTable",
         "a table asked for before the saloon art is loaded: presentation, opened in Update when the art settles; the simulation never reads it.",
     ),
     (
-        "ambition_poker::skin::SaloonArt",
+        "ambition_cards::skin::SaloonArt",
         "the saloon's image, font and sheet handles and whether they are loaded: presentation.",
     ),
     (
-        "ambition_poker::showcase::Showcase",
+        "ambition_cards::showcase::Showcase",
         "the poker showcase's clock and the character it shows: a developer view drawn in Update, which the simulation never reads.",
     ),
     // The rhythm game is a route with no session: no simulation runs under it.

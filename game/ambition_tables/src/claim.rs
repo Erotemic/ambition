@@ -13,7 +13,7 @@ use ambition_platformer2d::engine_core::{ActivityPress, BodyKinematics};
 use ambition_platformer2d::input::participant::{context_priority, ContextClaim, InputContextId};
 use ambition_platformer2d::input::{InputParticipant, ParticipantContexts};
 use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, CommandContext};
-use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, LiveRooms};
+use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, LiveRooms, RoomInstanceRoot, WorldCommitAuthority};
 use ambition_platformer2d::platformer::sim_id::SimId;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -45,9 +45,49 @@ impl AtActivity {
         Self { activity, seat, room, spot }
     }
 
+    /// The live room of the activity.
+    pub fn room(&self) -> Option<LiveRoomInstance> {
+        self.room
+    }
+
     pub(crate) fn probe(&self) -> u64 {
         ambition_platformer2d::engine_core::snapshot::checksum_bytes(format!("{self:?}").as_bytes())
     }
+}
+
+/// Whether another App plays the tables: this one is a guest of a hosted
+/// world, and shows what the host sends.
+pub(crate) fn decided_elsewhere(authority: Option<Res<WorldCommitAuthority>>) -> bool {
+    authority.is_some_and(|authority| *authority == WorldCommitAuthority::Remote)
+}
+
+/// [`decided_elsewhere`], for a command. The host runs the same command.
+pub(crate) fn is_decided_elsewhere(world: &World) -> bool {
+    world.get_resource::<WorldCommitAuthority>() == Some(&WorldCommitAuthority::Remote)
+}
+
+/// The root of the live room that `body` is in, which has the room's games.
+pub(crate) fn root_of(world: &mut World, body: Entity) -> Option<Entity> {
+    let mut state = bevy::ecs::system::SystemState::<(LiveRooms, Query<(Entity, &LiveRoomInstance), With<RoomInstanceRoot>>)>::new(world);
+    let (rooms, roots) = state.get(world).ok()?;
+    let room = rooms.of(body)?;
+    roots.iter().find(|(_, live)| **live == room).map(|(root, _)| root)
+}
+
+/// The games `T` of the room that `body` is in.
+pub(crate) fn games_beside<T: Component>(world: &World, body: Entity) -> Option<&T> {
+    let room = world.get::<InRoomInstance>(body).map(|room| room.0);
+    let mut roots = world.try_query_filtered::<(&LiveRoomInstance, &T), With<RoomInstanceRoot>>()?;
+    let mut found = roots.iter(world).filter(|(live, _)| room.is_none_or(|room| **live == room));
+    let (_, games) = found.next()?;
+    // A body with no room of its own is in the one live room.
+    found.next().is_none().then_some(games)
+}
+
+/// The games `T` of every live room.
+pub fn games_everywhere<T: Component>(world: &World) -> Vec<&T> {
+    let roots = world.try_query_filtered::<&T, With<RoomInstanceRoot>>();
+    roots.map_or_else(Vec::new, |mut roots| roots.iter(world).collect())
 }
 
 /// Whether an authored argument names the body `id`, of the character `form`.
@@ -135,13 +175,31 @@ pub struct Seated<'w, 's> {
 }
 
 impl Seated<'_, '_> {
-    /// The body in this seat and its press.
-    pub fn at(&self, activity: &str, seat: u8) -> Option<(Entity, ActivityPress)> {
+    /// The body in this seat of `room`, and its press.
+    pub fn at(&self, room: LiveRoomInstance, activity: &str, seat: u8) -> Option<(Entity, ActivityPress)> {
         self.seated
             .iter()
-            .find(|(_, claim, _)| claim.activity == activity && claim.seat == seat)
+            .find(|(_, claim, _)| claim.seat == seat && claim.activity == activity && claim.room == Some(room))
             .map(|(body, _, driver)| (body, self.controls.get(driver.0).activity))
     }
+}
+
+/// On a guest of a hosted world: its player's devices are those of the local
+/// player `devices`, and its body is that of `seat` on the host.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GuestPlayer {
+    pub devices: PlayerSlot,
+    pub seat: PlayerSlot,
+}
+
+/// The players of this machine: the local player that has the devices and
+/// the view, and the seat that drives its body. They differ only on a guest.
+pub fn local_players<'a>(
+    owners: Option<&'a ambition_platformer2d::rollback::LocalPlayers>,
+    guest: Option<&'a GuestPlayer>,
+) -> impl Iterator<Item = (PlayerSlot, PlayerSlot)> + 'a {
+    let own = guest.is_none().then(|| local_slots(owners).map(|slot| (slot, slot)));
+    own.into_iter().flatten().chain(guest.map(|guest| (guest.devices, guest.seat)))
 }
 
 /// The players whose view this machine draws: all of them, unless a peer
@@ -164,10 +222,13 @@ pub(crate) fn someone_is_or_was_seated(seated: Query<(), With<AtActivity>>, mut 
 /// player. (host)
 pub(crate) fn claim_input(
     seated: Query<(&AtActivity, &DrivingParticipant)>,
+    guest: Option<Res<GuestPlayer>>,
     mut participants: Query<(&InputParticipant, &mut ParticipantContexts)>,
 ) {
     for (participant, mut contexts) in &mut participants {
-        let holds = seat_of(PlayerSlot(participant.id.slot()), &seated).is_some();
+        let slot = PlayerSlot(participant.id.slot());
+        let seat = guest.as_ref().map_or(Some(slot), |guest| (guest.devices == slot).then_some(guest.seat));
+        let holds = seat.is_some_and(|seat| seat_of(seat, &seated).is_some());
         // Touch the component only when the claim moves.
         if contexts.is_declared(ACTIVITY_CONTEXT) != holds {
             contexts.sync(ContextClaim::capturing(ACTIVITY_CONTEXT, ACTIVITY_PRIORITY), holds);

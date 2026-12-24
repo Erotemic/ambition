@@ -540,7 +540,7 @@ Do not promote these until the trigger exists:
   whose song changes as it is used can name its tracks
   (`FrontendAudioProfile::with_tracks`) and choose one
   (`ActiveAudioSelection::prefer_track`); the poker table does this
-  (`game/ambition_poker/src/music.rs`, 2026-12-17). `provider` and `experience` share string
+  (`game/ambition_cards/src/music.rs`, 2026-12-17). `provider` and `experience` share string
   vocabulary by maintainer decision; do not start a rename from this item.
 - **Dormant `GatePortalRegistry` cluster:** a real authored gate-portal customer
   or maintainer decision that the feature is dead. Revalidate production

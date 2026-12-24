@@ -9,10 +9,11 @@
 | [`band`](src/band.rs) | A band's song that players join, as simulation state. |
 | [`claim`](src/claim.rs) | The claim of one body on one seat of one activity. |
 | [`ending`](src/ending.rs) | How an activity ended, as a fact of the world that a story asks for (`activity.ended <activity> <result>`). |
+| [`hosted`](src/hosted.rs) | The card tables of a hosted world, on the link. |
 | [`poker`](src/poker.rs) | Poker tables in the world. |
 | [`war`](src/war.rs) | Games of War in the world. |
 
-_5 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_6 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

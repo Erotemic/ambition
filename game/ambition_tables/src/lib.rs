@@ -9,13 +9,21 @@
 //! (`ActivityPress`), so a replay and a peer receive it as they receive a
 //! jump, and the tables here are ordinary rollback state. The drawing crates
 //! read the tables and press; they decide nothing.
+//!
+//! The games of a room are components of that room's root
+//! (`RoomInstanceRoot`). A hosted world replays one room alone, and its games
+//! then go back and run again with it, while those of the other rooms stay as
+//! they are. A room that ends takes its games with it.
 
 pub mod band;
 pub mod claim;
 pub mod ending;
+#[cfg(feature = "hosted_world")]
+pub mod hosted;
 pub mod poker;
 pub mod war;
 
+use ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot;
 use ambition_platformer2d::platformer::schedule::{GameplayGated, Platformer2dSimulationPhase, SimScheduleExt as _};
 use ambition_platformer2d::engine_core::snapshot::{DomainDeclaration, RollbackRegistrar, SessionRegistrar};
 use bevy::prelude::*;
@@ -35,39 +43,35 @@ impl DomainDeclaration for TablesDomain {
     fn rollback_rows<R: RollbackRegistrar>(registrar: &mut R) {
         registrar
             .rollback_component_clone_probed::<claim::AtActivity>(OWNER, "tables.at_activity", claim::AtActivity::probe)
-            .rollback_resource_clone_checksum::<poker::PokerGames>(
+            .rollback_component_clone_probed::<poker::PokerGames>(
                 OWNER,
                 "tables.poker_games",
-                "each open table: its cards, chips, players, pace and pending arrivals",
                 poker::PokerGames::checksum,
             )
-            .rollback_resource_clone_checksum::<war::WarGames>(
+            .rollback_component_clone_probed::<war::WarGames>(
                 OWNER,
                 "tables.war_games",
-                "each open game of War: the piles, the players and the pace",
                 war::WarGames::checksum,
             )
-            .rollback_resource_clone_checksum::<band::BandSongs>(
+            .rollback_component_clone_probed::<band::BandSongs>(
                 OWNER,
                 "tables.band_songs",
-                "the song on each stage where a player sits in: its clock and each player's run",
                 band::BandSongs::checksum,
             );
     }
 
-    fn session<S: SessionRegistrar>(session: &mut S) {
-        session.reset_with_each_session::<poker::PokerGames>().reset_with_each_session::<war::WarGames>().reset_with_each_session::<band::BandSongs>();
-    }
+    // The room roots go with their session, and the games with them.
+    fn session<S: SessionRegistrar>(_: &mut S) {}
 }
 
 pub struct TablesPlugin;
 
 impl Plugin for TablesPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<poker::PokerGames>()
-            .init_resource::<war::WarGames>()
-            .init_resource::<band::BandSongs>()
-            .init_resource::<ambition_platformer2d::characters::control::SeatActivityPresses>()
+        app.register_required_components::<RoomInstanceRoot, poker::PokerGames>();
+        app.register_required_components::<RoomInstanceRoot, war::WarGames>();
+        app.register_required_components::<RoomInstanceRoot, band::BandSongs>();
+        app.init_resource::<ambition_platformer2d::characters::control::SeatActivityPresses>()
             .insert_resource(poker::PokerTables::load())
             .insert_resource(war::WarTables::load());
         let bands = band::Bands::load();
@@ -81,16 +85,18 @@ impl Plugin for TablesPlugin {
             (ActivitySet::EndClaims, ActivitySet::Play)
                 .chain()
                 .in_set(GameplayGated)
-                .in_set(Platformer2dSimulationPhase::FeatureInteraction),
+                .in_set(Platformer2dSimulationPhase::FeatureInteraction)
+                // A guest of a hosted world gets the tables from its host.
+                .run_if(not(claim::decided_elsewhere)),
         );
         app.add_systems(
             sim,
             (
                 claim::end_disturbed_claims.run_if(any_with_component::<claim::AtActivity>).in_set(ActivitySet::EndClaims),
                 (
-                    poker::play.run_if(|games: Res<poker::PokerGames>| !games.0.is_empty()),
-                    war::play.run_if(|games: Res<war::WarGames>| !games.0.is_empty()),
-                    band::play.run_if(|songs: Res<band::BandSongs>| !songs.0.is_empty()),
+                    poker::play.run_if(|games: Query<&poker::PokerGames>| games.iter().any(|games| !games.0.is_empty())),
+                    war::play.run_if(|games: Query<&war::WarGames>| games.iter().any(|games| !games.0.is_empty())),
+                    band::play.run_if(|songs: Query<&band::BandSongs>| songs.iter().any(|songs| !songs.0.is_empty())),
                     band::join.run_if(any_with_component::<ambition_platformer2d::actors::body::performance::SittingIn>),
                 )
                     .chain()

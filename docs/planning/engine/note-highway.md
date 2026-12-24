@@ -22,7 +22,7 @@ The board and flame pictures are plain ones that the crate makes. Authored art i
 
 ## Crates
 
-Use the same division as `bevy_poker_core` and `bevy_poker`. Neither crate
+Use the same division as `bevy_poker_core` and `bevy_cards`. Neither crate
 knows Ambition.
 
 | Crate | Owns |
@@ -70,7 +70,7 @@ Jon, 2026-12-22: *"a new small standalone game we add to the selection screen
 that does the rhythm guitar-hero-style game with some of the music tracks
 we've been building."*
 
-`game/ambition_poker` is the template: a launcher row and route, with its own
+`game/ambition_cards` is the template: a launcher row and route, with its own
 scene and declared songs. The new glue crate is `game/ambition_rhythm`
 (a working name). It draws one 3D scene through one camera, with no
 platformer scene behind it. This also applies to a device whose platformer

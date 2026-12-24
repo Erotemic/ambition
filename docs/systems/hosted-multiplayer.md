@@ -28,6 +28,7 @@ guest as two processes.
 | Host to guest | Body, life, plan and pace rows; spawn rows; row recipes | Rows are observations. They do not give the guest authority. |
 | Host to guest | `BodyContinuation` for a body that a guest drives | The complete canonical state that the next steps of the body read |
 | Host to guest | `SeatAdmission`, `SeatPossessionRow` | The host decides which body a seat drives. |
+| Host to guest | `TablesRow` (`ambition_tables`) | The [card tables](card-tables.md) of the guest's room, as far as they are final |
 | Host to guest | `WorldWriteDecided` | The host's answer to a world write that a guest's script also asked for |
 | Guest to host | `GuestInput` with a tick stamp; `GuestRoom` | The input goes through the same seam as a local device. |
 

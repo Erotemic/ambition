@@ -585,9 +585,9 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
         // Smash's row opens its select screen, not a match.
         ambition_demo_smash::SMASH_SELECT_ROUTE,
     ];
-    // The poker table draws, so the hub installs it only in a build that renders.
+    // The card tables draw, so the hub installs it only in a build that renders.
     #[cfg(feature = "render")]
-    expected.push(ambition_poker::POKER_ROUTE);
+    expected.push(ambition_cards::CARDS_ROUTE);
     #[cfg(feature = "card_view")]
     expected.push(ambition_rhythm::RHYTHM_ROUTE);
     assert_eq!(
@@ -613,7 +613,7 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     for unlisted in [
         ambition_app::app::versus::VERSUS_GAMEPLAY_ROUTE,
         #[cfg(feature = "render")]
-        ambition_poker::showcase::SHOWCASE_ROUTE,
+        ambition_cards::showcase::SHOWCASE_ROUTE,
     ] {
         assert!(
             registered.iter().any(|name| name == unlisted),
@@ -4189,4 +4189,56 @@ fn each_game_of_the_launcher_names_its_own_look() {
             assert_ne!(a, b, "two games of the launcher show one look: {rows:?}");
         }
     }
+}
+
+/// The launcher's "Cards" row opens a choice of game. War and poker each open
+/// their own table, a closed table goes back to the choice, and the way out
+/// goes home.
+#[cfg(feature = "render")]
+#[test]
+fn the_cards_row_offers_each_game_and_comes_back_to_the_choice() {
+    use ambition_cards::choice::GameChoice;
+    use ambition_cards::{CardGame, CardSession, TableCommand, TableGame};
+    fn press(app: &mut App, key: bevy::input::keyboard::KeyCode) {
+        app.world_mut().resource_mut::<ButtonInput<bevy::input::keyboard::KeyCode>>().press(key);
+        app.update();
+        app.world_mut().resource_mut::<ButtonInput<bevy::input::keyboard::KeyCode>>().release(key);
+        for _ in 0..4 {
+            app.update();
+        }
+    }
+    use bevy::input::keyboard::KeyCode::{ArrowDown, ArrowRight, Enter};
+    let mut app = shell_host_app();
+    settle(&mut app);
+    launch_labeled(&mut app, "Cards");
+    settle(&mut app);
+    assert_eq!(active_route(&app).as_deref(), Some(ambition_cards::CARDS_ROUTE));
+    assert!(app.world().get_resource::<CardSession>().is_none(), "no game is open before the player takes one");
+    for (place, game) in CardGame::ALL.into_iter().enumerate() {
+        assert_eq!(app.world().resource::<GameChoice>().place, place, "{game:?} is marked");
+        press(&mut app, Enter);
+        settle(&mut app);
+        assert!(app.world().get_resource::<GameChoice>().is_none(), "the table is in place of the choice");
+        let session = app.world().resource::<CardSession>();
+        assert_eq!(matches!(session.spec.game, TableGame::Piles { .. }), game == CardGame::War, "{game:?}");
+        if game == CardGame::War {
+            let seen = |app: &App| app.world().resource::<ambition_cards::house_war::HouseWar>().battles();
+            assert_eq!(seen(&app), 0, "a battle waits for the player");
+            app.world_mut().write_message(TableCommand::TurnUp { seat: 0 });
+            for _ in 0..10 {
+                app.update();
+            }
+            assert_eq!(seen(&app), 1);
+        }
+        app.world_mut().write_message(TableCommand::Close);
+        settle(&mut app);
+        assert!(app.world().get_resource::<CardSession>().is_none());
+        assert_eq!(app.world().resource::<GameChoice>().place, place, "a closed table goes back to its tile");
+        press(&mut app, ArrowRight);
+    }
+    press(&mut app, ArrowDown);
+    press(&mut app, Enter);
+    settle(&mut app);
+    assert_home(&mut app, "the way out of the card games");
+    assert!(app.world().get_resource::<GameChoice>().is_none());
 }

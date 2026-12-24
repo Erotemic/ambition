@@ -2,10 +2,11 @@
 members = [
     "crates/ambition_htn",
     "crates/bevy_card_orbit",
+    "crates/bevy_cards_core",
     "crates/bevy_poker_core",
     "crates/bevy_war_core",
-    "crates/bevy_poker",
-    "game/ambition_poker",
+    "crates/bevy_cards",
+    "game/ambition_cards",
     "game/ambition_tables",
     "crates/bevy_note_highway_core",
     "crates/bevy_note_highway",

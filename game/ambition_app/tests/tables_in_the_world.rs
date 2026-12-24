@@ -8,7 +8,7 @@ use ambition_platformer2d::characters::control::{PlayerSlot, SeatActivityPresses
 use ambition_platformer2d::engine_core::{ActivityPress, ControlFrame};
 use ambition_platformer2d::input::participant::SeatInputContexts;
 use ambition_platformer2d::persistence::save::AmbitionGameSave;
-use ambition_tables::claim::{AtActivity, ACTIVITY_CONTEXT};
+use ambition_tables::claim::{games_everywhere, AtActivity, ACTIVITY_CONTEXT};
 use ambition_tables::poker::{rules::PlayerAction, Ask, PokerGame, PokerGames, PokerTables, Sitter};
 use ambition_tables::war::{WarGames, WarTables, TURN_UP};
 use bevy::prelude::*;
@@ -48,7 +48,11 @@ fn press(app: &mut App, slot: u8, press: ActivityPress) {
 }
 
 fn game(app: &App) -> Option<&PokerGame> {
-    app.world().resource::<PokerGames>().0.get(TABLE).map(|game| &**game)
+    games_everywhere::<PokerGames>(app.world()).into_iter().find_map(|games| games.0.get(TABLE)).map(|game| &**game)
+}
+
+fn someone_is_at_war(app: &App) -> bool {
+    games_everywhere::<WarGames>(app.world()).iter().any(|games| !games.0.is_empty())
 }
 
 fn purse(app: &App, body: Entity) -> i32 {
@@ -170,7 +174,7 @@ fn a_game_of_war_has_a_winner_that_a_story_can_ask_for() {
         press(&mut app, slot, ActivityPress::LEAVE);
     }
     updates(&mut app, 3);
-    assert!(app.world().resource::<WarGames>().0.is_empty());
+    assert!(!someone_is_at_war(&app));
 
     // The inn's people ask these flags after a save and a load.
     use ambition_app::AmbitionSim as _;
@@ -236,7 +240,7 @@ fn a_poker_night_and_a_war_are_remembered_after_a_load() {
 
     cross(&mut app, scout, PlayerSlot(0), "hobford_plough");
     converse(&mut app, "npc_hobford_duckworth", &["Is that a deck of cards?", "Deal me in."]);
-    until(&mut app, 60, "game of War", |app| !app.world().resource::<WarGames>().0.is_empty());
+    until(&mut app, 60, "game of War", |app| someone_is_at_war(app));
     until(&mut app, 20_000, "end of the war", |app| {
         press(app, 0, TURN_UP);
         !ended(app, "war.hobford_inn.winner").is_empty()
@@ -276,10 +280,10 @@ fn each_player_at_a_war_table_has_a_table_and_turns_its_own_card() {
     updates(&mut app, 10);
     let drawn = |app: &mut App| {
         let world = app.world_mut();
-        world.query::<&ambition_poker::TableViewer>().iter(world).filter_map(|viewer| viewer.seat).count()
+        world.query::<&ambition_cards::TableViewer>().iter(world).filter_map(|viewer| viewer.seat).count()
     };
     assert_eq!(drawn(&mut app), 2);
-    let battles = |app: &App| app.world().resource::<WarGames>().0["hobford_inn"].war.battles();
+    let battles = |app: &App| games_everywhere::<WarGames>(app.world())[0].0["hobford_inn"].war.battles();
     tap(&mut app, pads[0], GamepadButton::South);
     updates(&mut app, 10);
     assert_eq!(battles(&app), 0, "the battle waits for the second player");
@@ -341,11 +345,12 @@ fn two_peers_finish_a_hand_of_poker() {
             for body in bodies {
                 ambition_tables::poker::sit_down(sim.world_mut(), body, &def).unwrap();
             }
-            let mut games = sim.world_mut().resource_mut::<PokerGames>();
+            let world = sim.world_mut();
+            let mut games = world.query::<&mut PokerGames>().single_mut(world).unwrap();
             std::sync::Arc::make_mut(games.0.get_mut("wet_whistle_friendly").unwrap()).pace = 64;
         },
     );
-    let table = alice.world().resource::<PokerGames>().0.get("wet_whistle_friendly").expect("both players still sit");
+    let table = games_everywhere::<PokerGames>(alice.world())[0].0.get("wet_whistle_friendly").expect("both players still sit");
     assert!(table.table.hands_dealt() >= 2, "a hand is over: {}", table.table.hands_dealt());
     assert_eq!(table.players().count(), 2, "the second player was dealt in");
 }
@@ -363,7 +368,7 @@ fn two_peers_fight_a_war() {
             }
         },
     );
-    let game = &alice.world().resource::<WarGames>().0["hobford_inn"];
+    let game = &games_everywhere::<WarGames>(alice.world())[0].0["hobford_inn"];
     assert!(game.war.battles() >= 2, "{} battles", game.war.battles());
 }
 
@@ -414,7 +419,7 @@ fn the_tables_are_drawn_in_their_players_views() {
             app.world_mut().entity_mut(bodies[0]).insert(BodyWallet { balance: PURSE });
             sit(&mut app, bodies[0]).unwrap();
             updates(&mut app, 400);
-            assert!(app.world().resource::<ambition_poker::in_world::WatchedTable>().is_open());
+            assert!(app.world().resource::<ambition_cards::in_world::WatchedTable>().is_open());
         }
         capture_frame(&mut app);
     }

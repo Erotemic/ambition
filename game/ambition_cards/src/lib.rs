@@ -1,0 +1,267 @@
+//! Ambition's card games, on the tables of `bevy_cards`.
+//!
+//! The launcher lists "Cards", which opens the [`CARDS_ROUTE`] route. The
+//! player chooses a game there ([`choice`]) and sits down: Hold'em at the
+//! saloon ([`tables::demo_table`]), or War at the inn ([`house_war`]). A
+//! closed table goes back to the choice. Set `AMBITION_BOOT_ROUTE=card_table`
+//! to start at the choice, and `AMBITION_CARD_GAME=war` with it to start at a
+//! game.
+//!
+//! The table's look is the saloon skin ([`skin`]), its seats are the
+//! characters of [`tables`], and their reactions are lines from the same
+//! place.
+
+pub mod choice;
+pub mod controls;
+pub mod house_war;
+pub mod in_world;
+pub mod music;
+pub mod puppets;
+pub mod showcase;
+pub mod skin;
+pub mod sounds;
+pub mod tables;
+
+use bevy::prelude::*;
+pub use bevy_cards::{CardSession, TableCommand, TableGame, TableViewer};
+use bevy_cards::{CardTablePlugin, CardSessionFinished};
+
+use ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog;
+use ambition_platformer2d::game_shell::{
+    ExperienceRegistration, ShellCommand, ShellExperienceRegistry, ShellRouteCatalog, ShellRouteSpec, ShellRouter,
+};
+
+use choice::GameChoice;
+pub use choice::CardGame;
+
+/// The launcher route: the choice of a game, and its table.
+pub const CARDS_ROUTE: &str = "card_table";
+/// The experience that owns it.
+pub const CARDS_EXPERIENCE: &str = "card_games";
+
+pub struct AmbitionCardsPlugin;
+
+impl Plugin for AmbitionCardsPlugin {
+    fn build(&self, app: &mut App) {
+        if !app.is_plugin_added::<CardTablePlugin>() {
+            app.add_plugins(CardTablePlugin);
+        }
+        app.world_mut()
+            .get_resource_or_insert_with(ShellRouteCatalog::default)
+            .register(ShellRouteSpec::new(CARDS_ROUTE, CARDS_EXPERIENCE));
+        app.world_mut()
+            .get_resource_or_insert_with(ShellRouteCatalog::default)
+            .register(ShellRouteSpec::new(showcase::SHOWCASE_ROUTE, showcase::SHOWCASE_EXPERIENCE));
+        {
+            let mut registry = app.world_mut().get_resource_or_insert_with(ShellExperienceRegistry::default);
+            registry.register(
+                ExperienceRegistration::new(CARDS_EXPERIENCE, "Cards", CARDS_ROUTE)
+                    .with_description("Texas Hold'em at the saloon, or War at the inn"),
+            );
+            registry.register(
+                ExperienceRegistration::new(showcase::SHOWCASE_EXPERIENCE, "Saloon Poker: showcase", showcase::SHOWCASE_ROUTE)
+                    .with_description("The poker table's characters and motions, played from a script")
+                    .unlisted(),
+            );
+        }
+        {
+            // The table has its own bindings (`controls`), also in Ambition's world.
+            use ambition_platformer2d::input::{DeclareGameControls as _, GameControls};
+            for experience in [CARDS_EXPERIENCE, showcase::SHOWCASE_EXPERIENCE] {
+                app.declare_game_controls(experience, GameControls::speaking([]));
+            }
+        }
+        app.init_resource::<showcase::Showcase>();
+        app.add_systems(PreUpdate, controls::fit_to_safe_area);
+        app.init_resource::<RouteTable>();
+        app.init_resource::<TableActivation>();
+        app.init_resource::<in_world::WatchedTable>();
+        // `AMBITION_CARDS_STEP=0.0333`: each frame is that many seconds of the
+        // table, whatever it took to draw; for recordings.
+        if let Some(step) = std::env::var("AMBITION_CARDS_STEP").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
+            app.world_mut().resource_mut::<bevy_cards::motion::PresentationClock>().fixed_step = Some(step);
+        }
+        music::declare(app);
+        app.init_resource::<skin::PendingTable>();
+        app.add_systems(Update, controls::claim_the_route.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
+        app.add_systems(
+            Update,
+            (controls::route_the_seats, controls::name_the_controls)
+                .chain()
+                .after(ambition_platformer2d::input::InputSet::ResolveContext)
+                .before(bevy_cards::TableSystems::Input),
+        );
+        app.add_systems(
+            Update,
+            (
+                (
+                    close_with_the_route,
+                    arrive,
+                    choice::choose,
+                    open_the_game,
+                    choice::show_the_choice,
+                    in_world::watch_the_table,
+                    skin::load_saloon_art,
+                    skin::settle_saloon_art,
+                    skin::open_pending_table,
+                    note_the_table_activation,
+                    skin::release_saloon_art,
+                )
+                    .chain(),
+                leave_when_closed.before(arrive),
+                tables::speak_reactions,
+                tables::remark_on_a_peek,
+            )
+                .before(bevy_cards::TableSystems::Input),
+        );
+        app.add_systems(Update, (in_world::send_the_presses, house_war::run_the_house_game).after(bevy_cards::TableSystems::Input).before(bevy_cards::TableSystems::Present));
+        app.add_systems(
+            Update,
+            (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues, sounds::click_controls, music::follow_the_table)
+                .chain()
+                .after(bevy_cards::TableSystems::Present)
+                .before(bevy_cards::TableSystems::Draw),
+        );
+    }
+}
+
+/// What the route has open, by the route activation that opened it.
+#[derive(Resource, Default)]
+pub(crate) struct RouteTable {
+    activation: Option<u64>,
+    /// The game at its table.
+    pub(crate) game: Option<CardGame>,
+}
+
+/// The active route, if it is one of the card routes: its activation, and
+/// whether it is the showcase.
+pub(crate) fn active_card_route(router: &ShellRouter) -> Option<(u64, bool)> {
+    router
+        .active
+        .as_ref()
+        .filter(|active| [CARDS_ROUTE, showcase::SHOWCASE_ROUTE].contains(&active.route_id.as_str()))
+        .map(|active| (active.activation_id.0, active.route_id.as_str() == showcase::SHOWCASE_ROUTE))
+}
+
+/// Arriving at a route opens the choice of a game, or the showcase's table.
+/// The choice ends with its route.
+fn arrive(
+    mut commands: Commands,
+    router: Option<Res<ShellRouter>>,
+    session: Option<Res<CardSession>>,
+    mut route: ResMut<RouteTable>,
+    mut showcase: ResMut<showcase::Showcase>,
+    mut pending: ResMut<skin::PendingTable>,
+    catalog: Res<CharacterCatalog>,
+) {
+    let current = router.as_deref().and_then(active_card_route);
+    if route.activation.is_some() && route.activation != current.map(|(activation, _)| activation) {
+        *route = RouteTable::default();
+        commands.remove_resource::<GameChoice>();
+    }
+    let Some((activation, is_showcase)) = current else { return };
+    if session.is_some() || route.activation == Some(activation) {
+        return;
+    }
+    route.activation = Some(activation);
+    *showcase = showcase::Showcase { active: is_showcase, ..default() };
+    if is_showcase {
+        *pending = skin::PendingTable(Some(showcase::showcase_table(&catalog)), skin::Room::Saloon);
+    } else {
+        let taken = CardGame::asked_for();
+        let mut choice = GameChoice::at(taken);
+        choice.taken = taken;
+        commands.insert_resource(choice);
+    }
+}
+
+/// Open the table of the game that the player took. The choice stays on the
+/// screen until the table is there.
+fn open_the_game(
+    mut commands: Commands,
+    choice: Option<Res<GameChoice>>,
+    session: Option<Res<CardSession>>,
+    mut route: ResMut<RouteTable>,
+    mut pending: ResMut<skin::PendingTable>,
+    catalog: Res<CharacterCatalog>,
+) {
+    let Some(game) = choice.and_then(|choice| choice.taken) else { return };
+    if session.is_some() {
+        commands.remove_resource::<GameChoice>();
+        return;
+    }
+    if route.game.is_some() {
+        return;
+    }
+    route.game = Some(game);
+    let (avatar, seed) = (tables::avatar(&catalog), tables::session_seed());
+    *pending = match game {
+        CardGame::Poker => skin::PendingTable(Some(tables::demo_table(seed, avatar, &catalog)), skin::Room::Saloon),
+        CardGame::War => {
+            let war = house_war::HouseWar::new(avatar.id, seed);
+            let table = war.table(&catalog);
+            commands.insert_resource(war);
+            skin::PendingTable(Some(table), skin::Room::Inn)
+        }
+    };
+}
+
+/// A closed table goes back to the choice, and the showcase's goes home. Only
+/// the table of the route now active: a table closed because its route ended
+/// goes nowhere.
+fn leave_when_closed(
+    mut commands: Commands,
+    router: Option<Res<ShellRouter>>,
+    mut route: ResMut<RouteTable>,
+    mut finished: MessageReader<CardSessionFinished>,
+    mut shell: MessageWriter<ShellCommand>,
+) {
+    let current = router.as_deref().and_then(active_card_route);
+    for _ in finished.read() {
+        match current {
+            Some((activation, showcase)) if route.activation == Some(activation) => {
+                if showcase {
+                    shell.write(ShellCommand::QuitToHome);
+                } else {
+                    commands.insert_resource(GameChoice::at(route.game.take()));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The route activation a table belongs to: the card route that opened it,
+/// or the game route in which a story sat the player down.
+#[derive(Resource, Default)]
+struct TableActivation(Option<u64>);
+
+/// Note the activation a table opens in; forget it when the table closes.
+fn note_the_table_activation(
+    router: Option<Res<ShellRouter>>,
+    session: Option<Res<CardSession>>,
+    pending: Res<skin::PendingTable>,
+    mut owner: ResMut<TableActivation>,
+) {
+    if session.is_none() && pending.0.is_none() {
+        owner.0 = None;
+    } else if owner.0.is_none() {
+        owner.0 = router.as_deref().and_then(|router| router.active.as_ref()).map(|active| active.activation_id.0);
+    }
+}
+
+/// A table ends with its route activation. Going home, or to another game,
+/// closes it, so that nothing of it stays drawn over the next route.
+fn close_with_the_route(world: &mut World) {
+    let Some(owner) = world.resource::<TableActivation>().0 else { return };
+    let current = world.get_resource::<ShellRouter>().and_then(|router| router.active.as_ref()).map(|active| active.activation_id.0);
+    if current == Some(owner) {
+        return;
+    }
+    world.resource_mut::<TableActivation>().0 = None;
+    world.resource_mut::<skin::PendingTable>().0 = None;
+    world.resource_mut::<showcase::Showcase>().active = false;
+    // The world the table was in has ended, and its claims with it.
+    *world.resource_mut::<in_world::WatchedTable>() = default();
+    bevy_cards::session::close_table(world);
+}

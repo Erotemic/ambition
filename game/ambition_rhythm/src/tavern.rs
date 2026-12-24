@@ -25,7 +25,7 @@ use ambition_platformer2d::engine_core::ActivityPress;
 use ambition_platformer2d::input::participant::SeatInputContexts;
 use ambition_platformer2d::input::{ActiveDevice, InputOwner, ParticipantId, PhysicalControl, SeatActiveDevices, SeatDeviceOwners};
 use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_RENDER_LAYER, ACTIVITY_VIEWS};
-use ambition_platformer2d::platformer::lifecycle::{LiveRooms, LiveSessionScope, SpawnSessionScopedExt as _};
+use ambition_platformer2d::platformer::lifecycle::{LiveRoomOf, LiveRooms, LiveSessionScope, SpawnSessionScopedExt as _};
 use ambition_platformer2d::render::ui_fonts::{UiFontWeight, UiFonts};
 use ambition_platformer2d::render::ui_surface::ParticipantSurface;
 use ambition_platformer2d::sfx::{SfxEmitter, SfxId, SfxMessage, SfxWriter};
@@ -152,14 +152,14 @@ impl Plugin for TavernPlugin {
     }
 }
 
-fn a_song_is_here(songs: Option<Res<BandSongs>>, tracks: Query<(), With<TavernOwned>>, sound: Res<TavernSound>) -> bool {
-    songs.is_some_and(|songs| !songs.0.is_empty()) || !tracks.is_empty() || !sound.band.is_empty()
+fn a_song_is_here(songs: Query<&BandSongs>, tracks: Query<(), With<TavernOwned>>, sound: Res<TavernSound>) -> bool {
+    songs.iter().any(|songs| !songs.0.is_empty()) || !tracks.is_empty() || !sound.band.is_empty()
 }
 
 /// The song that `slot` plays in, and its place in it.
-fn part_of<'a>(slot: PlayerSlot, seated: &Query<(&AtActivity, &DrivingParticipant)>, songs: &'a BandSongs) -> Option<(&'a str, &'a BandSong, &'a BandPlayer)> {
+fn part_of<'a>(slot: PlayerSlot, seated: &Query<(&AtActivity, &DrivingParticipant)>, songs: &'a LiveRoomOf<BandSongs>) -> Option<(&'a str, &'a BandSong, &'a BandPlayer)> {
     let claim = seat_of(slot, seated)?;
-    let (id, song) = songs.0.get_key_value(claim.activity.strip_prefix("song.")?)?;
+    let (id, song) = songs.in_room(claim.room()?)?.0.get_key_value(claim.activity.strip_prefix("song.")?)?;
     let player = song.players.iter().find(|player| player.seat == claim.seat)?;
     Some((id, song, player))
 }
@@ -167,7 +167,7 @@ fn part_of<'a>(slot: PlayerSlot, seated: &Query<(&AtActivity, &DrivingParticipan
 /// Send the lanes that each player holds.
 #[allow(clippy::too_many_arguments)]
 fn press(
-    songs: Option<Res<BandSongs>>,
+    songs: LiveRoomOf<BandSongs>,
     seated: Query<(&AtActivity, &DrivingParticipant)>,
     local: Option<Res<ambition_platformer2d::rollback::LocalPlayers>>,
     contexts: Option<Res<SeatInputContexts>>,
@@ -181,7 +181,7 @@ fn press(
     panels: Query<&TavernPanel>,
     mut sent: Local<BTreeMap<u8, Sent>>,
 ) {
-    let (Some(songs), Some(contexts), Some(mut presses)) = (songs, contexts, presses) else { return };
+    let (Some(contexts), Some(mut presses)) = (contexts, presses) else { return };
     let mut playing = BTreeSet::new();
     for slot in local_slots(local.as_deref()) {
         let Some((_, _, player)) = part_of(slot, &seated, &songs) else { continue };
@@ -272,7 +272,7 @@ fn viewport(surface: &ParticipantSurface, slot: PlayerSlot, target: UVec2) -> Op
 fn show_the_tracks(
     mut commands: Commands,
     time: Res<Time>,
-    songs: Option<Res<BandSongs>>,
+    songs: LiveRoomOf<BandSongs>,
     seated: Query<(&AtActivity, &DrivingParticipant)>,
     local: Option<Res<ambition_platformer2d::rollback::LocalPlayers>>,
     contexts: Option<Res<SeatInputContexts>>,
@@ -286,11 +286,9 @@ fn show_the_tracks(
     mut panels: Query<(&mut Node, &mut Visibility, &TavernPanel)>,
     mut events: MessageWriter<HighwayEvent>,
 ) {
-    let empty = BandSongs::default();
-    let songs = songs.as_deref().unwrap_or(&empty);
     let mut wanted = BTreeMap::new();
     for slot in local_slots(local.as_deref()) {
-        if let Some((_, song, player)) = part_of(slot, &seated, songs) {
+        if let Some((_, song, player)) = part_of(slot, &seated, &songs) {
             if wanted.len() < ACTIVITY_VIEWS {
                 wanted.insert(slot.0, (song, player));
             }
@@ -466,8 +464,7 @@ fn instrument(slot: &str) -> &str {
     slot.rsplit('_').next().unwrap_or(slot)
 }
 
-fn write_the_score(songs: Option<Res<BandSongs>>, seated: Query<(&AtActivity, &DrivingParticipant)>, mut words: Query<(&TavernWords, &mut Text)>) {
-    let Some(songs) = songs else { return };
+fn write_the_score(songs: LiveRoomOf<BandSongs>, seated: Query<(&AtActivity, &DrivingParticipant)>, mut words: Query<(&TavernWords, &mut Text)>) {
     for (of, mut text) in &mut words {
         let Some((_, song, player)) = part_of(of.0, &seated, &songs) else { continue };
         let run = &player.run;
@@ -491,7 +488,7 @@ fn write_the_score(songs: Option<Res<BandSongs>>, seated: Query<(&AtActivity, &D
 fn hear_the_song(
     mut commands: Commands,
     time: Res<Time<Real>>,
-    songs: Option<Res<BandSongs>>,
+    songs: LiveRoomOf<BandSongs>,
     bands: Option<Res<Bands>>,
     seated: Query<(&AtActivity, &DrivingParticipant)>,
     local: Option<Res<ambition_platformer2d::rollback::LocalPlayers>>,
@@ -506,10 +503,7 @@ fn hear_the_song(
     mut sfx: SfxWriter,
     mut heard: Local<(BTreeMap<String, bool>, BTreeMap<(String, u8), u32>, u32)>,
 ) {
-    let songs = songs.as_deref();
-    let here = songs.and_then(|songs| {
-        local_slots(local.as_deref()).find_map(|slot| part_of(slot, &seated, songs)).map(|(id, song, _)| (id.to_owned(), song))
-    });
+    let here = local_slots(local.as_deref()).find_map(|slot| part_of(slot, &seated, &songs)).map(|(id, song, _)| (id.to_owned(), song));
     let def = here.as_ref().and_then(|(id, _)| bands.as_ref()?.get(id));
     let (Some((id, song)), Some(def)) = (here, def) else {
         if !sound.band.is_empty() {

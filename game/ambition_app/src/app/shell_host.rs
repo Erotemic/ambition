@@ -149,8 +149,8 @@ fn compose_ambition_shell_host_inner(app: &mut App, initial_route: &str) {
     // Hold'em at the saloon: a route of its own, and the picture of the
     // tables in the world.
     #[cfg(feature = "render")]
-    if installs("poker") {
-        app.add_plugins(ambition_poker::AmbitionPokerPlugin);
+    if installs("cards") {
+        app.add_plugins(ambition_cards::AmbitionCardsPlugin);
     }
     // The rhythm game's track is 3D, so only a build with the 3D view has it.
     #[cfg(feature = "card_view")]

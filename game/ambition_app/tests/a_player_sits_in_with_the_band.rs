@@ -88,7 +88,7 @@ fn bob_joins(sim: &mut Platformer2dSimHarness) -> Entity {
 }
 
 fn song(sim: &Platformer2dSimHarness) -> Option<&BandSong> {
-    sim.world().resource::<BandSongs>().0.get("hobford_inn").map(|song| &**song)
+    ambition_tables::claim::games_everywhere::<BandSongs>(sim.world()).into_iter().find_map(|songs| songs.0.get("hobford_inn")).map(|song| &**song)
 }
 
 /// The lanes that a player with perfect hands holds in the next tick.
@@ -282,6 +282,6 @@ fn each_players_track_is_drawn_in_its_view() {
         assert_eq!(app.world().get::<SittingIn>(body).map(SittingIn::slot), Some(PIANO));
     }
     for _ in 0..900 { app.update(); }
-    assert_eq!(app.world().resource::<BandSongs>().0.get("hobford_inn").map(|song| song.players.len()), Some(2));
+    assert_eq!(ambition_tables::claim::games_everywhere::<BandSongs>(app.world()).into_iter().find_map(|songs| songs.0.get("hobford_inn")).map(|song| song.players.len()), Some(2));
     capture_frame(&mut app);
 }

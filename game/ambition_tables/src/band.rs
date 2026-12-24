@@ -18,7 +18,7 @@ use ambition_platformer2d::actors::body::performance::{SitInSlots, SittingIn};
 use ambition_platformer2d::characters::control::DrivingParticipant;
 use ambition_platformer2d::engine_core::snapshot::{checksum_bytes, put_str, put_u64};
 use ambition_platformer2d::engine_core::ActivityPress;
-use ambition_platformer2d::platformer::lifecycle::LiveRooms;
+use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d::platformer::sim_id::SimId;
 use ambition_platformer2d::world::rooms::LiveRoomSpecs;
 use bevy::prelude::*;
@@ -204,8 +204,9 @@ impl BandSong {
     }
 }
 
-/// The song on each stage where a player plays, by the stage's id.
-#[derive(Resource, Clone, Default)]
+/// The song on each stage of a room where a player plays, by the stage's id: a
+/// component of the room's root.
+#[derive(Component, Clone, Default)]
 pub struct BandSongs(pub BTreeMap<String, Arc<BandSong>>);
 
 impl BandSongs {
@@ -231,7 +232,7 @@ impl BandSongs {
 pub(crate) fn join(
     mut commands: Commands,
     bands: Res<Bands>,
-    mut songs: ResMut<BandSongs>,
+    mut stages: Query<(&LiveRoomInstance, &mut BandSongs)>,
     rooms: LiveRooms,
     specs: LiveRoomSpecs,
     sitting: Query<(Entity, &SimId, &SittingIn, &ambition_platformer2d::engine_core::BodyKinematics), (With<DrivingParticipant>, Without<AtActivity>)>,
@@ -241,6 +242,8 @@ pub(crate) fn join(
     for (body, id, instrument, kin) in order {
         let def = specs.spec_of(body).and_then(|room| bands.defs.iter().find(|def| def.room == room.id && def.parts.contains_key(instrument.slot())));
         let Some((def, chart)) = def.and_then(|def| Some((def, bands.chart(def, instrument.slot(), Level::default())?))) else { continue };
+        let room = rooms.of(body);
+        let Some((_, mut songs)) = stages.iter_mut().find(|(live, _)| Some(**live) == room) else { continue };
         // The song that ended leaves the stage first.
         if songs.0.get(&def.id).is_some_and(|song| song.over.is_some()) {
             commands.entity(body).remove::<SittingIn>();
@@ -264,7 +267,7 @@ pub(crate) fn join(
             events: Vec::new(),
             told: 0,
         });
-        commands.entity(body).insert(AtActivity::here(activity(&def.id), seat, rooms.of(body), kin.pos));
+        commands.entity(body).insert(AtActivity::here(activity(&def.id), seat, room, kin.pos));
     }
 }
 
@@ -272,80 +275,82 @@ pub(crate) fn join(
 pub(crate) fn play(
     mut commands: Commands,
     bands: Res<Bands>,
-    mut songs: ResMut<BandSongs>,
+    mut stages: Query<(&LiveRoomInstance, &mut BandSongs)>,
     seated: Seated,
     bodies: Query<(Entity, &SimId)>,
     mut endings: Endings,
 ) {
-    songs.0.retain(|id, song| {
-        let Some(def) = bands.get(id) else { return false };
-        let activity = activity(id);
-        let song = Arc::make_mut(song);
-        song.ticks += 1;
-        let now = song.now();
-        let closes = song.over.is_some_and(|over| over >= CURTAIN);
-        let mut last = None;
-        song.players.retain_mut(|player| {
-            let at = seated.at(&activity, player.seat);
-            let press = at.map(|(_, press)| press).unwrap_or_default();
-            if closes || press == ActivityPress::LEAVE || at.is_none() {
-                let body = bodies.iter().find(|(_, id)| **id == player.body).map(|(body, _)| body);
-                if let Some(body) = body {
-                    commands.entity(body).remove::<(AtActivity, SittingIn)>();
+    for (&room, mut songs) in stages.iter_mut().sort::<&LiveRoomInstance>().filter(|(_, songs)| !songs.0.is_empty()) {
+        songs.0.retain(|id, song| {
+            let Some(def) = bands.get(id) else { return false };
+            let activity = activity(id);
+            let song = Arc::make_mut(song);
+            song.ticks += 1;
+            let now = song.now();
+            let closes = song.over.is_some_and(|over| over >= CURTAIN);
+            let mut last = None;
+            song.players.retain_mut(|player| {
+                let at = seated.at(room, &activity, player.seat);
+                let press = at.map(|(_, press)| press).unwrap_or_default();
+                if closes || press == ActivityPress::LEAVE || at.is_none() {
+                    let body = bodies.iter().find(|(_, id)| **id == player.body).map(|(body, _)| body);
+                    if let Some(body) = body {
+                        commands.entity(body).remove::<(AtActivity, SittingIn)>();
+                    }
+                    last = Some(body);
+                    return false;
                 }
-                last = Some(body);
-                return false;
-            }
-            let (mut pressed, before) = (0, player.down);
-            match Ask::of(press) {
-                Some(Ask::Hands(down)) => {
-                    pressed = down & !before;
-                    player.down = down;
+                let (mut pressed, before) = (0, player.down);
+                match Ask::of(press) {
+                    Some(Ask::Hands(down)) => {
+                        pressed = down & !before;
+                        player.down = down;
+                    }
+                    Some(Ask::Star) => {
+                        player.run.start_star();
+                    }
+                    // Until the first note is played or missed.
+                    Some(Ask::Setup { level, timing }) if player.run.hits() + player.run.misses() == 0 => {
+                        if let Some(chart) = bands.chart(def, &player.slot, level) {
+                            player.run = Run::starting_at(chart, player.from);
+                            player.level = level;
+                            player.late = f64::from(timing) / 1000.0;
+                        }
+                    }
+                    _ => {}
                 }
-                Some(Ask::Star) => {
-                    player.run.start_star();
+                for event in player.run.play(now - player.late, pressed, player.down) {
+                    player.events.push((player.told, event));
+                    player.told += 1;
                 }
-                // Until the first note is played or missed.
-                Some(Ask::Setup { level, timing }) if player.run.hits() + player.run.misses() == 0 => {
-                    if let Some(chart) = bands.chart(def, &player.slot, level) {
-                        player.run = Run::starting_at(chart, player.from);
-                        player.level = level;
-                        player.late = f64::from(timing) / 1000.0;
+                let old = player.events.len().saturating_sub(KEPT);
+                player.events.drain(..old);
+                true
+            });
+            if song.players.is_empty() {
+                // The last player went before the end.
+                if song.over.is_none() {
+                    if let Some(body) = last {
+                        endings.record(body, &activity, "left");
                     }
                 }
-                _ => {}
+                return false;
             }
-            for event in player.run.play(now - player.late, pressed, player.down) {
-                player.events.push((player.told, event));
-                player.told += 1;
+            if let Some(over) = &mut song.over {
+                *over += 1;
+            } else if song.players.iter().all(|player| player.run.finished()) {
+                song.over = Some(0);
+                let share = song.best_share();
+                let result = if share >= 0.9 { "great" } else if share >= 0.6 { "good" } else { "rough" };
+                song.result = Some(result);
+                let body = bodies.iter().find(|(_, id)| **id == song.players[0].body).map(|(body, _)| body);
+                endings.record(body, &activity, result);
+                endings.record(body, &format!("{activity}.players"), if song.players.len() > 1 { "more" } else { "one" });
+                info!("song: {id} is over: {result}, {:.0}% of the notes", share * 100.0);
             }
-            let old = player.events.len().saturating_sub(KEPT);
-            player.events.drain(..old);
             true
         });
-        if song.players.is_empty() {
-            // The last player went before the end.
-            if song.over.is_none() {
-                if let Some(body) = last {
-                    endings.record(body, &activity, "left");
-                }
-            }
-            return false;
-        }
-        if let Some(over) = &mut song.over {
-            *over += 1;
-        } else if song.players.iter().all(|player| player.run.finished()) {
-            song.over = Some(0);
-            let share = song.best_share();
-            let result = if share >= 0.9 { "great" } else if share >= 0.6 { "good" } else { "rough" };
-            song.result = Some(result);
-            let body = bodies.iter().find(|(_, id)| **id == song.players[0].body).map(|(body, _)| body);
-            endings.record(body, &activity, result);
-            endings.record(body, &format!("{activity}.players"), if song.players.len() > 1 { "more" } else { "one" });
-            info!("song: {id} is over: {result}, {:.0}% of the notes", share * 100.0);
-        }
-        true
-    });
+    }
 }
 
 #[cfg(test)]

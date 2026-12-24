@@ -243,8 +243,10 @@ Launch targets (mode aliases):
                           measured only once the cast is released
                           (ambition_app_tools/smash_match_profile). Windowed by
                           default; --headless steps it with no window at all.
-  poker                   Saloon Poker: the game host booted straight to the
-                          Hold'em table (AMBITION_BOOT_ROUTE=poker_table).
+  cards                   The card games: the game host booted straight to the
+                          choice of a game (AMBITION_BOOT_ROUTE=card_table).
+  poker, war              One card game's table (AMBITION_CARD_GAME with that
+                          route).
   rhythm                  The rhythm game: the game host booted straight to the
                           note highway (AMBITION_BOOT_ROUTE=rhythm).
   poker-showcase          The poker table's showcase: every pose, a talk and
@@ -502,9 +504,12 @@ while [[ $# -gt 0 ]]; do
             target_bin="smash_match_profile"
             target_kind="match_profile"
             ;;
-        poker|saloon-poker)
-            # The host game, booted to the table's route.
-            export AMBITION_BOOT_ROUTE="${AMBITION_BOOT_ROUTE:-poker_table}"
+        cards|poker|war)
+            # The host game, booted to the card tables' route.
+            export AMBITION_BOOT_ROUTE="${AMBITION_BOOT_ROUTE:-card_table}"
+            if [[ "$1" != cards ]]; then
+                export AMBITION_CARD_GAME="${AMBITION_CARD_GAME:-$1}"
+            fi
             alias_boot_route=1
             ;;
         rhythm)

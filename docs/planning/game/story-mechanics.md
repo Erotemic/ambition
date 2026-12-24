@@ -57,7 +57,7 @@ work.
 | Double jump, wall climb, dash tiers, grapple, Mark/Recall | `abilities.rs`, `items.ron` |
 | Possession that keeps the target's own kit | `control/possession.rs` |
 | Escalating enemy variants (Power Creeps) | five `power_creep` tiers |
-| Texas hold'em with story flags | [poker](../../systems/poker.md) |
+| Texas hold'em with story flags | [poker](../../systems/card-tables.md) |
 | Game-show stage | [Monty show](monty-show-exhibition.md) |
 | Mounts and giant backs | ADR 0020, `ambition_mount` |
 | Unequal abilities in co-op | [multiplayer](multiplayer.md), per-actor gates |

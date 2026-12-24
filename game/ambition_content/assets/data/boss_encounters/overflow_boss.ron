@@ -12,6 +12,7 @@
     id: "overflow_boss",
     name: "Overflow",
     max_hp: 42,
+    slow_motion_finish: true,
     phase1_to_transition_hp: 0.6,
     phase2_to_enrage_hp: 0.25,
     intro_seconds: 2.4,

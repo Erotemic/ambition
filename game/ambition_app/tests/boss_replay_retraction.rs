@@ -175,7 +175,8 @@ fn a_replay_takes_back_a_defeat_since_the_checkpoint_and_everything_it_minted() 
     // The bounty collected, the gauntlet minted, and the chest down.
     for _ in 0..240 {
         let (live, rows) = mints_of(sim.world_mut(), &boss);
-        if balance(sim.world_mut()) > 7 && live > 0 && rows > 0 && reward_chest(sim.world_mut(), BOSS).is_some() {
+        let falling = sim.world_mut().query::<&ambition_platformer2d::world_items::containers::FallingChest>().iter(sim.world()).count();
+        if balance(sim.world_mut()) > 7 && live > 0 && rows > 0 && falling == 0 && reward_chest(sim.world_mut(), BOSS).is_some() {
             break;
         }
         sim.step(AgentAction::default());
@@ -187,7 +188,7 @@ fn a_replay_takes_back_a_defeat_since_the_checkpoint_and_everything_it_minted() 
         "precondition: the defeat minted a reward with a ledger row (live {live}, rows {rows})"
     );
 
-    // The pack's reward, in place of mockingbird's `Custom` relic.
+    // The pack's reward, in place of the mockingbird's hoard.
     {
         let world = sim.world_mut();
         let mut chests = world.query::<(&ambition_platformer2d::combat::components::BossRewardChest, &mut ambition_platformer2d::world_items::containers::ChestFeature,
@@ -204,7 +205,8 @@ fn a_replay_takes_back_a_defeat_since_the_checkpoint_and_everything_it_minted() 
             .data()
             .flag(&ambition_platformer2d::encounter::encounter_reward_looted_flag(BOSS))
     };
-    for _ in 0..60 {
+    // Past the slow finish, which holds the press while the world hangs.
+    for _ in 0..180 {
         let Some((opened, at)) = reward_chest(sim.world_mut(), BOSS) else {
             break;
         };

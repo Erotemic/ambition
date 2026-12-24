@@ -331,6 +331,16 @@ impl CharacterAnimator {
             .unwrap_or_else(|| self.spec.slot_for_anim(self.current))
     }
 
+    /// The name of the row that the authored drawing comes from.
+    pub fn authored_row_name(&self) -> Option<&str> {
+        self.spec.row_name(self.authored_slot())
+    }
+
+    /// [`Self::authored_row_name`], with the frame of it that is drawn.
+    pub fn authored_row_frame(&self) -> Option<(&str, usize)> {
+        Some((self.authored_row_name()?, self.frame))
+    }
+
     /// `slot`, or its mirror row while drawing the other side.
     fn mirror_of(&self, slot: usize) -> usize {
         if self.mirrored {

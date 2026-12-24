@@ -287,7 +287,8 @@ const AURA_RATE: f32 = 10.0;
 // share `core.w` of it is over the body, and the rest is behind. `middle.w`
 // is how strong it is: a distant or a gathering power is a wash.
 fn aura(s: vec2<f32>, pixel: vec2<f32>, down: vec2<f32>, right: vec2<f32>, t: f32) -> vec4<f32> {
-    let place = vec2<f32>(dot(pixel, right), 0.5 - dot(pixel, down)) * AURA_REACH / max(flow.z, 0.001);
+    let along = abs(down.y) + abs(down.x) * frame.x;
+    let place = vec2<f32>(dot(pixel, right), 0.5 * along - dot(pixel, down)) * AURA_REACH / max(flow.z, 0.001);
     let at = (place - AURA_LO) / (AURA_HI - AURA_LO);
     if (any(at < vec2<f32>(0.0)) || any(at > vec2<f32>(1.0))) {
         discard;

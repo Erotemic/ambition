@@ -189,3 +189,25 @@ fn a_misspelled_technique_key_is_refused_by_the_shipped_composition() {
          runtime, matches no handler, and the move plays and does nothing"
     );
 }
+
+/// Ambition's cast keep their auras as guests on a platform-fighter stage, in
+/// each of their looks. The stage takes no fire for its props from Ambition.
+#[test]
+fn a_guest_fighter_keeps_its_aura_on_a_platform_fighter_stage() {
+    use ambition_platformer2d::world::scoped_rules::{ActiveRoom, DeclaredRules};
+    use ambition_platformer2d::vfx::ignition::IgnitionLooks;
+
+    assert_eq!(ambition_content::reload::GUEST_STAGE_MODE, ambition_demo_smash::SMASH_MODE);
+    let sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()))
+        .expect("sandbox sim builds");
+    let rules = sim.world().resource::<DeclaredRules<IgnitionLooks>>();
+    let stage = rules
+        .governing(ActiveRoom::live(Some(ambition_demo_smash::SMASH_MODE)))
+        .expect("the stages state how their guests burn");
+    for fia in ["npc_fia", "npc_fia_partial_void", "npc_fia_void"] {
+        let binding = &stage.characters[fia];
+        assert!(stage.resolve(binding.look.as_deref()).is_some(), "{fia} names a look that the stage does not have");
+        assert!(binding.burns_during(Some(("fia_dragon_dash", 5))) && !binding.burns_during(Some(("idle", 0))), "{fia}");
+    }
+    assert!(stage.props.is_empty() && stage.prop_placements.is_empty());
+}

@@ -1746,6 +1746,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "resident.forgive",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/property.rs",
+      "summary": "the resident lets a body off what it owes for things that it broke"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "resident.learn",
       "kind": "command",
       "outcomes": [],
@@ -1763,6 +1784,27 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/knowledge.rs",
       "summary": "the resident learns a fact (it saves; `news.` facts pass on when residents meet)"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "resident.settle",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/property.rs",
+      "summary": "a body pays the resident what it owes for things that it broke"
     },
     {
       "answers": "at once",
@@ -2935,6 +2977,19 @@
       "summary": "true while a player has the coins for a seat at a poker table, and the table has a chair for it"
     },
     {
+      "id": "poker.in_play",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the poker tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "true while a player has a seat at a poker table, also after the last hand until it gets up"
+    },
+    {
       "id": "quest.active",
       "kind": "condition",
       "params": [
@@ -2946,6 +3001,42 @@
       ],
       "published_at": "game/ambition_content/src/quests/conditions.rs",
       "summary": "true while the named quest is in progress, as the save records it"
+    },
+    {
+      "id": "resident.bars",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/property.rs",
+      "summary": "true while a body owes the resident as much as they will stand for"
+    },
+    {
+      "id": "resident.can_settle",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/property.rs",
+      "summary": "true while a body has the coins that it owes the resident"
     },
     {
       "id": "resident.distrusts",
@@ -2964,6 +3055,24 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
       "summary": "read the resident's authored knowledge or witnessed harm"
+    },
+    {
+      "id": "resident.is_owed",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/property.rs",
+      "summary": "true while a body owes the resident for things that it broke in their sight"
     },
     {
       "id": "resident.knows",
@@ -3218,23 +3327,24 @@
   ],
   "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
   "sources": {
-    "crates/ambition_abilities/src/body_conditions.rs": "9496772043f7caeb",
+    "crates/ambition_abilities/src/body_conditions.rs": "71e25ca29681bbe0",
     "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
     "crates/ambition_breakables/src/lib.rs": "779eb2f9ae065de5",
     "crates/ambition_conversation/src/plugin.rs": "1076d1ddbc3713a2",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
-    "crates/ambition_held_items/src/lib.rs": "fac0c16cd858b018",
+    "crates/ambition_held_items/src/lib.rs": "6391ebf58a83170b",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e7754aed6b9e83ba",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "6231bb3229d218c9",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "263862733ce3393b",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "4ea3a1ca5210b329",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "f4e90e833cdcac4f",
     "crates/ambition_platformer2d_actor/src/body/instrument.rs": "64ef3151c800b7ba",
     "crates/ambition_platformer2d_actor/src/body/knowledge.rs": "61f5dc02f37503de",
+    "crates/ambition_platformer2d_actor/src/body/property.rs": "316a8adb923f5812",
     "crates/ambition_platformer2d_actor/src/body/riding.rs": "e858875633bac4f5",
-    "crates/ambition_platformer2d_actor/src/body/social.rs": "4c553f9293ecc524",
+    "crates/ambition_platformer2d_actor/src/body/social.rs": "522a8dd4512f5b4b",
     "crates/ambition_platformer2d_actor/src/body/watch.rs": "711d96ce1702d502",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/costumes.rs": "0da90ae8da1b203d",
@@ -3242,11 +3352,11 @@
     "crates/ambition_platformer2d_runtime/src/activities.rs": "908176e45ec5bb00",
     "crates/ambition_platformer2d_runtime/src/milestones.rs": "e49507bbe3d585c5",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "c084abcb10645967",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "88575a34aa26f861",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "d06566e825d2051b",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "84ead645f06344ca",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",
-    "game/ambition_tables/src/poker.rs": "54bbc80acc8234d5",
+    "game/ambition_tables/src/poker.rs": "bdf05df8cbe10f7e",
     "game/ambition_tables/src/war.rs": "ebf46f13375d55ed"
   }
 }

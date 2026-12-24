@@ -9,6 +9,7 @@ use ambition_platformer2d::actors::body::expedition::{Departure, Expedition};
 use ambition_content_schemas::npc_lives::Departure as AuthoredDeparture;
 use ambition_platformer2d::actors::body::gathering::{Attendance, Cue, Gathering};
 use ambition_platformer2d::actors::body::life::{LifeBook, LifePlanner, LifeSpec, Observation};
+use ambition_platformer2d::actors::body::property::{PropertyBook, RoomProperty};
 use ambition_platformer2d::actors::body::social::{Relationship, SocialBook};
 use bevy::prelude::App;
 
@@ -125,8 +126,18 @@ pub(crate) fn publish(world: &mut bevy::ecs::world::World, pack: &ambition_conte
     let lives = lowered_npc_lives(pack);
     world.insert_resource(life_book(lives));
     world.insert_resource(social_book(lives));
+    world.insert_resource(property_book(lives));
     #[cfg(feature = "audio")]
     world.insert_resource(PerformanceScores(lives.map_or_else(Vec::new, |book| book.performance_scores.clone())));
+}
+
+fn property_book(lives: Option<&NpcLives>) -> PropertyBook {
+    PropertyBook(lives.into_iter().flat_map(|lives| &lives.property).map(|(room, row)| (room.clone(), RoomProperty {
+        owner: row.owner.clone(),
+        worth: row.worth.clone(),
+        limit: row.limit,
+        excused: row.excused.clone(),
+    })).collect())
 }
 
 fn social_book(lives: Option<&NpcLives>) -> SocialBook {

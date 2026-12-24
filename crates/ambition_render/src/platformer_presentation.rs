@@ -287,6 +287,8 @@ pub struct PlatformerPresentationPlugin;
 impl Plugin for PlatformerPresentationPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(crate::quality::VisualQualityPlugin);
+        // Without it, text that names the product family draws nothing.
+        crate::ui_fonts::UiFontsPlugin::ensure_installed(app);
         app.add_systems(
             Startup,
             spawn_main_camera.in_set(PlatformerPresentationSetupSet),

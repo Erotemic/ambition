@@ -32,6 +32,7 @@ pub fn update_ecs_breakables(
     mut breakables: Query<
         (
             Entity,
+            &FeatureId,
             &FeatureName,
             &CenteredAabb,
             Option<&SimId>,
@@ -57,7 +58,7 @@ pub fn update_ecs_breakables(
     // bullet-time alongside the player and enemies (ADR 0010).
     let rooms = freeze.live();
     let shared_dt = world_time.sim_dt();
-    for (entity, name, aabb, object, session, mut feature, respawn_timer, stand_timer) in &mut breakables {
+    for (entity, id, name, aabb, object, session, mut feature, respawn_timer, stand_timer) in &mut breakables {
         let dt = shared_dt * freeze.scale_of(entity);
         let room = rooms.of(entity);
         let mut vfx = vfx.for_room(room);
@@ -105,7 +106,9 @@ pub fn update_ecs_breakables(
                     bounds: aabb.aabb(),
                     object,
                     scope: SessionSpawnScope::new(session.map(|session| session.0)).in_room(room),
-                    notice: room.and_then(|room| objects.reference(entity).map(|object| BrokenCommitted { object, room })),
+                    notice: room.and_then(|room| objects.reference(entity).map(|object| BrokenCommitted {
+                        object, room, thing: id.as_str().to_owned(), at: aabb.center, by: None,
+                    })),
                 };
                 if let Some(outcome) = strike(&mut commands, entity, &mut feature, damage, StrikeCause::Stand, &origin) {
                     let effect = BreakEffect {
@@ -328,7 +331,9 @@ mod breakable_tests {
                 bounds: bounds.aabb(),
                 object: Some(&parent),
                 scope: SessionSpawnScope::scoped(session).in_room(Some(room)),
-                notice: Some(BrokenCommitted { object: object_reference(&world, entity).unwrap(), room }),
+                notice: Some(BrokenCommitted {
+                    object: object_reference(&world, entity).unwrap(), room, thing: "crate".into(), at: bounds.center, by: None,
+                }),
             };
             let mut commands = world.commands();
             commands.entity(entity).despawn();

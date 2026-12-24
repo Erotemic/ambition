@@ -141,6 +141,9 @@ impl bevy::prelude::Plugin for UiFontsPlugin {
         use bevy::prelude::IntoScheduleConfigs;
         app.add_systems(bevy::prelude::Startup, load_ui_fonts.in_set(UiFontsLoaded));
         app.add_systems(PostUpdate, bind_ui_font_families
+            // A headless composition has no text pipeline.
+            .run_if(bevy::prelude::resource_exists::<Assets<Font>>)
+            .run_if(bevy::prelude::resource_exists::<bevy::text::FontCx>)
             .after(bevy::text::load_font_assets_into_font_collection)
             .before(bevy::text::detect_text_needs_rerender)
             .before(bevy::text::Text2dUpdateSystems)
@@ -239,7 +242,13 @@ pub fn load_ui_fonts(
     mut commands: Commands,
     asset_server: Res<AssetServer>,
     catalog: Option<Res<Platformer2dAssetCatalog>>,
+    text: Option<Res<Assets<Font>>>,
 ) {
+    // A headless composition has no font asset type, so there is nothing to load.
+    if text.is_none() {
+        commands.insert_resource(UiFonts::default());
+        return;
+    }
     let Some(catalog) = catalog else {
         warn!(
             "ui_fonts: Platformer2dAssetCatalog resource missing; falling back to Bevy's default font. \

@@ -36,8 +36,8 @@ one boundary. [The Wolfenstein fight and the shared aura](../game/wolfenstein-fi
 owns the design and its first customer, Inugami Wolfenstein. It extends the
 ignition work. Jon asked for Mallory's field on 2026-12-24, before the
 Inugami's. Her field (R1) stands about her and rises beside her; it does not
-hug her outline, so it takes a standing body and not the mask. A layer that
-hugs an outline waits for the shared boundary, not a second road.
+hug her outline, so it takes a standing body and not the mask. The boundary is
+built: a layer that hugs an outline reads it, and makes no second road.
 
 ## A0: what the sheets draw
 

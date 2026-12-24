@@ -446,7 +446,9 @@ pub fn recovery_clip(kind: ambition_platformer2d_core::movement::knockdown::Getu
 /// threw the body (`launched`), which way up it lies (`prone_face_down`) and
 /// which way out it took (`getup`). Each row names its new pose first and the
 /// row a sheet drew before it after, so a sheet without the new pose draws
-/// what it drew before.
+/// what it drew before. A sheet with no floor row lies down with its death, which
+/// holds its last frame; a character whose death leaves no body on the floor
+/// must not state `tumbles`.
 pub fn body_state_clip(
     facts: &ambition_platformer2d_core::BodyMotionFacts,
     fighter: FighterClipFacts,
@@ -458,9 +460,9 @@ pub fn body_state_clip(
     }
     if facts.knocked_down {
         return Some(if facts.prone_face_down {
-            &["prone_face_down", "knockdown", "prone", "land_hard", "hit", "idle"]
+            &["prone_face_down", "knockdown", "prone", "death_idle", "death", "land_hard", "hit", "idle"]
         } else {
-            &["prone_face_up", "knockdown", "prone", "land_hard", "hit", "idle"]
+            &["prone_face_up", "knockdown", "prone", "death_idle", "death", "land_hard", "hit", "idle"]
         });
     }
     // The recovery's own episode, not its invulnerability: the two are
@@ -1332,6 +1334,8 @@ mod state_clip_tests {
         let face_down = chain(prone(true), Default::default()).unwrap();
         assert_eq!(face_down[0], "prone_face_down");
         assert_eq!(face_down[1], "knockdown", "a sheet without the prone rows drew its knockdown");
+        let at = |row| face_down.iter().position(|name| *name == row).unwrap();
+        assert!(at("prone") < at("death_idle") && at("death") < at("land_hard"), "a floored body lies, before it stands in a landing");
 
         let getup = |kind| BodyMotionFacts {
             getup: Some(ambition_platformer2d_core::movement::knockdown::FloorRecovery { kind, ..Default::default() }),

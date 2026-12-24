@@ -56,6 +56,7 @@ pub fn resolve_body_motion_frames(
             &ambition_platformer2d_core::BodyKinematics,
             Option<&ambition_platformer2d_shared_tangle::frame_env::CarriedAcceleration>,
             Has<PoseOwnedExternally>,
+            Option<&ambition_platformer2d_shared_tangle::frame_env::KeptDown>,
             &mut ResolvedMotionFrame,
         ),
         With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
@@ -71,6 +72,7 @@ pub fn resolve_body_motion_frames(
             // `None`: a body that cannot die, so it is always alive.
             Option<&ambition_characters::actor::BodyHealth>,
             Has<PoseOwnedExternally>,
+            Option<&ambition_platformer2d_shared_tangle::frame_env::KeptDown>,
             &mut ResolvedMotionFrame,
         ),
         Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
@@ -96,11 +98,11 @@ pub fn resolve_body_motion_frames(
     // without banning the component's legitimate uses. ⇒ The honest artifact is
     // this measurement, dated, with the mechanism — not a green test that could
     // never go red.
-    for (entity, kin, carried, posed, mut resolved) in &mut players {
+    for (entity, kin, carried, posed, kept, mut resolved) in &mut players {
         let player_response = if posed { 0.0 } else { tuning.gravity };
-        resolved.publish_resolved_frame(env.resolve_body(kin, || live.of(entity), player_response, carried.copied().unwrap_or_default()));
+        resolved.publish_resolved_frame(env.resolve_body(kin, || live.of(entity), player_response, carried.copied().unwrap_or_default(), kept));
     }
-    for (entity, kin, carried, config, authored, surface, health, posed, mut resolved) in &mut actors {
+    for (entity, kin, carried, config, authored, surface, health, posed, kept, mut resolved) in &mut actors {
         let response = if posed {
             0.0
         } else {
@@ -112,7 +114,7 @@ pub fn resolve_body_motion_frames(
             authored.map_or(config.tuning.movement.gravity, |a| a.0.gravity)
                 * gravity_scale_of(surface, health.is_none_or(|health| health.alive()))
         };
-        resolved.publish_resolved_frame(env.resolve_body(kin, || live.of(entity), response, carried.copied().unwrap_or_default()));
+        resolved.publish_resolved_frame(env.resolve_body(kin, || live.of(entity), response, carried.copied().unwrap_or_default(), kept));
     }
 }
 

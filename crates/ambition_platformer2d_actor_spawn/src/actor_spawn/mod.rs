@@ -849,7 +849,10 @@ pub fn spawn_runtime_minion_into(sprite_content: &ambition_sprite_sheet::SpriteC
             &mount.pilotable_classes,
         );
         if mount.encloses {
-            scope.insert(ambition_mount::EnclosesRider);
+            scope.insert(ambition_mount::EnclosesRider {
+                speed: definition.locomotion.map_or(0.0, |locomotion| locomotion.run_speed),
+                ..Default::default()
+            });
         }
     }
     if let Some(rs) = render {
@@ -1279,7 +1282,10 @@ pub fn attach_character_mount_role(
         &mount.pilotable_classes,
     );
     if mount.encloses {
-        scope.insert(ambition_mount::EnclosesRider);
+        scope.insert(ambition_mount::EnclosesRider {
+                speed: definition.locomotion.map_or(0.0, |locomotion| locomotion.run_speed),
+                ..Default::default()
+            });
     }
 }
 

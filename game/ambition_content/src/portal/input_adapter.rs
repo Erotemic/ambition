@@ -50,7 +50,7 @@ pub fn portal_input_adapter_system(
     slots: Res<SlotControls>,
     // A producer cannot know whether its action will be accepted (the fire is
     // refused for an inactive generator), so it does not spend the press.
-    holders: Query<(Option<&DrivingParticipant>, &BodyKinematics), With<PortalGenerator>>,
+    holders: Query<(Option<&DrivingParticipant>, &BodyKinematics, Option<&ambition_platformer2d_core::DepthPlane>), With<PortalGenerator>>,
     // The seated half of the driven population: the union `DrivenBodies`
     // names, written out here because that `SystemParam` is the actor crate's.
     driven_seats: Query<
@@ -82,9 +82,13 @@ pub fn portal_input_adapter_system(
         }
     }
     for subject in subjects {
-        let Ok((driver, kin)) = holders.get(subject) else {
+        let Ok((driver, kin, plane)) = holders.get(subject) else {
             continue;
         };
+        // The gun is not fired from inside a vehicle.
+        if plane.is_some_and(|plane| !plane.is_playable()) {
+            continue;
+        }
         let slot = driver.map_or(PlayerSlot::PRIMARY, |driver| driver.0);
         let control = slots.get(slot);
         // Color toggle: Interact, but only when the press is selected for

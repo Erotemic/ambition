@@ -19,6 +19,7 @@ pub mod final_boss;
 mod hud;
 mod loading;
 mod menu;
+pub mod riff;
 pub mod songs;
 mod stage;
 pub mod tavern;

@@ -5,6 +5,11 @@
 //! each result in a [`HighwayEvent`]. The host moves the clock with its music
 //! and supplies the camera and the lights.
 //!
+//! The drawing does not read the rules. It reads a [`HighwayTrack`]: the
+//! chart, the state of each note and the buttons that are down. A [`Highway`]
+//! has a [`Run`], which writes its track. A host with rules of its own spawns
+//! a [`HighwayTrack`] alone, and writes it and its [`HighwayEvent`]s.
+//!
 //! The track lies in the entity's own space: the notes come from -Z to the
 //! fret targets at Z = 0, +Y is up from the track, and one lane is one unit
 //! wide. Place, tilt and scale it with the entity's `Transform`.
@@ -26,11 +31,11 @@ use std::sync::Arc;
 
 use bevy::prelude::*;
 pub use bevy_note_highway_core as core;
-use bevy_note_highway_core::{Chart, Performer, Run, RunEvent};
+use bevy_note_highway_core::{Chart, NoteState, Performer, Run, RunEvent, MAX_LANES};
 
 pub use look::{HighwayLook, NoteStyle};
 
-/// A track, and the run on it.
+/// A run of the rules on a track. The run writes the entity's [`HighwayTrack`].
 #[derive(Component)]
 #[require(HighwayClock, HighwayLook, HighwayPerformer, Transform, Visibility)]
 pub struct Highway {
@@ -44,6 +49,40 @@ impl Highway {
 
     pub fn starting_at(chart: Arc<Chart>, seconds: f64) -> Self {
         Self { run: Run::starting_at(chart, seconds) }
+    }
+}
+
+/// What a track shows. Nothing here judges or counts.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[require(HighwayClock, HighwayLook, Transform, Visibility)]
+pub struct HighwayTrack {
+    pub chart: Arc<Chart>,
+    /// The state of each of the chart's notes.
+    pub notes: Vec<NoteState>,
+    /// The lanes whose buttons are down.
+    pub down: [bool; MAX_LANES],
+    /// The colour of the rails: 1 to 4.
+    pub multiplier: u32,
+    /// The quasar power is on.
+    pub star: bool,
+}
+
+impl HighwayTrack {
+    pub fn new(chart: Arc<Chart>) -> Self {
+        let notes = vec![NoteState::Ahead; chart.notes.len()];
+        Self { chart, notes, down: [false; MAX_LANES], multiplier: 1, star: false }
+    }
+
+    /// Show a run at a time.
+    pub fn follow(&mut self, run: &Run, now: f64) {
+        if !Arc::ptr_eq(&self.chart, run.chart()) {
+            self.chart = run.chart().clone();
+        }
+        self.notes.clear();
+        self.notes.extend_from_slice(run.states());
+        self.down = run.fingers(now);
+        self.multiplier = run.streak_multiplier();
+        self.star = run.star_active();
     }
 }
 

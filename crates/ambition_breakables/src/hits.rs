@@ -143,7 +143,7 @@ pub fn apply_breakable_hits(
         let event_room = event.live_room(&rooms);
         let weight = attackers.rules.in_room(event_room).unwrap_or_default().strike_weight;
         if matches!(event.source, HitSource::Pogo) {
-            for (entity, _id, name, aabb, object, session, mut feature) in &mut breakables {
+            for (entity, id, name, aabb, object, session, mut feature) in &mut breakables {
                 if feature.broken() || !StrikeCause::Pogo.applies_to(&feature) {
                     continue;
                 }
@@ -162,7 +162,7 @@ pub fn apply_breakable_hits(
                     bounds: aabb.aabb(),
                     object,
                     scope: SessionSpawnScope::new(session.map(|session| session.0)).in_room(event_room),
-                    notice: event_room.and_then(|room| writers.objects.reference(entity).map(|object| BrokenCommitted { object, room })),
+                    notice: event_room.and_then(|room| writers.objects.reference(entity).map(|object| BrokenCommitted { object, room, thing: id.as_str().to_owned(), at: aabb.center, by: event.attacker })),
                 };
                 let Some(outcome) = crate::strike(
                     &mut writers.commands,
@@ -230,7 +230,7 @@ pub fn apply_breakable_hits(
                 bounds: aabb.aabb(),
                 object,
                 scope: SessionSpawnScope::new(session.map(|session| session.0)).in_room(event_room),
-                notice: event_room.and_then(|room| writers.objects.reference(entity).map(|object| BrokenCommitted { object, room })),
+                notice: event_room.and_then(|room| writers.objects.reference(entity).map(|object| BrokenCommitted { object, room, thing: id.as_str().to_owned(), at: aabb.center, by: event.attacker })),
             };
             let source = event.attacker.and_then(|attacker| attackers.positions.get(attacker).ok()).map(|kin| kin.pos);
             let accepted = event.scenery_contact(entity, aabb.aabb(), source);

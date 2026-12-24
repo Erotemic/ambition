@@ -552,7 +552,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 611 -> 612: `BrainProfile` names its Smash base (`smash_base`) in place of two
 // flags, and the maneuver state holds one `wall_hold` in place of a cling flag
 // and a climb flag.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 612;
+// 612 -> 613: A move's playback keeps the notes of its riff (`beats_played`,
+// `beats_judged`).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 613;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

@@ -1,7 +1,8 @@
 # People see what you break
 
-**State:** proposed by Jon on 2026-12-24. Not started. It is an item of the
-[Western queue](../queues/western.md).
+**State:** the Wet Whistle has it (2026-12-24): Mae sees it, says so, keeps a
+bill and stops serving. Anger, the sheriff and the next rooms are open. It is an
+item of the [Western queue](../queues/western.md).
 **First place:** the Wet Whistle in Dry Dock, with Mae Calloway behind the bar.
 **Owners of the parts:** [breakable
 props](../../systems/collision-geometry-and-secondary-physics.md#breakable-props-and-severing) say what broke,
@@ -16,14 +17,17 @@ they remember it. A player can put it right.
 
 ## Now (source, 2026-12-24)
 
-- Nobody reacts to a broken prop. In the saloon Mae fights back only when a
-  blow hits her. A film of the broken mirror shows her on the bar with "That's
-  it!", because the blows that broke the glass also reached her.
-- A broken prop gives the message `BrokenCommitted` (`object`, `room`). It does
-  not say who broke it. `CollectedCommitted` and `DefeatCommitted` have a `by`.
-- A resident keeps the harm that they saw: who did it and to whom
-  (`ResidentWitnesses` in `body/witnesses.rs`). It rolls back and it is saved.
-  Dialogue reads it with `resident.distrusts`. This page adds things to it.
+- `body/property.rs` has the rules. `npc_lives.ron` says which room has an
+  owner, what each prop is worth (by the start of its name), the `limit`, and
+  between which two story flags nothing is charged. A prop with no worth has no
+  owner.
+- `BrokenCommitted` says what broke, where, and who broke it. Only a player gets
+  a bill, and only when the owner is in the room, alive and near enough to see.
+- The bill is in `ResidentWitnesses`: it rolls back and it is saved. The owner
+  says a `property.broken` line, or a `property.enough` line at the limit.
+- Dialogue asks `resident.is_owed`, `resident.bars` and `resident.can_settle`,
+  and prints `owed_to(...)`. `resident.settle` takes the coins, and
+  `resident.forgive` ends the bill for work done. Mae offers both.
 
 ## What a player sees
 
@@ -46,29 +50,22 @@ they remember it. A player can put it right.
 
 ## Items
 
-1. **Say who broke it.** Add `by` to `BrokenCommitted`, from the hit that spent
-   the prop. A fall or a trap has no `by`.
-2. **Say whose it is.** An optional `owner` (a character id) and a `worth` in
-   coins on a breakable prop, and a default owner for a room. No owner means
-   that nobody minds.
-3. **Who saw it.** A person who can see the prop when it breaks, and can see who
-   broke it, keeps a fact beside `HarmFact`: the observer, the owner, the
-   source and the worth. Do not put it in `WorldMemory`, which forgets.
-4. **What they do.** Three limits in character data (remark, refuse, angry),
-   with a line for each, and what the angry one does. Dialogue asks
-   `resident.owed <resident> <who>`, and a command settles it.
-5. **The Wet Whistle.** Mae's lines, her bill, the band that stops for a moment,
-   and the sheriff when the player does not pay.
-6. **The next rooms.** The inn at Hobford and the shops of the Capital.
+1. **The angry step.** At a second limit, or for the mirror and the piano, the
+   owner does what their character says: throws the player out, calls the
+   sheriff, or fights. The band stops for a moment.
+2. **Someone else did it.** An enemy or a companion that breaks a thing gets the
+   blame, and the owner says so. Now such a thing goes on no bill.
+3. **Nobody saw it.** Mae finds the broken glass later and does not know who
+   did it.
+4. **The next rooms.** The inn at Hobford and the shops of the Capital.
 
 ## Acceptance
 
-- In a headless room, the same broken bottle gives a remark with a witness, and
-  nothing with no witness.
-- An enemy that breaks the bottle does not make Mae angry with the player.
-- After the mirror, Mae refuses to sell. Payment ends it. Both are true after a
-  save, and two peers agree on them.
-- A crate with no owner changes nobody.
+- Done, in `mae_keeps_a_bill.rs`: mugs and the mirror add up, the bill saves,
+  payment or work ends it, the Marshal's picture costs nothing, and the brawl of
+  the date goes on no bill.
+- An owner who is thrown out of patience does one visible thing, and the player
+  can put it right afterwards.
 
 ## Open choices
 

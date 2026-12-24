@@ -252,16 +252,17 @@ fn one_train_changes_its_speed_and_keeps_its_cars_its_people_and_its_rider() {
     }
     let train = west_ends(&mut sim);
 
-    // The rider, on the first coach's roof.
+    // The rider, on the first coach's roof. She crouches for the low bridges.
+    let crouched = AgentAction { move_y: 1.0, ..base() };
     let ((roof, top), _) = car(&mut sim, MESA_LINE, "coach_1_roof");
     crate::common::walk::put_feet_on(sim.world_mut(), ae::Vec2::new(roof, top - 8.0));
-    sim.step_n(base(), 5);
+    sim.step_n(crouched.clone(), 5);
     let place = |sim: &mut Platformer2dSimHarness| sim.observation().player_pos.0 - car(sim, MESA_LINE, "coach_1_roof").0 .0;
     let stood = place(&mut sim);
 
     for fraction in [0.0, 0.5, 1.0, 2.0] {
         run_line(&mut sim, &format!("world.set_train_speed {MESA_LINE} {fraction}"));
-        sim.step_n(base(), 90);
+        sim.step_n(crouched.clone(), 90);
         let now = west_ends(&mut sim);
         for n in 1..CARS.len() {
             let (was, is) = (train[n] - train[0], now[n] - now[0]);

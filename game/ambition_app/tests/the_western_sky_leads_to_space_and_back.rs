@@ -108,7 +108,9 @@ fn goes_there(from: &str) -> Trip {
     assert_eq!(trip.rooms.len(), 3, "out, over and down: {:?}", trip.rooms);
     assert_eq!(trip.rooms[1], WESTERN);
     assert_eq!(trip.rooms[2], trip.over, "it lands where it was not over");
-    assert_ne!(trip.rooms[2], from, "it lands where it began");
+    // The belt is one long room: elsewhere in it is far along it.
+    let along = (trip.path[trip.path.len() - 1].0 - trip.path[0].0).abs();
+    assert!(trip.rooms[2] != from || along > 8192.0, "it lands where it began: {along} px along {from}");
     let resting = trip.path[trip.path.len() - 10..].iter().all(|at| (at.1 - trip.path[trip.path.len() - 1].1).abs() < 1.0);
     assert!(resting, "it is not at rest: {:?}", &trip.path[trip.path.len() - 10..]);
     trip

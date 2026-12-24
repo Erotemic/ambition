@@ -979,6 +979,32 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.ride",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "a character id, a role of the scene, or `players` for each player, side by side"
+        },
+        {
+          "kind": "Name",
+          "name": "platform",
+          "summary": "the id of a moving platform of the room, such as `frontier_salt_line_box`"
+        },
+        {
+          "kind": "Number",
+          "name": "along",
+          "summary": "the place on it, from 0 at its west end to 1 at its east end"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "put a person on a moving platform at once, wherever it is now; a scene covers the cut"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.shove",
       "kind": "command",
       "outcomes": [],
@@ -2161,6 +2187,22 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.wait_for_train",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "train",
+          "summary": "the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "pass the time until a train that keeps a timetable is next at its line's first station; every train is then on time, and a scene covers the cut"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "world.wait_until",
       "kind": "command",
       "outcomes": [],
@@ -2477,6 +2519,57 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "a participant controls a body in the specified room"
+    },
+    {
+      "id": "actor.near",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "anchor",
+          "summary": "a bound role in the live room to check"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        },
+        {
+          "kind": "Number",
+          "name": "radius",
+          "summary": "maximum center distance in room pixels"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "the bound body is within the given distance of the named place of its room (a part of a long room)"
+    },
+    {
+      "id": "actor.on_platform",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "a role of the scene"
+        },
+        {
+          "kind": "Name",
+          "name": "platform",
+          "summary": "the id of a moving platform of the room, such as `frontier_salt_line_box`"
+        },
+        {
+          "kind": "Number",
+          "name": "from",
+          "summary": "a place on it, from 0 at its west end to 1 at its east end"
+        },
+        {
+          "kind": "Number",
+          "name": "to",
+          "summary": "a place on it that is further east"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "a live role stands on the part of a moving platform between two places on it"
     },
     {
       "id": "actor.playing_move",
@@ -3294,6 +3387,19 @@
       "summary": "true while the named world mechanism is latched on in the save"
     },
     {
+      "id": "world.train_stands",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "train",
+          "summary": "the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while no car of the train moves: it waits at a station, or it is held"
+    },
+    {
       "id": "world.train_stopped",
       "kind": "condition",
       "params": [
@@ -3339,7 +3445,7 @@
     "crates/ambition_npc_lives/src/property.rs": "946f9fadd717ad8d",
     "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "78e634e99319068e",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "de70016d7bf6d820",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3d0f9c91a457815c",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "8809d99c89ec7421",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "81a12b310dda8cd7",
@@ -3352,7 +3458,7 @@
     "crates/ambition_platformer2d_runtime/src/activities.rs": "a361c39a72ef2a24",
     "crates/ambition_platformer2d_runtime/src/milestones.rs": "d5699448aefec789",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "a4d72885d990dcc7",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "6ae8538c82fa0dcf",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "df6bca03d9d60d22",
     "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
     "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",

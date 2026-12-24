@@ -385,7 +385,7 @@
             Command(line: "actor.face @alice right"),
             Command(line: "actor.face @bob right"),
             Dialogue(speaker_character_id: "npc_bob", text: "«The Concourse». Five marks. See how the last one has a ring through it?"),
-            CameraPan(target: (1610.0, 466.0), seconds: 0.55),
+            CameraPan(target: (1446.0, 466.0), seconds: 0.55),
             SetFlag(id: "intro_bear_drop", on: true),
             WaitFor(condition: "actor.count_is npc_bear_mauler 1", seconds_at_most: 2.0),
             WaitFor(condition: "actor.landed_at @bear gate_dial_impact", seconds_at_most: 3.0),

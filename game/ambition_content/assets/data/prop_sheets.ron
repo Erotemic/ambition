@@ -2058,6 +2058,18 @@
     "hill_survey_station": (),
     "hill_meadow_oak": (),
     "hill_gate_office": (),
+    "ga_watchtower": (),
+    "ga_fence": (),
+    "ga_paving": (),
+    "ga_checkpoint_arch": (),
+    "ga_lift_shaft": (),
+    "ga_lift_head": (),
+    "ga_hoist_frame": (),
+    "ga_hoist_head": (),
+    "ga_rest_shelter": (),
+    "ga_pier": (),
+    "ga_catwalk": (),
+    "fantasy_town_bank": (),
     "hill_gate_office_door": (),
     // The village built uphill: the terrace wall under the upper street (in
     // four pieces, seams under its buttresses), the bank behind it, the upper

@@ -297,13 +297,15 @@ fn the_moor_and_the_cairnfield_are_walked_to_their_tops() {
     }
 }
 
-/// ⭐ THE GATE CLEARING IS WALKED BOTH WAYS. With the opening's kit, Scout
-/// stands on the trilithon's beam (`TRILITHON` in the intro generator),
-/// lifts the barrier, stands on the signal gantry over the freight landing
-/// (`SIGNAL_GANTRY`), goes down to the siding, and comes back up and west
-/// the whole way to the meadow.
+/// ⭐ THE OUTPOST AND THE LOWER MEADOW ARE ONE LOOP. With the opening's kit,
+/// Scout stands on the trilithon's beam (`TRILITHON` in the intro generator),
+/// lifts the barrier, stands in both watchtowers (`TOWERS`), and goes on
+/// through the freight yard into Hobford and back. Scout goes down the
+/// freight hoist, stands on the riggers' walk under the precinct
+/// (`CATWALKS`), climbs the hoist again, goes down once more, and climbs to
+/// the gate's meadow at the west end (`WEST_HATCH`).
 #[test]
-#[ignore = "dev check: change the gate clearing's stones, gantry or track"]
+#[ignore = "dev check: change the outpost, its yard, the lower meadow's climbs or the road into Hobford"]
 fn the_gate_clearing_is_walked_both_ways() {
     use crate::common::walk::walk_to;
     use ambition_platformer2d::engine_core as ae;
@@ -321,10 +323,21 @@ fn the_gate_clearing_is_walked_both_ways() {
     walk_to(&mut Pad::new(&mut sim), lever).unwrap_or_else(|why| panic!("to the barrier lever: {why}"));
     interact_until(&mut Pad::new(&mut sim), "hobford_barrier_lifted").unwrap_or_else(|why| panic!("the barrier lever: {why}"));
     sim.step_n(base(), 30);
-    for target in ["hobford_gate_freight_store", "intro_gate_clearing", "intro_high_meadow"] {
-        let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("to `{target}`: {why}"));
-        eprintln!("WALKED to `{target}` in {steps} steps");
+    for (name, x) in [("the west tower", 1440.0), ("the east tower", 2080.0)] {
+        stand_on(&mut sim, name, x, 416.0);
     }
+    let go = |sim: &mut ambition_app::Platformer2dSimHarness, targets: &[&str]| {
+        for target in targets {
+            let from = sim.observation().active_room.clone();
+            let steps = walk_through(&mut Pad::new(sim), target).unwrap_or_else(|why| panic!("`{from}` to `{target}`: {why}"));
+            eprintln!("WALKED `{from}` to `{target}` in {steps} steps");
+        }
+    };
+    const STORE: &str = "hobford_gate_freight_store";
+    const MEADOW: &str = "hobford_lower_meadow";
+    go(&mut sim, &[STORE, "intro_hobford", STORE, MEADOW]);
+    stand_on(&mut sim, "the riggers' walk", 2480.0, 160.0);
+    go(&mut sim, &[STORE, MEADOW, "intro_gate_clearing", "intro_high_meadow"]);
 }
 
 /// ⭐ THE LANE'S OAK IS CLIMBED, AND THE LANE IS WALKED BOTH WAYS. With the

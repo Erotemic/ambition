@@ -106,8 +106,9 @@ ship a tree from the local policy.
 ## Profile differences
 
 Android checks the full publication. Before it merges identical PNGs, it
-removes full-size character atlas pages and parallax layers that have all
-three smaller tiers. The compiler reports the pages of each sheet and part
+removes full-size atlas pages of characters, props and effects, and parallax
+layers, that have all three smaller tiers. It omits the build records of a
+sheet (`*_spritesheet.yaml`, `*_actor.ron`). The compiler reports the pages of each sheet and part
 table. Their page counts can differ. An independent image reference keeps
 the original page. The package retains full-size metadata, portraits,
 standalone images and fallback art. See [Android delivery](../recipes/android-build.md).

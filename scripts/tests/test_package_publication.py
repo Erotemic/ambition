@@ -223,6 +223,26 @@ def test_android_keeps_gameplay_records_and_only_replaces_complete_visual_sets(t
         root + "backgrounds/parallax_layers/full/sky.png",
     }
     assert root + base in mobile
+
+    # A prop has no owner in the pack. Its loader takes the texture scale too.
+    pack.assets.clear()
+    publish("sprites/full/hero_actor.ron")
+    publish("sprites/full/hero_spritesheet.yaml")
+    _, desktop = guard.build_contract(tmp_path, "steamdeck")
+    _, prop = guard.build_contract(tmp_path, "android")
+    assert desktop.keys() - prop.keys() == {
+        root + "sprites/full/hero_parts.png",
+        root + "sprites/full/hero_parts.1.png",
+        root + "sprites/full/hero_spritesheet.png",
+        root + "sprites/full/hero_spritesheet.1.png",
+        root + "sprites/full/hero_actor.ron",
+        root + "sprites/full/hero_spritesheet.yaml",
+        root + "backgrounds/parallax_layers/full/sky.png",
+    }
     pack.resolved_metadata.remove(root + "sprites/half/hero_parts.ron")
     _, fallback = guard.build_contract(tmp_path, "android")
-    assert desktop.keys() - fallback.keys() == {root + "backgrounds/parallax_layers/full/sky.png"}
+    assert desktop.keys() - fallback.keys() == {
+        root + "sprites/full/hero_actor.ron",
+        root + "sprites/full/hero_spritesheet.yaml",
+        root + "backgrounds/parallax_layers/full/sky.png",
+    }

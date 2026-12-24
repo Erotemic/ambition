@@ -1525,7 +1525,10 @@ pub fn spawn_interactable_into(sprite_content: &ambition_sprite_sheet::SpriteCon
                     FeatureId::new(interactable.id.clone()),
                     FeatureName::new(authored_name.to_string()),
                     CenteredAabb::from_aabb(interactable.aabb),
-                    SwitchFeature::new(activation),
+                    SwitchFeature::new(activation).with_art(match interactable.prop {
+                        Some(_) => ambition_platformer2d_interaction::switches::SwitchArt::Prop,
+                        None => ambition_platformer2d_interaction::switches::SwitchArt::Lever,
+                    }),
             ));
         } else {
             bevy::log::error!(

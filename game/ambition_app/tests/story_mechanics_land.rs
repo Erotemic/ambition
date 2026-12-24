@@ -12,7 +12,7 @@ fn hub() -> Platformer2dSimHarness {
     .expect("the sandbox hub builds")
 }
 
-fn run_line(sim: &mut Platformer2dSimHarness, line: &str) {
+pub(crate) fn run_line(sim: &mut Platformer2dSimHarness, line: &str) {
     use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
     let prepared = sim
         .world()

@@ -468,16 +468,18 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
 
     // The line is closed: its train stands at Halfway Siding, and Abel stands
     // to the coal at Cinder Reach. The coal comes off, and the line opens.
-    let reach = "frontier_belt_cinder_reach";
-    let mut sim = room_with(reach, after);
+    // Cinder Reach is the second stretch of the belt's stage.
+    let reach = 4096.0;
+    let mut sim = room_with("frontier_belt", after);
+    crate::common::walk::stand_at_the_arrival(sim.world_mut(), "frontier_belt_cinder_reach");
     let coach = |sim: &mut ambition_app::Platformer2dSimHarness| {
         let world = sim.world_mut();
         let x = world.query::<&ambition_platformer2d::world::collision::MovingPlatformSet>().iter(world)
-            .find_map(|set| set.0.iter().find(|car| car.id == "frontier_siding_line_frontier_belt_cinder_reach_coach_1"))
-            .expect("the room has the train").pos.x;
+            .find_map(|set| set.0.iter().find(|car| car.id == "frontier_siding_line_coach_1"))
+            .expect("the stage has the train").pos.x;
         x
     };
-    let at_the_siding = 150.0 + 304.0 - 4096.0;
+    let at_the_siding = 150.0 + 304.0;
     for _ in 0..5 {
         sim.step_n(crate::common::base(), 60);
         assert_eq!(coach(&mut sim), at_the_siding, "a closed line's train stands at its first station");
@@ -487,7 +489,7 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
         if save(&mut sim).flag("west_line_clear") {
             break;
         }
-        let along = sim.observation().player_pos.0 < 1500.0;
+        let along = sim.observation().player_pos.0 < reach + 1500.0;
         sim.step(ambition_app::AgentAction {
             move_x: if along { 0.6 } else { 0.0 }, attack: frame % 20 == 0, confirm: frame % 10 == 0, ..crate::common::base()
         });
@@ -501,7 +503,7 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
     assert!(!opened.flag("region.rail_frontier_siding_line.closed"));
     let came = (0..60 * 260).any(|_| {
         sim.step(crate::common::base());
-        (coach(&mut sim) - (264.0 + 304.0)).abs() < 1.0
+        (coach(&mut sim) - (reach + 264.0 + 304.0)).abs() < 1.0
     });
     assert!(came, "the train comes to Cinder Reach: {}", coach(&mut sim));
 }
@@ -573,8 +575,9 @@ fn papa_bear_answers_a_warrant_and_the_salt_line_opens() {
     assert!(has(&shop, SHUT), "no train runs on the salt line");
     drop(shop);
 
-    let mut basin = begin("frontier_belt_sage_basin", &["west_line_clear", "west_witnesses_wanted"]);
-    stand_primary_at(&mut basin, ae::Vec2::new(3225.0, 1950.0));
+    let mut basin = begin("frontier_belt", &["west_line_clear", "west_witnesses_wanted"]);
+    // Sage Basin is the fourth stretch of the belt's stage.
+    stand_primary_at(&mut basin, ae::Vec2::new(3.0 * 4096.0 + 3225.0, 1950.0));
     for _ in 0..30 {
         basin.update();
     }

@@ -39,7 +39,7 @@ fn scout(sim: &mut Platformer2dSimHarness) -> (Entity, ae::Vec2, bool) {
 fn scout_calls_the_ship_boards_it_and_flies_it_into_the_sky() {
     let options = crate::common::sandbox_options()
         .with_timestep(TimestepMode::fixed_60hz())
-        .with_required_start_room("frontier_belt_sage_basin");
+        .with_required_start_room("frontier_belt");
     let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the sandbox builds in the Western");
     let wait = |sim: &mut Platformer2dSimHarness, ticks: usize| {
         for _ in 0..ticks {
@@ -80,7 +80,7 @@ fn scout_calls_the_ship_boards_it_and_flies_it_into_the_sky() {
 fn a_second_use_sends_the_ship_away() {
     let options = crate::common::sandbox_options()
         .with_timestep(TimestepMode::fixed_60hz())
-        .with_required_start_room("frontier_belt_sage_basin");
+        .with_required_start_room("frontier_belt");
     let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the sandbox builds in the Western");
     for (uses, expected) in [(1, 1), (2, 0), (3, 1)] {
         for _ in 0..30 {
@@ -101,7 +101,7 @@ fn a_ship_called_from_the_paused_menu_comes_when_play_goes_on() {
     use bevy::prelude::{NextState, State};
     let options = crate::common::sandbox_options()
         .with_timestep(TimestepMode::fixed_60hz())
-        .with_required_start_room("frontier_belt_sage_basin");
+        .with_required_start_room("frontier_belt");
     let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the sandbox builds in the Western");
     let wait = |sim: &mut Platformer2dSimHarness, ticks: usize| {
         for _ in 0..ticks {

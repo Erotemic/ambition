@@ -483,6 +483,29 @@ fn put_feet_at(world: &mut World, player: Entity, at: ae::Vec2) {
     state.apply(world);
 }
 
+/// Put the player where a visit to the live room by the zone `arrival` stands:
+/// a part of a long room that a check begins in (a test-only warp).
+pub fn stand_at_the_arrival(world: &mut World, arrival: &str) {
+    let player = the_player(world);
+    let room = the_players_room_id(world, player);
+    let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+        ambition_platformer2d::world::rooms::RoomSet,
+    >(world)
+    .expect("the session keeps its room set");
+    let zone = rooms
+        .definition_by_id(&room)
+        .and_then(|room| rooms.spec(&room).loading_zones.iter().find(|zone| zone.id == arrival).map(|zone| zone.aabb))
+        .unwrap_or_else(|| panic!("`{room}` has no arrival `{arrival}`"));
+    put_feet_on(world, ae::Vec2::new(zone.center().x, zone.max.y));
+}
+
+/// Put the player with its feet at `feet`, at rest (a test-only warp).
+pub fn put_feet_on(world: &mut World, feet: ae::Vec2) {
+    let player = the_player(world);
+    let half = world.get::<ae::BodyKinematics>(player).expect("the player has a body").size().y * 0.5;
+    put_feet_at(world, player, ae::Vec2::new(feet.x, feet.y - half - 1.0));
+}
+
 /// Walk in the live room to stand on the surface under `at`, with the
 /// player's own inputs. Returns the frames it took.
 pub fn walk_to(walker: &mut impl Walker, at: ae::Vec2) -> Result<usize, String> {

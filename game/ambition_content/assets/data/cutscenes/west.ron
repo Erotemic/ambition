@@ -140,13 +140,13 @@
             // line past it is closed, and Scout comes home to a closed line.
             SetFlag(id: "coal_at_cinder_reach", on: true),
             Command(line: "world.set_region rail_frontier_siding_line closed"),
-            Command(line: "world.travel_players frontier_capital_rail_cut spawn"),
+            Command(line: "world.travel_players frontier_belt frontier_capital_rail_cut"),
         ],
     ),
     (
         // The wreckers' yard, under the line: where Scout stops, and shuts down.
         id: "west_shuts_down_in_the_yard",
-        starts_in: ["frontier_capital_rail_cut"],
+        starts_in: ["frontier_belt"],
         starts_when: Some("world.flag_set west_thrown_from_the_freight and not world.flag_set west_shut_down"),
         roles: [("scout", Character("player_robot_v3"))],
         beats: [
@@ -192,7 +192,7 @@
             Command(line: "actor.erase npc_bob"),
             Command(line: "actor.stage_offscreen npc_frontier_engine_driver frontier_siding_rail_station bay_driver"),
             Command(line: "actor.stage_offscreen npc_frontier_engine_fireman frontier_siding_rail_station bay_fireman"),
-            Command(line: "actor.stage_offscreen npc_frontier_coal_heaver frontier_belt_cinder_reach cinder_heaver"),
+            Command(line: "actor.stage_offscreen npc_frontier_coal_heaver frontier_belt cinder_heaver"),
             Command(line: "actor.restore trestle_loose_planks"),
         ],
         seen_flag: Some("west_search_over"),
@@ -201,7 +201,7 @@
         // The coal is off the rails at Cinder Reach. Abel wires the Siding, and
         // the line opens.
         id: "west_the_line_is_clear",
-        starts_in: ["frontier_belt_cinder_reach"],
+        starts_in: ["frontier_belt"],
         starts_when: Some("world.flag_set coal_at_cinder_reach and breakable.broken placement:cinder_coal_heap_1 and breakable.broken placement:cinder_coal_heap_2 and breakable.broken placement:cinder_coal_heap_3"),
         roles: [("scout", Character("player_robot_v3")), ("abel", Character("npc_frontier_coal_heaver"))],
         beats: [
@@ -324,8 +324,9 @@
     (
         // The Contrary Mary's run goes out to the dunes. Scout has ridden it.
         id: "west_the_mary_runs",
-        starts_in: ["frontier_belt_siding_west"],
-        starts_when: Some("world.flag_set west_bear_in_custody"),
+        starts_in: ["frontier_belt"],
+        starts_when: Some("world.flag_set west_bear_in_custody and actor.near @scout frontier_belt_siding_west 1600"),
+        roles: [("scout", Character("player_robot_v3"))],
         holds: Cast,
         beats: [Wait(seconds: 0.1)],
         seen_flag: Some("west_rode_the_mary"),

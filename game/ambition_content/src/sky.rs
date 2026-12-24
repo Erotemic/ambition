@@ -60,7 +60,7 @@ pub static PLANETS: [Planet; 3] = [
         sky: WESTERN,
         title: "The Western",
         is_land: |id| id.starts_with("frontier_"),
-        road: "frontier_belt_sage_basin",
+        road: "frontier_belt",
         ring: 8192.0,
     },
     Planet {
@@ -580,8 +580,8 @@ fn space(world: &RoomSet) -> Result<ResolvedRoom, String> {
     Ok(ResolvedRoom { spec, exits })
 }
 
-/// The largest things that stand in each room under the open sky, on the
-/// ground of the ring at the sky's scale: what the country looks like from
+/// The largest things that stand in each part of a room under the open sky, on
+/// the ground of the ring at the sky's scale: what the country looks like from
 /// above it.
 /// `chart` is how far to the right the planet's places begin.
 fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
@@ -590,8 +590,20 @@ fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
     const EYE: f32 = 700.0;
     /// A smaller thing is not seen from the sky, px in the country.
     const LEAST: f32 = 90.0;
+    /// How wide a part of a room is, px, and how many things it shows. A long
+    /// room has many parts, so that its things are along all of it.
+    const PART: f32 = 4096.0;
     const CARDS: usize = 18;
     const PROPS: usize = 12;
+    /// Keep the first `most` of the things in each part of a room.
+    fn thin<T>(things: &mut Vec<T>, most: usize, at: impl Fn(&T) -> f32) {
+        let mut kept = std::collections::BTreeMap::<i32, usize>::new();
+        things.retain(|thing| {
+            let count = kept.entry((at(thing) / PART).floor() as i32).or_default();
+            *count += 1;
+            *count <= most
+        });
+    }
     let scale = ring.scale();
     let pieces = ring.pieces();
     let mut cards: Vec<(f32, SceneryCardSpec)> = Vec::new();
@@ -618,7 +630,7 @@ fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
             .filter(|(near, card)| card.size.y * near >= LEAST)
             .collect();
         cards_here.sort_by(|a, b| area(b.0, b.1.size).total_cmp(&area(a.0, a.1.size)));
-        cards_here.truncate(CARDS);
+        thin(&mut cards_here, CARDS, |(_, card)| card.min.x + card.size.x * 0.5);
         let mut props_here: Vec<&PropSpec> = plot
             .spec
             .props
@@ -627,7 +639,7 @@ fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
             .filter(|prop| prop.size.y >= LEAST && seen(prop.pos.x) && !prop.kind.contains("gate_"))
             .collect();
         props_here.sort_by(|a, b| area(1.0, b.size).total_cmp(&area(1.0, a.size)));
-        props_here.truncate(PROPS);
+        thin(&mut props_here, PROPS, |prop| prop.pos.x);
         // Where the room's ground is out of its own picture, the lowest thing
         // stands on the planet.
         let feet = cards_here.iter().map(|(_, card)| card.min.y + card.size.y);

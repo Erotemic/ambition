@@ -115,8 +115,8 @@ fn goes_there(from: &str) -> Trip {
 
 #[test]
 fn a_flight_leaves_the_road_goes_round_the_planet_and_lands_elsewhere() {
-    let straight = goes_there("frontier_belt_red_mesa");
-    let rewound = fly("frontier_belt_red_mesa", true);
+    let straight = goes_there("frontier_belt");
+    let rewound = fly("frontier_belt", true);
     assert_eq!(rewound.rooms, straight.rooms, "the same trip under rewinds goes elsewhere");
 }
 

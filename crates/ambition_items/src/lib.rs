@@ -50,6 +50,9 @@ pub enum ItemCategory {
         /// Its state until the player chooses one.
         initial: ToggleState,
     },
+    /// A thing that is out in the world while it is used, a ship. Confirm =
+    /// call it out beside the body, or send it away ([`ItemMeta::calls`]).
+    Vehicle,
     /// Clothes. Confirm = wear it, or take it off. It changes only the look a
     /// body is drawn in ([`ItemMeta::looks`]), and a participant wears one
     /// costume at a time.
@@ -157,6 +160,10 @@ pub struct ItemMeta {
     /// mechanics SM15). `None` (the default): Use does nothing scenic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scene: Option<String>,
+    /// For an [`ItemCategory::Vehicle`], the character that the menu's Use
+    /// calls out, without spending the item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calls: Option<String>,
     /// For a [`ItemCategory::Costume`], the look each character is drawn in
     /// while it wears the costume: a catalog character, and a catalog look of
     /// it (a skin). A character with no entry does not show the costume.
@@ -344,6 +351,11 @@ impl ItemCatalog {
     /// What using one of `item` does, if anything.
     pub fn use_effect(&self, item: Item) -> Option<ItemUse> {
         self.meta(item)?.use_effect
+    }
+
+    /// The character the item's Use calls out ([`ItemMeta::calls`]).
+    pub fn calls(&self, item: Item) -> Option<&str> {
+        self.meta(item)?.calls.as_deref()
     }
 
     /// The scene the item's Use plays ([`ItemMeta::scene`]).

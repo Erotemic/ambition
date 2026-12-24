@@ -708,7 +708,7 @@ fn cell_label(name: &str) -> String {
 /// The Items page shows equipment, consumables, and items with a visual toggle.
 /// The Quest page shows key items.
 pub fn is_equipment(items: &ItemCatalog, item: Item) -> bool {
-    matches!(items.category(item), Some(ItemCategory::Ability | ItemCategory::Held | ItemCategory::Consumable | ItemCategory::PresentationToggle { .. } | ItemCategory::Costume))
+    matches!(items.category(item), Some(ItemCategory::Ability | ItemCategory::Held | ItemCategory::Consumable | ItemCategory::PresentationToggle { .. } | ItemCategory::Costume | ItemCategory::Vehicle))
 }
 
 /// The items-face spec built from our live inventory. Kept separate from

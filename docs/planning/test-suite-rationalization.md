@@ -11,7 +11,7 @@ asked for a record before each probe deletion, is in Git history.
 
 ## Local edit feedback (SA1)
 
-The [semantic authorability campaign](engine/semantic-authorability.md) adds
+The semantic authorability work (done 2026-12-10) added
 an edit-loop objective alongside, not instead of, the routine under-20-minute
 lane. Extend the existing `select_tests.py` / `scripts/lib/test_selection.py`
 and established runner/preflight. First measure a no-op and a small real

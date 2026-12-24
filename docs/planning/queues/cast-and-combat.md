@@ -1,8 +1,7 @@
 # Agent 3: cast and combat
 
-**In hand:** item 5, the warrant fight and the gate guards, in a practice room
-(2026-12-23, the main checkout). Files: `sandbox.ldtk`, its new generator
-`gate_guard_practice/`, and the three Authority guard rows of the catalog.
+**In hand:** item 4, companions who help (2026-12-23, the main checkout).
+Files: `crates/ambition_platformer2d_actor/src/body/`, `character_catalog.ron`.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -16,7 +15,7 @@ and modules.
 
 Another session has item 1 now
 ([sessions without a number](README.md#sessions-without-a-number)). If you are
-not that session, start with item 5.
+not that session, start with item 4.
 
 1. **Finish the Wolfenstein work in progress.** Do not start a new boss while
    it is open.
@@ -24,21 +23,16 @@ not that session, start with item 5.
    `tumbles: true` can be floored. Give a sheet its `knockdown` row before you
    set the flag. See
    [the owner](../game/smash-fighters-in-ambition.md#rules-that-differ-at-home).
-3. **The fight on the moving train.** Agent 1 finished the train that it needs (`rail_line.py`). The place
-   moves, the edge is a danger, and a loss continues the story.
 4. **Companions who help.** An ally follows, picks a useful target, stays out
    of the player's way, and recovers. Use the bear fight of Act Zero and the
    Western outings.
-5. **The warrant fight and the gate guards.** Guards work as a group. The
-   player can avoid some of them. Build the fight in a practice room. Agent 1
-   puts it in the world.
 6. **Local defenders.** Residents fight with their own moves when their town
    is attacked.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.
 
-Roster-wide polish waits until items 1 to 5 are done.
+Roster-wide polish waits until items 1 to 4 are done.
 
 ## Acceptance
 

@@ -1,8 +1,7 @@
 #![cfg(feature = "rl_sim")]
 //! A7 / IR: a creator rebuilt by room construction starts its mint sequence
 //! past the children the session retains of it
-//! (`docs/planning/engine/item-recipes-and-live-continuity.md`, "Reseed a
-//! rebuilt creator from the admitted item horizon").
+//! (`docs/systems/items-and-custody.md`).
 //!
 //! The crossed road: Alice possesses the hub's authored dog, equips a bag
 //! item into its hand and throws it, which mints a child of the dog after

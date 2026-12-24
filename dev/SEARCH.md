@@ -6,7 +6,7 @@ Use this when you hit a confusing bug, plan a refactor, or see an error that fee
 
 | Situation | Search |
 |---|---|
-| Runtime symptom, weird behavior, failed local/device test | `dev/journals/` |
+| Runtime symptom, weird behavior, failed local/device test | `dev/journals/` (start at [`index.md`](journals/index.md)) |
 | Refactor planning, invariant preservation, agent mistake avoidance | `dev/benchmark-candidates/` |
 | Rust module split / visibility / derives / imports | both |
 | Build command uncertainty | both |
@@ -25,8 +25,9 @@ rg -n "Android|APK|asset|manifest|logcat|android_main|Gradle" dev/journals dev/b
 rg -n "overlay|stale base|clobber|entrypoint|feature flag" dev/journals dev/benchmark-candidates
 rg -n "audio|music|director|adaptive|procedural|squeaky|cue" dev/journals dev/benchmark-candidates
 rg -n "input|ControlFrame|edge|held|touch|menu|semantic" dev/journals dev/benchmark-candidates
-rg -n "brain|ActorControl|ActionSet|ActorActionMessage|StateMachineCfg" dev/journals dev/benchmark-candidates
-rg -n "character_catalog|character_id|sheet_for_character_id|hall_of_characters" dev/journals dev/benchmark-candidates
+rg -n "rollback|require_rollback|Local<|rewind|resimulat" dev/journals dev/benchmark-candidates
+rg -n "camera|llvmpipe|z-fight|despawn|B0001|generic sheet" dev/journals dev/benchmark-candidates
+rg -n "poison|census|sweep|green for" dev/journals dev/benchmark-candidates
 ```
 
 ## Search protocol

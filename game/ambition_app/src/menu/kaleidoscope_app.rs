@@ -6,8 +6,8 @@
 //! The cube is pause-gated ([`gate_kaleidoscope_menu`]): its order-8 `Camera3d` + ring are
 //! only active while the inventory is open. It renders as a transparent overlay
 //! ABOVE the live gameplay camera (which stays active), with a dim-scrim on the
-//! world camera for text readability. Routing nav/selection input to it is the
-//! next step — see `dev/journals/oot-cube-integration-plan.md`.
+//! world camera for text readability.
+//!
 
 use ambition_platformer2d::menu::backend::InventoryUiBackend;
 #[cfg(feature = "kaleidoscope_menu")]

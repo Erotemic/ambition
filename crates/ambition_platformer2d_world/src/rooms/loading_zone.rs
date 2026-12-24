@@ -73,7 +73,7 @@ pub enum LoadingZonePresentation {
     /// country's sky, under the space over it): no marker or nameplate. The
     /// room changes under its cover, and a body keeps its place along the
     /// opening as a share of the opening's width. The edge's two sides each
-    /// carry it.
+    /// carry it. Only a body that flies goes up through one.
     Boundary,
 }
 

@@ -1,10 +1,10 @@
 # Planning status
 
 **Direction and evidence, reviewed 2026-11-29:** The
-[reassessment](engine/architecture-reassessment-and-composable-multiplayer.md)
+[reassessment](../adr/0035-distributed-multiplayer-without-required-services.md)
 requires optional rollback and peer-play without a company-run server, while
 keeping network topology and crate consolidation open. The GGRS harness and
-later [production hosted room replay](engine/island-rollback-and-compact-peer-input.md)
+later [production hosted room replay](../systems/hosted-multiplayer.md)
 have receipts for their named native cases. Those results do not establish
 every mechanic under independent room replay or complete the persistent-world
 product. Keep each receipt's scope when extending the architecture.
@@ -30,27 +30,27 @@ construction/publication, session ownership, and persistence/custody.
 The owners hold the findings, receipts and open acceptance of the 2026-11-29
 source reviews:
 
-- [implementation review](engine/implementation-review.md) and
-  [remaining gameplay and authoring work](engine/remaining-gameplay-and-authoring-work.md)
+
+- [remaining gameplay and authoring work](engine/remaining-gameplay-and-authoring-work.md)
   (held-drive lifetime, environmental sound, passage contact sound, required
   named draws)
-- [sprite generation](engine/sprite-generation-and-iteration.md)
-- [portals](engine/portal-implementation-review.md)
-- [ramps and ground support](engine/environmental-collision-profiles.md#native-review-2026-11-29)
-- [gameplay composition](engine/first-class-procedural-game-authoring.md#gameplay-composition-review)
-- [simulation clock and replay](engine/simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
+- [sprite publication](../tools/sprite-publication.md)
+- [portals](engine/portal-parts-similarity-and-chirality.md)
+- [ramps and ground support](engine/environmental-collision-profiles.md)
+- [gameplay composition](engine/script-first-ambition-gameplay.md#open-work)
+- [simulation clock and replay](engine/simulation-authority-and-determinism.md#separate-guarantees)
 - [asset replacement and result lifetime](engine/asset-preparation-and-residency.md#asset-replacement-and-result-lifetime-review)
-- [combat outcomes and capability lifetime](engine/combat-model.md#combat-outcomes-and-capability-lifetime-review)
-- [world objects and consumption](engine/open-world-runtime-and-residency.md#world-object-lifecycle-and-consumption-review)
-- [capture admission, motion and release](engine/relationship-endpoints-and-transitions.md#capture-admission-motion-and-release-review),
-  with AC3 in [native action completion](engine/native-action-completion.md)
-- [mount and possession](engine/control-authority-and-ai-policy.md#mount-and-possession-authority-review)
+- [combat outcomes and capability lifetime](../systems/hit-reception.md)
+- [world objects and consumption](../systems/live-rooms.md#dormant-records)
+- [capture admission, motion and release](../systems/body-relations.md#capture),
+  with AC3 in [native action completion](../systems/gameplay-effects.md#results-of-a-native-action)
+- [mount and possession](engine/control-authority-and-ai-policy.md)
 - [scripted travel](engine/scripted-travel-and-navigation-execution.md)
-- [cross-room travel and custody](engine/cross-room-travel-and-custody.md)
-- [gameplay music](engine/music-gameplay-review.md)
+- [cross-room travel and custody](../systems/live-rooms.md#crossings)
+- [gameplay music](engine/music-programs-and-playback.md)
 
-The [audit frontier](engine/architectural-audit-frontier.md#recommended-next-audit)
-names the next audit.
+
+
 
 ## Converged shapes
 
@@ -100,7 +100,7 @@ The older statement that netplay is "not a goal this year" is no longer a reliab
 
 ## Current execution
 
-[Semantic authorability](engine/semantic-authorability.md) is done
+Semantic authorability is done
 (2026-12-10): `./run_tests.sh --local`, the bounded task packet, operations
 answered at their real outcome, durable save sections and one crossing road;
 its follow-ups are at their owners. Model evaluation was not run

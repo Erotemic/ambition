@@ -1,5 +1,5 @@
-//! The combat read model's geometry, for observation (GOBS-1,
-//! `docs/planning/engine/geometry-observability-and-f1.md`).
+//! The combat read model's geometry, for observation (
+//! `docs/systems/developer-tools.md`).
 //!
 //! Report effective hurt volumes, live strikes, and move previews for the selected room.
 //! A body that is deliberately intangible is listed by its

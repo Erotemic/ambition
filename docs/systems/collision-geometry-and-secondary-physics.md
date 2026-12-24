@@ -32,6 +32,61 @@ projectiles, strikes, hazards, and safe spawning. New mechanics should not
 invent collision based on sprite bounds or maintain a second copy of room
 solids.
 
+## Obstruction and crushing
+
+One system answers a body that moving surfaces pinch. It is not a portal
+policy, and a pinch through a pair is the same pinch (ruling Q187). The policy
+types are in `ambition_platformer2d_core::crush`.
+
+- The unit is pixels of overconstraint, the depth of the empty interval that
+  the kernel reports (`AxisConstraintConflict`). There is no force and no mass.
+  Speed never decides priority: a slow press can crush where a fast plank stops.
+- A surface has an authority: it yields, it pushes to a limit, or it keeps its
+  schedule. A surface that may stop proposes its move first and keeps the part
+  that pushes no body past the limit. The platform records the accepted move,
+  and riders and attached portals follow that record.
+- A limit is a total depth. Depth that is already spent counts against it.
+- A pinched body gives way in order: it compresses, then its failure response
+  applies (damage, destruction, ejection or nothing) through the ordinary hit
+  path. Credit only the relief that opens along the pinch in the world: a body
+  that is turned squashes a different axis of its own box.
+- A squash is the body's canonical size, with the rest size kept in `Squash`. A
+  similarity cannot hold a squash along one axis.
+- Ejection searches fixed steps in a fixed order, so a replay finds the same
+  place. With no free place the body is held, never moved into a solid.
+- `one_way_yields` is a game rule. When it is on, a one-way platform lets go of
+  a body that it pushes into a ceiling.
+- Bodies are answered one by one. A body that is pushed into a body is not
+  solved as a chain.
+
+The game's policy is the `crush` section of its platformer defaults. It names
+surfaces, and bodies by the catalog character that they wear.
+
+## Breakable props and severing
+
+Breakability is a choice for each placement. It does not change how the prop is
+drawn, and most scenery is not breakable. The simulation owns hits, collision,
+rewards and return. Fragments are presentation: they grant nothing and block
+nothing, and all views share one burst. Without the fracture presentation a
+prop still breaks and pays. A composition without breakables still draws the
+prop.
+
+A progressive reward pays for the health that a hit removes, so the total is the
+same for many weak hits and for one strong hit. It is only for a placement that
+returns on a room reload: no owner keeps a partly paid deposit when the room
+retires, so a timed or persistent one could be harvested twice. A reward is
+never a unique item, because nothing recovers a loose pickup that is lost.
+
+`ambition_vfx::sever` holds the law for a source that a blade cuts, such as a
+sign. The simulation keeps the cuts and decides whether the source still
+stands; the renderer draws what stands from the same cuts. The cut follows the
+move's authored launch direction, or the attacker's facing, because a hit does
+not record the motion of the blade. To author a look, use
+[adding an asset](../recipes/adding-an-asset.md#breakable-prop-sheets).
+
+Not settled: nobody has listened to the landing and bounce sounds of debris, and
+each cut uses one direction, so a chop splits a board from top to bottom.
+
 ## Secondary physics
 
 A separate backend may animate debris, decorations, or toy-world objects

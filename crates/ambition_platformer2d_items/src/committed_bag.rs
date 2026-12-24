@@ -47,8 +47,7 @@
 //!   back. So the bag gives nothing that a rewind can take back, and no room
 //!   reads a grant before the body that paid for it is final.
 //!
-//! The owner page is `docs/planning/engine/causal-world-commit.md` (CW2 and
-//! its follow-up).
+//! The owner page is `docs/systems/hosted-multiplayer.md`.
 
 use bevy::prelude::*;
 

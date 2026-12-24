@@ -150,7 +150,7 @@ def test_a_cite_ok_marker_silences_a_deliberately_historical_coordinate(
 ):
     """⛔ ONE KEEPER FOR "WRONG ON PURPOSE", AND USING THE TOOL IS WHAT FOUND IT.
 
-    `pickup-carve-checklist.md` cites the PRE-CUT path on purpose and says so
+    The old carve checklist cited the PRE-CUT path on purpose and said so
     with `cite-ok`. Without this the coordinate is a permanent `gone`, and a
     report with permanent entries is a report nobody re-reads.
     """

@@ -1,4 +1,4 @@
-//! Crushing policy (crushing-and-obstruction-response.md, stage C2): how
+//! Crushing policy (docs/systems/collision-geometry-and-secondary-physics.md): how
 //! hard a moving surface pushes, how a body gives way, and the game's rule
 //! for both, merged most specific first.
 //!

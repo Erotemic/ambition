@@ -48,6 +48,8 @@ When a command changes, update or delete the recipe in the same patch.
 - [`dialogue-authoring.md`](dialogue-authoring.md)
 - [`extending-brains-and-action-sets.md`](extending-brains-and-action-sets.md)
 - [`add-showcase-room.md`](add-showcase-room.md)
+- [`proving-a-move-in-play.md`](proving-a-move-in-play.md) — prove a new move in
+  a real match, and tune it.
 - [`goblin-encounter.md`](goblin-encounter.md)
 - [`gram-reaper-review.md`](gram-reaper-review.md) — review the Gram Reaper
   fight: what to watch for, and how to record and capture it.
@@ -82,13 +84,15 @@ When a command changes, update or delete the recipe in the same patch.
   in one process, so a green lane says nothing about a network transport. It
   does not run the demo host apps; the page gives their lane and when it is
   required.
+- [`carving-a-crate.md`](carving-a-crate.md) — move systems and types into another
+  crate, and make a domain optional: schedule ownership, guards, policy rows.
 - [`checks-that-did-not-run.md`](checks-that-did-not-run.md) — how to find a
   check that is correct but never executes, and a check that runs but cannot
   fail (instances in
   [`../../dev/journals/blind-checks-2026-09-03.md`](../../dev/journals/blind-checks-2026-09-03.md)).
   Its members are numbered in the page; do not copy the count here.
 - **Testing headlessly** lives in
-  [`../planning/engine/headless-verification.md`](../planning/engine/headless-verification.md):
+  [`../systems/headless-simulation.md`](../systems/headless-simulation.md):
   `Platformer2dSimHarness::step`, the headless binaries, and what to assert.
 
 ## Recipe quality rule

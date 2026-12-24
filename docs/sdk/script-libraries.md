@@ -156,7 +156,7 @@ prove compilation; they do not prove browser or device playback.
 Libraries and structured state support source reuse, behavior factories, nested
 records and bounded text. [Actor creation](actor-creation.md) now supplies native character compositions.
 Interactive props, cross-object event routing, and the remaining domain lifecycle
-contracts stay open in the [capability census](../planning/engine/script-first-capability-census.md).
+contracts stay open in the [capability gaps](../planning/engine/script-first-ambition-gameplay.md#open-work).
 
 ## Invocation value limits
 

@@ -110,7 +110,7 @@ fn state_boss_views(
     for (entity, feature, attack_state, combat, health, death_anim, phase, plane) in &bosses {
         let boss = feature.as_boss_ref();
         // pos / size still come from `BossRuntime` until the boss body migrates
-        // to `CenteredAabb` (ecs-cleanup-plan #9).
+        // to `CenteredAabb`.
         // §A1: a boss's liveness is its `BodyHealth`, never a mirror.
         let boss_alive = health.is_some_and(|h| h.alive());
         let visible = boss_alive

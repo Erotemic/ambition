@@ -18,8 +18,8 @@
 # ⚠ The "executor" row is real cost, not attribution noise: with ~800 systems
 # run a tick, the per-system work (parameter fetch, archetype checks, deferred
 # application) was ~28% of the main thread in the hall (2026-10-18), and
-# `update_archetypes` another ~7%. See performance-and-composition-findings.md
-# (F0, F39).
+# `update_archetypes` another ~7%.
+#
 #
 # Build first: cargo build -p ambition_app --bin ambition_game_bin --profile profiling
 set -euo pipefail

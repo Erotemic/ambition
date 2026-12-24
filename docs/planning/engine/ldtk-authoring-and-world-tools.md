@@ -1,330 +1,138 @@
 # LDtk authoring and world tools
 
-**State:** OPEN authoring program. Ambition is the primary customer.
+**State:** open. **Scope:** LDtk as a spatial backend that an agent can operate,
+and the tools that edit rooms. LDtk lowers to the backend-neutral world IR
+([ADR 0021](../../adr/0021-authoring-backend-agnostic-world-ir.md)). It is not
+the runtime model. The [work queues](../queues/README.md) select work. Room
+inspection is owned by
+[room inspection and relocation](room-inspection-and-relocation.md), and the
+in-game editor by [in-game room editing](in-game-room-editing.md).
 
-`scripts/checks/check_authored_levels_survive.py` baselines each world file's level
-identifiers. Adding levels is fine. Removing a recorded one is an error unless
-the baseline is explicitly `--bless`ed. It guards roster survival only; other
-validators own level contents and entity correctness.
+## Current authority
 
-## Goal
+| Need | Owner |
+| --- | --- |
+| Lower editor data to world IR; read one world for all callers | `ambition_platformer2d_ldtk` |
+| Commands: rooms, entities, cells, validation, diff | `tools/ambition_ldtk_tools` ([README](../../../tools/ambition_ldtk_tools/README.md)) |
+| One read-only room model for the tools | `room_model.py` (`room show`) |
+| Owner and edit route of each object | `room owners` (`room_owners.py`) |
+| A batch of edits with validation, render and diff | `room edit`; `dress` in the web editor ([Scene Composer](../../../tools/ambition_editor/SCENE_AUTHORING.md)) and Shift+F11 in the game |
+| Edits that survive the regeneration of a generated room | `<world>.overrides.json` (`room_overrides.py`) |
+| Field contract between the editor and the converters | `ldtk_entity_contract.json`, pinned in both directions |
+| Level roster survival | `scripts/checks/check_authored_levels_survive.py` |
+| Meaning of a moving platform | `AuthoredPlatformMotion::classify` |
 
-Make LDtk a first-class **agent-operable** spatial authoring backend rather than
-knowledge of JSON field conventions plus converter internals.
+The `.ldtk` file is the truth. A spec in `tools/ambition_ldtk_tools/specs` is
+only the input that first authored a level.
 
-LDtk remains one spatial backend over the backend-neutral world model. The goal
-is not to couple engine semantics permanently to LDtk, nor to require an LLM to
-operate the graphical editor. The adapter/tooling should let an agent inspect a
-room semantically, infer spatial intent, author through supported operations,
-validate the result, and produce a concise review render without reading Rust or
-hand-editing LDtk JSON. Native LDtk field types/editor affordances are still
-valuable because they make the authored data clearer and preserve a good manual
-editing path when a human wants one.
+### One owner for each object
 
-## Current strengths
+| Object | Owner | Edit route |
+| --- | --- | --- |
+| Room shell, cells, doors, entities, props, labels, camera zones | The room's generator, or LDtk when the room is adopted or was never generated | The generator and `level regenerate`, an override, or an LDtk edit |
+| Scenery cards | The room's Scene Composer recipe, or its generator when no recipe dresses it | `scene` operations, then `scenery apply` |
+| Backdrop | The room field, or the recipe for a derived `scenery_<room>` backdrop | As the room or the recipe |
+| Editor pictures | Derived | `scripts/regen/editor_pictures.sh` |
 
-The repository already has substantial authoring infrastructure:
+## Decisions
 
-- `ambition_platformer2d_ldtk` lowers editor data into world IR;
-- `ambition_ldtk_tools` can validate, repair, roundtrip, create areas, edit
-  entities, resolve `EntityRef`s, render rooms and produce semantic diffs;
-- provider-owned `LdtkVocabulary` extension exists;
-- hot reload validates/prepares candidate worlds before commit;
-- entity-layer rules and editor icons/visual manifests keep authored data legible for both agents and optional human editing;
-- room tooling can describe/render moving platforms and other spatial features;
-- level fields carry room behaviour in data: `mode`, `next_room`,
-  `entry_cutscene` and `while_live` (an authored command line run while the room
-  is live) lower to `RoomMetadata` (`crates/ambition_platformer2d_ldtk/src/project.rs`).
-
-The next phase consolidates these into a coherent authoring product.
-
-## Current weaknesses
-
-1. One authored relationship is still a string: `MovingPlatform.path_id`. No
-   shipped platform authors it. `EnemySpawn.path_ref` is a native `EntityRef`.
-   See K5 in [`kinematic-world-objects.md`](kinematic-world-objects.md): author a
-   path-following platform and migrate the field in the same change.
-2. `KinematicPath` points are parsed from an opaque string such as
-   `"10,20; 30,40"`, not an editor-native point/path value. Do this first: it has
-   authored customers, and `SurfaceChain` authors its polyline the same way.
-3. Runtime converters contain field defaults and precedence rules that are hard
-   to discover from the LDtk editor alone.
-4. Engine/provider vocabulary, editor entity definitions, validation and docs
-   drift. `ldtk_entity_contract.json` is pinned against the Rust converters in
-   both directions by `contract::prover`. `entity_contract_issues` checks
-   authored placements against it. `contract_authorability_issues`
-   (`validate_rules/entity_contract.py`, wired into `validate_issues`) warns per
-   field when a project's `defs.entities` lacks a field the contract supports.
-   These are warnings, not errors: a project that authors no vertical loops is
-   not broken by lacking `loop_dy`. Missing entity definitions are warned once,
-   by `validate.py`'s `missing_known_defs`.
-   Count distinct projects by real path: the demo worlds under
-   `game/ambition_demo_{mary_o,sanic}/assets/worlds/` are symlinks into
-   `game/ambition_map_assets/`.
-5. Some useful errors arrive only at runtime conversion rather than as immediate
-   authoring diagnostics.
-6. The tools know many intent-level operations, but capability-specific recipes
-   are still scattered.
-7. `tools/ambition_ldtk_tools/specs/*.ron` lag the `.ldtk`. The `.ldtk` is the
-   truth. A spec is the input that authored a level; later `entity set-field`
-   edits change the world without changing the spec. Read the `.ldtk` (or
-   the embedded copy `build.rs` makes of each world `data/worlds.ron` lists) to
-   know what the game loads.
-
-## Ramp authoring and diagnostics (proposed 2026-11-27)
-
-Prefer axis-aligned platforms and jumpable steps for ordinary level design.
-Use ramps where a continuous grade has a purpose, such as a hillside road.
-[ECP](environmental-collision-profiles.md#authoring-and-inspection) owns
-reliable ramp joins and profile-aware inspection. Report protruding blocks,
-invalid continuations and excessive angles for the selected body, with
-source geometry and an inspectable prepared boundary. A coincident endpoint
-is not necessarily a junction. Do not silently weld incompatible geometry,
-change native boarding semantics, or require invisible steps in place of a
-valid ramp. Reuse native preparation and the shared geometry view rather
-than implement a second collision model in the authoring tools. This is
-candidate work with Hobford as the first report, not an implemented validator.
-
-## Tentative curve and local-gravity authoring
-
-[Curved surfaces and local gravity](curved-surfaces-and-local-gravity.md)
-is a decision aid, not a selected extension to this program. Existing
-`SurfaceRamp`, `SurfaceLoop`, `AttachedLoop::route` and terrain profile
-tools already prepare curved source into native geometry.
-
-If CV2 or a planetary scene is selected, extend this semantic authoring
-road with one source recipe, a declared solid side and typed references.
-Prepare native bounds, adjacency, source parameters and mechanical error
-limits. Objects placed on the boundary must use the prepared gameplay
-answer, as the Sanic painted-height authoring already does. Render quality
-and camera zoom must not resample collision geometry.
-
-The author should be able to draw a hill, place an object on it, or name a
-surface that attracts within a region. Inspection must show the prepared
-boundary, field eligibility and ambiguous branches. A curve is not itself
-a movement law; gravity attraction is not attachment. Keep those choices
-explicit and validate them before publication. Do not expose segment count
-as the ordinary control for movement smoothness or add a new runtime curve
-interpreter/editor before the customer selects it.
-
-## First vertical slice: moving platforms
-
-Moving platforms are **already controllable from LDtk**. Current conversion
-supports:
-
-- entity position and bounds -> platform start/size;
-- stable `id` (falling back to iid);
-- `speed`;
-- `sweep_dx` for the simple horizontal ping-pong form;
-- `path_id` referencing a `KinematicPath` (supported, authored on no shipped
-  platform);
-- `loop_dy` and `loop_min_y` for a wrapping vertical elevator/conveyor shaft.
-
-`KinematicPath` currently authors a string `points`, `speed`, `mode`, and
-`start_offset_seconds`.
-
-**Static review, 2026-11-22 (`00bf92c22142`):** a clear editor field is not
-proof of a working native contract. The offset is stored but unused, the
-platform and hazard evaluators duplicate the same nonterminating
-coincident-point cycle, and authored actor `path_ref` does not currently
-drive steering. [PATH1/PATH2](kinematic-world-objects.md#path1--prepare-one-spatial-path-law)
-owns the bounded correction. Shipped inline hazard paths and the two actor
-routes are its customers; no new platform placement is required to start it.
-
-This is enough to ship content, but it is not the final authoring experience.
-The first phase should make the authored relationship semantically explicit to
-both tools and the optional editor, and make invalid combinations impossible or
-loudly invalid.
-
-### Desired platform authoring
-
-- a platform entity clearly exposes one motion mode;
-- a path-following platform uses an LDtk `EntityRef` to a `KinematicPath`, not a
-  free-form string lookup;
-- path points use native LDtk point/array authoring if the editor schema supports
-  it cleanly; otherwise the tools provide an intent-level path editor/visualizer
-  rather than asking authors to type coordinate strings;
-- inactive fields for another motion mode are hidden or diagnosed;
-- speed/range/loop validation appears before runtime launch;
-- room render/describe shows the path, direction, speed, wrap/ping-pong mode and
-  referenced platform identity;
-- game-owned vocabulary can expose the same authoring quality without modifying
-  reusable engine code.
-
-## Program phases
-
-### L1 — declarative authoring schema
-
-Define one source describing an engine/provider-authored entity's fields,
-editor types, defaults, documentation, validation and lowering identity where
-practical. Generate or reconcile LDtk entity definitions from that schema rather
-than duplicating field knowledge across project JSON, converter comments and
-recipes.
-
-Do not make the common world IR depend on LDtk-specific field metadata.
-
-### L2 — typed references and native editor value types
-
-Migrate string relationships to `EntityRef`/typed resolved IDs where the
-relationship is spatial and editor-local. Improve point/path fields to use native
-LDtk constructs where practical.
-
-Existing hazard/actor paths are the first native point-value customers.
-Keep a moving platform's string-to-`EntityRef` relation customer-gated as
-K5 states above. A new editor representation does not replace PATH1's
-preparation or PATH2's route consumer.
-
-### L3 — preparation-time cross-reference validation
-
-A world candidate should report all unresolved/ambiguous references together:
-paths, mounts, portals, loading targets, content IDs, capability-owned facets,
-and game-owned vocabulary.
-
-Diagnostics should name the LDtk level/entity/field and the expected target.
-
-For paths, use the shared native preparation from
-[PATH1](kinematic-world-objects.md#path1--prepare-one-spatial-path-law) for
-standalone paths and lifted inline hazard paths. Retain source waypoint
-provenance after zero-length traversal legs are removed. A zero-total-length
-moving path is a preparation error, not a loop that waits forever in play.
-Inspection must distinguish initial phase, continuous closing travel,
-discontinuous platform wrapping and a route that asks an actor to move.
-PATH2's route target is not a prescribed physical trajectory. A successful
-reference lookup or attached component is not acceptance for that authoring
-surface. Do not duplicate traversal or phase law in Python tooling.
-
-The tools must not classify motion themselves.
-`AuthoredPlatformMotion::classify` (`ambition_platformer2d_world::platforms`) is the single place that turns authored
-fields into a motion and refuses ambiguous combinations, naming the LDtk level in
-the message. A Python re-implementation inside `room describe`/`render` — so the
-inspector could print "downward wrapping loop, 300px shaft" — would be a second
-authority for exactly the precedence rule that was just deleted, and it would
-drift. The inspector should keep showing the authored FIELDS; the diagnosis
-belongs to preparation, where a wrong combination already fails the load with
-provenance. If a semantic view is wanted in the tools, it should ask the engine
-rather than re-derive.
-
-### L4 — intent-level tooling
-
-For common operations, tools should express the author's intent:
-
-- add/link a moving platform and path;
-- add reciprocal/one-way loading-zone routes;
-- place encounters/characters with stable IDs;
-- move capability-specific entities to appropriate layers;
-- inspect and render semantic world state.
-
-The generated `.ldtk` remains ordinary editor-compatible data.
-
-**Follow-up for district generators.** The Pirate Port generator applies
-all ten rooms. To regenerate only the waterfront or the docks, the author
-must call the room builder and repeat the ladder paint step. Consider a
-room selector that runs the build and the selected room's later steps
-together. Use the semantic diff to confirm the scope of the result.
-The Frontier refinery spec puts its ladders in `intgrid.climbable`. Use
-this field for the Pirate Port ladders when the generator can supply all
-ladder positions in the room spec.
-The Records & Processing room had a stale generator record after an edit
-that put the same enemies in the map and the generator. A room preview
-could show the generated changes before the author updates the record.
-The Pirate Port generator's `build` function accepts `dangerous` and
-`extra` through keyword arguments. It does not pass them to the room
-builder. Check the intended values for the Reef and Lighthouse Point when
-the district generators use the same room interface.
+- **No new editor** (2026-12-18). Use LDtk for layout and the web dressing page
+  for dressing. Any other editor (Tiled, Godot) is only a view over the same
+  operations. Trials of both returned edits through those operations. Look at
+  this again when the missing tools of the page (tile painting, multiple
+  selection, templates) cost more than a view does.
+- **No layered room file** (2026-12-18). It cannot exist beside the room's
+  generator without its own override layer, and then it is the present design in
+  another file. Look at this again if stale LDtk saves keep occurring. Then
+  record the world as the tools last wrote it, and make `level overrides
+  capture` a three-way merge.
+- `level overrides capture` refuses to replace a recorded override silently.
+- One edit can write several files. Prepare all outputs, show them, and let the
+  game adopt one complete revision or none. State when an edit changes a recipe
+  that other rooms share.
+- The tools do not classify motion or walk traversal. They show the authored
+  fields, and the engine diagnoses. A Python copy of the precedence rule would
+  drift.
 
 ### L4.1 — prepare the complete edit before writing source
 
-**Done (2026-12-05).** `entity move` and `level clone` prepare one normalized
-candidate for `--dry-run` and commit. Validation uses the source context and
-runs before any write. `--no-repair` keeps the local edit policy and skips
-full validation. Commit checks the source, validation inputs and destination.
-The two commands share locks by resolved world path. An external editor can
-still write without those locks.
+An edit prepares one normalized candidate for the dry run and for the commit.
+Validation runs with the source's context before any write. The commit checks the
+source, the validation inputs and the destination. A failure leaves the world and
+its backup unchanged. The command keeps source links, and writes nothing when the
+bytes match. An external editor does not take the tool's lock.
 
-The transaction tests cover preview, refusal, a changed mount and an output
-created during preparation. In a copy of Mary-O, the move preview found one
-authored change. The explicit output and mounted in-place edit produced the
-same bytes. The in-place edit preserved the source link.
+## Open work
 
-`tileset add` uses the same prepared edit. A failure leaves the world and
-its backup path untouched. A Mary-O preview found one added tileset and
-no level changes.
+### L1 — declarative authoring schema
 
-This is the first map customer for
-[A3's staged edit contract](authoring-and-tools.md#a3---intent-level-mutation-and-reviewable-plans).
+Give each authored entity one source for its fields, editor types, defaults,
+documentation, validation and lowering. Generate or reconcile the LDtk
+definitions from it. World IR must not depend on editor metadata.
 
-The edit retains move and clone identity rules and uses the existing semantic
-diff. Keep the logical source path for validation and the resolved destination
-for the atomic write. A successful edit preserves tracked
-[source mounts](../../../game/ambition_map_assets/README.md). Skip the
-write when the final bytes match the destination. A future multi-file edit
-needs its own write set and recovery rule.
+### L2 — typed references and native values
 
-**Follow-on customer:** a multi-room generator can prepare ordered room edits,
-painting, links, and ownership records as one candidate set. Today
-`generator_survey.py` runs a generator against live worlds and then restores
-them from Git. Move that survey to candidate outputs only after the generator
-accepts an explicit workspace/output context. Do not run the current survey
-on a shared working tree as a proof for this planning packet.
+1. `KinematicPath` points and `SurfaceChain` polylines are strings
+   (`"10,20; 30,40"`). Use an editor-native point value first; these have
+   authored customers.
+2. `MovingPlatform.path_id` is a string. Change it to an `EntityRef` in the same
+   change that authors the first path-following platform (see
+   [kinematic world objects](kinematic-world-objects.md#open-work)).
 
-Keep [one owner per room](../game/world-composition.md): adopted rooms remain
-LDtk-owned; generated-room guards and placement ownership remain. Do not add
-per-field mixed ownership or reset the generation record after a hand edit.
-`area_authoring.carry_identities` already preserves and remaps identities on
-stable regeneration. This review does not select a new fingerprint/identity
-replacement or claim that native references alone cause false adoption.
+### L3 — report all references together
 
-### L5 — hot reload and transaction quality
+A candidate reports each unresolved or ambiguous path, mount, portal, loading
+target, content ID and game noun in one pass, with the level, entity, field and
+expected target. Path preparation is owned by
+[PATH1](kinematic-world-objects.md#path1--prepare-one-spatial-path-law). An
+attached component is not proof that a route works.
 
-Hot reload should use the same compiler/preparation diagnostics as cold load,
-commit only valid candidates, and preserve enough provenance to explain why a
-candidate was rejected.
+### L4 — tools for the author's intent
 
-### L6 — provider extensibility
+1. One operation adds a moving platform with its path; the room view shows the
+   path, the direction, the speed and the mode, and marks fields that the mode
+   does not use.
+2. District generators run a selected room together with its later steps, such as
+   ladder painting. Prefer `intgrid.climbable` in the spec to a later paint step.
+3. A generator shows its candidate before an author updates the room record.
+4. `generator_survey.py` runs generators on the live worlds and then restores
+   them from Git. Move it to scratch outputs when generators accept a workspace.
+   Until then, do not run it in a shared working tree.
 
-A provider should be able to add authored spatial nouns/facets with editor
-schema, validation, lowering and diagnostics without editing a closed engine
-switch in several places.
+### L5 — one diagnostic path
+
+A hot reload uses the same preparation and diagnostics as a cold load, commits
+only a valid candidate and explains a refusal.
+
+### L6 — provider nouns
+
+A game adds an authored noun with its schema, validation, lowering and
+diagnostics without an edit of a closed engine switch.
+
+### Candidates, not selected
+
+- **Ramps.** Use a ramp only where a continuous grade has a purpose. Report
+  protruding blocks, invalid joins and angles that the selected body cannot
+  climb, from the native preparation
+  ([ECP](environmental-collision-profiles.md)). Do not
+  weld geometry silently.
+- **Curves and local gravity.** Wait for a selected scene
+  ([decision aid](curved-surfaces-and-local-gravity.md)). Then use one source
+  recipe, a declared solid side and typed references. Render quality must not
+  sample the collision again.
 
 ## Acceptance
 
-Given a natural-language spatial task and the repository, an agent should be able
-to:
+From a task in plain language, an agent can inspect the room, find the
+vocabulary, plan and apply the change through a semantic operation, validate each
+reference, and show a semantic diff and a render. It does not edit LDtk JSON by
+hand or read the converter.
 
-1. inspect the room/area, collision, entities, gates and relevant references;
-2. infer the intended traversal/world relationship instead of asking for raw
-   coordinates when the map makes the intent clear;
-3. discover the supported moving-platform/path vocabulary;
-4. plan/apply the change through semantic tooling or stable authored fields;
-5. validate all affected references before runtime commit;
-6. produce a semantic summary/render showing the result;
-7. explain what changed and why without hand-editing LDtk JSON or reading the
-   converter implementation.
+## Forbidden regressions
 
-Opening LDtk manually should remain a good optional review/edit path, not a
-prerequisite for supported authoring. That quality bar should become the standard
-for every spatial capability we consider supported.
-
-## Import validation and placement lowering boundary
-
-A3 in the [frontier](actor-monolith-work-frontier.md) moves actor/catalog-specific
-placement lowering toward construction integration. LDtk and other providers
-continue producing typed world input; generic world geometry must not depend on
-character sheets and prepared actors merely because they share a placement file.
-
-The carried-but-unconsumed fields (`requires_facing`, pickup `collected`, chest `persistent`, breakable
-`debris_cue`) are deleted. The Q63 ruling (2026-10-03) wants the facing gate,
-per-chest persistence and physical-pickup persistence, and defers the debris
-cue. Each returns with its consumer in one change. An authored field that
-reaches a runtime representation must have a consumer. Chest and pickup
-persistence landed as occurrence-ledger rows, not as fields; `ChestSpec`
-gained `opened` (Q105) and `InteractableSpec` gained `requires_facing`
-(Q63), each with its consumer. The LDtk contract (`ldtk_entity_contract.json`)
-declares both (`opened` on `ChestSpawn`, `requires_facing` on `NpcSpawn` and
-`Switch`), the converters read them, and `sandbox.ldtk` defines them for the
-editor.
-
-Importer diagnostics should retain provider, source entity/field and normalized
-semantic path so an authoring agent can fix the actual source. One shared
-validation path must serve CLI preparation and game loading; a separate editor
-validator is not authoritative.
+- A second room format, or a second writer of a world.
+- Per-field shared ownership of one object, or a record that is reset to hide a
+  hand edit.
+- A separate editor validator that disagrees with the game's preparation.
+- An authored field that reaches the runtime without a consumer.
+- A level that leaves the roster without an explicit `--bless`.

@@ -55,6 +55,45 @@ Room departure, encounter reset, and snapshot restoration must not leave
 stale participants or duplicate a one-shot reward. Prefer canonical room and
 entity lifecycle facilities rather than a special cleanup list for one boss.
 
+## Boss state belongs to the entity
+
+A boss is an actor. It is built from its prepared character through the common
+character body build, and the boss role is written around that body. Boss attributes
+belong on instances, and one encounter can hold several characters.
+
+- Key live state by entity, never by the archetype's `encounter_id`. Two identical
+  bosses must not share health, phase or music.
+- Health and liveness are on the shared `BodyHealth` and `BodyCombat`. A boss takes
+  damage through the common body arm and has no fallback hull: damage reads the
+  published `DamageableVolumes`.
+- Phases are optional data. An empty list of phase triggers is a plain tough enemy.
+- A phase transition is not hitstun: a trigger fires, a short invulnerable tell runs,
+  then the brain's phase changes. Order each reader of the phase copy after the mirror
+  that writes it.
+- "Cleared" is keyed by the encounter's placement, not by the archetype.
+- `BossPhaseEvent` names the entity, so subscribers for two bosses do not collide.
+- Spacing reads the gap between body surfaces (`lateral_body_gap`), not between
+  centers. A contact test on centers never engages a wide boss. The standoff rings stay
+  center-based on purpose.
+- Bosses that fight together without a saddle use `fights_beside` on the spawn. They
+  are two combatants of one encounter, not a mounted pair.
+- The target position of a pattern comes from the bounded target belief of the brain,
+  or from the body's `ActorTarget`. No road reads a raw player position.
+- `BossAnim` stays separate from `CharacterAnim`, because boss rows name attack
+  geometry that also keys hurtbox and hitbox data.
+
+A replay that un-defeats a boss also takes back its consequences: the reward chest, the
+mints, the granted items and the quest steps that the defeat caused (Q51, Q56). A flag
+that a later conversation set stays. The checkpoint road does this for each defeat since
+the checkpoint, except in live rooms that another participant holds (Q151).
+Witnesses: `boss_replay_retraction`.
+
+A scripted set piece is data: an `EncounterScript` of beats, each with one trigger and
+its effects. Add a beat or an effect to that vocabulary, not a bespoke system. Boss
+specials are procedural modules.
+
+To extract boss support as an independent capability waits for mature seams (Q48).
+
 ## Adding or changing an encounter
 
 Start with a nearby `boss_encounters/<id>.ron` and corresponding

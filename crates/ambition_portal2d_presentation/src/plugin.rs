@@ -179,7 +179,7 @@ impl Plugin for PortalPresentationPlugin {
                     ),
                     // Guard all three asset params: Bevy 0.19 panics on a missing
                     // system param, and headless compositions have no render stack.
-                    // Per `engine/headless-verification.md`, guard with `run_if`
+                    // Per `docs/systems/headless-simulation.md`, guard with `run_if`
                     // instead of registering render assets in headless apps (same
                     // pattern as `avatar::trail.rs`). Chained `run_if`s are ANDed.
                     view_cones::sync_portal_view_cones

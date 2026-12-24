@@ -4,7 +4,7 @@
 //! The same answer F1's Observed Geometry layer draws (`observe_all`): one
 //! layer per provider, each `observed` (its shapes, active or inactive with
 //! the owner's reason), `needs_subject`, or `unavailable`. Owner:
-//! `docs/planning/engine/geometry-observability-and-f1.md` (GOBS-1).
+//! `docs/systems/developer-tools.md`.
 //!
 //! ```text
 //! cargo run -p ambition_app_tools --features game --bin inspect_geometry -- --list

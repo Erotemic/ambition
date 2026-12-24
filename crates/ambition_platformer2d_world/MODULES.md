@@ -11,9 +11,9 @@
 | [`creation`](src/creation.rs) | Authored bounds for native runtime construction in each live room. |
 | [`debug_label`](src/debug_label.rs) | Generic room-object label for debug overlays and editor selection. |
 | [`gated_lock_walls`](src/gated_lock_walls.rs) | Authored condition-gated lock walls. |
-| [`geometry_observers`](src/geometry_observers.rs) | The collision world's geometry, for observation (GOBS-1, `docs/planning/engine/geometry-observability-and-f1.md`). |
+| [`geometry_observers`](src/geometry_observers.rs) | The collision world's geometry, for observation ( `docs/systems/developer-tools.md`). |
 | [`governing_rules`](src/governing_rules.rs) | The rules that govern each live room: the reading of the declarations in [`crate::scoped_rules`], for the room a system or an entity is in. |
-| [`light_source`](src/light_source.rs) | A lamp in a room: a light that a dark room's light map draws (`docs/planning/engine/dark-rooms-and-tunnels.md`, DR2). |
+| [`light_source`](src/light_source.rs) | A lamp in a room: a light that a dark room's light map draws (`docs/systems/camera-and-visual-profiles.md`). |
 | [`mechanism_doors`](src/mechanism_doors.rs) | Doors a script made (`create_mechanism`): each one an object of its own live room. |
 | [`navigation`](src/navigation/mod.rs) | Platformer navigation: where a body can stand in a room, and how it gets from one place to the next, measured by the movement kernel it really runs. |
 | [`placements`](src/placements.rs) | Authored placement records on the room IR. |

@@ -1,6 +1,6 @@
 //! What each driven body's Interact press is for: the selection the prompt
 //! draws and the contextual consumers yield to (interaction I1,
-//! `docs/planning/engine/interaction-opportunities-and-activation.md`).
+//! `docs/systems/interaction.md`).
 //!
 //! It lives with the gameplay that executes the press, not with the prompt:
 //! a headless composition with the same gameplay domains selects the same

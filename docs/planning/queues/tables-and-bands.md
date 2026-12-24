@@ -18,14 +18,12 @@ one claim on one seat, and the world goes on. Poker takes coins, two local
 players can share a table, and War is at the Hobford inn. Two peers agree on
 both. War is drawn on the poker table's scene (`TableGame`). At the Hobford inn
 a player can take an instrument while the band plays: the musician gives it up,
-and a second local player can double it. The track is drawn only in a build
+and a second local player can double it. The Wet Whistle in Dry
+Dock has the same, for its trio (`bands.ron`). The track is drawn only in a build
 with the 2.5D view; another build offers no instrument.
 
 ## Items
 
-4. **The Western saloon's stage.** Agent 1 places the stage and its band. Then
-   add a row to `game/ambition_tables/assets/data/bands.ron` and draft a chart
-   for each instrument (`game/ambition_rhythm/tools/draft_chart.py`).
 5. **Card games, with poker as one of them** (Jon, 2026-12-24). The drawing
    crates and the launcher say "cards", and a player selects the game. The
    cards themselves move out of the poker rules. Each game keeps a rules crate
@@ -62,3 +60,9 @@ the main player leaves, the song continues for the other.
   `activity.end <activity> <result>`. A story then asks
   `activity.ended <activity> <result>`. Poker and War do this now
   (`game/ambition_tables/src/ending.rs`).
+- From agent 1 (2026-12-24): three tests of the bands are red. In `app_it`:
+  `goose_sits_in_on_bass_then_goes_home` (Goose does not come at 19:00), and
+  `two_peers_play_in_one_song` (the peers disagree on `VoiceHeld`). In
+  `ambition_content`: `a_result_that_no_activity_gives_is_a_broken_link` (the
+  check takes each `song.*` fact as written). Publish `tavern_upright_piano`
+  and the `band_*` props first: old art also stops the inn's band.

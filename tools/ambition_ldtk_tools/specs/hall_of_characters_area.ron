@@ -516,7 +516,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    128,
+                    112,
                     384,
                 ],
                 size: [
@@ -534,7 +534,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    248,
+                    232,
                     384,
                 ],
                 size: [
@@ -552,7 +552,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    368,
+                    352,
                     384,
                 ],
                 size: [
@@ -570,7 +570,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    528,
+                    512,
                     384,
                 ],
                 size: [
@@ -588,7 +588,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    736,
+                    720,
                     384,
                 ],
                 size: [
@@ -606,7 +606,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    920,
+                    904,
                     384,
                 ],
                 size: [
@@ -624,7 +624,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1056,
+                    1040,
                     384,
                 ],
                 size: [
@@ -642,7 +642,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1168,
+                    1152,
                     384,
                 ],
                 size: [
@@ -660,7 +660,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1280,
+                    1264,
                     384,
                 ],
                 size: [
@@ -678,7 +678,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1408,
+                    1392,
                     384,
                 ],
                 size: [
@@ -696,7 +696,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1536,
+                    1520,
                     384,
                 ],
                 size: [
@@ -714,7 +714,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1656,
+                    1648,
                     384,
                 ],
                 size: [
@@ -7819,7 +7819,7 @@
         id: "hall_of_chargen_characters_passage",
         level_id: "hall_of_chargen_characters_passage",
         world_x: 99520,
-        world_y: 19088,
+        world_y: 19280,
         px_wid: 480,
         px_hei: 160,
         fill_collision: "empty",
@@ -7926,7 +7926,7 @@
         world_x: 100000,
         world_y: 14256,
         px_wid: 2048,
-        px_hei: 4992,
+        px_hei: 5184,
         fill_collision: "empty",
         bg_color: "#0F121A",
         biome: "hall",
@@ -7961,7 +7961,7 @@
                 ],
                 size: [
                     16,
-                    4848,
+                    5040,
                 ],
                 fields: (
                     name: "hall_west_wall_above",
@@ -7971,7 +7971,7 @@
                 type: "Solid",
                 px: [
                     0,
-                    4976,
+                    5168,
                 ],
                 size: [
                     16,
@@ -7989,7 +7989,7 @@
                 ],
                 size: [
                     16,
-                    4992,
+                    5184,
                 ],
                 fields: (
                     name: "hall_right_wall",
@@ -8006,7 +8006,25 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_34",
+                    name: "floor_35",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1168,
+                    288,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "scout_ship_of_the_imagination",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
                 ),
             ),
             (
@@ -8038,7 +8056,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_33",
+                    name: "floor_34",
                 ),
             ),
             (
@@ -8214,7 +8232,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_32",
+                    name: "floor_33",
                 ),
             ),
             (
@@ -8462,7 +8480,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_31",
+                    name: "floor_32",
                 ),
             ),
             (
@@ -8728,7 +8746,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_30",
+                    name: "floor_31",
                 ),
             ),
             (
@@ -8940,7 +8958,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_29",
+                    name: "floor_30",
                 ),
             ),
             (
@@ -9188,7 +9206,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_28",
+                    name: "floor_29",
                 ),
             ),
             (
@@ -9436,7 +9454,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_27",
+                    name: "floor_28",
                 ),
             ),
             (
@@ -9684,7 +9702,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_26",
+                    name: "floor_27",
                 ),
             ),
             (
@@ -9914,7 +9932,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_25",
+                    name: "floor_26",
                 ),
             ),
             (
@@ -10162,7 +10180,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_24",
+                    name: "floor_25",
                 ),
             ),
             (
@@ -10410,7 +10428,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_23",
+                    name: "floor_24",
                 ),
             ),
             (
@@ -10658,7 +10676,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_22",
+                    name: "floor_23",
                 ),
             ),
             (
@@ -10888,7 +10906,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_21",
+                    name: "floor_22",
                 ),
             ),
             (
@@ -11136,7 +11154,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_20",
+                    name: "floor_21",
                 ),
             ),
             (
@@ -11384,7 +11402,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_19",
+                    name: "floor_20",
                 ),
             ),
             (
@@ -11632,7 +11650,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_18",
+                    name: "floor_19",
                 ),
             ),
             (
@@ -11862,7 +11880,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_17",
+                    name: "floor_18",
                 ),
             ),
             (
@@ -12110,7 +12128,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_16",
+                    name: "floor_17",
                 ),
             ),
             (
@@ -12376,7 +12394,7 @@
                     16,
                 ],
                 fields: (
-                    name: "floor_15",
+                    name: "floor_16",
                 ),
             ),
             (
@@ -12617,30 +12635,30 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3200,
+                    3264,
                 ],
                 size: [
                     1824,
                     16,
                 ],
                 fields: (
-                    name: "floor_14",
+                    name: "floor_15",
                 ),
             ),
             (
                 type: "NpcSpawn",
                 px: [
                     176,
-                    3152,
+                    3216,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_mine_sampler",
+                    character_id: "npc_hotel_edward",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_mine_sampler",
+                    dialogue_id: "hall_npc_hotel_edward",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -12648,17 +12666,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    296,
-                    3152,
+                    304,
+                    3216,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_armsmith_odile",
+                    character_id: "npc_hotel_montgomery",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_armsmith_odile",
+                    dialogue_id: "hall_npc_hotel_montgomery",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -12666,17 +12684,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    416,
-                    3152,
+                    432,
+                    3216,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_tower_voss",
+                    character_id: "npc_hotel_grotendeck",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_tower_voss",
+                    dialogue_id: "hall_npc_hotel_grotendeck",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -12684,17 +12702,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    544,
-                    3152,
+                    560,
+                    3216,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_tower_dorsey",
+                    character_id: "npc_hotel_herman_while",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_tower_dorsey",
+                    dialogue_id: "hall_npc_hotel_herman_while",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -12702,17 +12720,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    664,
-                    3152,
+                    688,
+                    3216,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_tower_tanaka",
+                    character_id: "npc_hotel_prince_fajita",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_tower_tanaka",
+                    dialogue_id: "hall_npc_hotel_prince_fajita",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -12720,17 +12738,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    784,
-                    3152,
+                    856,
+                    3216,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_tower_bankole",
+                    character_id: "npc_monster",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_tower_bankole",
+                    dialogue_id: "hall_npc_monster",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -12738,35 +12756,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    912,
-                    3152,
+                    1024,
+                    3216,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_tower_granger",
+                    character_id: "npc_twin_perry_prime",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_tower_granger",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1032,
-                    3152,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_tower_ruiz",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_tower_ruiz",
+                    dialogue_id: "hall_npc_twin_perry_prime",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -12775,16 +12775,16 @@
                 type: "NpcSpawn",
                 px: [
                     1152,
-                    3152,
+                    3216,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_hotel_bellhop",
+                    character_id: "npc_twin_terry_prime",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_hotel_bellhop",
+                    dialogue_id: "hall_npc_twin_terry_prime",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -12793,16 +12793,16 @@
                 type: "NpcSpawn",
                 px: [
                     1280,
-                    3152,
+                    3216,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_hotel_housekeeper",
+                    character_id: "npc_twin_connie_composite",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_hotel_housekeeper",
+                    dialogue_id: "hall_npc_twin_connie_composite",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -12811,7 +12811,7 @@
                 type: "NpcSpawn",
                 px: [
                     1408,
-                    3152,
+                    3216,
                 ],
                 size: [
                     32,
@@ -12829,7 +12829,7 @@
                 type: "NpcSpawn",
                 px: [
                     1528,
-                    3152,
+                    3216,
                 ],
                 size: [
                     32,
@@ -12847,7 +12847,7 @@
                 type: "NpcSpawn",
                 px: [
                     1640,
-                    3152,
+                    3216,
                 ],
                 size: [
                     32,
@@ -12865,7 +12865,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    3152,
+                    3216,
                 ],
                 size: [
                     32,
@@ -12883,219 +12883,21 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3328,
+                    3392,
                 ],
                 size: [
                     1824,
                     16,
                 ],
                 fields: (
-                    name: "floor_13",
+                    name: "floor_14",
                 ),
             ),
             (
                 type: "NpcSpawn",
                 px: [
-                    128,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_eureka_wilbur",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_eureka_wilbur",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    256,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_eureka_halvorsen",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_eureka_halvorsen",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    384,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_eureka_mina",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_eureka_mina",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    512,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_eureka_pryce",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_eureka_pryce",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    640,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_eureka_hum",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_eureka_hum",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    760,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_eureka_quark",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_eureka_quark",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    872,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_eureka_petra_dish",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_eureka_petra_dish",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    992,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_quine_brian_maybe",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_quine_brian_maybe",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1120,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_quine_roger_tailor",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_quine_roger_tailor",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1248,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_quine_john_beacon",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_quine_john_beacon",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1376,
-                    3280,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_eureka_avery_gadro",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_eureka_avery_gadro",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1504,
-                    3280,
+                    144,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13112,8 +12914,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1632,
-                    3280,
+                    272,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13130,8 +12932,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1760,
-                    3280,
+                    400,
+                    3344,
                 ],
                 size: [
                     32,
@@ -13146,33 +12948,19 @@
                 ),
             ),
             (
-                type: "OneWayPlatform",
-                px: [
-                    16,
-                    3456,
-                ],
-                size: [
-                    1824,
-                    16,
-                ],
-                fields: (
-                    name: "floor_12",
-                ),
-            ),
-            (
                 type: "NpcSpawn",
                 px: [
-                    120,
-                    3408,
+                    528,
+                    3344,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_magical_wanda",
+                    character_id: "npc_mine_sampler",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_magical_wanda",
+                    dialogue_id: "hall_npc_mine_sampler",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13180,17 +12968,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    256,
-                    3408,
+                    648,
+                    3344,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "belle_bloom",
+                    character_id: "npc_armsmith_odile",
                     prompt: "Inspect",
-                    dialogue_id: "hall_belle_bloom",
+                    dialogue_id: "hall_npc_armsmith_odile",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13198,71 +12986,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    384,
-                    3408,
+                    768,
+                    3344,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "fan_belly",
+                    character_id: "npc_tower_voss",
                     prompt: "Inspect",
-                    dialogue_id: "hall_fan_belly",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    512,
-                    3408,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "helmfoot",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_helmfoot",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    640,
-                    3408,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "nettle_cap",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_nettle_cap",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    760,
-                    3408,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "clack",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_clack",
+                    dialogue_id: "hall_npc_tower_voss",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13271,16 +13005,16 @@
                 type: "NpcSpawn",
                 px: [
                     896,
-                    3408,
+                    3344,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "snoot",
+                    character_id: "npc_tower_dorsey",
                     prompt: "Inspect",
-                    dialogue_id: "hall_snoot",
+                    dialogue_id: "hall_npc_tower_dorsey",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13288,17 +13022,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1040,
-                    3408,
+                    1016,
+                    3344,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "teacup",
+                    character_id: "npc_tower_tanaka",
                     prompt: "Inspect",
-                    dialogue_id: "hall_teacup",
+                    dialogue_id: "hall_npc_tower_tanaka",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13306,17 +13040,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1168,
-                    3408,
+                    1136,
+                    3344,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "teapot",
+                    character_id: "npc_tower_bankole",
                     prompt: "Inspect",
-                    dialogue_id: "hall_teapot",
+                    dialogue_id: "hall_npc_tower_bankole",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13324,17 +13058,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1288,
-                    3408,
+                    1264,
+                    3344,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "rindle",
+                    character_id: "npc_tower_granger",
                     prompt: "Inspect",
-                    dialogue_id: "hall_rindle",
+                    dialogue_id: "hall_npc_tower_granger",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13342,17 +13076,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1400,
-                    3408,
+                    1384,
+                    3344,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "avecicicic",
+                    character_id: "npc_tower_ruiz",
                     prompt: "Inspect",
-                    dialogue_id: "hall_avecicicic",
+                    dialogue_id: "hall_npc_tower_ruiz",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13360,8 +13094,76 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1520,
-                    3408,
+                    1504,
+                    3344,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_hotel_bellhop",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_hotel_bellhop",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1632,
+                    3344,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_hotel_housekeeper",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_hotel_housekeeper",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1760,
+                    3344,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_hotel_hitchhiker",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_hotel_hitchhiker",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    16,
+                    3520,
+                ],
+                size: [
+                    1824,
+                    16,
+                ],
+                fields: (
+                    name: "floor_13",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    144,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13378,8 +13180,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1640,
-                    3408,
+                    264,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13396,8 +13198,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1760,
-                    3408,
+                    384,
+                    3472,
                 ],
                 size: [
                     32,
@@ -13412,33 +13214,19 @@
                 ),
             ),
             (
-                type: "OneWayPlatform",
-                px: [
-                    16,
-                    3584,
-                ],
-                size: [
-                    1824,
-                    16,
-                ],
-                fields: (
-                    name: "floor_11",
-                ),
-            ),
-            (
                 type: "NpcSpawn",
                 px: [
-                    144,
-                    3536,
+                    512,
+                    3472,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_unfinished_geppetto_tester",
+                    character_id: "npc_eureka_wilbur",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_unfinished_geppetto_tester",
+                    dialogue_id: "hall_npc_eureka_wilbur",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13446,17 +13234,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    240,
-                    3536,
+                    640,
+                    3472,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_unfinished_wren",
+                    character_id: "npc_eureka_halvorsen",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_unfinished_wren",
+                    dialogue_id: "hall_npc_eureka_halvorsen",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13464,17 +13252,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    352,
-                    3536,
+                    768,
+                    3472,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_unfinished_placeholder",
+                    character_id: "npc_eureka_mina",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_unfinished_placeholder",
+                    dialogue_id: "hall_npc_eureka_mina",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13482,17 +13270,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    480,
-                    3536,
+                    896,
+                    3472,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_station_okafor",
+                    character_id: "npc_eureka_pryce",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_station_okafor",
+                    dialogue_id: "hall_npc_eureka_pryce",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13500,17 +13288,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    608,
-                    3536,
+                    1024,
+                    3472,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_station_reyes",
+                    character_id: "npc_eureka_hum",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_station_reyes",
+                    dialogue_id: "hall_npc_eureka_hum",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13518,17 +13306,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    736,
-                    3536,
+                    1144,
+                    3472,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_station_lindqvist",
+                    character_id: "npc_eureka_quark",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_station_lindqvist",
+                    dialogue_id: "hall_npc_eureka_quark",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13536,71 +13324,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    864,
-                    3536,
+                    1256,
+                    3472,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_station_rahimi",
+                    character_id: "npc_eureka_petra_dish",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_station_rahimi",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    992,
-                    3536,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_station_pell",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_station_pell",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1120,
-                    3536,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_station_wen",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_station_wen",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1248,
-                    3536,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_station_dobbs",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_station_dobbs",
+                    dialogue_id: "hall_npc_eureka_petra_dish",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13609,16 +13343,16 @@
                 type: "NpcSpawn",
                 px: [
                     1376,
-                    3536,
+                    3472,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_station_pippin",
+                    character_id: "npc_quine_brian_maybe",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_station_pippin",
+                    dialogue_id: "hall_npc_quine_brian_maybe",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13627,7 +13361,75 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    3536,
+                    3472,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_quine_roger_tailor",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_quine_roger_tailor",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1632,
+                    3472,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_quine_john_beacon",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_quine_john_beacon",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1760,
+                    3472,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_eureka_avery_gadro",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_eureka_avery_gadro",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    16,
+                    3648,
+                ],
+                size: [
+                    1824,
+                    16,
+                ],
+                fields: (
+                    name: "floor_12",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    96,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13644,8 +13446,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1632,
-                    3536,
+                    224,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13662,8 +13464,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1760,
-                    3536,
+                    352,
+                    3600,
                 ],
                 size: [
                     32,
@@ -13678,222 +13480,222 @@
                 ),
             ),
             (
+                type: "NpcSpawn",
+                px: [
+                    488,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_magical_wanda",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_magical_wanda",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    624,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "belle_bloom",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_belle_bloom",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    752,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "fan_belly",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_fan_belly",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    880,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "helmfoot",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_helmfoot",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1008,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "nettle_cap",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_nettle_cap",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1128,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "clack",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_clack",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1264,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "snoot",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_snoot",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1408,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "teacup",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_teacup",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1536,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "teapot",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_teapot",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1656,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "rindle",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_rindle",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1768,
+                    3600,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "avecicicic",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_avecicicic",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    3712,
+                    3776,
                 ],
                 size: [
                     1824,
                     16,
                 ],
                 fields: (
-                    name: "floor_10",
+                    name: "floor_11",
                 ),
             ),
             (
                 type: "NpcSpawn",
                 px: [
-                    80,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_gate_lieutenant",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_gate_lieutenant",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    208,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_sergeant",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_sergeant",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    336,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_suppression_sergeant",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_suppression_sergeant",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    464,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_senior_trooper",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_senior_trooper",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    592,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_diagnostic_operator",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_diagnostic_operator",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    720,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_gate_specialist",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_gate_specialist",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    848,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_soldier",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_soldier",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    976,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_soldier_female",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_soldier_female",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1112,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_heavy_trooper",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_heavy_trooper",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1248,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_patrol",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_patrol",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1376,
-                    3664,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_cadet",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_cadet",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1488,
-                    3664,
+                    144,
+                    3728,
                 ],
                 size: [
                     32,
@@ -13910,8 +13712,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1584,
-                    3664,
+                    240,
+                    3728,
                 ],
                 size: [
                     32,
@@ -13928,8 +13730,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1680,
-                    3664,
+                    336,
+                    3728,
                 ],
                 size: [
                     32,
@@ -13946,8 +13748,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1776,
-                    3664,
+                    432,
+                    3728,
                 ],
                 size: [
                     32,
@@ -13962,33 +13764,19 @@
                 ),
             ),
             (
-                type: "OneWayPlatform",
-                px: [
-                    16,
-                    3856,
-                ],
-                size: [
-                    1824,
-                    16,
-                ],
-                fields: (
-                    name: "floor_9",
-                ),
-            ),
-            (
                 type: "NpcSpawn",
                 px: [
-                    176,
-                    3808,
+                    528,
+                    3728,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_neural_grandmother_cell",
+                    character_id: "npc_unfinished_geppetto_tester",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_neural_grandmother_cell",
+                    dialogue_id: "hall_npc_unfinished_geppetto_tester",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -13996,17 +13784,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    304,
-                    3808,
+                    624,
+                    3728,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_neural_hebb",
+                    character_id: "npc_unfinished_wren",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_neural_hebb",
+                    dialogue_id: "hall_npc_unfinished_wren",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14014,17 +13802,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    432,
-                    3808,
+                    736,
+                    3728,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_neural_echo",
+                    character_id: "npc_unfinished_placeholder",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_neural_echo",
+                    dialogue_id: "hall_npc_unfinished_placeholder",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14032,17 +13820,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    560,
-                    3808,
+                    864,
+                    3728,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_authority_information",
+                    character_id: "npc_station_okafor",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_information",
+                    dialogue_id: "hall_npc_station_okafor",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14050,17 +13838,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    688,
-                    3808,
+                    992,
+                    3728,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_authority_baggage",
+                    character_id: "npc_station_reyes",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_baggage",
+                    dialogue_id: "hall_npc_station_reyes",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14068,53 +13856,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    824,
-                    3808,
+                    1120,
+                    3728,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_authority_gatekeeper",
+                    character_id: "npc_station_lindqvist",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_gatekeeper",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    968,
-                    3808,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_registrar",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_registrar",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1112,
-                    3808,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_authority_elephant_leader",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_elephant_leader",
+                    dialogue_id: "hall_npc_station_lindqvist",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14123,16 +13875,16 @@
                 type: "NpcSpawn",
                 px: [
                     1248,
-                    3808,
+                    3728,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_authority_cephalopod_leader",
+                    character_id: "npc_station_rahimi",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_cephalopod_leader",
+                    dialogue_id: "hall_npc_station_rahimi",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14141,16 +13893,16 @@
                 type: "NpcSpawn",
                 px: [
                     1376,
-                    3808,
+                    3728,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_authority_tortoise_leader",
+                    character_id: "npc_station_pell",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_authority_tortoise_leader",
+                    dialogue_id: "hall_npc_station_pell",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14159,7 +13911,75 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    3808,
+                    3728,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_station_wen",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_station_wen",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1632,
+                    3728,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_station_dobbs",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_station_dobbs",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1760,
+                    3728,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_station_pippin",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_station_pippin",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    16,
+                    3904,
+                ],
+                size: [
+                    1824,
+                    16,
+                ],
+                fields: (
+                    name: "floor_10",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    80,
+                    3856,
                 ],
                 size: [
                     32,
@@ -14176,8 +13996,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1632,
-                    3808,
+                    208,
+                    3856,
                 ],
                 size: [
                     32,
@@ -14194,8 +14014,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1760,
-                    3808,
+                    336,
+                    3856,
                 ],
                 size: [
                     32,
@@ -14210,87 +14030,19 @@
                 ),
             ),
             (
-                type: "OneWayPlatform",
-                px: [
-                    16,
-                    3984,
-                ],
-                size: [
-                    1824,
-                    16,
-                ],
-                fields: (
-                    name: "floor_8",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    80,
-                    3936,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_frontier_salt_raker",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_frontier_salt_raker",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    208,
-                    3936,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_frontier_telegraphist",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_frontier_telegraphist",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    336,
-                    3936,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_frontier_station_agent",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_frontier_station_agent",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
                 type: "NpcSpawn",
                 px: [
                     464,
-                    3936,
+                    3856,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_frontier_innkeeper",
+                    character_id: "npc_authority_gate_lieutenant",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_frontier_innkeeper",
+                    dialogue_id: "hall_npc_authority_gate_lieutenant",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14299,16 +14051,16 @@
                 type: "NpcSpawn",
                 px: [
                     592,
-                    3936,
+                    3856,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_frontier_mechanic",
+                    character_id: "npc_authority_sergeant",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_frontier_mechanic",
+                    dialogue_id: "hall_npc_authority_sergeant",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14317,16 +14069,16 @@
                 type: "NpcSpawn",
                 px: [
                     720,
-                    3936,
+                    3856,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_frontier_brakeman",
+                    character_id: "npc_authority_suppression_sergeant",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_frontier_brakeman",
+                    dialogue_id: "hall_npc_authority_suppression_sergeant",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14334,17 +14086,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    856,
-                    3936,
+                    848,
+                    3856,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_frontier_yardmaster",
+                    character_id: "npc_authority_senior_trooper",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_frontier_yardmaster",
+                    dialogue_id: "hall_npc_authority_senior_trooper",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14352,17 +14104,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    992,
-                    3936,
+                    976,
+                    3856,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_frontier_crane_driver",
+                    character_id: "npc_authority_diagnostic_operator",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_frontier_crane_driver",
+                    dialogue_id: "hall_npc_authority_diagnostic_operator",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14370,17 +14122,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1120,
-                    3936,
+                    1104,
+                    3856,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_frontier_laundress",
+                    character_id: "npc_authority_gate_specialist",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_frontier_laundress",
+                    dialogue_id: "hall_npc_authority_gate_specialist",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14388,17 +14140,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1248,
-                    3936,
+                    1232,
+                    3856,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_business_dirk_quarterly",
+                    character_id: "npc_authority_soldier",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_business_dirk_quarterly",
+                    dialogue_id: "hall_npc_authority_soldier",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14406,17 +14158,17 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1376,
-                    3936,
+                    1360,
+                    3856,
                 ],
                 size: [
                     32,
                     48,
                 ],
                 fields: (
-                    character_id: "npc_business_solly_darity",
+                    character_id: "npc_authority_soldier_female",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_business_solly_darity",
+                    dialogue_id: "hall_npc_authority_soldier_female",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14424,8 +14176,76 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1504,
-                    3936,
+                    1496,
+                    3856,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_heavy_trooper",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_authority_heavy_trooper",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1632,
+                    3856,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_patrol",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_authority_patrol",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1760,
+                    3856,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_cadet",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_authority_cadet",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    16,
+                    4048,
+                ],
+                size: [
+                    1824,
+                    16,
+                ],
+                fields: (
+                    name: "floor_9",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    176,
+                    4000,
                 ],
                 size: [
                     32,
@@ -14442,8 +14262,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1632,
-                    3936,
+                    304,
+                    4000,
                 ],
                 size: [
                     32,
@@ -14460,8 +14280,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1760,
-                    3936,
+                    432,
+                    4000,
                 ],
                 size: [
                     32,
@@ -14476,10 +14296,456 @@
                 ),
             ),
             (
+                type: "NpcSpawn",
+                px: [
+                    560,
+                    4000,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_neural_grandmother_cell",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_neural_grandmother_cell",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    688,
+                    4000,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_neural_hebb",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_neural_hebb",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    816,
+                    4000,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_neural_echo",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_neural_echo",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    944,
+                    4000,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_information",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_authority_information",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1072,
+                    4000,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_baggage",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_authority_baggage",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1208,
+                    4000,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_gatekeeper",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_authority_gatekeeper",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1352,
+                    4000,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_registrar",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_authority_registrar",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1496,
+                    4000,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_elephant_leader",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_authority_elephant_leader",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1632,
+                    4000,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_cephalopod_leader",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_authority_cephalopod_leader",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1760,
+                    4000,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_tortoise_leader",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_authority_tortoise_leader",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4112,
+                    4176,
+                ],
+                size: [
+                    1824,
+                    16,
+                ],
+                fields: (
+                    name: "floor_8",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    96,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_salt_raker",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_salt_raker",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    224,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_telegraphist",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_telegraphist",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    352,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_pianist",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_pianist",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    480,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_bassist",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_bassist",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    600,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_drummer",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_drummer",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    720,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_station_agent",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_station_agent",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    848,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_innkeeper",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_innkeeper",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    976,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_mechanic",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_mechanic",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1104,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_brakeman",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_brakeman",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1240,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_yardmaster",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_yardmaster",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1376,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_crane_driver",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_crane_driver",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1504,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_frontier_laundress",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_frontier_laundress",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1632,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_business_dirk_quarterly",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_business_dirk_quarterly",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1760,
+                    4128,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_business_solly_darity",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_business_solly_darity",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    16,
+                    4304,
                 ],
                 size: [
                     1824,
@@ -14493,7 +14759,7 @@
                 type: "NpcSpawn",
                 px: [
                     112,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14511,7 +14777,7 @@
                 type: "NpcSpawn",
                 px: [
                     240,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14529,7 +14795,7 @@
                 type: "NpcSpawn",
                 px: [
                     368,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14547,7 +14813,7 @@
                 type: "NpcSpawn",
                 px: [
                     504,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14565,7 +14831,7 @@
                 type: "NpcSpawn",
                 px: [
                     640,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14583,7 +14849,7 @@
                 type: "NpcSpawn",
                 px: [
                     760,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14601,7 +14867,7 @@
                 type: "NpcSpawn",
                 px: [
                     880,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14619,7 +14885,7 @@
                 type: "NpcSpawn",
                 px: [
                     1000,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14637,7 +14903,7 @@
                 type: "NpcSpawn",
                 px: [
                     1120,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14655,7 +14921,7 @@
                 type: "NpcSpawn",
                 px: [
                     1248,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14673,7 +14939,7 @@
                 type: "NpcSpawn",
                 px: [
                     1376,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14691,7 +14957,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14709,7 +14975,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14727,7 +14993,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    4064,
+                    4256,
                 ],
                 size: [
                     32,
@@ -14745,7 +15011,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4256,
+                    4448,
                 ],
                 size: [
                     1824,
@@ -14759,7 +15025,7 @@
                 type: "NpcSpawn",
                 px: [
                     192,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14777,7 +15043,7 @@
                 type: "NpcSpawn",
                 px: [
                     312,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14795,7 +15061,7 @@
                 type: "NpcSpawn",
                 px: [
                     432,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14813,7 +15079,7 @@
                 type: "NpcSpawn",
                 px: [
                     584,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14831,7 +15097,7 @@
                 type: "NpcSpawn",
                 px: [
                     736,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14849,7 +15115,7 @@
                 type: "NpcSpawn",
                 px: [
                     864,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14867,7 +15133,7 @@
                 type: "NpcSpawn",
                 px: [
                     984,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14885,7 +15151,7 @@
                 type: "NpcSpawn",
                 px: [
                     1104,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14903,7 +15169,7 @@
                 type: "NpcSpawn",
                 px: [
                     1232,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14921,7 +15187,7 @@
                 type: "NpcSpawn",
                 px: [
                     1360,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14939,7 +15205,7 @@
                 type: "NpcSpawn",
                 px: [
                     1488,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14957,7 +15223,7 @@
                 type: "NpcSpawn",
                 px: [
                     1616,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14975,7 +15241,7 @@
                 type: "NpcSpawn",
                 px: [
                     1752,
-                    4208,
+                    4400,
                 ],
                 size: [
                     32,
@@ -14993,7 +15259,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4384,
+                    4576,
                 ],
                 size: [
                     1824,
@@ -15007,7 +15273,7 @@
                 type: "NpcSpawn",
                 px: [
                     104,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15025,7 +15291,7 @@
                 type: "NpcSpawn",
                 px: [
                     240,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15043,7 +15309,7 @@
                 type: "NpcSpawn",
                 px: [
                     360,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15061,7 +15327,7 @@
                 type: "NpcSpawn",
                 px: [
                     480,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15079,7 +15345,7 @@
                 type: "NpcSpawn",
                 px: [
                     608,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15097,7 +15363,7 @@
                 type: "NpcSpawn",
                 px: [
                     736,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15115,7 +15381,7 @@
                 type: "NpcSpawn",
                 px: [
                     864,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15133,7 +15399,7 @@
                 type: "NpcSpawn",
                 px: [
                     1000,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15151,7 +15417,7 @@
                 type: "NpcSpawn",
                 px: [
                     1136,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15169,7 +15435,7 @@
                 type: "NpcSpawn",
                 px: [
                     1264,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15187,7 +15453,7 @@
                 type: "NpcSpawn",
                 px: [
                     1384,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15205,7 +15471,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15223,7 +15489,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15241,7 +15507,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    4336,
+                    4528,
                 ],
                 size: [
                     32,
@@ -15259,7 +15525,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4528,
+                    4720,
                 ],
                 size: [
                     1824,
@@ -15273,7 +15539,7 @@
                 type: "NpcSpawn",
                 px: [
                     224,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15291,7 +15557,7 @@
                 type: "NpcSpawn",
                 px: [
                     384,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15309,7 +15575,7 @@
                 type: "NpcSpawn",
                 px: [
                     544,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15327,7 +15593,7 @@
                 type: "NpcSpawn",
                 px: [
                     704,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15345,7 +15611,7 @@
                 type: "NpcSpawn",
                 px: [
                     872,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15363,7 +15629,7 @@
                 type: "NpcSpawn",
                 px: [
                     1040,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15381,7 +15647,7 @@
                 type: "NpcSpawn",
                 px: [
                     1168,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15399,7 +15665,7 @@
                 type: "NpcSpawn",
                 px: [
                     1264,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15417,7 +15683,7 @@
                 type: "NpcSpawn",
                 px: [
                     1376,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15435,7 +15701,7 @@
                 type: "NpcSpawn",
                 px: [
                     1504,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15453,7 +15719,7 @@
                 type: "NpcSpawn",
                 px: [
                     1632,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15471,7 +15737,7 @@
                 type: "NpcSpawn",
                 px: [
                     1760,
-                    4480,
+                    4672,
                 ],
                 size: [
                     32,
@@ -15489,7 +15755,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4672,
+                    4864,
                 ],
                 size: [
                     1824,
@@ -15503,7 +15769,7 @@
                 type: "NpcSpawn",
                 px: [
                     96,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15521,7 +15787,7 @@
                 type: "NpcSpawn",
                 px: [
                     232,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15539,7 +15805,7 @@
                 type: "NpcSpawn",
                 px: [
                     352,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15557,7 +15823,7 @@
                 type: "NpcSpawn",
                 px: [
                     472,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15575,7 +15841,7 @@
                 type: "NpcSpawn",
                 px: [
                     608,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15593,7 +15859,7 @@
                 type: "NpcSpawn",
                 px: [
                     744,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15611,7 +15877,7 @@
                 type: "NpcSpawn",
                 px: [
                     880,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15629,7 +15895,7 @@
                 type: "NpcSpawn",
                 px: [
                     1040,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15647,7 +15913,7 @@
                 type: "NpcSpawn",
                 px: [
                     1184,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15665,7 +15931,7 @@
                 type: "NpcSpawn",
                 px: [
                     1328,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15683,7 +15949,7 @@
                 type: "NpcSpawn",
                 px: [
                     1488,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15701,7 +15967,7 @@
                 type: "NpcSpawn",
                 px: [
                     1616,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15719,7 +15985,7 @@
                 type: "NpcSpawn",
                 px: [
                     1744,
-                    4624,
+                    4816,
                 ],
                 size: [
                     32,
@@ -15737,7 +16003,7 @@
                 type: "OneWayPlatform",
                 px: [
                     16,
-                    4816,
+                    5008,
                 ],
                 size: [
                     1824,
@@ -15751,7 +16017,7 @@
                 type: "NpcSpawn",
                 px: [
                     152,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15769,7 +16035,7 @@
                 type: "NpcSpawn",
                 px: [
                     288,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15787,7 +16053,7 @@
                 type: "NpcSpawn",
                 px: [
                     400,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15805,7 +16071,7 @@
                 type: "NpcSpawn",
                 px: [
                     528,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15823,7 +16089,7 @@
                 type: "NpcSpawn",
                 px: [
                     656,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15841,7 +16107,7 @@
                 type: "NpcSpawn",
                 px: [
                     784,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15859,7 +16125,7 @@
                 type: "NpcSpawn",
                 px: [
                     944,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15877,7 +16143,7 @@
                 type: "NpcSpawn",
                 px: [
                     1104,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15895,7 +16161,7 @@
                 type: "NpcSpawn",
                 px: [
                     1264,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15913,7 +16179,7 @@
                 type: "NpcSpawn",
                 px: [
                     1424,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15931,7 +16197,7 @@
                 type: "NpcSpawn",
                 px: [
                     1584,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15949,7 +16215,7 @@
                 type: "NpcSpawn",
                 px: [
                     1744,
-                    4768,
+                    4960,
                 ],
                 size: [
                     32,
@@ -15967,7 +16233,7 @@
                 type: "Solid",
                 px: [
                     16,
-                    4976,
+                    5168,
                 ],
                 size: [
                     2016,
@@ -15981,7 +16247,7 @@
                 type: "NpcSpawn",
                 px: [
                     200,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -15999,7 +16265,7 @@
                 type: "NpcSpawn",
                 px: [
                     312,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16017,7 +16283,7 @@
                 type: "NpcSpawn",
                 px: [
                     424,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16035,7 +16301,7 @@
                 type: "NpcSpawn",
                 px: [
                     584,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16053,7 +16319,7 @@
                 type: "NpcSpawn",
                 px: [
                     768,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16071,7 +16337,7 @@
                 type: "NpcSpawn",
                 px: [
                     936,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16089,7 +16355,7 @@
                 type: "NpcSpawn",
                 px: [
                     1064,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16107,7 +16373,7 @@
                 type: "NpcSpawn",
                 px: [
                     1160,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16125,7 +16391,7 @@
                 type: "NpcSpawn",
                 px: [
                     1256,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16143,7 +16409,7 @@
                 type: "NpcSpawn",
                 px: [
                     1384,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16161,7 +16427,7 @@
                 type: "NpcSpawn",
                 px: [
                     1512,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16179,7 +16445,7 @@
                 type: "NpcSpawn",
                 px: [
                     1592,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16197,7 +16463,7 @@
                 type: "NpcSpawn",
                 px: [
                     1712,
-                    4928,
+                    5120,
                 ],
                 size: [
                     32,
@@ -16635,6 +16901,20 @@
                 type: "OneWayPlatform",
                 px: [
                     1844,
+                    3200,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_3200",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1932,
                     3136,
                 ],
                 size: [
@@ -16649,188 +16929,188 @@
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    3264,
+                    3328,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3264",
+                    name: "stair_3328",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    3392,
+                    3456,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3392",
+                    name: "stair_3456",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    3520,
+                    3584,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3520",
+                    name: "stair_3584",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    3648,
+                    3712,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3648",
+                    name: "stair_3712",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    3808,
+                    3840,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3808",
+                    name: "stair_3840",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1844,
+                    4000,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_4000",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    3760,
+                    3952,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3760",
+                    name: "stair_3952",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    3920,
+                    4112,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_3920",
+                    name: "stair_4112",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    4048,
+                    4240,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4048",
+                    name: "stair_4240",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    4208,
+                    4400,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4208",
+                    name: "stair_4400",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    4160,
+                    4352,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4160",
+                    name: "stair_4352",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    4320,
+                    4512,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4320",
+                    name: "stair_4512",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    4480,
+                    4672,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4480",
+                    name: "stair_4672",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    4432,
-                ],
-                size: [
-                    100,
-                    8,
-                ],
-                fields: (
-                    name: "stair_4432",
-                ),
-            ),
-            (
-                type: "OneWayPlatform",
-                px: [
-                    1844,
                     4624,
                 ],
                 size: [
@@ -16844,21 +17124,21 @@
             (
                 type: "OneWayPlatform",
                 px: [
-                    1932,
-                    4576,
+                    1844,
+                    4816,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4576",
+                    name: "stair_4816",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
-                    1844,
+                    1932,
                     4768,
                 ],
                 size: [
@@ -16872,50 +17152,64 @@
             (
                 type: "OneWayPlatform",
                 px: [
-                    1932,
-                    4720,
+                    1844,
+                    4960,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4720",
+                    name: "stair_4960",
+                ),
+            ),
+            (
+                type: "OneWayPlatform",
+                px: [
+                    1932,
+                    4912,
+                ],
+                size: [
+                    100,
+                    8,
+                ],
+                fields: (
+                    name: "stair_4912",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1844,
-                    4928,
+                    5120,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4928",
+                    name: "stair_5120",
                 ),
             ),
             (
                 type: "OneWayPlatform",
                 px: [
                     1932,
-                    4864,
+                    5056,
                 ],
                 size: [
                     100,
                     8,
                 ],
                 fields: (
-                    name: "stair_4864",
+                    name: "stair_5056",
                 ),
             ),
             (
                 type: "PlayerStart",
                 px: [
                     96,
-                    4928,
+                    5120,
                 ],
                 size: [
                     28,
@@ -16929,7 +17223,7 @@
                 type: "LoadingZone",
                 px: [
                     0,
-                    4848,
+                    5040,
                 ],
                 size: [
                     32,
@@ -16952,7 +17246,7 @@
                 ],
                 size: [
                     2048,
-                    4992,
+                    5184,
                 ],
                 fields: (
                     id: "hall_of_chargen_characters_camera",
@@ -16966,7 +17260,7 @@
         id: "hall_of_machines_passage",
         level_id: "hall_of_machines_passage",
         world_x: 99520,
-        world_y: 22336,
+        world_y: 22528,
         px_wid: 480,
         px_hei: 160,
         fill_collision: "empty",
@@ -17071,7 +17365,7 @@
         id: "hall_of_machines",
         level_id: "hall_of_machines",
         world_x: 100000,
-        world_y: 21280,
+        world_y: 21472,
         px_wid: 2048,
         px_hei: 1216,
         fill_collision: "empty",
@@ -18505,7 +18799,7 @@
         id: "hall_of_characters_passage",
         level_id: "hall_of_characters_passage",
         world_x: 99520,
-        world_y: 26656,
+        world_y: 26848,
         px_wid: 480,
         px_hei: 160,
         fill_collision: "empty",
@@ -18610,7 +18904,7 @@
         id: "hall_of_characters",
         level_id: "hall_of_characters",
         world_x: 100000,
-        world_y: 24528,
+        world_y: 24720,
         px_wid: 2048,
         px_hei: 2288,
         fill_collision: "empty",
@@ -21558,7 +21852,7 @@
         id: "hall_of_boss_characters_passage",
         level_id: "hall_of_boss_characters_passage",
         world_x: 99520,
-        world_y: 33696,
+        world_y: 33888,
         px_wid: 480,
         px_hei: 160,
         fill_collision: "empty",
@@ -21663,7 +21957,7 @@
         id: "hall_of_boss_characters",
         level_id: "hall_of_boss_characters",
         world_x: 100000,
-        world_y: 28848,
+        world_y: 29040,
         px_wid: 2048,
         px_hei: 5008,
         fill_collision: "empty",

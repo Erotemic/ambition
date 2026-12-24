@@ -6,12 +6,12 @@ or holding an unrelated participant's simulation. Its preparation and
 viewer-specific cover remain distinct. Checkpoint restores and explicit
 rebuilds continue to require the confirmed lifecycle barrier; remote external
 transport and broader feature checks are not complete. See
-[peer room commits](peer-room-commit-protocol.md),
-[architecture reassessment](architecture-reassessment-and-composable-multiplayer.md)
+[peer rollback](../../systems/peer-rollback.md#a-room-crossing-between-peers),
+[room transitions](../../systems/room-transitions.md)
 and [ADR 0029](../../adr/0029-direct-gameplay-reveal-is-readiness-gated.md).
 **State:** OPEN for measured transition latency, residency quality and broader
 external peer verification, **not** for reimplementing an ordinary-travel rebase.
-The [checkpoint protocol](checkpoint-restoration-protocol.md) is normative for
+The [checkpoint protocol](../../systems/checkpoint-restoration.md) is normative for
 restore inputs, cancellation, prefetch coherence and domain mutation timing.
 
 ## Current contract
@@ -33,7 +33,7 @@ They differ only in when commitment is authorized.
 
 Direct autonomous direction/errand travel is a separate current path: it
 can move between already-live rooms or book a durable body into a dormant
-room without construction. The [cross-room review](cross-room-travel-and-custody.md)
+room without construction. The [live-room contract](../../systems/live-rooms.md#crossings)
 owns custody, route selection, arrival checks and confirmation.
 Share those facts with the existing owners; do not add room loading or
 presentation readiness to an NPC's already-live transfer merely to reuse
@@ -45,7 +45,7 @@ A crossing publication names the live room it leaves and carries a
 another seat stays, or joins a live room another seat holds. A crossing does
 not stop or reset another live room. Both hosts keep simulating other live rooms
 while one room loads. The succession rules are owned by
-[`open-world-runtime-and-residency.md`](open-world-runtime-and-residency.md).
+[`live-rooms.md`](../../systems/live-rooms.md#crossings).
 
 ### Eager host
 
@@ -60,7 +60,7 @@ simulation timeline. Both peers apply on the same frame; rollback may replay or
 withdraw a speculative crossing. An ordinary crossing does not install a new
 GGRS generation. Presentation covers and confirmed arrival effects are scoped
 to the initiating participant and do not select the commit frame. The
-[peer-room protocol](peer-room-commit-protocol.md) owns the precise validation,
+[peer-room protocol](../../systems/peer-rollback.md#a-room-crossing-between-peers) owns the precise validation,
 checksum, cancellation and lifetime gates.
 
 **Checkpoint restore or explicit room rebuild:** the separate
@@ -84,7 +84,7 @@ adverse local-session/shell ordering. ADR 0027 owns the lifetime rule.
 Room transition does not own an alternate constructor. The prepared target plan
 uses the same typed domain construction lanes as ordinary room construction.
 Further convergence with replay/restore belongs to
-[`construction-and-reconstitution.md`](construction-and-reconstitution.md).
+[`construction-and-session-lifetimes.md`](../../systems/construction-and-session-lifetimes.md).
 
 ## Current performance evidence
 
@@ -136,7 +136,7 @@ Do not quote a headless preflight time as a rendered transition budget.
 ### T2 — make prefetch/residency policy explicit where measurements justify it
 
 When the player waits, and what a loading screen may be made of, is
-[`readiness-driven-room-transitions.md`](readiness-driven-room-transitions.md)
+[`room-transitions.md`](../../systems/room-transitions.md#readiness)
 (Jon, 2026-10-04: a loading screen only when the room is not ready at the door).
 
 A room transition requests what the next room needs through the asset
@@ -163,6 +163,11 @@ Current shape:
   `scripts/measure/measure_parallax_retire.sh` verifies that retired images leave
   `Assets<Image>`.
 
+Open: the prefetch budget is a number of rooms, not resident bytes, and a room
+that leaves the nearest set is prepared again on return. The visible upload
+budget (`VISIBLE_UPLOAD_BYTES_PER_FRAME`) is a starting value. Images keep a CPU
+copy after upload.
+
 Open: character pages, FX sheets and boss sheets have no retire. One stated
 residency authority does not exist yet. That is open work 4 in
 [`asset-preparation-and-residency.md`](asset-preparation-and-residency.md).
@@ -182,7 +187,7 @@ restore or explicit rebuild still require feature/customer validation. Do not
 reintroduce a whole-session rebase for normal travel.
 
 Owners: [`netcode.md`](netcode.md) and
-[`peer-room-commit-protocol.md`](peer-room-commit-protocol.md).
+[`peer-rollback.md`](../../systems/peer-rollback.md).
 
 ## Invariants
 
@@ -212,7 +217,7 @@ Owners: [`netcode.md`](netcode.md) and
 
 ## Admission and publication are separate failure boundaries
 
-[A1](actor-monolith-work-frontier.md) requires a checkpoint route attempt to
+[A1](actor-monolith-decomposition.md#ownership-packets-a1-a12) requires a checkpoint route attempt to
 observe lifecycle admission before it latches progress. F9 also requires domain
 restorers to stop interpreting a raw reset as admitted authority. A request can be
 refused; it is not evidence that either a room transition or domain restore should

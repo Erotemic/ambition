@@ -13,7 +13,7 @@
 | [`contact`](src/contact.rs) | Physical contact facts and responses for a body's bound rules. |
 | [`custody`](src/custody.rs) | The custody requests: a body takes an item lying in its room, or lets go of the one it holds (runtime authoring audit P4: the coconut swallows). |
 | [`force`](src/force.rs) | A field of force a module holds over a region of its room: a wind, a tide, the low weight of space. |
-| [`group`](src/group.rs) | The ports of a coordinated group: the bodies of one room that share a tag decide together, in one invocation (runtime authoring audit P4, `docs/planning/engine/runtime-authoring-audit-2026-11-14/execution-plan.md`). |
+| [`group`](src/group.rs) | The ports of a coordinated group: the bodies of one room that share a tag decide together, in one invocation (`docs/planning/engine/extension-domain-contracts.md`). |
 | [`hold`](src/hold.rs) | A body held by another: seized, carried at a point, pummelled, thrown, released. |
 | [`launch`](src/launch.rs) | The axes of an authored hit's launch direction. |
 | [`ledge`](src/ledge.rs) | A body and the stage's ledges: the facts a move that reaches for a ledge reads, and the line the player sees while it does. |

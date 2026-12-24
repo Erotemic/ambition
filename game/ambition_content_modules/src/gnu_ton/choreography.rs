@@ -884,7 +884,7 @@ pub mod arms {
 /// the player is, and at the angle that brings the limb at them. The limb's
 /// body is posed in the giant's chart, past the near line as its picture is,
 /// and the pair carries the body, its strike and the giant's picture of it to
-/// the far line (`docs/planning/engine/portals-a-body-in-two-places.md`).
+/// the far line (`docs/systems/portals.md`).
 ///
 /// Each arm has a blow down (the HAMMER), one across (the right JAB, the left
 /// HOOK out behind) and one up (the UPPERCUT); the near fore leg KICKS. Each

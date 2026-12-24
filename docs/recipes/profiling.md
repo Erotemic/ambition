@@ -391,8 +391,8 @@ Ambition types (223 `GgrsSnapshots`, one per rollback registration; 157
 schedule and by crate (`ran/registered`), from each system's last-run tick: no
 trace build. Set `AMBITION_SYSTEM_LIST=PATH` to write every system, and compare
 games with `scripts/measure/system_census_table.py` (a standalone demo needs
-`--features bevy/debug` for system names). The per-game audit and its plan are
-in `docs/planning/engine/system-composition-audit.md`.
+`--features bevy/debug` for system names). The rules for which systems must run are
+in `docs/concepts/execution-cost.md`.
 
 **`[census] phases` is the one frame breakdown that needs no profiler.** Tracy
 answers it too, but Tracy is a desktop build whose symbol worker can cost more

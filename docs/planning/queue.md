@@ -46,7 +46,7 @@ corrective rows (C1–C5) come before the campaigns (A–G).
 | C5 | Lifecycle migrations. Elimination hook: a sync-test probe (removed) eliminated a seated fighter in simulation; 6 rewinds crossed the tick with a clean checksum, and eliminated/in-fight never held together. Restart: announced from the rollback-registered `BodyRestartLatch` at the tick head. Pickup lock: value-probed row. Overlay and barrier relationships link presentation entities only. Hit finalisation: no lifecycle state | ✅ verified 2026-12-12 |
 | A | Native operations and outcomes. Surveyed 2026-12-12: walk, fetch, draw, throw, departure and fight answer at their outcomes (SA3, 2026-12-10), and world posts and door closure answer at their cuts. Mount and capture have no story command; the shark's ride ports (`ambition.mount.dismount`, `hold_course`, `dismiss`) are fire-and-forget, and their one customer reads the ride's state each tick, so no reply is selected without a customer. Census 2026-12-12: the ride and walk ports (`ambition.mount.dismount`, `HoldCourse`, `MountWalk`, `BossWalk`) are submitted by `smash` `shark`, `morinu`, `gnu2` and the `gnu_ton` conductor. None reads whether a dismount happened. The walkers judge arrival from position against their own tolerance and time budget, as talk spacing and the pet beat do for `CommandedMove`. Capture (`ambition_combat::capture`) has no script or dialogue consumer; "captured" appears only in `history.yarn` prose. A native outcome would replace a few lines per consumer without changing behaviour, so A waits for a consumer that must branch on one | gated: no consumer |
 | B | Reconstructible, interruptible gameplay: the workshop raid, then a Western encounter. B1 done: a save inside the raid's arrival scene resumed with the raiders and no arrival; the arrival now replays from the started flag ([workshop raid](game/workshop-raid-simulation-and-staging.md#4-camera-and-interruption)). B2 measured, no change: a save inside the brute's scene restarts the raid at its first wave and ends it with the one case. B3 measured, no change: the Marshal's fight (`frontier_ore_corral`) saved mid-fight comes back at full health; won, it is saved `Cleared` and the arena rebuilds him down at 0, so the fight does not restart (temporary probe, removed; the grille is not asserted) | ✅ measured 2026-12-12 |
-| C | XR4/ISL-3 cross-room transfer. State (2026-12-12): direct crossings commit at their confirmed deciding tick (2026-12-04), and a destination input dated before arrival keeps one body (probe, not kept). Carried item through the hosted case, measured 2026-12-12 (probe, not kept): both seats guests, the hub's dog holding the Blink, `actor.leave_through` into `basement_npcs` where Alice's inputs arrive 10 ticks late. Result: one dog, one Blink, custody `Held` by the dog after arrival, 255 room rewinds over the run, and the late inputs dated before the arrival were applied on the next tick (`not_rewound` 1) because the direct crossing cut the destination's history (`DirectCrossingCuts`). That is the declared conservative disposition, so no fix. Since 2026-12-14 the destination keeps its history across the import: the import record restores the cohort on its arrival tick when the destination replays from before it, so such a late input rewinds the destination ([island rollback](engine/island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut)) | ✅ measured; import record landed `64e017988` |
+| C | XR4/ISL-3 cross-room transfer. State (2026-12-12): direct crossings commit at their confirmed deciding tick (2026-12-04), and a destination input dated before arrival keeps one body (probe, not kept). Carried item through the hosted case, measured 2026-12-12 (probe, not kept): both seats guests, the hub's dog holding the Blink, `actor.leave_through` into `basement_npcs` where Alice's inputs arrive 10 ticks late. Result: one dog, one Blink, custody `Held` by the dog after arrival, 255 room rewinds over the run, and the late inputs dated before the arrival were applied on the next tick (`not_rewound` 1) because the direct crossing cut the destination's history (`DirectCrossingCuts`). That is the declared conservative disposition, so no fix. Since 2026-12-14 the destination keeps its history across the import: the import record restores the cohort on its arrival tick when the destination replays from before it, so such a late input rewinds the destination ([island rollback](../systems/hosted-multiplayer.md)) | ✅ measured; import record landed `64e017988` |
 | D | Mechanical geometry and movement. A peer is changing the brain state machine and actor update for ceiling crawlers and drops (2026-12-12); select a body-fit or reachability customer outside that work. Shape change, measured 2026-12-12 (probe, not kept): a pose's box is written each tick by `sync_sprite_posed_bodies` with no fit check, unlike the stance transition. Customer: Mary-O's snake, boxed against a pipe wall as the "stop the runaway" stomp leaves it (17.4×13.4 boxed, 42.7×18.6 walking). Through peek and emerge, no tick-end sample had its box inside a solid; it ended 14 units clear of the wall and resumed its patrol. Sampled once per tick, so an overlap opened and closed inside one tick is not seen. No fix. Crossing arrival fit (XR2) has its receipts at the cross-room plan; the navigation doc now points there. Execution admission (TR2), measured 2026-12-12: the hub dog's jump visit, held 1500 ticks by a conversation under a sync test, arrived 865 ticks after release with no mismatch ([TR2](engine/scripted-travel-and-navigation-execution.md#tr2--charge-a-route-only-when-it-can-execute)). A route pinned against an obstruction now spends its retries (53 s to `ExecutionFailed`); a held one does not. The follower's deadline was priced at a different pace from the one the drive walks (brain: too long, autopilot: too short); both now use the driven pace. Cancellation and replacement now have measured policies ([TR2](engine/scripted-travel-and-navigation-execution.md#tr2--charge-a-route-only-when-it-can-execute)): a cancelled visit clears the goal, and a script walk withholds the route and leaves it to re-plan afterwards. The brain follower is in the peer's area. Side repair the same day: `check_doc_link_ratchet` was red on main with 24 new broken intra-doc links in eight crates. They were repaired in `8cfd0507c` (whose message says 30), and the baseline was banked at 98 Covered: body fit and arrival fit (XR2 receipts); shape-change admission (snake, no defect); forecast against execution (route deadlines priced at the driven pace, `37975c098`); a prediction invalidated by an obstruction (TR2, bounded failure). Portal traversal transforms belong to the portal campaign's own rows | ✅ measured; one fix `37975c098` |
 | E | Capability composition. Found by C3: a hosted demo's pack reload and Ambition's reload write the same provider-keyed registries; the gate now refuses a stale carried catalog (`000665ccf`). The SDK facade now exports `DomainDeclaration`/`RollbackRegistrar`, and the external consumer mounts its rewinding state with `.domain` instead of registering rows by hand. Resources only one App initializes, census 2026-12-12 (a regex over tracked non-test sources in `crates/` and `game/`, not a parser): 233 resource types are read as `Option<Res>` outside presentation crates, and 21 of them are initialized only by presentation crates. Each was read. They are presentation projections (`FramedCast`, `CastFramingTuning`, `LiveRoomRules`, portal views) or asset warming (`Assets<_>`, `AudioBackendState`, `AdaptiveMusicCatalogRegistry`, `ResolvedVisualQuality`, fonts), and each reader states why it can be absent. None changes simulation, so no fix. Headless and the RL harness compose through `compose_ambition_gameplay_host`. The windowed app adds the same `AmbitionGameSimulationPlugin` and shell host, plus `AmbitionGamePresentationPlugin` (`visible_composition.rs`). "Registration without execution" census, 2026-12-12: request ports install with their adapter (`install_extension_request` takes it), so the API prevents the gap there. Three offer kinds install no adapter of their own. Cost ports (2 phases) are each installed beside their phase's `settle_extension_costs`. Shared-collector triggers (`behavior_events::install_source`) install the collector with the first source. Save roads (2) are offered by `install_module_save_road` beside their persist and restore systems. Each kind has one owner, which installs the execution in the same function, so no defect. Lifecycle census (2026-12-12): every `remove::<T>()` in tracked non-test sources where `T` is defined in another crate. Construction retractions and declared shared projections (`InCustodyOf`) are by design. One real defect was found and fixed in `5a50dfcc9`. `actor.stow`, `actor.hand_over` and a publication's custody handoff each emptied a hand by refold + `remove::<HeldItem>`, leaving `SupportedCarry` behind. The holder and its supporter then read as busy to every later group take. A probe (not kept) confirmed it: before the fix the carry outlived the empty hand, after it both end. They now call the item domain's `empty_hand_in_world`. The boss and mob reward-chest syncs each mirrored the looted flag onto `Opened` with the same match; the chest owner now offers `containers::show_looted` and both call it. `actor.stow` and `actor.hand_over` performed the item domain's custody, ledger and repertoire steps themselves, against `held_items::hand`'s stated contract that no caller "records its custody or refolds the hand". The owner now offers `prepare_stow`/`PreparedStow::commit` (the inverse of `draw_into_hand`) and `hand_over`. The actor commands keep only their own checks: the named bodies, the room and an unfinished gesture. Production customer: the intro raid's `actor.stow @brute`. The intro's `workshop.ship_case` did a cross-room delivery itself: ledger placement, emptying the hand, pose admission, custody, residency stamp and markers, or a despawn for a room that is not live. The owner now offers `held_items::deliver_held_object`, and the content keeps only its story checks (the brute carries it, the case is still the workshop's) and its flag. The checkpoint restore's reinstate arm re-derived `take_ground_item` without ending a throw (`ReleasedAs`); it now calls the owner's operation. A probe did not reach that arm: a death rebuilds the room, so the object comes back through the rebuild arm. The in-hand fuse effect is plausible and unconfirmed. `pocket_objects` is the bag domain's half of a declared two-step stow and stays. Mary-O changed her form in three places (her power ladder, into and out of the cosmic form) by writing `CharacterForm` and `RecharacterizeBody` herself, so her looks skipped the cast admission and the skin rule of `wear::wear_look`. Combat now offers `wear_look_with_beat` (the same change, with the game's own beat) and all three call it. Eight room-scoped spawns (a throw, a drawn object, a portal shot, a gun portal, a held portal pair, both world-item spawns, GNU-ton's fist line) stamped `InRoomInstance` after `spawn_room_in_session`; the scope already carries the room (`SessionSpawnScope::in_room`), and they now pass it there. A match item now takes the room its seated fighters share (no shipped roster drops items). The portal gun's placement rules (one portal of a channel per room, the newest shot winning, the old portal replaced, no overlap with another channel, the portal's identity and room) lived in content's shot adapter; any other host with a gun had to restate them. `ambition_portal2d::open_gun_portals` owns them and returns each outcome; the adapter keeps the geometry step (a deliberate seam) and the sounds. Census of the remaining game-side writes of engine components (2026-12-12): `RespawnGrace` (Smash grants and spends it, by its owner's design), `ContactThreatWithdrawn` (Mary-O's plant and snake, the owner's declared withdrawal), `PropClip` (the documented way a game picks a prop's row), TwinTrack's prescribed worldlines and Mary-O's `FlagDrive` (admitted by the engine). No change. Further censuses the same day, no change: pose commits with no sweep (`pet.rs` changes velocity only, so its sweep stays true); game-side despawns (Smash's eliminated fighter: the item domain already returns a vanished holder's item); `ItemCustody` writes outside the item domain (test fixtures only); `Added`/`RemovedComponents` in game code (Smash stamps `smash.*` module entities into the match on first sight; the module-entity owner cannot stamp them without depending on `ambition_match`); content's room-reset bridge to `ClearPortals` (Ambition's reset policy, deliberately kept out of portal2d). 2026-12-13: room entry is the room owner's record (`RoomEntries`, `6d060a156`): the quest producer and the entry-cutscene trigger each kept their own live-room memory and their own replay gate, and both now read it. A restart clears combat reactions with movement (`restart_body`, `6fbaebf68`): seven restarts had to know to clear `BodyCombat` too, and the hazard respawn, the Smash respawn and the in-place revive did not (`917e5bcb6` for the hazard). A mode's drawables retire with the mode (`ModePresentation`, `c2b622c3c`): Twintrack's three opposite-gated sweeps are gone | measured; fixes `5a50dfcc9`, `6d060a156`, `917e5bcb6`, `6fbaebf68`, `c2b622c3c` |
 | F | Render/simulation boundaries. Source census 2026-12-12 (grep over tracked non-test sources of the presentation crates: `ambition_render`, `ambition_sim_view`, portal, camera and load presentation, `ambition_vfx`, `ambition_sprite_fx`). None writes `BodyKinematics`, room membership, `BodyHealth` or `ItemCustody`, or calls the motion step or collision overlap. `ambition_render` and the audio plugin add no system to the simulation schedule; they order their `Update` work after its phases. `ambition_sim_view` does add systems there (view indexes, HUD facts, `NearestInteractable`), but the runtime's simulation plugin group installs it, so every composition, headless included, has it, and nothing outside it reads those views. The renderer's overlap tests are label layout and render layers. No renderer-dependent mechanics found and nothing changed, so no coordination with the renderer work was needed. Duplicated decisions, 2026-12-13 (grep for raw `BodyCombat` timer comparisons in the presentation crates): four recoil pictures (the player row, the actor anim index twice, the pose view) each asked `hitstun_timer > 0.05`. The owner now answers `BodyCombat::shows_hit_recoil` (`RECOIL_PICTURE_MIN_HITSTUN`) and the four call it. The pose view's launched-body fact reads `hitstun_timer > 0.0`, a different question (still stunned), and stays. Liveness, the same day (grep for `current > 0` / `<= 0` on health outside tests): five sites in four crates (cutscene casting, hazards, the crowd observation, two brain reads) restated `BodyHealth::alive` by hand and now call it; comparisons against a health threshold keep their numbers. Reaction predicates, the same day (grep for a raw `BodyCombat` timer compared to zero outside its crate): hitstun was restated in six engine sites and a tool, the knocked rule (`is_knocked`) in the perception phase, and paralysis, burial, freeze and sleep in Smash's mash-out and sing systems. `BodyCombat` now also answers `is_in_hitstun` and `is_asleep`, and each site asks it. Systematic pass, the same day: every one-line boolean predicate in `crates/` and `game/` of the form `self.field <op> literal` (42), searched for the same comparison outside its file. Most hits are another type with the same field name. Real restatements: hitlag in the presented pose and the Smash match report, and liveness in three brain direction reads; all now call the owner. The brain's `noticing` restatements (three in the state machines' own module, one in combat's fighter decision) now call `is_noticing` (2026-12-13, after the peer's brain work ended); the four notice beats' arming rules differ on purpose (a hurt fighter skips it, the brute loses its foe by mode, the aerial by its target's death) and stay separate. Not covered: a re-derived decision with no field comparison to match (a composite rule written out under another name) | measured; four consolidations |
@@ -61,8 +61,8 @@ reported, never counted as a pass.
 
 ### ARCHITECTURE-COMPOSITION — link owned facts and preserve causal boundaries
 
-**State:** IN PROGRESS. The [current implementation review](engine/implementation-review.md)
-checks `c903d99e8c2e` against the previous `1bef25200e00` source. It ran no
+**State:** IN PROGRESS. A source review
+checked `c903d99e8c2e` against the previous `1bef25200e00` source. It ran no
 engine build, gameplay witness or timing probe. Preserve the completed
 ranged endpoint payload and weapon-source admission, input-source/posture,
 OBS decision-freshness and music continuation-use corrections. W1/W2, the
@@ -78,12 +78,12 @@ a held world post could report terminal success before destination
 admission ([fixed 2026-11-30](engine/addressed-behavior-inbox.md#finish-the-world-post-admission-result)). Mechanism doors
 gained close-if-clear 2026-12-02 (W4): a switch's toggle, a script's
 `set_door` request and a mechanism created with a shut door. These are source findings at existing
-native boundaries. The [architecture owner](engine/architecture.md#structural-direction-from-the-2026-11-21-review)
+native boundaries. The [architecture owner](engine/architecture.md#distinctions-to-keep)
 and focused owners below retain the broader contracts. Script-facing action
 links and outcomes route through [I2/I3](#i2i3--finish-independent-content-authoring-and-safe-reload);
 actual query demand and diagnostic product selection route through the
-[execution specialization owner](engine/execution-specialization-and-work-selection.md)
-and the [compiler boundaries owner](engine/compiler-boundaries-and-build-products.md).
+[execution cost concept](../concepts/execution-cost.md)
+and the [performance and iteration owner](engine/performance-and-iteration.md).
 
 **Decision:** link typed domain contributions against exact selected inputs,
 keep their interpreters optional, preserve independently revocable application
@@ -93,8 +93,8 @@ world-post admission.
 
 **Next bounded work:**
 
-Use the [current review's counterexamples](engine/implementation-review.md)
-and each owner's next incomplete slice. A shared helper, an admitted input
+
+Use each owner's next incomplete slice. A shared helper, an admitted input
 or a retained value does not by itself complete the consumer contract.
 The product order above is unchanged.
 
@@ -107,7 +107,7 @@ The open slices are the owners': the
 [optional domains](engine/capability-and-runtime-composition.md#optional-domains-are-customers-of-the-core)
 cut one at a time, and the reviews below.
 
-The [simulation clock and replay review](engine/simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
+The [simulation clock and replay review](engine/simulation-authority-and-determinism.md#separate-guarantees)
 adds bounded work at existing owners. ACT2's dilated reaction producer
 landed 2026-12-01, as did the lift's saved native key for continuation
 after destructive restore, and IN1's admitted local-history cut and scoped
@@ -129,7 +129,7 @@ load work item. Preserve unchanged-input reuse, requested/resolved fallback,
 current retirement receipts and headless simulation. These source/model
 findings do not select a new asset framework or a performance campaign.
 
-The [combat outcome and capability lifetime review](engine/combat-model.md#combat-outcomes-and-capability-lifetime-review)
+The [combat outcome and capability lifetime review](../systems/hit-reception.md)
 adds bounded native cases at existing owners. CR1's two (authored zero
 through outgoing melee scaling, this hit's earned reaction) landed
 2026-12-01, as did projectile flight's one landing aftermath across target
@@ -139,10 +139,10 @@ retained-target sweeps and typed effect intervals. These source/model findings
 need native composition witnesses, with unchanged paths and replay controls
 at their current owners. The product order above is unchanged.
 
-The [world-object lifecycle and consumption review](engine/open-world-runtime-and-residency.md#world-object-lifecycle-and-consumption-review)
-adds two reconstruction cases. [OW5](engine/open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)
+The [world-object lifecycle and consumption review](../systems/live-rooms.md#dormant-records)
+adds two reconstruction cases. [OW5](../systems/live-rooms.md#time)
 landed 2026-12-01: an accepted retirement moves a live return interval into
-its dormant session deadline. [Item continuity](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
+its dormant session deadline. [Item continuity](../systems/items-and-custody.md#occurrences)
 landed 2026-11-30: a rebuilt creator's mint counter starts past the
 retained recipes construction uses; its crossed-road acceptance ran
 2026-12-04, and OW5's native acceptance 2026-12-11. Keep the completed
@@ -150,7 +150,7 @@ breakable owner, shared exchange, loaded consumption, IR1–IR4 and CW2 pressure
 receipts. These cases require native composition witnesses; they add no
 per-tick dormant-map work and do not reorder the product queue.
 
-The [capture review](engine/relationship-endpoints-and-transitions.md#capture-admission-motion-and-release-review)
+The [capture review](../systems/body-relations.md#capture)
 adds AC3 and REL5/REL6 at existing owners. Preserve reactions until the winning
 capture and initial pose are admitted; consume a hold once before terminal
 consequences; let same-cut release see a newly admitted pair and settle its
@@ -161,7 +161,7 @@ waits for the hold's first admitted pose. Existing endpoint matching, anchors, t
 remain landed. These source/model findings require native adapter and body-step
 witnesses; no new global relation service or product reordering is selected.
 
-The [mount/control review](engine/control-authority-and-ai-policy.md#mount-and-possession-authority-review)
+The [mount/control review](engine/control-authority-and-ai-policy.md)
 adds REL7's competing-revival grant and foreign possession maintenance during
 room replay; both landed 2026-12-01 (one accepted saddle decision owns every
 rider constraint, and a replay leaves possessions with hidden endpoints
@@ -199,7 +199,7 @@ adds A NEW CAR's held velocity to that ownership boundary. Retain the admitted
 issuer through reload and resolve local start/stop plus walk/drive policy before
 application. Preserve one body integration and the retained finale association.
 
-The [cross-room review](engine/cross-room-travel-and-custody.md), at the same
+The [cross-room review](../systems/live-rooms.md#crossings), at the same
 source, follows that accepted travel through its next boundary. First
 compose the native held-item edge and disposition with a live transfer and
 its accepted history cut. (First step landed 2026-12-01: a live-to-live
@@ -222,7 +222,7 @@ These are source-derived follow-through at A7, navigation, construction and
 the host, with native acceptance owed. Live-to-live travel needs no new
 room load, global NPC queue or session rebase.
 
-The [gameplay music review](engine/music-gameplay-review.md), also at
+The [music programs page](engine/music-programs-and-playback.md), also at
 `fd607443742c`, adds bounded MUS5–MUS7 follow-through: source-owned narrative
 and retry requests, rescheduling after repeated missed admissions, and the
 existing Inugami/GNU-ton score forms at the prepared playback boundary.
@@ -241,12 +241,12 @@ and acceptance. It does not add another execution order or reopen landed sprite
 G1–G6 work.
 
 1. At the active independent-room boundary, run
-   [CW1](engine/causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
+   [CW1](../systems/hosted-multiplayer.md#consequences-that-leave-a-room)
    (done 2026-11-21: the dependent-reader case is a measured failing baseline
    on the shared bag, and a held world-value write reports `Admitted`, then
    its real decision under the same ticket). The first CW2 cell grant/use
    slice is implemented with four hosted cases. The
-   [CW2 follow-up](engine/causal-world-commit.md#cw2-follow-up--preserve-authority-under-pressure)
+   [CW2 follow-up](../systems/hosted-multiplayer.md#consequences-that-leave-a-room)
    removed eager overflow writes and refunds with typed admission, per-room
    credits and settlement at the confirmed cut (2026-11-21; three additional
    hosted pressure cases). Source and recipient retirement have direct
@@ -331,7 +331,7 @@ G1–G6 work.
    the pose names its rig, and `BodyRig` requires its pose, so a body a
    restore builds again is solved again. The authored seat point waits for
    a rig that states one.)
-   [REL1/REL2](engine/relationship-endpoints-and-transitions.md#rel1--capture-owns-admission-at-every-ingress)
+   [REL1/REL2](../systems/body-relations.md#capture)
    close native admission bypasses: capture reserves both endpoints;
    mount admission establishes common scope and an active pair, and accepts
    one end before publishing it. Preserve reset associations separately from
@@ -340,7 +340,7 @@ G1–G6 work.
    `BoardCase::refusal` with `ExecutionScope` is the one board law;
    `ActiveRides` is the active pair; a ride ends once per tick and the
    adapter's deduplication is gone.)
-   [REL3](engine/relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions)
+   [REL3](../systems/body-relations.md#separation)
    prepares companions from each transfer's actual roots, including an NPC
    rider's mount and a possessed body's inactive home. Admit the required
    destination configuration and native relation disposition after final
@@ -357,16 +357,16 @@ G1–G6 work.
    2026-11-25: the host scopes a crossing to its footprint, suspends
    lifecycle work during replays, retracts an undecided crossing a replay
    decides again, and retires history at one cut. See the
-   [receipt](engine/island-rollback-and-compact-peer-input.md#isl-3a--retain-the-transfer-footprint-and-its-membership-cut).)
-   [REL5](engine/relationship-endpoints-and-transitions.md#rel5--settle-capture-endings-once-at-their-native-cut)
+   [receipt](../systems/hosted-multiplayer.md#a-room-rewinds-alone).)
+   [REL5](../systems/body-relations.md#capture)
    landed 2026-12-01: duplicate throws settle once, and a fresh grant
    followed by release is seen by the release.
-   [REL6](engine/unified-movement-kernel.md#capture-owns-displacement-during-the-held-body-step)
+   [REL6](engine/relationship-endpoints-and-transitions.md)
    landed 2026-12-01: capture claims `PoseHold::Capture`, and weak and strong
    hit release keep their travel at the actual cuts. The hosted split-hold
    witness landed 2026-12-04 (a captive's crossing ends its hold once
    through rewinds); native REL3 is done.
-   [REL7](engine/relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
+   [REL7](../systems/body-relations.md#ride)
    landed 2026-12-01: one revival per empty saddle wins (least `SimId`), and
    only the winner is given `Mounted` and the Ride hold. Its native proof
    landed 2026-12-04 (`two_riders_revive_onto_one_saddle`): hit deaths and
@@ -408,7 +408,7 @@ G1–G6 work.
    ask the purse `buy_item` charges, by one payer rule. O6b landed the same
    day: gates with a negative arm ask `verdict(…)`, compare its word and
    refuse an unanswered question.)
-7. [Interaction I1/I2](engine/interaction-opportunities-and-activation.md#bounded-delivery)
+7. [Interaction I1/I2](../systems/interaction.md)
    moves availability/selection below the prompt and shares one attempt
    across competing contextual consumers. Preserve gesture provenance,
    eligible windows, domain acceptance and explicit read/consume cuts.
@@ -421,12 +421,12 @@ G1–G6 work.
    (`MountPresses`). The portal toggle followed on 2026-11-23: the
    generator answers each toggle, and only a toggle that turned it spends
    the press.)
-8. [Native completion AC1/AC2](engine/native-action-completion.md) is
+8. [Native completion AC1/AC2](../systems/gameplay-effects.md#results-of-a-native-action) is
    implemented: receipt-owned summon initialization/reply, unsupported limbed
    preflight, and control-request cancellation without a pending-work slot.
    Keep deleted prediction, next-tick polling and live-ID scans deleted;
    preserve the exact recorded coverage in the owner.
-   [AC3](engine/native-action-completion.md#ac3--replace-a-hit-reaction-only-with-an-admitted-capture)
+   [AC3](../systems/body-relations.md#capture)
    replaces the hit-grab adapter's speculative reaction clear with conditional
    native acquisition. Its first step landed 2026-12-01: only a granted hold
    clears the reaction, so losing and refused victims keep their hits. Since
@@ -445,26 +445,26 @@ G1–G6 work.
    with the hold instead of letting it break the hold. Gated: the waiver
    correlates by captor and tick, not by the exact hit occurrence; carry
    that only if a captor can land two hits on one body in a tick.
-   [Combat CR1](engine/combat-reception-and-injury.md#cr1--finalize-one-native-hit-outcome)
+   [Combat CR1](../systems/hit-reception.md#one-finalizer)
    finalizes each hit once from its resolution and the body's reaction
    (2026-12-12). Its reporter-owned connect/block, damaging boss/lethal
-   home-body credit, [strike origin](engine/combat-reception-and-injury.md#carry-attack-origin-through-strike-creation-and-contact),
-   typed [reaction data](engine/combat-reception-and-injury.md#bind-a-hits-reaction-to-its-accepted-reception)
+   home-body credit, [strike origin](../systems/hit-reception.md#origin-of-a-strike),
+   typed [reaction data](../systems/hit-reception.md#status-and-reaction)
    and ACT1 interrupted-move occurrence are implemented. Do not restart those
    slices or restore the four removed reaction forwarding modules.
-   The [earned-reaction result](engine/combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit)
-   and [authored-zero scaling](engine/combat-reception-and-injury.md#preserve-authored-zero-through-outgoing-melee-scaling)
-   cases landed 2026-12-01, as did [projectile flight's](engine/projectile-contact-protocol.md#complete-the-landing-decision-across-recipients)
+   The [earned-reaction result](../systems/hit-reception.md#one-finalizer)
+   and [authored-zero scaling](../systems/hit-reception.md#one-finalizer)
+   cases landed 2026-12-01, as did [projectile flight's](../systems/projectile-contacts.md#landing-splash)
    one landing decision for a return-plus-splash attack.
-   [CR2](engine/combat-reception-and-injury.md#cr2--route-limb-injury-without-an-hp-mailbox)
+   [CR2](../systems/hit-reception.md#limits)
    is held: GNU-ton no longer passes fist injury (`890fa883c`), so the
    surface-to-recipient relation waits for a creature that routes limb
    injury. Keep one injury per opening, explicit injury cap, distinct clash
    acceptance and the stated same-cut timing change. No general damage graph.
 
-9. [Body action ACT1/ACT2](engine/body-action-execution.md) retains the
+9. [Body action ACT1/ACT2](../systems/body-action-execution.md) retains the
    completed reaction/landing admission, selected weapon-source spend and
-   [committed ranged facts](engine/body-action-execution.md#a-committed-emission-retains-its-admission-basis).
+   [committed ranged facts](../systems/body-action-execution.md#a-started-move-keeps-its-admission).
    `RangedUse` survives a move's endpoint; the earlier missing-payload and
    wrong-source findings are closed. Keep live aim and current modifiers.
    ACT2's shared action interval, recorded CPU/human-seat hitlag witness and
@@ -472,8 +472,8 @@ G1–G6 work.
    acceptance (2026-12-04). Preserve live sustain separately from cadence/flow, room
    freeze policy and distinct expiry/input clocks. ACT3 has no open item
    (2026-12-14).
-   [ACT1 contextual resolution](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)
-   is done, and its [acceptance](engine/body-action-execution.md#acceptance)
+   [ACT1 contextual resolution](../systems/body-action-execution.md#permission-and-selection)
+   is done, and its [acceptance](../systems/body-action-execution.md#witnesses)
    ran 2026-12-14 (`a_hit_interrupts_a_move_and_a_press_waits_for_the_lock`):
    a real hit ends the move, an expired press starts nothing, a live one
    starts one move when the lock or landing lag ends, and an autocancelled
@@ -485,7 +485,7 @@ G1–G6 work.
    forecast reads a held item. The kit reads the out-of-shield gate since
    2026-12-02: a press a raised guard holds back is lost (drop lag outlasts
    the buffer, measured), so it is offered as refused
-   ([why](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)).
+   ([why](../systems/body-action-execution.md#permission-and-selection)).
    The witness (fallback timing, blocked-first) agreed in temporary probes
    2026-12-02. The non-spending resolver (`resolve_press`: selection,
    continuation, cancel check and offer) serves the trigger's cancel road
@@ -498,7 +498,7 @@ G1–G6 work.
    spending and start effects. CLIP3 separately makes
    the selected move's geometry use the same source sample.
 
-10. **Completed input cuts.** [IN1–IN5](engine/participant-action-system.md#input-history-and-body-interpretation)
+10. **Completed input cuts.** [IN1–IN5](../systems/input-control-and-ui.md#the-admitted-input-of-a-tick)
     retain one admitted recording cut, whole-sample qualified presses,
     explicit aim-source provenance and posture outside physical travel
     projection. Physical edge history survives routing/capture; driver,
@@ -518,7 +518,7 @@ G1–G6 work.
     owner's unrun dormancy/restore limit explicit. Further top-K optimization
     needs local measurement; no durable social-memory system is selected.
 
-12. [View ownership MV1](engine/multiplayer-and-multiview.md#mv1--resolve-the-selected-view-before-its-framing-and-continuity)
+12. [View ownership MV1](../systems/local-multiplayer-and-views.md#views)
     resolves each view's requested subject/population before deriving
     framing, reference anchor and placement/cast continuity. A no-driver
     explicit spectator must not depend on an unrelated session default;
@@ -747,7 +747,7 @@ of gameplay authority.
 **State:** The first owner cuts are implemented. The sprite plan lists the
 remaining source-edit routes.
 
-**Owners:** [asset authoring and prepared media](engine/asset-authoring-and-prepared-media.md),
+**Owners:** [asset library](engine/asset-library-editor-and-delivery.md),
 [remaining sprite work](../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#remaining-work),
 [authoring and tools A5.2](engine/authoring-and-tools.md#a52---carry-context-and-execution-results-across-clients),
 and [LDtk L4.1](engine/ldtk-authoring-and-world-tools.md#l41--prepare-the-complete-edit-before-writing-source).
@@ -780,7 +780,7 @@ recipes.
 
 **Focused sprite followthrough, 2026-11-29:** the maintainer requested deeper
 review of character generation and regeneration cost. Its cuts G1 to G6
-landed the same day; [the owner](engine/sprite-generation-and-iteration.md)
+landed the same day; [the sprite tool plan](../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md)
 records what each measured and what waits for a customer.
 
 **Acceptance:** use the owner page's bounded proof, including cheap
@@ -913,16 +913,16 @@ clips now carry the authored loop rule (2026-12-05). Continue CLIP1/CLIP2
 with the Admiral's reaction and the owner clock. ACT3's first slice landed
 2026-12-14: a tech or getup is an episode with its own action time, travel
 and invulnerability, and its row runs on that time
-([ACT3](engine/body-action-execution.md#first-slice-landed-2026-12-14)),
+([ACT3](../systems/body-action-execution.md#floor-recovery)),
 and the getup attack's handoff the same day: the step's `GetupAttack`
 selects the body's `attack_getup` move
-([ACT3](engine/body-action-execution.md#the-getup-attacks-handoff-landed-2026-12-14)),
+([ACT3](../systems/body-action-execution.md#floor-recovery)),
 and the ledge attack's: the step's `LedgeGetupAttack` selects `attack_ledge`,
 and no other press starts a move from a hang or its lift
-([ACT3](engine/body-action-execution.md#the-ledge-attacks-handoff-landed-2026-12-14)).
+([ACT3](../systems/body-action-execution.md#floor-recovery)).
 A grab no longer catches an evading or lying body, and a hold ends a
 recovery in progress
-([ACT3](engine/body-action-execution.md#capture-during-a-recovery-2026-12-14)).
+([ACT3](../systems/body-action-execution.md#floor-recovery)).
 ACT3 has no open item. Use the existing rigs and blends.
 
 **Retained receipts:** the measurement is done (2026-11-14, Scout:
@@ -1023,7 +1023,7 @@ Creator (`actor.fallen_in`, the count in one named room).
 the residents (the gatekeeper, the miller, the innkeeper and the trader landed 2026-11-14, Hobford row 9); tune the waves by playing them. The sandbox hub remains the new-game start (D3, Jon, 2026-11-17); the workshop is reached from the hub.
 
 **Companion ramp followthrough (reviewed 2026-11-29):**
-[ECP's Hobford capture](engine/environmental-collision-profiles.md#locate-the-reported-hobford-case)
+[ECP's Hobford capture](engine/environmental-collision-profiles.md)
 locates the actual High Meadow dog, two long ramp/runout joins and a real
 raised block. Capture direct input versus its brain with the loaded body,
 accepted support and route state before naming the reported cause. The same
@@ -1039,7 +1039,7 @@ segment once the grade lifted the feet. Ground under the centre within the
 grade's lift now holds the body, and the dog climbs at walking speed.
 **Navigation 2026-11-30:** `slope_exit` now recognises a wide body on the
 grade by its footprint on the piece's real line (the
-[owner's](engine/environmental-collision-profiles.md#support-recognition-must-use-the-native-footprint)
+[owner's](engine/environmental-collision-profiles.md)
 partial landing). A leg's time budget now includes its own travel at the
 body's pace, so a long slope is no longer given up after six seconds.
 
@@ -1071,7 +1071,7 @@ breaking into a node with `<node>__interrupted` authored). Every member is
 held and leaves on its own (struck, dead or gone, out of reach); the
 conversation ends when the initiator leaves or fewer than two are left.
 Membership is rollback state. Design and limits:
-`docs/planning/engine/dialogue-continuity.md`. Witness
+`docs/systems/conversations.md`. Witness
 `a_third_character_joins_a_conversation_and_leaves_it_by_the_rules` (the coil lab) and the
 conversation crate's unit tests. **Next action:** the rural opening's raid
 (`creator_intro__interrupted`) is its first customer.
@@ -1410,7 +1410,7 @@ schedule move).** The Python lane found 13 reds; each is fixed or ruled:
   simulation tick. A temporary probe in the shipped sandbox (not kept) saw
   the flag land, and its control (no write) saw none.
 - Inherited: a renamed heading's link (`#the-salt-mine-intro_salt_run`), an
-  unlinked page (`authoring-tool-survey.md`), the rollback baseline without
+  unlinked page (the authoring tool survey), the rollback baseline without
   `actor.chair_use` (regenerated), presentation filters with no waiver
   (Fia's trails and envelope, the overheard root), per-attempt census rows
   (overheard, poker), a dead cutscene branch on `alice_waits_at_the_gate`
@@ -1774,7 +1774,7 @@ a working Python env.
   splash by its `SimId` (a strike whose owner is gone names
   `Entity::PLACEHOLDER`); `gnu_ton_fight`'s kick sets out on its line's
   axis, since P3 made the opening's rims solid (receipt in the
-  [portal plan's P3](engine/portal-parts-similarity-and-chirality.md#p3--one-physical-contact-witness-through-response));
+  [portal page](../systems/portals.md));
   the session-authority none-arms census takes 19 rows and drops 13 stale
   ones (mostly renames).
 - With the sprite renderer checked out at its pin (it was 11 commits behind
@@ -1866,7 +1866,7 @@ at 2 h after 1155 tests; fixed the same day):**
   other test names a choice that pass removed.
 
 **Hosted-Smash and resource-census reds (red since 2026-11-26, recorded in
-[the binding transition](engine/contextual-binding-tables-transition.md#reds-after-the-transition-measured-2026-11-26);
+[the binding transition](../systems/input-control-and-ui.md#the-binding-table);
 fixed 2026-11-28):** each was the test's own reading, not the game.
 - `smash_in_the_host::on_the_smash_pad_y_starts_the_fighters_authored_grab`
   and `quitting_a_smash_match_gives_the_pad_back` read the first
@@ -2216,7 +2216,7 @@ classified against their prerequisites.
 ### AP14 — actor kernel decomposition
 
 **Owner:** [`actor-monolith-decomposition.md`](engine/actor-monolith-decomposition.md)
-and [`actor-monolith-work-frontier.md`](engine/actor-monolith-work-frontier.md).
+and [`engine/actor-monolith-decomposition.md`](engine/actor-monolith-decomposition.md#ownership-packets-a1-a12).
 Jon's current instruction selects the remaining decomposition. Move each
 responsibility to its owner and keep one body, control, and action path.
 
@@ -2231,7 +2231,7 @@ module graph remains a DAG. Do not add host-installation exceptions for these
 effects.
 
 **Built 2026-11-20 (K36):** empowerment is `ambition_combat::empowerment`;
-the plan's [residual body inventory](engine/actor-monolith-decomposition.md#residual-body-inventory-measured-2026-11-20)
+the plan's [residual body inventory](engine/actor-monolith-decomposition.md#what-the-kernel-keeps)
 records why `perception` stays with the brain dispatch. `fade_rows` and
 `death_beat` followed to combat (K37, K38).
 
@@ -2252,18 +2252,18 @@ records why `perception` stays with the brain dispatch. `fade_rows` and
   reads, so none moves alone; they stay with the dispatch.
 
 `beat_cues` stays: it reads the body's decision frames. The
-[inventory](engine/actor-monolith-decomposition.md#residual-body-inventory-measured-2026-11-20)
+[inventory](engine/actor-monolith-decomposition.md#what-the-kernel-keeps)
 pass is complete. **K41 (2026-12-04):** `transform_beat`, the one module
 left with no sibling read, is `ambition_combat::transform_beat` beside the
 death beat, with its rollback rows under the same keys
-([K41](engine/actor-monolith-decomposition.md#k41--the-transform-beat-at-combat--done-2026-12-04)).
+([K41](engine/actor-monolith-decomposition.md#what-the-kernel-keeps)).
 
 **Audit 2026-12-18:** `body` has 24,930 production lines (20,648 after K45);
 still a DAG. The growth is Hobford NPC life (`journey`, `expedition`,
 `social`, `gathering`, `seating`, `condition`, `prop_contacts`), all in the
 navigation group, which stays with the brain dispatch. No module is cut
 while peers edit them; see the
-[residual audit](engine/actor-monolith-decomposition.md#residual-audit-after-k45-measured-2026-12-18).
+[residual audit](engine/actor-monolith-decomposition.md#what-the-kernel-keeps).
 
 **Seams cut 2026-12-18:** the five places where the dispatch and the rest
 of the kernel named the group are gone. The body plugin's lives block
@@ -2450,10 +2450,10 @@ Witness: `a_raider_s_shark_is_the_protagonist_s_once_the_raider_is_down`
 **Next action:** Jon rides a raider's shark by hand in the sky lookout.
 
 **Native progress and follow-up, reviewed at `c903d99e8c2e`:**
-[REL2/REL3](engine/relationship-endpoints-and-transitions.md#rel2--distinguish-an-active-ride-and-admit-its-transitions-once)
+[REL2/REL3](../systems/body-relations.md#ride)
 have completed common scope, active-pair reads, one accepted end and coherent
 native transfer/arrival. The later
-[REL7 rearm](engine/relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
+[REL7 rearm](../systems/body-relations.md#ride)
 corrects grants to competing revival candidates. REL2 retains its stated
 active-licence publication policy. Preserve the shipped pilot road and its
 direct control handoff; these corrections need no production
@@ -2468,7 +2468,7 @@ Each row names who or what it waits for in its **Next action**. An agent re-read
 
 ### HOSTED-PLAY — a person plays a host and a guest
 
-**Owner:** [hosted world experiment](engine/hosted-world-networking-experiment.md#closed-2026-12-15).
+**Owner:** [hosted world experiment](../systems/hosted-multiplayer.md).
 **State:** built; not playtested yet. This is not a work item and nothing
 waits on it. To play it: the visible app as a host (`--host-world PORT`) and
 a second as a guest (`--join-world ADDRESS`), with and without the guest's
@@ -2477,7 +2477,7 @@ a second as a guest (`--join-world ADDRESS`), with and without the guest's
 ### PORTAL-SIMILARITY — canonical parts and scaled mirror portals
 
 **Owner:** [portal delivery plan](engine/portal-parts-similarity-and-chirality.md)
-and its [implementation review](engine/portal-implementation-review.md).
+for the open work, and [the portal system page](../systems/portals.md) for the contract.
 **State (2026-12-15):** P1–P6's selected cuts and R1–R7 have landed, each
 with its receipt at the owner: complete motion attempts, the mover's clock
 rate, accepted history before its first reader, exact obstruction
@@ -2526,7 +2526,7 @@ work and retained bytes on the device before claiming savings.
 
 **Failure:** GNU-ton's giant appears to move non-smoothly. It already has part-sheet assets, but the conductor pins mount animation rows separately from its `MountWalk` motion, rider and fist poses. Root/interpolation/part-pose timing has not been measured; missing runtime part use is a hypothesis, not a confirmed cause.
 
-**Owner:** [motion diagnosis and fix](game/boss-cinematics-gnu2-and-motion.md), [semantic-part rendering](engine/semantic-part-rendering-and-ragdolls.md).
+**Owner:** [motion diagnosis and fix](game/boss-cinematics-gnu2-and-motion.md), [rigged sprites](../systems/rigged-sprites.md).
 
 **Rendered parts measured and fixed in the source (2026-11-14, [owner](game/boss-cinematics-gnu2-and-motion.md#the-giants-motion-gnu-motion-parts)):** none of the giant's clips tweened, so its walk moved its legs 22-26 px at once every 0.08 s while its body slid smoothly; its publisher now tweens its four walking loops as every character's walk is tweened (renderer `81b31ac`).
 
@@ -2536,7 +2536,7 @@ work and retained bytes on the device before claiming savings.
 
 **Next action:** watch the walk in the fight on Jon's displays; turning, buck and rider remain as measured (smooth).
 
-The separate [SUP1 source finding](engine/slopes-feet-ride-surfaces.md#sup1--keep-a-changing-supports-material-motion)
+The separate [moving-support rule](../concepts/movement-collision.md#slopes-and-moving-supports)
 concerns physical support history and source phase. It does not establish
 the cause of an observed visual hitch or invalidate the interpolation
 receipts above. MOVING-SUPPORT owns the correction; this row retains the
@@ -2625,8 +2625,8 @@ Steam Deck. Keep intended opening animation separate from missing frames.
 
 ### MULTIPLAYER-SEAMS — make local multiplayer safe for netplay
 
-**Owner:** [local-coop integration](engine/local-coop-integration.md) and
-[peer-room-commit protocol](engine/peer-room-commit-protocol.md), across
+**Owner:** [local-coop integration](../systems/local-multiplayer-and-views.md) and
+[peer-room-commit protocol](../systems/peer-rollback.md#a-room-crossing-between-peers), across
 input, dialogue, view/UI, combat, room lifecycle, and rollback owners.
 
 **State (2026-11-04):** the local isolation slices are built: participant-owned
@@ -2639,13 +2639,13 @@ rendered combat, and input-timing witnesses pass (latest `dc303e611`).
 **Verified 2026-11-10:** every gate 1-5 guard passes on the current tree,
 GPU captures included; the run found and fixed a panic when a camera retired
 in the frame Bevy's render debug overlay first saw it
-([verification](engine/peer-room-commit-protocol.md#verification-2026-11-10)).
+([verification](../systems/peer-rollback.md#a-room-crossing-between-peers)).
 On 2026-11-11 the feature run found that one peer's crossing closed the
 other peer's conversation; fixed
-([dialogue](engine/peer-room-commit-protocol.md#dialogue-during-another-peers-crossing-2026-11-11)).
+([dialogue](../systems/peer-rollback.md#a-room-crossing-between-peers)).
 On 2026-11-12 a participant's menu was witnessed open and answering its pad
 through another participant's crossing, in both orders
-([menu](engine/peer-room-commit-protocol.md#a-menu-during-another-participants-crossing-2026-11-12)).
+([menu](../systems/peer-rollback.md#a-room-crossing-between-peers)).
 
 **2026-11-14:** a crossing takes its members out of a live conversation by
 the rule every leaving takes (`ActiveConversation::leave`), so a conversation
@@ -2660,7 +2660,7 @@ invalidated preparation with two peers; audit exact content/plan identity,
 participant-specific interactions, replay, view/UI ownership, input ordering,
 and cleanup. Keep full-party restores/rebuilds on their distinct global
 barrier. Do not replace the native room constructor or reinstate a hold for
-ordinary travel. The [protocol owner](engine/peer-room-commit-protocol.md)
+ordinary travel. The [protocol owner](../systems/peer-rollback.md#a-room-crossing-between-peers)
 contains the case-by-case gates and prior witness names.
 
 **Acceptance:** both participants can continue independent movement, combat,
@@ -2680,14 +2680,14 @@ COOP-RECOVERY and PARTNER-RECOVERY. Do not duplicate their lifecycle rules here.
 then audits the composed tree as if it were a release.
 
 **Owner:** `scripts/package/package_asset_guard.py` and web preview setup.
-Design: [asset library review, D](engine/asset-library-implementation-review.md#d-the-web-development-packager-does-release-level-work).
+Design: [packaged asset guard](../tools/packaged-asset-guard.md).
 
 **Done 2026-11-10 (measured):** `compose --policy local` composes the
 selected file set without hashing, checks the tree by membership and reports
 missing inputs; `build_for_web.sh --served` uses it for a linked tree. An
 indexed alias lookup (the old per-declaration scan was 60 of 105 profiled
 seconds) speeds both policies: release 59 s to 38.6 s on this checkout, local
-22 s ([review, D](engine/asset-library-implementation-review.md#d-the-web-development-packager-does-release-level-work)).
+22 s.
 
 **Checked 2026-12-05:** linked preview and copied web, Android, and
 Steam Deck release asset contracts passed with 35,997 files each. The
@@ -2734,7 +2734,7 @@ Closed rows retained only where an open row, a script or an inbound link still n
 Done 2026-12-15. Ambition's multiplayer is a hosted world over
 `bevy_replicon` and renet (`ambition_hosted_world`), with rollback per live
 room on the host; Smash keeps GGRS. Each acceptance clause and its witness
-are at the [experiment owner](engine/hosted-world-networking-experiment.md#closed-2026-12-15),
+are at the [experiment owner](../systems/hosted-multiplayer.md),
 and guest prediction (HP1–HP5) at the
 [prediction contract](engine/hosted-prediction-contract.md). The windowed
 play waits as [HOSTED-PLAY](#hosted-play--a-person-plays-a-host-and-a-guest).
@@ -2746,7 +2746,7 @@ Done 2026-12-15. Rollback is per live room on the hosted host
 domain. Each acceptance clause and its witness, the checkpoint and restore
 barriers measured 2026-12-15, and the history (ISL-1 to ISL-4, narrative
 per room, review fixes) are at the
-[owner](engine/island-rollback-and-compact-peer-input.md#acceptance-closed-2026-12-15).
+[owner](../systems/hosted-multiplayer.md).
 The hosted half is
 [NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs).
 
@@ -2764,11 +2764,11 @@ for an instrument of several hundred matches. The row's record is at
 
 ### SEMANTIC-AUTHORABILITY — make correct changes require less nonlocal knowledge
 
-Done 2026-12-10: SA1–SA7 landed, each with a real customer: `./run_tests.sh --local`, the bounded task packet, draw/throw/fetch/walk answered at their real outcome, a move file with no Rust edit, `common::scenario`, durable save sections, and one crossing road. SA0/SA8 model evaluation not run (maintainer). Follow-ups at their owners. Owner: [semantic authorability](engine/semantic-authorability.md#reassessment-sa8-2026-12-10).
+Done 2026-12-10: SA1–SA7 landed, each with a real customer: `./run_tests.sh --local`, the bounded task packet, draw/throw/fetch/walk answered at their real outcome, a move file with no Rust edit, `common::scenario`, durable save sections, and one crossing road. SA0/SA8 model evaluation not run (maintainer). Follow-ups at their owners.
 
 ### BOSS-CHARACTER — one character path for bosses — ✅ DONE 2026-11-21
 
-Done 2026-11-21: a boss is an instance of its prepared character; each profile names its `character`, the pack refuses a name no row answers, the Hall shows every boss character, and the inspector bridge is deleted. Owner: [boss system](engine/boss-system.md#character-construction-unification).
+Done 2026-11-21: a boss is an instance of its prepared character; each profile names its `character`, the pack refuses a name no row answers, the Hall shows every boss character, and the inspector bridge is deleted. Owner: [boss system](../systems/boss-encounter-architecture.md#boss-state-belongs-to-the-entity).
 
 ### RADIANT-NPC-HTN — authored NPC lives and replaceable planning — ✅ DONE 2026-11-17
 
@@ -2784,7 +2784,7 @@ Done 2026-11-19: GNU2 is called through a real portal pair and fights beside GNU
 
 ### MOVING-SUPPORT — retain a support's shape motion
 
-Done 2026-11-25 for the no-portal scope: a changing support publishes its start shape (`SurfaceChain::shape_before`), and every native reader (carry, prior support, ledges, point velocity) uses it. The portal cases are PORTAL-SIMILARITY's SUP1. Owner: [slopes, feet and ride surfaces](engine/slopes-feet-ride-surfaces.md).
+Done 2026-11-25 for the no-portal scope: a changing support publishes its start shape (`SurfaceChain::shape_before`), and every native reader (carry, prior support, ledges, point velocity) uses it. The portal cases are PORTAL-SIMILARITY's SUP1. Owner: [slopes, feet and ride surfaces](../concepts/movement-collision.md#slopes-and-moving-supports).
 
 ### AUTHORED-PATHS — share geometry and retain movement authority
 
@@ -2800,11 +2800,11 @@ Done 2026-11-19: species heads expose their own parameters, and one-sided detail
 
 ### ASSET-SELECTION — one selected-file contract for runtime and tools — ✅ DONE 2026-11-17
 
-Done 2026-11-10 (closed 2026-11-17): the Rust runtime reader and the Python packaging reader pass the same six selected-file cases, and the inspector finds music, the registry, the SFX bank and fonts through the selected set. Owner: [asset library review](engine/asset-library-implementation-review.md).
+Done 2026-11-10 (closed 2026-11-17): the Rust runtime reader and the Python packaging reader pass the same six selected-file cases, and the inspector finds music, the registry, the SFX bank and fonts through the selected set. Owner: [asset library](engine/asset-library-editor-and-delivery.md).
 
 ### ASSET-PUBLISH — selection does not audit old bundle payloads — ✅ DONE 2026-11-17
 
-Done 2026-11-10 (closed 2026-11-17): accept is one copy-and-hash pass, publish checks only that a newly selected bundle has its members (1.1 s to 60 ms on 200 bundles), and deep payload inspection is the explicit `Store.audit()`. Owner: [asset library review](engine/asset-library-implementation-review.md).
+Done 2026-11-10 (closed 2026-11-17): accept is one copy-and-hash pass, publish checks only that a newly selected bundle has its members (1.1 s to 60 ms on 200 bundles), and deep payload inspection is the explicit `Store.audit()`. Owner: [asset library](engine/asset-library-editor-and-delivery.md).
 
 ### GEOMETRY-OBSERVABILITY — render the effective geometry behind gameplay — ✅ DONE 2026-11-17
 
@@ -2823,13 +2823,13 @@ Done 2026-11-18: the long Jungle and Magical worlds are folded into connected re
 Done 2026-11-23: music handoffs are owned and entrances prepared. The prior same-product continuation finding is closed by explicit continuation-use identity (`2fb366d1e`); retain the owner's native-capture limits. Owner: [music programs and owned playback](engine/music-programs-and-playback.md#a-continuation-use-is-distinct-from-its-scheduling-deadline); [diagnostics](../systems/music-playback-diagnostics.md).
 
 **Gameplay follow-through:** MUS5–MUS7 landed 2026-12-01, and MUS8's first half
-on 2026-12-14. The [gameplay music review](engine/music-gameplay-review.md)
+on 2026-12-14. The [music programs page](engine/music-programs-and-playback.md)
 holds the receipts and their limits. The typed script request that remains is
 in [tracks](tracks.md#combat-ai-and-behavior-reservoir).
 
 ### SCALE-FEEL — the same body behavior at a different scale
 
-Done 2026-11-25 (SR1): the frame resolver converts each body's gravity response to its material scale, and an underivable response is a refused frame the kernel will not step. Owner: [scale-relative gameplay](engine/scale-relative-gameplay.md).
+Done 2026-11-25 (SR1): the frame resolver converts each body's gravity response to its material scale, and an underivable response is a refused frame the kernel will not step. Owner: [scale-relative gameplay](../concepts/movement-collision.md#bodies-at-another-scale).
 
 ### DOOR-EDGES — outdoor joins that are still doors
 
@@ -2841,7 +2841,7 @@ Done 2026-11-10: SD-01 to SD-05 (off-page portraits drawn, default air jumps at 
 
 ### NET-INPUT-WIDTH — remove idle room consensus from every frame
 
-Done 2026-11-10: `PeerInput` is 80 bytes at wire identity 9 (was 168); the 96-byte verdict is an 8-byte token compared, never decoded, by each peer. All `two_peers` agreement cases pass. Measured link traffic fell only 0.5% in steady play and 4% across crossings, because GGRS already delta- and run-length-encodes inputs. Owner: [compact peer input](engine/island-rollback-and-compact-peer-input.md#result-2026-11-10).
+Done 2026-11-10: `PeerInput` is 80 bytes at wire identity 9 (was 168); the 96-byte verdict is an 8-byte token compared, never decoded, by each peer. All `two_peers` agreement cases pass. Measured link traffic fell only 0.5% in steady play and 4% across crossings, because GGRS already delta- and run-length-encodes inputs. Owner: [compact peer input](../systems/peer-rollback.md#input-payload).
 
 ### LOADOUT-AUTHORITY — equipment changes enter through simulation input
 
@@ -2885,6 +2885,6 @@ Done 2026-09-19: move-contact and reflection attribution use occurrence identity
 
 The `00bf92c22142` static review identifies a current body-strike
 construction and early-overlap gap in that rule.
-[CR1's construction follow-up](engine/combat-reception-and-injury.md#carry-attack-origin-through-strike-creation-and-contact)
+[CR1's construction follow-up](../systems/hit-reception.md#origin-of-a-strike)
 owns the bounded correction. Preserve this historical receipt and reflection
 work; the audit does not establish when the gap entered the source.

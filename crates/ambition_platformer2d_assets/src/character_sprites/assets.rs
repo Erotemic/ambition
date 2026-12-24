@@ -485,7 +485,7 @@ fn build_optional_via_catalog(sprite_content: &ambition_sprite_sheet::SpriteCont
 
 /// A realization drawn from its part pages alone: the baked pages are never
 /// requested, so they are never decoded or resident
-/// (`docs/planning/engine/mary-o-part-realization.md`, P5b). The page slots
+/// (`docs/systems/rigged-sprites.md`). The page slots
 /// keep their atlas layouts (the frame algebra a body is built with) and hold
 /// [`NO_BAKED_IMAGE`], an id nothing loads or draws; the renderer draws the
 /// body from its impostor once its part pages are ready

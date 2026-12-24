@@ -1,5 +1,5 @@
-//! The portals of a room, for geometry observation (GOBS-3,
-//! `docs/planning/engine/geometry-observability-and-f1.md`).
+//! The portals of a room, for geometry observation (
+//! `docs/systems/developer-tools.md`).
 //!
 //! `portal.apertures`: each placed portal's opening, the rectangle along its
 //! face (`half_length` along the tangent, `half_thickness` out of it) turned

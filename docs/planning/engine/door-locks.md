@@ -54,7 +54,7 @@ or `Key(key: "<item id>")`). The engine owns:
   crosses a zone asks, portals included): a locked door refuses the crossing
   of a player and of an NPC's errand. A player's press on it is spent on the
   refusal, which plays the rattle (`world.door.locked.rattle`), so one press
-  is one rattle; a short "Locked" prompt is still to come;
+  is one rattle; the prompt says Locked or Unlock;
 - persistence: an opened key lock stays open in the save (a world flag the
   lock owns); a bars lock follows its condition, so it needs no save of its
   own.
@@ -134,10 +134,9 @@ in an X with a brass padlock that draw back and drop away; Ambition loads its
 pack's `data/door_locks.ron` (empty so far). DL3's simulation (a press on a locked door reaches the
 game as `DoorLockPressed`; `answer_door_lock_presses` in the runtime spends
 one key from the bag for a key lock and sets its flag, with `world.lock.open`,
-or rattles; the "Unlock" wording of the prompt is still to come), DL4 (god mode's "Bypass Door Locks" power, on
+or rattles), DL4 (god mode's "Bypass Door Locks" power, on
 `DeveloperTools::god_mode`, read by the simulation as
-`DeveloperPowers::open_locked_doors` since 2026-12-15), DL1, and DL2's simulation (the phase tick; its art and
-sounds are still to come). A key lock opens when its world flag
+`DeveloperPowers::open_locked_doors` since 2026-12-15), DL1, and DL2's phase tick. A key lock opens when its world flag
 `door_lock_open.<zone>` is set (`key_lock_open_flag`); DL3's Unlock press
 sets it. A lock seen for the first time starts open or shut as its condition
 says, without its animation, so a loaded save shows an opened lock open.

@@ -1,5 +1,5 @@
-//! What a body's interact press reaches, for observation (GOBS-3,
-//! `docs/planning/engine/geometry-observability-and-f1.md`).
+//! What a body's interact press reaches, for observation (
+//! `docs/systems/developer-tools.md`).
 //!
 //! `interaction.reach` asks the rule the press and the prompt ask
 //! ([`InteractReach`], and gameplay's choice of target,

@@ -46,4 +46,22 @@ story that we can trust.
 
 ## Requests
 
-None.
+Defects that the planning cleanup of 2026-12-23 read in source. Each has an
+owner page. None has a new failing test yet.
+
+- **A guest builds spawn rows into the room that it leaves.** The notes say the
+  `inn-split` case of `scripts/checks/check_hosted_world_link.py` fails. Run it
+  first. Owner: [hosted prediction](../engine/hosted-prediction-contract.md).
+- **Two peers can differ about a held portal pair and have equal checksums.**
+  `HeldPortalPairs::encode_cursor` omits `phase` and `closes_on_use`. In the
+  same crate, `despawn_orphaned_portals` compares pair numbers across all rooms.
+  Owner: [portal open work](../engine/portal-parts-similarity-and-chirality.md).
+- **A script drive can stay on a body after its script entry is gone.**
+  `CommandedVelocity` keeps no issuer. Owner:
+  [scripted travel](../engine/scripted-travel-and-navigation-execution.md) (TR1).
+- **Audio.** `AudioEnvironment::advance` depends on the frame rate, against its
+  own comment. `gate_portal_audio.rs` compares ripple counts, so a gate sound is
+  lost when one body replaces another. Owner:
+  [remaining gameplay work](../engine/remaining-gameplay-and-authoring-work.md).
+- **The colorblind setting does nothing.** No renderer reads it. Owner:
+  [UI and accessibility](../engine/ui-localization-and-accessibility.md).

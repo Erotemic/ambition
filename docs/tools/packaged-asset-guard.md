@@ -99,6 +99,10 @@ The JSON contract records path, source provenance, size, and SHA-256. The
 standard `sha256sum` manifest is used for remote installed-tree verification.
 Neither file is runtime game content.
 
+`compose --policy local` makes a preview of the selected files without a hash of
+each input. `--policy release` is the default and does the full audit. Do not
+ship a tree from the local policy.
+
 ## Profile differences
 
 Android checks the full publication. Before it merges identical PNGs, it

@@ -582,8 +582,8 @@ mod tests {
     }
 }
 
-/// The navigation of a room, for observation (GOBS-3,
-/// `docs/planning/engine/geometry-observability-and-f1.md`): `navigation.graph`
+/// The navigation of a room, for observation (
+/// `docs/systems/developer-tools.md`): `navigation.graph`
 /// reads what the navigation overlay reads. Each graph a body was advised
 /// from this tick in the asked room (its standing surfaces, `nav_surface`;
 /// its hops, `nav_hop`, and drops, `nav_drop`, from take-off to landing), and

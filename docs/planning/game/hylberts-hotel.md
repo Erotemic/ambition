@@ -6,7 +6,7 @@ symbolic travel preparation; the continued closure campaign
 ([below](#remaining-work)) is under way. This page is the one description of
 the hotel's current behaviour and its remaining work: older topology and lift
 instructions are superseded and removed.
-**Architecture:** [addressable worlds and procedural generation](../engine/addressable-worlds-and-procedural-generation.md).
+**Architecture:** [addressed and generated rooms](../../architecture/spatial-model.md#addressed-and-generated-rooms).
 
 ## Agent entry point
 
@@ -171,6 +171,26 @@ each guest does, so the signs in rooms 8675310 to 8675316 say so
 half step higher. The bellhop tells the number. The room is a template with one
 address, and an anchor of a template is in the room its source makes
 (`RoomSet::anchor_room`). Test: `hotel_twin_primes`.
+
+**Known numbers.** Jon, 2026-12-23. Each room is a template with one address
+(`RESIDENTS`, `hotel/source.rs`).
+
+| Room | What is there |
+| --- | --- |
+| 42 | A hitchhiker with a towel |
+| 57 | Herman While, who printed that 57 is prime (Weyl did, in *A Half-Century of Mathematics*, 1951: "57 and 59"), and Alexander Grotendeck, of whom it is only said. He does not remember (the sprite of Socratease). Do not write that Grothendieck said it |
+| 101 | A chair and a rat |
+| 404 | Nothing. In the corridor of its floor, a guest cannot find the room |
+| 451 | Books that burn (`ignition_looks.ron`) |
+| 1337 | A tech bro |
+| 9001 | Prince Fajita, who had to move up one room; look `royal_power` |
+| 25519 | Edward and Montgomery (Curve25519). Their secret (`hotel_shared_secret_known`) adds a note for each room here, and for Girdle's, to the list that Notes opens on the lift panel (`SHARED_SECRET`) |
+| 58008 | Eight women with a juvenile sense of humour. They sit at a table and walk about (`calc_<name>_day`), and tell jokes there (`calculator_1` to `calculator_8` in `npc_lives.ron`). Each is a form (`form_of`) of a woman from another place |
+| 3735928559 | A dead cow (0xDEADBEEF) |
+| 18446744073709551615 | The overflow boss (2^64 - 1) |
+| 808017424794512875886459904961710757005754368000000000 | The Monster (the order of the Monster group). `npc_monster` is a general character, for use in other places too |
+
+Test: `hylberts_hotel_rooms`.
 
 **Girdle.** Room 46138310684631787371750: the prime-power Gödel encoding of
 `□∃x G(x)` with □=1, ∃=2, x=3, G=4, (=5, )=6. His apartment has a kitchen from

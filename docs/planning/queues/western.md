@@ -1,8 +1,8 @@
 # Agent 1: Western
 
-**In hand:** item 7, the next stretch: the dunes (2026-12-23, the main
-checkout). Files: `generators/frontier/`, `frontier.ldtk`,
-`cutscenes/west.ron`, `frontier.yarn`.
+**In hand:** the saloon outing (2026-12-24, the main checkout). The stage and
+its trio are in; the date at the saloon is next, then the ride. Files:
+`generators/frontier/`, `frontier.ldtk`, `cutscenes/west.ron`, `frontier.yarn`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -85,6 +85,8 @@ sword) passes the main way. Better abilities find more.
    parkour course, and a shortcut that opens from the far side.
 10. **The capital as a climb.** Join its wards so that a player can go from the
     rails to the top by more than one way.
+14. **[People see what you break](../game/property-and-witnesses.md).** Mae and
+    the Wet Whistle first. The brawl of the saloon outing can use it.
 
 ## Story, on top of the place
 
@@ -118,7 +120,7 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
     up. The room changes at the boundary. Of rooms one over the other, the
     highest is the one you land in: over the capital, its wards.
 13. **The seam to a second world.** **Built 2026-12-23:** over the sky is
-    space, with Eureka and the aliens' little moon in it. Next is the ship.
+    space, with Eureka and the aliens' little moon in it. Scout's ship can be called and flown there. Next are the voyages.
 
 ## Order
 
@@ -135,4 +137,16 @@ Alternate: one railway or place item, one story part.
 
 ## Requests
 
-None.
+- **Put the gate guards at a gate** (agent 3's fight; the story's gate
+  operation). Copy the three `EnemySpawn` rows and the drain from the practice
+  room (`generators/gate_guard_practice/make_specs.py`). Keep the distances: a
+  guard notices a body up to 360 px away, through walls, and the one at the
+  post up to 480 px. The post guard stands at the lip of the post, or its shots
+  end in the post.
+- **Put the fight on the moving train in the story** (agent 3's fight). Copy
+  the cars, the outlaws and the strip under the train from
+  `generators/train_fight_practice/make_specs.py`, and the two `train_fight_*`
+  scenes from `cutscenes/sandbox.ron`. The scenes set one flag for each ending:
+  `train_fight_won`, `train_fight_held_out`, `train_fight_fell`. Keep the train
+  at 140 px/s: a body in the air does not keep the speed of its car, and Scout
+  has 270 px/s there. Keep the gaps at 72 px.

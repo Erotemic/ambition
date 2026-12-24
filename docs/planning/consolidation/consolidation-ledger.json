@@ -1068,7 +1068,7 @@
       "current_truth": "Checkpoint restore uses an accepted operation and pinned inputs. Request, accepted operation, outcomes, abandoned operation, startup resume, and outstanding request have separate coordinator roles.",
       "source_paths": [
         "crates/ambition_platformer2d_session/src/checkpoint.rs",
-        "docs/planning/engine/checkpoint-restoration-protocol.md"
+        "docs/systems/checkpoint-restoration.md"
       ],
       "evidence": [
         {
@@ -1076,7 +1076,7 @@
           "claim": "Checkpoint restore uses an accepted operation and pinned inputs. Request, accepted operation, outcomes, abandoned operation, startup resume, and outstanding request have separate coordinator roles.",
           "sources": [
             "crates/ambition_platformer2d_session/src/checkpoint.rs",
-            "docs/planning/engine/checkpoint-restoration-protocol.md"
+            "docs/systems/checkpoint-restoration.md"
           ]
         }
       ],
@@ -1813,7 +1813,7 @@
       "current_truth": "Checkpoint restore admits an operation with pinned inputs. Same-room restore uses replay; cross-room restore routes through room transition. Durable facts are restored from accepted checkpoint inputs, not arbitrary current globals.",
       "source_paths": [
         "crates/ambition_platformer2d_session/src/checkpoint.rs",
-        "docs/planning/engine/checkpoint-restoration-protocol.md"
+        "docs/systems/checkpoint-restoration.md"
       ],
       "evidence": [
         {
@@ -1821,7 +1821,7 @@
           "claim": "Checkpoint restore admits an operation with pinned inputs. Same-room restore uses replay; cross-room restore routes through room transition. Durable facts are restored from accepted checkpoint inputs, not arbitrary current globals.",
           "sources": [
             "crates/ambition_platformer2d_session/src/checkpoint.rs",
-            "docs/planning/engine/checkpoint-restoration-protocol.md"
+            "docs/systems/checkpoint-restoration.md"
           ]
         }
       ],
@@ -2142,7 +2142,7 @@
       "current_truth": "Checkpoint request and accepted operation are separate. Commit/terminal outcome identifies the exact operation and its pinned inputs rather than treating a raw reset message as authority.",
       "source_paths": [
         "crates/ambition_platformer2d_session/src/checkpoint.rs",
-        "docs/planning/engine/checkpoint-restoration-protocol.md"
+        "docs/systems/checkpoint-restoration.md"
       ],
       "evidence": [
         {
@@ -2150,7 +2150,7 @@
           "claim": "Checkpoint request and accepted operation are separate. Commit/terminal outcome identifies the exact operation and its pinned inputs rather than treating a raw reset message as authority.",
           "sources": [
             "crates/ambition_platformer2d_session/src/checkpoint.rs",
-            "docs/planning/engine/checkpoint-restoration-protocol.md"
+            "docs/systems/checkpoint-restoration.md"
           ]
         }
       ],

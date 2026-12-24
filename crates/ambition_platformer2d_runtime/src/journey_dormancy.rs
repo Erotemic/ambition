@@ -1,5 +1,5 @@
 //! The dormant half of a journey (`ambition_platformer2d_actor::body::journey`,
-//! `docs/planning/engine/autonomous-character-travel.md`).
+//! `docs/systems/character-journeys.md`).
 //!
 //! A traveler with no live body walks its legs in simulation time, at a
 //! cost that does not depend on the size of the world: no physics, no

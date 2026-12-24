@@ -10,7 +10,7 @@
 //! stood after the first run, and Bob's room as it stood before the replay.
 //!
 //! A divergence names the state the replay could not keep to one room. The
-//! owner is `docs/planning/engine/island-rollback-and-compact-peer-input.md`.
+//! owner is `docs/systems/hosted-multiplayer.md`.
 
 use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::ecs::system::RunSystemOnce;

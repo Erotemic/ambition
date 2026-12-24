@@ -52,7 +52,7 @@ seam but presents the far side unmirrored: what the window showed mirrored
 swaps left and right on screen at the crossing, with no stated cut. No
 continuous easing can restore an unmirrored view (the basis determinant would
 have to pass through zero), so the
-[presentation plan](engine/portals-one-transit-for-every-mover.md#reflection-is-a-policy-boundary-not-an-angle)
+[presentation plan](engine/portal-parts-similarity-and-chirality.md#reflection-is-a-policy-boundary-not-an-angle)
 (PV2) requires the policy to be chosen explicitly. Not blocking: the current
 behaviour stands until this is ruled. Owner: PV2 in that plan; reader:
 `ambition_portal2d_presentation` camera continuity.
@@ -71,3 +71,17 @@ What changes: (a) adds a parity bit to each view's chart and to every
 reader that assumes a positive basis (windows, parallax, HUD anchoring);
 (b) adds a transition to the continuity state and keeps the basis positive;
 (c) does both and adds the setting.
+
+## Q204 — Does a moving one-way platform in Ambition crush a body, or let it fall through?
+
+**Context.** Ruling Q187 says that Mary-O keeps the escape (a body that a
+one-way platform raises into a ceiling falls through the platform) and that
+Ambition crushes. The Ambition data has `one_way_yields: true` in the `crush`
+section of `platformer_defaults.ron`, so Ambition also lets the body fall
+through. Solid platforms already crush. Not blocking: the current behaviour
+stands until this is ruled. The rules are in
+[obstruction and crushing](../systems/collision-geometry-and-secondary-physics.md#obstruction-and-crushing).
+
+* **(a) Crush, as Q187 says.** Set `one_way_yields: false` for Ambition and
+  check each lift that has a one-way top.
+* **(b) Let the body fall through.** Keep the data, and correct the Q187 row.

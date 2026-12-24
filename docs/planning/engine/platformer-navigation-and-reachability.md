@@ -114,7 +114,7 @@ The Hobford companion report is a concrete route-planning customer. Native
 walking already supports ramps, but `StandSurface` describes constant-height
 spans, and `chain_walks` reduces the non-flat runs to endpoint pairs.
 `GroundMap::slope_exit` is an endpoint escape, not a general standing domain.
-[ECP](environmental-collision-profiles.md#navigation-support-locations-not-flat-platforms-alone)
+[ECP](environmental-collision-profiles.md)
 owns the continuous support extension. It extends E4's arrival anchors and
 standing experiments; it does not replace them.
 
@@ -134,7 +134,7 @@ new body profiles.
 completed E4 search and cache work below. Two current handoffs need bounded
 acceptance before the wider continuous-support extension is complete:
 
-- [Support recognition must use the native footprint](environmental-collision-profiles.md#support-recognition-must-use-the-native-footprint).
+- [Support recognition must use the native footprint](environmental-collision-profiles.md).
   Native rectangular support holds the whole foot span above a grade.
   `slope_exit` instead compares central feet with a line chord within 12
   units. On a straight grade of 0.5, an 80-unit-wide body has a 20-unit
@@ -152,7 +152,7 @@ acceptance before the wider continuous-support extension is complete:
   stop/reverse/replan acceptance runs natively in
   `the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade` (the
   companion dog's Roam brain on the High Meadow grade; passed 2026-12-05).
-- [A validated leg retains its time budget](environmental-collision-profiles.md#a-validated-leg-retains-its-time-budget).
+- [A validated leg retains its time budget](environmental-collision-profiles.md).
   Native graph rollouts allow longer slope legs, but `RouteFollower` gives a
   leg only the time to its approach point plus six seconds. A slope's
   approach point is its start. From that start, the six seconds omit its
@@ -176,7 +176,7 @@ raising the global tolerance or timeout.
 
 ## Tentative spatial gravity: the field is part of the experiment
 
-[Curved surfaces and local gravity](curved-surfaces-and-local-gravity.md#navigation-and-room-rules-need-the-field-along-the-route)
+[Curved surfaces and local gravity](curved-surfaces-and-local-gravity.md)
 does not select a new navigation program. Current `TraversalEnvelope::measure`
 rejects noncardinal frames; retaining a whole `MotionFrame` in a cache key
 does not establish a position-varying field along a future route.
@@ -190,11 +190,34 @@ from feasibility, and retain complete experiment inputs under the existing
 native rollout and static-geometry owners. A human-only circular proof can
 precede this work and must not claim to establish general NPC navigation.
 
+### Turned gravity: open reads outside the graph
+
+These do not affect a shipped road now. Each states what makes it live.
+
+- `room_toward` in fighter perception measures along world x. Correct it when a
+  CPU fighter stands in turned gravity, or before a cognition benchmark in such
+  a room. No test goes red when that occurs.
+- The perception view has no DOWN of a peer, so a reader uses the viewer's.
+- What the hazard and loading-zone readers see of a possession
+  (`transit_body`) is not measured.
+- A boss that an encounter script walks is on world x, and a petted body in
+  another frame than its petter is not handled.
+- The portal gun and its indicator are drawn on world axes. A crossing in a
+  shipped room with turned gravity is not measured.
+- `ambition_sim_view/src/view_index.rs` inverts the footprint of a surface
+  walker. That is exact only for a cardinal normal; `BodyKinematics::size` is
+  the raw size.
+- A crawler or momentum body ignores water that it touches. A narrow contact
+  fix is permitted; fluid simulation is not (Q160).
+
+Do not turn the half size that the perception view gives a brain. Its readers
+each apply a frame, so it would be turned two times.
+
 ## E4 — retained route state and standing experiments
 
 **Source review, 2026-11-21 (`b91b29d35935`), reconciled 2026-11-29:** this is
 selected structural
-work under [execution specialization and work selection](execution-specialization-and-work-selection.md).
+work under [execution cost](../../concepts/execution-cost.md).
 Arrival-state search, terminal walking cost, motion reuse, demanded results
 and material-scale probes have landed. The standing projection shared by
 both consumers and its live entry conditions still need the bounded work
@@ -259,7 +282,7 @@ guard compares fall and navigation-envelope results at scales 0.5, 1 and 2,
 including the same jump-apex step. These are source receipts, not fresh test
 results. The prior identity-material/world-size construction and unscaled
 ordinary-gravity description no longer describe current source. Preserve
-[the selected scale law](scale-relative-gameplay.md); resolved frames stay
+[the selected scale law](../../concepts/movement-collision.md#bodies-at-another-scale); resolved frames stay
 resolved and world-authored external forces retain their units.
 
 **Remaining standing projection.** The
@@ -681,7 +704,7 @@ omission in flight, and terminal outcome conversion that erases needed
 coverage meaning. Keep current E4/K1 caches and keys unless an actual input
 changes; this review established no stale-cache correctness defect there.
 
-[World geometry](world-geometry-and-spatial-semantics.md) records the shared
+[The portal page](../../systems/portals.md) records the shared
 query law. This refinement stays in navigation under EXECUTION-COST and
 does not depend on completing portal or environment queries.
 
@@ -1187,23 +1210,23 @@ shut".
 
 ## Autonomous crossing admission
 
-**Landed under the [cross-room plan](cross-room-travel-and-custody.md),
+**Landed under the [cross-room plan](../../systems/live-rooms.md#crossings),
 2026-12-01 to 2026-12-04.** The source review at `fd607443742c`
 (2026-11-29) listed five gaps here. Each now has a receipt at its owner:
 
 - Destination resolution reads gate passability and the dialed route, and
-  waits when several live instances match ([XR2](cross-room-travel-and-custody.md#xr2--resolve-and-admit-the-actual-destination)).
+  waits when several live instances match ([XR2](../../systems/live-rooms.md#crossings)).
 - Arrival is admitted against the actual body. `admit_crossing_arrival`
   fits the root, a ridden mount and every attached member against the
   destination's walls, and a refused crossing keeps its cohort whole where
   it was. `admit_dormant_arrival` does the same against a dormant room's
   authored walls (XR2).
 - The transfer group comes from native custody, rides and limbs, and held
-  items travel with their holder ([XR1](cross-room-travel-and-custody.md#xr1--derive-the-cohort-from-native-custody)).
+  items travel with their holder ([XR1](../../systems/live-rooms.md#crossings)).
 - A departure into a dormant room refuses a group it cannot rebuild, and a
-  held item is put down where its holder arrives ([XR3](cross-room-travel-and-custody.md#xr3--settle-dormant-departure-before-retirement)).
+  held item is put down where its holder arrives ([XR3](../../systems/live-rooms.md#crossings)).
 - Direct transfer publishes the history cut that a rewinding host retires
-  ([XR4](cross-room-travel-and-custody.md#xr4--publish-the-room-history-cut)).
+  ([XR4](../../systems/live-rooms.md#crossings)).
   A hosted carried-item crossing was measured on 2026-12-12: one dog, one
   Blink, held by the dog.
 

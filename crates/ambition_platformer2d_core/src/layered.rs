@@ -2,7 +2,7 @@
 //! blocks (or lines) as one shared base, and per world a few of them hidden
 //! and a few more added. What a body in a portal pair meets is the room's
 //! world with the hole it opened and the far side it is glued to
-//! (`docs/planning/engine/portals-a-body-in-two-places.md`): that world is a
+//! (`docs/systems/portals.md`): that world is a
 //! clone of the room's (one shared base, nothing copied) and a small layer,
 //! so it costs the same in a room of ten blocks or ten thousand.
 //!

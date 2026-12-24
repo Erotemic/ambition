@@ -2684,6 +2684,34 @@ Will Force: Good evening. I'm Will Force, and this is the Hall of Characters, st
     Will Force: Seven hundred and forty-six watts. I am the unit, and I am the anchor. Stay curious.
 ===
 
+title: hall_npc_hotel_hitchhiker
+---
+The Hitchhiker: Is this the queue for something?
+-> It's a museum of characters.
+    The Hitchhiker: Ah. Then I'm early, or an exhibit. Either way I've got the towel.
+===
+
+title: hall_npc_hotel_grotendeck
+---
+Alexander Grotendeck: They have put me beside other examples. It is a kindness, I suppose.
+-> Do you like the hall?
+    Alexander Grotendeck: I would like the hall of all halls. This one has a draught.
+===
+
+title: hall_npc_hotel_prince_fajita
+---
+Prince Fajita: Who chose the height of this pedestal?
+-> Somebody's list.
+    Prince Fajita: Then somebody's list has a FLAW.
+===
+
+title: hall_npc_monster
+---
+Monster: You can look as long as you like. I don't get many in the hotel.
+-> Where do you stay?
+    Monster: It's a long number. Eight zero eight, zero one seven, and then you keep going until you feel silly. Then some noughts.
+===
+
 title: hall_npc_twin_perry_prime
 ---
 Perry Prime: You need the other one for the joke to work.
@@ -5764,6 +5792,29 @@ Mae: Water's two. Coffee's three.
     Mae: Black coffee. He tells me to put it on the office tab. His friend the coyote pays for his own.
 ===
 
+title: hall_npc_frontier_pianist
+---
+Bea: Bea Flatt. I play the piano at the Wet Whistle.
+-> Is it a good piano?
+    Bea: It has four holes in it and it's flat. It's been flat since spring. I play the black keys and hope.
+-> Does the crowd listen?
+    Bea: They stop shouting for the slow ones. Somebody always buys Tom a coffee.
+===
+
+title: hall_npc_frontier_bassist
+---
+Low Tom: Low Tom. Bass.
+-> Why so low?
+    Low Tom: The piano went flat and I went after it. We've both been going down since.
+===
+
+title: hall_npc_frontier_drummer
+---
+Hattie: High Hattie! One, two, a-one two three four!
+-> What's in the hat?
+    Hattie: Ears. And one spare stick.
+===
+
 title: hall_npc_frontier_prospector
 ---
 Elias: Forty years in this pass.
@@ -7651,4 +7702,16 @@ Dr. Strangecharm: Ah. A visitor. You have come to see my children? No? You have 
     Dr. Strangecharm: Soldiers. Better ones. Stronger, faster, more obedient. Mostly more obedient.
 -> Who's Floyd?
     Dr. Strangecharm: My technician. Initiative! That's what Floyd has. I wish my other staff would learn from him.
+===
+title: hall_npc_hotel_edward
+---
+Edward: One formula adds any two points, and it never needs to ask if they're the same. I'm very proud of it.
+===
+title: hall_npc_hotel_montgomery
+---
+Montgomery: I climb one rung at a time, and every rung takes as long as the last. Nobody learns a thing by watching.
+===
+title: hall_npc_hotel_herman_while
+---
+Herman While: Three times nineteen. There, I've said it. I say it every morning now.
 ===

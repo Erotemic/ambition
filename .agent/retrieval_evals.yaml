@@ -54,7 +54,7 @@ evals:
     expected_concepts:
       - movement-collision
     expected_memory:
-      - dev/journals/movement-edge-touch-y-sweep-lessons-2026-05-11.md
+      - dev/journals/collision-and-movement.md
       - dev/benchmark-candidates/movement-edge-touch-y-sweep-question-2026-05-11.md
     expected_files:
       - crates/ambition_engine/src/kinematic.rs
@@ -79,7 +79,7 @@ evals:
     expected_concepts:
       - rust-module-boundaries
     expected_memory:
-      - dev/journals/rust-module-split-import-visibility-lessons-2026-05-11.md
+      - dev/journals/build-and-tooling.md
       - dev/benchmark-candidates/rust-module-split-subtle-review-question-2026-05-11.md
     expected_answer_contains:
       - re-export
@@ -105,7 +105,7 @@ evals:
       - sim-presentation-seam
       - tools-and-generated-content
     expected_memory:
-      - dev/journals/music-director-refactor-lessons-2026-05-11.md
+      - dev/journals/ldtk-assets-audio-and-platforms.md
       - dev/benchmark-candidates/music-director-module-split-question-2026-05-11.md
     expected_docs:
       - docs/recipes/generated-music-workflow.md
@@ -115,7 +115,7 @@ evals:
   - id: cargo-test-filter
     question: The agent wants to run multiple cargo test filters in one command. What lesson prevents the bad command?
     expected_memory:
-      - dev/journals/cargo-test-command-lessons-2026-05-11.md
+      - dev/journals/build-and-tooling.md
       - dev/benchmark-candidates/cargo-test-single-filter-question-2026-05-11.md
     expected_answer_contains:
       - one filter

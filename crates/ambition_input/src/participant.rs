@@ -253,6 +253,25 @@ impl ActiveInputContext {
 /// is normal.
 static NO_CONTEXT: ActiveInputContext = ActiveInputContext { open: Vec::new() };
 
+/// The contexts whose own screen is made of keys for a finger (a keypad, a
+/// card table). While one of them has the input, the on-screen stick and
+/// buttons are away: they would be over its keys, and a press there would
+/// also be a press of what the cursor is on.
+#[derive(Resource, Clone, Debug, Default)]
+pub struct TouchScreenContexts(Vec<InputContextId>);
+
+impl TouchScreenContexts {
+    pub fn declare(&mut self, id: InputContextId) {
+        if !self.0.contains(&id) {
+            self.0.push(id);
+        }
+    }
+
+    pub fn contains(&self, owner: Option<InputContextId>) -> bool {
+        owner.is_some_and(|owner| self.0.contains(&owner))
+    }
+}
+
 /// Read which existing claims can block a new surface.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct ParticipantContextAccess<'w, 's> {

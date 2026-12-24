@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Classify the rollback-cleared message rows by whether each carries a room.
 
-ISL-1b (`docs/planning/engine/island-rollback-and-compact-peer-input.md`):
+ISL-1b (`docs/systems/hosted-multiplayer.md`):
 before a room rewinds alone, every message a room's act writes has to say
 which room it came from, or be routed by something that does. This reads the
 `message-clear` rows of `game/ambition_app/tests/rollback_schema_baseline.txt`,

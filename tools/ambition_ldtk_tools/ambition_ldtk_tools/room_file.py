@@ -5,8 +5,8 @@
     room-file compile --file FILE [--dry-run]    write the room file into the world
     room-file import  --file FILE [--dry-run]    take the room's LDtk edits back: a three-way merge
 
-NOT the production path: the study (docs/planning/engine/level-authoring-loop.md,
-"Design study") compares this with today's owners (LDtk, the recipe, and the
+NOT the production path: the study (docs/planning/engine/ldtk-authoring-and-world-tools.md,
+"Decisions") compared this with today's owners (LDtk, the recipe, and the
 overrides a generator keeps) behind the same operations.
 
 A room file holds the room whole, keyed: each object under a stable key (its

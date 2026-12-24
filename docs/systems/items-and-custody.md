@@ -1,0 +1,78 @@
+---
+status: current
+last_verified: 2026-12-23
+---
+
+# Items and custody
+
+An item definition, a physical object, a stored count, the goods of a body, an
+unlock, the item in a hand and a durable record are different facts.
+Open work is in
+[item custody and accounting](../planning/engine/item-custody-and-accounting.md).
+
+| Fact | Owner |
+| --- | --- |
+| A physical object that you take with a press: `GroundItem`, `ItemCustody` | `ambition_held_items` |
+| A pickup that you touch: `WorldItem` | `ambition_world_items` |
+| The catalog, the party bag `OwnedItems`, the goods of a body `BodyInventory` | `ambition_items` |
+| Where an object is while its room is not live | `AuthoredOccurrences` |
+| How to build a runtime object again | `MintedItemBaseline` and `RetainedMintRecipes` |
+| Checkpoint, save and shared-bag rules | `ambition_platformer2d_items` |
+
+## The hand
+
+- **The hand is the record.** There is no global "equipped" value.
+- `HeldSource` states where the held thing came from: an object, the bag, the
+  body's own equipment, or a prop. `HandMaterials::settle` uses it to decide
+  what a release makes. A release never guesses from a failed search.
+- A bag item in a hand is part of the bag count. An object in a hand is not.
+- Possession changes the driver. It moves no goods.
+- Menus and scripts write stamped requests. The simulation applies both through
+  `change_hand`.
+
+## Occurrences
+
+- One live object has one custody record. A transfer is one change.
+- The system that makes an object owns its identity. Do not add a central
+  spawn service. A quantity drop can stay anonymous, because the bag is its
+  record.
+- An object that the attempt takes back (`SpawnedThisAttempt`) is not durable.
+- A recipe holds the identity, the provenance, the definition and the canonical
+  extent. The live pose stays on the body of the object. It is captured at a
+  checkpoint, an admitted operation and a room retirement, not on each tick.
+- A rebuilt object lies at rest.
+- A rebuilt creator continues its counter after its retained children, from the
+  same item horizon as the construction. If not, a new throw reuses an identity.
+- The save writes occurrences, custody and mints in one call. A mint row exists
+  only with its occurrence row. A change that is only a pose waits a short
+  interval (`POSE_ONLY_OUTPUT_INTERVAL`).
+
+## The place of a carried item
+
+The stored body of a held item is the place to which it returns if the holder is
+gone. It changes at three cuts: when it is taken, when the holder arrives in
+another room, and when a checkpoint rebuilds it. It does not follow the hand.
+The return is admitted against the item's own room, and a refusal asks again.
+
+## Exchanges
+
+`InventoryExchange` is the one rule for shops, scripts and world objects.
+
+- `check` reads the current state and promises nothing. `apply` runs the same
+  calculation again.
+- Pay before you receive. Remove costs before grants. Each grant must fit.
+  Terms are never netted, and a refusal changes nothing.
+- The caller keeps its own history and reply rules.
+- A consumed world object and its exchange commit together
+  (`ambition_breakables::consumption`).
+- From a room that rewinds alone, a bag change goes through the committed bag
+  ([hosted multiplayer](hosted-multiplayer.md#consequences-that-leave-a-room)).
+
+## Prohibitions
+
+- Do not name a catalog item in engine code. A menu layout is presentation data.
+- Do not add a second held-item registry.
+- Do not make an object from a hand whose `HeldSource` does not allow it.
+- Do not use one word "unique" for a stack limit and for a permanent unlock.
+
+`cargo run -p ambition_app_tools --bin item_report` explains the items in a save.

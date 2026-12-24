@@ -223,6 +223,169 @@
                 "claim_guest": (action: (verb: "claim", target: Some("inn_party_seat_guest"))),
             },
         ),
+        // Room 58008 of Hylbert's Hotel: each hour a woman sits a while at the
+        // table with the others, and walks about the room for a laugh. Four sit
+        // first and four walk first, so the table always has company.
+        "calc_reyes_day": (
+            root: "enjoy_the_joke",
+            compound: {
+                "enjoy_the_joke": [
+                    (name: "sit, and walk to one place", when: [Ne("toured", Is(Bool(true))), Ne("absent:calc_seat_1", Is(Bool(true))), Ne("unreachable:calc_seat_1", Is(Bool(true)))], subtasks: ["to_seat", "claim_seat", "sit", "to_spot_1", "laugh", "quip_1"]),
+                    (name: "sit, and walk to the other", when: [Ne("absent:calc_seat_1", Is(Bool(true))), Ne("unreachable:calc_seat_1", Is(Bool(true)))], subtasks: ["to_seat", "claim_seat", "sit", "to_spot_2", "laugh", "quip_2"]),
+                    (name: "no seat: walk", subtasks: ["to_spot_1", "laugh", "quip_1"]),
+                ],
+            },
+            primitive: {
+                "to_seat": (action: (verb: "go_to", target: Some("calc_seat_1"))),
+                "claim_seat": (action: (verb: "claim", target: Some("calc_seat_1"))),
+                "sit": (action: (verb: "sit")),
+                "to_spot_1": (action: (verb: "go_to", target: Some("calc_window_1"))),
+                "to_spot_2": (action: (verb: "go_to", target: Some("calc_armchair_1"))),
+                "laugh": (action: (verb: "laugh")),
+                "quip_1": (effects: [Set("toured", Bool(true))], action: (verb: "say", target: Some("one"))),
+                "quip_2": (effects: [Set("toured", Bool(false))], action: (verb: "say", target: Some("two"))),
+            },
+        ),
+        "calc_grandmother_day": (
+            root: "enjoy_the_joke",
+            compound: {
+                "enjoy_the_joke": [
+                    (name: "sit, and walk to one place", when: [Ne("toured", Is(Bool(true))), Ne("absent:calc_seat_2", Is(Bool(true))), Ne("unreachable:calc_seat_2", Is(Bool(true)))], subtasks: ["to_seat", "claim_seat", "sit", "to_spot_1", "laugh", "quip_1"]),
+                    (name: "sit, and walk to the other", when: [Ne("absent:calc_seat_2", Is(Bool(true))), Ne("unreachable:calc_seat_2", Is(Bool(true)))], subtasks: ["to_seat", "claim_seat", "sit", "to_spot_2", "laugh", "quip_2"]),
+                    (name: "no seat: walk", subtasks: ["to_spot_1", "laugh", "quip_1"]),
+                ],
+            },
+            primitive: {
+                "to_seat": (action: (verb: "go_to", target: Some("calc_seat_2"))),
+                "claim_seat": (action: (verb: "claim", target: Some("calc_seat_2"))),
+                "sit": (action: (verb: "sit")),
+                "to_spot_1": (action: (verb: "go_to", target: Some("calc_lamp_1"))),
+                "to_spot_2": (action: (verb: "go_to", target: Some("calc_trunk_1"))),
+                "laugh": (action: (verb: "laugh")),
+                "quip_1": (effects: [Set("toured", Bool(true))], action: (verb: "say", target: Some("one"))),
+                "quip_2": (effects: [Set("toured", Bool(false))], action: (verb: "say", target: Some("two"))),
+            },
+        ),
+        "calc_coulomba_day": (
+            root: "enjoy_the_joke",
+            compound: {
+                "enjoy_the_joke": [
+                    (name: "sit, and walk to one place", when: [Ne("toured", Is(Bool(true))), Ne("absent:calc_seat_3", Is(Bool(true))), Ne("unreachable:calc_seat_3", Is(Bool(true)))], subtasks: ["to_seat", "claim_seat", "sit", "to_spot_1", "laugh", "quip_1"]),
+                    (name: "sit, and walk to the other", when: [Ne("absent:calc_seat_3", Is(Bool(true))), Ne("unreachable:calc_seat_3", Is(Bool(true)))], subtasks: ["to_seat", "claim_seat", "sit", "to_spot_2", "laugh", "quip_2"]),
+                    (name: "no seat: walk", subtasks: ["to_spot_1", "laugh", "quip_1"]),
+                ],
+            },
+            primitive: {
+                "to_seat": (action: (verb: "go_to", target: Some("calc_seat_3"))),
+                "claim_seat": (action: (verb: "claim", target: Some("calc_seat_3"))),
+                "sit": (action: (verb: "sit")),
+                "to_spot_1": (action: (verb: "go_to", target: Some("calc_armchair_1"))),
+                "to_spot_2": (action: (verb: "go_to", target: Some("calc_window_1"))),
+                "laugh": (action: (verb: "laugh")),
+                "quip_1": (effects: [Set("toured", Bool(true))], action: (verb: "say", target: Some("one"))),
+                "quip_2": (effects: [Set("toured", Bool(false))], action: (verb: "say", target: Some("two"))),
+            },
+        ),
+        "calc_echo_day": (
+            root: "enjoy_the_joke",
+            compound: {
+                "enjoy_the_joke": [
+                    (name: "sit, and walk to one place", when: [Ne("toured", Is(Bool(true))), Ne("absent:calc_seat_4", Is(Bool(true))), Ne("unreachable:calc_seat_4", Is(Bool(true)))], subtasks: ["to_seat", "claim_seat", "sit", "to_spot_1", "laugh", "quip_1"]),
+                    (name: "sit, and walk to the other", when: [Ne("absent:calc_seat_4", Is(Bool(true))), Ne("unreachable:calc_seat_4", Is(Bool(true)))], subtasks: ["to_seat", "claim_seat", "sit", "to_spot_2", "laugh", "quip_2"]),
+                    (name: "no seat: walk", subtasks: ["to_spot_1", "laugh", "quip_1"]),
+                ],
+            },
+            primitive: {
+                "to_seat": (action: (verb: "go_to", target: Some("calc_seat_4"))),
+                "claim_seat": (action: (verb: "claim", target: Some("calc_seat_4"))),
+                "sit": (action: (verb: "sit")),
+                "to_spot_1": (action: (verb: "go_to", target: Some("calc_trunk_1"))),
+                "to_spot_2": (action: (verb: "go_to", target: Some("calc_lamp_1"))),
+                "laugh": (action: (verb: "laugh")),
+                "quip_1": (effects: [Set("toured", Bool(true))], action: (verb: "say", target: Some("one"))),
+                "quip_2": (effects: [Set("toured", Bool(false))], action: (verb: "say", target: Some("two"))),
+            },
+        ),
+        "calc_tea_keeper_day": (
+            root: "enjoy_the_joke",
+            compound: {
+                "enjoy_the_joke": [
+                    (name: "sit, and walk to one place", when: [Ne("toured", Is(Bool(true))), Ne("absent:calc_seat_5", Is(Bool(true))), Ne("unreachable:calc_seat_5", Is(Bool(true)))], subtasks: ["to_spot_1", "laugh", "quip_1", "to_seat", "claim_seat", "sit"]),
+                    (name: "sit, and walk to the other", when: [Ne("absent:calc_seat_5", Is(Bool(true))), Ne("unreachable:calc_seat_5", Is(Bool(true)))], subtasks: ["to_spot_2", "laugh", "quip_2", "to_seat", "claim_seat", "sit"]),
+                    (name: "no seat: walk", subtasks: ["to_spot_1", "laugh", "quip_1"]),
+                ],
+            },
+            primitive: {
+                "to_seat": (action: (verb: "go_to", target: Some("calc_seat_5"))),
+                "claim_seat": (action: (verb: "claim", target: Some("calc_seat_5"))),
+                "sit": (action: (verb: "sit")),
+                "to_spot_1": (action: (verb: "go_to", target: Some("calc_window_2"))),
+                "to_spot_2": (action: (verb: "go_to", target: Some("calc_armchair_2"))),
+                "laugh": (action: (verb: "laugh")),
+                "quip_1": (effects: [Set("toured", Bool(true))], action: (verb: "say", target: Some("one"))),
+                "quip_2": (effects: [Set("toured", Bool(false))], action: (verb: "say", target: Some("two"))),
+            },
+        ),
+        "calc_boudic_car_day": (
+            root: "enjoy_the_joke",
+            compound: {
+                "enjoy_the_joke": [
+                    (name: "sit, and walk to one place", when: [Ne("toured", Is(Bool(true))), Ne("absent:calc_seat_6", Is(Bool(true))), Ne("unreachable:calc_seat_6", Is(Bool(true)))], subtasks: ["to_spot_1", "laugh", "quip_1", "to_seat", "claim_seat", "sit"]),
+                    (name: "sit, and walk to the other", when: [Ne("absent:calc_seat_6", Is(Bool(true))), Ne("unreachable:calc_seat_6", Is(Bool(true)))], subtasks: ["to_spot_2", "laugh", "quip_2", "to_seat", "claim_seat", "sit"]),
+                    (name: "no seat: walk", subtasks: ["to_spot_1", "laugh", "quip_1"]),
+                ],
+            },
+            primitive: {
+                "to_seat": (action: (verb: "go_to", target: Some("calc_seat_6"))),
+                "claim_seat": (action: (verb: "claim", target: Some("calc_seat_6"))),
+                "sit": (action: (verb: "sit")),
+                "to_spot_1": (action: (verb: "go_to", target: Some("calc_lamp_2"))),
+                "to_spot_2": (action: (verb: "go_to", target: Some("calc_trunk_2"))),
+                "laugh": (action: (verb: "laugh")),
+                "quip_1": (effects: [Set("toured", Bool(true))], action: (verb: "say", target: Some("one"))),
+                "quip_2": (effects: [Set("toured", Bool(false))], action: (verb: "say", target: Some("two"))),
+            },
+        ),
+        "calc_celeste_day": (
+            root: "enjoy_the_joke",
+            compound: {
+                "enjoy_the_joke": [
+                    (name: "sit, and walk to one place", when: [Ne("toured", Is(Bool(true))), Ne("absent:calc_seat_7", Is(Bool(true))), Ne("unreachable:calc_seat_7", Is(Bool(true)))], subtasks: ["to_spot_1", "laugh", "quip_1", "to_seat", "claim_seat", "sit"]),
+                    (name: "sit, and walk to the other", when: [Ne("absent:calc_seat_7", Is(Bool(true))), Ne("unreachable:calc_seat_7", Is(Bool(true)))], subtasks: ["to_spot_2", "laugh", "quip_2", "to_seat", "claim_seat", "sit"]),
+                    (name: "no seat: walk", subtasks: ["to_spot_1", "laugh", "quip_1"]),
+                ],
+            },
+            primitive: {
+                "to_seat": (action: (verb: "go_to", target: Some("calc_seat_7"))),
+                "claim_seat": (action: (verb: "claim", target: Some("calc_seat_7"))),
+                "sit": (action: (verb: "sit")),
+                "to_spot_1": (action: (verb: "go_to", target: Some("calc_armchair_2"))),
+                "to_spot_2": (action: (verb: "go_to", target: Some("calc_window_2"))),
+                "laugh": (action: (verb: "laugh")),
+                "quip_1": (effects: [Set("toured", Bool(true))], action: (verb: "say", target: Some("one"))),
+                "quip_2": (effects: [Set("toured", Bool(false))], action: (verb: "say", target: Some("two"))),
+            },
+        ),
+        "calc_frida_day": (
+            root: "enjoy_the_joke",
+            compound: {
+                "enjoy_the_joke": [
+                    (name: "sit, and walk to one place", when: [Ne("toured", Is(Bool(true))), Ne("absent:calc_seat_8", Is(Bool(true))), Ne("unreachable:calc_seat_8", Is(Bool(true)))], subtasks: ["to_spot_1", "laugh", "quip_1", "to_seat", "claim_seat", "sit"]),
+                    (name: "sit, and walk to the other", when: [Ne("absent:calc_seat_8", Is(Bool(true))), Ne("unreachable:calc_seat_8", Is(Bool(true)))], subtasks: ["to_spot_2", "laugh", "quip_2", "to_seat", "claim_seat", "sit"]),
+                    (name: "no seat: walk", subtasks: ["to_spot_1", "laugh", "quip_1"]),
+                ],
+            },
+            primitive: {
+                "to_seat": (action: (verb: "go_to", target: Some("calc_seat_8"))),
+                "claim_seat": (action: (verb: "claim", target: Some("calc_seat_8"))),
+                "sit": (action: (verb: "sit")),
+                "to_spot_1": (action: (verb: "go_to", target: Some("calc_trunk_2"))),
+                "to_spot_2": (action: (verb: "go_to", target: Some("calc_lamp_2"))),
+                "laugh": (action: (verb: "laugh")),
+                "quip_1": (effects: [Set("toured", Bool(true))], action: (verb: "say", target: Some("one"))),
+                "quip_2": (effects: [Set("toured", Bool(false))], action: (verb: "say", target: Some("two"))),
+            },
+        ),
     },
     people: {
         "npc_hobford_kit": (
@@ -243,6 +406,191 @@
         ],
     },
     gatherings: {
+        // The table of room 58008. Each opens with the question.
+        "calculator_1": (
+            table: "calc_table", hours: (0, 3),
+            members: ["npc_hotel_58008_reyes", "npc_hotel_58008_grandmother", "npc_hotel_58008_coulomba", "npc_hotel_58008_echo", "npc_hotel_58008_tea_keeper", "npc_hotel_58008_boudic_car", "npc_hotel_58008_celeste", "npc_hotel_58008_frida"],
+            minimum: 3, wait_seconds: 1.5, cue_seconds: 3.4,
+            scenes: [
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_echo", text: Some("What about five, three, one, eight, zero, zero, eight?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_echo"), text: Some("That's the deluxe version, dear."))],
+                    [(speaker: "npc_hotel_58008_grandmother", pose: Some(("chair_bite", 1.8)))],
+                    [(speaker: "npc_hotel_58008_coulomba", text: Some("I need to lie down."))],
+                ],
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_tea_keeper", text: Some("My abacus has seven rows. It takes four to be childish."))],
+                    [(speaker: "npc_hotel_58008_celeste", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Do it! Do it!"))],
+                    [(speaker: "npc_hotel_58008_tea_keeper", pose: Some(("chair_bite", 1.8)))],
+                    [(speaker: "npc_hotel_58008_boudic_car", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Ha! She did it!"))],
+                ],
+            ],
+        ),
+        "calculator_2": (
+            table: "calc_table", hours: (3, 6),
+            members: ["npc_hotel_58008_reyes", "npc_hotel_58008_grandmother", "npc_hotel_58008_coulomba", "npc_hotel_58008_echo", "npc_hotel_58008_tea_keeper", "npc_hotel_58008_boudic_car", "npc_hotel_58008_celeste", "npc_hotel_58008_frida"],
+            minimum: 3, wait_seconds: 1.5, cue_seconds: 3.4,
+            scenes: [
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_boudic_car", text: Some("My chariot had two enormous wheels."))],
+                    [(speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_boudic_car"), text: Some("Say that again, slower."))],
+                    [(speaker: "npc_hotel_58008_celeste", text: Some("ENORMOUS."))],
+                    [(speaker: "npc_hotel_58008_frida", pose: Some(("chair_bite", 1.8)))],
+                ],
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_coulomba", text: Some("Like charges repel. And yet a pair sits perfectly still."))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_coulomba"), text: Some("A pair of what, dear?"))],
+                    [(speaker: "npc_hotel_58008_coulomba", with: Some("npc_hotel_58008_grandmother"), text: Some("CHARGES."))],
+                    [(speaker: "npc_hotel_58008_coulomba", pose: Some(("chair_bite", 1.8)))],
+                ],
+            ],
+        ),
+        "calculator_3": (
+            table: "calc_table", hours: (6, 9),
+            members: ["npc_hotel_58008_reyes", "npc_hotel_58008_grandmother", "npc_hotel_58008_coulomba", "npc_hotel_58008_echo", "npc_hotel_58008_tea_keeper", "npc_hotel_58008_boudic_car", "npc_hotel_58008_celeste", "npc_hotel_58008_frida"],
+            minimum: 3, wait_seconds: 1.5, cue_seconds: 3.4,
+            scenes: [
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_reyes", text: Some("The docking computer asked me to confirm the number. Twice."))],
+                    [(speaker: "npc_hotel_58008_echo", with: Some("npc_hotel_58008_reyes"), text: Some("Both of them?"))],
+                    [(speaker: "npc_hotel_58008_echo", pose: Some(("chair_bite", 1.8)))],
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_echo"), text: Some("...Both of them."))],
+                ],
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_frida", text: Some("I painted it once. The gallery hung it upside down."))],
+                    [(speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("So it read correctly."))],
+                    [(speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("It sold in a minute."))],
+                    [(speaker: "npc_hotel_58008_boudic_car", pose: Some(("chair_bite", 1.8)))],
+                ],
+            ],
+        ),
+        "calculator_4": (
+            table: "calc_table", hours: (9, 12),
+            members: ["npc_hotel_58008_reyes", "npc_hotel_58008_grandmother", "npc_hotel_58008_coulomba", "npc_hotel_58008_echo", "npc_hotel_58008_tea_keeper", "npc_hotel_58008_boudic_car", "npc_hotel_58008_celeste", "npc_hotel_58008_frida"],
+            minimum: 3, wait_seconds: 1.5, cue_seconds: 3.4,
+            scenes: [
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_tea_keeper", text: Some("My abacus has seven rows. It takes four to be childish."))],
+                    [(speaker: "npc_hotel_58008_celeste", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Do it! Do it!"))],
+                    [(speaker: "npc_hotel_58008_tea_keeper", pose: Some(("chair_bite", 1.8)))],
+                    [(speaker: "npc_hotel_58008_boudic_car", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Ha! She did it!"))],
+                ],
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_celeste", text: Some("Seven, seven, three, four! Turn it round! It says hELL!"))],
+                    [(speaker: "npc_hotel_58008_boudic_car", with: Some("npc_hotel_58008_celeste"), text: Some("A good name for a horse."))],
+                    [(speaker: "npc_hotel_58008_celeste", pose: Some(("chair_bite", 1.8)))],
+                    [(speaker: "npc_hotel_58008_frida", text: Some("Do the other one again."))],
+                ],
+            ],
+        ),
+        "calculator_5": (
+            table: "calc_table", hours: (12, 15),
+            members: ["npc_hotel_58008_reyes", "npc_hotel_58008_grandmother", "npc_hotel_58008_coulomba", "npc_hotel_58008_echo", "npc_hotel_58008_tea_keeper", "npc_hotel_58008_boudic_car", "npc_hotel_58008_celeste", "npc_hotel_58008_frida"],
+            minimum: 3, wait_seconds: 1.5, cue_seconds: 3.4,
+            scenes: [
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_coulomba", text: Some("Like charges repel. And yet a pair sits perfectly still."))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_coulomba"), text: Some("A pair of what, dear?"))],
+                    [(speaker: "npc_hotel_58008_coulomba", with: Some("npc_hotel_58008_grandmother"), text: Some("CHARGES."))],
+                    [(speaker: "npc_hotel_58008_coulomba", pose: Some(("chair_bite", 1.8)))],
+                ],
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_reyes", text: Some("I command a crew of forty."))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("And you walked all this way for a number."))],
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("It's a very good number."))],
+                    [(speaker: "npc_hotel_58008_reyes", pose: Some(("chair_bite", 1.8)))],
+                ],
+            ],
+        ),
+        "calculator_6": (
+            table: "calc_table", hours: (15, 18),
+            members: ["npc_hotel_58008_reyes", "npc_hotel_58008_grandmother", "npc_hotel_58008_coulomba", "npc_hotel_58008_echo", "npc_hotel_58008_tea_keeper", "npc_hotel_58008_boudic_car", "npc_hotel_58008_celeste", "npc_hotel_58008_frida"],
+            minimum: 3, wait_seconds: 1.5, cue_seconds: 3.4,
+            scenes: [
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_frida", text: Some("I painted it once. The gallery hung it upside down."))],
+                    [(speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("So it read correctly."))],
+                    [(speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("It sold in a minute."))],
+                    [(speaker: "npc_hotel_58008_boudic_car", pose: Some(("chair_bite", 1.8)))],
+                ],
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_echo", text: Some("What about five, three, one, eight, zero, zero, eight?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_echo"), text: Some("That's the deluxe version, dear."))],
+                    [(speaker: "npc_hotel_58008_grandmother", pose: Some(("chair_bite", 1.8)))],
+                    [(speaker: "npc_hotel_58008_coulomba", text: Some("I need to lie down."))],
+                ],
+            ],
+        ),
+        "calculator_7": (
+            table: "calc_table", hours: (18, 21),
+            members: ["npc_hotel_58008_reyes", "npc_hotel_58008_grandmother", "npc_hotel_58008_coulomba", "npc_hotel_58008_echo", "npc_hotel_58008_tea_keeper", "npc_hotel_58008_boudic_car", "npc_hotel_58008_celeste", "npc_hotel_58008_frida"],
+            minimum: 3, wait_seconds: 1.5, cue_seconds: 3.4,
+            scenes: [
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_celeste", text: Some("Seven, seven, three, four! Turn it round! It says hELL!"))],
+                    [(speaker: "npc_hotel_58008_boudic_car", with: Some("npc_hotel_58008_celeste"), text: Some("A good name for a horse."))],
+                    [(speaker: "npc_hotel_58008_celeste", pose: Some(("chair_bite", 1.8)))],
+                    [(speaker: "npc_hotel_58008_frida", text: Some("Do the other one again."))],
+                ],
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_boudic_car", text: Some("My chariot had two enormous wheels."))],
+                    [(speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_boudic_car"), text: Some("Say that again, slower."))],
+                    [(speaker: "npc_hotel_58008_celeste", text: Some("ENORMOUS."))],
+                    [(speaker: "npc_hotel_58008_frida", pose: Some(("chair_bite", 1.8)))],
+                ],
+            ],
+        ),
+        "calculator_8": (
+            table: "calc_table", hours: (21, 24),
+            members: ["npc_hotel_58008_reyes", "npc_hotel_58008_grandmother", "npc_hotel_58008_coulomba", "npc_hotel_58008_echo", "npc_hotel_58008_tea_keeper", "npc_hotel_58008_boudic_car", "npc_hotel_58008_celeste", "npc_hotel_58008_frida"],
+            minimum: 3, wait_seconds: 1.5, cue_seconds: 3.4,
+            scenes: [
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_reyes", text: Some("I command a crew of forty."))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("And you walked all this way for a number."))],
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("It's a very good number."))],
+                    [(speaker: "npc_hotel_58008_reyes", pose: Some(("chair_bite", 1.8)))],
+                ],
+                [
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_grandmother"), text: Some("Is this a joke to you?")), (speaker: "npc_hotel_58008_frida", with: Some("npc_hotel_58008_tea_keeper"), text: Some("Is this a joke to you?"))],
+                    [(speaker: "npc_hotel_58008_grandmother", with: Some("npc_hotel_58008_reyes"), text: Some("Well... it is pretty funny.")), (speaker: "npc_hotel_58008_tea_keeper", with: Some("npc_hotel_58008_frida"), text: Some("Well... it is pretty funny."))],
+                    [(speaker: "npc_hotel_58008_reyes", text: Some("The docking computer asked me to confirm the number. Twice."))],
+                    [(speaker: "npc_hotel_58008_echo", with: Some("npc_hotel_58008_reyes"), text: Some("Both of them?"))],
+                    [(speaker: "npc_hotel_58008_echo", pose: Some(("chair_bite", 1.8)))],
+                    [(speaker: "npc_hotel_58008_reyes", with: Some("npc_hotel_58008_echo"), text: Some("...Both of them."))],
+                ],
+            ],
+        ),
         "hobford_supper": (
             table: "inn_party_table",
             hours: (17, 22),
@@ -353,6 +701,11 @@
             arrival: "@twin_stage_arrival",
             instruments: ["twin_stage_drums", "twin_stage_guitar", "twin_stage_bass"],
         ),
+        // The saloon in Dry Dock (`frontier_wet_whistle`).
+        "wet_whistle_stage": (
+            arrival: "@whistle_stage_arrival",
+            instruments: ["whistle_stage_piano", "whistle_stage_drums", "whistle_stage_bass"],
+        ),
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
         "purl_tailor_stall": (arrival: "@hobford_tailor_workshop"),
@@ -391,6 +744,31 @@
             windows: [
                 (id: "evening_set", hours: (16, 22), at: Some("$stage"),
                  activity: Play(["inn_stage_guitar", "inn_stage_triangle"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        // The Wet Whistle's trio plays from noon to midnight.
+        "whistle_pianist": (
+            windows: [
+                (id: "the_set", hours: (12, 24), at: Some("$stage"),
+                 activity: Play(["whistle_stage_piano"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "whistle_drummer": (
+            windows: [
+                (id: "the_set", hours: (12, 24), at: Some("$stage"),
+                 activity: Play(["whistle_stage_drums"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "whistle_bassist": (
+            windows: [
+                (id: "the_set", hours: (12, 24), at: Some("$stage"),
+                 activity: Play(["whistle_stage_bass"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -633,12 +1011,64 @@
             domain: "inn_bard_sable",
             places: { "stage": "drovers_music_loft", "rest": "@inn_bard_sable_rest" },
         ),
+        "npc_frontier_pianist": (
+            domain: "whistle_pianist",
+            places: { "stage": "wet_whistle_stage", "rest": "@whistle_pianist_rest" },
+        ),
+        "npc_frontier_drummer": (
+            domain: "whistle_drummer",
+            places: { "stage": "wet_whistle_stage", "rest": "@whistle_drummer_rest" },
+        ),
+        "npc_frontier_bassist": (
+            domain: "whistle_bassist",
+            places: { "stage": "wet_whistle_stage", "rest": "@whistle_bassist_rest" },
+        ),
         // The hood is up while they are out in an occupied dimension.
         "npc_wren": (
             domain: "wren_evening_off",
             wears: Some("npc_wren_hooded"),
             places: { "stage": "drovers_music_loft", "listen": "@inn_wren_listens", "gate": "@wren_gate_wait" },
             dormant_brain: Some("goes_on_its_way"),
+        ),
+        "npc_hotel_58008_reyes": (
+            domain: "calc_reyes_day",
+            lines: {"one": "I have flown a ship on less sleep and with better jokes.", "two": "Fine. Do the longer one."},
+            activity_rows: {"laugh": "laugh"},
+        ),
+        "npc_hotel_58008_grandmother": (
+            domain: "calc_grandmother_day",
+            lines: {"one": "Upside down, dear. Turn it upside down.", "two": "I've been waiting sixty years for somebody to ask."},
+            activity_rows: {"laugh": "laugh"},
+        ),
+        "npc_hotel_58008_coulomba": (
+            domain: "calc_coulomba_day",
+            lines: {"one": "A pair. In a perfectly stable arrangement!", "two": "I am a serious scientist. Heh."},
+            activity_rows: {"laugh": "laugh"},
+        ),
+        "npc_hotel_58008_echo": (
+            domain: "calc_echo_day",
+            lines: {"one": "Heh. Heh heh.", "two": "Type it again. Type it again."},
+            activity_rows: {"laugh": "laugh"},
+        ),
+        "npc_hotel_58008_tea_keeper": (
+            domain: "calc_tea_keeper_day",
+            lines: {"one": "On an abacus you have to mean it.", "two": "More tea? You are all red in the face."},
+            activity_rows: {"laugh": "laugh"},
+        ),
+        "npc_hotel_58008_boudic_car": (
+            domain: "calc_boudic_car_day",
+            lines: {"one": "The Romans never laughed at numbers. Look where it got them.", "two": "Ha! Two of them! Side by side!"},
+            activity_rows: {"laugh": "laugh"},
+        ),
+        "npc_hotel_58008_celeste": (
+            domain: "calc_celeste_day",
+            lines: {"one": "I could bake it! Two buns, side by side!", "two": "Eight, zero, zero... I can't. I can't say it."},
+            activity_rows: {"laugh": "laugh"},
+        ),
+        "npc_hotel_58008_frida": (
+            domain: "calc_frida_day",
+            lines: {"one": "It is not childish. It is figurative.", "two": "I'd paint it, but they'd hang it the wrong way up."},
+            activity_rows: {"laugh": "laugh"},
         ),
         "npc_twin_perry_prime": (
             domain: "twin_perry_prime_day",
@@ -847,6 +1277,16 @@
             "inn_party_seat_five": "inn_party_table",
             "inn_party_seat_guest": "inn_party_table",
         },
+        "hotel/guest/58008": {
+            "calc_seat_1": "calc_table",
+            "calc_seat_2": "calc_table",
+            "calc_seat_3": "calc_table",
+            "calc_seat_4": "calc_table",
+            "calc_seat_5": "calc_table",
+            "calc_seat_6": "calc_table",
+            "calc_seat_7": "calc_table",
+            "calc_seat_8": "calc_table",
+        },
     },
     // The first row whose instruments are all in use sets the music.
     performance_scores: [
@@ -860,6 +1300,13 @@
         (cue: "shoulders_at_rest", state: "inn_duet", requires: ["inn_stage_piano", "inn_stage_drums"]),
         (cue: "shoulders_at_rest", state: "inn_piano_triangle", requires: ["inn_stage_piano", "inn_stage_triangle"]),
         (cue: "shoulders_at_rest", state: "inn_piano", requires: ["inn_stage_piano"]),
+        (cue: "flat_since_spring", state: "trio", requires: ["whistle_stage_piano", "whistle_stage_bass", "whistle_stage_drums"]),
+        (cue: "flat_since_spring", state: "no_piano", requires: ["whistle_stage_bass", "whistle_stage_drums"]),
+        (cue: "flat_since_spring", state: "no_bass", requires: ["whistle_stage_piano", "whistle_stage_drums"]),
+        (cue: "flat_since_spring", state: "no_drums", requires: ["whistle_stage_piano", "whistle_stage_bass"]),
+        (cue: "flat_since_spring", state: "piano", requires: ["whistle_stage_piano"]),
+        (cue: "flat_since_spring", state: "bass", requires: ["whistle_stage_bass"]),
+        (cue: "flat_since_spring", state: "drums", requires: ["whistle_stage_drums"]),
         (cue: "jenny_moved_up_one", state: "twin_full", requires: ["twin_stage_guitar", "twin_stage_bass", "twin_stage_drums"]),
         (cue: "jenny_moved_up_one", state: "twin_no_guitar", requires: ["twin_stage_bass", "twin_stage_drums"]),
         (cue: "jenny_moved_up_one", state: "twin_no_bass", requires: ["twin_stage_guitar", "twin_stage_drums"]),
@@ -884,6 +1331,9 @@
         "inn_stage_guitar": Portable(item: "inn_loose_guitar", row: "band_guitar"),
         "inn_stage_bass": Portable(item: "inn_loose_bass", row: "band_bass"),
         "inn_stage_triangle": Portable(item: "inn_loose_triangle", row: "band_triangle"),
+        "whistle_stage_piano": Seated(row: "band_piano"),
+        "whistle_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
+        "whistle_stage_bass": Portable(item: "whistle_loose_bass", row: "band_bass"),
         "twin_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
         "twin_stage_guitar": Portable(item: "hotel/guest/8675309#twin_loose_guitar", row: "band_guitar"),
         "twin_stage_bass": Portable(item: "hotel/guest/8675309#twin_loose_bass", row: "band_bass"),
@@ -895,8 +1345,18 @@
     seated_rows: {
         "npc_hobford_bard_mara": "chair_sit_idle",
         "npc_hobford_bard_roan": "chair_sit_idle",
+        "npc_frontier_pianist": "chair_sit_idle",
+        "npc_frontier_drummer": "chair_sit_idle",
         "npc_quine_roger_tailor": "chair_sit_idle",
         "npc_twin_connie_composite": "chair_sit_idle",
+        "npc_hotel_58008_reyes": "chair_sit_idle",
+        "npc_hotel_58008_grandmother": "chair_sit_idle",
+        "npc_hotel_58008_coulomba": "chair_sit_idle",
+        "npc_hotel_58008_echo": "chair_sit_idle",
+        "npc_hotel_58008_tea_keeper": "chair_sit_idle",
+        "npc_hotel_58008_boudic_car": "chair_sit_idle",
+        "npc_hotel_58008_celeste": "chair_sit_idle",
+        "npc_hotel_58008_frida": "chair_sit_idle",
         "player_robot_v3": "chair_sit_idle",
         "npc_fantasy_knight": "chair_sit_idle",
         "npc_hobford_gordon": "chair_sit_idle",
@@ -915,6 +1375,7 @@
         "rest": 1.0,
         "say": 0.05,
         "tidy_table": 0.175,
+        "laugh": 0.08,
         "sit": 0.65,
         "work": 0.35,
         "sleep": 8.0,

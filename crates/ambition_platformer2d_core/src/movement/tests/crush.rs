@@ -1,4 +1,4 @@
-//! Crushing C0 and C1 (crushing-and-obstruction-response.md): what the kernel
+//! Crushing (docs/systems/collision-geometry-and-secondary-physics.md): what the kernel
 //! does today when solids pinch a body, pinned before any response changes
 //! it, and the obstruction fact read from the same conflict built across a
 //! portal pair.

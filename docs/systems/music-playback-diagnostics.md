@@ -69,6 +69,31 @@ The native inspector states the supported entry and release operations. An
 ending wait mix changes the current section's gains without starting another
 section or changing its successor.
 
+## Selection, owners and releases
+
+One reduction selects the goal for tracks and cues. The order, first to last,
+is: the radio, a focused fight, another encounter, the narrative request of the
+room that is heard, music that a scene plays in the room, the place or room
+choice (with its day phase), and the provider default. Recency resolves a tie
+inside one room. The room of the primary seat resolves a tie across rooms.
+Decode state, catalog order and media type do not change the rank.
+
+- Each candidate names its owner, attempt, room and provider. A candidate that
+  loses or leaves withdraws only itself. It cannot stop the winner.
+- Absence of a candidate is not proof of victory. The encounter publishes the
+  attempt and the reason of each release. The director compares them with the
+  playback it admitted. A predicted release waits for the confirmed frame.
+- An ending plays only for a playback that was admitted. A load or a visit to
+  a completed state does not start it.
+- A continuation names the occurrence that came before it. Its deadline is a
+  different fact. If the deadline is missed, the director selects the next
+  allowed exit. It does not skip the section, and it does not use the retry
+  that is for a real fault.
+- A song tail that is appended to an intro file needs a release time longer
+  than the crossfade. Without it, the crossfade cuts the tail.
+- Gameplay does not wait for music. Do not derive a scene time from device
+  playback.
+
 `MusicPlaybackDiagnostics` holds the current report, the current and longest
 gap durations, and the number of gaps. It is presentation state, outside the
 rollback timeline. Logs provide the history across deaths and room changes.

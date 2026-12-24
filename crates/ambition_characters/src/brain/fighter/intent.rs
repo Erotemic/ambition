@@ -5,7 +5,7 @@
 //! answers those alone.
 //!
 //! Two kinds, and only two until the experiment's gate passes
-//! (`docs/planning/engine/fighter-tactical-intent.md`):
+//! (`docs/planning/engine/fighter-brain.md#tactical-intent-experiment-deferred-not-active-brain-work`):
 //!
 //! * [`IntentKind::Space`] — stand in a band just outside the foe's threat
 //!   (`PerceivedActor::threat_reach`): close from beyond it, back out from

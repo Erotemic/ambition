@@ -26,6 +26,7 @@ should survive crate moves. Exact current symbols and files belong in source,
 | [`movement-collision.md`](movement-collision.md) | changing movement, collision, body modes, blink, ledges, hitboxes, or projectiles |
 | [`asset-management.md`](asset-management.md) | changing logical asset identity, provider catalogs, loading, or platform packaging |
 | [`platform-targets.md`](platform-targets.md) | changing desktop, web, Android/touch, controller, or Steam Deck support |
+| [`execution-cost.md`](execution-cost.md) | adding a run condition, an index, a cache or prepared data, or asking which work a system may skip |
 | [`invariants.md`](invariants.md) | you need the standing list of engine invariants rather than the page that argues one |
 | [`api-growth.md`](api-growth.md) | adding a public export, or asking why a clean facade can still force a game to link what it never asked for |
 

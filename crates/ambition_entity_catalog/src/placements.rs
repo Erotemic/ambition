@@ -116,6 +116,10 @@ pub struct InteractableSpec {
     /// interact road reads.
     #[serde(default)]
     pub requires_facing: bool,
+    /// The name of the prop in the same area that this works. The prop is its
+    /// art, so the interactable draws nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prop: Option<String>,
 }
 
 impl InteractableSpec {
@@ -124,7 +128,13 @@ impl InteractableSpec {
             prompt: prompt.into(),
             kind,
             requires_facing: false,
+            prop: None,
         }
+    }
+
+    /// The same spec, worked through the prop of this name.
+    pub fn on_prop(self, prop: Option<String>) -> Self {
+        Self { prop, ..self }
     }
 
     /// The same spec, with the facing gate set to `requires_facing`.
@@ -515,8 +525,8 @@ pub struct PortalSchema {
 }
 
 /// How an authored portal's connection chooses its map convention
-/// (`docs/planning/engine/portal-pair-identity-and-aperture.md`, "The
-/// connection owns its map convention"). Rotation unless the author says
+/// (`docs/systems/portals.md`, "Connections, channels
+/// and held pairs"). Rotation unless the author says
 /// otherwise (maintainer decision 2026-08-08).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum PortalConventionSpec {

@@ -1353,7 +1353,7 @@ fn integrate_actor_body(
 /// by footstool semantics. The snapshot is cleared every tick before republishing.
 ///
 /// A body in a portal pair is in two places
-/// (`docs/planning/engine/portals-a-body-in-two-places.md`): it blocks with
+/// (`docs/systems/portals.md`): it blocks with
 /// each of its pieces, the part through the pair where it is, at the far
 /// end, moving as the pair carries it. Its own entry is its whole box, first.
 pub fn snapshot_body_contact(

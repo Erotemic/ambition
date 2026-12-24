@@ -501,7 +501,7 @@ pub fn update_declared_hud_gauges(
             Some(HudFigure::Gauge(fill)) => fill,
             // A standing draws a panel, not a bar (`update_declared_hud_panels`).
             // Collapse here so a slot never shows both.
-            Some(HudFigure::Standing(_)) | None => {
+            Some(HudFigure::Standing(_) | HudFigure::Results(_)) | None => {
                 if node.height != Val::Px(0.0) {
                     node.height = Val::Px(0.0);
                     node.width = Val::Px(0.0);
@@ -535,7 +535,11 @@ pub fn update_declared_hud(
 ) {
     for (slot, spec, mut text, mut font, mut color) in &mut slots {
         let readout = readouts.get(&slot.0);
-        let next = readout.map(|readout| readout.text()).unwrap_or_default();
+        // A results card draws its own words (`results_card`).
+        let next = readout
+            .filter(|readout| readout.results_of().is_none())
+            .map(|readout| readout.text())
+            .unwrap_or_default();
         if text.0 != next {
             text.0 = next;
         }
@@ -699,7 +703,7 @@ impl RetainedHudImages {
     }
 
     /// The handle for `path`, loading it once and keeping it thereafter.
-    fn handle(&mut self, sprite_content: &ambition_sprite_sheet::SpriteContent, asset_server: &AssetServer, path: String) -> Handle<Image> {
+    pub(super) fn handle(&mut self, sprite_content: &ambition_sprite_sheet::SpriteContent, asset_server: &AssetServer, path: String) -> Handle<Image> {
         if self.by_path.contains_key(&path) {
             self.served += 1;
         } else {
@@ -987,6 +991,7 @@ impl Plugin for DeclaredHudPlugin {
                 // back for a panelled slot.
                 update_declared_hud_panels.after(place_declared_hud),
                 update_declared_hud_meters,
+                super::results_card::draw_results_card,
             )
                 .chain()
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),

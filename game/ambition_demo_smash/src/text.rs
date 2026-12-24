@@ -16,7 +16,10 @@ pub struct SmashText;
 impl TextKeys for SmashText {
     const KEYS: &'static [TextKey] = &[
         TextKey::with("banner.winner", &["name"]),
-        TextKey::with("banner.seat", &["number", "name", "knockouts", "falls", "damage"]),
+        TextKey::plain("results.winner"),
+        TextKey::plain("results.knockouts"),
+        TextKey::plain("results.falls"),
+        TextKey::plain("results.dealt"),
         TextKey::plain("banner.draw"),
         TextKey::plain("banner.no_contest"),
         TextKey::plain("announce.sudden_death"),

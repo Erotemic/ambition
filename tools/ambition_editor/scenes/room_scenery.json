@@ -1311,23 +1311,31 @@
   },
   {
    "room": "frontier_belt_west_salt",
-   "carry_on": {"west-high-rim": {"left": 1}, "horizon-5": {"right": 1, "left": 1}, "east-high-rim": {"right": 1}, "horizon-5@2": {"left": 1}},
    "world": "frontier.ldtk",
-   "recipe": "frontier_recessed_desert_flats_study",
-   "fit": true,
+   "recipe": "frontier_salt_plain_study",
+   "fit": {
+    "x": 0,
+    "walk": 0,
+    "repeat": false
+   },
    "exclude_bands": [
     "sky"
+   ],
+   "exclude_ids": [
+    "dome"
    ]
   },
   {
    "room": "frontier_belt_siding_west",
-   "carry_on": {"west-rim": {"left": 1}, "horizon-5": {"left": 1}, "horizon-5@1": {"right": 1}, "east-rim": {"right": 1}},
+   "carry_on": {"west-rim": {"left": 1}, "east-rim": {"right": 1}},
    "world": "frontier.ldtk",
    "recipe": "frontier_recessed_oasis_study",
    "fit": true,
    "exclude_bands": [
     "sky"
-   ]
+   ],
+   "exclude_ids": ["horizon-5@1", "foreground-bank-east", "foreground-bank-west"],
+   "extra_recipes": [{"recipe": "frontier_salt_plain_study", "origin": [3000, 1408], "id_prefix": "salt-", "only_ids": ["dome"]}]
   },
   {
    "room": "frontier_belt_dry_dock_platform",
@@ -1354,8 +1362,12 @@
   {
    "room": "frontier_belt_outer_salt",
    "world": "frontier.ldtk",
-   "recipe": "frontier_mesa_traverse_study",
-   "fit": true,
+   "recipe": "frontier_salt_plain_study",
+   "fit": {
+    "x": 0,
+    "walk": 0,
+    "repeat": false
+   },
    "exclude_bands": [
     "sky"
    ]
@@ -1405,7 +1417,9 @@
    "drop_play_plane": true,
    "exclude_bands": [
     "sky"
-   ]
+   ],
+   "exclude_ids": ["midcity-block-0-1", "tier-0-block-0-0", "tier-0-block-0-1", "tier-0-block-1-0", "tier-0-block-1-1"],
+   "extra_recipes": [{"recipe": "frontier_western_capital_overview_study", "origin": [7048, 1156], "id_prefix": "low1-", "only_ids": ["tier-0-wall-0", "tier-0-wall-1"]}, {"recipe": "frontier_western_capital_overview_study", "origin": [7048, 1584], "id_prefix": "low2-", "only_ids": ["tier-0-wall-0", "tier-0-wall-1"]}]
   },
   {
    "room": "frontier_belt_capital_freight",
@@ -1439,7 +1453,9 @@
    "drop_play_plane": true,
    "exclude_bands": [
     "sky"
-   ]
+   ],
+   "exclude_ids": ["tier-0-block-0-1", "tier-0-block-1-0", "tier-0-block-1-1", "tier-0-block-2-0", "tier-0-block-2-1"],
+   "extra_recipes": [{"recipe": "frontier_western_capital_overview_study", "origin": [4748, 1156], "id_prefix": "low1-", "only_ids": ["tier-0-wall-0", "tier-0-wall-1", "tier-0-wall-2"]}, {"recipe": "frontier_western_capital_overview_study", "origin": [4748, 1584], "id_prefix": "low2-", "only_ids": ["tier-0-wall-0", "tier-0-wall-1", "tier-0-wall-2"]}]
   },
   {
    "room": "frontier_belt_copper_platform",
@@ -1473,7 +1489,9 @@
    "drop_play_plane": true,
    "exclude_bands": [
     "sky"
-   ]
+   ],
+   "exclude_ids": ["tier-0-wall-3", "tier-0-block-1-0", "tier-0-block-1-1", "tier-0-block-2-0", "tier-0-block-2-1", "tier-0-block-3-0", "midcity-block-1-1"],
+   "extra_recipes": [{"recipe": "frontier_western_capital_overview_study", "origin": [3548, 1156], "id_prefix": "low1-", "only_ids": ["tier-0-wall-1", "tier-0-wall-2"]}, {"recipe": "frontier_western_capital_overview_study", "origin": [3548, 1584], "id_prefix": "low2-", "only_ids": ["tier-0-wall-1", "tier-0-wall-2"]}]
   },
   {
    "room": "frontier_capital_lower_wards",

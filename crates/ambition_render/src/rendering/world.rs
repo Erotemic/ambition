@@ -267,14 +267,15 @@ pub fn spawn_room_visuals(
             spawn_block(commands, session_scope, world, &piece, assets, look);
         }
     }
-    // The authored matte of the theme: the water backdrop shows it until the
-    // generated art loads, and also when that art is not generated.
-    let matte = theme
-        .zip(assets)
-        .and_then(|(theme, assets)| assets.room_themes.water_matte(theme))
-        .map_or(Color::NONE, |[red, green, blue]| Color::srgb(red, green, blue));
     for region in &world.water_regions {
-        spawn_water_region(commands, session_scope, world, region, theme, matte);
+        let look = look_at(region.aabb.center());
+        // The authored matte of the theme: the water backdrop shows it until the
+        // generated art loads, and also when that art is not generated.
+        let matte = look
+            .zip(assets)
+            .and_then(|(look, assets)| assets.room_themes.water_matte(look))
+            .map_or(Color::NONE, |[red, green, blue]| Color::srgb(red, green, blue));
+        spawn_water_region(commands, session_scope, world, region, look, matte);
     }
     for region in &world.climbable_regions {
         spawn_climbable_region(commands, session_scope, world, region, look_at(region.aabb.center()));
@@ -551,7 +552,7 @@ impl PropTile {
 /// room's scenery draws in the order the room lists it, the first furthest
 /// back, so two pieces that overlap (a house before an aqueduct) always draw
 /// the same way round.
-const SCENERY_Z_BACK: f32 = WORLD_Z_DUMMY + 0.55;
+pub(super) const SCENERY_Z_BACK: f32 = WORLD_Z_DUMMY + 0.55;
 pub(super) const SCENERY_Z_FRONT: f32 = WORLD_Z_DUMMY + 0.95;
 /// The z step between pieces of scenery listed one after the other.
 pub(super) const SCENERY_Z_STEP: f32 = 1.0 / 4096.0;

@@ -43,19 +43,22 @@ impl DomainDeclaration for TablesDomain {
     fn rollback_rows<R: RollbackRegistrar>(registrar: &mut R) {
         registrar
             .rollback_component_clone_probed::<claim::AtActivity>(OWNER, "tables.at_activity", claim::AtActivity::probe)
-            .rollback_component_clone_probed::<poker::PokerGames>(
+            .rollback_component_clone_checksum::<poker::PokerGames>(
                 OWNER,
                 "tables.poker_games",
+                "each open table: its cards, chips, players, pace and pending arrivals",
                 poker::PokerGames::checksum,
             )
-            .rollback_component_clone_probed::<war::WarGames>(
+            .rollback_component_clone_checksum::<war::WarGames>(
                 OWNER,
                 "tables.war_games",
+                "each open game of War: the piles, the players and the pace",
                 war::WarGames::checksum,
             )
-            .rollback_component_clone_probed::<band::BandSongs>(
+            .rollback_component_clone_checksum::<band::BandSongs>(
                 OWNER,
                 "tables.band_songs",
+                "the song on each stage where a player sits in: its clock and each player's run",
                 band::BandSongs::checksum,
             );
     }

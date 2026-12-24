@@ -7,8 +7,12 @@
     // The card when the match is decided. `{name}` is the winner's name, or
     // the side's label where no name is known.
     "banner.winner": "WINNER: {name}",
-    // One fighter's line under the card. `{damage}` is what it dealt.
-    "banner.seat": "P{number} {name}:  KO {knockouts}   Falls {falls}   Dealt {damage}%",
+    // The results card: the line over the winner's name, and the headings of
+    // what each fighter did.
+    "results.winner": "WINNER",
+    "results.knockouts": "KOs",
+    "results.falls": "Falls",
+    "results.dealt": "Dealt",
     // Two fighters on their last stock, knocked off together.
     "banner.draw": "Draw — everybody fell",
     // Abandoned: not "Draw", which would say the fighters settled something.

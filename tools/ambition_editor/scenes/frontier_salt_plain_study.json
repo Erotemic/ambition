@@ -1,0 +1,658 @@
+{
+ "version": 1,
+ "camera": {
+  "target": [
+   0,
+   260
+  ],
+  "view_height": 960,
+  "fov": 22,
+  "yaw": 0,
+  "pitch": 0
+ },
+ "resolution": [
+  1440,
+  810
+ ],
+ "cards": [
+  {
+   "id": "hills-0",
+   "target": "frontier_salt_hills_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "distant-terrain",
+   "pos": [
+    -2300,
+    -20,
+    -3600
+   ],
+   "scale": 1.6,
+   "paint": 0,
+   "tint": "#ffffff"
+  },
+  {
+   "id": "hills-1",
+   "target": "frontier_salt_hills_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "distant-terrain",
+   "pos": [
+    900,
+    -20,
+    -3600
+   ],
+   "scale": 1.5,
+   "paint": 0,
+   "tint": "#ffffff"
+  },
+  {
+   "id": "hills-2",
+   "target": "frontier_salt_hills_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "distant-terrain",
+   "pos": [
+    3900,
+    -20,
+    -3600
+   ],
+   "scale": 1.6,
+   "paint": 0,
+   "tint": "#ffffff"
+  },
+  {
+   "id": "flat-0-0",
+   "target": "frontier_salt_flat_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    -2600,
+    -600.0,
+    -3400.0
+   ],
+   "scale": 2.0,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-0-1",
+   "target": "frontier_salt_flat_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    900,
+    -600.0,
+    -3400.5
+   ],
+   "scale": 2.0,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-0-2",
+   "target": "frontier_salt_flat_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    4200,
+    -600.0,
+    -3401.0
+   ],
+   "scale": 2.0,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-1-0",
+   "target": "frontier_salt_flat_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    -2300,
+    -450.0,
+    -1600.0
+   ],
+   "scale": 1.5,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-1-1",
+   "target": "frontier_salt_flat_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    300,
+    -450.0,
+    -1600.5
+   ],
+   "scale": 1.5,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-1-2",
+   "target": "frontier_salt_flat_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    2900,
+    -450.0,
+    -1601.0
+   ],
+   "scale": 1.5,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-2-0",
+   "target": "frontier_salt_flat_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    -1900,
+    -330.0,
+    -700.0
+   ],
+   "scale": 1.1,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-2-1",
+   "target": "frontier_salt_flat_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    200,
+    -330.0,
+    -700.5
+   ],
+   "scale": 1.1,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-2-2",
+   "target": "frontier_salt_flat_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    2200,
+    -330.0,
+    -701.0
+   ],
+   "scale": 1.1,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-3-0",
+   "target": "frontier_salt_flat_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    -1500,
+    -240.0,
+    -250.0
+   ],
+   "scale": 0.8,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-3-1",
+   "target": "frontier_salt_flat_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    0,
+    -240.0,
+    -250.5
+   ],
+   "scale": 0.8,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-3-2",
+   "target": "frontier_salt_flat_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    1500,
+    -240.0,
+    -251.0
+   ],
+   "scale": 0.8,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-4-0",
+   "target": "frontier_salt_flat_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    -1800,
+    -195.0,
+    -60.0
+   ],
+   "scale": 0.65,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-4-1",
+   "target": "frontier_salt_flat_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    -600,
+    -195.0,
+    -60.5
+   ],
+   "scale": 0.65,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-4-2",
+   "target": "frontier_salt_flat_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    600,
+    -195.0,
+    -61.0
+   ],
+   "scale": 0.65,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "flat-4-3",
+   "target": "frontier_salt_flat_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plain",
+   "pos": [
+    1800,
+    -195.0,
+    -61.5
+   ],
+   "scale": 0.65,
+   "paint": 0,
+   "tint": "#e4d8de"
+  },
+  {
+   "id": "dome",
+   "target": "frontier_salt_dome",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "plateau",
+   "pos": [
+    -2050,
+    -12,
+    -300
+   ],
+   "scale": 0.625,
+   "paint": 0,
+   "tint": "#dccfd6"
+  },
+  {
+   "id": "heaps-0",
+   "target": "frontier_salt_heaps_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "midground",
+   "pos": [
+    -900,
+    0,
+    -1590
+   ],
+   "scale": 0.85,
+   "paint": 0,
+   "tint": "#ece2e8"
+  },
+  {
+   "id": "heaps-1",
+   "target": "frontier_salt_heaps_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "midground",
+   "pos": [
+    1500,
+    0,
+    -1590
+   ],
+   "scale": 0.8,
+   "paint": 0,
+   "tint": "#ece2e8"
+  },
+  {
+   "id": "heaps-2",
+   "target": "frontier_salt_heaps_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "midground",
+   "pos": [
+    250,
+    0,
+    -690
+   ],
+   "scale": 0.575,
+   "paint": 0,
+   "tint": "#ece2e8"
+  },
+  {
+   "id": "heaps-3",
+   "target": "frontier_salt_heaps_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "midground",
+   "pos": [
+    -1450,
+    0,
+    -690
+   ],
+   "scale": 0.5,
+   "paint": 0,
+   "tint": "#ece2e8"
+  },
+  {
+   "id": "heaps-4",
+   "target": "frontier_salt_heaps_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "midground",
+   "pos": [
+    2150,
+    0,
+    -690
+   ],
+   "scale": 0.55,
+   "paint": 0,
+   "tint": "#ece2e8"
+  },
+  {
+   "id": "carved-0",
+   "target": "frontier_salt_carved_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "ground-vegetation",
+   "pos": [
+    -620,
+    0,
+    -240
+   ],
+   "scale": 0.375,
+   "paint": 0,
+   "tint": "#ffffff"
+  },
+  {
+   "id": "carved-1",
+   "target": "frontier_salt_carved_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "ground-vegetation",
+   "pos": [
+    -430,
+    0,
+    -235
+   ],
+   "scale": 0.325,
+   "paint": 0,
+   "tint": "#ffffff"
+  },
+  {
+   "id": "carved-2",
+   "target": "frontier_salt_carved_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "ground-vegetation",
+   "pos": [
+    980,
+    0,
+    -240
+   ],
+   "scale": 0.425,
+   "paint": 0,
+   "tint": "#ffffff"
+  },
+  {
+   "id": "carved-3",
+   "target": "frontier_salt_carved_3",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "ground-vegetation",
+   "pos": [
+    1240,
+    0,
+    -238
+   ],
+   "scale": 0.3,
+   "paint": 0,
+   "tint": "#ffffff"
+  },
+  {
+   "id": "carved-4",
+   "target": "frontier_salt_carved_2",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "ground-vegetation",
+   "pos": [
+    1790,
+    0,
+    -235
+   ],
+   "scale": 0.375,
+   "paint": 0,
+   "tint": "#ffffff"
+  },
+  {
+   "id": "carved-5",
+   "target": "frontier_salt_carved_3",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "ground-vegetation",
+   "pos": [
+    -1190,
+    0,
+    -55
+   ],
+   "scale": 0.25,
+   "paint": 0,
+   "tint": "#ffffff"
+  },
+  {
+   "id": "carved-6",
+   "target": "frontier_salt_carved_1",
+   "module": "frontier_salt_plain",
+   "category": "props",
+   "anchor": [
+    0.5,
+    1
+   ],
+   "band": "ground-vegetation",
+   "pos": [
+    1610,
+    0,
+    -55
+   ],
+   "scale": 0.2625,
+   "paint": 0,
+   "tint": "#ffffff"
+  },
+  {
+   "id": "scout",
+   "target": "player_robot_v3",
+   "module": "player_robot_v3",
+   "category": "characters",
+   "anchor": [
+    0.5,
+    0.6796875
+   ],
+   "band": "play-plane",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "scale": 0.82,
+   "paint": 9
+  }
+ ],
+ "supports": [],
+ "background": [
+  "#8fb4cc",
+  "#f0dcd2"
+ ],
+ "fog_color": "#ecdcdc",
+ "fog_distance": 5200,
+ "fog_max": 0.6,
+ "card_ambient": [
+  1,
+  1,
+  1
+ ]
+}

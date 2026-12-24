@@ -1880,8 +1880,8 @@ pub mod presentation {
     /// writes.
     pub use ambition_platformer2d_shared_tangle::gameplay_presentation::{
         ActiveDefensePresentationPolicy, ActiveHudDeclaration, DefenseCueCauses,
-        DefensePresentationCues, DefensePresentationPolicy, HudDeclaration, HudFigure, HudReadout,
-        HudReadouts, HudSlotId, HudSlotSpec, HudStanding, SurroundRegion,
+        DefensePresentationCues, DefensePresentationPolicy, HudDeclaration, HudFace, HudFigure, HudReadout,
+        HudReadouts, HudResults, HudResultsRow, HudResultsWinner, HudSlotId, HudSlotSpec, HudStanding, SurroundRegion,
     };
     pub use ambition_render::hud::declared::{
         DeclaredHudPlugin, DeclaredHudRoot, DeclaredHudSlot, declared_hud_owns,

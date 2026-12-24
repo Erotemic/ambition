@@ -86,9 +86,17 @@ impl ChainEarth {
     /// The earth under a filled chain (`SurfaceChain::filled`): one polygon
     /// under each segment, down to the floor of the room. A path between two
     /// blocks (each end on a block's top) is the same ground as they are: it
-    /// keeps their even light, so no shade ends at a block's side.
+    /// keeps their even light, so no shade ends at a block's side. A heap that
+    /// stands on one block ends at the block's top: under the block there can
+    /// be a cave.
     pub fn under(world: &ae::World, top: &[ae::Vec2], theme: Option<ParallaxTheme>) -> Self {
-        let floor = world.size.y;
+        let stands_on = world.blocks.iter().find(|block| {
+            let (min, max): (ae::Vec2, ae::Vec2) = (block.aabb.min.into(), block.aabb.max.into());
+            matches!(block.kind, ae::BlockKind::Solid)
+                && top.iter().all(|at| min.x <= at.x && at.x <= max.x && at.y < min.y + 1.0)
+                && [top.first(), top.last()].iter().flatten().all(|at| (min.y - at.y).abs() < 1.0)
+        });
+        let floor = stands_on.map_or(world.size.y, |block| block.aabb.min.y);
         let on_a_block = |at: &ae::Vec2| {
             world.blocks.iter().any(|block| {
                 let (min, max): (ae::Vec2, ae::Vec2) = (block.aabb.min.into(), block.aabb.max.into());

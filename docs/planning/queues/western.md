@@ -1,7 +1,7 @@
 # Agent 1: Western
 
-**In hand:** item 7, the salt plains (2026-12-24, the main checkout). Files:
-`generators/frontier/`, `frontier.ldtk`.
+**In hand:** item 10, the capital as a climb (2026-12-24, the main checkout).
+Files: `generators/frontier/`, `frontier.ldtk`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -24,7 +24,7 @@ resident lives, `KinematicPath` and the train code.
   drop between the cars passes it. Mail cranes hold a bag that a jump from a
   roof takes (`rail_line.TRACKSIDE`). Two passengers sit in the first coach of
   each train, talk to each other and answer a traveler, and the talk goes on for as long as the ride.
-- **Six stretches have their own land:** Cinder Reach (a burnt cut, a hill
+- **Nine stretches have their own land:** Cinder Reach (a burnt cut, a hill
   with a crater, a lava tube), Red Mesa (a mine through a mountain, a halt in
   the rail tunnel, a climb to its top), the Capital Rail Cut (the wreckers'
   yard: a stack of carriages that the road goes up through, a sorting pit with
@@ -35,8 +35,18 @@ resident lives, `KinematicPath` and the train code.
   between the pits; the glass cutters' hoist up to the rails) and the East Dunes
   (a hotel buried to its eaves, whose roof is its front door: three floors with
   a lift, a fire escape, a cellar with a coal chute, a tank up to the rails; a
-  sand yacht over a second dune to the bones of a sea beast). The base kit goes
-  each way through all six (`the_western_line.rs`).
+  sand yacht over a second dune to the bones of a sea beast), the Outer Salt
+  Plain (a salt works: brine pans to cross on blocks, a quarry that a traveler
+  leaves to the west by a chain of buckets or through a mine with a chapel in
+  it, and a flooded way for a swimmer) and the West Salt Plain (a rocket sled
+  on a trestle under two arches; a crack in the road down to a cavern of great
+  crystals) and the Capital Freight Line (a parcel works in the viaduct's
+  arches: a way over a bank of bins, trays on an overhead rail, a press, a sign
+  that is a stair to the rails; under the bins the Dead Letter Office, with a
+  pneumatic tube up). The base kit goes each way through all nine
+  (`the_western_line.rs`).
+- **The salt plains have scenery of their own** (`frontier_salt_plain_study`),
+  and the capital stands on arched walls that go down to the road.
 - **The bridge, the freight and the repair play** (`cutscenes/west.ron`,
   milestones `west.at_the_inn` to `west.repaired`). Bob waits at the trestle and
   walks across with Scout; the crew of a seized engine stops them, and Scout
@@ -52,8 +62,10 @@ resident lives, `KinematicPath` and the train code.
 - **The belt is one room,** `frontier_belt`, from Halfway Siding to the dunes
   behind it, and a ride has no loading zone
   ([the railway](../game/seamless-railway.md)). The Number 9 is three more.
-- **Eight stretches are still one flat road** under an empty viaduct. A stretch gets its land from a module in
-  `generators/frontier/` that `rail_belt.LANDS` lists.
+- **Five stretches are quiet on purpose:** those of Halfway Siding, Dry Dock,
+  the capital, Copper Ward and the dunes west of the siding have a station over
+  a flat road. A stretch gets its land from a module in `generators/frontier/`
+  that `rail_belt.LANDS` lists.
 - **The sheriff's case plays** (`cutscenes/west.ron`, milestones
   `west.witnesses_wanted` to `west.bear_over_the_horizon`). Sheriff Crook asks Scout
   for two witnesses in the workshop; they are in Sage Basin; the warrant is
@@ -83,7 +95,7 @@ resident lives, `KinematicPath` and the train code.
 
 ## Railway
 
-Nothing is open here. Item 7 has the stretches that the trains go through.
+Nothing is open here.
 
 ## The place
 
@@ -91,9 +103,6 @@ Give each stretch its own land and its own problem. The land makes the
 obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
 
-7. **The other stretches,** one at a time, to the standard of Cinder Reach,
-   Red Mesa and the wreckers' yard: the salt plains and the freight yard. No two
-   share their collision. Quiet stretches are good when they are a choice.
 8. **Ways between the levels.** Mesas, bridges, caves and mines join the road,
    the rails and the towns. Today four station stairs do most of this work.
    Travel on the ground stays on a flat map.

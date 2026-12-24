@@ -28,6 +28,18 @@
     // yacht (`targets/props/frontier_dunes.py`: `LIFT`, `YACHT`, `DECK`).
     "frontier_dunes_lift": (row: "idle", frame_px: (256.0, 256.0), span_px: (32.0, 224.0), top_px: 224.0),
     "frontier_dunes_yacht": (row: "idle", frame_px: (512.0, 544.0), span_px: (96.0, 416.0), top_px: 376.0),
+    // The buckets of the salt works: the platform is the rim
+    // (`targets/props/frontier_salt_works.py`: `BUCKET`, `BUCKET_RIM`).
+    "frontier_salt_bucket": (row: "idle", frame_px: (192.0, 144.0), span_px: (32.0, 160.0), top_px: 24.0),
+    // The rocket sled: the platform is the deck on its back
+    // (`targets/props/frontier_salt_speedway.py`: `SLED`, `SLED_DECK`).
+    "frontier_salt_sled": (row: "idle", frame_px: (544.0, 192.0), span_px: (144.0, 464.0), top_px: 88.0),
+    // The parcel works: a tray of the overhead rail, the head of the press and
+    // the capsule of the tube (`targets/props/frontier_post_works.py`: `TRAY_TOP`,
+    // `HEAD_TOP`, `CAPSULE_TOP`).
+    "frontier_post_tray": (row: "idle", frame_px: (208.0, 224.0), span_px: (16.0, 192.0), top_px: 176.0),
+    "frontier_post_press_head": (row: "idle", frame_px: (224.0, 96.0), span_px: (16.0, 208.0), top_px: 12.0),
+    "frontier_post_capsule": (row: "idle", frame_px: (192.0, 160.0), span_px: (16.0, 176.0), top_px: 12.0),
     // The herd of Sage Basin: the platform is the tortoise's back
     // (`targets/props/frontier_sage_basin.py`: `TORTOISE`, `BACK`).
     "frontier_sage_tortoise": (row: "idle", frame_px: (608.0, 320.0), span_px: (112.0, 464.0), top_px: 76.0),

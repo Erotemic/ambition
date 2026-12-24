@@ -20,14 +20,19 @@ impl Span<'_> {
         self.height_at_start + (x - self.interval[0]) * self.grade
     }
 
-    fn meets(self, x: f32, other: Self) -> bool {
+    fn meets(self, x: f32, other: Self, epsilon: f32) -> bool {
         other.interval[0] <= x && x <= other.interval[1]
-            && (self.height(x) - other.height(x)).abs() <= CONTACT_EPSILON
+            && (self.height(x) - other.height(x)).abs() <= epsilon
     }
 }
 
-/// Error from the f32 contact pose and edge interpolation.
-const CONTACT_EPSILON: f32 = 0.001;
+/// Error from the f32 contact pose and edge interpolation. A coordinate far
+/// from the room's corner has larger steps between its values. A leg shorter
+/// than such a step rounds to no motion, and the body would stay at the end of
+/// a grade.
+fn contact_epsilon(feet: Vec2) -> f32 {
+    (2.0 * f32::EPSILON * feet.abs().max_element()).max(0.001)
+}
 
 /// A planned line and the part for which the same support height law applies.
 /// A change of grade ends this leg. The next step starts from that contact.
@@ -71,9 +76,10 @@ pub(super) fn propose<'w>(
     let half_extent = body.half_extent();
     let half = half_extent.dot(side.abs());
     let feet = body.pos + down * half_extent.dot(down.abs());
-    let reach = crate::walkable_lines::walk_allowance(distance, CONTACT_EPSILON);
+    let epsilon = contact_epsilon(feet);
+    let reach = crate::walkable_lines::walk_allowance(distance, epsilon);
     let region = Aabb::new(feet + across * 0.5,
-        side.abs() * (half + distance * 0.5) + down.abs() * reach + Vec2::splat(CONTACT_EPSILON));
+        side.abs() * (half + distance * 0.5) + down.abs() * reach + Vec2::splat(epsilon));
     let mut spans = Vec::new();
     let mut has_grade = false;
     let mut add_edge = |mut edge: [Vec2; 2], normal: Vec2, source| {
@@ -138,16 +144,16 @@ pub(super) fn propose<'w>(
     // Continue from the current support height. A separate higher surface can
     // obstruct the cast, but cannot become a step-up target.
     let span = spans.iter().copied()
-        .filter(|s| s.interval[0] <= CONTACT_EPSILON && s.interval[1] > CONTACT_EPSILON
-            && s.height(0.0).abs() <= CONTACT_EPSILON)
+        .filter(|s| s.interval[0] <= epsilon && s.interval[1] > epsilon
+            && s.height(0.0).abs() <= epsilon)
         .min_by(|a, b| a.grade.total_cmp(&b.grade).then_with(|| a.source.cmp_identity(b.source)))?;
     let mut end = distance.min(span.interval[1]);
     for other in spans {
-        if other.grade >= span.grade || other.interval[1] <= CONTACT_EPSILON {
+        if other.grade >= span.grade || other.interval[1] <= epsilon {
             continue;
         }
         let intersection = (other.height(0.0) - span.height(0.0)) / (span.grade - other.grade);
-        if intersection > CONTACT_EPSILON && intersection < end && span.meets(intersection, other) {
+        if intersection > epsilon && intersection < end && span.meets(intersection, other, epsilon) {
             end = intersection;
         }
     }

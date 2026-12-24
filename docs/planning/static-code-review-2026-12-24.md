@@ -8,6 +8,7 @@ entry as a claim to confirm on a machine that can build.
 **Read against:** `9d9113be5d`. **Scope:** the code that changed after 2026-10-24,
 about 485,600 added lines in 2,565 files. This is not a full read. The riskiest
 files came first, and [Coverage](#5-coverage) lists what nobody reached.
+[Section 6](#6-work-after-the-first-review) has the work that landed after it.
 
 The defects in
 [`remaining-items-and-review-from-untracked-todo.md`](remaining-items-and-review-from-untracked-todo.md)
@@ -46,7 +47,6 @@ you confirm one finding, search for its siblings before you fix it.
 | ID | Severity | Confidence | State | Finding |
 | --- | --- | --- | --- | --- |
 | S1 | high | 93% | checked | A second player who falls out of the world, drowns or touches a hazard tile never dies: it falls for ever |
-| S2 | high | 92% | checked | A rewind of any other room ends a card game or a band song, loses the winnings, and leaves the player stuck in the seat (hosted) |
 | S3 | high | 92% | checked | In a hosted room replay, systems with a plain `MessageReader` lose the replayed message, and then read old live messages again |
 | S4 | medium | 97% | ran the function | A field edit made before a move is lost when a generated room is made again |
 | S5 | medium | 95% | ran the function | An entity that is moved and then removed in a generated room comes back when the room is made again |
@@ -56,7 +56,6 @@ you confirm one finding, search for its siblings before you fix it.
 | S9 | medium | 88% | checked | A rewind of a room does not put back its own spent blocks, so the item of a ?-block is lost (Mary-O and Sanic, hosted) |
 | S10 | medium | 88% | checked | A new attack press in the finisher of a flurry sends the move back into its loop |
 | S11 | medium | 87% | checked | Each rewind of a guest's room runs the level clock again, so Mary-O's time runs out early (also Sanic's act clock) |
-| S12 | medium | 86% | checked | A rewind of the room with the table runs the game's own time twice (hosted) |
 | S13 | medium | 85% | checked | A seat that leaves while it possesses another body leaves both bodies behind |
 | S14 | medium | 85% | checked | In Mary-O, only Player 1 can go into a pipe |
 | S15 | medium | 85% | checked | A player who joins a poker table in its last hand can be stuck in the seat |
@@ -125,43 +124,6 @@ only where the party rules allow it).
 **Confirm:** in `game/ambition_app/tests/a_second_seat_joins_the_session.rs`, join seat
 1, then place its body below the room's fall margin instead of calling `die`, and step
 240 ticks. Disproved if the body gets `OutOfPlay` and comes back into play.
-
-#### S2. A rewind of any other room ends a card game or a band song, loses the winnings, and leaves the player stuck in the seat (hosted)
-
-Static only. Confidence 92%. Checked.
-
-`game/ambition_tables/src/poker.rs:533-620`, `war.rs:293-345`, `band.rs:272-300`
-(`play`), `claim.rs` (`Seated`, `AtActivity`)
-
-**Scenario:** `--host-world`. Player 1 plays poker in `hobford_plough` and is ahead by
-40 coins. A guest walks in another room, and one of its inputs arrives late. The host
-rewinds the guest's room and hides Player 1's room with `Disabled`. In the replayed tick
-`poker::play` runs for every open table. `Seated::at` does not see Player 1, so the seat
-reads as "left". The game settles, but the wallet query does not see the wallet either,
-so the 40 coins are not paid (and a loss is not charged). The chair becomes `Gone`,
-nobody is left, and `retain` removes the game. War and the band end in the same way.
-After the replay Player 1's body still has `AtActivity`, because the hidden body was
-never found to remove it. That claim holds the player's input for the activity
-(`claim_input`, a capturing context). The table view closes because its game is gone, so
-nothing can send `LEAVE` any more, and `play` does not run with no games. A new sit is
-refused with "the body has a seat already". The player stays stuck until a hit, a load,
-or something that moves the body more than 48 px.
-
-**Why it survives:** the module is new (2026-12-23). Its tests cover two seats in one
-room and two GGRS peers, where the resource and the claims rewind together. The rule "no
-claim means the player left" is right there. No room-replay refusal and no `RoomReplay`
-guard covers the tables.
-
-**Direction:** put each game on its live room's root as a rollback component. Then a
-replay hides it with the room, and a rewind of that room restores it (see S12).
-
-**Confidence:** 92% — the three `play` systems, the claim, the schedule (sim, no guard),
-the hide rule and the refusal list were read; the doubt is a way out of the seat that I
-did not find.
-
-**Confirm:** add a case to `game/ambition_app/tests/a_room_rewinds_alone.rs`: seat one
-body with `poker::sit_down` in the first room, then rewind the second room by one tick.
-Disproved if `PokerGames` still holds the table.
 
 #### S3. In a hosted room replay, systems with a plain `MessageReader` lose the replayed message, and then read old live messages again
 
@@ -445,34 +407,6 @@ replay loop were read; the 50% is arithmetic, not a measurement.
 **Confirm:** hosted fixture with Mary-O 1-1 and one guest: read `time_remaining`, force
 a 5-tick rewind, compare with a run with no late input. Disproved if the two clocks are
 equal after the same tick.
-
-#### S12. A rewind of the room with the table runs the game's own time twice (hosted)
-
-Static only. Confidence 86%. Checked.
-
-`game/ambition_tables/src/band.rs:281` (`song.ticks += 1`), `poker.rs:344-373` (`wait`,
-`turn_ticks`), registered as whole-world resources in `lib.rs:38-55`
-
-**Scenario:** hosted, a guest plays an instrument at the inn. A late input of the guest
-rewinds the inn by three ticks. Its bodies go back, but `BandSongs` does not: it is a
-resource with no room retractor. The replay adds three ticks to the song again. Each
-rewind moves the notes 50 ms ahead of what the player sees and hears, so notes are
-missed, and the song never comes back in step. In poker the waits and a player's turn
-limit run out early in the same way. A player who sits down inside the rewound ticks
-loses the claim by the restore while the game keeps the chair, so the game treats the
-player as gone.
-
-**Why it survives:** same as above: the row is right for GGRS and is not seen by a room
-rewind. It is the class of S8, S9 and S11.
-
-**Direction:** the room-root component of S2 fixes both.
-
-**Confidence:** 86% — the counters, the registration and the retractor list were read;
-the audible drift is arithmetic.
-
-**Confirm:** in the same test, start a song in the first room, rewind that room by five
-ticks, and compare `BandSong::ticks` with a run that has no rewind. Disproved if they
-are equal.
 
 #### S13. A seat that leaves while it possesses another body leaves both bodies behind
 
@@ -1427,3 +1361,246 @@ scripts; the editor server, scenery, scene and room-override tools (Python).
 6. Audio (bank, library, render, cue program, spatial) and camera files.
 7. Most drawing code: `presentation`, `sprite_sheet`, lighting, `kaleidoscope_app.rs`.
 8. Most Python tools outside the editor server, and all five submodules.
+
+## 6. Work after the first review
+
+**Read against:** `18530584ad`. **Scope:** all the code that changed after `9d9113be5d`,
+about 11,800 added lines in 477 files, by the same method. The diff was read whole, by
+three readers, one part each. This is not a read of all the code around it.
+
+**Old findings.** S2 and S12 are fixed and gone from this page: the games of a room are now
+components of its root. S15 and S20 are still open; War has the defect of S20 too. The diff
+does not fix S10, S16, S19, S24, S27, S28, S39 or S41.
+
+| ID | Severity | Confidence | State | Finding |
+| --- | --- | --- | --- | --- |
+| S42 | high | 82% | checked | The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android |
+| S43 | low | 92% | traced | In a hosted world, every guest at a card table is sent the hidden cards of all players |
+| S44 | low | 88% | checked | The riff track picture gets the room root's component, so every live room's view draws it |
+| S45 | low | 72% | checked | A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks |
+| S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
+
+#### S42. The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android
+
+Static only. Confidence 82%. Checked. Severity: high.
+
+`scripts/package/package_asset_guard.py:775-779` (commit d8c5c967aa); readers
+`crates/ambition_render/src/rendering/slash_visuals.rs:160`,
+`projectile_visuals.rs:319`, `shrine_visuals.rs:299`
+
+**Scenario:** `android_replaced_images` used to keep each sheet that has no owner in the
+pack (`if not owners or not all(...)`). It now lets such a sheet go when half, quarter
+and potato versions exist. The comment gives the reason: "Each of these loaders takes
+the texture scale of the device." This is true for characters, props, bosses and
+`load_fx_sheet`. It is not true for three loaders. Each takes
+`SheetRegistry::get(target)` (the key with no tier marker, so the full record) and loads
+`record.image` as it is. On Android that page is no longer in the package. The load
+fails, and the slash arc (`attack_vfx`, the `*_strike_fx` sheets), each
+`ProjectileArtSource::Sheet` shot (`shot_kit` fireball and charge, playing card, oiler
+cog, siren echo, trap darts) and the shrine are invisible. The hits still work, so the
+player is hit by shots that cannot be seen.
+
+**Why it survives:** `load_sheet_image` changes a path only through `image_path`, which
+maps a logical path to its published address. It selects no tier. `index_parsed` gives
+each record the image of its own tier, so the base key is `sprites/full/...`. The
+`projectile_visuals` schema and `attack_vfx` state a target and no asset path, so the
+pack gives no owner and no direct reference. The new test uses an invented prop
+(`hero`), and it asserts that its page is removed. Wielded items are safe:
+`wielded_item_art.ron` names its page by path.
+
+**Direction:** make the three loaders select the tier as `fx_sheet_spec` does (the rects
+and the layout must come from the same tier's record). Or keep the page of each target
+that these loaders can ask for.
+
+**Confidence:** 82% — I read the guard, the three loaders, `load_sheet_image`,
+`index_parsed` and the schema. I did not see the published sprites: this checkout has
+none under `sprites/`, so "these sheets have all three smaller tiers" comes from the
+publisher code and the commit message. A sheet with no complete set stays in the
+package.
+
+**Confirm:** on a machine with the art, run the guard's `compose --profile android` and
+look for `sprites/full/*_strike_fx_spritesheet.png`, `shot_kit_spritesheet.png` and the
+shrine page. If they are there, this is wrong.
+
+#### S43. In a hosted world, every guest at a card table is sent the hidden cards of all players
+
+Static only. Confidence 92%. Traced. Severity: low.
+
+`game/ambition_tables/src/poker.rs` (`PokerGame::row`, the `shown` field), `hosted.rs`
+(`write_rows`); War: `war.rs` (`WarRow::war`)
+
+**Scenario:** two players of one hosted world play poker. The host sends the room's
+`TablesRow` to each guest in the room. Its `shown` list holds each `HoleCards { seat,
+cards: Some(..) }` event as the table made it, for each seat, and the `Think` beats of
+the house. A guest's program hides them when it draws, but it has them, so a changed
+client or a log shows every hand. The War row holds the order of all the piles.
+
+**Why it survives:** the module says that the row "holds what the players may be shown",
+and `row` blanks the seed and the authored deals for that reason.
+`PokerEvent::visible_to` exists for this and nothing calls it on this road. The test of
+the hosted tables does not ask about it.
+
+**Direction:** the row is one for the whole room, so blank the hole cards in it and send
+each seat its own cards in a row for that seat (`RoomOf { seat: Some(..) }`). For War
+send the counts and not the piles.
+
+**Confidence:** 92% that the cards are sent (the row, the event and the writer were
+read); whether it matters between friends is a choice for Jon.
+
+**Confirm:** in `card_tables_in_a_hosted_world.rs`, read the guest's `TablesRow` after a
+deal and look for `HoleCards` with `Some` cards of the host's seat. Disproved if there
+are none.
+
+#### S44. The riff track picture gets the room root's component, so every live room's view draws it
+
+Static only. Confidence 88%. Checked. Severity: low.
+
+`game/ambition_riff_track/src/lib.rs:275`
+
+**Scenario:** Two live rooms, one player in each, both views drawn. The director plays
+the guitar solo in room A. The note track is also drawn in the view of room B, at the
+same world coordinates.
+
+**Why it survives:** `commands.entity(picture).insert(room)` inserts `LiveRoomInstance`,
+the component of a room root, and not `InRoomInstance(room)`. It compiles because both
+are components. `isolate_live_rooms` (`view_isolation.rs:266`) moves only entities with
+`InRoomInstance` to a room layer; an unstamped one stays on the layer that every camera
+draws. With one live room nothing is wrong.
+
+**Direction:** insert `InRoomInstance(room)`, as `bubble_shield.rs:311`, `fx.rs:1851`
+and `retained_drawings.rs:64` do.
+
+**Confidence:** 88% — I read the spawn, `spawn_in_session` and `isolate_live_rooms`. I
+did not check for a later system that stamps it.
+
+**Confirm:** spawn the track with two live rooms and look for `InRoomInstance` on "riff
+track picture", or for a room band in its `RenderLayers`. Disproved if either is there.
+
+#### S45. A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks
+
+Static only. Confidence 72%. Checked. Severity: low.
+
+`game/ambition_content/src/presentation/warp_signs.rs:126-135` (`ship_of`), used by
+`pose_the_signs` and `pose_the_streaks`
+
+**Scenario:** two local players are in two rooms, each with a view. Player 2 is in the
+Ship of the Imagination with the drive fitted. `work_the_drive` works for every pilot
+(`rides.pairs()`), so Player 2 can warp. The signs ask only `ControlledSubject`, "the
+body driven by the primary local control". Player 2's view has the text and streak
+entities (`hang_the_signs` makes them for each room), but they stay at alpha 0. If both
+are in one room, each view of that room shows Player 1's button.
+
+**Why it survives:** the signs are already per room and are placed by the view that
+frames the room. Only the choice of the ship is global. No other prompt says that the
+button exists at the foot of that view.
+
+**Direction:** for each room, take the ship of the body that the view of that room
+follows, not the ship of `ControlledSubject`.
+
+**Confidence:** 72% — read in full, with the `ControlledSubject` contract. Not checked:
+whether Player 2 can reach the ship in normal play today (the call is from the menu's
+Use of an item).
+
+**Confirm:** a test with two live rooms, a fitted ship ridden by the second seat in the
+second room, one update; read the alpha of `Sign::Start` in that room. A value of 1.0
+disproves it.
+
+#### S46. A guest who sits down to War in the middle of a battle sees wrong card counts
+
+Static only. Confidence 70%. Traced. Severity: low.
+
+`game/ambition_cards/src/in_world.rs` (`war_table`), `game/ambition_tables/src/war.rs`
+(`WarGame::row`)
+
+**Scenario:** hosted. The host's player is in a game of War, and a guest takes a pile
+while a battle is on the screen. `war_table` finds the counts before the battle: the
+counts now, less every event in `shown`. On the guest, `war` is already the state after
+the battle, but `shown` has only the events that are final so far. The events that
+arrive later are not taken back first, and then they are played on top, so the piles
+count them twice. The counts stay wrong until the table is drawn again.
+
+**Why it survives:** on one machine `shown` holds the whole battle at once, so the sum
+is right there.
+
+**Direction:** send the counts at the start of the battle in the row, and open the table
+from them.
+
+**Confidence:** 70% — the row, the count and the beats were read; how the drawn pile
+keeps its count was not read to the end.
+
+**Confirm:** in the hosted table test, let a guest join while `WarRow::moving` is true,
+wait for the end of the battle, and compare each drawn pile with `War::count`. Disproved
+if they are equal.
+
+### Leads of this part
+
+Not followed to the end. Confirm one before you fix it.
+
+- 35% — `lay_buried` (`terrain_skin.rs:1182`) runs for the whole room each time one
+  block with a skin is added or removed (`lay_room_skin`). It tests about 150 points
+  for each 100 x 78 place, plus a linear `clear_of`. In a very large room with
+  breakable ground this can add several milliseconds to the frame of each broken
+  brick. It needs a measurement.
+- 30% — `prop_asset_for_kind` now loads unplaced art only after the first miss
+  (4345a07612). A thing that code draws once, at the moment it breaks
+  (`fracture_pieces.rs:492,636`, `sever.rs:162`), draws nothing the first time if its
+  kind is not in the room and is not `resident`. A comparison of the prop rows with
+  the map files and the source strings gave 37 kinds that are named in code or data,
+  are in no map file I could read, and are not `resident`: for example
+  `saloon_mirror`, `saloon_chair`, `workshop_pane` (`fracture_materials.ron`),
+  `frontier_flume_trolley` (`platform_looks.ron`), `sanic_goal_post`,
+  `super_mary_o_flag`. Some map files do not resolve in this checkout and the Mary-O
+  and Sanic rooms are made in code, so most of these are probably placed. I did not
+  follow each one.
+- 30% — `asked_props` never shrinks, and an asked sheet stays loaded. A long run through
+  many rooms keeps art of every kind that was once asked for. Placed props already
+  behave so.
+- 20% — `NameplateTints` (`demo_smash/src/lib.rs:739`) is written by Smash and is never
+  cleared when its session ends. The keys are `<character>#seat<n>`, so only another
+  match mode with the same character in the same seat, and with nameplates on, would
+  show the old colours. I found no such mode that labels its fighters.
+- 20% — `ViewedStick::mode` (`camera_snapshot.rs:2594`) takes the first framed view, not
+  the view of the touch player. It is wrong only with two views on a touch device.
+- 90%, not a defect of play — the doc comment of `ask_wallet_balance` is now over
+  `ask_owed_to` (`yarn_vocabulary.rs`, the new function was put between them), so it
+  says that the debt is "the purse".
+- (3% that it matters today) `aftermath.rs:61`, `curtain.rs:54`, `extension.rs:358`,
+  `:403`, `:452`, `:521` match a boss's minions by the parent's `SimId` and not by the
+  room. `DefinitionAlreadyLive` refuses two live rooms of one definition, so nothing
+  is wrong now. When instanced rooms come, compare the room too, as `roster_of` does.
+- 95% that the gap is real, no effect in shipped data: `move_timing_over`
+  (`crates/ambition_characters/src/move_damage.rs:312`) retimes windows, events,
+  repeat and charge, but not the new `beats`. `running_grab_from`
+  (`crates/ambition_entity_catalog/src/smash_capture.rs`, about 372) also shifts
+  events and copies `beats` unshifted. `move_timing` in `director.ron` does not name
+  the guitar solo, the move with beats.
+- 60%: riff track opens again and again. The close timer runs on render `Time`, the
+  "done" test on the move clock (after 1.50 s of 1.70 s). If the move clock is held or
+  slowed in that part (hitstop, slow motion), the track is gone after 0.22 s while the
+  move still has beats, so a new track, camera and image are made, and close again.
+  Cosmetic.
+- 60%, latent: `strike_with_hazards` (`crates/ambition_combat/src/hazards.rs`, about
+  219) does not remove its strike volume when the hazard turns inactive; it can still
+  hit until `rehit_seconds` runs out. The shipped saw is always active.
+- 40%: `clear_what_a_fallen_boss_sent` also despawns a boss minion that a player
+  possesses. The possession record is cleared, but the home body is not moved, so the
+  player is back at the old place. No soft lock seen.
+- 30%: `keep_riders_inside` (`crates/ambition_mount/src/lib.rs`, about 182) gives no
+  `INSIDE` plane to a rider that already has another `DepthPlane`.
+- 25%: `drop_point`, `FrameAlongside` and the speech bubble "over the head" use world y,
+  not the gravity frame.
+- (30%) `poker.rs`, the table with `last_hand_among`: if one seat holds all the chips
+  before the last hand, the session ends as `LastStanding` before the busted seats get
+  new chips. The arranged last hand is then never dealt, and `last_hand` can name a
+  character that the story does not expect.
+- (25%) `seating.rs` `slot`: two beds with one name are claimed by placement id by a
+  player and by name by a routine, so `taken` can miss a resident who already lies
+  there.
+- (25%) `trains.rs` `wait_for_train` moves the day clock with no `RoomWrite`, as
+  `world.wait` does: a room rewind does not take it back.
+
+### Coverage of this part
+
+Read: the whole diff of the Rust, Rhai, shader, shell and Python code, without the tests.
+Skimmed: shaders and moved tests. Not read: generated art, most data tables, new map
+content and the submodules.

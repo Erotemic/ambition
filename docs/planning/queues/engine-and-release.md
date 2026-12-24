@@ -86,7 +86,8 @@ owner page. None has a new failing test yet.
     never staged".
   - The same command with `scout_defends_the_workshop_at_night -- --ignored`:
     "the raid was not called".
-  - `cargo test -p ambition_workspace_policy`: 8 findings in `engine_policies`.
+  - `cargo test -p ambition_workspace_policy`: 12 findings in `engine_policies`
+    at `a34ab09a4a` (8 on 2026-12-23; merges add more).
   - In the sprite renderer, `tests/test_goblin_fighter.py` (three chair rows
     with no pose) and `tests/test_goblin_locomotion.py` (the forest spear's
     grip).

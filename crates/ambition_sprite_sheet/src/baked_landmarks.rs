@@ -77,32 +77,62 @@ pub(crate) fn project_rows(rows: &[crate::baked_part_flipbooks::PartFlipbookRow]
             },
         );
         let (mut tables, mut looks) = kept.unwrap_or_default();
-        for (key, table, _) in rows.iter().filter(|(key, ..)| crate::quality_variant_marker(key).is_none()) {
-            if matches!(table, BakedPartFlipbook::File(_)) { continue; }
-            match table.published().ok().and_then(|published| projected(key, published)) {
-                Some(Projected::Table(bytes)) => tables.push(((*key).to_owned(), bytes)),
-                Some(Projected::Look { base }) => looks.push(((*key).to_owned(), base)),
-                Some(Projected::Worn { base, published }) => {
-                    let wardrobe = rows.binary_search_by(|(row, ..)| (*row).cmp(base.as_str())).ok()
-                        .and_then(|index| rows[index].1.published().ok());
-                    tables.extend(wardrobe.and_then(|wardrobe| dressed_landmarks(*published, &wardrobe)).map(|bytes| ((*key).to_owned(), bytes)));
-                }
-                None => {}
-            }
-        }
-        // A look moves as its base does: it has the landmarks of the base.
-        let of_looks: Vec<_> = looks.into_iter()
-            .filter_map(|(look, base)| tables.iter().find(|(key, _)| *key == base).map(|(_, bytes)| (look, bytes.clone())))
-            .collect();
-        tables.extend(of_looks);
-        tables.sort_by(|left, right| left.0.cmp(&right.0));
-        let digest = crate::character::landmarks_published::landmark_tables_digest(tables.iter().map(|(key, bytes)| (key.as_str(), bytes.as_slice())));
-        let tables = tables
-            .into_iter()
-            .map(|(key, bytes)| (crate::published_tree::kept(key), bytes))
-            .collect();
-        (tables, digest)
+        project_into(rows, |(_, table, _)| !matches!(table, BakedPartFlipbook::File(_)), &mut tables, &mut looks);
+        finished(tables, looks)
     }
+}
+
+/// [`project_rows`] of `rows`, where `previous` holds the tables of every row
+/// but the `changed` ones. Only those are read: one published character does
+/// not read the whole cast again while a game runs.
+pub(crate) fn project_changed(
+    rows: &[crate::baked_part_flipbooks::PartFlipbookRow],
+    changed: &std::collections::BTreeSet<&'static str>,
+    previous: &crate::baked_part_flipbooks::Landmarks,
+) -> crate::baked_part_flipbooks::Landmarks {
+    let kept = |key: &str| !changed.contains(key) && rows.binary_search_by(|(row, ..)| (*row).cmp(key)).is_ok();
+    let mut tables: Vec<_> = previous.0.iter().filter(|(key, _)| kept(key)).map(|(key, bytes)| ((*key).to_owned(), bytes.clone())).collect();
+    let mut looks = Vec::new();
+    project_into(rows, |(key, ..)| changed.contains(key), &mut tables, &mut looks);
+    finished(tables, looks)
+}
+
+/// Project each full-resolution row that `wanted` takes.
+fn project_into(
+    rows: &[crate::baked_part_flipbooks::PartFlipbookRow],
+    wanted: impl Fn(&crate::baked_part_flipbooks::PartFlipbookRow) -> bool,
+    tables: &mut Vec<(String, Vec<u8>)>,
+    looks: &mut Vec<(String, String)>,
+) {
+    for row in rows.iter().filter(|(key, ..)| crate::quality_variant_marker(key).is_none()).filter(|row| wanted(row)) {
+        let (key, table, _) = row;
+        match table.published().ok().and_then(|published| projected(key, published)) {
+            Some(Projected::Table(bytes)) => tables.push(((*key).to_owned(), bytes)),
+            Some(Projected::Look { base }) => looks.push(((*key).to_owned(), base)),
+            Some(Projected::Worn { base, published }) => {
+                let wardrobe = rows.binary_search_by(|(row, ..)| (*row).cmp(base.as_str())).ok()
+                    .and_then(|index| rows[index].1.published().ok());
+                tables.extend(wardrobe.and_then(|wardrobe| dressed_landmarks(*published, &wardrobe)).map(|bytes| ((*key).to_owned(), bytes)));
+            }
+            None => {}
+        }
+    }
+}
+
+/// The landmark tables with those of the looks, sorted, and their digest.
+fn finished(mut tables: Vec<(String, Vec<u8>)>, looks: Vec<(String, String)>) -> crate::baked_part_flipbooks::Landmarks {
+    // A look moves as its base does: it has the landmarks of the base.
+    let of_looks: Vec<_> = looks.into_iter()
+        .filter_map(|(look, base)| tables.iter().find(|(key, _)| *key == base).map(|(_, bytes)| (look, bytes.clone())))
+        .collect();
+    tables.extend(of_looks);
+    tables.sort_by(|left, right| left.0.cmp(&right.0));
+    let digest = crate::character::landmarks_published::landmark_tables_digest(tables.iter().map(|(key, bytes)| (key.as_str(), bytes.as_slice())));
+    let tables = tables
+        .into_iter()
+        .map(|(key, bytes)| (crate::published_tree::kept(key), bytes))
+        .collect();
+    (tables, digest)
 }
 
 /// What one full-resolution flipbook gives to the landmark tables.
@@ -139,7 +169,7 @@ fn dressed_landmarks(published: ambition_sprite_part_format::parts::Published, w
 /// It parses every flipbook (about 1.5 s of RON on one thread, measured
 /// 2026-10-11), so the texts are parsed on up to six threads.
 fn project(full: Vec<(&'static str, String)>) -> (Vec<(String, Vec<u8>)>, Vec<(String, String)>) {
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 6);
+    let threads = crate::parallel_workers().clamp(1, 6);
     let chunk = full.len().div_ceil(threads).max(1);
     let texts: std::collections::HashMap<&str, &str> = full.iter().map(|(key, text)| (*key, text.as_str())).collect();
     let found: Vec<(String, Projected)> = std::thread::scope(|scope| {

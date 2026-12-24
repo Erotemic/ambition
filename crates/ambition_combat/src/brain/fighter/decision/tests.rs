@@ -1087,7 +1087,7 @@ fn a_guided_shot_uses_the_stick_only_between_release_and_the_next_action() {
         state.ticks_until_decision = 12;
         let mut out = ActorControlFrame::neutral();
         for guiding in [false, true, false] {
-            snapshot.own_move = Some(OwnMoveFact {
+            snapshot.own_move = Some(OwnMoveFact { next_note: None,
                 instance: 1,
                 guided_shot: guiding.then_some((shot, 0.05)),
                 spec: played("guided"),
@@ -2236,7 +2236,7 @@ fn drive(
     let mut instance = 7u32;
     let mut started = None::<(u32, std::sync::Arc<ambition_entity_catalog::MoveSpec>)>;
     for tick in 0..ticks {
-        snapshot.own_move = started.as_ref().filter(|(at, _)| tick - *at < move_ticks).map(|(at, spec)| OwnMoveFact {
+        snapshot.own_move = started.as_ref().filter(|(at, _)| tick - *at < move_ticks).map(|(at, spec)| OwnMoveFact { next_note: None,
             guided_shot: None,
             instance,
             spec: spec.clone(),
@@ -2392,7 +2392,7 @@ fn native_move_replacement_ends_the_selected_charge_on_the_same_tick() {
     });
     state.charge_hold_ticks = 12;
     state.ticks_until_decision = 30;
-    snapshot.own_move = Some(OwnMoveFact {
+    snapshot.own_move = Some(OwnMoveFact { next_note: None,
         guided_shot: None,
         instance: 1,
         spec: played("fallback"),
@@ -2415,7 +2415,7 @@ fn the_move_playing_at_the_press_is_not_the_pressed_move() {
     let (snapshot, jab, _) = jab_and_poke();
     let (cfg, mut state) = rig(immediate_profile());
     let touched = ambition_entity_catalog::MoveContact { overlapped: true, connected: true, blocked: false };
-    let playing = |instance: u32, contact| Some(OwnMoveFact { instance, guided_shot: None, spec: played("jab"), contact });
+    let playing = |instance: u32, contact| Some(OwnMoveFact { next_note: None, instance, guided_shot: None, spec: played("jab"), contact });
     state.own_attack = Some(OwnAttack {
         binding: jab,
         move_id: "jab".into(),
@@ -2806,4 +2806,55 @@ fn a_fighter_can_use_an_unopposed_heal_but_will_not_spend_health_to_rest() {
     assert!(!presses(5, 0, 400.0));
     assert!(!presses(-5, 10, 400.0));
     assert!(!presses(5, 10, 30.0));
+}
+
+/// A CPU plays the notes of its riff, and a better one plays more of them.
+#[test]
+fn a_better_cpu_plays_more_of_its_riff() {
+    use ambition_entity_catalog::{BeatPress, EffectRef, MoveBeat, MoveBeats};
+    let on_time = EffectRef::new("test.on_time");
+    let beats = MoveBeats {
+        window_s: 0.09,
+        guard_s: 0.06,
+        beats: [0.36, 0.58, 0.80, 1.02, 1.34].map(|at_s| MoveBeat { at_s, lane: 0, on_time: on_time.clone(), cue: None }).into(),
+    };
+    let mut spec = (*played("riff")).clone();
+    spec.beats = Some(beats.clone());
+    let spec = std::sync::Arc::new(spec);
+    let share = |level: u8| {
+        let cfg = FighterCfg::new(crate::brain::fighter::shipped_rung(level));
+        let mut state = FighterState::new(&cfg, 0x5EED);
+        // A minute into a match, with presses to spare.
+        state.apm.elapsed_ticks = 3600;
+        let mut hits = 0;
+        for instance in 0..40u32 {
+            let mut judged = 0;
+            for tick in 0..100 {
+                let t = tick as f32 / 60.0;
+                let mut snapshot = BrainSnapshot::idle();
+                snapshot.own_move = Some(OwnMoveFact {
+                    guided_shot: None,
+                    instance,
+                    spec: spec.clone(),
+                    contact: Default::default(),
+                    next_note: beats.next(t, judged).map(|(index, beat)| (index, beat.at_s - t)),
+                });
+                let mut out = ActorControlFrame::neutral();
+                tick_fighter(&cfg, &mut state, &snapshot, None, &mut out);
+                match out.special_pressed.then(|| beats.press(t, judged)).flatten() {
+                    Some(BeatPress::Played(index)) => {
+                        judged |= 1 << index;
+                        hits += 1;
+                    }
+                    Some(BeatPress::Spoiled(index)) => judged |= 1 << index,
+                    None => {}
+                }
+            }
+        }
+        hits as f32 / 200.0
+    };
+    let [low, middle, high] = [1, 5, 9].map(share);
+    println!("notes played: {low} {middle} {high}");
+    assert!(low < middle && middle < high, "{low} {middle} {high}");
+    assert!((0.1..0.6).contains(&low) && high > 0.95, "{low} {high}");
 }

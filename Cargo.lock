@@ -204,6 +204,7 @@ dependencies = [
  "ambition_platformer2d",
  "ambition_poker",
  "ambition_rhythm",
+ "ambition_riff_track",
  "ambition_sim_harness",
  "ambition_sprite_part_format",
  "ambition_tables",
@@ -2007,6 +2008,15 @@ dependencies = [
  "leafwing-input-manager",
  "ron 0.11.0",
  "serde",
+]
+
+[[package]]
+name = "ambition_riff_track"
+version = "0.1.0"
+dependencies = [
+ "ambition_platformer2d",
+ "bevy",
+ "bevy_note_highway",
 ]
 
 [[package]]

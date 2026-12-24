@@ -72,7 +72,10 @@ pub use ambition_entity_catalog::{
 // crate keeps it: a swing cue that names no engine cue fails the build, not the ear.
 pub use ambition_characters::moveset_prefabs::{SLASH_ARC_VFX, SLASH_POKE_VFX, SWING_SFX_CUE};
 
-mod strike_volume;
+mod leaves_play;
+pub use leaves_play::{end_moves_for_bodies_out_of_play, end_moves_on_restart};
+mod riff;
+pub(crate) mod strike_volume;
 pub use strike_volume::MoveStrikeResolver;
 
 const _: () = assert!(
@@ -1825,32 +1828,24 @@ pub fn advance_move_playback(
 
         // A press on a beat fires its effect. The move's clock judges it, so a
         // hit's hold gives the player as much more time as it gives the riff.
-        if let Some(beats) = pb.spec.beats.as_ref() {
+        if let Some(beats) = pb.spec.clone().beats.as_ref() {
             let pressed = aim_sticks.get(owner).is_ok_and(|(control, _)| {
                 control.0.special_pressed || control.0.melee_pressed
             });
-            match pressed.then(|| beats.press(t, pb.beats_judged)).flatten() {
-                Some(ambition_entity_catalog::BeatPress::Played(index)) => {
-                    pb.beats_judged |= 1 << index;
-                    pb.beats_played |= 1 << index;
-                    let beat = &beats.beats[index];
-                    let cue = beat.cue.clone().map(|cue| MoveEventKind::Sfx { cue });
-                    for kind in std::iter::once(MoveEventKind::Effect(beat.on_time.clone())).chain(cue) {
-                        events.write(MoveEventMessage {
-                            action_interval: None,
-                            world_offset: ae::Vec2::ZERO,
-                            world_pose: ambition_vfx::FxPose::UPRIGHT,
-                            owner,
-                            move_id: pb.spec.id.clone(),
-                            move_instance: pb.instance,
-                            presentation_source: presentation_source.clone(),
-                            kind,
-                            ranged: None,
-                        });
-                    }
+            if let Some((effect, cue)) = pressed.then(|| riff::press(beats, t, &mut pb.beats_played, &mut pb.beats_judged)).flatten() {
+                for kind in std::iter::once(effect).chain(cue) {
+                    events.write(MoveEventMessage {
+                        action_interval: None,
+                        world_offset: ae::Vec2::ZERO,
+                        world_pose: ambition_vfx::FxPose::UPRIGHT,
+                        owner,
+                        move_id: pb.spec.id.clone(),
+                        move_instance: pb.instance,
+                        presentation_source: presentation_source.clone(),
+                        kind,
+                        ranged: None,
+                    });
                 }
-                Some(ambition_entity_catalog::BeatPress::Spoiled(index)) => pb.beats_judged |= 1 << index,
-                None => {}
             }
         }
 
@@ -4999,39 +4994,3 @@ fn verdict_belongs_to(instance: Option<u32>, pb: &MovePlayback) -> bool {
 
 #[cfg(test)]
 mod tests;
-
-/// End playback and remove strike volumes after death or removal from play.
-/// Reapply this invariant each tick, including after a snapshot restore.
-/// Pausing playback would leave its strike volumes active.
-pub fn end_moves_for_bodies_out_of_play(
-    mut commands: bevy::prelude::Commands,
-    mut playing: bevy::prelude::Query<(
-        Entity,
-        &mut MovePlayback,
-        Option<&ambition_characters::actor::BodyHealth>,
-        bevy::prelude::Has<crate::death_rules::OutOfPlay>,
-    )>,
-) {
-    for (body, mut playback, health, out_of_play) in &mut playing {
-        if crate::util::body_is_untouchable(health, out_of_play, None) {
-            cancel_move_playback(&mut commands, body, &mut playback, MoveEnd::LeftPlay);
-        }
-    }
-}
-
-/// A restarted body starts with no move and no banked charge: a restart is
-/// the body leaving play ([`MoveEnd::LeftPlay`]), whichever reset performed
-/// it. A death already ends the move above; this covers the resets of a
-/// living body (a room replay, a hazard respawn, a round). A reset that needs
-/// the move gone within its own tick still cancels it there.
-pub fn end_moves_on_restart(
-    restart: bevy::prelude::On<ambition_platformer2d_core::BodyRestarted>,
-    mut commands: bevy::prelude::Commands,
-    mut playing: bevy::prelude::Query<&mut MovePlayback>,
-) {
-    if let Ok(mut playback) = playing.get_mut(restart.entity) {
-        cancel_move_playback(&mut commands, restart.entity, &mut playback, MoveEnd::LeftPlay);
-    } else {
-        commands.entity(restart.entity).try_remove::<StoredMoveCharge>();
-    }
-}

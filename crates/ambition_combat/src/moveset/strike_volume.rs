@@ -154,19 +154,8 @@ impl MoveStrikeBody<'_> {
             shape,
             facing,
             damage: ((volume.damage as f32) * charge_scale).round() as i32,
-            knockback: HitboxKnockback::LaunchSpeed {
-                base: volume.knockback * charge_scale,
-                growth: volume.knockback_growth,
-            },
-            // A strike throws outward on the side where the victim stands. Wind
-            // blows one way, whichever side the victim is on.
-            launch_dir: volume.launch_dir.map(|(x, y)| {
-                let local = ae::Vec2::new(x, y);
-                match volume.reaction {
-                    Some(ambition_entity_catalog::VolumeReaction::Windbox(_)) => HitboxLaunch::OwnerLocal(local),
-                    _ => HitboxLaunch::OwnerOutward(local),
-                }
-            }),
+            knockback: volume_knockback(volume, charge_scale),
+            launch_dir: volume_launch(volume),
             reaction: volume.reaction,
             status: volume.status,
             guard: volume.guard,
@@ -174,4 +163,21 @@ impl MoveStrikeBody<'_> {
             frame_down: ae::Vec2::Y,
         })
     }
+}
+
+/// The knockback that a volume authors, at a charge.
+pub(crate) fn volume_knockback(volume: &ambition_entity_catalog::HitVolume, charge_scale: f32) -> HitboxKnockback {
+    HitboxKnockback::LaunchSpeed { base: volume.knockback * charge_scale, growth: volume.knockback_growth }
+}
+
+/// A strike throws outward on the side where the victim stands. Wind blows
+/// one way, whichever side the victim is on.
+pub(crate) fn volume_launch(volume: &ambition_entity_catalog::HitVolume) -> Option<HitboxLaunch> {
+    volume.launch_dir.map(|(x, y)| {
+        let local = ae::Vec2::new(x, y);
+        match volume.reaction {
+            Some(ambition_entity_catalog::VolumeReaction::Windbox(_)) => HitboxLaunch::OwnerLocal(local),
+            _ => HitboxLaunch::OwnerOutward(local),
+        }
+    })
 }

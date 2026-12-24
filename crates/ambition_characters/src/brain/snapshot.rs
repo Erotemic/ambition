@@ -361,6 +361,9 @@ pub struct OwnMoveFact {
     pub spec: std::sync::Arc<ambition_entity_catalog::MoveSpec>,
     /// What this use has touched so far.
     pub contact: ambition_entity_catalog::MoveContact,
+    /// The next note of the move's riff that can still be played: which one,
+    /// and the seconds until it (negative when it has gone by).
+    pub next_note: Option<(usize, f32)>,
 }
 
 impl OwnMoveFact {

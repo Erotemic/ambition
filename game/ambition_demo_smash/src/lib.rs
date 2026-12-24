@@ -2242,7 +2242,7 @@ fn start_the_battle_when_asked(
     // the button's default.
     decided.rules.time_limit_ticks = clock.ticks();
     // Before the route request below, which prepares the stage this names.
-    *stage = offer.resolve(selected_pack, seed);
+    *stage = offer.resolve(selected_pack, seed).with_hazards(!select.hazards_off);
     // The seat plan this match decided, published under this experience's
     // name. Devices are not participants (a CPU seat has no device), so the
     // session must not be sized from what is plugged in. It lands in the same
@@ -2511,6 +2511,8 @@ pub fn install_smash_content(app: &mut bevy::prelude::App) {
 #[derive(bevy::prelude::Resource, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SmashStageChoice {
     room: &'static str,
+    /// Whether the stage's hazards are there.
+    hazards: bool,
 }
 
 impl Default for SmashStageChoice {
@@ -2697,7 +2699,7 @@ impl SmashStageChoice {
     /// Consumers (the select button, `ladder_rig --stage`, the prepared match)
     /// resolve through this list, so a new row reaches all of them.
     pub fn all(selected_pack: &ambition_platformer2d::content::PreparedContentPack) -> Vec<Self> {
-        crate::stages::smash_stages_in(selected_pack).offered.iter().map(|room| Self { room: ambition_platformer2d::content::interned_id(room) }).collect()
+        crate::stages::smash_stages_in(selected_pack).offered.iter().map(|room| Self { room: ambition_platformer2d::content::interned_id(room), hazards: true }).collect()
     }
 
     /// The offered stage `room_id`, or `None` when the pack does not offer it.
@@ -2715,6 +2717,11 @@ impl SmashStageChoice {
         self.room
     }
 
+    /// This stage with its hazards, or without them.
+    pub fn with_hazards(self, hazards: bool) -> Self {
+        Self { hazards, ..self }
+    }
+
     /// What a stage button shows.
     pub fn label(self, selected_pack: &ambition_platformer2d::content::PreparedContentPack,) -> String {
         crate::stages::smash_stages_in(selected_pack).stages[self.room].label.clone()
@@ -2723,7 +2730,7 @@ impl SmashStageChoice {
     /// The next stage in the cycle, for a single button that walks them.
     pub fn next(self, selected_pack: &ambition_platformer2d::content::PreparedContentPack,) -> Self {
         let all = Self::all(selected_pack);
-        let here = all.iter().position(|stage| *stage == self).expect("a choice is made from `all`");
+        let here = all.iter().position(|stage| stage.room == self.room).expect("a choice is made from `all`");
         all[(here + 1) % all.len()]
     }
 }
@@ -2744,7 +2751,11 @@ fn smash_prepared_session_world(
     use ambition_platformer2d::session::StartingCharacter;
 
     let choice = *choice;
-    let rooms: Vec<RoomSpec> = SmashStageChoice::all(selected_pack).into_iter().map(|stage| smash_stage_room(selected_pack, stage.room_id())).collect();
+    let mut stages = crate::stages::smash_stages_in(selected_pack).clone();
+    if !choice.hazards {
+        stages.stages.values_mut().for_each(|stage| stage.hazards.clear());
+    }
+    let rooms: Vec<RoomSpec> = SmashStageChoice::all(selected_pack).into_iter().map(|stage| stage_room(&stages, stage.room_id())).collect();
     let started = rooms
         .iter()
         .find(|room| room.id == choice.room_id())

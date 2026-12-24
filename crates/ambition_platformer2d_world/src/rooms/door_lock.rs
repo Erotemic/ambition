@@ -250,20 +250,22 @@ pub fn ask_door_lock_conditions(
             })
             .collect();
     }
-    let by_zone: std::collections::BTreeMap<String, bool> = questions
+    let answers: Vec<bool> = questions
         .by_zone
         .iter()
         .map(|(zone, question)| {
-            let open = question.as_ref().is_some_and(|question| {
+            question.as_ref().is_some_and(|question| {
                 let outcome = catalog.ask(world, question, &AuthoredAsk::new("door_lock", zone.clone()));
                 crate::gated_lock_walls::opens(&outcome)
-            });
-            (zone.clone(), open)
+            })
         })
         .collect();
     let mut wants = world.get_resource_or_insert_with(DoorLockWants::default);
-    if wants.by_zone != by_zone {
-        wants.by_zone = by_zone;
+    // Nearly every tick gives the answers of the last one: make no map for it.
+    let same = wants.by_zone.len() == answers.len()
+        && questions.by_zone.iter().zip(&answers).all(|((zone, _), open)| wants.by_zone.get(zone) == Some(open));
+    if !same {
+        wants.by_zone = questions.by_zone.iter().map(|(zone, _)| zone.clone()).zip(answers).collect();
     }
 }
 

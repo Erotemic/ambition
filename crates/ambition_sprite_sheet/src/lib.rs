@@ -976,11 +976,27 @@ pub(crate) fn parse_sheet_files(
     (parsed, failed, parsed_now)
 }
 
-/// `f` of each item, in the items' order, computed on up to one thread per
-/// available core. For independent per-file work at launch: the result is
+thread_local! {
+    /// The most threads that [`parallel_map`] starts from this thread.
+    static PARALLEL_WORK: std::cell::Cell<usize> = const { std::cell::Cell::new(usize::MAX) };
+}
+
+/// Let the sprite work that this thread asks for use `threads` threads at the
+/// most. A thread that prepares sheets while a game runs leaves it the cores.
+pub fn limit_parallel_work_of_this_thread(threads: usize) {
+    PARALLEL_WORK.set(threads.max(1));
+}
+
+/// How many threads this thread may use for sprite work.
+pub(crate) fn parallel_workers() -> usize {
+    std::thread::available_parallelism().map_or(1, usize::from).min(PARALLEL_WORK.get())
+}
+
+/// `f` of each item, in the items' order, computed on up to
+/// [`parallel_workers`] threads. For independent per-file work: the result is
 /// the sequential map's.
 pub(crate) fn parallel_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let workers = std::thread::available_parallelism().map_or(1, usize::from).min(items.len());
+    let workers = parallel_workers().min(items.len());
     if workers <= 1 {
         return items.iter().map(&f).collect();
     }

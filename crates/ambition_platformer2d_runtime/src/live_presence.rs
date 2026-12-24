@@ -65,6 +65,12 @@ pub fn answer_live_presence(world: &mut World, state: &mut bevy::ecs::system::Sy
         for (root, room, memo) in &roots {
             let Some(definition) = specs.definition_in(*room) else { continue };
             let spec = specs.rooms().spec(definition);
+            // Nearly every tick: no flag changed. Say so with no map to build.
+            if memo.is_some_and(|memo| conditions(spec).flat_map(PresenceCondition::flags)
+                .all(|name| memo.0.get(name).is_some_and(|set| *set == flag(name))))
+            {
+                continue;
+            }
             let answers: BTreeMap<String, bool> =
                 conditions(spec).flat_map(PresenceCondition::flags).map(|name| (name.to_owned(), flag(name))).collect();
             if answers.is_empty() {

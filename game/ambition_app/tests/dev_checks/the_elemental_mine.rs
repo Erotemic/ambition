@@ -206,6 +206,10 @@ fn mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight()
             .any(|profile| matches!(profile, Some(BossAttackProfile::Special(key)) if key == "lode_split"));
         let phase = boss_phase(sim.world_mut(), LODE);
         let mut input = base();
+        // Each warning aims its lanes at the player. They stay for one attack.
+        if marks.is_empty() {
+            crystal_lanes.clear();
+        }
         if marks.len() == 3 && marks.iter().all(|mark| mark.2.y > mark.2.x) {
             if crystal_lanes.is_empty() && marks.iter().all(|mark| !mark.3) {
                 crystal_lanes = marks.iter().map(|mark| (mark.0, mark.1, mark.2)).collect();

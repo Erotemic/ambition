@@ -445,8 +445,9 @@ pub struct LookZoneSpec {
     #[serde(default)]
     pub bare: bool,
     /// The track heard while a listener stands inside, in place of the room's
-    /// own music. A fight, a scene and the radio outrank it as they do the
-    /// room's.
+    /// own music, or `cue:state` for one state of an adaptive cue
+    /// ([`cue_state`]). A fight, a scene and the radio outrank it as they do
+    /// the room's.
     #[serde(default)]
     pub music_track: Option<String>,
 }
@@ -458,6 +459,11 @@ pub fn zone_music(zones: &[LookZoneSpec], at: ae::Vec2) -> Option<&str> {
         at.cmpge(lo).all() && at.cmplt(hi).all()
     };
     zones.iter().filter(holds).find_map(|zone| zone.music_track.as_deref())
+}
+
+/// The cue and its state in a zone's `music_track` of the form `cue:state`.
+pub fn cue_state(music: &str) -> Option<(&str, &str)> {
+    music.split_once(':')
 }
 
 /// The parts of the block `min..max` by the look zone they are in, in order,

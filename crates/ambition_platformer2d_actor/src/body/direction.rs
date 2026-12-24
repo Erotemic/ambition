@@ -978,6 +978,18 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_condition(
         ConditionDescriptor {
+            id: ConditionId::new("actor", "near"),
+            summary: "the bound body is within the given distance of the named place of its room (a part of a long room)",
+            params: &[
+                ROOM_ANCHOR,
+                PLACE,
+                ParamSpec { name: "radius", kind: ParamKind::Number, summary: "maximum center distance in room pixels" },
+            ],
+        },
+        near,
+    );
+    app.publish_condition(
+        ConditionDescriptor {
             id: ConditionId::new("actor", "group_count"),
             summary: "exactly this many bodies of the character are live in the role's room",
             params: &[CHARACTER_KIND, COUNT, ROOM_ANCHOR],
@@ -2189,6 +2201,26 @@ fn landed_at(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         && (bounds.min.x..=bounds.max.x).contains(&at.x)
         && (bounds.max.y - at.y).abs() <= 2.0;
     ConditionOutcome::from_bool(landed, || WhyNot::new("actor.landed_at", id.to_string(), format!("not standing at {mark}")))
+}
+
+fn near(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let (Some(Who::Body(id, room)), Some(place), Some(radius)) = (Who::of(&args[0]), args[1].as_name(), args[2].as_number()) else {
+        return ConditionOutcome::Unanswerable("actor.near needs a bound body, a place and a radius".into());
+    };
+    let (body, alive) = match bound_body(world, id, room) {
+        Ok(body) => body,
+        Err(refusal) => return refusal,
+    };
+    let Some(kin) = world.get::<ae::BodyKinematics>(body) else {
+        return ConditionOutcome::Unanswerable(format!("{id} has no position"));
+    };
+    let Some(at) = ambition_platformer2d_world::rooms::live_room_definition_in(world, room)
+        .and_then(|definition| super::life::place_named(definition.spec(), place, kin.pos))
+    else {
+        return ConditionOutcome::Unanswerable(format!("no place {place} in the room of {id}"));
+    };
+    let is_near = alive && f64::from(kin.pos.distance(at)) <= radius;
+    ConditionOutcome::from_bool(is_near, || WhyNot::new("actor.near", id.to_string(), format!("not near {place}")))
 }
 
 fn in_directed_fight(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {

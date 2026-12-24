@@ -1681,7 +1681,7 @@
           "presence": "optional",
           "on_invalid": "open",
           "sample": "something_worth_building",
-          "note": "the track heard while a player stands inside, in place of the room's. Absent keeps the room's music."
+          "note": "the track heard while a player stands inside, in place of the room's, or `cue:state` for one state of an adaptive cue. Absent keeps the room's music."
         }
       ]
     },

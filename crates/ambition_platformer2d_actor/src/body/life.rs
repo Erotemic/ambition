@@ -119,8 +119,6 @@ pub struct LifeBook {
     pub holds: BTreeMap<String, f32>,
     /// Room names, seat points, and the focus point for each seat.
     pub seats: BTreeMap<String, BTreeMap<String, String>>,
-    /// Names of beds offered to driven bodies.
-    pub beds: BTreeSet<String>,
     /// The chair idle row for each form that can sit.
     pub seated_rows: BTreeMap<String, String>,
     pub instruments: BTreeMap<String, super::performance::Instrument>,

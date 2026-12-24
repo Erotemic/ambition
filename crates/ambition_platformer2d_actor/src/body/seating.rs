@@ -1,7 +1,7 @@
 //! Furniture use for a driven body or a body that follows a routine.
 
 use super::life::{Life, LifeBook, place_named};
-use super::prop_contacts::{PropContacts, face_point, in_reach};
+use super::prop_contacts::{PlacedContacts, PropContacts, face_point, in_reach};
 use ambition_characters::actor::{BodyCombat, BodyHealth, CharacterForm};
 use ambition_characters::control::{ActingParticipant, DrivingParticipant};
 use ambition_combat::components::ActorDisposition;
@@ -212,8 +212,12 @@ pub(crate) fn seat_place(contacts: &PropContacts, room: &RoomSpec, slot: &str, f
     (contact.y < floor.y).then_some(FurniturePlace { floor, contact, focus: place_named(room, focus, floor)?, hands: None })
 }
 
+/// A prop is a bed when its sheet has a pillow, a foot and an approach.
 pub(crate) fn bed_place(contacts: &PropContacts, room: &RoomSpec, slot: &str) -> Option<FurniturePlace> {
-    let prop = contacts.named(room, slot)?;
+    bed_points(&contacts.named(room, slot)?)
+}
+
+fn bed_points(prop: &PlacedContacts) -> Option<FurniturePlace> {
     let floor = prop.point("contact:approach")?;
     let contact = prop.point("contact:pillow")?;
     let focus = prop.point("contact:foot")?;
@@ -316,16 +320,19 @@ impl SeatOptions<'_, '_> {
     }
 
     fn slot<'a>(&'a self, room: &'a RoomSpec, posture: Posture, index: usize) -> Option<(&'a str, FurniturePlace)> {
-        let book = self.book.as_deref()?;
         match posture {
             Posture::Chair => {
+                let book = self.book.as_deref()?;
                 let (name, focus) = book.seats.get(&room.id)?.iter().nth(index)?;
                 Some((name, seat_place(&self.contacts, room, name, focus)?))
             }
             Posture::Bed => {
                 let prop = room.props.get(index)?;
-                let name = [&prop.name, &prop.id].into_iter().find(|name| book.beds.contains(*name))?;
-                Some((name, bed_place(&self.contacts, room, name)?))
+                let points = bed_points(&self.contacts.placed(prop)?)?;
+                // A routine claims a bed by its name. Two beds with one name
+                // are told apart by their placement ids.
+                let shared = room.props.iter().filter(|other| other.name == prop.name).nth(1).is_some();
+                Some((if shared { &prop.id } else { &prop.name }, points))
             }
         }
     }
@@ -336,11 +343,16 @@ impl SeatOptions<'_, '_> {
         let landmarks = self.landmarks.as_ref()?;
         let counts = [
             (Posture::Chair, book.seats.get(&room.id).map_or(0, BTreeMap::len)),
-            (Posture::Bed, if book.beds.is_empty() { 0 } else { room.props.len() }),
+            (Posture::Bed, room.props.len()),
         ];
         let (posture, index, _) = counts.into_iter().filter(|(posture, count)| {
             *count > 0 && posture.idle(book, character).is_some_and(|row| posture.supported(landmarks, body, row))
         }).flat_map(|(posture, count)| (0..count).map(move |index| (posture, index)))
+            // The approach of a bed is beside its box. This skips the contacts
+            // of each prop that is far from the body.
+            .filter(|&(posture, index)| posture == Posture::Chair || room.props.get(index).is_some_and(|prop| {
+                prop.pos.distance(feet) <= prop.size.length() + 12.0
+            }))
             .filter_map(|(posture, index)| {
                 let (slot, points) = self.slot(room, posture, index)?;
                 (in_reach(feet, points.floor) && !self.taken(live, slot))

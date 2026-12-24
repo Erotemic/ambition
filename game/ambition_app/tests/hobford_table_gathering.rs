@@ -214,11 +214,21 @@ fn scout_sits_and_stands_at_stools_of_different_heights() {
 }
 
 #[test]
-fn scout_lies_down_and_gets_up_at_a_placed_cot() {
-    let mut sim = fixed_60hz_room_sim("hobford_rented_home");
+fn scout_lies_down_and_gets_up_at_a_placed_bed() {
+    scout_uses_the_bed("hobford_rented_home", "kit_bed");
+}
+
+/// No routine names this bed. Its sheet has a pillow, so it is a bed.
+#[test]
+fn scout_can_use_a_bed_that_no_routine_names() {
+    scout_uses_the_bed("hobford_forge_home", "prudence_bed");
+}
+
+fn scout_uses_the_bed(room: &str, bed: &str) {
+    let mut sim = fixed_60hz_room_sim(room);
     sim.step(base());
     let scout = crate::common::walk::the_player(sim.world_mut());
-    let (approach, pillow) = contact_points(sim.world(), scout, "kit_bed", "contact:pillow");
+    let (approach, pillow) = contact_points(sim.world(), scout, bed, "contact:pillow");
     let half = sim.world().get::<BodyKinematics>(scout).unwrap().size().y * 0.5;
     let operation = |world: &World| world.resource::<InteractSelection>().of(scout).map(|selected| selected.operation);
     let pinned = |world: &World, name: &str| world.get::<PinnedRow>(scout).is_some_and(|row| row.rows == [name]);

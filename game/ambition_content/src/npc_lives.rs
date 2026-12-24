@@ -93,7 +93,6 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
         }).collect(),
         holds: lives.holds.clone(),
         seats: lives.seats.clone(),
-        beds: lives.places.values().flat_map(|place| place.beds.iter().cloned()).collect(),
         seated_rows: lives.seated_rows.clone(),
         instruments: lives.instruments.iter().map(|(name, instrument)| {
             use ambition_content_schemas::npc_lives::Instrument as Authored;

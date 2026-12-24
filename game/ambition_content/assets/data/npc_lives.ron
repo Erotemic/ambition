@@ -354,13 +354,15 @@
             instruments: ["twin_stage_drums", "twin_stage_guitar", "twin_stage_bass"],
         ),
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
+        "agnes_home": (arrival: "@kit_home_arrival", beds: ["agnes_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
         "purl_tailor_stall": (arrival: "@hobford_tailor_workshop"),
         "tuppence_counter": (arrival: "@tuppence_counter"),
         "rusk_mill": (arrival: "@rusk_mill_door"),
         "mutton_flock": (arrival: "@meadow_flock"),
-        "meadow_bothy": (arrival: "@bothy_hearth"),
-        "forge_home": (arrival: "@forge_home_arrival"),
+        "meadow_bothy": (arrival: "@bothy_hearth", beds: ["bothy_bed_2", "bothy_bed_1", "bothy_bed_0"]),
+        "forge_home": (arrival: "@forge_home_arrival", beds: ["anvil_bed"]),
+        "goose_home": (arrival: "@goose_kitchen", beds: ["goose_bed"]),
         "temper_shop": (arrival: "@temper_trade_counter"),
         "mayor_home": (arrival: "@mayor_home_arrival"),
         "town_office": (arrival: "@town_office_arrival"),
@@ -482,7 +484,7 @@
         "millstream_inn_visit": (
             otherwise: Some("$fishing_bank"),
             windows: [
-                (id: "home_at_night", hours: (22, 5), activity: Visit("$home"), remain: Some("$home")),
+                (id: "home_at_night", hours: (22, 5), at: Some("$home"), activity: Sleep(["$home"])),
                 (id: "morning_fishing", hours: (7, 10), at: Some("$pond"),
                  activity: Work(["goose_pond_rod"]), requires: Some("npc_hobford_anvil"),
                  then: Some("$fishing_bank")),
@@ -506,6 +508,7 @@
                  activity: Visit("inn_common_table_work"), linger: Some("use"), remain: Some("$inn")),
                 (id: "home_for_supper", hours: (18, 21), at: Some("$home"),
                  activity: Visit("$home_table"), remain: Some("$home_table")),
+                (id: "slept", hours: (21, 6), at: Some("$home"), activity: Sleep(["$home"])),
             ],
         ),
         "retired_smith_day": (
@@ -517,6 +520,7 @@
                 (id: "checked_forge", hours: (10, 16), activity: Visit("$forge"), remain: Some("$forge")),
                 (id: "home_for_supper", hours: (16, 21), at: Some("$home"),
                  activity: Visit("forge_family_table_place"), remain: Some("forge_family_table_place")),
+                (id: "slept", hours: (21, 5), at: Some("$home"), activity: Sleep(["$home"])),
             ],
         ),
         // The grocer's day (the story's `hobford-residents.md`): his stall in
@@ -592,7 +596,8 @@
                  greeting: Some("wool"), linger: Some("use"), then: Some("$flock"), remain: Some("$flock")),
                 (id: "watched_the_flock", hours: (10, 17), activity: Visit("$flock"), remain: Some("$flock")),
                 (id: "by_the_inn_door", hours: (17, 20), activity: Visit("$inn"), remain: Some("$inn")),
-                (id: "home_to_the_bothy", hours: (20, 23), activity: Visit("$bothy"), remain: Some("$bothy")),
+                (id: "home_to_the_bothy", hours: (20, 21), activity: Visit("$bothy"), remain: Some("$bothy")),
+                (id: "slept", hours: (21, 5), at: Some("$bothy"), activity: Sleep(["$bothy"])),
             ],
         ),
         "smith_day": (
@@ -741,12 +746,12 @@
         "npc_hobford_agnes": (
             domain: "inn_shift_day",
             dormant_brain: Some("keeps_to_its_tasks"),
-            places: {"home": "$npc_hobford_kit.home", "home_table": "@rented_home_table_place", "inn": "drovers_rest"},
+            places: {"home": "agnes_home", "home_table": "@rented_home_table_place", "inn": "drovers_rest"},
             activity_rows: {"use": "interact"},
         ),
         "npc_hobford_goose": (
             domain: "millstream_inn_visit",
-            places: {"home": "@goose_kitchen", "fishing_bank": "goose_bank", "inn": "drovers_rest", "pond": "farm_pond",
+            places: {"home": "goose_home", "fishing_bank": "goose_bank", "inn": "drovers_rest", "pond": "farm_pond",
                      "stage": "drovers_music_loft",
                      "anvil_home": "$npc_hobford_anvil.home"},
             dormant_brain: Some("goes_on_its_way"),

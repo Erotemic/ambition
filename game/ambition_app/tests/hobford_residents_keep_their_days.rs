@@ -80,7 +80,8 @@ fn mutton_keeps_his_flock_brings_purl_the_wool_and_goes_home_to_his_bothy() {
     keeps("intro_high_meadow", "npc_valley_shepherd", 6.0, "counted_the_flock", "@meadow_flock");
     keeps("intro_high_meadow", "npc_valley_shepherd", 9.0, "wool_to_purl", "@hobford_tailor_workshop");
     keeps("intro_high_meadow", "npc_valley_shepherd", 18.0, "by_the_inn_door", "@inn_common_arrival");
-    keeps("intro_high_meadow", "npc_valley_shepherd", 21.0, "home_to_the_bothy", "@bothy_hearth");
+    keeps("intro_high_meadow", "npc_valley_shepherd", 20.2, "home_to_the_bothy", "@bothy_hearth");
+    keeps("intro_high_meadow", "npc_valley_shepherd", 22.0, "slept", "@bothy_hearth");
 }
 
 /// Their days bring two residents together, and Scout overhears them: at
@@ -182,4 +183,54 @@ fn scout_overhears_tallow_and_mutton_watch_a_cloud_sheep() {
         }
     }
     panic!("Scout did not overhear Tallow and Mutton: {heard:?}");
+}
+
+/// `character` sets out from `from` in the evening and is asleep in a bed of
+/// `home` when Scout calls there at night.
+fn sleeps(from: &str, home: &str, character: &str) {
+    use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+    use ambition_platformer2d::time::{DayClock, DayCycle};
+
+    let mut app = crate::common::world::a_session_in(from);
+    let cycle = *app.world().resource::<DayCycle>();
+    *app.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 22.1);
+    for _ in 0..30 {
+        app.update();
+    }
+    crate::common::world::arrive_in(&mut app, home);
+    let mut last = String::new();
+    for _ in 0..7200 {
+        app.update();
+        let world = app.world_mut();
+        let mut cast = world.query::<(&CharacterForm, &Life, Option<&PinnedRow>, &ambition_platformer2d::engine_core::BodyKinematics)>();
+        if let Some((_, life, row, kin)) = cast.iter(world).find(|(form, ..)| form.id() == character) {
+            if row.is_some_and(|row| row.rows == ["sleep"]) {
+                assert!(life.claim.as_deref().is_some_and(|bed| bed.contains("bed")), "{character} sleeps in {:?}", life.claim);
+                return;
+            }
+            last = format!("at {:?}, doing {:?}, claim {:?}, steps {:?}, row {:?}", kin.pos, life.doing, life.claim, life.steps, row.map(|row| &row.rows));
+        }
+    }
+    panic!("{character} did not go to bed in {home}: {last}");
+}
+
+#[test]
+fn kit_and_agnes_sleep_in_the_rented_home() {
+    sleeps("intro_hobford", "hobford_rented_home", "npc_hobford_kit");
+    sleeps("intro_hobford", "hobford_rented_home", "npc_hobford_agnes");
+}
+
+#[test]
+fn anvil_sleeps_at_the_forge_home() {
+    sleeps("intro_hobford", "hobford_forge_home", "npc_hobford_anvil");
+}
+
+#[test]
+fn goose_sleeps_in_his_cottage() {
+    sleeps("intro_millstream", "millstream_goose_cottage", "npc_hobford_goose");
+}
+
+#[test]
+fn mutton_sleeps_in_the_bothy() {
+    sleeps("intro_high_meadow", "meadow_bothy", "npc_valley_shepherd");
 }

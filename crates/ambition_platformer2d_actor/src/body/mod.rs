@@ -511,7 +511,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 crate::body::seating::advance.run_if(any_with_component::<crate::body::seating::FurnitureUse>),
                 crate::body::seating::press
                     .after(ambition_platformer2d_interaction::InteractSelectionSet)
-                    .run_if(|book: Res<crate::body::life::LifeBook>| !book.seats.is_empty() || !book.beds.is_empty()),
+                    .run_if(any_with_component::<ambition_characters::control::DrivingParticipant>),
                 crate::body::life::attach_lives.run_if(|book: Res<crate::body::life::LifeBook>| !book.lives.is_empty()),
                 crate::body::life::live_lives.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::performance::release.run_if(any_with_component::<crate::body::performance::PlayingItem>),
@@ -534,7 +534,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
             crate::body::seating::offer_seats
                 .run_if(
                     any_with_component::<crate::body::seating::FurnitureUse>
-                        .or_else(|book: Res<crate::body::life::LifeBook>| !book.seats.is_empty() || !book.beds.is_empty())
+                        .or_else(any_with_component::<ambition_characters::control::DrivingParticipant>)
                         .or_else(|offers: Res<ambition_platformer2d_interaction::SeatOffers>| !offers.0.is_empty()),
                 )
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)

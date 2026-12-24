@@ -33,11 +33,16 @@ pub(crate) fn a_session_accepting_joins_in(room: &str) -> App {
 }
 
 fn a_session_of(mut app: App, room: &str) -> App {
-    let body = primary_body(&mut app);
-    cross(&mut app, body, PlayerSlot(0), room);
-    settle(&mut app);
-    assert_eq!(live_room(&mut app), room);
+    arrive_in(&mut app, room);
     app
+}
+
+/// Bring the player to `room` as a gate does, with no walk.
+pub(crate) fn arrive_in(app: &mut App, room: &str) {
+    let body = primary_body(app);
+    cross(app, body, PlayerSlot(0), room);
+    settle(app);
+    assert_eq!(live_room(app), room);
 }
 
 /// Place the primary body through the motion authority.

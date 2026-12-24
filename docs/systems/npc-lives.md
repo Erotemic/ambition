@@ -106,7 +106,11 @@ unloaded rooms skip the sitting plan. In Hobford each member approaches a
 preferred seat and claims it on arrival. If another body takes it first,
 the member can take the spare stool. Scout can use any free stool.
 
-Beds use the same claim and furniture action. The prop sets the approach
+Beds use the same claim and furniture action. A prop is a bed when its
+sheet has the `pillow`, `foot` and `approach` contacts. A driven body can lie
+down in any free bed if its form has the `sleep_start`, `sleep` and `wake`
+rows. In a place, list a bed only for the residents who sleep there. The
+prop sets the approach
 point, the pillow contact, and the direction from head to foot. The
 physical body stands at the approach while its lie-down and sleep poses
 move to the pillow. The wake pose returns to the approach. Interact can

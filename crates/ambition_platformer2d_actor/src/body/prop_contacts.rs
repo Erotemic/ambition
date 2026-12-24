@@ -45,6 +45,10 @@ impl PropContacts<'_> {
             .props
             .iter()
             .find(|prop| prop.name == name || prop.id == name)?;
+        self.placed(prop)
+    }
+
+    pub(crate) fn placed<'a>(&'a self, prop: &'a PropSpec) -> Option<PlacedContacts<'a>> {
         let frame = self.sheets.as_ref()?.contact_frame(
             self.sprites.as_deref()?,
             &prop.kind,

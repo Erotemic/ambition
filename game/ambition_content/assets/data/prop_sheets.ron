@@ -2297,6 +2297,10 @@
     "fantasy_joinery_post": (),
     "fantasy_joinery_post_tall": (),
     "fantasy_joinery_knee": (),
+    // Beds: a body can lie down in any prop whose sheet has a pillow.
+    "fantasy_home_bed_red": (),
+    "fantasy_home_bed_blue": (),
+    "fantasy_home_bed_green": (),
     "fantasy_trestle": (),
     "fantasy_service_counter": (),
     "fantasy_wall_chart": (),

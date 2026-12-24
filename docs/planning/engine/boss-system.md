@@ -10,7 +10,7 @@ actor-local capabilities and phase and pattern state.
 
 ## Character construction unification
 
-Done 2026-11-21 ([unification handoff](boss-character-unification.md)), and
+Done 2026-11-21, and
 re-read against source on 2026-12-11. A boss is built through the common
 character body build. `build_boss_body` receives the
 `CharacterBodyBuild` and writes the boss role around it, so its character

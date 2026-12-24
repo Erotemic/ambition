@@ -20,7 +20,7 @@ def load_spec(path: Path) -> dict:
     if path.suffix.lower() in {".yaml", ".yml"}:
         raise SystemExit(
             f"YAML area specs are no longer supported (Phase 6). "
-            f"Migrate '{path}' to RON with "
-            f"dev/migration-scripts/migrate_specs_to_ron.py"
+            f"Write '{path}' as RON; "
+            f"`specs/dark_room_area.ron` is an example."
         )
     return json.loads(text)

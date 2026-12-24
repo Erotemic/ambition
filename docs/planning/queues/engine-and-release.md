@@ -30,11 +30,11 @@ story that we can trust.
 | --- | --- | --- |
 | Cart to the inn | `the_opening_is_played_from_the_cart_to_the_inn` | PASS 2026-12-24, 21 min |
 | The Barrows first | `the_opening_is_played_the_barrows_first` | PASS 2026-12-24, 18 min |
-| Bob joins the early fight | `bob_joins_the_early_fight_in_the_tomb` | @TOMB@ |
+| Bob joins the early fight | `bob_joins_the_early_fight_in_the_tomb` | PASS 2026-12-24 |
 | Night raid | `scout_defends_the_workshop_at_night` | PASS 2026-12-24 |
 | Start at each milestone, Act Zero and the arrival | `a_run_begins_at_each_milestone_*` | PASS 2026-12-24 |
 | The bear, the warrant, the trial and the salt line | `the_cartographers_go_home_by_halfway_siding` | PASS 2026-12-24 |
-| The freight party resumes from a save | `the_freight_party_can_resume_between_crossings` | @FREIGHT@ |
+| The freight party resumes from a save | `the_freight_party_can_resume_between_crossings` | PASS 2026-12-24 |
 | Halfway Siding to Dry Dock and back | `the_western_line` (10 tests) | PASS 2026-12-24 |
 | The Western fights | `the_western_fights_can_be_won` (2 tests) | PASS 2026-12-24 |
 

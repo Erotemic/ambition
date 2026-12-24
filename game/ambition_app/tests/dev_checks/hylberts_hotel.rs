@@ -93,6 +93,50 @@ fn crystals_of(app: &mut bevy::prelude::App, form: &str) -> Vec<(bevy::prelude::
     q.iter(world).filter(|(_, worn, _, health)| worn.id() == form && health.alive()).map(|(e, _, body, _)| (e, body.pos)).collect()
 }
 
+/// The turndown service shuts the suites while it is on, each of its three
+/// waves comes, and its end opens the grille to the lens.
+#[test]
+#[ignore = "dev check: change the fight of the shifted suites"]
+fn the_end_of_the_turndown_service_opens_the_way_to_the_lens() {
+    use crate::common::base;
+    use crate::the_noodly_temple::{room, standing, stands};
+    use ambition_app::AmbitionSim as _;
+    use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
+    use ambition_platformer2d::combat::components::EncounterMob;
+    use ambition_platformer2d::persistence::{save::AmbitionGameSave, save_data::PersistedEncounterState};
+    const FIGHT: &str = "spectral_turndown";
+    const GRILLE: &str = "math_hotel_shifted_suites_grille";
+    let shuts = format!("lockwall:{FIGHT}");
+    let mut sim = room(SUITES);
+    assert!(stands(&mut sim, GRILLE), "the grille is shut before the fight");
+    assert!(!standing(&mut sim).contains(&shuts), "the room is open before the fight");
+    sim.teleport_player((352.0, 670.0));
+    let (mut shut, mut cleared, mut seen) = (false, false, Vec::new());
+    for _ in 0..60 * 40 {
+        sim.step(base());
+        shut |= standing(&mut sim).contains(&shuts);
+        // Each mob that is there is struck down, as a player who wins does.
+        let world = sim.world_mut();
+        let mut mobs = world.query_filtered::<(&mut BodyHealth, &CharacterForm), bevy::prelude::With<EncounterMob>>();
+        for (mut health, form) in mobs.iter_mut(world) {
+            if health.alive() {
+                seen.push(form.id().to_owned());
+                health.health.current = 0;
+            }
+        }
+        if world.resource::<AmbitionGameSave>().data().encounter(FIGHT) == PersistedEncounterState::Cleared {
+            cleared = true;
+            break;
+        }
+    }
+    assert!(shut, "the fight shut the room");
+    assert_eq!(seen.len(), 7, "the three waves are seven ghosts (came: {seen:?})");
+    assert!(cleared, "the fight ended when each ghost was down");
+    for _ in 0..10 { sim.step(base()); }
+    assert!(!stands(&mut sim, GRILLE), "the end of the fight opens the grille: {:?}", standing(&mut sim));
+    assert!(!standing(&mut sim).contains(&shuts), "the room is open after the fight");
+}
+
 /// Each lens room can be solved with the blows its crystals take, its gate
 /// stands until then, and the lens is lit by the last blow and not before.
 #[test]

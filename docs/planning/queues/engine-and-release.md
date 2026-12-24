@@ -81,9 +81,6 @@ and Hobford 362 MB in 2,017.
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.
 
-- **A guest builds spawn rows into the room that it leaves.** The notes say the
-  `inn-split` case of `scripts/checks/check_hosted_world_link.py` fails. Run it
-  first. Owner: [hosted prediction](../engine/hosted-prediction-contract.md).
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).

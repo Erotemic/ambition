@@ -672,7 +672,7 @@
             Command(line: "actor.face npc_lab_raider @dennis"),
             Command(line: "actor.face @dennis npc_lab_raider"),
             Dialogue(speaker_character_id: "npc_lab_raider",
-                text: "Look at the casing. Authority work."),
+                text: "Look at the casing. GA work."),
             Dialogue(speaker_character_id: "npc_lab_raider",
                 text: "Pin them down. The boss wants that case."),
             Dialogue(speaker_character_id: "npc_creator",

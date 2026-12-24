@@ -78,7 +78,7 @@ prerequisite, a failed build and a failed artifact. Open:
 - the web, Android and headless profiles state their prerequisites and failures;
 - a smaller first download for Mary-O on the web. The 20 MiB target is a proposal.
   Metadata and audio closure are the next parts
-  ([baseline](../../../dev/benchmark-candidates/mary-o-web-startup.md)).
+  ([baseline](../../../dev/measurement-logs/mary-o-web-startup.md)).
 
 A graphical export dialog is not necessary.
 

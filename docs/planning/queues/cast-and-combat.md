@@ -1,7 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 3, the fight on the moving train (2026-12-23, the main
-checkout). Files: `sandbox.ldtk` and a new generator for its practice room.
+**In hand:** nothing.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -14,27 +13,16 @@ and modules.
 ## Items
 
 Another session has item 1 now
-([sessions without a number](README.md#sessions-without-a-number)). If you are
-not that session, start with item 3.
+([sessions without a number](README.md#sessions-without-a-number)). It is the
+only item left here.
 
 1. **Finish the Wolfenstein work in progress.** Do not start a new boss while
    it is open.
-2. **A knockdown row for each NPC fighter sheet.** Only a catalog row with
-   `tumbles: true` can be floored. Give a sheet its `knockdown` row before you
-   set the flag. See
-   [the owner](../game/smash-fighters-in-ambition.md#rules-that-differ-at-home).
-3. **The fight on the moving train.** Agent 1 finished the train that it needs (`rail_line.py`). The place
-   moves, the edge is a danger, and a loss continues the story.
-4. **Companions who help.** An ally follows, picks a useful target, stays out
-   of the player's way, and recovers. Use the bear fight of Act Zero and the
-   Western outings.
-6. **Local defenders.** Residents fight with their own moves when their town
-   is attacked.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.
 
-Roster-wide polish waits until items 1 to 4 are done.
+Roster-wide polish waits until item 1 is done.
 
 ## Acceptance
 

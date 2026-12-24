@@ -7,7 +7,7 @@ any single mechanic. Each work item names the owner document that gets
 the detailed design when work starts.
 
 - **Story source:** the sibling `ambition_story` repository at
-  revision `860a9d3` (2026-12-21). Start at `docs/storylines/OVERVIEW.md`,
+  revision `860a9d3` (2026-12-21). Start at `docs/storylines/OVERVIEW.md`, <!-- cite-ok: ambition_story commit -->
   `arcs/main-story.md`, `progression.md` and `continuity.md`. Each item
   below names its other story pages, relative to `docs/storylines/`.
   The story repository is private. Keep plot detail there; this page

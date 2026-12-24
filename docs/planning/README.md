@@ -70,6 +70,8 @@ links to.
 
 ### Other root documents
 
+- [`remaining-items-and-review-from-untracked-todo.md`](remaining-items-and-review-from-untracked-todo.md)
+  — what is left of Jon's private list, and the defects that its review found.
 - [`engine_rename_campaign.md`](engine_rename_campaign.md) — engine
   restructuring candidates and their triggers.
 - [`moveset-inspector.md`](moveset-inspector.md) — combat inspection and the

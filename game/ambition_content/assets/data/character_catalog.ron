@@ -3001,6 +3001,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Woodland Centaur",
             hall_dialogue_id: Some("fantasy_millstream_centaur"),
+            tumbles: true,
             manifest: "sprites/full/centaur_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -3021,6 +3022,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Trail Centaur",
             hall_dialogue_id: Some("fantasy_ridge_centaur"),
+            tumbles: true,
             manifest: "sprites/full/centaur_ranger_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -3041,6 +3043,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Minotaur",
             hall_dialogue_id: Some("fantasy_brackenford_minotaur"),
+            tumbles: true,
             manifest: "sprites/full/minotaur_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -3060,6 +3063,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Ash Minotaur",
             hall_dialogue_id: Some("fantasy_hobford_minotaur"),
+            tumbles: true,
             manifest: "sprites/full/minotaur_ash_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -3705,6 +3709,7 @@
         ),
         "npc_goblin_pipe_lookout": (
             display_name: "Pipe Lookout",
+            tumbles: true,
             manifest: "sprites/full/goblin_spritesheet.ron",
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             tier: MainHall,
@@ -3721,6 +3726,7 @@
         "goblin_raider": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Goblin (Raider)",
+            tumbles: true,
             manifest: "sprites/full/goblin_raider_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -3746,6 +3752,7 @@
         "goblin_squat": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Goblin (Squat)",
+            tumbles: true,
             manifest: "sprites/full/goblin_squat_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -3925,6 +3932,7 @@
         "npc_goblin_brute": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Goblin Brute",
+            tumbles: true,
             manifest: "sprites/full/goblin_brute_hammer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -3960,6 +3968,7 @@
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Raid Brute",
             hall_dialogue_id: Some("hall_npc_raid_brute"),
+            tumbles: true,
             manifest: "sprites/full/goblin_brute_hammer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -3994,6 +4003,7 @@
         "npc_goblin_bruiser": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Goblin Bruiser",
+            tumbles: true,
             manifest: "sprites/full/goblin_bruiser_club_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -4024,6 +4034,7 @@
         "npc_goblin_cantina_chieftain": (
             sprite_tuning: Some((collision_scale: 1.16, frame_sample_inset: 1)),
             display_name: "Fretjaw, Cantina Chieftain",
+            tumbles: true,
             manifest: "sprites/full/goblin_cantina_chieftain_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -4213,6 +4224,7 @@
             sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
             display_name: "R. Badely",
             cast: (importance: Primary),
+            tumbles: true,
             manifest: "sprites/full/pirate_admiral_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -4253,6 +4265,7 @@
         "npc_pirate_raider": (
             sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
             display_name: "Pirate Raider",
+            tumbles: true,
             manifest: "sprites/full/pirate_raider_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -4296,6 +4309,7 @@
         "npc_pirate_quartermaster": (
             sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
             display_name: "Pirate Quartermaster",
+            tumbles: true,
             manifest: "sprites/full/pirate_quartermaster_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -4324,6 +4338,7 @@
         "npc_pirate_lookout": (
             sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
             display_name: "Pirate Lookout",
+            tumbles: true,
             manifest: "sprites/full/pirate_lookout_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -4352,6 +4367,7 @@
         "npc_pirate_navigator": (
             sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
             display_name: "Pirate Navigator",
+            tumbles: true,
             manifest: "sprites/full/pirate_navigator_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -4564,6 +4580,7 @@
             sprite_tuning: Some((collision_scale: 1.95, frame_sample_inset: 1)),
             display_name: "Broadside Bess",
             cast: (importance: Secondary, roles: {"story": ["pirate"]}),
+            tumbles: true,
             manifest: "sprites/full/pirate_heavy_broadside_bess_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -4597,6 +4614,7 @@
         "npc_pirate_heavy_iron_mary": (
             sprite_tuning: Some((collision_scale: 1.95, frame_sample_inset: 1)),
             display_name: "Iron Mary",
+            tumbles: true,
             manifest: "sprites/full/pirate_heavy_iron_mary_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -4645,6 +4663,7 @@
         "npc_pirate_heavy_salt_annet": (
             sprite_tuning: Some((collision_scale: 1.95, frame_sample_inset: 1)),
             display_name: "Salt Annet",
+            tumbles: true,
             manifest: "sprites/full/pirate_heavy_salt_annet_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -5080,6 +5099,7 @@
             // GPT-inspired agent. The concept sheet calls him "Orchestrator"
             // as a working role description, not an established in-world title.
             // The concept sheets spell Geppetto with two p's.
+            tumbles: true,
             manifest: "sprites/full/geppetto_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5117,6 +5137,7 @@
             display_name: "Clause",
             cast: (importance: Primary),
             // The Claude parody, the Analyst.
+            tumbles: true,
             manifest: "sprites/full/clause_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5155,6 +5176,7 @@
             cast: (importance: Primary),
             // The Qwen parody, the Generalist (feathers and wrench). Not
             // `npc_port_wren`, the innkeeper Lark.
+            tumbles: true,
             manifest: "sprites/full/wren_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5251,6 +5273,7 @@
             // Clan: the ancestral wall has 65536 places and his is the last.
             display_name: "Zorlack 65536",
             cast: (importance: Primary),
+            tumbles: true,
             manifest: "sprites/full/ninja_shadow_oni_leader_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5285,6 +5308,7 @@
         ),
         "npc_ninja_shadow_duelist": (
             display_name: "Shadow Duelist",
+            tumbles: true,
             manifest: "sprites/full/ninja_shadow_duelist_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5310,6 +5334,7 @@
         // Looks of the Shadow Duelist's sheet, his bones and poses.
         "npc_ninja_shadow_duelist_eye_band": (
             display_name: "Ninja Swordsman",
+            tumbles: true,
             manifest: "sprites/full/ninja_shadow_duelist_eye_band_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5334,6 +5359,7 @@
         ),
         "npc_ninja_shadow_duelist_blue_scarf": (
             display_name: "Blue Scarf Duelist",
+            tumbles: true,
             manifest: "sprites/full/ninja_shadow_duelist_blue_scarf_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5387,6 +5413,7 @@
             // than they are: taller than the player (Jon, 2026-10-10).
             sprite_tuning: Some((collision_scale: 1.9, frame_sample_inset: 1)),
             display_name: "Kernel Guide NPC",
+            tumbles: true,
             manifest: "sprites/full/kernel_guide_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5466,6 +5493,7 @@
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `goblin`.
             display_name: "Gherkin",
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
+            tumbles: true,
             manifest: "sprites/full/hobford_gherkin_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5487,6 +5515,7 @@
         "npc_hobford_widdershins": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `badger`.
             display_name: "Mayor Widdershins",
+            tumbles: true,
             manifest: "sprites/full/hobford_widdershins_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5552,6 +5581,7 @@
         "npc_hobford_kit": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `gnome_tinker`.
             display_name: "Kit",
+            tumbles: true,
             manifest: "sprites/full/gnome_tinker_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5588,6 +5618,7 @@
         ),
         "npc_hobford_goose": (
             display_name: "Mike Goose",
+            tumbles: true,
             manifest: "sprites/full/hobford_goose_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5608,6 +5639,7 @@
         ),
         "npc_hobford_anvil": (
             display_name: "Anvil",
+            tumbles: true,
             manifest: "sprites/full/hobford_anvil_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5622,6 +5654,7 @@
         "npc_hobford_gordon": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_goblin_shaman_staff`.
             display_name: "Gordon",
+            tumbles: true,
             manifest: "sprites/full/goblin_shaman_staff_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5643,6 +5676,7 @@
         "npc_hobford_duckworth": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_richard_duckling`.
             display_name: "Duckworth",
+            tumbles: true,
             manifest: "sprites/full/hobford_duckworth_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5665,6 +5699,7 @@
             // the adventurers' young wizard, in her own look
             // (`data/townsfolk/hobford_cricket.chargen.yaml`).
             display_name: "Cricket",
+            tumbles: true,
             manifest: "sprites/full/hobford_cricket_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5786,6 +5821,7 @@
         "npc_hobford_jean_claude": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_ninja_shadow_duelist_blue_scarf`.
             display_name: "Jean-Claude",
+            tumbles: true,
             manifest: "sprites/full/ninja_shadow_duelist_blue_scarf_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5884,6 +5920,7 @@
             cast: (importance: Primary, roles: {"story": ["ally"], "service": ["cartographer", "quest-giver"]}),
             // The v2 look (chargen body, Jon 10-25); `alice` stays renderable
             // in her lineage.
+            tumbles: true,
             manifest: "sprites/full/alice_v2_spritesheet.ron",
             portrait: None,
             tier: MainHall,
@@ -5950,6 +5987,7 @@
         "npc_creator": (
             display_name: "Garrett",
             cast: (importance: Secondary, roles: {"story": ["mentor"], "service": ["robot-builder"]}),
+            tumbles: true,
             manifest: "sprites/full/dennis_finch_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5981,6 +6019,7 @@
         "npc_oiler": (
             display_name: "Oiler",
             cast: (importance: Primary),
+            tumbles: true,
             manifest: "sprites/full/oiler_spritesheet.ron",
             portrait: None,
             tier: MainHall,
@@ -6016,6 +6055,7 @@
         // Oiler's max-power form; the actual transition is authored separately.
         "npc_oiler_buff": (
             display_name: "Oiler (Max Power)",
+            tumbles: true,
             manifest: "sprites/full/oiler_buff_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -6234,6 +6274,7 @@
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Goblin Spearman",
             hall_dialogue_id: Some("hall_forest_spearman"),
+            tumbles: true,
             manifest: "sprites/full/goblin_forest_spear_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -6261,6 +6302,7 @@
         ),
         "npc_lab_raider": (
             display_name: "Raider",
+            tumbles: true,
             manifest: "sprites/full/goblin_intro_raider_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -6797,6 +6839,7 @@
         ),
         "npc_ghoul_skulker": (
             display_name: "Ghoul Skulker",
+            tumbles: true,
             manifest: "sprites/full/ghoul_skulker_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -7106,6 +7149,7 @@
         ),
         "npc_mantis_lancer": (
             display_name: "Mantis Lancer",
+            tumbles: true,
             manifest: "sprites/full/mantis_lancer_spritesheet.ron",
             tier: Basement,
             body_kind: Wide,
@@ -7152,6 +7196,7 @@
         ),
         "npc_ninja_heavy": (
             display_name: "Ninja Heavy",
+            tumbles: true,
             manifest: "sprites/full/ninja_heavy_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -7185,6 +7230,7 @@
         // skin showing"): Looks of the Ninja Heavy's sheet, his bones and poses.
         "npc_ninja_heavy_eye_band": (
             display_name: "Ninja Bruiser",
+            tumbles: true,
             manifest: "sprites/full/ninja_heavy_eye_band_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -7208,6 +7254,7 @@
         ),
         "npc_ninja_heavy_bare_arms": (
             display_name: "Ninja Wrestler",
+            tumbles: true,
             manifest: "sprites/full/ninja_heavy_bare_arms_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -7269,6 +7316,7 @@
         ),
         "npc_pirate_cutlass_viper": (
             display_name: "Pirate Cutlass Viper",
+            tumbles: true,
             manifest: "sprites/full/pirate_cutlass_viper_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -7338,6 +7386,7 @@
         ),
         "npc_raptor_stalker": (
             display_name: "Raptor Stalker",
+            tumbles: true,
             manifest: "sprites/full/raptor_stalker_spritesheet.ron",
             tier: Basement,
             body_kind: Wide,
@@ -7551,6 +7600,7 @@
         ),
         "npc_viking_heavy_shieldmaiden": (
             display_name: "Viking Heavy Shieldmaiden",
+            tumbles: true,
             manifest: "sprites/full/viking_heavy_shieldmaiden_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -7576,6 +7626,7 @@
         ),
         "npc_viking_heavy_warrior": (
             display_name: "Viking Heavy Warrior",
+            tumbles: true,
             manifest: "sprites/full/viking_heavy_warrior_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -7601,6 +7652,7 @@
         ),
         "npc_viking_shieldmaiden": (
             display_name: "Viking Shieldmaiden",
+            tumbles: true,
             manifest: "sprites/full/viking_shieldmaiden_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -7619,6 +7671,7 @@
         ),
         "npc_viking_warrior": (
             display_name: "Viking Warrior",
+            tumbles: true,
             manifest: "sprites/full/viking_warrior_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -7684,6 +7737,7 @@
         "willson": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Willson",
+            tumbles: true,
             manifest: "sprites/full/willson_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -7826,6 +7880,7 @@
         ),
         "npc_fascist_enforcer": (
             display_name: "Fascist Enforcer",
+            tumbles: true,
             manifest: "sprites/full/fascist_enforcer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -7862,6 +7917,7 @@
         // his long reach, then lunges in with a quick thrust and steps out again.
         "npc_fascist_swordsman": (
             display_name: "Fascist Swordsman",
+            tumbles: true,
             manifest: "sprites/full/fascist_swordsman_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -7897,6 +7953,7 @@
         // down for two hearts, and he is bent over it a while after.
         "npc_fascist_clubman": (
             display_name: "Fascist Clubman",
+            tumbles: true,
             manifest: "sprites/full/fascist_clubman_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8247,6 +8304,7 @@
         "npc_carl_runga": (
             display_name: "Carl Runga",
             // The redesign (2026-10-23); `carl_runga` is the first design.
+            tumbles: true,
             manifest: "sprites/full/carl_runga_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8266,6 +8324,7 @@
         "npc_martin_cutta": (
             display_name: "Martin Cutta",
             // The redesign (2026-10-23); `martin_cutta` is the first design.
+            tumbles: true,
             manifest: "sprites/full/martin_cutta_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8380,6 +8439,7 @@
         ),
         "npc_marie_curry": (
             display_name: "Marie Curry",
+            tumbles: true,
             manifest: "sprites/full/marie_curry_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8407,6 +8467,7 @@
         ),
         "npc_joseph_furrier": (
             display_name: "Joseph Furrier",
+            tumbles: true,
             manifest: "sprites/full/joseph_furrier_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8431,6 +8492,7 @@
         ),
         "npc_admiral_grass_hopper": (
             display_name: "Admiral Grass Hopper",
+            tumbles: true,
             manifest: "sprites/full/admiral_grass_hopper_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8458,6 +8520,7 @@
         ),
         "npc_python_goras": (
             display_name: "Python Goras",
+            tumbles: true,
             manifest: "sprites/full/python_goras_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8488,6 +8551,7 @@
         ),
         "npc_leib_knives": (
             display_name: "Gottfried Leib-Knives",
+            tumbles: true,
             manifest: "sprites/full/leib_knives_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8511,6 +8575,7 @@
         ),
         "npc_georg_canter": (
             display_name: "Georg Canter",
+            tumbles: true,
             manifest: "sprites/full/georg_canter_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8536,6 +8601,7 @@
             display_name: "Paul Diracula",
             // The Count, redrawn 2026-10-23 (`paul_diracula_v2`); the old sheet is
             // still published as `paul_diracula`.
+            tumbles: true,
             manifest: "sprites/full/paul_diracula_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -8742,6 +8808,7 @@
         // no `brain_profile`, takes the policy below.
         "void_pointed_polygon": (
             display_name: "Void Pointed Polygon",
+            tumbles: true,
             manifest: "sprites/full/void_pointed_polygon_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
@@ -8783,6 +8850,7 @@
         ),
         "void_pugnacious_polygon": (
             display_name: "Void Pugnacious Polygon",
+            tumbles: true,
             manifest: "sprites/full/void_pugnacious_polygon_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
@@ -8823,6 +8891,7 @@
         ),
         "void_projectile_polygon": (
             display_name: "Void Projectile Polygon",
+            tumbles: true,
             manifest: "sprites/full/void_projectile_polygon_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
@@ -8999,6 +9068,7 @@
         "officer_buff": (
             mount: Some((pilotable_classes: ["patrol"])),
             display_name: "The Officer (Buff)",
+            tumbles: true,
             manifest: "sprites/full/officer_buff_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -9143,6 +9213,7 @@
         "npc_gnu_ton": (
             display_name: "GNU-ton",
             cast: (importance: Primary),
+            tumbles: true,
             manifest: "sprites/full/gnu_ton_scholar_fighter_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -9181,6 +9252,7 @@
         ),
         "oni_blue": (
             display_name: "Blue Oni",
+            tumbles: true,
             manifest: "sprites/full/oni_blue_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
@@ -9226,6 +9298,7 @@
         ),
         "orc": (
             display_name: "Orc",
+            tumbles: true,
             manifest: "sprites/full/orc_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -9245,6 +9318,7 @@
         ),
         "ogre": (
             display_name: "Ogre",
+            tumbles: true,
             manifest: "sprites/full/ogre_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
@@ -9264,6 +9338,7 @@
         ),
         "cyclops": (
             display_name: "Cyclops",
+            tumbles: true,
             manifest: "sprites/full/cyclops_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
@@ -9279,6 +9354,7 @@
         ),
         "cyclops_brute": (
             display_name: "Cyclops (Brute Family)",
+            tumbles: true,
             manifest: "sprites/full/cyclops_brute_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
@@ -9294,6 +9370,7 @@
         ),
         "troll": (
             display_name: "Troll",
+            tumbles: true,
             manifest: "sprites/full/troll_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
@@ -9313,6 +9390,7 @@
         ),
         "troll_brute": (
             display_name: "Troll (Brute Family)",
+            tumbles: true,
             manifest: "sprites/full/troll_brute_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
@@ -9423,6 +9501,7 @@
         ),
         "lich": (
             display_name: "Lich",
+            tumbles: true,
             manifest: "sprites/full/lich_spritesheet.ron",
             tier: MainHall,
             body_kind: Floating,
@@ -9484,6 +9563,7 @@
         ),
         "kobold_spearman": (
             display_name: "Kobold Spearman",
+            tumbles: true,
             manifest: "sprites/full/kobold_spearman_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -9549,6 +9629,7 @@
         ),
         "kobold_shaman": (
             display_name: "Kobold Shaman",
+            tumbles: true,
             manifest: "sprites/full/kobold_shaman_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -9782,6 +9863,7 @@
         ),
         "dwarf_guard": (
             display_name: "Dwarf Guard",
+            tumbles: true,
             manifest: "sprites/full/dwarf_guard_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10437,6 +10519,7 @@
         ),
         "npc_goblin_cave_dagger": (
             display_name: "Goblin Cave Dagger",
+            tumbles: true,
             manifest: "sprites/full/goblin_cave_dagger_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10459,6 +10542,7 @@
         ),
         "npc_ranged_skirmisher": (
             display_name: "Goblin Desert Skirmisher",
+            tumbles: true,
             manifest: "sprites/full/ranged_skirmisher_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10485,6 +10569,7 @@
         ),
         "npc_goblin_frost_sword": (
             display_name: "Goblin Frost Sword",
+            tumbles: true,
             manifest: "sprites/full/goblin_frost_sword_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10511,6 +10596,7 @@
         ),
         "npc_goblin_shaman_staff": (
             display_name: "Goblin Shaman",
+            tumbles: true,
             manifest: "sprites/full/goblin_shaman_staff_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10532,6 +10618,7 @@
         ),
         "npc_robot_guardian": (
             display_name: "Robot Guardian",
+            tumbles: true,
             manifest: "sprites/full/robot_guardian_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10757,6 +10844,7 @@
         "chicken": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Game Chicken (Male)",
+            tumbles: true,
             manifest: "sprites/full/chicken_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10788,6 +10876,7 @@
         "chicken_hen": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Game Chicken (Female)",
+            tumbles: true,
             manifest: "sprites/full/chicken_hen_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10856,6 +10945,7 @@
         "kiwi": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Kiwi Solver",
+            tumbles: true,
             manifest: "sprites/full/kiwi_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10888,6 +10978,7 @@
         "emu": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Emu-lator",
+            tumbles: true,
             manifest: "sprites/full/emu_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10922,6 +11013,7 @@
         "ostrich": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Ostrich Algorithm (Male)",
+            tumbles: true,
             manifest: "sprites/full/ostrich_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10954,6 +11046,7 @@
         "ostrich_hen": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Ostrich Algorithm (Female)",
+            tumbles: true,
             manifest: "sprites/full/ostrich_hen_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -10987,6 +11080,7 @@
         "cassowary": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Cassowary Solver",
+            tumbles: true,
             manifest: "sprites/full/cassowary_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11021,6 +11115,7 @@
         "shoebill": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Lazy Shoebill",
+            tumbles: true,
             manifest: "sprites/full/shoebill_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11158,6 +11253,7 @@
         "penguin": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Open-Source Penguin",
+            tumbles: true,
             manifest: "sprites/full/penguin_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11322,6 +11418,7 @@
         "barrow_toaster": (
             display_name: "Haunted Toaster",
             hall_dialogue_id: Some("hall_barrow_toaster"),
+            tumbles: true,
             manifest: "sprites/full/barrow_toaster_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
@@ -11339,6 +11436,7 @@
         "barrow_vacuum": (
             display_name: "Haunted Vacuum",
             hall_dialogue_id: Some("hall_barrow_vacuum"),
+            tumbles: true,
             manifest: "sprites/full/barrow_vacuum_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11357,6 +11455,7 @@
         "barrow_blender": (
             display_name: "Haunted Blender",
             hall_dialogue_id: Some("hall_barrow_blender"),
+            tumbles: true,
             manifest: "sprites/full/barrow_blender_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11374,6 +11473,7 @@
         "barrow_hair_dryer": (
             display_name: "Haunted Hair Dryer",
             hall_dialogue_id: Some("hall_barrow_hair_dryer"),
+            tumbles: true,
             manifest: "sprites/full/barrow_hair_dryer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11392,6 +11492,7 @@
         "barrow_sewing_machine": (
             display_name: "Haunted Sewing Machine",
             hall_dialogue_id: Some("hall_barrow_sewing_machine"),
+            tumbles: true,
             manifest: "sprites/full/barrow_sewing_machine_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11410,6 +11511,7 @@
         "barrow_table_lamp": (
             display_name: "Haunted Brass Table Lamp",
             hall_dialogue_id: Some("hall_barrow_table_lamp"),
+            tumbles: true,
             manifest: "sprites/full/barrow_table_lamp_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11427,6 +11529,7 @@
         "barrow_ceramic_lamp": (
             display_name: "Haunted Ceramic Table Lamp",
             hall_dialogue_id: Some("hall_barrow_ceramic_lamp"),
+            tumbles: true,
             manifest: "sprites/full/barrow_ceramic_lamp_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11444,6 +11547,7 @@
         "barrow_washing_machine": (
             display_name: "Haunted Washing Machine",
             hall_dialogue_id: Some("hall_barrow_washing_machine"),
+            tumbles: true,
             manifest: "sprites/full/barrow_washing_machine_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11462,6 +11566,7 @@
         "barrow_refrigerator": (
             display_name: "Haunted Refrigerator",
             hall_dialogue_id: Some("hall_barrow_refrigerator"),
+            tumbles: true,
             manifest: "sprites/full/barrow_refrigerator_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11480,6 +11585,7 @@
         "barrow_microwave": (
             display_name: "Haunted Microwave",
             hall_dialogue_id: Some("hall_barrow_microwave"),
+            tumbles: true,
             manifest: "sprites/full/barrow_microwave_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11498,6 +11604,7 @@
         "barrow_crt_tv": (
             display_name: "Haunted Television",
             hall_dialogue_id: Some("hall_barrow_crt_tv"),
+            tumbles: true,
             manifest: "sprites/full/barrow_crt_tv_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11519,6 +11626,7 @@
             display_name: "Barrow Wight",
             hall_dialogue_id: Some("hall_barrow_wight"),
             cast: (importance: Tertiary, roles: {"encounter": ["dungeon-guardian"]}),
+            tumbles: true,
             manifest: "sprites/full/barrow_wight_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11604,6 +11712,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Barrow Shambler",
             hall_dialogue_id: Some("hall_barrow_shambler"),
+            tumbles: true,
             manifest: "sprites/full/barrow_shambler_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11753,6 +11862,7 @@
         "compsognathus": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "CompSci-gnathus",
+            tumbles: true,
             manifest: "sprites/full/compsognathus_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11788,6 +11898,7 @@
         "dilophosaurus": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Dial-up Dilophosaurus",
+            tumbles: true,
             manifest: "sprites/full/dilophosaurus_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -11823,6 +11934,7 @@
         "pachycephalosaurus": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Patchy-cephalosaurus",
+            tumbles: true,
             manifest: "sprites/full/pachycephalosaurus_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -13201,6 +13313,7 @@
         "scorpion_man": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Scorpion Man",
+            tumbles: true,
             manifest: "sprites/full/scorpion_man_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -13303,6 +13416,7 @@
         "scarab_beetle": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Scarab Beetle",
+            tumbles: true,
             manifest: "sprites/full/scarab_beetle_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -13335,6 +13449,7 @@
         "feature_creep": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Feature Creep",
+            tumbles: true,
             manifest: "sprites/full/feature_creep_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -13367,6 +13482,7 @@
         "cuckoo_clock": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Cuckoo Clock",
+            tumbles: true,
             manifest: "sprites/full/cuckoo_clock_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -14088,6 +14204,7 @@
         "coral_crab": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Coral Crab",
+            tumbles: true,
             manifest: "sprites/full/coral_crab_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -14322,6 +14439,7 @@
         "robber_baron": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Robber Baron",
+            tumbles: true,
             manifest: "sprites/full/robber_baron_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -14683,6 +14801,7 @@
         "rhesus_macaque": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Rhesus Macaque",
+            tumbles: true,
             manifest: "sprites/full/rhesus_macaque_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -14777,6 +14896,7 @@
         "giant_sable": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Giant Sable",
+            tumbles: true,
             manifest: "sprites/full/giant_sable_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -14871,6 +14991,7 @@
         "moa": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Giant Moa",
+            tumbles: true,
             manifest: "sprites/full/moa_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -14962,6 +15083,7 @@
         "black_swan": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Black Swan",
+            tumbles: true,
             manifest: "sprites/full/black_swan_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -15560,6 +15682,7 @@
         "howler_monkey": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Howler Monkey",
+            tumbles: true,
             manifest: "sprites/full/howler_monkey_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -15701,6 +15824,7 @@
         "pacific_rat": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Pacific Rat",
+            tumbles: true,
             manifest: "sprites/full/pacific_rat_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -15960,6 +16084,7 @@
         // in, he smashes with the gun.
         "npc_evil_heavy": (
             display_name: "Iron Trooper",
+            tumbles: true,
             manifest: "sprites/full/evil_heavy_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -15996,6 +16121,7 @@
         // three are not.
         "npc_evil_failed_prototype": (
             display_name: "Failed Prototype",
+            tumbles: true,
             manifest: "sprites/full/evil_failed_prototype_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -16174,6 +16300,7 @@
         // included, as the house dogs count it) keeps it low beside them.
         "npc_evil_attack_hound": (
             display_name: "Attack Hound",
+            tumbles: true,
             manifest: "sprites/full/evil_attack_hound_booties_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -16196,6 +16323,7 @@
         "npc_evil_attack_hound_barefoot": (
             form_of: Some("npc_evil_attack_hound"),
             display_name: "Attack Hound (barefoot)",
+            tumbles: true,
             manifest: "sprites/full/evil_attack_hound_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -16261,6 +16389,7 @@
         // start"): slow, one heart a bite, three hits to put down.
         "npc_evil_zombie": (
             display_name: "Risen Conscript",
+            tumbles: true,
             manifest: "sprites/full/evil_zombie_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -16366,6 +16495,7 @@
         // after each swing it stands open.
         "npc_shock_warden": (
             display_name: "Shock Trooper",
+            tumbles: true,
             manifest: "sprites/full/shock_warden_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -16538,6 +16668,7 @@
         "npc_fantasy_knight": (
             display_name: "Sir Cumference",
             hall_dialogue_id: Some("hall_npc_fantasy_knight"),
+            tumbles: true,
             manifest: "sprites/full/valley_knight_spritesheet.ron",
             tier: MainHall, body_kind: Standard, standing_height: Some(68.0),
             default_brain: "townsfolk_roam", default_action_set: "knight_sweep",
@@ -16599,6 +16730,7 @@
         "npc_valley_innkeeper": (
             display_name: "Mrs. Tallow",
             // The keeper of the Hobford inn.
+            tumbles: true,
             manifest: "sprites/full/valley_innkeeper_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -16641,6 +16773,7 @@
         "npc_valley_gatekeeper": (
             display_name: "Gatekeeper",
             // The gatekeeper, who keeps the gate office: strangers stamped in, freight out.
+            tumbles: true,
             manifest: "sprites/full/valley_gatekeeper_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -16728,6 +16861,7 @@
             display_name: "Knight-Errant",
             // Mail and a breastplate, and an imported laser sword with a brass
             // crossguard fitted to it so that it looks like a sword.
+            tumbles: true,
             manifest: "sprites/full/valley_knight_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -16748,6 +16882,7 @@
             display_name: "Hedge Wizard",
             // A long blue robe, a pointed hat, and an imported pocket calculator
             // he reads as a book of sums.
+            tumbles: true,
             manifest: "sprites/full/valley_wizard_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17368,6 +17503,7 @@
         // whole clip union, so every held item sits in her fist on every row.
         "npc_armsmith_odile": (
             display_name: "Odile",
+            tumbles: true,
             manifest: "sprites/full/armsmith_odile_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17391,6 +17527,7 @@
         // ring in the gate shrine; her talk is `ninja_village.yarn`.
         "npc_village_nagisa": (
             display_name: "Nagisa the Gatekeeper",
+            tumbles: true,
             manifest: "sprites/full/village_nagisa_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17414,6 +17551,7 @@
         "npc_tower_voss": (
             display_name: "Drill Sergeant Casey",
             // The drill sergeant of the parade deck.
+            tumbles: true,
             manifest: "sprites/full/tower_voss_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17434,6 +17572,7 @@
         "npc_tower_dorsey": (
             display_name: "Private Dorsey",
             // The sentry by the hub door.
+            tumbles: true,
             manifest: "sprites/full/tower_dorsey_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17454,6 +17593,7 @@
         "npc_tower_tanaka": (
             display_name: "Private Tanaka",
             // Off duty in the barracks.
+            tumbles: true,
             manifest: "sprites/full/tower_tanaka_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17474,6 +17614,7 @@
         "npc_tower_bankole": (
             display_name: "Corporal Bankole",
             // A corporal in the barracks, in a beret he should not wear there.
+            tumbles: true,
             manifest: "sprites/full/tower_bankole_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17494,6 +17635,7 @@
         "npc_tower_granger": (
             display_name: "Quartermaster Granger",
             // The quartermaster sergeant of the armory.
+            tumbles: true,
             manifest: "sprites/full/tower_granger_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17514,6 +17656,7 @@
         "npc_tower_ruiz": (
             display_name: "Corporal Ruiz",
             // The signals corporal at the radio desk.
+            tumbles: true,
             manifest: "sprites/full/tower_ruiz_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17534,6 +17677,7 @@
         "npc_tower_brandt": (
             display_name: "Major Brandt",
             // The General's adjutant in the war room.
+            tumbles: true,
             manifest: "sprites/full/tower_brandt_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17849,6 +17993,7 @@
         "npc_eureka_pryce": (
             display_name: "Range Officer Pryce",
             // The Test Range's officer, who has signed off every test as probably fine.
+            tumbles: true,
             manifest: "sprites/full/eureka_pryce_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17990,6 +18135,7 @@
         "npc_magical_wanda": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Wanda",
+            tumbles: true,
             manifest: "sprites/full/wanda_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18952,6 +19098,7 @@
         "npc_primeval_brandvold": (
             display_name: "Ranger Brandvold",
             // Keeps the trailhead by the gate, and the trail's rules.
+            tumbles: true,
             manifest: "sprites/full/primeval_brandvold_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18990,6 +19137,7 @@
         "npc_primeval_dlamini": (
             display_name: "Ranger Dlamini",
             // Keeps the radio in the ranger station at the trailhead.
+            tumbles: true,
             manifest: "sprites/full/primeval_dlamini_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -22708,6 +22856,7 @@
         "one_armed_bandit": (
             display_name: "One-Armed Bandit",
             hall_dialogue_id: Some("hall_one_armed_bandit"),
+            tumbles: true,
             manifest: "sprites/full/one_armed_bandit_spritesheet.ron",
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             tier: MainHall,
@@ -22732,6 +22881,7 @@
         "multi_armed_bandit": (
             display_name: "Multi-Armed Bandit",
             hall_dialogue_id: Some("hall_multi_armed_bandit"),
+            tumbles: true,
             manifest: "sprites/full/multi_armed_bandit_spritesheet.ron",
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             tier: MainHall,
@@ -22965,6 +23115,7 @@
         "moving_goalposts": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Moving Goalposts",
+            tumbles: true,
             manifest: "sprites/full/moving_goalposts_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -23190,6 +23341,7 @@
         // Reusable Gate Authority uniform archetypes. Equipment is placed separately.
         "npc_authority_soldier": (
             display_name: "GA Enforcement Trooper A",
+            tumbles: true,
             manifest: "sprites/full/authority_soldier_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -23209,6 +23361,7 @@
         ),
         "npc_authority_soldier_female": (
             display_name: "GA Enforcement Trooper B",
+            tumbles: true,
             manifest: "sprites/full/authority_soldier_female_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -23260,6 +23413,7 @@
         ),
         "npc_authority_patrol": (
             display_name: "GA Patrol Officer",
+            tumbles: true,
             manifest: "sprites/full/authority_patrol_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -23760,6 +23914,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Crag Ibex",
             hall_dialogue_id: Some("hall_crag_ibex"),
+            tumbles: true,
             manifest: "sprites/full/crag_ibex_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -23864,6 +24019,7 @@
         "gnome": (
             display_name: "Gnome",
             hall_dialogue_id: Some("fantasy_hobford_gnome"),
+            tumbles: true,
             manifest: "sprites/full/gnome_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -23887,6 +24043,7 @@
         "gnome_tinker": (
             display_name: "Tinker Gnome",
             hall_dialogue_id: Some("fantasy_tinker_gnome"),
+            tumbles: true,
             manifest: "sprites/full/gnome_tinker_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -23910,6 +24067,7 @@
         "gnome_forager": (
             display_name: "Forager Gnome",
             hall_dialogue_id: Some("fantasy_forager_gnome"),
+            tumbles: true,
             manifest: "sprites/full/gnome_forager_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -23935,6 +24093,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Cockatrice",
             hall_dialogue_id: Some("hall_cockatrice"),
+            tumbles: true,
             manifest: "sprites/full/cockatrice_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -23962,6 +24121,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Barrow Skeleton",
             hall_dialogue_id: Some("hall_barrow_skeleton"),
+            tumbles: true,
             manifest: "sprites/full/barrow_skeleton_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -23989,6 +24149,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Barrow Skeleton Archer",
             hall_dialogue_id: Some("hall_barrow_skeleton_archer"),
+            tumbles: true,
             manifest: "sprites/full/barrow_skeleton_archer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -24018,6 +24179,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Bugbear",
             hall_dialogue_id: Some("hall_bugbear"),
+            tumbles: true,
             manifest: "sprites/full/bugbear_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -24126,6 +24288,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Giant Spider",
             hall_dialogue_id: Some("hall_giant_spider"),
+            tumbles: true,
             manifest: "sprites/full/giant_spider_spritesheet.ron",
             tier: MainHall,
             body_kind: Crawler,
@@ -24157,6 +24320,7 @@
         "chupacabra": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Chupacabra",
+            tumbles: true,
             manifest: "sprites/full/chupacabra_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -24580,6 +24744,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Serious Bismuth",
             hall_dialogue_id: Some("hall_serious_bismuth"),
+            tumbles: true,
             manifest: "sprites/full/serious_bismuth_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -24915,6 +25080,7 @@
         "cactus_cat": (
             hall_dialogue_id: Some("hall_cactus_cat"),
             display_name: "Cactus Cat",
+            tumbles: true,
             manifest: "sprites/full/cactus_cat_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -25293,6 +25459,7 @@
         "card_shark": (
             hall_dialogue_id: Some("hall_card_shark"),
             display_name: "Card Shark",
+            tumbles: true,
             manifest: "sprites/full/card_shark_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -25349,6 +25516,7 @@
         "kappa": (
             hall_dialogue_id: Some("hall_kappa"),
             display_name: "Kappa",
+            tumbles: true,
             manifest: "sprites/full/kappa_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -25371,6 +25539,7 @@
         "kitsune": (
             hall_dialogue_id: Some("hall_kitsune"),
             display_name: "Kitsune",
+            tumbles: true,
             manifest: "sprites/full/kitsune_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

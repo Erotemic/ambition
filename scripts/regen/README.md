@@ -148,6 +148,27 @@ python3 scripts/content_status.py
 ./scripts/regen/assets.sh --plan
 ```
 
+
+## Remove the light dots from art that is already published
+
+Art published before 2026-12-24 can have light dots along its outlines. New
+renders do not. To correct the published sheets without a redraw, run this once
+on each machine that renders its own art:
+
+```bash
+cd tools/ambition_sprite2d_renderer
+PYTHONPATH=. ~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python \
+    -m ambition_sprite2d_renderer.devtools.settle_published_edges --jobs 4
+```
+
+It took about a minute for 165 bundles. Art that was current stays current. Use
+`--dry-run` to count the pages first. If another publication lands at the same
+time, the command stops and changes nothing: run it again. Do not run it on a
+machine that gets its art from `sync_assets.sh`; sync again instead.
+
+A strong glow against a dark outline can still show a faint line. The game
+filters straight-alpha textures, and stored colours cannot correct that fully.
+
 ## Rollback schema baselines
 
 `python3 scripts/regen/rollback_schema.py` records the rollback schema after a

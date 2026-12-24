@@ -307,6 +307,12 @@ pub fn settings_menu_model(settings: &UserSettings) -> SettingsMenuModel {
                 c.tap_jump,
                 "Flick the stick up to jump; a quick flick is a short hop.",
             ),
+            toggle(
+                SettingsOptionId::FlickSmash,
+                "Flick Smash",
+                c.flick_smash,
+                "Direction and attack together smash. Off: only Strong Attack does.",
+            ),
             {
                 let (i, n) = enum_index(&BurstInputMode::ALL, c.burst_input_mode);
                 cycle(

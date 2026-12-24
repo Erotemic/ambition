@@ -1,12 +1,13 @@
 (
     characters: {
+        // Chlorine (Cl, 17): a low bank of heavy gas. It is wide, not tall.
         "chlorine_elemental": (
             hall_dialogue_id: Some("hall_chlorine_elemental"),
             display_name: "Chlorine Elemental",
             manifest: "sprites/full/chlorine_elemental_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(64.0),
+            standing_height: Some(50.0),
             default_brain: "stand_still",
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),

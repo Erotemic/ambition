@@ -1,5 +1,6 @@
 (
     characters: {
+        // An old salt: a halite sailor, with an eye from each parent.
         "salt_elemental": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Salt Elemental",

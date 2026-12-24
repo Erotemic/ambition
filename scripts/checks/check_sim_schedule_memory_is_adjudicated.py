@@ -169,18 +169,18 @@ def bundle_local_fields(repo: Path = REPO) -> dict[str, dict[str, str]]:
 #: that it still holds rather than trusting the row.
 ADJUDICATED: dict[str, str] = {
     "ask_door_lock_conditions": (
-        "A CACHE KEYED ON ITS INPUTS. `questions` holds each lock's prepared line "
+        "A CACHED QUERY KEYED ON ITS INPUTS. `questions` holds each lock's prepared line "
         "and is made again when the change tick of the lock registry or of the "
         "condition catalog moves; both are content, and each run asks every "
         "question again (`rooms/door_lock.rs`, read 2026-12-24)"
     ),
     "reach_milestones": (
-        "A CACHE KEYED ON ITS INPUTS, as `ask_door_lock_conditions`: the prepared "
+        "A CACHED QUERY KEYED ON ITS INPUTS, as `ask_door_lock_conditions`: the prepared "
         "`when` lines of the milestone table (`runtime/src/milestones.rs`, read "
         "2026-12-24)"
     ),
     "trigger_cutscenes_on_conditions": (
-        "A CACHE KEYED ON ITS INPUTS, as `ask_door_lock_conditions`: the prepared "
+        "A CACHED QUERY KEYED ON ITS INPUTS, as `ask_door_lock_conditions`: the prepared "
         "`starts_when` lines of the cutscene library "
         "(`cutscene_playback/src/lib.rs`, read 2026-12-24)"
     ),

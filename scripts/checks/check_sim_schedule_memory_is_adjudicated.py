@@ -157,8 +157,11 @@ _LOCAL_FIELD = sim.bundle_field_pattern("Local")
 
 
 def _bundle_local_fields(repo: Path) -> tuple[tuple[str, tuple[tuple[str, str], ...]], ...]:
-    """`bundle -> ((field path, Local's type), ..)`, nested paths included."""
-    return sim.bundle_fields_matching(_LOCAL_FIELD, repo)
+    """`bundle -> ((field path, Local's type), ..)`, nested paths included.
+
+    Not through a message reader: its `Local` is a cursor (`CURSOR_BUNDLES`).
+    """
+    return sim.bundle_fields_matching(_LOCAL_FIELD, repo, frozenset(CURSOR_BUNDLES))
 
 
 def bundle_local_fields(repo: Path = REPO) -> dict[str, dict[str, str]]:
@@ -531,7 +534,9 @@ _MESSAGE_READER = re.compile(r"\b(?:Replay)?MessageReader\s*<")
 
 #: Readers whose `Local` is a message cursor and nothing else. Their memory is
 #: the cursor's, so they are counted with `MessageReader` and adjudicated by the
-#: same rule (Q136's ingress census reads them as readers).
+#: same rule (Q136's ingress census reads them as readers). The two are equal
+#: only for this check: a plain reader of a channel that a room replay writes
+#: misses those messages (`test_replayed_channels_have_replay_readers.py`).
 CURSOR_BUNDLES: dict[str, str] = {
     "ReplayMessageReader": (
         "`ambition_platformer2d_core::replay_messages`: `cursors` is a live and a "
@@ -543,7 +548,7 @@ CURSOR_BUNDLES: dict[str, str] = {
 #: type. Same shape as `_LOCAL_FIELD` and for the same reason — a bundle field
 #: cannot elide its lifetimes, so the parameter spelling and the field spelling
 #: are different strings for one thing.
-_MESSAGE_READER_FIELD = sim.bundle_field_pattern("MessageReader")
+_MESSAGE_READER_FIELD = sim.bundle_field_pattern("(?:Replay)?MessageReader")
 
 
 def _bundle_cursor_fields(repo: Path) -> tuple[tuple[str, tuple[tuple[str, str], ...]], ...]:

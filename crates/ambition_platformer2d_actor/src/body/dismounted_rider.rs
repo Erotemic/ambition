@@ -33,7 +33,7 @@ pub fn install_dismounted_rider_rebuild(
 
 pub fn rebuild_dismounted_rider_brains(
     mut commands: bevy::prelude::Commands,
-    mut dismounts: bevy::prelude::MessageReader<
+    mut dismounts: ambition_platformer2d_core::replay_messages::ReplayMessageReader<
         ambition_platformer2d_shared_tangle::body::MountDied,
     >,
     riders: bevy::prelude::Query<(

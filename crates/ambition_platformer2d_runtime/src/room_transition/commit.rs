@@ -904,8 +904,9 @@ fn publish_crossings(world: &mut bevy::prelude::World, staged: &StagedRoomTransi
 /// play, a possessed actor, or whatever else crossed. `clusters` is body-generic
 /// (`ae::BodyClusterQueryData` matches every body: the home avatar AND actors
 /// carry the same movement clusters), so one `get_mut(subject)` relocates
-/// whichever body it is. `presentation` holds the home-only blink-camera +
-/// respawn-point state (a possessed actor has neither).
+/// whichever body it is. `presentation` holds the blink-camera and
+/// respawn-point state of a home body, each player's (a possessed actor has
+/// neither).
 ///
 /// They answered *"who is driving right now"*, which is a different question from *"who walked
 /// through the door"* the moment readiness takes more than one frame. The request carries the
@@ -931,7 +932,6 @@ pub struct TransitBodies<'w, 's> {
             &'static mut ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState,
             &'static mut ambition_platformer2d_shared_tangle::safe_position::PlayerSafetyState,
         ),
-        ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly,
     >,
     /// Live body identity — how the transiting subject is NAMED. The request
     /// records a `LiveBodyId` at detection and this resolves it at commit; see

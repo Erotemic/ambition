@@ -354,7 +354,7 @@ where
         "run, since_deflect_s, deflects, broken_s",
         |state| {
             use std::hash::{Hash, Hasher};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
             (state.run, state.since_deflect_s.to_bits(), state.deflects, state.broken_s.to_bits(),
             ).hash(&mut hasher);
             hasher.finish()
@@ -388,7 +388,7 @@ where
         "encounter.mob",
         |mob| {
             use std::hash::{Hash, Hasher};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
             mob.encounter_id.hash(&mut hasher);
             hasher.finish()
         },

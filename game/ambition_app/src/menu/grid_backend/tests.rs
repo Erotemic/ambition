@@ -152,6 +152,29 @@ fn open_shows_inventory_then_bumper_cycles_tabs_with_wraparound() {
     assert_eq!(active_tab(&app), MenuPage::Items, "wraps back to Inventory");
 }
 
+/// Static review 2026-12-24, S39: a shoulder button leaves the System page as a
+/// click on a tab does, so a quality that was not confirmed is dropped.
+#[test]
+fn a_bumper_drops_a_quality_choice_that_was_not_confirmed() {
+    use crate::menu::quality_confirm::VisualQualityConfirmState;
+    let mut app = grid_app();
+    set_frame(&mut app, |f| f.inventory = true);
+    app.update();
+    let menu = crate::menu::test_support::menu_id(app.world());
+    for action in [
+        MenuPageAction::OpenSystemEntry(SystemMenuEntryId::Video),
+        MenuPageAction::SystemStep(SettingsOptionId::VisualQuality, 1),
+    ] {
+        app.world_mut().write_message(ambition_platformer2d::menu::MenuActionActivated { menu, action });
+        app.update();
+    }
+    let pending = |app: &App| app.world().get::<VisualQualityConfirmState>(menu).unwrap().pending().is_some();
+    assert!(pending(&app), "premise: the step waits for its answer");
+    set_frame(&mut app, |f| f.page_right = true);
+    app.update();
+    assert!(!pending(&app), "the choice is still pending on another page");
+}
+
 /// `page_right` from Inventory reaches System (the settings tab) within the ring,
 /// proving the bumper drives the System tab too.
 #[test]

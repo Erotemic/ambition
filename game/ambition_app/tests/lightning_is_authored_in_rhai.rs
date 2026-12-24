@@ -96,6 +96,27 @@ fn the_menu_equips_a_cone_that_crackles_while_held_and_returns_the_slot() {
     assert_eq!(sim.world().resource::<ExtensionFaults>().total, 0);
 }
 
+#[test]
+fn a_change_of_technique_while_it_crackles_ends_the_crackle() {
+    let mut sim = sandbox(vec![], false);
+    let body = primary(&mut sim);
+    sim.step(held(true));
+    sim.step_n(held(false), 5);
+    assert!(crackling(&sim, body), "it crackles when the technique changes");
+    // `equip` writes the request and steps with nothing held.
+    ambition_platformer2d::platformer::host_intents::write_host_intent(sim.world_mut(), ItemEquipRequested {
+        participant: ambition_platformer2d::characters::control::PlayerSlot(0),
+        item: ambition_platformer2d::items::test_item("fireball"),
+    });
+    sim.step_n(held(false), 5);
+    assert!(!crackling(&sim, body), "the technique that left the scheme ended");
+    assert!(arcs(&mut sim, body).is_empty(), "and its arcs with it");
+    let spent = mana(&sim, body);
+    sim.step_n(AgentAction::default(), 5);
+    assert!(mana(&sim, body) >= spent, "and it spends no more mana");
+    assert_eq!(sim.world().resource::<ExtensionFaults>().total, 0);
+}
+
 fn damage_trace(rollback: bool) -> Vec<i32> {
     let mut options = crate::common::fixed_60hz_room_options("scroll_lab");
     if rollback { options = options.with_sync_test_rollback_settings(4, 12); }

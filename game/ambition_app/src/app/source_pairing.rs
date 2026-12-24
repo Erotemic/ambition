@@ -92,7 +92,14 @@ fn watch_project_sources(world: &mut World, mut frames_until_poll: Local<u32>, m
         },
         (Some(changes), None) => stage_alone(world, changes),
         (None, Some(root)) => {
-            content_watch::request_from_sources(world, &root);
+            // The pair joins the newer content. It is out of the World while
+            // the request cancels the generation in flight, which would
+            // discard it.
+            let pair = world.remove_resource::<PairedModuleCandidate>();
+            let answer = content_watch::request_from_sources(world, &root);
+            if let Some(pair) = pair {
+                keep_or_release_the_pair(world, pair, answer);
+            }
         }
         (Some(changes), Some(root)) => match stage_with_content(world, changes) {
             Err(reason) => {
@@ -102,31 +109,38 @@ fn watch_project_sources(world: &mut World, mut frames_until_poll: Local<u32>, m
             }
             Ok(names) => {
                 ext::forget_module_pair_refusal(world);
-                world.insert_resource(PairedModuleCandidate {
+                // The request cancels a generation in flight, and that cancel
+                // discards the pair in the World. The staged scripts are this
+                // request's now, so the World holds no pair until it answers.
+                world.remove_resource::<PairedModuleCandidate>();
+                let answer = content_watch::request_from_sources(world, &root);
+                info!("{names:?} changed with the content");
+                let pair = PairedModuleCandidate {
                     publish: ext::publish_paired_modules,
                     discard: ext::discard_paired_modules,
-                });
-                match content_watch::request_from_sources(world, &root) {
-                    SourcesAnswer::Requested => {
-                        info!("{names:?} changed with the content; they publish at its activation")
-                    }
-                    // A route is not ready: the pair waits, and the content
-                    // is asked for again at the next look.
-                    SourcesAnswer::Waiting => {}
-                    // The content is what runs: the scripts are a change of
-                    // their own.
-                    SourcesAnswer::Unchanged => {
-                        world.remove_resource::<PairedModuleCandidate>();
-                        ext::propose_staged_modules(world);
-                    }
-                    SourcesAnswer::Refused => {
-                        world.remove_resource::<PairedModuleCandidate>();
-                        ext::discard_paired_modules(world);
-                        error!("{names:?} changed with content that is refused; the running pair stays");
-                    }
-                }
+                };
+                keep_or_release_the_pair(world, pair, answer);
             }
         },
+    }
+}
+
+/// What becomes of the staged scripts `pair` after their content was asked for.
+fn keep_or_release_the_pair(world: &mut World, pair: PairedModuleCandidate, answer: SourcesAnswer) {
+    match answer {
+        SourcesAnswer::Requested => {
+            info!("the staged scripts publish at the activation of the content");
+            world.insert_resource(pair);
+        }
+        // A route is not ready: the pair waits, and the content is asked for
+        // again at the next look.
+        SourcesAnswer::Waiting => world.insert_resource(pair),
+        // The content is what runs: the scripts are a change of their own.
+        SourcesAnswer::Unchanged => ext::propose_staged_modules(world),
+        SourcesAnswer::Refused => {
+            (pair.discard)(world);
+            error!("the scripts changed with content that is refused; the running pair stays");
+        }
     }
 }
 

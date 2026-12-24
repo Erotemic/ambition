@@ -1808,6 +1808,41 @@ fn a_hit_spends_rings_instead_of_health_and_drops_them_back_as_real_pickups() {
     // content test owns only the presentation of a successful spend.
 }
 
+/// Static review 2026-12-24, S6: the shield takes the rings of each player, so
+/// each player's rings scatter, and each gets the time to pick them up.
+#[test]
+fn a_second_players_rings_scatter_too() {
+    use ambition_platformer2d::characters::actor::{BodyHealth, BodyWallet, Health};
+    use ambition_platformer2d::platformer::lifecycle::ActiveSessionScope;
+
+    let mut app = App::new();
+    app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
+    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
+    let mut scope = ActiveSessionScope::default();
+    scope.begin();
+    app.insert_resource(scope);
+    app.add_systems(bevy::prelude::Update, crate::scatter_rings_on_hit);
+    let mut kin = ae::BodyKinematics::default();
+    kin.canonical_size = ae::Vec2::new(28.0, 32.0);
+    let second = app
+        .world_mut()
+        .spawn((
+            ambition_platformer2d::platformer::markers::PlayerEntity,
+            kin,
+            BodyHealth::new(Health::new(3)),
+            BodyWallet { balance: 7 },
+            ambition_platformer2d::platformer::sim_id::SimId::player_slot(1),
+            ambition_platformer2d::platformer::sim_id::SimIdCounter::default(),
+        ))
+        .id();
+    emit_ring_shield_spend(&mut app, second, 7);
+    app.update();
+    let world = app.world_mut();
+    let rings = world.query::<&crate::ScatteredRing>().iter(world).count();
+    assert_eq!(rings, 7, "the second player's rings are gone and none can be picked up");
+}
+
 /// A static fan of rings does not look like the classic burst. Each dropped
 /// ring must launch with a real outward velocity, arc away from the body, and
 /// only then return to the ordinary pickup economy (so the coin magnet cannot

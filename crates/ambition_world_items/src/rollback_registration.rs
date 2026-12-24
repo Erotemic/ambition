@@ -13,7 +13,7 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {    // 
         "item.world_item",
         |item| {
             use std::hash::{Hash, Hasher};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
             // Bit patterns: this is a checksum, not an arithmetic comparison.
             item.pos.x.to_bits().hash(&mut hasher);
             item.pos.y.to_bits().hash(&mut hasher);
@@ -47,7 +47,7 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {    // 
         "item.motion",
         |motion| {
             use std::hash::{Hash, Hasher};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
             // WHERE IT IS IN ITS ARC: how far the rise has got, how fast it is
             // travelling, and which way it turned last.
             motion.emerged_for().to_bits().hash(&mut hasher);

@@ -172,9 +172,17 @@ fn record_checkpoint_at(
 pub fn hold_authored_checkpoint_requests(
     mut requests: ReplayMessageReader<CheckpointEstablishRequested>,
     mut pending: ResMut<PendingAuthoredCheckpoint>,
+    mut held: Option<ResMut<ambition_platformer2d_shared_tangle::lifecycle::HeldSaveWrites>>,
 ) {
     for request in requests.read() {
         pending.asked = Some(request.seat);
+    }
+    // A held flag that is a checkpoint asks when it settles.
+    if held.as_ref().is_some_and(|held| held.checkpoint_is_due()) {
+        if let Some(held) = held.as_mut() {
+            held.take_checkpoint_due();
+            pending.asked = Some(None);
+        }
     }
 }
 

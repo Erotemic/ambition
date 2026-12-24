@@ -713,6 +713,12 @@ fn is_strike_window(window: &MoveWindow) -> bool {
 }
 
 impl MovePlayback {
+    /// Which timed events already went off, and the shots that the stick
+    /// steers: for the checksum.
+    pub(crate) fn timed_state(&self) -> (&[bool], &[(usize, ambition_entity_catalog::hazard::ShotGuidance)]) {
+        (&self.fired, &self.guided_shots)
+    }
+
     /// Use the last released shot, including on ticks between CPU decisions.
     pub fn guided_shot(&self) -> Option<(ambition_entity_catalog::hazard::ShotGuidance, f32)> {
         self.guided_shots.iter().filter_map(|&(index, shot)| {
@@ -1594,7 +1600,9 @@ pub fn advance_move_playback(
         // maximum, which is what stops a held press being a stall. A body that
         // has stopped holding leaves on the very next crossing.
         let looped = match playback.spec.repeat {
-            Some(spec) if spec.is_live() && playback.t >= spec.to_s => {
+            // The CROSSING of its end, not each tick past it: a press in the
+            // finisher does not take a move back into the loop it left.
+            Some(spec) if spec.is_live() && t_prev < spec.to_s && playback.t >= spec.to_s => {
                 let still_held = held_attack.get(owner).is_ok_and(|g| g.held.is_some());
                 let spent = playback.looped_s + (spec.to_s - spec.from_s);
                 if still_held && spent <= spec.max_s {

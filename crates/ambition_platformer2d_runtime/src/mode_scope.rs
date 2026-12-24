@@ -5,6 +5,7 @@
 //! same rules ungated. Mode-owned entities carry `ModeScopedEntity` and are swept
 //! when routing leaves the mode.
 
+use bevy::ecs::entity_disabling::Disabled;
 use bevy::prelude::*;
 
 use ambition_platformer2d_world::scoped_rules::{ActiveRoom, RulesScope};
@@ -329,6 +330,7 @@ pub fn follow_mode_owner_rooms(
     rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     scopes: Option<Res<ModeScopes>>,
     mut owners: Query<(&mut ModeVisit, Option<&ModeScopedEntity>)>,
+    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
 ) {
     let Some(rooms) = rooms else {
         return;
@@ -338,6 +340,12 @@ pub fn follow_mode_owner_rooms(
         let mut governed = live.iter().filter(|(_, room)| {
             mode.is_none_or(|mode| mode_governs(scopes.as_deref(), &mode.0, *room))
         });
+        // A room replay hides the other rooms. An owner whose room is hidden
+        // stays in it: it did not cross into the room that replays.
+        let hidden = replay.is_some() && visit.room().is_some_and(|at| live.iter().all(|(id, _)| *id != at));
+        if hidden {
+            continue;
+        }
         let first = governed.clone().next().map(|(id, _)| *id);
         let Some(active) = governed
             .find(|(id, _)| visit.room() == Some(*id))
@@ -414,7 +422,8 @@ pub fn install_mode_owner_with<P: bevy::ecs::system::SystemParam + 'static, B: B
 
     let identity = SimId::singleton("mode_owner", mode);
     let spawn_owner = move |mut commands: Commands,
-                            owners: Query<&SimId, With<ModeScopedEntity>>,
+                            // An owner that a room replay hides exists.
+                            owners: Query<&SimId, (With<ModeScopedEntity>, Allow<Disabled>)>,
                             session: Option<Res<ActiveSessionScope>>,
                             authored: bevy::ecs::system::StaticSystemParam<P>| {
         let session_live = session.as_ref().is_none_or(|scope| scope.current().is_some());

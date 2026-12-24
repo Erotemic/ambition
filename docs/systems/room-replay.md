@@ -11,6 +11,8 @@ a full App update pairs `begin_room_replay` with `end_room_replay`.
 | Room entities and components | `RoomSnapshotRows` saves and restores the selected room. Stable identities connect restored entities to their references. |
 | Room-owned resources | Writers use `RoomReplay::allows(owner)` or an equivalent domain set condition. A hidden owner is suspended, not absent. Ownership reads can include `Disabled` entities. |
 | Writes to shared world stores | The store records the room and tick, and registers its retractor with `RoomWriteRetractors`. Only the replayed room's speculative writes are retracted. |
+| Resources with a value for each room | `register_room_store` saves the resource with the room's entities and restores the value of the replayed room only. `AttemptScoped` stores and journeys use it. |
+| Shared values that a room moves forward | The store records each room's change with its tick. The clock goes back to the save, the replayed room makes its own change again, and `register_room_replay_view` applies the changes of the other rooms on their ticks (`ClockJumpsInRooms`). |
 | Simulation messages | Tick-local work uses the ordinary Bevy channel with `ReplayMessageReader`. Replay gets a private buffer and reader cursor. The live buffer, message ids, and live reader cursors stay at the host boundary. |
 | Work across ticks | Keep authoritative work in room state or a stamped host/narrative input ledger. A transient simulation message is not a rollback record. |
 | Narrative input ledgers | Release work only while the owning conversation's room runs. Presentation produces new inputs on the normal host frame. |
@@ -27,6 +29,10 @@ The independent `ambition_replay_messages` crate uses only Bevy ECS. An absent
 channel needs no setup. The host switches streams outside the schedules that
 read, write, or update them. A system that reads the same channel in live and
 replay schedules must use `ReplayMessageReader` so its two cursors stay separate.
+A plain `MessageReader` of a declared channel does not see the messages that a
+replay writes.
+[`test_replayed_channels_have_replay_readers.py`](../../scripts/tests/test_replayed_channels_have_replay_readers.py)
+refuses a new one.
 
 ## A message that a rewind clears
 

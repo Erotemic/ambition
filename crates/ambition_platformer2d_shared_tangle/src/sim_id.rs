@@ -83,6 +83,11 @@ impl SimId {
         Self(format!("slot:{slot}"))
     }
 
+    /// The seat this identity names, when it is a player's body.
+    pub fn as_player_slot(&self) -> Option<u8> {
+        self.0.strip_prefix("slot:")?.parse().ok()
+    }
+
     /// An encounter AUTHORITY entity (E11), by its encounter id (the LDtk
     /// trigger id for a wave arena, the boss placement id for a wrap). Its own
     /// namespace on purpose: a boss wrap's id IS the boss's placement id, and

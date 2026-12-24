@@ -19,7 +19,7 @@ pub struct NpcProvocationChanged {
 /// unlogged: the reducer for a composition without room rewinds. The runtime
 /// installs `apply_npc_provocations`, which also logs each write in its room.
 pub fn record_npc_provocations(
-    mut changes: bevy::prelude::MessageReader<NpcProvocationChanged>,
+    mut changes: ambition_platformer2d_core::replay_messages::ReplayMessageReader<NpcProvocationChanged>,
     mut save: bevy::prelude::ResMut<crate::save::AmbitionGameSave>,
     mut quests: bevy::prelude::ResMut<crate::quest::QuestRegistry>,
 ) {

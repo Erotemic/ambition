@@ -1070,7 +1070,7 @@ impl OccurrenceBaseline {
 /// object, and a spend recorded before this checkpoint is already in the bag the
 /// checkpoint captured. See [`AuthoredOccurrences::compact_ended_mints`].
 pub fn compact_ended_mints_at_checkpoint(
-    mut commits: bevy::prelude::MessageReader<super::CheckpointCommitted>,
+    mut commits: ambition_platformer2d_core::replay_messages::ReplayMessageReader<super::CheckpointCommitted>,
     mut occurrences: ResMut<AuthoredOccurrences>,
 ) {
     // Drained unconditionally, like every reader of this channel. The ledger is
@@ -1089,7 +1089,7 @@ pub fn compact_ended_mints_at_checkpoint(
 /// with no root has no session to remember for, so it drains the commit and
 /// writes nothing.
 pub fn capture_occurrence_baseline(
-    mut commits: bevy::prelude::MessageReader<super::CheckpointCommitted>,
+    mut commits: ambition_platformer2d_core::replay_messages::ReplayMessageReader<super::CheckpointCommitted>,
     occurrences: Option<bevy::prelude::Res<AuthoredOccurrences>>,
     baseline: Option<super::SessionWorldMut<OccurrenceBaseline>>,
 ) {

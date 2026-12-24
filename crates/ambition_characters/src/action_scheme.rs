@@ -69,7 +69,7 @@ impl ActorTechniques {
     pub fn fingerprint(&self) -> u64 {
         use std::hash::Hasher;
         let text = ron::ser::to_string(self).expect("technique declarations serialize");
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
         hasher.write(text.as_bytes());
         hasher.finish()
     }

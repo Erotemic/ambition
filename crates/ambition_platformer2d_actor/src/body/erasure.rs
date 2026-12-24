@@ -15,6 +15,7 @@
 use bevy::prelude::*;
 
 use ambition_persistence::save_data::{erased_flag, ERASED_PREFIX};
+use ambition_platformer2d_shared_tangle::lifecycle::{hold_flag_write, HeldSaveWrites, LiveRoomInstance, SaveBit};
 use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec,
     PublishCommand,
@@ -31,6 +32,29 @@ const PLACEMENT: ParamSpec = ParamSpec {
     summary: "the authored placement id",
 };
 
+/// Write one erasure flag from `room`, or say that no save layer is there.
+/// Where rooms rewind alone it is held until no rewind can take the act back.
+fn write_erased(world: &mut World, room: Option<LiveRoomInstance>, flag: String, on: bool) -> Result<(), CommandOutcome> {
+    if !world.contains_resource::<ambition_persistence::save::AmbitionGameSave>() {
+        return Err(CommandOutcome::refused("no save layer is installed"));
+    }
+    if !hold_flag_write(world, room, &flag, on) {
+        world.resource_mut::<ambition_persistence::save::AmbitionGameSave>().data_mut().set_flag(flag, on);
+    }
+    Ok(())
+}
+
+/// The erasure flags as the acts so far left them: the save's, and over them
+/// the writes that are still held.
+fn is_erased(world: &World, flag: &str) -> bool {
+    let held = world
+        .get_resource::<HeldSaveWrites>()
+        .and_then(|held| held.latest(&SaveBit::Flag(flag.to_owned())));
+    held.unwrap_or_else(|| {
+        world.get_resource::<ambition_persistence::save::AmbitionGameSave>().is_some_and(|save| save.data().flag(flag))
+    })
+}
+
 fn erase(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
     let id = match super::direction::individual(world, &args[0], context.room) {
         Ok(id) => id,
@@ -40,10 +64,9 @@ fn erase(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> C
             let Some((id, placement)) = dormant.and_then(|id| id.placement_key().map(|key| (id, key))) else {
                 return CommandOutcome::refused(why);
             };
-            let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
-                return CommandOutcome::refused("no save layer is installed");
-            };
-            save.data_mut().set_flag(erased_flag(&placement), true);
+            if let Err(refused) = write_erased(world, context.room, erased_flag(&placement), true) {
+                return refused;
+            }
             super::journey::end_journey_of(world, &id);
             return CommandOutcome::Done;
         }
@@ -56,9 +79,8 @@ fn erase(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> C
         return CommandOutcome::refused("the body is not live");
     };
     if let Some(placement) = id.placement_key() {
-        if let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() {
-            save.data_mut().set_flag(erased_flag(&placement), true);
-        }
+        // With no save layer the body still goes; nothing records it.
+        let _ = write_erased(world, context.room, erased_flag(&placement), true);
     }
     super::journey::end_journey_of(world, &id);
     world.despawn(body);
@@ -68,14 +90,13 @@ fn erase(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> C
 /// `world.erase PLACEMENT`: erase any authored placement by its id, a prop
 /// or a pickup as well as a body. Its live object, if its room is live, is
 /// removed now; the room is built without it until it is restored.
-fn erase_placement(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+fn erase_placement(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
     let Some(placement) = args[0].as_name() else {
         return CommandOutcome::refused("`world.erase` takes a placement id");
     };
-    let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
-        return CommandOutcome::refused("no save layer is installed");
-    };
-    save.data_mut().set_flag(erased_flag(placement), true);
+    if let Err(refused) = write_erased(world, context.room, erased_flag(placement), true) {
+        return refused;
+    }
     let live: Vec<(Entity, ambition_platformer2d_shared_tangle::sim_id::SimId)> = {
         let mut objects = world.query::<(Entity, &ambition_platformer2d_shared_tangle::sim_id::SimId)>();
         objects
@@ -91,35 +112,38 @@ fn erase_placement(world: &mut World, args: &[AuthoredArg], _: &CommandContext) 
     CommandOutcome::Done
 }
 
-fn restore(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+fn restore(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
     let Some(placement) = args[0].as_name() else {
         return CommandOutcome::refused("`actor.restore` takes a placement id");
     };
-    let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
-        return CommandOutcome::refused("no save layer is installed");
-    };
     let flag = erased_flag(placement);
-    if !save.data().flag(&flag) {
+    if world.contains_resource::<ambition_persistence::save::AmbitionGameSave>() && !is_erased(world, &flag) {
         return CommandOutcome::refused(format!("`{placement}` is not erased"));
     }
-    save.data_mut().set_flag(flag, false);
-    CommandOutcome::Done
+    match write_erased(world, context.room, flag, false) {
+        Ok(()) => CommandOutcome::Done,
+        Err(refused) => refused,
+    }
 }
 
-fn restore_all(world: &mut World, _: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
-    let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
+fn restore_all(world: &mut World, _: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
+    let Some(save) = world.get_resource::<ambition_persistence::save::AmbitionGameSave>() else {
         return CommandOutcome::refused("no save layer is installed");
     };
-    let erased: Vec<String> = save
+    let mut erased: std::collections::BTreeSet<String> = save
         .data()
         .flags()
         .iter()
         .filter(|flag| flag.on && flag.id.starts_with(ERASED_PREFIX))
         .map(|flag| flag.id.clone())
         .collect();
-    let data = save.data_mut();
+    if let Some(held) = world.get_resource::<HeldSaveWrites>() {
+        erased.extend(held.held_flags().filter(|id| id.starts_with(ERASED_PREFIX)).map(str::to_owned));
+    }
     for flag in erased {
-        data.set_flag(flag, false);
+        if let Err(refused) = write_erased(world, context.room, flag, false) {
+            return refused;
+        }
     }
     CommandOutcome::Done
 }

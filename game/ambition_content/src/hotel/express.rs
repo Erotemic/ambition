@@ -791,7 +791,7 @@ pub fn note_lift_panel_presses(
 /// holds opens nothing. A replayed tick presses it again, and the open
 /// keypad of that body stays as it is.
 pub fn open_from_the_lift_panel(
-    mut pressed: MessageReader<LiftPanelPressed>,
+    mut pressed: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<LiftPanelPressed>,
     drivers: Query<&ambition_platformer2d::characters::control::DrivingParticipant>,
     bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
     lift: Option<Res<HotelLift>>,

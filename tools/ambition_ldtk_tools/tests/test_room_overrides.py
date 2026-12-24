@@ -100,3 +100,63 @@ def test_a_room_field_override_sets_once_and_folds():
     lines, _ = room_overrides.apply_level(project, level, ops)
     assert lines == ["tiny: room field activeArea='tiny_2'"]
     assert room_overrides.apply_level(project, level, ops)[0] == []
+
+
+def _fields(level, iid):
+    entity = next(e for li in level["layerInstances"] for e in li.get("entityInstances") or [] if e["iid"] == iid)
+    return {fi["__identifier"]: fi.get("__value") for fi in entity.get("fieldInstances") or []}
+
+
+def _with_a_field():
+    project = _project()
+    project["defs"]["entities"][0]["fieldDefs"] = [
+        {"identifier": "look", "uid": 31, "__type": "String", "type": "F_String", "isArray": False, "canBeNull": True, "defaultOverride": None}]
+    return project
+
+
+def test_a_field_set_before_a_move_survives_regeneration():
+    """The room made again holds the entity under a new iid at its first place."""
+    for order in (("set", "move"), ("move", "set")):
+        project = _with_a_field()
+        level = _make(project)
+        iid = next(i for i, px in _markers(level).items() if px == [16, 32])
+        ops, at = [], [16, 32]
+        for kind in order:
+            edit = {"op": kind, "iid": iid, "kind": "Marker"}
+            if kind == "set":
+                edit |= {"at": at, "fields": {"look": "old"}}
+            else:
+                edit |= {"from": at, "to": [32, 48]}
+                at = [32, 48]
+            ops = room_overrides.note(ops, edit)
+        project = _with_a_field()
+        project["nextUid"] = 500  # so that the new iids differ
+        level = _make(project)
+        assert iid not in _markers(level)
+        _lines, orphans = room_overrides.apply_level(project, level, ops)
+        assert not orphans, order
+        assert _markers(level)[iid] == [32, 48], order
+        assert _fields(level, iid)["look"] == "old", order
+
+
+def test_a_file_that_holds_the_set_before_the_move_still_applies():
+    project = _with_a_field()
+    level = _make(project)
+    ops = [{"op": "set", "iid": "kept", "kind": "Marker", "at": [32, 48], "fields": {"look": "old"}},
+           {"op": "move", "iid": "kept", "kind": "Marker", "from": [16, 32], "to": [32, 48]}]
+    _lines, orphans = room_overrides.apply_level(project, level, ops)
+    assert not orphans
+    assert _fields(level, "kept")["look"] == "old"
+
+
+def test_an_entity_moved_and_then_removed_stays_removed():
+    project = _project()
+    level = _make(project)
+    iid = next(i for i, px in _markers(level).items() if px == [16, 32])
+    ops = room_overrides.note([], {"op": "move", "iid": iid, "kind": "Marker", "from": [16, 32], "to": [32, 48]})
+    ops = room_overrides.note(ops, {"op": "remove", "iid": iid, "kind": "Marker", "at": [32, 48]})
+    project = _project()
+    project["nextUid"] = 500
+    level = _make(project)
+    room_overrides.apply_level(project, level, ops)
+    assert list(_markers(level).values()) == [[64, 32]]

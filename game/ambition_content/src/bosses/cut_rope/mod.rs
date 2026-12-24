@@ -128,11 +128,19 @@ impl CutRopeHeavyObjectCycle {
 /// 2026-10-04 on the shell host: after a session that replayed the room once,
 /// the next session held index 1 on each of its first 31 ticks and a fresh
 /// host held index 0. One host hung the piano and the other hung the anvil.
+///
+/// A chosen "try again" waits for its conversation to end. The player can quit
+/// in that conversation, and the next session must not replay a room for it.
 pub struct CutRopeDomain;
 
 impl ambition_platformer2d_core::snapshot::DomainDeclaration for CutRopeDomain {
     fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
-        session.reset_with_each_session::<CutRopeHeavyObjectCycle>();
+        session
+            .reset_with_each_session::<CutRopeHeavyObjectCycle>()
+            // Keyed by live room, and each session counts its rooms from the
+            // start.
+            .reset_with_each_session::<CutRopeBossArenaState>()
+            .reset_with_each_session::<PendingCutRopeRoomReplay>();
     }
 }
 
@@ -291,6 +299,21 @@ pub use victory::*;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// "Try again" waits for its conversation to end. A session that ends in
+    /// that conversation takes the choice with it.
+    #[test]
+    fn a_chosen_replay_ends_with_its_session() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{declare_session, SessionScopeActivated, SessionScopeId};
+        let mut app = App::new();
+        declare_session::<CutRopeDomain>(&mut app);
+        app.insert_resource(PendingCutRopeRoomReplay { requested: true });
+        app.update();
+        assert!(app.world().resource::<PendingCutRopeRoomReplay>().requested, "it waits while its session lives");
+        app.world_mut().write_message(SessionScopeActivated(SessionScopeId(2)));
+        app.update();
+        assert!(!app.world().resource::<PendingCutRopeRoomReplay>().requested);
+    }
 
     /// The authored anvil is found by its kind, not by its caption.
     ///

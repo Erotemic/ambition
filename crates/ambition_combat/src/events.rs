@@ -219,7 +219,7 @@ pub enum RestoreConsequenceSet {
 /// already answered by the simulation's copy.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct AdmittedReplays<'w, 's> {
-    messages: bevy::ecs::message::MessageReader<'w, 's, RoomReplayAdmitted>,
+    messages: ambition_platformer2d_core::replay_messages::ReplayMessageReader<'w, 's, RoomReplayAdmitted>,
     committed: Option<Res<'w, CommittedRestoreReplay>>,
 }
 
@@ -257,8 +257,8 @@ impl AdmittedReplays<'_, '_> {
 /// ⚠ It answers "in ANY room" or "in a named definition", never "in which live
 /// room". Per-attempt state that must be kept per live room
 /// (`AttemptScoped`: the broken bricks, spent power blocks and spent monitors)
-/// is keyed by `LiveRoomInstance` and reads no message; a queued player hit is
-/// the remaining customer.
+/// is keyed by `LiveRoomInstance` and reads no message; a queued player hit
+/// asks [`FreshAttempt::fresh_rooms`].
 ///
 /// ⛔⛔ THE CURSOR RULE, which is the whole reason this is a type and not a
 /// convention: BOTH readers must be drained EVERY frame, unconditionally. The
@@ -283,7 +283,7 @@ impl AdmittedReplays<'_, '_> {
 /// union; a system that wants one of them should still say so.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct FreshAttempt<'w, 's> {
-    loads: bevy::ecs::message::MessageReader<
+    loads: ambition_platformer2d_core::replay_messages::ReplayMessageReader<
         'w,
         's,
         ambition_platformer2d_world::rooms::RoomLoaded,
@@ -291,7 +291,45 @@ pub struct FreshAttempt<'w, 's> {
     replays: AdmittedReplays<'w, 's>,
 }
 
+/// The rooms a fresh attempt began in this frame ([`FreshAttempt::fresh_rooms`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FreshRooms {
+    /// The definitions that loaded.
+    loaded: Vec<String>,
+    /// The live room of each admitted replay's subject; `None` for a replay
+    /// that names no room.
+    replayed: Vec<Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>>,
+}
+
+impl FreshRooms {
+    pub fn is_empty(&self) -> bool {
+        self.loaded.is_empty() && self.replayed.is_empty()
+    }
+
+    /// Whether the live room `room`, built from `definition`, is one of them.
+    /// What is not known on either side counts as included.
+    pub fn include(
+        &self,
+        room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+        definition: Option<&str>,
+    ) -> bool {
+        self.loaded.iter().any(|loaded| definition.is_none_or(|definition| definition == loaded))
+            || self.replayed.iter().any(|replayed| match (replayed, room) {
+                (Some(replayed), Some(room)) => *replayed == room,
+                _ => true,
+            })
+    }
+}
+
 impl FreshAttempt<'_, '_> {
+    /// The rooms a fresh attempt began in this frame. Drains both readers.
+    pub fn fresh_rooms(&mut self) -> FreshRooms {
+        FreshRooms {
+            loaded: self.loads.read().map(|loaded| loaded.room_id.clone()).collect(),
+            replayed: self.replays.read().map(|replay| replay.subject.as_ref().and_then(|subject| subject.room)).collect(),
+        }
+    }
+
     /// Did a fresh attempt begin this frame, in ANY room?
     ///
     /// The right question for state that is per-attempt but not per-room: you

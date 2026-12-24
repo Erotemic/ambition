@@ -62,7 +62,7 @@ pub fn pending_transit_probe(pending: &PendingTransit) -> u64 {
         fold(transit.facing.map_or(u32::MAX, f32::to_bits));
     }
     let room = pending.room.map_or(u64::MAX, |stamp| {
-        let mut hasher = std::hash::DefaultHasher::new();
+        let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
         std::hash::Hash::hash(&stamp, &mut hasher);
         std::hash::Hasher::finish(&hasher)
     });

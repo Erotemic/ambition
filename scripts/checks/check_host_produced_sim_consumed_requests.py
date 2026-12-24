@@ -624,7 +624,7 @@ _MSG_READER = re.compile(
 #: host→sim crossing look like a write nobody consumes, which is the shape this
 #: script drops rather than reports.
 _BUNDLE_WRITER_FIELD = sim.bundle_field_pattern("MessageWriter")
-_BUNDLE_READER_FIELD = sim.bundle_field_pattern("MessageReader")
+_BUNDLE_READER_FIELD = sim.bundle_field_pattern("(?:Replay)?MessageReader")
 
 #: A bundle named as a system parameter, by type, path-qualified or not.
 _BUNDLE_PARAM = r":\s*(?:[A-Za-z_][A-Za-z_0-9]*::)*{}\b"

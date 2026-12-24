@@ -171,6 +171,8 @@ pub(crate) struct GuestPrediction {
     /// contradicts that change once its admission, taken at or after this
     /// tick, still names another body.
     subject_since: u64,
+    /// The newest host tick seen.
+    host_seen: u64,
 }
 
 impl GuestPrediction {
@@ -229,6 +231,11 @@ pub(crate) fn predict_own_tick(world: &mut World) {
     if prediction.seat != Some(seat) {
         prediction = GuestPrediction { seat: Some(seat), ..Default::default() };
     }
+    if crate::input_clock::host_began_again(prediction.host_seen, host) {
+        // The host plays another session: this record is of the last one.
+        prediction = GuestPrediction { seat: Some(seat), ..Default::default() };
+    }
+    prediction.host_seen = prediction.host_seen.max(host);
     follow_the_hosts_profile(world, seat, &mut prediction);
     if prediction.suspended() {
         world.insert_resource(prediction);
@@ -348,7 +355,7 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         } else if let (Some(room), Some(rows), Some(clock)) =
             (room, world.remove_resource::<RoomSnapshotRows>(), room_rollback::clock(world))
         {
-            let entities = ambition_platformer2d_shared_tangle::lifecycle::room_scope_members(world, room);
+            let entities = room_rollback::room_members(world, room);
             prediction.saved.insert(tick, (rows.save(world, &entities), clock));
             world.insert_resource(rows);
         }

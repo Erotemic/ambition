@@ -200,6 +200,55 @@ pub fn register_room_write_retractor(app: &mut App, name: &'static str, retract:
     }
 }
 
+type SaveStore = fn(&World) -> Option<SavedStore>;
+type RestoreStore = fn(&mut World, LiveRoomInstance, &(dyn std::any::Any + Send + Sync));
+
+/// The saved value of one room store.
+pub type SavedStore = std::sync::Arc<dyn std::any::Any + Send + Sync>;
+
+/// Every resource that keeps a value for each live room, with its save and
+/// its restore.
+///
+/// Such a value belongs to its room and to no other, so it needs no write
+/// log: the host saves the resource with the room's entities, and a rewind
+/// puts back the value of the one room that rewinds.
+#[derive(Resource, Default)]
+pub struct RoomStores {
+    stores: Vec<(&'static str, SaveStore, RestoreStore)>,
+}
+
+/// The value of each room store at the start of a tick.
+#[derive(Clone, Default)]
+pub struct SavedRoomStores(Vec<(&'static str, SavedStore)>);
+
+/// Register the resource `name`, which keeps a value for each live room.
+/// `restore` must change the value of the room it is given and no other. A
+/// second registration under one name replaces the first.
+pub fn register_room_store(app: &mut App, name: &'static str, save: SaveStore, restore: RestoreStore) {
+    let mut known = app.world_mut().get_resource_or_insert_with(RoomStores::default);
+    known.stores.retain(|(known, ..)| *known != name);
+    known.stores.push((name, save, restore));
+}
+
+/// Save each room store.
+pub fn save_room_stores(world: &World) -> SavedRoomStores {
+    let Some(known) = world.get_resource::<RoomStores>() else { return SavedRoomStores::default() };
+    SavedRoomStores(known.stores.iter().filter_map(|(name, save, _)| Some((*name, save(world)?))).collect())
+}
+
+/// Put back what each store held for `room`.
+pub fn restore_room_stores(world: &mut World, room: LiveRoomInstance, saved: &SavedRoomStores) {
+    for (name, value) in &saved.0 {
+        let restore = world
+            .get_resource::<RoomStores>()
+            .and_then(|known| known.stores.iter().find(|(known, ..)| known == name))
+            .map(|(.., restore)| *restore);
+        if let Some(restore) = restore {
+            restore(world, room, value.as_ref());
+        }
+    }
+}
+
 type ReplayView = fn(&mut World, Option<u64>);
 
 /// Every shared store a room replay reads as it stood on the replayed tick,

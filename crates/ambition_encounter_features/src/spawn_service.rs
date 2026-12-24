@@ -19,7 +19,7 @@
 /// same tick, and a reader that ran first would serve last tick's requests.
 pub fn serve_encounter_spawn_commands(
     mut commands: ambition_platformer2d_shared_tangle::lifecycle::SessionCommands<'_, '_>,
-    mut events: bevy::prelude::MessageReader<ambition_encounter::EncounterEventMsg>,
+    mut events: ambition_platformer2d_core::replay_messages::ReplayMessageReader<ambition_encounter::EncounterEventMsg>,
     // The session's cast, not the App's (`SessionCast`). A shell session that
     // lost its generation is answered with no spawn, as a live room rebuild is.
     cast: ambition_characters::prepared::SessionCast,

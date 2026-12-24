@@ -106,11 +106,15 @@ owner page. None has a new failing test yet.
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
-- **Defects from the static code review, 2026-12-24.** Nobody has reproduced them:
-  confirm one before you fix it. Three are high: a second player never dies from a
-  fall (S1), a replayed room loses messages (S3), and the Android package leaves
-  out the full-size art of slashes, projectiles and shrines (S42).
-  Owner: [static review findings](../static-code-review-2026-12-24.md#3-findings).
+- **Code that the static review of 2026-12-24 did not read.** Its findings are
+  settled. Read next: `movement/authority.rs` (second half) and the movement
+  `kernel.rs`; room `construction` and `publication`; fighter `recovery`,
+  `reeling`, `charge` and `ladder`; `actors/update.rs`; audio and camera files;
+  the drawing code; the Python tools and the submodules.
+- **Some rules take world +y as down.** No shipped room turns gravity where they
+  run. Correct one before such a room uses it: `rescue_falling_bodies`,
+  stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
+  `past_the_rise_line`, and the sky edge of `detect_room_transition_system`.
 - **The Mother Lode check is behind her script.** (2026-12-24) Two checks were old
   and are corrected: she aims her lanes at each warning, and the light over a lane
   goes when its crystal falls. The check now stops at the split: the test's player

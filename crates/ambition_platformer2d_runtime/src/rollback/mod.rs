@@ -66,6 +66,12 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
         "the fee and parcel changes rooms made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)",
         crate::death_fee::DeathFeesInRooms::probe,
     );
+    registrar.rollback_resource_clone_checksum::<crate::world_facts::ClockJumpsInRooms>(
+        ENGINE,
+        "world.clock_jumps_in_rooms",
+        "the day-clock jumps rooms made within the rewind horizon, which the replay of another room takes on their ticks",
+        crate::world_facts::ClockJumpsInRooms::checksum,
+    );
     // ⭐ NO `body_clusters` ALIAS ANY MORE, and its absence is the measurement:
     // this function no longer names a single one of the floor's types.
 

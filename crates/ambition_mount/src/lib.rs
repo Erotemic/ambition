@@ -1847,7 +1847,7 @@ pub fn tick_ride_leases(
 /// off its own shark should have.
 pub fn apply_dismount_requests(
     mut commands: Commands,
-    mut requests: bevy::prelude::MessageReader<DismountRequested>,
+    mut requests: ambition_platformer2d_core::replay_messages::ReplayMessageReader<DismountRequested>,
     mut riders: Query<
         (
             &RidingOn,
@@ -2445,8 +2445,20 @@ pub fn enforce_mount_rider_link(
                     });
                 }
             }
-            // Mount dead, rider already dissolved → steady state.
-            (false, false) => {}
+            // Mount dead, rider already dissolved → steady state. A mount
+            // that is no longer an entity does not come back: the record
+            // re-arms nothing and refuses the next mount (`board`).
+            (false, false) => {
+                if seen.is_none() {
+                    let mount = riding.mount;
+                    commands.queue(move |world: &mut bevy::prelude::World| {
+                        let gone = world.get_entity(mount).is_err();
+                        if gone && world.get::<RidingOn>(rider_entity).is_some_and(|riding| riding.mount == mount) {
+                            world.entity_mut(rider_entity).remove::<(RidingOn, RideLease)>();
+                        }
+                    });
+                }
+            }
         }
     }
 }

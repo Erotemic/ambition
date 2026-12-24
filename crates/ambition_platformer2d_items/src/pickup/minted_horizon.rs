@@ -313,6 +313,27 @@ pub struct ItemCheckpointRestoreInputs {
     pub spends: ambition_held_items::BagSpendsSinceCheckpoint,
     /// Inventory changes whose retention authority survives the restore.
     pub changes: BagChangesSinceCheckpoint,
+    /// What `changes` was kept by, for the bag operations still open.
+    pub kept: KeptRetentions,
+}
+
+/// The authority by which a restore keeps an inventory change
+/// ([`BagChangeRetention`]). The default keeps none.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KeptRetentions {
+    /// The participants the restore spares.
+    pub spared: Vec<ambition_characters::control::PlayerSlot>,
+    /// Whether the restore keeps the narrative facts.
+    pub facts: bool,
+}
+
+impl KeptRetentions {
+    pub fn keeps(&self, retention: &BagChangeRetention) -> bool {
+        match retention {
+            BagChangeRetention::NarrativeFacts => self.facts,
+            BagChangeRetention::RoomOwners(owners) => owners.iter().any(|owner| self.spared.contains(owner)),
+        }
+    }
 }
 
 /// ⛔⛔ IT RUNS ONLY FROM THE COMMIT, AND READS ONLY WHAT THE COMMIT INSTALLED.
@@ -719,10 +740,14 @@ pub fn keep_the_bag_records_the_restore_keeps(
     mut grants: ResMut<RewardGrantsSinceCheckpoint>,
     mut spends: ResMut<ambition_held_items::BagSpendsSinceCheckpoint>,
     mut conversations: ResMut<BagChangesSinceCheckpoint>,
+    mut held: Option<ResMut<crate::committed_bag::HeldBagOperations>>,
 ) {
     let Some(inputs) = inputs else {
         return;
     };
+    if let Some(held) = held.as_mut().filter(|held| held.busy()) {
+        held.after_restore(&inputs.kept);
+    }
     if *grants != inputs.grants {
         *grants = inputs.grants.clone();
     }
@@ -751,7 +776,7 @@ pub fn keep_the_bag_records_the_restore_keeps(
 #[allow(clippy::too_many_arguments)]
 pub fn retract_mints_of_retracted_boss_defeats(
     mut commands: Commands,
-    mut retracted: bevy::prelude::MessageReader<ambition_combat::defeats_since_checkpoint::BossDefeatRetracted>,
+    mut retracted: ambition_platformer2d_core::replay_messages::ReplayMessageReader<ambition_combat::defeats_since_checkpoint::BossDefeatRetracted>,
     mints: Query<(Entity, &SimId, &SpawnOrigin, Option<&GroundItem>, Option<&ItemCustody>)>,
     mut hands: Query<ambition_combat::hand::RepertoireQuery>,
     retained: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<RetainedMintRecipes>>,

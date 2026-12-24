@@ -150,7 +150,7 @@ impl TravelOutcomes {
             |out, ticket| put_u64(out, ticket.0),
             |out, (body, outcome)| {
                 body.write_peer_stable_into(out);
-                let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
                 outcome.hash(&mut hasher);
                 put_u64(out, hasher.finish());
             },

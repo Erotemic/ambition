@@ -357,6 +357,9 @@ pub fn return_the_replay_subject_to_spawn(
     // is not this replay's (OW1, customer 2).
     let seat = driver.map_or(ambition_characters::control::PlayerSlot::PRIMARY, |driver| driver.0);
     sim_state.release(usize::from(seat.0));
+    // And its own gestures: another seat's press is not this replay's.
+    let mut no_seat = ambition_characters::control::SlotGestures::default();
+    let gestures = slot_gestures.get_mut(seat).unwrap_or(&mut no_seat);
     let mut clusters = cluster_item.as_clusters_mut();
     reset_sandbox(
         &geometry.0,
@@ -369,7 +372,7 @@ pub fn return_the_replay_subject_to_spawn(
         &mut anim,
         &mut combat,
         health.map(|h| h.into_inner()),
-        slot_gestures.primary_mut(),
+        gestures,
         blink_cam.map(|c| c.into_inner()),
         active_tuning.0,
         *feel_tuning,

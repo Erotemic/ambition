@@ -85,7 +85,13 @@ pub fn ground_item_physics(
     mut commands: Commands,
     mut populations: ParamSet<(Items, Recipients)>,
     tick: Option<Res<ambition_time::SimTick>>,
+    struck: Query<Entity, bevy::prelude::Or<(bevy::prelude::With<ItemStruckBody>, bevy::prelude::With<ItemStruckSurface>)>>,
 ) {
+    // An impact is a fact of the tick that made it. It goes before each early
+    // return: in a frozen tick the item makes no step and strikes nothing.
+    for item in &struck {
+        commands.entity(item).remove::<(ItemStruckBody, ItemStruckSurface)>();
+    }
     let live = freeze.live();
     let shared_dt = time.sim_dt();
     if shared_dt <= 0.0 { return; }
@@ -144,7 +150,6 @@ pub fn ground_item_physics(
         }
         let prior = *sweep;
         *sweep = ae::SweepSample::at_tick_end(before, Vec2::ZERO);
-        commands.entity(entity).remove::<(ItemStruckBody, ItemStruckSurface)>();
         if !custody.in_world() { continue; }
         let room = live.of(entity);
         let Some(world) = solids.raw(room) else { continue; };
@@ -435,6 +440,26 @@ mod tests {
         let low = aim(160.0).unwrap();
         assert!(low.x > lob.x && low.y > lob.y);
         assert!(aim(280.0).is_none());
+    }
+
+    /// Static review 2026-12-24, S36: an impact is a fact of its own tick. In a
+    /// tick with no time the item strikes nothing, so no impact is left for the
+    /// rules that read it.
+    #[test]
+    fn a_frozen_tick_leaves_no_impact_of_the_tick_before() {
+        use bevy::prelude::{App, Update};
+        let mut app = App::new();
+        ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(app.world_mut(),
+            ae::RoomGeometry(ae::World::new("frozen", Vec2::splat(500.0), Vec2::ZERO, vec![])));
+        app.insert_resource(ambition_time::WorldTime::new(0.0, 1.0 / 60.0));
+        app.add_systems(Update, ground_item_physics);
+        let item = app.world_mut().spawn((
+            ItemStruckBody { impact_speed: 600.0, bodies: vec![Entity::PLACEHOLDER] },
+            ItemStruckSurface { impact_speed: 600.0 },
+        )).id();
+        app.update();
+        let item = app.world().entity(item);
+        assert!(!item.contains::<ItemStruckBody>() && !item.contains::<ItemStruckSurface>());
     }
 
     fn response() -> ItemBody {

@@ -246,7 +246,7 @@ where
         "feature.empowered",
         |empowered| {
             use std::hash::{Hash, Hasher};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
             // The REMAINING clock matters as much as the traits: an empowerment
             // restored with the wrong time left expires on a different frame,
             // and expiry is what flips invulnerability back off.

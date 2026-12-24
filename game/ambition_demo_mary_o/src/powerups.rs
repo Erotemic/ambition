@@ -112,7 +112,7 @@ impl SpentPowerBlocks {
     pub fn checksum(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         self.0.iter().fold(0u64, |acc, (room, blocks)| {
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
             room.ordinal().hash(&mut hasher);
             blocks.checksum().hash(&mut hasher);
             acc ^ hasher.finish()
@@ -165,12 +165,12 @@ impl RoomPowerBlocks {
         // checksum blind to that lets two peers disagree about how much a block
         // still owes while agreeing on the hash.
         let spent = self.spent.iter().fold(0u64, |acc, id| {
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
             id.hash(&mut hasher);
             acc ^ hasher.finish()
         });
         self.partial.iter().fold(spent, |acc, (id, taken)| {
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
             id.hash(&mut hasher);
             taken.hash(&mut hasher);
             acc ^ hasher.finish()

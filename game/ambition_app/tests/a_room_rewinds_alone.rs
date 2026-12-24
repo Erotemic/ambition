@@ -1355,6 +1355,13 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
 /// hub, Bob in `switch_lab`. Returns the host, the hub, the lab, the two
 /// guest clients and Alice's body, after five ticks of on-time input.
 fn guests_in_two_rooms() -> (Platformer2dSimHarness, LiveRoomInstance, LiveRoomInstance, [Entity; 2], Entity) {
+    guests_in_two_rooms_with(|_| {})
+}
+
+/// [`guests_in_two_rooms`], in an App that `extend` adds to.
+pub(crate) fn guests_in_two_rooms_with(
+    extend: impl Fn(&mut bevy::prelude::App),
+) -> (Platformer2dSimHarness, LiveRoomInstance, LiveRoomInstance, [Entity; 2], Entity) {
     use ambition_hosted_world::bevy_replicon::prelude::{RepliconPlugins, ServerPlugin};
     use ambition_hosted_world::{GuestSeat, HostedRole, HostedWorldPlugin, RewindsGuestRooms};
     use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
@@ -1363,6 +1370,7 @@ fn guests_in_two_rooms() -> (Platformer2dSimHarness, LiveRoomInstance, LiveRoomI
     let mut host = Platformer2dSimHarness::build(fixed_60hz_room_options(ROOM), |app, options| {
         ambition_app::rl_sim::ambition_sim_composition(app, options)?;
         app.add_plugins((RepliconPlugins.set(ServerPlugin::new(bevy::prelude::PostUpdate)), HostedWorldPlugin { role: HostedRole::Host }));
+        extend(app);
         app.finish();
         app.cleanup();
         Ok(())
@@ -1399,7 +1407,7 @@ fn guests_in_two_rooms() -> (Platformer2dSimHarness, LiveRoomInstance, LiveRoomI
 }
 
 /// Guest `seat`'s input for `tick` reaches the host.
-fn guest_sends(host: &mut Platformer2dSimHarness, clients: [Entity; 2], seat: usize, tick: u64, frame: ControlFrame) {
+pub(crate) fn guest_sends(host: &mut Platformer2dSimHarness, clients: [Entity; 2], seat: usize, tick: u64, frame: ControlFrame) {
     use ambition_hosted_world::bevy_replicon::prelude::{ClientId, FromClient};
     use ambition_hosted_world::GuestInput;
     host.world_mut().write_message(FromClient { client_id: ClientId::Client(clients[seat]), message: GuestInput { sequence: tick, tick, frame } });

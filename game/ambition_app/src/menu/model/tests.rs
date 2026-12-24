@@ -136,6 +136,41 @@ fn a_carried_key_item_is_on_the_quest_page_not_the_equipment_grid() {
     assert!(empty.contains(&line("menu.quest.carried_none")), "an empty bag carries no key item: {empty:?}");
 }
 
+/// Static review 2026-12-24, S25: every key item of the catalog fits on the
+/// QUEST page, over its hint line, and no two lines of text overlap.
+#[test]
+fn every_carried_key_item_fits_on_the_quest_page() {
+    let catalog = ambition_platformer2d::items::test_item_catalog();
+    let key_items: Vec<_> = catalog.items().filter(|item| !is_equipment(catalog, *item)).collect();
+    assert!(key_items.len() >= 10, "premise: many key items: {}", key_items.len());
+    let lead = |who: &str| (who.to_string(), "There's an inn down the street.".to_string());
+    for leads in [vec![], vec![lead("Bob"), lead("Alice")]] {
+        for count in 1..=key_items.len() {
+            let mut owned = OwnedItems::default();
+            for item in &key_items[..count] {
+                owned.grant(catalog, *item, 1);
+            }
+            let page = build_quest_page(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, &leads);
+            let names: Vec<_> = key_items[..count].iter().map(|item| catalog.display_name(*item).unwrap()).collect();
+            let mut placed = Vec::new();
+            for node in &page.nodes {
+                if let MenuNode::Text { text, x, y, size, .. } = node {
+                    if names.iter().any(|name| text == name) {
+                        placed.push((*x, *y, *size, text.clone()));
+                    }
+                }
+            }
+            assert_eq!(placed.len(), count, "each item is named once: {placed:?}");
+            for (at, (x, y, size, text)) in placed.iter().enumerate() {
+                assert!(y + size * 0.5 < 88.0, "{count} items, {} leads: `{text}` at {y} is on the hint line", leads.len());
+                for (other_x, other_y, _, other) in &placed[at + 1..] {
+                    assert!(x != other_x || (y - other_y).abs() >= *size, "{count} items, {} leads: `{text}` is on `{other}`", leads.len());
+                }
+            }
+        }
+    }
+}
+
 /// A cell states each fact once: "equipped" once, a verb once.
 #[test]
 fn a_cell_states_each_fact_once() {

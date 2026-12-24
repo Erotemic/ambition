@@ -43,6 +43,8 @@ impl TextKeys for SmashText {
         TextKey::plain("select.solo"),
         TextKey::plain("select.team_attack_off"),
         TextKey::plain("select.team_attack_on"),
+        TextKey::plain("select.hazards_off"),
+        TextKey::plain("select.hazards_on"),
         TextKey::plain("select.not_playing"),
         TextKey::with("select.controller", &["number"]),
         TextKey::plain("select.cpu"),

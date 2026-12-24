@@ -1374,8 +1374,7 @@ no duplicate Rust reader remains. Report edit-to-test time for the slice.
 **Owner:** [test-suite rationalization](test-suite-rationalization.md)
 (Jon: too many tests, not only slow ones; routine verification under 20 minutes).
 It removes low-value tests by group, with the reasons and the coverage that remains.
-Earlier: [the action plan](test-suite-consolidation-action-plan-2026-10-26.md)
-and [corpus evidence](test-corpus-static-audit-findings-2026-10-26.md).
+The earlier action plan (2026-10-26) and its records are in Git history.
 
 **Selected next action:** keep the lanes green. Steps 1 to 5 of the action
 plan are done, so what is left is the reds the lanes find; each is recorded
@@ -1385,13 +1384,13 @@ below with its cause. Steps 1 to 4:
   observes (2026-11-21);
 - step 3, the first diagnostic queue is classified (2026-11-21);
 - step 4, the repeated inputs of six modules are shared, with no test merged
-  (2026-11-21, [record](test-suite-consolidation-action-plan-2026-10-26.md#step-4-consolidate-repeated-inputs-not-the-behaviors)).
+  (2026-11-21).
 
 Step 5 is read in full. `two_players_two_live_rooms.rs` (71 tests),
 `a_room_rewinds_alone.rs` (18 witnesses, 14 hand-run controls) and the three
-reload modules (27 tests) gave 0 removals ([record](test-suite-consolidation-action-plan-2026-10-26.md#step-5-record-two_players_two_live_roomsrs-2026-11-21)).
+reload modules (27 tests) gave 0 removals (2026-11-21).
 The hosted-Smash half, `smash_in_the_host.rs`, went from 79 to 73 tests
-(2026-11-28, [record](test-suite-consolidation-action-plan-2026-10-26.md#step-5-record-smash_in_the_hostrs-2026-11-28)).
+(2026-11-28).
 Four tests that made the same call as a sibling were merged into it, and two
 print-only diagnostics whose questions are asserted elsewhere were deleted.
 No assertion was lost, and seven hosted boots are saved per run. Use
@@ -2769,7 +2768,7 @@ Done 2026-12-10: SA1–SA7 landed, each with a real customer: `./run_tests.sh --
 
 ### BOSS-CHARACTER — one character path for bosses — ✅ DONE 2026-11-21
 
-Done 2026-11-21: a boss is an instance of its prepared character; each profile names its `character`, the pack refuses a name no row answers, the Hall shows every boss character, and the inspector bridge is deleted. Owner: [boss character unification](engine/boss-character-unification.md).
+Done 2026-11-21: a boss is an instance of its prepared character; each profile names its `character`, the pack refuses a name no row answers, the Hall shows every boss character, and the inspector bridge is deleted. Owner: [boss system](engine/boss-system.md#character-construction-unification).
 
 ### RADIANT-NPC-HTN — authored NPC lives and replaceable planning — ✅ DONE 2026-11-17
 
@@ -2838,7 +2837,7 @@ Done 2026-11-16: every outdoor pair of the other worlds keeps its door, each wit
 
 ### SMASH-DEFECTS — select-screen, respawn and result lifecycle
 
-Done 2026-11-10: SD-01 to SD-05 (off-page portraits drawn, default air jumps at respawn, a result clock that ran while paused, a stale mouse at route entry, invisible page controls), each with a headless test at its owner that a poison of its fix reddens. SD-06 (47 select-screen components marked changed on every idle frame, now 0) and SD-07 (one portrait resolution per occupied card per frame, now 0; a failed load restarted every frame, 8 ms a card on a VM missing two portraits) measured before and after; the windowed UI-layout saving of SD-06 is unmeasured and not claimed. Owner: [Smash defect review](demos/smash-defect-review-2026-10-31.md).
+Done 2026-11-10: SD-01 to SD-05 (off-page portraits drawn, default air jumps at respawn, a result clock that ran while paused, a stale mouse at route entry, invisible page controls), each with a headless test at its owner that a poison of its fix reddens. SD-06 (47 select-screen components marked changed on every idle frame, now 0) and SD-07 (one portrait resolution per occupied card per frame, now 0; a failed load restarted every frame, 8 ms a card on a VM missing two portraits) measured before and after; the windowed UI-layout saving of SD-06 is unmeasured and not claimed.
 
 ### NET-INPUT-WIDTH — remove idle room consensus from every frame
 

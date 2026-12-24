@@ -76,7 +76,6 @@ The facade's mandatory, target-independent internal manifest closure already con
 5. [Content and scripting audit](content-and-scripting-audit.md): current implementation, missing semantic interfaces, and Rhai binding details.
 6. [Source map and method](source-map-and-method.md): scope, exact denominators, and source anchors.
 7. [Primary references](primary-references.md): external language, Cargo, and Godot evidence.
-8. [Implementation handoff](implementation-handoff.md): a bounded first task for the next implementation agent.
 
 ## Audit limits
 

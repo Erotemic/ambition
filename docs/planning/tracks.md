@@ -349,10 +349,6 @@ source before promotion.
   checkpoint and match-item step nested under `CoreHeldItems`. Promote
   when a real profile reveals an incorrect lifetime. Owner:
   [`engine/system-composition-audit.md`](engine/system-composition-audit.md).
-- ▢ **October 30 consignment-errand report.** The dated world-detail log
-  reported a test expecting an old Georg Canter dialogue choice. Re-run
-  `the_consignment_errand` before classifying it as a live regression.
-  Owner: [`game/world-detail-24h.md`](game/world-detail-24h.md).
 
 ## Build, platform and performance reservoir
 

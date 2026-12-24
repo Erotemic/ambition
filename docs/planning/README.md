@@ -74,9 +74,6 @@ links to.
   restructuring candidates and their triggers.
 - [`moveset-inspector.md`](moveset-inspector.md) — combat inspection and the
   moveset observatory.
-- [`test-corpus-static-audit-phase2.md`](test-corpus-static-audit-phase2.md) — initial static test-corpus inventory and analyzer limits.
-- [`test-corpus-static-audit-findings-2026-10-26.md`](test-corpus-static-audit-findings-2026-10-26.md) — corrected historical test-audit evidence.
-- [`test-suite-consolidation-action-plan-2026-10-26.md`](test-suite-consolidation-action-plan-2026-10-26.md) — superseded by test-suite rationalization.
 - [`test-suite-rationalization.md`](test-suite-rationalization.md) — current owner of the test-suite reduction.
 - [`contextual-input-and-island-pause-2026-11-24.md`](contextual-input-and-island-pause-2026-11-24.md) — the contextual binding contract (what each control means per context) and island pause.
 - [`ambition-hazard-placement-campaign.md`](ambition-hazard-placement-campaign.md) — where the authored hazard art goes, room by room: a placement brief for content authoring.
@@ -104,7 +101,6 @@ links to.
   [neural](game/neural-dimension.md), [noodle](game/noodle-dimension.md) and
   [unfinished](game/unfinished-dimension.md).
 - [`game/elemental-mine.md`](game/elemental-mine.md) — the Elemental Mine and Mother Lode.
-- [`game/sequester-legacy-rooms.md`](game/sequester-legacy-rooms.md) — receipt: six legacy rooms moved out of Fantasy.
 - [Fantasy dimension expansion](game/fantasy-expansion.md) — new routes,
   settlements and dungeons beyond the Old Watch.
 - [`game/computational-dimension-design-lab.md`](game/computational-dimension-design-lab.md)
@@ -132,7 +128,6 @@ links to.
 - [`game/history-atlas-report.md`](game/history-atlas-report.md) — dated History coverage and worldbuilding inventory.
 - [`game/world-composition.md`](game/world-composition.md) — game-specific world structure and composition.
 - [`game/world-layers-and-travel.md`](game/world-layers-and-travel.md) — route, layering, and travel semantics.
-- [`game/world-detail-24h.md`](game/world-detail-24h.md) — completed world-detail run and remaining revalidation.
 - [`game/art-and-ambiance.md`](game/art-and-ambiance.md) — backgrounds, terrain
   skins, foregrounds and motes for each biome; the rules of the art lane.
 - [`game/collision-guided-environmental-composition.md`](game/collision-guided-environmental-composition.md) — making platforms read as branches, ledges and masonry: art beyond clean collision (the spectral-wing pilot).
@@ -418,7 +413,6 @@ links to.
 - [`engine/dialogue-continuity.md`](engine/dialogue-continuity.md)
 - [`engine/authored-gameplay-logic-and-orchestration.md`](engine/authored-gameplay-logic-and-orchestration.md)
 - [`engine/boss-system.md`](engine/boss-system.md) — actor-local boss behavior.
-- [`engine/boss-character-unification.md`](engine/boss-character-unification.md) — one character body path, optional boss attributes, and multi-character encounters; agent handoff.
 - [`engine/boss-design.md`](engine/boss-design.md) — boss fight quality.
 - [`engine/procedural-dialogue-mumblespeak.md`](engine/procedural-dialogue-mumblespeak.md)
   — speech-like dialogue sounds without recorded lines; deferred.
@@ -463,8 +457,6 @@ links to.
   optional Bevy 3D cards/meshes beside current 2D views.
 - [`engine/sprite-renderer.md`](engine/sprite-renderer.md) — renderer contract and
   [remaining sprite work](../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#remaining-work).
-- [`engine/external-art-library-migration.md`](engine/external-art-library-migration.md)
-  — shared content libraries and explicit game selection.
 - [`engine/character-texel-density.md`](engine/character-texel-density.md) —
   sheet pixels per world unit; the cast rollout is on hold.
 - [`engine/runtime-rigged-sprite-animation.md`](engine/runtime-rigged-sprite-animation.md)

@@ -20,7 +20,7 @@ dev/
   bevy_ceiling/              # Baseline: the frame cost of an empty Bevy window
   bevy_idle_systems/         # Baseline: the frame cost of idle systems
   experiments/  measurements/  reviews/                # Dated evidence
-  migration-scripts/  patches/  prompts/  staging/     # Kept one-off work
+  patches/  prompts/                                   # Kept one-off work
 ```
 
 `dev/` is **not** a TODO list (use [`docs/planning/queues/`](../docs/planning/queues/README.md)), **not** a feature log

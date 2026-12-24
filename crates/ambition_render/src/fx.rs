@@ -21,7 +21,6 @@ use ambition_sprite_sheet::character::CharacterAnimator;
 use ambition_sprite_sheet::fx::AuthoredEffect;
 use ambition_vfx::FxId;
 
-use ambition_persistence::settings::ParticleDetail;
 use crate::rendering::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 // The VFX message vocabulary lives in `ambition_vfx`, so a sim system can
@@ -341,6 +340,7 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
     quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
     // Counts the bursts, so two from one spot do not throw the same rays.
     mut bursts: Local<usize>,
+    particle_art: particle_art::DrawnParticles,
     mut defeat_accents: Local<std::collections::BTreeMap<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, i32, i32), f64>>,
 ) {
     let session_scope = SessionSpawnScope::for_optional_active_session(active_session.as_deref());
@@ -457,7 +457,9 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
             VfxMessage::Dust { pos, facing } => {
                 // The authored puff where the sheet has one; the procedural
                 // dots where it does not (a composition without the FX sheet).
-                if resolve_drawable(&sprite_content, assets.as_deref(), LANDING_PUFF_FX).is_some() {
+                if particle_art.look().is_some() {
+                    spawn_ground_dust(&mut commands, spawn_scope, world, pos, &[-1.0, 1.0], 1.0, *bursts);
+                } else if resolve_drawable(&sprite_content, assets.as_deref(), LANDING_PUFF_FX).is_some() {
                     spawn_effect(
                         &sprite_content,
                         &mut commands,
@@ -482,6 +484,15 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                     heart_images.entry(style).or_insert_with(|| images.add(heart_sprite_image(style))).clone()
                 });
                 spawn_hearts(&mut commands, spawn_scope, world, image, pos, count as usize, style)
+            }
+            // The painted skid is a few pixels tall at this size. Drawn puffs
+            // hold up there, and match the smoke of a launch. A move that asks
+            // for a big one gets the painting.
+            VfxMessage::Effect { pos, fx, pose, scale }
+                if fx == SKID_PUFF_FX && scale <= 1.5 * SKID_PUFF_FX_SCALE && particle_art.look().is_some() =>
+            {
+                let side = if pose.mirror { 1.0 } else { -1.0 };
+                spawn_ground_dust(&mut commands, spawn_scope, world, pos, &[side], scale / SKID_PUFF_FX_SCALE, *bursts);
             }
             VfxMessage::Effect {
                 pos,
@@ -951,20 +962,10 @@ pub fn update_particles(
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx,
     pace: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
-    quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
-    // Without the asset stores (a headless test) every particle is flat.
-    images: Option<ResMut<Assets<Image>>>,
-    layouts: Option<ResMut<Assets<TextureAtlasLayout>>>,
-    mut drawn_art: Local<Option<particle_art::ParticleArt>>,
+    particle_art: particle_art::DrawnParticles,
     mut query: Query<(Entity, &mut ParticleVisual, &mut Transform, WorldSpriteRaster, Option<&FractureVisual>)>,
 ) {
-    let detail = quality.map_or(ParticleDetail::Flat, |quality| quality.budget.particles.detail);
-    if detail != ParticleDetail::Flat && drawn_art.is_none() {
-        if let (Some(mut images), Some(mut layouts)) = (images, layouts) {
-            *drawn_art = Some(particle_art::ParticleArt::draw(&mut images, &mut layouts));
-        }
-    }
-    let drawn_art = drawn_art.as_ref().filter(|_| detail != ParticleDetail::Flat);
+    let drawn_art = particle_art.look();
     for (entity, mut p, mut transform, mut art, fracture) in &mut query {
         let dt = time.delta_secs() * fracture.map_or(1.0, |_| pace.scale_of(entity));
         // Drawn smoke hangs and tears; a square has nothing to show for it.
@@ -975,13 +976,14 @@ pub fn update_particles(
             continue;
         }
         let down = fracture.map_or(BVec2::Y, |stamp| gravity.dir_at(Some(stamp.0.room), p.pos));
-        let acceleration = down * (p.gravity * dt);
+        // Drawn smoke floats; under a square's weight it sinks into the floor.
+        let acceleration = down * if hangs { 0.0 } else { p.gravity * dt };
         p.vel += acceleration;
         let drag = (1.0 - p.drag * dt).clamp(0.0, 1.0);
         p.vel *= drag;
         let velocity = p.vel;
         p.pos += velocity * dt;
-        if let Some(drawn) = drawn_art.filter(|_| particle_art::covers(p.kind)) {
+        if let Some((drawn, detail)) = drawn_art.filter(|_| particle_art::covers(p.kind)) {
             let seed = entity.to_bits() as u32;
             let look = particle_art::dress(&p, seed, screen_angle(p.vel), detail);
             if let Some(world) = world.of(entity) {
@@ -989,11 +991,7 @@ pub fn update_particles(
                     + particle_art::curl(&p, seed).extend(0.0);
             }
             transform.rotation = bevy::math::Quat::from_rotation_z(look.turn);
-            art.edit(|sprite| {
-                drawn.bind(sprite, look.cell);
-                sprite.custom_size = Some(look.size);
-                sprite.color = look.color;
-            });
+            drawn.draw(&mut art, look.cell, look.size, look.color);
             continue;
         }
         let t = (p.age / p.lifetime).clamp(0.0, 1.0);
@@ -1124,8 +1122,10 @@ pub fn update_impacts(
     mut commands: Commands,
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
+    particle_art: particle_art::DrawnParticles,
     mut query: Query<(Entity, &mut ImpactVisual, &mut Transform, WorldSpriteRaster)>,
 ) {
+    let drawn_art = particle_art.look();
     let dt = time.delta_secs();
     for (entity, mut fx, mut transform, mut art) in &mut query {
         fx.age += dt;
@@ -1138,6 +1138,12 @@ pub fn update_impacts(
         let alpha = 0.82 * (1.0 - t);
         if let Some(world) = world.of(entity) {
             transform.translation = world_to_bevy(&world.0, fx.pos, WORLD_Z_FX + 1.0);
+        }
+        if let Some((drawn, _)) = drawn_art {
+            // Bursts open and slows, as the blow it stands for does.
+            let opened = fx.radius + 46.0 * (1.0 - (1.0 - t).powi(3));
+            drawn.draw(&mut art, particle_art::FLASH, BVec2::splat(opened * 1.3), Color::srgba(1.0, 0.95, 0.70, alpha));
+            continue;
         }
         art.set_size_and_color(BVec2::splat(radius), Color::srgba(1.0, 1.0, 0.35, alpha));
     }
@@ -1682,6 +1688,51 @@ pub fn spawn_dust(
     }
 }
 
+/// Dust kicked up at the feet: low puffs that roll away along the ground to
+/// each of `sides` (`-1` is left), the leading ones smaller and faster.
+fn spawn_ground_dust(
+    commands: &mut Commands,
+    session_scope: Option<SessionSpawnScope>,
+    world: &ae::World,
+    feet: ae::Vec2,
+    sides: &[f32],
+    size: f32,
+    salt: usize,
+) {
+    const PUFFS: usize = 5;
+    const COLOR: [f32; 4] = [0.90, 0.84, 0.77, 0.72];
+    let Some(session_scope) = session_scope else {
+        return;
+    };
+    for &side in sides {
+        for i in 0..PUFFS {
+            let lead = i as f32 / (PUFFS - 1) as f32;
+            let jitter = ((i * 5 + salt * 3) % 7) as f32 / 6.0;
+            let radius = size * (3.4 - 1.3 * lead + 0.8 * jitter);
+            let pos = feet + ae::Vec2::new(side * size * (2.0 + 5.0 * lead), -radius);
+            commands.spawn_session_scoped(
+                session_scope,
+                (
+                    PreparedSpriteFrame::colored(rgba(COLOR[0], COLOR[1], COLOR[2], COLOR[3]), BVec2::splat(radius))
+                        .with_plane(),
+                    Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX)),
+                    ParticleVisual {
+                        kind: ParticleKind::Dust,
+                        pos,
+                        vel: ae::Vec2::new(side * (28.0 + 95.0 * lead + 18.0 * jitter), -(4.0 + 14.0 * jitter)) * size,
+                        age: 0.0,
+                        lifetime: 0.20 + 0.08 * jitter,
+                        radius,
+                        rgba: COLOR,
+                        gravity: 0.0,
+                        drag: particle_drag(ParticleKind::Dust),
+                    },
+                ),
+            );
+        }
+    }
+}
+
 pub fn spawn_blink_effects(
     sprite_content: &ambition_sprite_sheet::SpriteContent,
     commands: &mut Commands,
@@ -1717,6 +1768,7 @@ pub fn update_blink_preview(
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
         ambition_platformer2d_core::RoomGeometry,
     >,
+    particle_art: particle_art::DrawnParticles,
     fact: Res<ambition_sim_view::BlinkPreviewFact>,
     active_session: Option<Res<ActiveSessionScope>>,
     mut existing: Query<(
@@ -1758,6 +1810,7 @@ pub fn update_blink_preview(
         }
     };
 
+    let drawn_art = particle_art.look();
     let mut drawn = vec![false; rings.len()];
     for (entity, ember, mut transform, mut art, stamp) in &mut existing {
         let Some((room, world, reticle)) = rings.get(ember.ring).copied().flatten() else {
@@ -1774,7 +1827,11 @@ pub fn update_blink_preview(
         let offset = ae::Vec2::new(angle.cos(), angle.sin()) * reticle.body_min_extent * 0.45;
         transform.translation = world_to_bevy(&world.0, reticle.target + offset, WORLD_Z_FX + 1.5);
         let extent = BVec2::splat((reticle.body_min_extent * 0.18 * pulse).max(1.0));
-        art.set_size_and_color(extent, color(reticle.precision));
+        if let Some((drawn, _)) = drawn_art {
+            drawn.draw(&mut art, particle_art::SPARK, extent * 2.4, particle_art::lit(color(reticle.precision)));
+        } else {
+            art.set_size_and_color(extent, color(reticle.precision));
+        }
         drawn[ember.ring] = true;
     }
 
@@ -2327,6 +2384,12 @@ pub fn install_fx_pipeline(app: &mut bevy::prelude::App) {
     app.add_systems(Update, crate::hud::show_view_captions.run_if(session_world_exists));
     app.add_systems(
         Update,
+        particle_art::draw_particle_art
+            .before(update_particles)
+            .run_if(not(resource_exists::<particle_art::ParticleArt>)),
+    );
+    app.add_systems(
+        Update,
         (
             update_particles.run_if(any_with_component::<ParticleVisual>),
             update_beams.run_if(any_with_component::<BeamVisual>),
@@ -2336,6 +2399,9 @@ pub fn install_fx_pipeline(app: &mut bevy::prelude::App) {
             portal_fault::update_portal_fault_glyphs.run_if(any_with_component::<PortalFaultGlyphVisual>),
         )
             .chain()
+            // In the frame it opens, or a particle is a flat square until the
+            // next one. A burst each tick would always show some.
+            .after(vfx_spawn_messages)
             .before(crate::rendering::WorldLabelLayoutSet)
             .run_if(session_world_exists),
     );
@@ -2369,16 +2435,17 @@ mod install_tests {
         update
             .initialize(app.world_mut())
             .expect("the Update schedule initializes");
-        // Sixteen: the eleven registered systems plus the five
+        // Twenty: the twelve registered systems plus the eight
         // `apply_deferred` sync points Bevy inserts between chained members.
         // They cannot be filtered out, because without the `debug` feature
         // every system name is a placeholder. If Bevy changes its sync-point
         // policy, update this count.
         assert_eq!(
             update.systems_len(),
-            16,
+            20,
             "the FX pipeline lost a stage in the carve: 3 request systems + \
-             vfx_spawn_messages + the view captions + 6 ageing systems, plus 5 \
+             vfx_spawn_messages + the view captions + the particle atlas + \
+             6 ageing systems, plus 8 \
              Bevy sync points"
         );
     }

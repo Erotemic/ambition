@@ -104,9 +104,10 @@ uv run --project tools/ambition_ldtk_tools python \
 Without `--rooms=` the generator rebuilds every room in the world. If the
 generator refuses, fix the code. Do not edit the LDtk to work around a refusal.
 
-⚠ **Two generators ignore `--rooms=` and replace every room they make:**
-`noodly_temple` and `hall_of_biomes`. They do not use `make_rooms` from
-`tools/ambition_ldtk_tools/specs/district_kit.py`, which reads the option.
+A generator does not replace a room that is LDtk-owned: edit that room in LDtk,
+or give it back to its generator with `level ownership release <room>`.
+`hall_of_biomes` makes its whole hall and refuses `--rooms=`; read its docstring
+before you use `--apply`.
 
 A generator writes its rooms into the world file one at a time, and the kit
 repairs and validates the world after the last room. A failed run can leave
@@ -118,9 +119,6 @@ room changes:
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools \
   level regenerate <room>
 ```
-
-⚠ Do not use `level regenerate` for a `hall_of_biomes` room. That generator
-always writes the real `sandbox.ldtk`, not the scratch copy.
 
 ## 7. Verify
 

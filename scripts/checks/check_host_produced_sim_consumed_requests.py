@@ -975,14 +975,6 @@ def message_crossings(repo: Path = REPO) -> dict[str, tuple[list[str], list[str]
 #: ⭐ TWO OF THE FOUR ARE BENIGN, AND THEY ARE THE USEFUL PART — each shows a
 #: general escape this question can choose rather than an accident.
 MESSAGE_ADJUDICATED: dict[str, str] = {
-    "PokerCommand": (
-        "NOT ONE CHANNEL: the simulation's writer and the host's reader are two "
-        "tables. At a table in the world the card view writes it in `Update` and "
-        "`in_world::press_at_the_table` turns it into the seat's input "
-        "(`SeatActivityPresses`), which is the recorded frame; `poker.leave` "
-        "writes it for the poker screen, whose session is not in the rewind "
-        "(read 2026-12-24)"
-    ),
     # ✅ `PlayerHealRequested` LEFT THIS TABLE ON 2026-09-28 BECAUSE THE CODE
     # CHANGED. The menu writes an `ItemUseRequested` host intent; the
     # simulation spends the cell and raises the heal on the stamped tick

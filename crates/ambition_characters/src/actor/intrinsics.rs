@@ -119,6 +119,9 @@ pub struct CharacterMount {
     /// shoulder says where the shoulder is.
     #[serde(default)]
     pub saddle: Option<(f32, f32)>,
+    /// The rider is inside this mount and is not drawn (a ship).
+    #[serde(default)]
+    pub encloses: bool,
     /// Travel speed along the facing and down axes. Zero forward speed permits steering.
     #[serde(default)]
     pub cruise: Option<(f32, f32)>,

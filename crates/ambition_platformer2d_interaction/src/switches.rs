@@ -420,11 +420,32 @@ pub fn switch_used_flag(switch_id: &str) -> String {
 #[require(crate::ActivationState)]
 pub struct SwitchFeature {
     pub activation: SwitchActivation,
+    pub art: SwitchArt,
+}
+
+/// What a player sees where a switch is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SwitchArt {
+    /// The engine's lever, which shows on and off.
+    #[default]
+    Lever,
+    /// A prop of the room (a keypad, a bell, a winch) is the thing worked, and
+    /// the switch draws nothing.
+    Prop,
 }
 
 impl SwitchFeature {
     pub fn new(activation: SwitchActivation) -> Self {
-        Self { activation }
+        Self { activation, art: SwitchArt::default() }
+    }
+
+    pub fn with_art(self, art: SwitchArt) -> Self {
+        Self { art, ..self }
+    }
+
+    /// Whether the switch is drawn as a lever.
+    pub fn draws_a_lever(&self) -> bool {
+        self.art == SwitchArt::Lever && SwitchAction::parse(&self.activation.action).draws_a_switch()
     }
 }
 

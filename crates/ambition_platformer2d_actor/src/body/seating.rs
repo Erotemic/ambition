@@ -287,7 +287,7 @@ pub(crate) fn advance(
 
 #[derive(bevy::ecs::system::SystemParam)]
 /// Seat candidates for the same cut that selects the other Interact uses
-/// (published as [`SeatOffers`] by [`offer_seats`]).
+/// (published as [`SeatOffers`] by `offer_seats`).
 pub struct SeatOptions<'w, 's> {
     book: Option<Res<'w, LifeBook>>,
     /// `Option`: the selection that holds this param runs where no session

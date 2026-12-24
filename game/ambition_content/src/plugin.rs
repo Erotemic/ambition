@@ -72,6 +72,7 @@ impl Plugin for AmbitionContentPlugin {
         super::gate_network::register(app);
         super::gate_sickness::install(app);
         super::sky::warp::install(app);
+        super::imagination_ship::install(app);
         super::sky::rocks::install(app);
         // The gate terminal's local state and its input claim.
         super::gate_terminal::register(app);

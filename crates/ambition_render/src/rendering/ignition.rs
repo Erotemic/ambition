@@ -13,7 +13,7 @@ use ambition_sprite_sheet::character::rigged::{
     ComposedBodyDemand, ComposedBodyDemandSet,
 };
 use ambition_vfx::{
-    ignition::{FlameDirection, FlameForm, FlamePalette, IgnitionLook},
+    ignition::{AuraStyle, FlameDirection, FlameForm, FlamePalette, IgnitionLook},
     ignition_art::{FireBed, FireDepth, IgnitionRegions},
     ignition_leases::IgnitionLeases,
 };
@@ -60,9 +60,10 @@ pub(super) fn install(app: &mut App) {
     }
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     bevy::asset::embedded_asset!(app, "ignition.wgsl");
-    let atlas = flame_tongues(app);
+    let tongues = fire_sheet(app, FLAME_TONGUES);
+    let auras = AURA_SHEETS.map(|(style, path)| (style, fire_sheet(app, path)));
     let solid = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
-    app.insert_resource(FlameAtlas { tongues: atlas, solid });
+    app.insert_resource(FlameAtlas { tongues, auras, solid });
     app.add_plugins(Material2dPlugin::<IgnitionMaterial>::default());
     install_planar_mesh_2d::<IgnitionMaterial>(app);
     #[cfg(feature = "card_view")]
@@ -109,6 +110,7 @@ pub(super) fn install(app: &mut App) {
 #[derive(Resource)]
 struct FlameAtlas {
     tongues: Handle<Image>,
+    auras: [(AuraStyle, Handle<Image>); AURA_SHEETS.len()],
     /// One opaque texel: the body a fire bed burns on.
     solid: Handle<Image>,
 }
@@ -120,7 +122,24 @@ struct FlameAtlas {
 /// no asset server (a headless test) gets an empty texture and draws no tongue.
 const FLAME_TONGUES: &str = "sprites/full/entities/flame_tongues.png";
 
-fn flame_tongues(app: &mut App) -> Handle<Image> {
+/// The authored frames of each style of aura (`targets/props/power_aura.py`):
+/// the shares of a look's edge, middle, core and spark in the four channels.
+/// Read as the tongues are.
+const AURA_SHEETS: [(AuraStyle, &str); 5] = [
+    (AuraStyle::Burst, "sprites/full/entities/aura_burst.png"),
+    (AuraStyle::Corona, "sprites/full/entities/aura_corona.png"),
+    (AuraStyle::Surge, "sprites/full/entities/aura_surge.png"),
+    (AuraStyle::Shroud, "sprites/full/entities/aura_shroud.png"),
+    (AuraStyle::Instinct, "sprites/full/entities/aura_instinct.png"),
+];
+
+impl FlameAtlas {
+    fn aura(&self, style: AuraStyle) -> Handle<Image> {
+        self.auras.iter().find(|(named, _)| *named == style).map_or_else(Handle::default, |(_, sheet)| sheet.clone())
+    }
+}
+
+fn fire_sheet(app: &mut App, path: &'static str) -> Handle<Image> {
     use bevy::image::{ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
     match app.world().get_resource::<AssetServer>() {
         Some(server) => server
@@ -129,7 +148,7 @@ fn flame_tongues(app: &mut App) -> Handle<Image> {
                 settings.is_srgb = false;
                 settings.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor::linear());
             })
-            .load(FLAME_TONGUES),
+            .load(path),
         None => app.world_mut().resource_mut::<Assets<Image>>().add(Image::transparent()),
     }
 }
@@ -499,6 +518,12 @@ fn source_frame(
     })
 }
 
+/// What a cell of [`AURA_SHEETS`] covers, in body heights from between the
+/// feet: to each side, over the ground and under it, at this reach.
+/// `ignition.wgsl` has the same numbers.
+const AURA_CELL: Vec3 = Vec3::new(1.05, 2.05, 0.2);
+const AURA_REACH: f32 = 0.55;
+
 fn flame_axes(
     body: &Transform,
     source: &Transform,
@@ -571,11 +596,16 @@ fn sample_sprite(
     let (rise, side) = if bed_height.is_some() {
         let smoke = if flames.coals.smoke > 0.01 { full * SMOKE_RISE } else { 0.0 };
         ((reach * 1.45).max(smoke).max(full * 0.2), full * 0.4)
+    } else if matches!(flames.look.form, FlameForm::Aura(_)) {
+        let size = reach / AURA_REACH;
+        let body_side = 0.5 * (right.x.abs() * aspect + right.y.abs());
+        ((AURA_CELL.y * size - 1.0).max(0.0), (AURA_CELL.x * size - body_side).max(0.0))
     } else {
         (reach, 0.092)
     };
     let displaced = (-down + right * lean) * rise * square_to_sprite;
-    let margin = right.abs() * (side * square_to_sprite);
+    let foot = if matches!(flames.look.form, FlameForm::Aura(_)) { AURA_CELL.z * reach / AURA_REACH } else { 0.0 };
+    let margin = (right.abs() * side + down.abs() * foot) * square_to_sprite;
     let lo = displaced.min(Vec2::ZERO) - margin;
     let hi = Vec2::ONE + displaced.max(Vec2::ZERO) + margin;
     let span = hi - lo;
@@ -611,20 +641,30 @@ fn sample_sprite(
                 .extend(flames.look.body_glow * surface),
             image: source.image,
             sampling: Vec4::new(f32::from(steps), source.mask_opacity.max(0.01), sense, embers * flames.look.embers),
-            flame_sprites: atlas.tongues.clone(),
+            flame_sprites: match flames.look.form {
+                FlameForm::Aura(style) => atlas.aura(style),
+                FlameForm::Fire | FlameForm::Candle => atlas.tongues.clone(),
+            },
             shape: [
                 Vec4::new(
                     flames.look.tongue,
                     flames.look.crown,
-                    flames.coals.caught,
-                    if flames.look.form == FlameForm::Candle { 1.0 } else { 0.0 },
+                    if matches!(flames.look.form, FlameForm::Aura(_)) { flames.look.light } else { flames.coals.caught },
+                    match flames.look.form {
+                        FlameForm::Fire => 0.0,
+                        FlameForm::Candle => 1.0,
+                        FlameForm::Aura(_) => 2.0,
+                    },
                 ),
-                Vec4::new(
+                if matches!(flames.look.form, FlameForm::Aura(_)) {
+                    let [r, g, b] = flames.look.spark;
+                    Vec4::new(r, g, 0.0, b)
+                } else { Vec4::new(
                     flames.coals.heat,
                     flames.coals.smoke,
                     if bed_height.is_some() { full } else { 0.0 },
                     flames.intensity,
-                ),
+                ) },
             ],
         },
         IgnitionDraw {

@@ -332,3 +332,13 @@ have different severity policy without parallel lowering paths.
   draft or mint a content fingerprint. Do not cite the session lifecycle
   machinery as the content verb — that conflation was corrected in this ADR
   once already.
+
+## Known exception: the character-preparation backstop
+
+Delete this section when the backstop is gone.
+
+`CharacterPreparationPlugin` (`crates/ambition_characters/src/prepared.rs`) still
+has a `finish()` hook and a `PreStartup` backstop, so that deletion criterion is
+not met. Do not remove the backstop yet. Headless tests and tools call
+`App::update` directly, which does not run `finish()`. Without the backstop,
+their characters are not prepared.

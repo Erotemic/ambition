@@ -263,6 +263,9 @@ pub fn detect_room_transition_system(
             Option<&ambition_characters::control::DrivingParticipant>,
             // A body in a passage is already going through a door.
             bevy::prelude::Has<super::passage::ZonePassage>,
+            Option<&ambition_platformer2d_core::BodyFlightState>,
+            // Something carries it: a ship it flies.
+            bevy::prelude::Has<ambition_platformer2d_core::PoseOwnedExternally>,
         ),
         Without<ambition_combat::death_rules::OutOfPlay>,
     >,
@@ -309,7 +312,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
                 else { return false; };
             if sim_ids.id_of(entity).as_ref() != Some(&vote.body)
                 || rooms.live().of(entity) != vote.body.room { return false; }
-            let Ok((kin, _, _, in_passage)) = bodies.get(entity) else { return false; };
+            let Ok((kin, _, _, in_passage, _, _)) = bodies.get(entity) else { return false; };
             if in_passage { return false; }
             let Some(definition) = rooms.definition_of(entity) else { return false; };
             let Some(zone) = rooms.rooms().spec(definition).loading_zones.iter()
@@ -333,7 +336,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
         let Some(subject_entity) = ambition_platformer2d_actor::control::body_driving_seat(&drivers, seat) else {
             continue;
         };
-        let Ok((kin, sweep, driver, in_passage)) = bodies.get(subject_entity) else {
+        let Ok((kin, sweep, driver, in_passage, flight, carried)) = bodies.get(subject_entity) else {
             continue;
         };
         if in_passage {
@@ -470,6 +473,15 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
         {
             continue;
         }
+        // A jump does not leave the sky: only a body that flies, or that
+        // something carries, goes up through a boundary of scale.
+        if zone.zone.presentation == ambition_platformer2d_world::rooms::LoadingZonePresentation::Boundary
+            && zone.zone.aabb.min.y <= 0.0
+            && !carried
+            && !flight.is_some_and(|flight| flight.fly_enabled)
+        {
+            continue;
+        }
         // A door takes the press only when the press is selected for it
         // (`select_interactions`, interaction I2): a body to talk to nearer
         // than the door, a switch or a chest in reach, or a mount a body on
@@ -566,7 +578,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             for slot in &group {
                 let Some(entity) = ambition_platformer2d_actor::control::body_driving_seat(&drivers, *slot)
                     else { available = false; break; };
-                if bodies.get(entity).map_or(true, |(_, _, _, in_passage)| in_passage)
+                if bodies.get(entity).map_or(true, |(_, _, _, in_passage, _, _)| in_passage)
                     || sim_state.holds(slot.0 as usize) { available = false; break; }
                 let Some(body) = sim_ids.id_of(entity) else { available = false; break; };
                 if *slot != seat {

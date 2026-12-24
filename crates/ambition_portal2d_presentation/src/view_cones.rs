@@ -1012,6 +1012,7 @@ pub fn sync_portal_view_cones(
     mut assets: ConeRigAssets,
     time: Res<Time>,
     portals: Query<(Entity, &PlacedPortal)>,
+    held: Query<(), With<ambition_portal2d::extension::HeldPortalOf>>,
     presented_time: Option<Res<crate::PortalPresentedTime>>,
     mut rigs: Query<(
         Entity,
@@ -1044,6 +1045,11 @@ pub fn sync_portal_view_cones(
     // a live room with no eye has none.
     // Each window at the time bodies are drawn (`PortalPresentedTime`).
     let presented = crate::presented_portals(portals.iter(), presented_time.as_deref());
+    // The portals a body holds in the open: a window of one is a funnel as far
+    // as its viewer is not through it (`geometry::share_through`).
+    let held_at = |portal: &PlacedPortal| {
+        presented.iter().any(|(entity, placed)| placed.channel == portal.channel && placed.pos == portal.pos && held.contains(*entity))
+    };
     let by_room = frames.portals_by_room(presented.iter().map(|(entity, portal)| (*entity, portal)));
     let effective = effective_portal_capture_budget(&config, &quality);
     let mut eyes: Vec<RoomEye> = Vec::new();
@@ -1227,6 +1233,9 @@ pub fn sync_portal_view_cones(
         } else {
             WindowShape::SHUT
         };
+        let whole = want;
+        let through = held_at(&portal).then(|| viewer.map_or(0.0, |viewer| geometry::share_through(viewer, &enter)));
+        let want = if through.is_some() { want.funnelled(enter.half_length) } else { want };
         rig.shown = if plan.cut {
             WindowShape::SHUT
         } else if rig.shown.is_shut() && taken_over > 0.0 {
@@ -1253,7 +1262,8 @@ pub fn sync_portal_view_cones(
         // Drawn flush with the face as the viewer reaches the opening, by
         // where it is (`flush_with_the_face`), as far as the window is open.
         let opened = if plan.target > 0.0 { (rig.blend / plan.target).clamp(0.0, 1.0) } else { 0.0 };
-        let cone = rig.shown.flushed(plan.flush * opened, reach).cone(&enter, &exit, convention);
+        let drawn = through.map_or(rig.shown, |through| rig.shown.eased_toward(whole, through));
+        let cone = drawn.flushed(plan.flush * opened * through.unwrap_or(1.0), reach).cone(&enter, &exit, convention);
         let render = cone_render(
             &cone,
             &enter,
@@ -1367,6 +1377,9 @@ pub fn sync_portal_view_cones(
         } else {
             WindowShape::SHUT
         };
+        let whole = want;
+        let through = held_at(portal).then(|| viewer.map_or(0.0, |viewer| geometry::share_through(viewer, &enter)));
+        let want = if through.is_some() { want.funnelled(enter.half_length) } else { want };
         // A new window opens out of its aperture; one that takes its viewer
         // from its partner starts where the partner was.
         let shown = if taken_over > 0.0 {
@@ -1375,7 +1388,9 @@ pub fn sync_portal_view_cones(
             ease_window(WindowShape::SHUT, want, step, time.delta_secs(), &enter, &exit, convention, view)
         };
         let opened = if plan.target > 0.0 { (blend / plan.target).clamp(0.0, 1.0) } else { 0.0 };
-        let cone = (!shown.is_shut()).then(|| shown.flushed(plan.flush * opened, reach).cone(&enter, &exit, convention));
+        let drawn = through.map_or(shown, |through| shown.eased_toward(whole, through));
+        let flush = plan.flush * opened * through.unwrap_or(1.0);
+        let cone = (!shown.is_shut()).then(|| drawn.flushed(flush, reach).cone(&enter, &exit, convention));
         let (z, pane_dominant) = pane_z(&config, viewer, portal, &partner, None);
         let render = cone.as_ref().and_then(|cone| {
             cone_render(

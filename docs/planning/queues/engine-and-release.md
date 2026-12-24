@@ -45,19 +45,22 @@ process uses about 4 GB.
 
 Measured 2026-12-24, at Medium, 1280x720.
 
-| Count | Full Western room (`frontier_belt_east_dunes`) | `intro_hobford` |
+| Count | Full Western room (`frontier_belt`) | `intro_hobford` |
 | --- | --- | --- |
-| Instructions for one tick | 5.5 M | 5.1 M |
-| Visible sprites | 41 of 250 | 170 of 353 |
-| Fragments shaded | 3.0 M | 9.7 M |
-| Decoded pictures | @MEM@ | @MEMH@ |
+| Instructions for one tick | 5.5 M (its East Dunes part) | 5.1 M |
+| Visible sprites | 41 of 1,423 | 170 of 353 |
+| Fragments shaded | 2.3 M | 9.7 M |
+| Decoded pictures | 243 MB in 442 images | 197 MB in 425 images |
+
+Before props loaded on demand, the East Dunes alone held 300 MB in 1,941 images
+and Hobford 362 MB in 2,017.
 
 - Tick: `scripts/measure/sim_tick_instructions.sh`. The rooms cost almost the
   same, so the cost is the fixed cost of the systems, not of the bodies.
 - Draws and pictures: `AMBITION_PROFILE_CENSUS=1` with `capture_scene`. Read the
   `[census] draws`, `[census] assets` and `[image-census]` lines.
-- Not reduced yet: five aura sheets and the flame tongues load at full size at
-  start (27 MB, `rendering/ignition.rs`), and no room drew them.
+- Next: the start of the game. It takes about 65,000 M instructions, and the
+  compile of the Yarn files is the largest part in the profile.
 
 ## Limits
 
@@ -85,8 +88,8 @@ owner page. None has a new failing test yet.
   [remaining gameplay work](../engine/remaining-gameplay-and-authoring-work.md).
 - **The colorblind setting does nothing.** No renderer reads it. Owner:
   [UI and accessibility](../engine/ui-localization-and-accessibility.md).
-- **Defects from the review of Jon's private list, 2026-12-24.** Four are high:
-  Bob's rescue can be lost, a provoked NPC is not a foe to player targeting,
+- **Defects from the review of Jon's private list, 2026-12-24.** Three are high:
+  a provoked NPC is not a foe to player targeting,
   crawlers leave the room, and a provoked flyer toggles flight on each tick.
   Owner: [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
 - **Defects from the static code review, 2026-12-24.** Nobody has reproduced them:

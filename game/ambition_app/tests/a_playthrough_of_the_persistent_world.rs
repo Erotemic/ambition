@@ -290,7 +290,7 @@ pub(crate) fn without_resident_travel(
     value
 }
 
-fn a_session_loaded_from(
+pub(crate) fn a_session_loaded_from(
     root: &ambition_platformer2d::persistence::PersistenceRoot,
     written: &ambition_platformer2d::persistence::save_data::AmbitionGameSaveData,
 ) -> App {

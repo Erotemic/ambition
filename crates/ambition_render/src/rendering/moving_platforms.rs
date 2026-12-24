@@ -170,6 +170,24 @@ fn sheet_point(platform: &MovingPlatformState, at: ae::Vec2) -> ae::Vec2 {
 #[derive(Default)]
 pub struct PresentedPlatforms(std::collections::HashMap<(LiveRoomInstance, usize), ambition_sim_view::PresentedPose>);
 
+/// How a thing that shakes at one speed ([`PlatformLook::hum`]) is off its
+/// place: how far up (screen), and its turn. Its still end stays where it is.
+fn hum_offset(look: &PlatformLook, platform: &MovingPlatformState, mended: impl Fn(&str) -> bool, tick: u64) -> Option<(f32, f32)> {
+    let hum = look.hum.as_ref()?;
+    if hum.mended_by.as_deref().is_some_and(mended) {
+        return Some((0.0, 0.0));
+    }
+    let strength = hum.strength(platform.last_delta().x * TICKS_PER_SECOND);
+    // Two rates that do not meet: it rattles, and does not swing.
+    let t = tick as f32 / TICKS_PER_SECOND * std::f32::consts::TAU;
+    let shake = hum.shake_px * strength * (0.7 * (t * 13.0).sin() + 0.3 * (t * 21.7).sin());
+    let turn = shake / platform.size.x.max(1.0) * if hum.east_end { 1.0 } else { -1.0 };
+    Some((shake * 0.5, turn))
+}
+
+/// The rate of the simulation.
+const TICKS_PER_SECOND: f32 = 60.0;
+
 /// Whether the sheet is drawn flipped: it faces the way the platform flies
 /// THROUGH THE AIR. `air_x` is how fast the room's air moves (its sky's
 /// scroll, world px/s; `0.0` for a sky that stands still).
@@ -454,7 +472,8 @@ pub(super) fn sync_moving_platform_visuals(
     assets: Option<Res<GameAssets>>,
     time: Option<Res<Time>>,
     mut scene: super::actors::SheetFramePublication,
-    (tick, phase, framing, mut presented): (
+    (save, tick, phase, framing, mut presented): (
+        Option<Res<ambition_persistence::save::AmbitionGameSave>>,
         Option<Res<ambition_time::SimTick>>,
         Option<Res<ambition_sim_view::PresentationPhase>>,
         Option<Res<ambition_platformer2d_shared_tangle::markers::CastFramingTuning>>,
@@ -474,6 +493,7 @@ pub(super) fn sync_moving_platform_visuals(
         .collect();
     let dt = time.map_or(0.0, |time| time.delta_secs());
     let (tick, phase) = (tick.map_or(0, |tick| tick.0), phase.map_or(0.0, |phase| phase.get()));
+    let mended = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
     let interpolate = framing.is_some_and(|framing| framing.interpolate_poses);
     presented.0.retain(|(room, index), _| {
         live.iter().any(|(at, _, platforms, _)| at == room && *index < platforms.len())
@@ -540,6 +560,10 @@ pub(super) fn sync_moving_platform_visuals(
         match (sheet.zip(layer), animator) {
             (Some(((_, look, _), (row, z))), Some(mut animator)) => {
                 transform.translation = world_to_bevy(world, sheet_point(platform, drawn_at[slot][visual.index]), z);
+                if let Some((up, turn)) = hum_offset(look, platform, mended, tick) {
+                    transform.translation.y += up;
+                    transform.rotation = Quat::from_rotation_z(turn);
+                }
                 // A loop: no move plays a platform's row, so nothing ends it.
                 animator.request_loop([row], ambition_sprite_sheet::character::CharacterAnim::Walk);
                 super::actors::advance_bound_sheet(
@@ -693,6 +717,7 @@ mod tests {
                 faces_right: true,
                 front_row: Some("rail".into()),
                 rim_px: Some(12.0),
+                hum: None,
             })])))
             .add_systems(Update, seat_bodies_in_vessels);
         let rider = app.world_mut().spawn((
@@ -881,7 +906,29 @@ mod tests {
             faces_right: true,
             front_row: None,
             rim_px: None,
+            hum: None,
         }
+    }
+
+    #[test]
+    fn a_wagon_shakes_at_its_loose_end_at_one_speed_until_it_is_mended() {
+        let hum = ambition_sprite_sheet::prop_sheets::PlatformHum {
+            at_px_s: 130.0, within_px_s: 40.0, shake_px: 6.0, east_end: true, mended_by: Some("mended".into()),
+        };
+        let look = PlatformLook { hum: Some(hum.clone()), ..shark_look() };
+        let mut wagon = flying(300.0);
+        let most = |wagon: &MovingPlatformState, mended: bool| {
+            (0..60).filter_map(|tick| hum_offset(&look, wagon, |_| mended, tick)).map(|(up, turn)| {
+                // The still end, half a wagon west of the middle.
+                assert!((up - turn * wagon.size.x * 0.5).abs() < 0.001, "the west end stays");
+                up.abs()
+            }).fold(0.0, f32::max)
+        };
+        assert_eq!(most(&wagon, false), 0.0, "it stands");
+        wagon.update(1.0 / 60.0);
+        assert!(most(&wagon, false) > 1.5, "it shakes at 130 px/s");
+        assert_eq!(most(&wagon, true), 0.0);
+        assert_eq!((hum.strength(-130.0), hum.strength(90.0), hum.strength(200.0)), (1.0, 0.0, 0.0));
     }
 
     /// A platform that sweeps `dx` at 130 px/s: right for a positive `dx`.

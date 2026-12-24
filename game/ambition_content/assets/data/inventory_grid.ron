@@ -16,7 +16,7 @@
         Some("projectiles"), Some("stances"), Some("blinks"), Some("dashes"),
         Some("powers"), Some("weapons"), Some("costumes"), Some("lantern"),
         Some("healthcell"), Some("manacell"), Some("fieldcharge"), Some("metaldetector"),
-        Some("imaginationship"), None, None, None,
+        Some("imaginationship"), Some("guards"), None, None,
     ],
     groups: {
         "projectiles": (
@@ -47,7 +47,13 @@
             title: "Powers",
             description: "Powers that work together. Wear all of them.",
             icon: Some("sprites/full/props/inventory_powers.png"),
-            items: ["doublejump", "aura"],
+            items: ["doublejump", "flight", "aura"],
+        ),
+        "guards": (
+            title: "Guard",
+            description: "How Scout meets an attack: stop it, roll out of it, or take hold. All of them work together.",
+            icon: Some("sprites/full/props/inventory_shield.png"),
+            items: ["shield", "roll", "grab"],
         ),
         "weapons": (
             title: "Weapon",

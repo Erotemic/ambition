@@ -82,6 +82,48 @@ page, they can be stored in the quest page". The menu page that was called
 - Key items are not in the demo bag: the quests give them.
 - Witness: `a_carried_key_item_is_on_the_quest_page_not_the_equipment_grid`.
 
+## The locks of a story start
+
+An item's `unlocks` names the verbs that a player's own body has only while the
+bag holds the item (`ambition_platformer2d_items::unlocks`). The development
+bag holds all of them. A story starts with the sword and the ship.
+
+| Verb | Item that opens it | How Scout gets it in the story |
+|---|---|---|
+| Dash | Dash, Dash II, Dash III | Open: no scene gives it |
+| Air jump | Air Jump | Open |
+| Blink | Precision Blink, Contextual Blink | Open |
+| Flight | Flight | Open |
+| Shot | Fireball, Eye Laser, Lightning | GNU-ton gives the Fireball, the Flying Spaghetti Monster the Eye Laser |
+| Shield | Shield | Open |
+| Roll and spot dodge | Roll | Open |
+| Grab and throws | Grab | Open |
+
+- God mode opens every lock: All Abilities lifts the limit, and Every Item
+  reads the bag as holding each item.
+- The limit is on the player's own body. A body that a player possesses or
+  steers has its own kit: a bird flies while Scout cannot.
+- A room can withhold a verb too (`withheld_verbs`). Both limits apply.
+- The Guard box of the equipment page holds the Shield, the Roll and the Grab.
+  Flight is in the Powers box.
+
+**The guard kit.** A guard stops an attack, a grab goes through a guard, and an
+attack beats a grab. The fights that need it are the two bosses planned as
+platform fights.
+
+- **Roll:** Shield and left or right. Shield and down is the spot dodge. The
+  bare ground burst stays the dash. While the dash is locked, the bare burst
+  rolls. The roll works without the Shield item.
+- **Grab:** its own button, on the ground. Then attack to strike, or push a way
+  to throw. Shield and attack is not a grab here, and does nothing.
+- **Giants:** outside a declared ruleset, a grab holds nothing more than twice
+  the height of its captor (`UNDECLARED_GRAB_HEIGHT_LIMIT`).
+- **Open:** Ambition's foes do not raise the fighter shield
+  (`BrainProfile::raises_guard`, ruling of 2026-12-22). A platform-fight boss
+  needs it on, or the grab has no guard to beat.
+
+Witness: `the_story_locks_the_guard_kit` (`app_it`).
+
 ## The dash styles (built, 2026-11-26)
 
 Jon asked for a better dash for Scout: keep the old one, try new ones, and
@@ -99,7 +141,8 @@ The mechanics live in the kernel: `DashStyle` and `shape_dash` in
 press, so with Dash II or III worn the grounded burst dashes. Since
 2026-12-04 the plain dash does too: the robot's kit grants `BurstDash`
 (`AbilitySet::burst_dash`), so its grounded burst is a dash, not the
-dodge's roll (Jon: "a dash on the ground should just be a dash"). A body
+dodge's roll (Jon: "a dash on the ground should just be a dash"). Shield and a
+direction is the roll for that body. A body
 that owns the dodge and the dash without it still rolls (the Smash
 fighters). A row lends
 its verb through the new `EquipmentRow.lends` (a lend term of the

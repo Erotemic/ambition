@@ -1990,12 +1990,19 @@ fn observe_contact_attacks(
 /// (possessed) body — it holds a `DrivingParticipant`, it fights for you, and its
 /// body must not harm you on contact (the same effective-allegiance rule the melee
 /// strike + boss damage use).
+/// The touch of a held body harms nobody, and a captor's touch does not harm its
+/// captive: a hit on either ends the hold
+/// (`ambition_combat::capture::systems::release_interrupted_captures`).
 pub fn apply_actor_contact_damage(
     contact: Res<ambition_platformer2d_shared_tangle::body::BodyContactSnapshot>,
     mut hit_events: ambition_combat::HitWriter<'_, '_>,
     attackers: ActorContactAttacks,
+    holds: Query<&ambition_combat::capture::CapturedBy>,
 ) {
     for (attacker, target, target_bounds, attack) in attackers.read() {
+        if holds.contains(attacker) || holds.get(target).is_ok_and(|held| held.captor == attacker) {
+            continue;
+        }
         if let Some(damage) = attack.hit_event(attacker, target, target_bounds, contact.touching_pair(attacker, target)) {
             hit_events.write(damage);
         }

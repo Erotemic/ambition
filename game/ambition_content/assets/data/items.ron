@@ -34,6 +34,9 @@
         wears: Some((id: "fireball", exclusive_slot: Some("projectile"))),
         icon: Some("sprites/full/props/ability_fireball.png"),
         starting: 1,
+        // A story start withholds this verb until the bag holds one of the
+        // projectiles (start_profiles.ron; god mode lifts it).
+        unlocks: ["ranged"],
     ),
     (
         id: "eyelaser",
@@ -55,6 +58,9 @@
         )),
         icon: Some("sprites/full/props/ability_eye_laser.png"),
         starting: 1,
+        // A story start withholds this verb until the bag holds one of the
+        // projectiles (start_profiles.ron; god mode lifts it).
+        unlocks: ["ranged"],
     ),
     (
         id: "lightning",
@@ -72,6 +78,9 @@
         )),
         icon: Some("sprites/full/props/ability_lightning.png"),
         starting: 1,
+        // A story start withholds this verb until the bag holds one of the
+        // projectiles (start_profiles.ron; god mode lifts it).
+        unlocks: ["ranged"],
     ),
     // The three combat stances share the slot `stance`: wearing one takes it
     // from the others. Each rebinds the whole home hit kit (attacks, air
@@ -263,6 +272,64 @@
         // A story start withholds this verb until the bag holds the item
         // (start_profiles.ron; god mode's All Abilities lifts it).
         unlocks: ["double_jump"],
+    ),
+    (
+        id: "flight",
+        display_name: "Flight",
+        description: "Take off and fly. Press it again to land.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own flight. Owning it opens the verb; no slot to fill.
+        wears: Some((id: "flight")),
+        icon: Some("sprites/full/props/inventory_flight.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode lifts it).
+        unlocks: ["fly", "fly_toggle"],
+    ),
+    // ---- The guard kit: a guard stops an attack, a grab takes a guard, and an
+    //      attack beats a grab. The roll is the way out. ----
+    (
+        id: "shield",
+        display_name: "Shield",
+        description: "Hold up a bubble that stops attacks. It shrinks as it is spent, and a grab goes through it.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own bubble.
+        wears: Some((id: "shield")),
+        icon: Some("sprites/full/props/inventory_shield.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode lifts it).
+        unlocks: ["shield"],
+    ),
+    (
+        id: "roll",
+        display_name: "Roll",
+        description: "Hold Shield and push left or right to roll through an attack, or down to dodge in place.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own evade (`AbilitySet::dodge`).
+        wears: Some((id: "roll")),
+        icon: Some("sprites/full/props/inventory_roll.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode lifts it).
+        unlocks: ["dodge"],
+    ),
+    (
+        id: "grab",
+        display_name: "Grab",
+        description: "Take hold of someone, even behind a shield. Then strike, or push a way to throw.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own capture moves (`robot_grab`).
+        wears: Some((id: "grab")),
+        icon: Some("sprites/full/props/inventory_grab.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode lifts it).
+        unlocks: ["grab"],
     ),
     (
         id: "aura",

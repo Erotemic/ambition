@@ -47,7 +47,8 @@ pub fn resolve_burst_maneuver(
     dash: &BodyDashState,
     tuning: AxisSweptParams,
 ) -> BurstManeuver {
-    if let Some(evade) = available_dodge(abilities, ground, dodge, state, tuning) {
+    // A bare burst press: no guard is held with it.
+    if let Some(evade) = available_dodge(abilities, ground, dodge, state, tuning, false) {
         return evade;
     }
     if dash_available(abilities, dash) {
@@ -66,14 +67,20 @@ fn available_dodge(
     dodge: &BodyDodgeState,
     state: &AxisManeuverState,
     tuning: AxisSweptParams,
+    // The guard's button is held with the press.
+    guard_held: bool,
 ) -> Option<BurstManeuver> {
-    // A dash STYLE takes the burst: a body that wears Dash II or III asked
+    if !abilities.abilities.dodge {
+        return None;
+    }
+    // A dash STYLE takes the bare burst: a body that wears Dash II or III asked
     // for its dash on that press, on the ground as in the air. So does the
-    // plain dash that says so (`burst_dash`, Dash I).
-    if !abilities.abilities.dodge
-        || abilities.abilities.burst_dash
-        || DashStyle::of(&abilities.abilities) != DashStyle::Classic
-    {
+    // plain dash that says so (`burst_dash`, Dash I). A dash the body does not
+    // have takes nothing, and on the ground the guard's button asks for the
+    // evade, whatever the bare press means.
+    let dash_takes_the_burst = abilities.abilities.dash
+        && (abilities.abilities.burst_dash || DashStyle::of(&abilities.abilities) != DashStyle::Classic);
+    if dash_takes_the_burst && !(guard_held && ground.on_ground) {
         return None;
     }
     if ground.on_ground {
@@ -311,7 +318,7 @@ pub(super) fn apply_intent(
     if input.shield_held
         && !ground.on_ground
         && !tuning.abilities.shield.air_guard
-        && available_dodge(abilities, ground, dodge, state, tuning) == Some(BurstManeuver::AirDodge)
+        && available_dodge(abilities, ground, dodge, state, tuning, true) == Some(BurstManeuver::AirDodge)
     {
         state.buffer_burst = tuning.abilities.dash_buffer;
     }
@@ -322,7 +329,7 @@ pub(super) fn apply_intent(
         || state.dodge_roll_endlag_timer > 0.0
         || (state.buffer_burst > 0.0
             && matches!(
-                available_dodge(abilities, ground, dodge, state, tuning),
+                available_dodge(abilities, ground, dodge, state, tuning, input.shield_held),
                 Some(BurstManeuver::GroundDodge { .. })
             ));
     // A body turns to the way it steers, in the air too, unless its game locks
@@ -450,7 +457,7 @@ fn shield_evade_direction(
     // ⭐ Measured: without this clause the guard test read 760 — the dash speed —
     // where it expected a body that had not moved at all.
     if !matches!(
-        available_dodge(abilities, ground, dodge, state, tuning),
+        available_dodge(abilities, ground, dodge, state, tuning, true),
         Some(BurstManeuver::GroundDodge { .. })
     ) {
         return None;
@@ -523,7 +530,7 @@ pub(super) fn apply_dodge(
     // The ONE availability rule (see [`BurstManeuver`]) — the same expression
     // autonomous perception reads, so a driver that decided "dodge" and a body
     // that performs one cannot disagree.
-    let Some(evade) = available_dodge(abilities, ground, dodge, state, tuning) else {
+    let Some(evade) = available_dodge(abilities, ground, dodge, state, tuning, input.shield_held) else {
         return;
     };
     let local_stick = input.local_axis();

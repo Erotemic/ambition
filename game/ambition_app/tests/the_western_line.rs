@@ -22,6 +22,8 @@ const GLASS: Stretch = ("frontier_belt_glass_flats", 4);
 const MESA: Stretch = ("frontier_belt_red_mesa", 5);
 const RAIL_CUT: Stretch = ("frontier_capital_rail_cut", 6);
 const DUNES: Stretch = ("frontier_belt_east_dunes", 9);
+const SALT: Stretch = ("frontier_belt_outer_salt", 11);
+const SPEEDWAY: Stretch = ("frontier_belt_west_salt", 12);
 const PLATFORM: f32 = 620.0;
 const ROAD: f32 = 1408.0;
 
@@ -464,4 +466,99 @@ fn the_sand_yacht_takes_a_traveler_to_the_sea_beast() {
         sim.step(AgentAction { jump: frame == 0, jump_held: frame < 30, ..base() });
     }
     assert!((feet(&mut sim) - 1120.0).abs() < 4.0, "she is on the backbone: feet {}", feet(&mut sim));
+}
+
+/// `generators/frontier/salt_works.py`. Nobody climbs the quarry's west wall:
+/// a traveler who goes west takes the mine, or the buckets.
+#[test]
+fn the_base_kit_goes_over_the_salt_works_and_back_through_the_mine() {
+    the_base_kit_walks(SALT, &[
+        ((1340.0, ROAD), "over the blocks of both pans"),
+        ((2700.0, 1216.0), "over the heaps and up to the roof of the drying house"),
+        ((2930.0, 1856.0), "down into the quarry"),
+        ((3580.0, ROAD), "up its steps"),
+        ((2680.0, 1664.0), "back down, in to the chapel and up to its east gallery"),
+        ((1500.0, ROAD), "along the mine and up the pump's shaft"),
+        ((200.0, ROAD), "back over the pans"),
+    ]);
+}
+
+#[test]
+fn a_bucket_takes_a_traveler_from_the_quarry_to_the_rails() {
+    let mut sim = stage_at(SALT);
+    {
+        let mut pad = Pad::new(&mut sim);
+        the_base_kit(&mut pad);
+        walk_to(&mut pad, ae::Vec2::new(along(SALT, 2930.0), 1856.0)).expect("to the foot of the quarry");
+    }
+    // The buckets go up on the west side of the chain.
+    for frame in 0..60 * 10 {
+        if sim.observation().on_ground && feet(&mut sim) < 1800.0 {
+            break;
+        }
+        let ahead = along(SALT, 3012.0) - sim.observation().player_pos.0;
+        sim.step(AgentAction { jump: frame % 50 == 0, jump_held: frame % 50 < 30, move_x: (ahead / 40.0).clamp(-1.0, 1.0), ..base() });
+    }
+    assert!(feet(&mut sim) < 1800.0, "she did not board: {:?}", sim.observation().player_pos);
+    hold(&mut sim, 0.0, 60 * 20, "a bucket takes her up", |sim| feet(sim) < 790.0);
+    for frame in 0..60 {
+        sim.step(AgentAction { jump: frame == 0, jump_held: frame < 30, ..base() });
+    }
+    assert!((feet(&mut sim) - 720.0).abs() < 4.0, "she is on the rails: {:?}", sim.observation().player_pos);
+}
+
+/// `generators/frontier/salt_speedway.py`.
+#[test]
+fn the_base_kit_goes_under_the_speedway_and_climbs_the_great_crystals() {
+    the_base_kit_walks(SPEEDWAY, &[
+        ((380.0, 768.0), "down to the road and up the timekeeper's tower"),
+        ((1200.0, 1248.0), "onto the trestle"),
+        ((1900.0, ROAD), "along the road to the crack"),
+        ((1190.0, 2080.0), "down the crack and down the west crystal"),
+        ((2400.0, 2080.0), "up both crystals, and down the shaft to the floor"),
+        ((2900.0, ROAD), "up the shaft and out"),
+        ((4000.0, ROAD), "to the east end"),
+        ((200.0, ROAD), "back to the west end"),
+    ]);
+}
+
+/// The sled goes from the west end of its rails to the east end. An arch takes
+/// a rider who stands.
+#[test]
+fn the_rocket_sled_takes_a_rider_who_crouches_to_the_finish() {
+    let ride = |crouches: bool| {
+        let mut sim = stage_at(SPEEDWAY);
+        {
+            let mut pad = Pad::new(&mut sim);
+            the_base_kit(&mut pad);
+            walk_to(&mut pad, ae::Vec2::new(along(SPEEDWAY, 700.0), 1248.0)).expect("up to the sled's west end");
+        }
+        let sled = |sim: &mut Platformer2dSimHarness| {
+            let world = sim.world_mut();
+            let mut rooms = world.query::<&MovingPlatformSet>();
+            let at = rooms.iter(world).find_map(|set| set.0.iter().find(|platform| platform.id == "rocket_sled")).expect("the sled").pos;
+            at.x - along(SPEEDWAY, 0.0)
+        };
+        // Up on it while it stands there.
+        for frame in 0..60 * 30 {
+            if sim.observation().on_ground && feet(&mut sim) < 1220.0 {
+                break;
+            }
+            let here = (sled(&mut sim) - 752.0).abs() < 1.0;
+            let ahead = along(SPEEDWAY, 740.0) - sim.observation().player_pos.0;
+            sim.step(AgentAction { jump: here && frame % 60 == 0, jump_held: here && frame % 60 < 30, move_x: (ahead / 40.0).clamp(-1.0, 1.0), ..base() });
+        }
+        assert!(feet(&mut sim) < 1220.0, "she did not board: {:?}", sim.observation().player_pos);
+        let press = if crouches { 1.0 } else { 0.0 };
+        for _ in 0..60 * 20 {
+            sim.step(AgentAction { move_y: press, ..base() });
+            if sled(&mut sim) > 3599.0 {
+                break;
+            }
+        }
+        sim.observation().player_pos.0 - along(SPEEDWAY, 0.0)
+    };
+    let (crouched, stood) = (ride(true), ride(false));
+    assert!(crouched > 3500.0, "a rider who crouches is at {crouched}");
+    assert!(stood < 1900.0, "a rider who stands is at {stood}");
 }

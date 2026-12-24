@@ -151,6 +151,16 @@ fn sim_in(room: &str) -> Platformer2dSimHarness {
     sim
 }
 
+/// Scout on the open ground of Sage Basin, a stretch of the Western's belt.
+fn in_sage_basin() -> Platformer2dSimHarness {
+    let mut sim = sim_in("frontier_belt");
+    crate::common::walk::stand_at_the_arrival(sim.world_mut(), "frontier_belt_sage_basin");
+    for _ in 0..30 {
+        sim.try_step(base()).expect("a tick");
+    }
+    sim
+}
+
 /// Whether a press of Attack starts a move of Scout's.
 fn attacks(sim: &mut Platformer2dSimHarness) -> bool {
     let mut seen = false;
@@ -164,7 +174,7 @@ fn attacks(sim: &mut Platformer2dSimHarness) -> bool {
 
 #[test]
 fn scout_does_not_attack_from_inside_the_ship() {
-    let mut sim = sim_in("frontier_belt_sage_basin");
+    let mut sim = in_sage_basin();
     assert!(attacks(&mut sim), "on foot, Scout attacks");
     for _ in 0..60 {
         sim.try_step(base()).expect("a tick");
@@ -204,7 +214,7 @@ fn mashed(tick: usize) -> AgentAction {
 #[test]
 fn scouts_own_buttons_do_nothing_inside_the_ship() {
     let fly = |mash: bool| {
-        let mut sim = sim_in("frontier_belt_sage_basin");
+        let mut sim = in_sage_basin();
         board_the_ship(&mut sim);
         let mut path = Vec::new();
         for tick in 0..240 {
@@ -230,7 +240,7 @@ fn scouts_own_buttons_do_nothing_inside_the_ship() {
 #[test]
 fn nothing_reaches_scout_inside_the_ship() {
     use ambition_platformer2d::combat::components::DamageableVolumes;
-    let mut sim = sim_in("frontier_belt_sage_basin");
+    let mut sim = in_sage_basin();
     let reached = |sim: &mut Platformer2dSimHarness| {
         let body = scout(sim).0;
         !sim.world_mut().get::<DamageableVolumes>(body).expect("Scout has hurt volumes").intangible()
@@ -261,7 +271,7 @@ fn fires_the_portal_gun(sim: &mut Platformer2dSimHarness) -> bool {
 
 #[test]
 fn the_portal_gun_is_not_fired_from_inside_the_ship() {
-    let mut sim = sim_in("frontier_belt_sage_basin");
+    let mut sim = in_sage_basin();
     let world = sim.world_mut();
     let item = ambition_platformer2d::items::item_catalog(world).item("portalgun").expect("the gun is an item");
     world.resource_mut::<ae::DeveloperPowers>().every_item = true;

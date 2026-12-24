@@ -71,12 +71,16 @@ not the times. Two or more runs of each.
 | The full graph for autoplay, base kit | 0.5 to 0.8 s | 4.6 s | in the background |
 | The same with every ability | 14 to 21 s | 143 s | in the background |
 
-- **The tick costs more because more bodies live.** The bench counts 7 bodies
-  in Sage Basin before and 70 in the stage. The solids have a spatial index, so
-  14 times the land is not 14 times the work.
-- **The frame costs more because more is drawn from.** Each frame has one tick
-  in it, which is some 10 ms of the 25. The rest goes with the entities: 3,021
-  before and 7,412 in the stage.
+- **More bodies live in one room.** The bench counts 7 bodies in Sage Basin
+  before and 70 in the stage: 27 in motion, 28 that keep their last contact, 8
+  that are proved at rest and 7 others. This is the probable cause of the
+  longer tick, but no profile proves it.
+- **More entities exist.** There were 3,021 before and there are 7,412 in the
+  stage. Each frame has one tick in it, which is some 10 ms of the 25. The
+  entities are the probable cause of the rest, and no profile proves that.
+- **The graph with every ability** keeps the same 3,228 links and 1,766 flights
+  with a limit on the length of a flight and without one. The build takes 143 s
+  with the limit and 1,080 s without it.
 - **One copy of each train was needed.** With a copy in each level, as before,
   a tick was 42 to 57 ms.
 - If it must be faster, let far creatures sleep, and hide the cards and props
@@ -96,6 +100,9 @@ not the times. Two or more runs of each.
 - **A stair with `boarding: "up"` is not in the surface graph.** Nobody who
   finds a way by the graph goes up a station's stair to a platform. It was so
   in the old rooms.
+- **Two trains can overlap at a shared station** when a scene has slowed one of
+  them. A slowed train is not on its timetable, and the other line's train does
+  not wait for it.
 
 ## Step 2, deferred: get on and off a train with no load
 

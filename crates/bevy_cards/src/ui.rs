@@ -9,7 +9,8 @@ use bevy::prelude::*;
 use bevy::ui::UiTargetCamera;
 use bevy_poker_core::{Chips, LegalActions, PlayerAction, SessionEnd};
 
-use crate::session::{TableCommand, CardSession, TableGame};
+use crate::rules::RulesView;
+use crate::session::{TableCommand, CardSession, TableGame, WayOut};
 use crate::skin::TableSkin;
 use crate::view::{amount_text, TableView};
 use crate::viewer::{InView, TableViewer};
@@ -89,6 +90,12 @@ pub enum Control {
     Peek,
     /// Turn up the next card of one's own pile, in a game of piles.
     TurnUp,
+    /// Ask for the host's menu.
+    Menu,
+    /// The open rules: a page back, a page on, and closed ([`crate::rules`]).
+    PageBack,
+    PageOn,
+    CloseRules,
 }
 
 impl Control {
@@ -100,7 +107,8 @@ impl Control {
             Control::Fold | Control::CheckCall | Control::Raise | Control::AllIn | Control::Less | Control::More | Control::Preset(_) => my_turn,
             Control::Skip => !over,
             Control::Close => over,
-            Control::Speed | Control::Leave | Control::Face => true,
+            Control::Speed | Control::Leave | Control::Face | Control::Menu => true,
+            Control::PageBack | Control::PageOn | Control::CloseRules => true,
             Control::Peek => false,
         }
     }
@@ -263,11 +271,11 @@ pub(crate) fn build_controls(
 ) {
     let (Some(skin), Some(session)) = (skin, session) else { return };
     for (viewer, seen_by, layout) in &viewers {
-        build_view_controls(&mut commands, &skin, &session.spec.game, viewer, seen_by, layout);
+        build_view_controls(&mut commands, &skin, &session.spec.game, session.spec.way_out, viewer, seen_by, layout);
     }
 }
 
-fn build_view_controls(commands: &mut Commands, skin: &TableSkin, game: &TableGame, viewer: Entity, seen_by: &TableViewer, layout: &crate::layout::TableLayout) {
+fn build_view_controls(commands: &mut Commands, skin: &TableSkin, game: &TableGame, way_out: WayOut, viewer: Entity, seen_by: &TableViewer, layout: &crate::layout::TableLayout) {
     let camera = seen_by.camera;
     let mine = InView(viewer);
     // The bar is on the hero's side of the table, beyond its cards.
@@ -403,6 +411,10 @@ fn build_view_controls(commands: &mut Commands, skin: &TableSkin, game: &TableGa
             ],
         ));
     }
+    let (out, out_label) = match way_out {
+        WayOut::LeaveButton => (Control::Leave, "Leave table"),
+        WayOut::HostMenu => (Control::Menu, "Menu"),
+    };
     commands.spawn((
         TableOwned,
         mine,
@@ -415,7 +427,7 @@ fn build_view_controls(commands: &mut Commands, skin: &TableSkin, game: &TableGa
             flex_direction: FlexDirection::Row,
             ..default()
         },
-        children![small(Control::Speed, "1×"), small(Control::Skip, "Skip >>"), small(Control::Leave, "Leave table")],
+        children![small(Control::Speed, "1×"), small(Control::Skip, "Skip >>"), small(out, out_label)],
     ));
     // A game with no bluff has no use for a poker face.
     if holdem && seen_by.seat.is_some() {
@@ -615,7 +627,7 @@ pub(crate) fn update_controls(
 /// Clicks and taps on the controls, for the viewer each belongs to.
 pub(crate) fn press_controls(
     pressed: Query<(&Control, &Interaction, &InView), Changed<Interaction>>,
-    mut viewers: Query<(&TableView, &mut BetSize)>,
+    mut viewers: Query<(&TableView, &mut BetSize, &mut RulesView)>,
     session: Option<Res<CardSession>>,
     mut orders: MessageWriter<TableCommand>,
     mut used: MessageWriter<crate::ControlUsed>,
@@ -623,8 +635,15 @@ pub(crate) fn press_controls(
 ) {
     let Some(session) = session else { return };
     for (control, interaction, in_view) in &pressed {
-        let Ok((view, mut bet)) = viewers.get_mut(in_view.0) else { continue };
+        let Ok((view, mut bet, mut rules)) = viewers.get_mut(in_view.0) else { continue };
         if *interaction != Interaction::Pressed || !control.applies(view.hero_turn.is_some(), view.hero_turns_up, view.session_over.is_some()) {
+            continue;
+        }
+        // Open rules cover the table: only their own controls act.
+        if rules.is_open() {
+            if rules.press(*control, session.spec.rules.len()) {
+                used.write(crate::ControlUsed(*control));
+            }
             continue;
         }
         used.write(crate::ControlUsed(*control));
@@ -672,6 +691,7 @@ pub fn control_order(control: Control, view: &TableView, bet: &mut BetSize, big_
         Control::Leave => view.hero.map(|seat| TableCommand::Leave { seat }),
         Control::Close => Some(TableCommand::Close),
         Control::Face => view.hero.map(|seat| TableCommand::ToggleFace { seat }),
-        Control::Peek => None,
+        Control::Menu => view.hero.map(|seat| TableCommand::Menu { seat }),
+        Control::Peek | Control::PageBack | Control::PageOn | Control::CloseRules => None,
     }
 }

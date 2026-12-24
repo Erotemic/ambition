@@ -362,6 +362,11 @@ pub enum SystemMenuEntryId {
     /// where a composition attaches it ([`SystemMenuModel::with_seat_departure`]),
     /// because only a game with joined local seats has one to remove.
     LeaveSeat(u8),
+    /// A row of the activity that the menu's player takes part in (a card
+    /// table's rules), by its id. The activity supplies its words, and it
+    /// appears only while a composition attaches it
+    /// ([`SystemMenuModel::with_activity_rows`]).
+    Activity(&'static str),
 }
 
 impl SystemMenuEntryId {
@@ -384,6 +389,7 @@ impl SystemMenuEntryId {
             Self::Rebind => "Rebind Controls",
             Self::Layout => "Controller Layout",
             Self::LeaveSeat(_) => "Leave",
+            Self::Activity(_) => "Activity",
             Self::Gameplay => "Gameplay",
             Self::Language => "Language",
             Self::ResetAllSettings => "Reset All Settings",
@@ -405,6 +411,7 @@ impl SystemMenuEntryId {
             Self::Rebind => "Put an action on a different key or button.",
             Self::Layout => "Every action, on the control it is bound to.",
             Self::LeaveSeat(_) => "This player stops playing; the others play on.",
+            Self::Activity(_) => "",
             Self::Gameplay => "Debug and quest HUD overlays.",
             Self::Language => "Interface language (English only for now).",
             Self::ResetAllSettings => "Restore every setting and developer tool to its default.",
@@ -453,6 +460,9 @@ pub enum SystemMenuAction {
     /// stamped simulation intent and releases the seat's controller), then
     /// close the menu.
     LeaveSeat(u8),
+    /// The activity's row was chosen (the app tells the activity), then close
+    /// the menu.
+    Activity(&'static str),
 }
 
 /// What a top-level [`SystemMenuEntry`] does when selected.
@@ -756,6 +766,20 @@ impl SystemMenuModel {
                 },
             );
         }
+        self
+    }
+
+    /// Attach the rows of the activity that the menu's player takes part in, as
+    /// `(id, label, description)`, above everything else: what the player does
+    /// now comes before the settings.
+    pub fn with_activity_rows(mut self, rows: impl IntoIterator<Item = (&'static str, String, String)>) -> Self {
+        let rows = rows.into_iter().map(|(id, label, description)| SystemMenuEntry {
+            id: SystemMenuEntryId::Activity(id),
+            label,
+            description,
+            target: SystemMenuTarget::Action(SystemMenuAction::Activity(id)),
+        });
+        self.entries.splice(0..0, rows);
         self
     }
 

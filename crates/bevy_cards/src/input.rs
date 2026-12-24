@@ -175,11 +175,14 @@ pub(crate) struct ReaderMemory {
     /// A hold counts only when it began while the reader was reading: a
     /// button held through a menu does not stake the stack when it closes.
     hold_armed: bool,
+    /// The rules were open last frame: the press that closed them is not one
+    /// at the table.
+    rules_open: bool,
 }
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn read_input(
-    mut viewers: Query<(&TableInputSource, &mut ReaderMemory, &TableView, &mut BetSize, Has<crate::peek::HoldToPeek>)>,
+    mut viewers: Query<(&TableInputSource, &mut ReaderMemory, &TableView, &mut BetSize, &crate::rules::RulesView, Has<crate::peek::HoldToPeek>)>,
     bindings: Res<TableBindings>,
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Option<Res<ButtonInput<MouseButton>>>,
@@ -196,8 +199,10 @@ pub(crate) fn read_input(
     // With the middle button held, the wheel zooms the table in depth (an
     // orbit), not the bet.
     let orbiting = mouse.is_some_and(|mouse| mouse.pressed(MouseButton::Middle));
-    for (source, mut memory, view, mut bet, peeks) in &mut viewers {
-        read_viewer(peeks, source, &mut memory, view, &mut bet, &bindings, &keys, &pads, if orbiting { &[] } else { &scrolls }, &session, &clock, &time, &mut orders, &mut used);
+    for (source, mut memory, view, mut bet, rules, peeks) in &mut viewers {
+        let was_open = std::mem::replace(&mut memory.rules_open, rules.is_open());
+        let reading = source.reading && !rules.is_open() && !was_open;
+        read_viewer(peeks, reading, source, &mut memory, view, &mut bet, &bindings, &keys, &pads, if orbiting { &[] } else { &scrolls }, &session, &clock, &time, &mut orders, &mut used);
     }
 }
 
@@ -205,6 +210,7 @@ pub(crate) fn read_input(
 #[allow(clippy::too_many_arguments)]
 fn read_viewer(
     peeks: bool,
+    reading: bool,
     source: &TableInputSource,
     memory: &mut ReaderMemory,
     view: &TableView,
@@ -222,7 +228,7 @@ fn read_viewer(
     // Every frame, reading or not: a key held when reading starts (the key
     // that closed a menu) is not a press.
     let before = std::mem::replace(&mut memory.down_before, keys.get_pressed().copied().collect());
-    if !source.reading {
+    if !reading {
         memory.held = 0.0;
         memory.hold_armed = false;
         return;

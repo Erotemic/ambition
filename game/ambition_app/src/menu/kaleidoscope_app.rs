@@ -504,6 +504,8 @@ pub(crate) struct SystemMenuParams<'w, 's> {
     pub(super) bindings: crate::menu::bindings::MenuBindings<'w, 's>,
     #[cfg(any(feature = "bevy_ui_menu", feature = "kaleidoscope_menu"))]
     pub(super) departures: crate::menu::departure::MenuDepartures<'w, 's>,
+    #[cfg(any(feature = "bevy_ui_menu", feature = "kaleidoscope_menu"))]
+    pub(super) activity: crate::menu::activity::MenuActivityRows<'w, 's>,
     // A seat's leave is a host intent: the simulation retires it on the
     // stamped tick.
     leave: ambition_platformer2d::platformer::host_intents::HostIntentWriter<
@@ -783,7 +785,7 @@ impl SystemMenuParams<'_, '_> {
             quality,
         );
         #[cfg(any(feature = "bevy_ui_menu", feature = "kaleidoscope_menu"))]
-        let model = self.departures.attach(model, menu);
+        let model = self.activity.attach(self.departures.attach(model, menu), menu);
         #[cfg(feature = "input")]
         {
             return self.bindings.attach(model, menu);
@@ -803,6 +805,7 @@ pub(crate) struct SystemMenuSnapshotParams<'w, 's> {
     #[cfg(feature = "input")]
     pub(super) bindings: crate::menu::bindings::MenuBindings<'w, 's>,
     pub(super) departures: crate::menu::departure::MenuDepartures<'w, 's>,
+    pub(super) activity: crate::menu::activity::MenuActivityRows<'w, 's>,
     abilities: Option<Res<'w, ambition_platformer2d::dev_tools::dev_tools::EditableAbilitySet>>,
     dev_tools: Res<'w, ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>,
     dev_state: Res<'w, ambition_platformer2d::dev_tools::DeveloperRuntimeState>,
@@ -842,7 +845,7 @@ impl SystemMenuSnapshotParams<'_, '_> {
             &self.dev_snapshot(),
             quality,
         );
-        let model = self.departures.attach(model, menu);
+        let model = self.activity.attach(self.departures.attach(model, menu), menu);
         #[cfg(feature = "input")]
         {
             return self.bindings.attach(model, menu);
@@ -1865,6 +1868,7 @@ pub(crate) fn focus_for_action(
                 MenuPageAction::SystemAction(SystemMenuAction::LeaveSeat(seat)) => {
                     SystemMenuEntryId::LeaveSeat(seat)
                 }
+                MenuPageAction::SystemAction(SystemMenuAction::Activity(row)) => SystemMenuEntryId::Activity(row),
                 _ => return MenuFocus::System(0),
             };
             system_row(SystemRow::Entry(entry))

@@ -16,7 +16,9 @@ pub mod controls;
 pub mod house_war;
 pub mod in_world;
 pub mod music;
+mod pause;
 pub mod puppets;
+mod rules;
 pub mod showcase;
 pub mod skin;
 pub mod sounds;
@@ -89,6 +91,18 @@ impl Plugin for AmbitionCardsPlugin {
             (controls::route_the_seats, controls::name_the_controls)
                 .chain()
                 .after(ambition_platformer2d::input::InputSet::ResolveContext)
+                .before(bevy_cards::TableSystems::Input),
+        );
+        // Before each reader of menu input: what the rules take, the pause menu
+        // does not see.
+        app.add_systems(
+            Update,
+            (pause::publish_the_rows, pause::take_the_rows, pause::open_the_menu, pause::read_the_rules)
+                .chain()
+                .after(controls::route_the_seats)
+                .after(ambition_platformer2d::input::InputSet::Route)
+                .before(ambition_platformer2d::input::InputSet::Consume)
+                .before(ambition_platformer2d::input::MenuNavConsume)
                 .before(bevy_cards::TableSystems::Input),
         );
         app.add_systems(

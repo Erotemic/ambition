@@ -168,6 +168,13 @@ pub(crate) fn dispatch_menu_action(
             play_ui(sfx, ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT);
             info!("cube system action: seat {seat} leaves");
         }
+        MenuPageAction::SystemAction(SystemMenuAction::Activity(row)) => {
+            // The activity reads it. Fold the menu shut, which unpauses.
+            commands.write_message(ambition_platformer2d::game_shell::PauseRowChosen { player: owner, row });
+            *close_menu = true;
+            play_ui(sfx, ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT);
+            info!("cube system action: {row}");
+        }
         MenuPageAction::SystemAction(SystemMenuAction::Quit) => {
             // Immediate: request application exit and fold the menu shut.
             commands.write_message(bevy::app::AppExit::Success);

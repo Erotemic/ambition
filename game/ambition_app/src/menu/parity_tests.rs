@@ -50,6 +50,7 @@ const ALL_SYSTEM_MENU_ENTRY_IDS: &[SystemMenuEntryId] = &[
     SystemMenuEntryId::Rebind,
     SystemMenuEntryId::Layout,
     SystemMenuEntryId::LeaveSeat(1),
+    SystemMenuEntryId::Activity("cards.rules"),
 ];
 
 #[allow(dead_code)]
@@ -70,7 +71,8 @@ fn assert_all_system_menu_entry_ids_listed(id: SystemMenuEntryId) {
         | SystemMenuEntryId::ResetNewGame
         | SystemMenuEntryId::Rebind
         | SystemMenuEntryId::Layout
-        | SystemMenuEntryId::LeaveSeat(_) => {}
+        | SystemMenuEntryId::LeaveSeat(_)
+        | SystemMenuEntryId::Activity(_) => {}
     }
 }
 
@@ -152,6 +154,12 @@ fn every_system_menu_entry_is_surfaced_by_the_system_model() {
             SystemMenuEntryId::LeaveSeat(_) => assert!(
                 !surfaced.contains(id),
                 "a departure row is attached per seat, never built"
+            ),
+            // DOCUMENTED EXCLUSION: an activity's rows are ATTACHED while a
+            // player takes part in it (`with_activity_rows`).
+            SystemMenuEntryId::Activity(_) => assert!(
+                !surfaced.contains(id),
+                "an activity's row is attached, never built"
             ),
             _ => assert!(
                 surfaced.contains(id),

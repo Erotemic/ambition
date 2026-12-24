@@ -53,7 +53,7 @@ const ROUTE_CONTEXT: InputContextId = InputContextId("cards");
 
 /// Whose hands play the seat a viewer is drawn from: the player with that
 /// chair in the world, and the first participant at the route's table.
-fn player_of(viewer: &TableViewer, watched: &WatchedTable) -> Option<ParticipantId> {
+pub(crate) fn player_of(viewer: &TableViewer, watched: &WatchedTable) -> Option<ParticipantId> {
     let seat = viewer.seat?;
     if watched.is_open() {
         return watched.player_at(seat).map(|slot| ParticipantId(slot.0));
@@ -88,10 +88,11 @@ fn as_control(press: Press) -> PhysicalControl {
     }
 }
 
-/// The table's bindings without the controls that `menus` use.
+/// The table's bindings without the controls that `menus` use. A player gets
+/// up from the pause menu ([`crate::pause`]), and no key does it.
 fn bindings_beside(menus: &[PhysicalControl]) -> TableBindings {
     let mut bindings = TableBindings::default();
-    bindings.0.retain(|binding| !menus.contains(&as_control(binding.press)));
+    bindings.0.retain(|binding| !menus.contains(&as_control(binding.press)) && binding.controls != [Control::Leave]);
     bindings
 }
 
@@ -256,6 +257,7 @@ mod tests {
         let menus = [KeyCode::Escape, KeyCode::KeyI, KeyCode::KeyM].map(PhysicalControl::Key).into_iter()
             .chain([GamepadButton::Start, GamepadButton::LeftThumb, GamepadButton::RightThumb].map(PhysicalControl::Button))
             .collect::<Vec<_>>();
-        assert_eq!(bindings_beside(&menus), TableBindings::default());
+        assert_eq!(bindings_beside(&menus), bindings_beside(&[]));
+        assert!([false, true].iter().all(|pad| bindings_beside(&[]).first(Control::Leave, *pad).is_none()));
     }
 }

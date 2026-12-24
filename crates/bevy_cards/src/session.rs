@@ -159,6 +159,17 @@ pub enum TableGame {
     Piles { turn_up: String },
 }
 
+/// How a player gets up from the table.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WayOut {
+    /// A button of the table, and its keys.
+    #[default]
+    LeaveButton,
+    /// A menu of the host. The table has a button that asks for it
+    /// ([`TableCommand::Menu`]).
+    HostMenu,
+}
+
 /// Everything needed to sit down at a table.
 #[derive(Clone, Debug)]
 pub struct CardSessionSpec {
@@ -180,6 +191,9 @@ pub struct CardSessionSpec {
     /// closes the table.
     pub followed: bool,
     pub game: TableGame,
+    pub way_out: WayOut,
+    /// The rules of the game, for a viewer who asks ([`crate::RulesView`]).
+    pub rules: Vec<crate::rules::RulesPage>,
 }
 
 impl CardSessionSpec {
@@ -200,6 +214,8 @@ impl CardSessionSpec {
             auto_deal: true,
             followed: false,
             game: TableGame::Holdem,
+            way_out: WayOut::default(),
+            rules: Vec::new(),
         };
         let heroes = spec.heroes();
         let seats: Vec<Option<Seat>> = if heroes.is_empty() { vec![None] } else { heroes.into_iter().map(Some).collect() };
@@ -273,6 +289,9 @@ pub enum TableCommand {
     /// its visor dark). Only the picture changes: no seat sees another's
     /// face, as no seat sees another's cards.
     ToggleFace { seat: Seat },
+    /// The seat's player asks for the host's menu ([`WayOut::HostMenu`]).
+    /// The table does nothing.
+    Menu { seat: Seat },
 }
 
 /// A session has finished and its table is closed.
@@ -408,7 +427,7 @@ pub(crate) fn drive(
             TableCommand::SetSpeed(speed) => clock.speed = speed.clamp(0.1, 16.0),
             TableCommand::DealNext => session.deal_asked = true,
             TableCommand::Close => commands.queue(close_table),
-            TableCommand::ToggleFace { .. } | TableCommand::TurnUp { .. } => {}
+            TableCommand::ToggleFace { .. } | TableCommand::TurnUp { .. } | TableCommand::Menu { .. } => {}
         }
     }
     // Computer seats act at once: their thinking is a beat, not a delay. A

@@ -145,6 +145,7 @@ pub fn demo_table(seed: u64, avatar: &TableCharacter, catalog: &CharacterCatalog
             view.corner = HeroCorner::NearRight;
         }
     }
+    spec.rules = crate::rules::poker(&spec);
     spec
 }
 

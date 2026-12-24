@@ -83,6 +83,9 @@ Send `TableCommand` messages. A command about a seat names it:
 - `Leave { seat }`: the seat folds now if it is to act, else at its next
   turn. The session ends after the hand, for every seat.
 - `ToggleFace { seat }`: the seat's character's face set on or off.
+- `Menu { seat }`: the seat's player asks for the host's menu. The table does
+  nothing. Its button takes the place of the leave button when the spec's
+  `way_out` is `WayOut::HostMenu`.
 
 The others are the table's: `Skip` (show the rest of the current
 presentation at once), `SetSpeed`, `DealNext` and `Close`. Skip and speed
@@ -272,6 +275,11 @@ the keys while it is stopped, so a key held when it starts again (the key
 that closed the menu) is not a press, and a hold that began before does not
 go all in. To read input yourself, give the viewers
 `TableInputSource::off()` and write `TableCommand`s.
+
+The spec can carry the `rules` of the game, as pages. To show them to a viewer,
+set its `RulesView` to `Open`. They cover that viewer's part of the window, and
+no other control of that viewer acts until they close. The panel has buttons;
+turn the pages from your own menu input with `RulesView::press`.
 
 Each control that a button, a key or a pad presses is also written as a
 `ControlUsed` message, so a host can sound it. The plugin plays a table

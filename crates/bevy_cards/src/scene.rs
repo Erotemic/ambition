@@ -569,6 +569,7 @@ fn open_view(
         crate::input::ReaderMemory::default(),
         crate::ui::BetSize::default(),
         crate::puppet::SeatHands::default(),
+        crate::rules::RulesView::default(),
     ));
     if view.hold_to_peek && hero.is_some() {
         commands.entity(viewer).insert(crate::peek::HoldToPeek::default());

@@ -81,6 +81,11 @@ impl War {
         self.battle
     }
 
+    /// The most battles there are, unless the piles are then level.
+    pub fn limit(&self) -> Option<u32> {
+        self.limit
+    }
+
     pub fn winner(&self) -> Option<Player> {
         self.winner
     }

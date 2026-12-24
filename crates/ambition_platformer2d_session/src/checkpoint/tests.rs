@@ -2782,3 +2782,19 @@ fn cancelling_a_restore_preserves_an_equal_intent_from_another_admission() {
         assert!(outcomes.outcome_for(restore.key).is_some());
     }
 }
+
+/// A checkpoint asked for in a talk waits for play. A session that ends in
+/// that talk takes the request with it: the next one would commit it at its
+/// own spawn point, over the checkpoint in the save.
+#[test]
+fn a_checkpoint_that_waits_ends_with_its_session() {
+    use ambition_platformer2d_shared_tangle::lifecycle::{declare_session, SessionScopeActivated, SessionScopeId};
+    let mut app = App::new();
+    declare_session::<crate::GameplaySessionDomain>(&mut app);
+    app.insert_resource(PendingAuthoredCheckpoint { asked: Some(None), rest: true });
+    app.update();
+    assert_eq!(app.world().resource::<PendingAuthoredCheckpoint>().asked, Some(None), "it waits while its session lives");
+    app.world_mut().write_message(SessionScopeActivated(SessionScopeId(2)));
+    app.update();
+    assert_eq!(*app.world().resource::<PendingAuthoredCheckpoint>(), PendingAuthoredCheckpoint::default());
+}

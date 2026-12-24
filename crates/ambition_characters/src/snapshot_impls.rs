@@ -515,7 +515,8 @@ impl SnapshotCursor for crate::brain::boss_pattern::BossPatternState {
 }
 
 /// Rewind the mutable cursor of state-machine brains while leaving authored tuning in place.
-/// Boss-pattern and Smash brains both carry replay-significant internal clocks/history.
+/// Each template that keeps state has an arm: its clocks and its history
+/// decide what the body does next.
 impl SnapshotCursor for crate::brain::Brain {
     fn encode_cursor(&self, out: &mut Vec<u8>) {
         use crate::brain::{Brain, StateMachineCfg};
@@ -729,9 +730,68 @@ impl SnapshotCursor for crate::brain::Brain {
                 put_bool(out, state.noticed);
                 put_f32(out, state.noticing);
             }
-            _ => put_u8(out, 0),
+            Brain::StateMachine(StateMachineCfg::Sniper { state, .. }) => {
+                put_u8(out, 7);
+                put_f32(out, state.cooldown_remaining);
+            }
+            Brain::StateMachine(StateMachineCfg::ChargeCrash { state, .. }) => {
+                put_u8(out, 8);
+                put_ai_mode(out, state.mode);
+                put_f32(out, state.windup_remaining);
+                put_f32(out, state.charge_remaining);
+                put_f32(out, state.charge_cooldown_remaining);
+                put_f32(out, state.orbit_phase);
+                put_vec2(out, state.charge_direction);
+                put_f32(out, state.charge_facing);
+            }
+            Brain::StateMachine(StateMachineCfg::Aerial { state, .. }) => {
+                use crate::brain::state_machine::AerialPhase as P;
+                put_u8(out, 9);
+                put_u8(out, match state.phase {
+                    P::Perch => 0,
+                    P::Fly => 1,
+                    P::Walk => 2,
+                    P::Stalk => 3,
+                    P::Dive => 4,
+                    P::Strike => 5,
+                    P::Recover => 6,
+                });
+                put_f32(out, state.phase_until);
+                put_vec2(out, state.waypoint);
+                put_vec2(out, state.anchor);
+                put_ai_mode(out, state.mode);
+                put_bool(out, state.initialized);
+                put_bool(out, state.noticed);
+                put_f32(out, state.noticing);
+            }
+            Brain::StateMachine(StateMachineCfg::Patrol { state, .. }) => {
+                put_u8(out, 10);
+                put_ai_mode(out, state.mode);
+            }
+            // These keep no state. No `_` arm: a new template that does keep
+            // some must say so here, or two peers disagree about it unseen.
+            Brain::StateMachine(
+                StateMachineCfg::StandStill
+                | StateMachineCfg::TurnToVisitors
+                | StateMachineCfg::Dummy { .. }
+                | StateMachineCfg::Wanderer { .. },
+            ) => put_u8(out, 0),
         }
     }
+}
+
+fn put_ai_mode(out: &mut Vec<u8>, mode: crate::actor::ai::CharacterAiMode) {
+    use crate::actor::ai::CharacterAiMode as M;
+    put_u8(out, match mode {
+        M::Idle => 0,
+        M::Patrol => 1,
+        M::Chase => 2,
+        M::Telegraph => 3,
+        M::Attack => 4,
+        M::Recover => 5,
+        M::Stunned => 6,
+        M::Dead => 7,
+    });
 }
 
 /// An attack binding: its verb, then its direction.
@@ -1855,5 +1915,66 @@ impl SnapshotState for crate::brain::BrainProfile {
             retreat_after_swing_s: reader.f32()?,
             tactics: SnapshotState::decode(reader)?,
         })
+    }
+}
+
+#[cfg(test)]
+mod brain_cursor_tests {
+    use super::*;
+    use crate::brain::{state_machine, Brain, StateMachineCfg};
+
+    fn bytes(cfg: StateMachineCfg) -> Vec<u8> {
+        let mut out = Vec::new();
+        Brain::StateMachine(cfg).encode_cursor(&mut out);
+        out
+    }
+
+    /// Two peers that disagree about a sniper's cooldown, a charger's charge
+    /// or a bird's dive disagree in the checksum. Each of these brains wrote
+    /// the one byte of a brain with no state.
+    #[test]
+    fn a_brain_that_keeps_state_shows_it_to_the_checksum() {
+        let still = bytes(StateMachineCfg::StandStill);
+        let sniper = |cooldown_remaining| bytes(StateMachineCfg::Sniper {
+            cfg: state_machine::SniperCfg::DEFAULT,
+            state: state_machine::SniperState { cooldown_remaining },
+        });
+        let charge = |charge_remaining| bytes(StateMachineCfg::ChargeCrash {
+            cfg: state_machine::ChargeCrashCfg {
+        aggressiveness: 1.0,
+        aggro_radius: 360.0,
+        cruise_speed: 120.0,
+        charge_speed: 420.0,
+        charge_range: 34.0,
+        charge_tell_s: 0.3,
+        charge_duration_s: 0.45,
+        charge_cooldown_s: 0.8,
+        standoff_px: 140.0,
+        vertical_wobble_px: 24.0,
+        orbit_drift_rad_s: 0.8,
+    },
+            state: state_machine::ChargeCrashState { charge_remaining, ..Default::default() },
+        });
+        let bird = |phase_until| bytes(StateMachineCfg::Aerial {
+            cfg: state_machine::AerialCfg {
+        aggressiveness: 1.0,
+        cruise_speed: 120.0,
+        dive_speed: 300.0,
+        aggro_radius: 90.0,
+        attack_range: 40.0,
+        roam_radius: 120.0,
+        dive_tell_s: 0.0,
+        notice_s: 0.0,
+    },
+            state: state_machine::AerialState { phase_until, ..Default::default() },
+        });
+        for (name, calm, changed) in [
+            ("sniper", sniper(0.0), sniper(0.5)),
+            ("charge", charge(0.0), charge(0.5)),
+            ("aerial", bird(0.0), bird(0.5)),
+        ] {
+            assert_ne!(calm, changed, "{name}: two states read the same");
+            assert_ne!(calm, still, "{name}: it reads as a brain that keeps no state");
+        }
     }
 }

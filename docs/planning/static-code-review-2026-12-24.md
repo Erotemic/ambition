@@ -45,16 +45,12 @@ you confirm one finding, search for its siblings before you fix it.
 
 | ID | Severity | Confidence | State | Finding |
 | --- | --- | --- | --- | --- |
-| S1 | high | 93% | checked | A second player who falls out of the world, drowns or touches a hazard tile never dies: it falls for ever |
 | S2 | high | 92% | checked | A rewind of any other room ends a card game or a band song, loses the winnings, and leaves the player stuck in the seat (hosted) |
 | S3 | high | 92% | checked | In a hosted room replay, systems with a plain `MessageReader` lose the replayed message, and then read old live messages again |
-| S4 | medium | 97% | ran the function | A field edit made before a move is lost when a generated room is made again |
-| S5 | medium | 95% | ran the function | An entity that is moved and then removed in a generated room comes back when the room is made again |
 | S6 | medium | 90% | checked | In Sanic, a second player who is hit loses all rings with no scattered rings and no protection time |
 | S7 | medium | 88% | checked | A rewind of one room ends another room's cutscene while that cutscene shows a line |
 | S8 | medium | 88% | checked | A rewind of one room re-arms the blocks, bricks and monitors of every other room (Mary-O and Sanic, hosted) |
 | S9 | medium | 88% | checked | A rewind of a room does not put back its own spent blocks, so the item of a ?-block is lost (Mary-O and Sanic, hosted) |
-| S10 | medium | 88% | checked | A new attack press in the finisher of a flurry sends the move back into its loop |
 | S11 | medium | 87% | checked | Each rewind of a guest's room runs the level clock again, so Mary-O's time runs out early (also Sanic's act clock) |
 | S12 | medium | 86% | checked | A rewind of the room with the table runs the game's own time twice (hosted) |
 | S13 | medium | 85% | checked | A seat that leaves while it possesses another body leaves both bodies behind |
@@ -63,68 +59,21 @@ you confirm one finding, search for its siblings before you fix it.
 | S16 | medium | 85% | checked | Developer hot reload: a script that is saved with its content during another reload is thrown away |
 | S17 | medium | 80% | checked | A guest's input is dead after the host starts another session |
 | S18 | medium | 80% | checked | After a seat that held an item at the checkpoint leaves, each checkpoint restore fails its verification and loses the item |
-| S19 | medium | 80% | checked | A limb strike of a conducted boss loses its hit memory on each hitstop, so one punch can hit twice |
 | S20 | medium | 80% | checked | A new game at a table replaces a finished game that others still sit at |
-| S21 | medium | 75% | checked | Quit in a talk after `<<checkpoint>>`, and the next session moves the saved checkpoint to its own start point |
-| S22 | low | 90% | checked | A second seat's room replay clears seat 1's gesture buffers, not its own |
-| S24 | low | 88% | checked | The rollback checksum does not see the state of Sniper, ChargeCrash and Aerial brains, nor three decision fields of a playing move |
 | S25 | low | 85% | traced | The QUEST page draws the sixth and later carried key items at or past its bottom edge, with no way to scroll to them |
 | S26 | low | 82% | traced | A rewind of a guest's room moves the mode owner's visit there, and Player 1 gets a full clock and an intro card |
-| S27 | low | 80% | traced | Two parts of the fighter brain use world x where the rest of it uses the body's own side axis |
 | S28 | low | 80% | checked | Developer hot reload: a cancelled publication leaves its scripts held |
 | S29 | low | 78% | traced | After a second player crosses into a room, its "last safe place" is still a place in the old room |
-| S30 | low | 78% | traced | One player's room load deletes the hits that wait for a player in another room |
 | S31 | low | 75% | traced | The pause after a failed checkpoint restore is undone by the end of the room transition |
-| S32 | low | 75% | traced | "Try again" chosen in the cut-rope talk can replay a room of the NEXT session |
-| S33 | low | 72% | traced | A gust that reaches the player first in a tick makes the other hits of that tick do nothing |
 | S34 | low | 70% | traced | A second lone participant's recovery request is dropped |
 | S35 | low | 70% | traced | A player who takes Lightning off while it crackles keeps the `zap` pose on the body |
 | S36 | low | 65% | traced | A thrown coconut that hits during a world freeze writes its hit again on each frozen tick and loses its rebound |
 | S37 | low | 62% | traced | Two save flags are written from a room that can rewind alone without the hold, so a rewind does not take them back |
-| S38 | low | 60% | traced | A pickup in a room with no collector stops the magnet for all later pickups |
 | S39 | low | 60% | traced | The shoulder buttons leave the menu page without dropping a pending quality choice |
 | S40 | low | 50% | traced | Erasing a placement writes the shared save at once, also from a room that may rewind alone |
 | S41 | low | 50% | checked | The editor server keeps a half-edited copy of a second world after a failed edit |
 
 ### High
-
-#### S1. A second player who falls out of the world, drowns or touches a hazard tile never dies: it falls for ever
-
-Static only. Confidence 93%. Checked.
-
-`crates/ambition_platformer2d_actor/src/avatar/kernel_death.rs:11-17`
-(`publish_kernel_reset_death`)
-
-**Scenario:** a second local seat joins (`session/src/join.rs`), or a guest joins a
-hosted world. Its body goes into a pit. The home step sets `BodyFrameOutput.reset` with
-`LeftTheWorld` on each tick, but the only system that turns that into an
-`ActorDiedMessage` reads `PrimaryPlayerOnly`. No death window opens, the body is never
-put `OutOfPlay`, and nothing brings it back: the player falls with no end. A spike or
-lava tile (`BlockKind::Hazard`) and drowning do nothing to that player, and its restart
-button does nothing. If Player 1 then dies in the same room, `close_death_interlude`
-still counts the falling body as "in play", so a level that resets "when no participant
-remains" does not reset.
-
-**Why it survives:** both kinds of second body are built without `PrimaryPlayer`
-(`join.rs` passes `()`, `hosted_world/src/lib.rs:868-898` adds it for seat 0 only). The
-actor road has its own blast-zone kill (`actors/update.rs:1301`), but its query is
-`Without<PlayerEntity>`, so it does not cover them. The rescue platform
-(`fall_rescue.rs`) covers only rooms that author one. The rules after the message
-(`open_death_interlude`, `RecoverAtCheckpoint`) do handle a second seat, and their tests
-write the `ActorDiedMessage` by hand (`a_second_seat_joins_the_session.rs`, `die`), so
-they pass.
-
-**Direction:** query every `PlayerEntity` body; the out-of-play guard is already in
-`integrate_home_body`.
-
-**Confidence:** 93% — the two spawn roads, the step, the publisher, the actor road's
-filter and all readers of `reset` were read; the doubt is a room rule that I did not
-find that returns such a body in another way (the party "return to leader" button works
-only where the party rules allow it).
-
-**Confirm:** in `game/ambition_app/tests/a_second_seat_joins_the_session.rs`, join seat
-1, then place its body below the room's fall margin instead of calling `die`, and step
-240 ticks. Disproved if the body gets `OutOfPlay` and comes back into play.
 
 #### S2. A rewind of any other room ends a card game or a band song, loses the winnings, and leaves the player stuck in the seat (hosted)
 
@@ -209,56 +158,6 @@ and compare the coins of the room with the on-time run. The finding is false if 
 runs have the same coins.
 
 ### Medium
-
-#### S4. A field edit made before a move is lost when a generated room is made again
-
-Static only. Confidence 97%. Ran the function.
-
-`tools/ambition_ldtk_tools/ambition_ldtk_tools/room_overrides.py` (`note`, the `move`
-branch; `apply_level`)
-
-**Scenario:** in the room editor, set a field of an entity in a generated room, then
-move the entity. The record holds `set` first and `move` second, and `note` changes the
-`at` of the `set` to the new position. The next regeneration makes the entity with a
-fresh iid at its original position. `set` runs first and looks for the entity at the new
-position, finds nothing, and becomes an orphan. Then `move` finds it by `from`. The
-field value is gone.
-
-**Why it survives:** the tool prints `ORPHANED override set`, but the text says that the
-entity is gone, which is not true. With the edits in the other order there is no fault.
-
-**Direction:** apply each entity's `move` before its `set`, or keep the generator's
-position as the key of each edit.
-
-**Confidence:** 97% — I ran `note` and `apply_level` on a level with one entity; the
-full regeneration was not run.
-
-**Confirm:** in a scratch copy of a world, `dress` a `set_prop` and then a `move_prop`
-on a generated room, and regenerate it. Disproved if the field keeps its value.
-
-#### S5. An entity that is moved and then removed in a generated room comes back when the room is made again
-
-Static only. Confidence 95%. Ran the function.
-
-`tools/ambition_ldtk_tools/ambition_ldtk_tools/room_overrides.py:97` (`note`),
-`dressing.py:556`
-
-**Scenario:** move an entity of a generated room, then remove it. `note` drops the
-`move`, which held the original position, and keeps `remove` with the moved position.
-The regeneration makes the entity with a fresh iid at the original position, so `find`
-misses and the entity stays.
-
-**Why it survives:** a `remove` with no target is not reported, because its usual
-meaning is "already gone".
-
-**Direction:** when a `move` folds into a `remove`, copy `from` into `at`; report a
-`remove` that finds nothing.
-
-**Confidence:** 95% — I ran the same two functions on a level with one entity; the full
-regeneration was not run.
-
-**Confirm:** as above, with `move_prop` and then `remove_prop`. Disproved if the entity
-is absent after the regeneration.
 
 #### S6. In Sanic, a second player who is hit loses all rings with no scattered rings and no protection time
 
@@ -381,39 +280,6 @@ writers were read; how often an input is late by enough depends on the link.
 **Confirm:** in `a_guests_room_rewinds_on_the_host.rs`, seat a guest in 1-1, let it hit
 a power block, then send a changed input for two ticks before the hit that still makes
 the hit. Disproved if the item is in the room after the rewind.
-
-#### S10. A new attack press in the finisher of a flurry sends the move back into its loop
-
-Static only. Confidence 88%. Checked.
-
-`crates/ambition_combat/src/moveset/mod.rs:1586` (the `looped` match in
-`advance_move_playback`).
-
-**Scenario:** Tap attack to start a move with a `repeat` (the smash duelist A flurry in
-`game/ambition_demo_smash/assets/data/movesets/smash_duelist_a.ron:544`, loop 0.06 to 0.20 s, finisher strike 0.20 to 0.27 s; also
-`player_robot.ron:2492`). Release: the clock passes `to_s` and the finisher hits. Press
-and hold attack again in the finisher or its recovery. The test is `playback.t >=
-spec.to_s` on EVERY tick after the loop, not on the crossing, and `gesture.held` is set
-by any press. So `t` goes back to `from_s + (t - to_s)`, the live boxes are dropped, and
-the loop and the finisher strike play again. A masher skips the recovery and gets the 5
-damage finisher again, up to `max_s` of laps (about 8 for the duelist).
-
-**Why it survives:** `looped_s` counts only taken laps, so it does not close the loop
-after a release. `MoveLoop` says that the loop "ends on the release", and the comment in
-the code says "leaves on the very next crossing". Events after `to_s` are not armed
-again, so the second finisher is also silent. The tests cover a constant hold and a
-release, not a second press.
-
-**Direction:** Loop only on the crossing (`t_prev < to_s`), or latch that the loop
-ended.
-
-**Confidence:** 88% — each step is read; the doubt is whether Jon wants a mash to
-continue the flurry.
-
-**Confirm:** Extend `a_held_flurry_repeats_its_authored_window_and_exits_on_release` in
-`crates/ambition_combat/src/moveset/tests.rs`: release, step until `t > to_s + 0.03`,
-set `melee_pressed` and `melee_held`, step once. The finding is false if `t` keeps
-growing.
 
 #### S11. Each rewind of a guest's room runs the level clock again, so Mary-O's time runs out early (also Sanic's act clock)
 
@@ -649,41 +515,6 @@ baseline between the leave and the death.
 `ResetToCheckpoint` and step. Disproved if `SessionCheckpointOutcomes::latest()` is
 `Committed` and one object is in the world.
 
-#### S19. A limb strike of a conducted boss loses its hit memory on each hitstop, so one punch can hit twice
-
-Static only. Confidence 80%. Checked.
-
-`crates/ambition_boss_encounter/src/conduct.rs:607` (`strike_with_limbs`), installed at
-`crates/ambition_boss_encounter/src/extension.rs:116`.
-
-**Scenario:** A fist of GNU-ton or of gnu2 connects in a room that freezes on a hit.
-`ImpactHitstop` sets the sim clock to 0 for some ticks. On those ticks
-`queue_boss_conducts` returns early (`sim_dt() <= 0`), so no `LimbStrike` is submitted.
-The adapter still runs (it is installed with `install_extension_request`, whose empty
-tick is the release), so it despawns the box and removes `LimbStrikeBox`. After the
-freeze the conductor asks for the SAME generation, and a new box is made with an empty
-`HitboxHits`. A victim that is still in the box and whose damage window is short is hit
-again by the same punch: an ordinary actor (`ACTOR_DAMAGE_IFRAME_S` = 0.2 s, against a
-strike and hold of up to 0.6 s). `bond_limbs` has the same shape: `LimbBondStart` goes
-away for each frozen tick, so the trail view of the fist changes.
-
-**Why it survives:** The sibling adapter `lower_held_damage_boxes`
-(`crates/ambition_combat/src/extension.rs:446`) got the guard "Keep the hit history
-through hitstop" in 6af215cc91; these two did not. The phase set has no gate on
-`sim_dt`. The player is mostly saved by the 0.75 s window
-(`knockback_invulnerability_time`), which is longer than the strike.
-
-**Direction:** Return early in `strike_with_limbs` and `bond_limbs` when `sim_dt() <=
-0`, as the held box does.
-
-**Confidence:** 80% — the box loss is read step by step; the second hit needs a body
-with a short damage window (an ally, a summoned body) still in the box after the freeze.
-
-**Confirm:** Extend `game/ambition_app/tests/gnu_ton_fight.rs`: while `LimbStrikeBox` is
-on a fist, set `ImpactHitstop.until_tick` some ticks ahead, step, and compare the
-`hitbox` entity and its `HitboxHits` before and after. The finding is false if the same
-entity with the same hits is there after the freeze.
-
 #### S20. A new game at a table replaces a finished game that others still sit at
 
 Static only. Confidence 80%. Checked.
@@ -705,101 +536,7 @@ chips that were not settled yet are lost.
 **Confirm:** the same test file: end a game with two seats, sit seat 0 again, press back
 on seat 1. Disproved if seat 1 can leave and its chips are paid.
 
-#### S21. Quit in a talk after `<<checkpoint>>`, and the next session moves the saved checkpoint to its own start point
-
-Static only. Confidence 75%. Checked.
-
-`crates/ambition_platformer2d_session/src/checkpoint/establish.rs:185`,
-`crates/ambition_platformer2d_session/src/lib.rs:40`
-
-**Scenario:** a dialogue line runs `<<checkpoint>>` (`intro.yarn` has many).
-`PendingAuthoredCheckpoint` holds it, because the commit waits for play. The player
-opens the pause menu in that talk and quits to the title, then continues. On the first
-play tick of the new session `commit_authored_checkpoint` runs. It is in
-`CheckpointEstablish`, which is before `restore_checkpoint_on_session_start`. It writes
-the save's checkpoint as the place where the new body was built, in the session's
-opening room. The resume then reads that value and does not go to the real checkpoint.
-The player's checkpoint is gone from the file. If the next session is another game
-(Sanic, Mary-O), that game's save gets a checkpoint it did not ask for.
-
-**Why it survives:** `PendingAuthoredCheckpoint` is a rollback resource, and
-`GameplaySessionDomain::session` resets only `PendingLifecycleCommit`, `TravelOutcomes`
-and `SaveRestored`. I found no other reset. The registered order
-`.after(CheckpointEstablish)` is explicit.
-
-**Direction:** add `PendingAuthoredCheckpoint` to `GameplaySessionDomain::session`.
-
-**Confidence:** 75% — not proven: that no play tick runs between the quit and the end of
-the session (it would commit the checkpoint correctly), and that the body exists on the
-first tick.
-
-**Confirm:** extend `crates/ambition_platformer2d_session/src/checkpoint/tests.rs`: set
-`PendingAuthoredCheckpoint { asked: Some(None), .. }`, retire the session, activate
-another with a save whose checkpoint is in room B and that opens in room A. Disproved if
-the save still names room B after the first ticks.
-
 ### Low
-
-#### S22. A second seat's room replay clears seat 1's gesture buffers, not its own
-
-Static only. Confidence 90%. Checked.
-
-`crates/ambition_platformer2d_runtime/src/sandbox_reset.rs:372` (seat resolved at about
-`:350`)
-
-**Scenario:** two seats play. Seat 2's room is replayed (reset, or "try again").
-`return_the_replay_subject_to_spawn` works out the subject's seat and releases that
-seat's crossing cooldown, then passes `slot_gestures.primary_mut()` to `reset_sandbox`,
-which calls `interaction.reset()` on it. Seat 1, maybe in another room, loses a buffered
-interact or half of a double-tap. Seat 2 keeps its own buffer and "Up held" timer, so a
-press from before the reset can still act on what stands at the respawn point.
-
-**Why it survives:** the OW1 commit `5a880bf67d` fixed the seat for the cooldown a few
-lines above and left this argument. `input_systems.rs:90` and `:196` describe the same
-`primary_mut` mistake as already fixed there. This looks like the last production use of
-it.
-
-**Direction:** use `slot_gestures.get_mut(seat)` with the `seat` already in scope.
-
-**Confidence:** 90% — I read the system, the callee's `reset()` and the per-seat table.
-The wrong seat is certain; the player-visible effect is small and lasts less than a
-second.
-
-**Confirm:** in a test with drivers on slots 0 and 1, set `interact_buffer_timer` on
-both, admit a replay whose subject is slot 1's body, and read both slots after the
-system. Disproved if slot 1 is cleared and slot 0 is kept.
-
-#### S24. The rollback checksum does not see the state of Sniper, ChargeCrash and Aerial brains, nor three decision fields of a playing move
-
-Static only. Confidence 88%. Checked.
-
-`crates/ambition_characters/src/snapshot_impls.rs:732` (`_ => put_u8(out, 0)`),
-`crates/ambition_combat/src/snapshot_impls.rs:183` (`MovePlayback::encode_ref`), `:349`
-(`ActorAggression`)
-
-**Scenario:** two peers differ in a sniper's `cooldown_remaining`, a charger's
-`charge_remaining` / `charge_direction`, or a bird's dive `phase` / `phase_until` /
-`waypoint`. Every such brain hashes to the same single byte 0, the same as `StandStill`.
-In the same way `MovePlayback` does not hash `fired` (which timed events already went
-off), `started_grounded` or `guided_shots`. `ActorAggression` writes 0 both for no
-grudge and for a body grudge. The desync is reported only later, when a position or
-health differs, and then points at the wrong component.
-
-**Why it survives:** restore is a full clone, so nothing is LOST; only detection is
-weak, and no test can fail on it. The fall-through arm has no comment that excuses it,
-and the doc over the impl names only Boss-pattern and Smash. The `MovePlayback` impl was
-extended field by field for exactly this reason. For a body grudge the entity id cannot
-be hashed (the comment is right), but "has a body grudge" could be.
-
-**Direction:** give the three state-bearing templates an arm and end the match without
-`_`; add `fired`, `started_grounded` and `guided_shots`; use a separate tag for a body
-grudge.
-
-**Confidence:** 88% for the omission (I read both impls, the state structs and the
-registrations); I did not check whether some other row hashes these values.
-
-**Confirm:** in the snapshot tests beside these impls, encode two Sniper brains with
-different `cooldown_remaining` and compare the bytes. Disproved if they differ.
 
 #### S25. The QUEST page draws the sixth and later carried key items at or past its bottom edge, with no way to scroll to them
 
@@ -855,34 +592,6 @@ which I did not see in a test.
 **Confirm:** two live Mary-O rooms, Player 1 in the first, rewind the second by one
 tick. Disproved if `ModeVisit::room` still names the first room.
 
-#### S27. Two parts of the fighter brain use world x where the rest of it uses the body's own side axis
-
-Static only. Confidence 80%. Traced.
-
-`crates/ambition_combat/src/brain/fighter/decision.rs:1945` (`foe_sample`) and `:2095`
-(`apply_movement`, `Recover` with no ledge)
-
-**Scenario:** gravity points sideways, so a body walks along world y. (a) `closing` is
-`-(foe.vel.x * toward.x.signum())`: a foe that walks at me has `vel.x` near 0, so the
-habit model records Wait, or a wrong Approach or Retreat, and `habits.read` steers later
-choices. (b) The stage centre is taken on world x with my own y, so its offset has no
-part on my side axis, `side_toward` gives 0, and an offstage body with no known ledge
-does not steer home.
-
-**Why it survives:** the same file uses `to_local`/`side` everywhere else, and
-`rollout.rs` (`movement_intent`, `Recover`) projects the stage bounds on `frame.side`,
-so the two disagree. The gravity test in `decision/tests.rs` covers the foe direction
-only. `situation.rs` says openly that `room_toward` still asks along world x; I do not
-report that one.
-
-**Direction:** use the body's side axis in both places, as `movement_intent` does.
-
-**Confidence:** 80% — the code is clear; the doubt is how often a fighter brain fights
-in a room with sideways gravity.
-
-**Confirm:** with `gravity_down = (1, 0)`, a foe at `(0, 200)` and `vel = (0, -100)`,
-read `foe_sample(view).closing`. DISPROVED if it is above 0.
-
 #### S28. Developer hot reload: a cancelled publication leaves its scripts held
 
 Static only. Confidence 80%. Checked.
@@ -933,33 +642,6 @@ after the crossing cooldown, so the window is short.
 seat 1 and read `PlayerSafetyState` on the arrival tick. Disproved if it is the arrival
 place.
 
-#### S30. One player's room load deletes the hits that wait for a player in another room
-
-Static only. Confidence 78%. Traced.
-
-`crates/ambition_damage/src/lib.rs:1367`
-(`void_pending_player_hits_at_lifecycle_boundaries`), with `FreshAttempt::began` in
-`crates/ambition_combat/src/events.rs:299`.
-
-**Scenario:** Two live rooms. A strike connects with Alice at the end of tick N and is
-staged for tick N+1. On tick N, Bob's room loads or replays. `began()` answers "in ANY
-room", and the whole queue is cleared, so Alice takes no damage. The strike's ledger
-already holds her, so it does not hit again.
-
-**Why it survives:** The doc of `FreshAttempt` says that a queued player hit is "the
-remaining customer" that is not kept per live room. The rewind path was made per room
-(`retract_room_pending_player_hits`), this one was not. A checkpoint restore on
-`RestoreConsequences` has the same shape.
-
-**Direction:** Drop only hits whose victim is in the room that loaded.
-
-**Confidence:** 78% — both steps are read; it needs two events in the same tick, so it
-is rare.
-
-**Confirm:** In `crates/ambition_damage/src/tests.rs`, stage a hit for a body stamped in
-room 1, write `RoomLoaded` for room 2, run the guard. The finding is false if the hit
-stays in `PendingPlayerHitEvents`.
-
 #### S31. The pause after a failed checkpoint restore is undone by the end of the room transition
 
 Static only. Confidence 75%. Traced.
@@ -989,70 +671,6 @@ commit.
 
 **Confirm:** in a presentation-composed app test, force a `Failed(Custody)` restore and
 step until the cover retires. Disproved if the mode is still `Paused`.
-
-#### S32. "Try again" chosen in the cut-rope talk can replay a room of the NEXT session
-
-Static only. Confidence 75%. Traced.
-
-`game/ambition_content/src/bosses/cut_rope/mod.rs:73` (latch),
-`game/ambition_content/src/bosses/mod.rs:327` (install), `cut_rope/mod.rs:133-137` (the
-session declaration resets only `CutRopeHeavyObjectCycle`)
-
-**Scenario:** the player picks "Try again"; `PendingCutRopeRoomReplay.requested` is set
-and waits until the conversation ends. The pause menu may open over a conversation
-(`menu/model.rs:576`), so the player quits to title with the last line still up and
-starts another save or New Game. `ActiveConversation` IS reset with each session, the
-latch is not. On the first tick that
-`emit_cut_rope_room_replay_after_the_conversation_ends` runs, the conversation is not
-live and the latch is true, so it writes `RoomReplayRequested::refight()` in a room that
-has nothing to do with it. In the cut-rope room that also puts the boss record back to
-`Untouched`.
-
-**Why it survives:** the resource next to it got exactly this fix (its comment measures
-the leak of the prop index across sessions); this one did not.
-`PendingAuthoredCheckpoint` (`checkpoint/establish.rs:36`, asked in a talk, committed
-when play resumes) has the same gap; its effect is only a checkpoint recorded at the new
-session's spawn point.
-
-**Direction:** add both resources to their domain's `reset_with_each_session` list.
-
-**Confidence:** 75% — I read the latch, its only reader, both installs and the reset
-lists; I did not trace the admission of the replay on the first tick of a session.
-
-**Confirm:** in a shell-host test (the file that holds
-`the_victory_npc_of_a_cleared_boss_ends_with_its_session`, `shell_host_lifecycle`), set
-the latch, retire the session, activate another, and read the latch and the
-`RoomReplayRequested` channel after the first ticks. Disproved if the latch is false or
-no request is written.
-
-#### S33. A gust that reaches the player first in a tick makes the other hits of that tick do nothing
-
-Static only. Confidence 72%. Traced.
-
-`crates/ambition_damage/src/lib.rs:611` (`handle_player_damage_events`:
-`damage_events.first()`, and the loop that records the rest as `Ignored`).
-
-**Scenario:** The player stands in the suction of a barrow vacuum (`barrow_vacuum.ron`,
-a repeating windbox of 0.455 s, so one event on each tick). Another monster's strike
-connects on one of those ticks and its event is after the gust. The player road resolves
-only the first event: the gust pushes, does 0 damage and arms no window, and the strike
-is recorded as `Ignored`. The strike has already put the player in its `HitboxHits`, so
-it does not try again. While the player is in the gust, strikes that come later in the
-query order never hurt.
-
-**Why it survives:** "First event only" was correct while every accepted hit armed the
-damage window. A windbox arms none, and `resolve_body_hit` returns early for it. The
-actor road (`apply_feature_hit_events`) resolves every event, so the two roads differ.
-
-**Direction:** Resolve gusts apart from strikes, or take the first event that is not a
-windbox and apply the gust's push also.
-
-**Confidence:** 72% — the path is read; the order of the two events is query order, so
-in some fights the strike is first and nothing is lost.
-
-**Confirm:** In `crates/ambition_damage/src/tests.rs`, give
-`handle_player_damage_events` a windbox event and then a 2 damage strike in one call.
-The finding is false if health falls by 2.
 
 #### S34. A second lone participant's recovery request is dropped
 
@@ -1171,30 +789,6 @@ some ticks later.
 a predicted hit start the transition of `wolfenstein_inugami`, then send an input that
 removes the hit. The finding is false if the save does not hold the flag after the
 rewind.
-
-#### S38. A pickup in a room with no collector stops the magnet for all later pickups
-
-Static only. Confidence 60%. Traced.
-
-`crates/ambition_platformer2d_items/src/pickups.rs` (`magnetize_pickups`, the `else {
-return; }` after `winner_by`)
-
-**Scenario:** two rooms are live. A magnet pickup is in a room where no body can
-collect. The loop filters the collectors by the pickup's room, finds none, and does
-`return`, not `continue`. Each pickup after it in query order, also those beside a
-player in another room, is not pulled on that tick. The order is archetype order, so two
-peers can also differ.
-
-**Why it survives:** the `return` was correct when the collectors were not filtered by
-room. `collect_ecs_pickups` below uses `continue`.
-
-**Direction:** `continue`.
-
-**Confidence:** 60% — the code is certain; a live room with loot and no collecting body
-is rare (a room is held by a participant's body), and I did not find a shipped case.
-
-**Confirm:** a unit test in `pickups.rs` with two live rooms, a magnet coin in the empty
-one first, and a coin near a player in the other. Disproved if the second coin moves.
 
 #### S39. The shoulder buttons leave the menu page without dropping a pending quality choice
 

@@ -35,11 +35,14 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for GameplaySession
     /// `PendingLifecycleCommit` keeps the EARLIEST intent, so a retired
     /// session's residue would refuse the next session's first one. The
     /// restored-save latch is per session: the next one restores into its
-    /// fresh world.
+    /// fresh world. `PendingAuthoredCheckpoint` waits for play, so a quit in
+    /// the talk that asked would move the next session's checkpoint to its
+    /// spawn point.
     fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
         session
             .reset_with_each_session::<lifecycle_commit::PendingLifecycleCommit>()
             .reset_with_each_session::<rooms::TravelOutcomes>()
+            .reset_with_each_session::<checkpoint::PendingAuthoredCheckpoint>()
             .reset_with_each_session::<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>();
     }
 }

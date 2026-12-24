@@ -4,13 +4,14 @@ use bevy::prelude::*;
 use ambition_platformer2d_core as ae;
 use crate::body::BodyFrameOutput;
 
-/// Publish the home body's movement reset as a death fact.
+/// Publish each home body's movement reset as a death fact: every seat's, and
+/// not only the primary's.
 /// This runs after integration and before participant death policy.
 pub fn publish_kernel_reset_death(
     mut died: MessageWriter<ambition_combat::death_rules::ActorDiedMessage>,
     bodies: Query<
         (Entity, &BodyFrameOutput),
-        ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly,
+        With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
     >,
 ) {
     for (victim, frame_out) in &bodies {
@@ -83,5 +84,34 @@ mod kernel_reset_death_tests {
             deaths[0].pos, impact,
             "the death fact must preserve where the hazard struck, not the spawn destination"
         );
+    }
+
+    /// Each seat's home body dies of the world, not only the primary's.
+    #[test]
+    fn a_second_seats_body_dies_of_the_world_too() {
+        let mut app = App::new();
+        app.add_message::<ambition_combat::death_rules::ActorDiedMessage>();
+        app.add_systems(Update, publish_kernel_reset_death);
+        let second = app
+            .world_mut()
+            .spawn((
+                ambition_platformer2d_shared_tangle::markers::PlayerEntity,
+                crate::body::BodyFrameOutput {
+                    reset: Some(crate::body::BodyReset {
+                        cause: ambition_platformer2d_core::ResetCause::LeftTheWorld,
+                        origin: ae::Vec2::ZERO,
+                    }),
+                    ..default()
+                },
+            ))
+            .id();
+        app.update();
+        let dead: Vec<Entity> = app
+            .world_mut()
+            .resource_mut::<Messages<ambition_combat::death_rules::ActorDiedMessage>>()
+            .drain()
+            .map(|died| died.victim)
+            .collect();
+        assert_eq!(dead, vec![second]);
     }
 }

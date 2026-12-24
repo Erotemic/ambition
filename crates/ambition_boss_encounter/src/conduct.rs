@@ -514,8 +514,13 @@ pub fn bond_limbs(
     hosts: ConductedHosts,
     rigs: Query<&ambition_characters::actor::LimbRig>,
     starts: Query<(Entity, &ambition_characters::actor::LimbBondStart)>,
+    time: Option<Res<ambition_time::WorldTime>>,
     mut commands: Commands,
 ) {
+    // The conductor asks for nothing through a hitstop, so nothing is let go.
+    if time.is_some_and(|time| time.sim_dt() <= 0.0) {
+        return;
+    }
     use ambition_characters::actor::LimbBondStart;
     let mut asked: Vec<Entity> = Vec::new();
     for submitted in requests {
@@ -609,8 +614,15 @@ pub fn strike_with_limbs(
     hosts: ConductedHosts,
     rigs: Query<&ambition_characters::actor::LimbRig>,
     held: Query<(Entity, &LimbStrikeBox)>,
+    time: Option<Res<ambition_time::WorldTime>>,
     mut commands: Commands,
 ) {
+    // The conductor asks for nothing through a hitstop. The box keeps its hit
+    // memory: the next running tick renews it or lets it go
+    // (`lower_held_damage_boxes` keeps a held box the same way).
+    if time.is_some_and(|time| time.sim_dt() <= 0.0) {
+        return;
+    }
     use ambition_combat::strike::{Hitbox, HitboxAnchor, HitboxHits, HitboxKnockback, HitboxLifetime};
     let mut asked: Vec<Entity> = Vec::new();
     for submitted in requests {
@@ -1819,6 +1831,28 @@ mod limb_strike_tests {
         strike(&mut world, boss, &[]);
         assert!(boxes(&mut world).is_empty() && world.get::<LimbStrikeBox>(fist).is_none(), "not asked, let go");
     }
+
+    /// A hitstop stops the conductor, so nothing asks. The box stays, with
+    /// the bodies it has hit: a new box would hit them again.
+    #[test]
+    fn a_strike_keeps_its_box_and_its_hits_through_hitstop() {
+        let mut world = World::new();
+        let fist = world.spawn_empty().id();
+        let mount = world.spawn(LimbRig::from_pairs([(LimbSlot::HAND_RIGHT, fist)])).id();
+        let boss = world.spawn(ambition_mount::RidingOn { mount }).id();
+        strike(&mut world, boss, &[("hand_right", 1)]);
+        let first = world.get::<LimbStrikeBox>(fist).unwrap().hitbox;
+
+        world.insert_resource(ambition_time::WorldTime::new(1.0, 0.0));
+        strike(&mut world, boss, &[]);
+        assert_eq!(world.get::<LimbStrikeBox>(fist).map(|held| held.hitbox), Some(first), "the frozen tick let the box go");
+
+        world.insert_resource(ambition_time::WorldTime::new(1.0, 1.0 / 60.0));
+        strike(&mut world, boss, &[("hand_right", 1)]);
+        assert_eq!(world.get::<LimbStrikeBox>(fist).unwrap().hitbox, first, "the same strike is the same box after the freeze");
+        strike(&mut world, boss, &[]);
+        assert!(world.get::<LimbStrikeBox>(fist).is_none(), "a running clock lets go of what is not asked");
+    }
 }
 
 #[cfg(test)]
@@ -1873,6 +1907,19 @@ mod limb_bond_tests {
 
         bond(&mut world, scholar, &[]);
         assert_eq!((start(&world, left), start(&world, right)), (None, None), "nothing asked for, no start");
+    }
+
+    /// A bond start stays through hitstop: the conductor asks nothing then.
+    #[test]
+    fn a_bond_start_stays_through_hitstop() {
+        let mut world = World::new();
+        let left = world.spawn_empty().id();
+        let gnu = world.spawn(LimbRig::from_pairs([(LimbSlot::HAND_LEFT, left)])).id();
+        let scholar = world.spawn(ambition_mount::RidingOn { mount: gnu }).id();
+        bond(&mut world, scholar, &[("hand_left", [100.0, 800.0])]);
+        world.insert_resource(ambition_time::WorldTime::new(1.0, 0.0));
+        bond(&mut world, scholar, &[]);
+        assert_eq!(start(&world, left), Some(ae::Vec2::new(100.0, 800.0)));
     }
 }
 

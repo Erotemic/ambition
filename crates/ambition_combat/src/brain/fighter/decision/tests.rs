@@ -2858,3 +2858,43 @@ fn a_better_cpu_plays_more_of_its_riff() {
     assert!(low < middle && middle < high, "{low} {middle} {high}");
     assert!((0.1..0.6).contains(&low) && high > 0.95, "{low} {high}");
 }
+
+/// A foe closes on me along the axis I walk on. With gravity to the side that
+/// is world y, and the world-x reading called a foe that walks at me still.
+#[test]
+fn a_foe_closes_along_my_own_side_axis() {
+    for down in [ae::Vec2::Y, ae::Vec2::X, -ae::Vec2::Y, -ae::Vec2::X] {
+        let frame = ae::AccelerationFrame::new(down);
+        for side in [1.0, -1.0] {
+            let toward = frame.side * (200.0 * side);
+            let speed = closing_speed(frame, toward, frame.side * (-100.0 * side));
+            assert!((speed - 100.0).abs() < 1e-3, "down {down}, side {side}: {speed}");
+            let speed = closing_speed(frame, toward, frame.side * (100.0 * side));
+            assert!((speed + 100.0).abs() < 1e-3, "down {down}, side {side}: it leaves at {speed}");
+        }
+    }
+}
+
+/// An offstage body that knows no ledge steers to the stage along its own
+/// side axis.
+#[test]
+fn a_recovery_with_no_ledge_steers_home_in_the_bodys_own_frame() {
+    for (down, off) in [(ae::Vec2::Y, ae::Vec2::X), (ae::Vec2::X, ae::Vec2::Y), (-ae::Vec2::X, ae::Vec2::Y)] {
+        let mut view = scene(300.0, 500.0);
+        view.self_view.gravity_down = down;
+        let centre = (view.stage.bounds.min + view.stage.bounds.max) * 0.5;
+        for side in [1.0, -1.0] {
+            view.self_view.pos = centre + off * (5000.0 * side);
+            let mut delayed = ambition_characters::perception::DelayedPerception::new(1);
+            delayed.observe(view.clone());
+            view.sim_time += 0.3;
+            delayed.observe(view.clone());
+            let mut out = ActorControlFrame::neutral();
+            let seen = delayed.perceive().expect("a view");
+            assert!(seen.recovery_ledge().is_none(), "the scene knows a ledge, so this measures the other arm");
+            apply_movement(MovementVerb::Recover, seen, &mut out);
+            let world = view.self_view.acceleration_frame().side * out.locomotion.x;
+            assert!(world.dot(off * side) < 0.0, "down {down}, {side} off: it steers {world}");
+        }
+    }
+}

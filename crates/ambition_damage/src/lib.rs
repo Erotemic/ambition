@@ -1364,15 +1364,32 @@ pub fn stage_player_victim_hit_events(
 /// contents finish (re)spawning — transitions, session resets, and snapshot
 /// restores. Runs after `ResetProcessing` (the last boundary processor in the
 /// frame), before the next frame's drain.
+///
+/// Only the hits of the rooms that begin again: a strike's ledger already
+/// holds its victim, so a hit dropped in another live room never comes again.
+/// A victim whose room is not known counts as in each of them.
 pub fn void_pending_player_hits_at_lifecycle_boundaries(
     mut attempt: ambition_combat::events::FreshAttempt,
     mut pending: ResMut<ambition_combat::events::PendingPlayerHitEvents>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
 ) {
-    // ⛔ This site USED to spell the union itself, with a `||` that
-    // short-circuited the second reader; `FreshAttempt` drains both.
-    if attempt.began() && !pending.0.is_empty() {
-        pending.0.clear();
+    let fresh = attempt.fresh_rooms();
+    if fresh.is_empty() || pending.0.is_empty() {
+        return;
     }
+    pending.0.retain(|staged| {
+        let HitTarget::Body(victim) = staged.event.target else { return false };
+        let definition = specs.as_ref().and_then(|specs| specs.definition_of(victim)).map(|definition| definition.id());
+        !fresh.include(rooms.of(victim), definition)
+    });
+}
+
+/// A gust gives way to a strike of the same tick. The player road resolves one
+/// event a tick, and a windbox arms no window: a gust that came first made
+/// every strike behind it do nothing, for as long as the body stood in it.
+fn strikes_before_gusts(events: &mut [FeatureHitEvent]) {
+    events.sort_by_key(|event| event.knockback.as_ref().is_some_and(|hit| hit.is_windbox()));
 }
 
 /// The room retractor: the hits staged for `room`'s victims leave the queue.
@@ -1604,6 +1621,7 @@ pub fn apply_player_hit_events(
         let mut feel = base_feel;
         combat_rules.fold_into_feel(&mut feel);
         let mut target_events = resolved.remove(&player_entity).unwrap_or_default();
+        strikes_before_gusts(&mut target_events);
         // An attacker's worn damage factor (an aura form's strength, SM12).
         for event in &mut target_events {
             let worn = event.attacker.and_then(|attacker| attacker_gear.get(attacker).ok());

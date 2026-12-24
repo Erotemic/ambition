@@ -182,7 +182,9 @@ pub fn magnetize_pickups(
                 |(_, _, id)| *id,
             )
         else {
-            return;
+            // No body in its room can take it. The pickups after it are in
+            // other rooms.
+            continue;
         };
         if dist > 1.0 && dist < magnet.range {
             aabb.center += to_collector.normalize() * (magnet.speed * dt).min(dist);

@@ -1968,8 +1968,14 @@ fn foe_sample(view: ambition_characters::perception::Perceived<'_>) -> Option<Fo
         on_ground: foe.on_ground,
         shielding: foe.shield_raised,
         // Positive when the foe's velocity points at me.
-        closing: -(foe.vel.x * toward.x.signum()),
+        closing: closing_speed(view.self_view.acceleration_frame(), toward, foe.vel),
     })
+}
+
+/// How fast a foe that is `toward` me closes on me with `vel`, along my own
+/// side axis: the axis I walk on, whichever way gravity points.
+fn closing_speed(frame: ae::AccelerationFrame, toward: Vec2, vel: Vec2) -> f32 {
+    -(frame.to_local(vel).x * frame.to_local(toward).x.signum())
 }
 
 /// The foe's observable choice between two samples, in §13.5's order.
@@ -2118,10 +2124,8 @@ fn apply_movement(
                     (steer, home)
                 }
                 None => {
-                    let centre = Vec2::new(
-                        (view.stage.bounds.min.x + view.stage.bounds.max.x) * 0.5,
-                        view.self_view.pos.y,
-                    );
+                    // `side_toward` keeps only my side axis of the way there.
+                    let centre = (view.stage.bounds.min + view.stage.bounds.max) * 0.5;
                     let home = side_toward(centre - view.self_view.pos);
                     (home, home)
                 }

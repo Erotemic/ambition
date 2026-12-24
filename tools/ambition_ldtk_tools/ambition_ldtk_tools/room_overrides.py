@@ -81,9 +81,12 @@ def note(ops: list[dict], edit: dict) -> list[dict]:
     mine = [op for op in ops if op.get("iid") == iid]
     added = next((op for op in mine if op["op"] == "add"), None)
     if kind == "remove":
+        moved = next((op for op in mine if op["op"] == "move"), None)
         ops = [op for op in ops if op.get("iid") != iid]
         if added is None:  # removing an added entity leaves nothing to record
-            ops.append(edit)
+            # The generator makes it again at its own place, not where it was
+            # moved to.
+            ops.append(edit | {"at": moved["from"]} if moved else edit)
         return ops
     if added is not None:  # an added entity carries its own edits
         if kind == "move":
@@ -147,7 +150,13 @@ def apply_level(project: dict, level: dict, ops: list[dict]) -> tuple[list[str],
     lines: list[str] = []
     orphans: list[dict] = []
     room = level.get("identifier")
-    for op in ops:
+    # An entity's move first: a `set` names it by the place it was moved to,
+    # and the generator makes it again at the place it was moved from.
+    order = {}
+    for index, op in enumerate(ops):
+        if op.get("iid"):
+            order.setdefault(op["iid"], index)
+    for _, op in sorted(enumerate(ops), key=lambda at: (order.get(at[1].get("iid"), at[0]), at[1]["op"] != "move", at[0])):
         kind = op["op"]
         if kind == "field":
             now = next((fi.get("__value") for fi in level.get("fieldInstances") or [] if fi["__identifier"] == op["name"]), None)

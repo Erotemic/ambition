@@ -8,7 +8,7 @@
 |---|---|
 | [`beam`](src/beam.rs) | Focus Beam: Attack while holding the beam fires a short line of damage along the aim, snapped to the body's horizontal or vertical axis. |
 | [`contextual_blink`](src/contextual_blink.rs) | Contextual Blink: a press of the Blink slot puts the body behind the nearest foe in reach, on the foe's footing and facing it. |
-| [`danger`](src/danger.rs) | One picture of danger for Wolfenstein and for his head: where a move is about to hit, as the engine's attack light, from the volumes it hits with. |
+| [`danger`](src/danger.rs) | One picture of danger for Wolfenstein, for his head and for the techniques bosses share: where a move is about to hit, as the engine's attack light, from the volumes it hits with. |
 | [`dive`](src/dive.rs) | Overflow Crash: Attack while holding the dive gauntlet lunges the body up to [`LUNGE`] along the aim, snapped to its larger body axis, walls permitting, and hits everything in the corridor it crossed. |
 | [`echo_fan`](src/echo_fan.rs) | The Mockingbird's echo fan: one strike copies a shot across a cone aimed at the boss's target. |
 | [`eye_beam`](src/eye_beam.rs) | The Smirking Behemoth's eye beam: during the telegraph the boss locks where its target is; on the first strike tick it fires a short line of fast bolts from its eye toward that point. |
@@ -22,7 +22,7 @@
 | [`inugami`](src/inugami.rs) | The Inugami's conductor: Wolfenstein's head, risen as a spirit, and its fight. |
 | [`mark_recall`](src/mark_recall.rs) | Mark / Recall: while the body holds the mark/recall item, Attack puts its mark where it stands, and Blink takes it back to the mark at once and strikes there. |
 | [`meteor`](src/meteor.rs) | Meteor: Attack while holding the meteor drops a line of falling rocks on a zone ahead of the body, across its gravity. |
-| [`minima_trap`](src/minima_trap.rs) | Minima trap: on the first strike tick a pit of damage opens where the boss's target is, and a crawler appears beside it, on the boss's side. |
+| [`minima_trap`](src/minima_trap.rs) | Minima trap: the telegraph lights the floor where the boss's target stood when it began. |
 | [`mockingbird`](src/mockingbird.rs) | The Mockingbird's conductor: the air chase. |
 | [`mode_collapse`](src/mode_collapse.rs) | Mode collapse: during the telegraph the boss locks where its target is; on the first strike tick a ring of shots appears around that point and converges on it. |
 | [`morinu`](src/morinu.rs) | Morinu's visit: a ninja comes to your aid in the Inugami's final hall. |

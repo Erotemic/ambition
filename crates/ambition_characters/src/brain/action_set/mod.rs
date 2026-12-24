@@ -708,7 +708,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 rebinds: Default::default(),
             },
         );
-        for id in ["band_bass", "band_guitar", "band_triangle", "quine_bass", "quine_guitar", "quine_microphone"] {
+        for id in ["band_bass", "band_guitar", "band_triangle", "quine_bass", "quine_guitar", "quine_microphone", "twin_bass", "twin_guitar"] {
             items.insert(id, HeldItemSpec {
                 id: id.into(),
                 melee: None,

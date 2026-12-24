@@ -325,6 +325,8 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
     assert_eq!(characters_in(&rooms, &girdle), ["npc_girdle"]);
     // The named guests of floor 0 are in their own numbered rooms, and in
     // no corridor.
+    let band = guest_address(&RoomNumber::from_u64(8_675_309).unwrap());
+    assert_eq!(characters_in(&rooms, &band), ["npc_twin_connie_composite", "npc_twin_terry_prime", "npc_twin_perry_prime"]);
     for (n, character) in [(3, "npc_paradox_barber"), (4, "npc_joseph_furrier"), (6, "npc_python_goras")] {
         assert_eq!(characters_in(&rooms, &guest_address(&RoomNumber::from_u64(n).unwrap())), [character]);
     }

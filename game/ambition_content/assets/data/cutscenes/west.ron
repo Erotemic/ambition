@@ -203,20 +203,199 @@
         id: "west_the_line_is_clear",
         starts_in: ["frontier_belt_cinder_reach"],
         starts_when: Some("world.flag_set coal_at_cinder_reach and breakable.broken placement:cinder_coal_heap_1 and breakable.broken placement:cinder_coal_heap_2 and breakable.broken placement:cinder_coal_heap_3"),
-        holds: Cast,
         roles: [("scout", Character("player_robot_v3")), ("abel", Character("npc_frontier_coal_heaver"))],
         beats: [
             Wait(seconds: 0.6),
             Command(line: "actor.face @abel @scout"),
-            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "That's the last of it. The wagon's empty now. I can lift an empty wagon."),
+            Say(role: "abel", text: "That's the last of it. The wagon's empty now. I can lift an empty wagon."),
             SetFlag(id: "coal_at_cinder_reach", on: false),
             Command(line: "world.set_region rail_frontier_siding_line open"),
             Sound(cue: "hit.impact.heavy"),
             Wait(seconds: 0.6),
-            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "I'll wire the Siding. They'll send the train."),
-            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "Thanks. You didn't owe me any help."),
+            Say(role: "abel", text: "I'll wire the Siding. They'll send the train."),
+            Say(role: "abel", text: "Thanks. You didn't owe me any help."),
             Command(line: "actor.travel_to @abel frontier_siding_rail_station bay_heaver keeps_to_its_tasks -"),
         ],
         seen_flag: Some("west_line_clear"),
+    ),
+    (
+        // The line is open again. The sheriff of the capital is in the
+        // workshop. She asks for two witnesses, and tells of an engine that is
+        // chained up; no train runs on the salt line without it.
+        id: "west_the_sheriff_calls",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("world.flag_set west_line_clear and not world.flag_set west_witnesses_wanted and actor.within @scout @sheriff 320 and not conversation.has npc_frontier_sheriff"),
+        roles: [("scout", Character("player_robot_v3")), ("sheriff", Character("npc_frontier_sheriff"))],
+        beats: [
+            Wait(seconds: 0.5),
+            Command(line: "world.set_region rail_frontier_salt_line closed"),
+            Attempt(line: "actor.approach @sheriff @scout 72 keeps_to_its_tasks", seconds_at_most: 6.0, if_late: Cancel),
+            Command(line: "actor.face @sheriff @scout"),
+            Command(line: "actor.talk_to @sheriff capital_sheriff_calls"),
+        ],
+    ),
+    (
+        // Rocq and Lean said yes, and took their own road. All of them are in
+        // the salvage yard, where Papa Bear counts his wagon.
+        id: "west_the_warrant",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_witnesses_agreed and not world.flag_set west_warrant_read and actor.within @scout @sheriff 280 and not conversation.has npc_frontier_sheriff"),
+        roles: [("scout", Character("player_robot_v3")), ("sheriff", Character("npc_frontier_sheriff")), ("bear", Character("npc_coal_bear"))],
+        beats: [
+            Attempt(line: "actor.approach @sheriff @scout 96 keeps_to_its_tasks", seconds_at_most: 6.0, if_late: Cancel),
+            Command(line: "actor.face @sheriff @bear"),
+            Command(line: "actor.face @bear @sheriff"),
+            Command(line: "actor.talk_to @sheriff capital_warrant"),
+        ],
+    ),
+    (
+        // He turns the furnace up. A visit that begins again (the yard is built
+        // again, and he is a bear) comes here again.
+        id: "west_the_bear_does_it_live",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_warrant_read and not world.flag_set west_bear_beaten and actor.count_is npc_coal_bear 1 and not conversation.has npc_coal_bear"),
+        roles: [("scout", Character("player_robot_v3")), ("bear", Character("npc_coal_bear"))],
+        beats: [
+            Attempt(line: "actor.approach @bear @scout 110 keeps_to_its_tasks", seconds_at_most: 6.0, if_late: Cancel),
+            Command(line: "actor.face @bear @scout"),
+            Command(line: "actor.talk_to @bear capital_bear_live"),
+        ],
+    ),
+    (
+        id: "west_the_bear_resists",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_warrant_read and not world.flag_set west_bear_beaten and actor.count_is npc_coal_bear_elemental 1 and not actor.in_directed_fight npc_coal_bear_elemental and actor.listener_in frontier_capital_salvage"),
+        holds: Cast,
+        beats: [
+            Wait(seconds: 1.0),
+            Command(line: "actor.fight_as_boss npc_coal_bear_elemental player_robot_v3"),
+            Branch(condition: "actor.count_is npc_fia 1", then: [
+                Command(line: "actor.fight_to_yield npc_fia npc_coal_bear_elemental"),
+            ]),
+        ],
+    ),
+    (
+        id: "west_the_bear_is_beaten",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_warrant_read and not world.flag_set west_bear_beaten and actor.count_is npc_coal_bear_elemental 1 and actor.health_at_most npc_coal_bear_elemental 0.25"),
+        roles: [("bear", Character("npc_coal_bear_elemental"))],
+        holds: Cast,
+        beats: [
+            SetFlag(id: "west_bear_beaten", on: true),
+            Command(line: "actor.stand_down @bear"),
+            Branch(condition: "actor.count_is npc_fia 1", then: [
+                Command(line: "actor.stand_down npc_fia"),
+            ]),
+            Wait(seconds: 0.8),
+            Say(role: "bear", text: "I'd like to do that again. I wasn't ready. Who was timing that?"),
+        ],
+    ),
+    (
+        // Scout comes to him, from wherever the fight ended.
+        id: "west_the_bear_gives_in",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_bear_beaten and not world.flag_set west_bear_in_custody and actor.count_is npc_coal_bear_elemental 1 and actor.within @scout @bear 150 and not conversation.has npc_coal_bear_elemental"),
+        roles: [("scout", Character("player_robot_v3")), ("bear", Character("npc_coal_bear_elemental")), ("sheriff", Character("npc_frontier_sheriff"))],
+        beats: [
+            Command(line: "actor.face @bear @sheriff"),
+            Command(line: "actor.talk_to @bear capital_bear_taken"),
+        ],
+    ),
+    (
+        // The sheriff takes him up the ward steps. The chain comes off the
+        // Contrary Mary, and the salt line opens.
+        id: "west_the_bear_is_taken",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_bear_beaten and not world.flag_set west_bear_in_custody and actor.count_is npc_coal_bear 1"),
+        roles: [("scout", Character("player_robot_v3")), ("sheriff", Character("npc_frontier_sheriff")), ("bear", Character("npc_coal_bear"))],
+        beats: [
+            Attempt(line: "actor.exit_through @bear capital_salvage_east_ward goes_on_its_way", seconds_at_most: 9.0, if_late: Cancel),
+            Attempt(line: "actor.exit_through @sheriff capital_salvage_east_ward goes_on_its_way", seconds_at_most: 9.0, if_late: Cancel),
+            Command(line: "world.set_region rail_frontier_salt_line open"),
+            Branch(condition: "actor.count_is npc_fia 1", then: [
+                Command(line: "actor.face npc_fia @scout"),
+                Dialogue(speaker_character_id: "npc_fia", text: "I'm going to take a chain off an engine. You'll hear her from the platform. She's the loud one."),
+                Command(line: "actor.travel_to npc_fia frontier_capital_workshop shop_fia keeps_to_its_tasks -"),
+            ]),
+            SetFlag(id: "west_bear_away", on: true),
+            SetFlag(id: "west_bear_in_custody", on: true),
+        ],
+    ),
+    (
+        // The Contrary Mary's run goes out to the dunes. Scout has ridden it.
+        id: "west_the_mary_runs",
+        starts_in: ["frontier_belt_siding_west"],
+        starts_when: Some("world.flag_set west_bear_in_custody"),
+        holds: Cast,
+        beats: [Wait(seconds: 0.1)],
+        seen_flag: Some("west_rode_the_mary"),
+    ),
+    (
+        // Home again. The sheriff has the verdict.
+        id: "west_the_verdict",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("world.flag_set west_rode_the_mary and not world.flag_set west_bear_acquitted and actor.within @scout @sheriff 320 and not conversation.has npc_frontier_sheriff"),
+        roles: [("scout", Character("player_robot_v3")), ("oiler", Character("npc_oiler")), ("sheriff", Character("npc_frontier_sheriff"))],
+        beats: [
+            Wait(seconds: 0.5),
+            Attempt(line: "actor.approach @sheriff @scout 72 keeps_to_its_tasks", seconds_at_most: 6.0, if_late: Cancel),
+            Command(line: "actor.face @sheriff @oiler"),
+            Command(line: "actor.talk_to @sheriff capital_verdict"),
+        ],
+    ),
+    (
+        // Papa Bear is back at his wagon, and Oiler has come out to look.
+        id: "west_over_the_horizon",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_bear_acquitted and not world.flag_set west_bear_over_the_horizon and actor.count_is npc_oiler 1 and actor.within @oiler @scout 140 and not conversation.has npc_oiler"),
+        roles: [("scout", Character("player_robot_v3")), ("oiler", Character("npc_oiler")), ("bear", Character("npc_coal_bear"))],
+        beats: [
+            Command(line: "actor.face @bear @oiler"),
+            Command(line: "actor.face @oiler @bear"),
+            Dialogue(speaker_character_id: "npc_coal_bear", text: "There he is! The mechanic! I've been cleared, you know. Completely. The judge said I'm a landmark."),
+            Dialogue(speaker_character_id: "npc_oiler", text: "Afternoon."),
+            Dialogue(speaker_character_id: "npc_coal_bear", text: "I'm having this yard. I'm having that shop, and the girl's bench, and the kettle. You'll be hearing from all four of my lawyers."),
+            Dialogue(speaker_character_id: "npc_oiler", text: "Scout, would you stand a little to the left?"),
+            Command(line: "actor.talk_to @oiler capital_oiler_buff"),
+        ],
+    ),
+    (
+        id: "west_oiler_finds_his_jack",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_bear_acquitted and not world.flag_set west_bear_over_the_horizon and actor.count_is npc_oiler_buff 1 and not conversation.has npc_oiler"),
+        roles: [("oiler", Character("npc_oiler_buff")), ("bear", Character("npc_coal_bear"))],
+        beats: [
+            Command(line: "actor.face @bear @oiler"),
+            Command(line: "actor.face @oiler @bear"),
+            Wait(seconds: 1.0),
+            Dialogue(speaker_character_id: "npc_coal_bear", text: "Now, let's not do anything on the record."),
+            Command(line: "actor.pose @oiler smash_up scene"),
+            Wait(seconds: 0.35),
+            Sound(cue: "hit.impact.heavy"),
+            Command(line: "actor.launch @bear 1500 -1700 1.6"),
+            SetFlag(id: "west_bear_over_the_horizon", on: true),
+            SetFlag(id: "west_bear_away", on: true),
+            Wait(seconds: 2.0),
+        ],
+    ),
+    (
+        id: "west_oiler_settles",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_bear_over_the_horizon and actor.count_is npc_oiler_buff 1 and actor.within @scout @oiler 140 and not conversation.has npc_oiler"),
+        roles: [("scout", Character("player_robot_v3")), ("oiler", Character("npc_oiler_buff"))],
+        beats: [
+            Command(line: "actor.talk_to @oiler capital_oiler_settles"),
+        ],
+    ),
+    (
+        id: "west_oiler_goes_home",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_bear_over_the_horizon and actor.count_is npc_oiler 1 and not conversation.has npc_oiler"),
+        roles: [("oiler", Character("npc_oiler"))],
+        holds: Cast,
+        beats: [
+            Command(line: "actor.travel_to @oiler frontier_capital_workshop shop_oiler keeps_to_its_tasks -"),
+        ],
+        seen_flag: Some("west_oiler_went_home"),
     ),
 ]

@@ -237,6 +237,8 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::lower_attack_marks::<InTechniqueExecution>,
     );
+    app.install_extension_lowering_maintenance(BOSS_CONDUCT, crate::conduct::expire_attack_marks::<InBossConduct>);
+    app.install_extension_lowering_maintenance(TECHNIQUE_EXECUTION, crate::conduct::expire_attack_marks::<InTechniqueExecution>);
     app.add_message::<ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest>();
     app.install_extension_submitted_request::<ambition_combat_port::CameraShakePort, _>(
         BOSS_CONDUCT,
@@ -471,7 +473,7 @@ fn lower_boss_summon_sizes(
 }
 
 /// The writer of a performer's row pin, and the key of the hold on it.
-const PERFORMER: &str = "boss_performer";
+pub(crate) const PERFORMER: &str = "boss_performer";
 
 /// Start, keep or end each performance a boss asked for: a body whose id is
 /// the one the boss minted for it and that the simulation made with the boss

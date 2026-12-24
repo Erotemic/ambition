@@ -1455,8 +1455,8 @@ pub fn lower_lightning_auras(
     }
 }
 
-/// The marks of one phase, `P`: a conductor's, or a technique's. A mark that is
-/// not asked for again is gone, unless it was given a time to stay.
+/// The marks of one phase, `P`: a conductor's, or a technique's.
+/// [`expire_attack_marks`] takes away what is not asked for again.
 pub fn lower_attack_marks<P: ambition_extension_host::LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
     mut marks: ResMut<ambition_vfx::vfx::AttackMarks>,
@@ -1469,17 +1469,12 @@ pub fn lower_attack_marks<P: ambition_extension_host::LowersIn>(
     let conducted = P::PHASE == ambition_extension_sdk::phases::BOSS_CONDUCT;
     let requests = outbox.drain::<AttackMarkPort>(&P::PHASE);
     let dt = time.sim_dt();
-    if dt <= 0.0 || (requests.is_empty() && !marks.0.iter().any(|mark| mark.conducted == conducted)) {
+    if dt <= 0.0 || requests.is_empty() {
         return;
     }
-    marks.0.retain_mut(|mark| {
-        if mark.conducted != conducted {
-            return true;
-        }
-        mark.hold_s -= dt;
-        mark.hold_s > 0.0
-            && rooms.of(mark.key.owner) == Some(mark.room)
-            && !requests.iter().any(|next| next.scope == mark.key.owner && next.entry == mark.key.entry && next.value.slot == mark.key.slot)
+    marks.0.retain(|mark| {
+        mark.conducted != conducted
+            || !requests.iter().any(|next| next.scope == mark.key.owner && next.entry == mark.key.entry && next.value.slot == mark.key.slot)
     });
     for submitted in requests {
         let mark = submitted.value;
@@ -1507,10 +1502,33 @@ pub fn lower_attack_marks<P: ambition_extension_host::LowersIn>(
             shape,
             angle: mark.angle,
             color: mark.color,
-            hold_s: mark.hold_s,
+            // This tick's `expire_attack_marks` takes its step back off.
+            hold_s: mark.hold_s.max(0.0) + dt,
             conducted,
         });
     }
+}
+
+/// Take away each mark of the phase `P` that was not asked for again and has no
+/// time left to stay. It runs on every tick: the lowering of a request is
+/// skipped on a tick with no request, and a move that ends asks for nothing.
+pub fn expire_attack_marks<P: ambition_extension_host::LowersIn>(
+    mut marks: ResMut<ambition_vfx::vfx::AttackMarks>,
+    time: Res<ambition_time::WorldTime>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+) {
+    let conducted = P::PHASE == ambition_extension_sdk::phases::BOSS_CONDUCT;
+    let dt = time.sim_dt();
+    if dt <= 0.0 || !marks.0.iter().any(|mark| mark.conducted == conducted) {
+        return;
+    }
+    marks.0.retain_mut(|mark| {
+        if mark.conducted != conducted {
+            return true;
+        }
+        mark.hold_s -= dt;
+        mark.hold_s >= 0.0 && rooms.of(mark.key.owner) == Some(mark.room)
+    });
 }
 
 /// A conducted boss's camera shakes, as the boss phase change asks for its

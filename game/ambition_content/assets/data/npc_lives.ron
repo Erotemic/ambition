@@ -347,6 +347,12 @@
             arrival: "@quine_stage_arrival",
             instruments: ["quine_stage_drums", "quine_stage_guitar", "quine_stage_bass", "quine_stage_microphone"],
         ),
+        // Room 8675309 of Hylbert's Hotel. Only one room is made from this
+        // template, so its names are the room's own.
+        "twin_primes_room": (
+            arrival: "@twin_stage_arrival",
+            instruments: ["twin_stage_drums", "twin_stage_guitar", "twin_stage_bass"],
+        ),
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
         "purl_tailor_stall": (arrival: "@hobford_tailor_workshop"),
@@ -398,6 +404,31 @@
                  fallback: Some("$listen"), remain: Some("$listen")),
             ],
             otherwise: Some("$gate"),
+        ),
+        // The Twin Primes do not stop: it is a hotel with no last guest.
+        "twin_perry_prime_day": (
+            windows: [
+                (id: "the_set", hours: (0, 24), at: Some("$stage"),
+                 activity: Play(["twin_stage_guitar"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "twin_terry_prime_day": (
+            windows: [
+                (id: "the_set", hours: (0, 24), at: Some("$stage"),
+                 activity: Play(["twin_stage_bass"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "twin_connie_composite_day": (
+            windows: [
+                (id: "the_set", hours: (0, 24), at: Some("$stage"),
+                 activity: Play(["twin_stage_drums"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
         ),
         // Quine plays at QED Studios after Will Force's six o'clock news.
         "quine_freddy_day": (
@@ -609,6 +640,18 @@
             places: { "stage": "drovers_music_loft", "listen": "@inn_wren_listens", "gate": "@wren_gate_wait" },
             dormant_brain: Some("goes_on_its_way"),
         ),
+        "npc_twin_perry_prime": (
+            domain: "twin_perry_prime_day",
+            places: { "stage": "twin_primes_room", "rest": "@twin_perry_prime_rest" },
+        ),
+        "npc_twin_terry_prime": (
+            domain: "twin_terry_prime_day",
+            places: { "stage": "twin_primes_room", "rest": "@twin_terry_prime_rest" },
+        ),
+        "npc_twin_connie_composite": (
+            domain: "twin_connie_composite_day",
+            places: { "stage": "twin_primes_room", "rest": "@twin_connie_composite_rest" },
+        ),
         "npc_quine_freddy": (
             domain: "quine_freddy_day",
             places: { "stage": "qed_band_stage", "rest": "@quine_freddy_rest" },
@@ -817,6 +860,13 @@
         (cue: "shoulders_at_rest", state: "inn_duet", requires: ["inn_stage_piano", "inn_stage_drums"]),
         (cue: "shoulders_at_rest", state: "inn_piano_triangle", requires: ["inn_stage_piano", "inn_stage_triangle"]),
         (cue: "shoulders_at_rest", state: "inn_piano", requires: ["inn_stage_piano"]),
+        (cue: "jenny_moved_up_one", state: "twin_full", requires: ["twin_stage_guitar", "twin_stage_bass", "twin_stage_drums"]),
+        (cue: "jenny_moved_up_one", state: "twin_no_guitar", requires: ["twin_stage_bass", "twin_stage_drums"]),
+        (cue: "jenny_moved_up_one", state: "twin_no_bass", requires: ["twin_stage_guitar", "twin_stage_drums"]),
+        (cue: "jenny_moved_up_one", state: "twin_no_drums", requires: ["twin_stage_guitar", "twin_stage_bass"]),
+        (cue: "jenny_moved_up_one", state: "twin_guitar", requires: ["twin_stage_guitar"]),
+        (cue: "jenny_moved_up_one", state: "twin_bass", requires: ["twin_stage_bass"]),
+        (cue: "jenny_moved_up_one", state: "twin_drums", requires: ["twin_stage_drums"]),
         (cue: "prints_itself", state: "quine_full", requires: ["quine_stage_microphone", "quine_stage_guitar", "quine_stage_bass", "quine_stage_drums"]),
         (cue: "prints_itself", state: "quine_no_vocals", requires: ["quine_stage_guitar", "quine_stage_bass", "quine_stage_drums"]),
         (cue: "prints_itself", state: "quine_no_guitar", requires: ["quine_stage_microphone", "quine_stage_bass", "quine_stage_drums"]),
@@ -834,6 +884,9 @@
         "inn_stage_guitar": Portable(item: "inn_loose_guitar", row: "band_guitar"),
         "inn_stage_bass": Portable(item: "inn_loose_bass", row: "band_bass"),
         "inn_stage_triangle": Portable(item: "inn_loose_triangle", row: "band_triangle"),
+        "twin_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
+        "twin_stage_guitar": Portable(item: "hotel/guest/8675309#twin_loose_guitar", row: "band_guitar"),
+        "twin_stage_bass": Portable(item: "hotel/guest/8675309#twin_loose_bass", row: "band_bass"),
         "quine_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
         "quine_stage_guitar": Portable(item: "quine_loose_guitar", row: "band_guitar"),
         "quine_stage_bass": Portable(item: "quine_loose_bass", row: "band_bass"),
@@ -843,6 +896,7 @@
         "npc_hobford_bard_mara": "chair_sit_idle",
         "npc_hobford_bard_roan": "chair_sit_idle",
         "npc_quine_roger_tailor": "chair_sit_idle",
+        "npc_twin_connie_composite": "chair_sit_idle",
         "player_robot_v3": "chair_sit_idle",
         "npc_fantasy_knight": "chair_sit_idle",
         "npc_hobford_gordon": "chair_sit_idle",

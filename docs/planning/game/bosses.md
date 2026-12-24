@@ -806,7 +806,8 @@ ceiling.
 
 **Built (2026-10-06).** The four room features and the boss, as proposed:
 
-- **Rooms.** `mockingbird_sky` (1280x720 at camera zoom 1.6, placement
+- **Rooms.** `mockingbird_sky` (1280x720 at camera zoom 2, so the whole sky is on
+  screen and the Mockingbird cannot slide off its left; placement
   `cove.mockingbird`, 40 HP) sits above `mockingbird_arena`, which is now the
   shore: no boss, a hole in its ceiling, and a lift shark
   (`MovingPlatform.lift_dy`) that waits for a rider and carries them up into

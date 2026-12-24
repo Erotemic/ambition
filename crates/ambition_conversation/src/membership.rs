@@ -1,5 +1,6 @@
 //! Authored verbs that change who is in the live conversation:
-//! `conversation.join` and `conversation.leave`.
+//! `conversation.join` and `conversation.leave`; and the question
+//! `conversation.has`.
 //!
 //! Asked from a `.yarn` line (`<<command "conversation.join" "npc_alice">>`),
 //! a switch or a room's line. A Yarn request reaches the simulation through
@@ -13,7 +14,8 @@ use ambition_characters::actor::{BodyHealth, CharacterForm};
 use ambition_combat::components::ActorInteraction;
 use ambition_platformer2d_core::CenteredAabb;
 use ambition_platformer2d_shared_tangle::authored_logic::{
-    AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec,
+    AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome,
+    ParamKind, ParamSpec, WhyNot,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRooms};
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
@@ -42,6 +44,35 @@ pub fn leave_descriptor() -> CommandDescriptor {
         id: CommandId::new(DOMAIN, "leave"),
         summary: "take the body of this character out of the live conversation",
         params: &[CHARACTER],
+    }
+}
+
+pub fn has_descriptor() -> ConditionDescriptor {
+    ConditionDescriptor {
+        id: ConditionId::new(DOMAIN, "has"),
+        summary: "a body of this character is in a live conversation (a scene that opens a talk waits for `not` this, \
+            and does not start again over its own talk)",
+        params: &[CHARACTER],
+    }
+}
+
+/// `conversation.has` — see [`has_descriptor`].
+pub fn has(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(character) = args[0].as_name() else {
+        return ConditionOutcome::Unanswerable("`character` must be a name".into());
+    };
+    let Some(live) = world.get_resource::<ActiveConversation>() else {
+        return ConditionOutcome::Unanswerable("this composition has no conversations".into());
+    };
+    // By its placement's character, or by the form it wears now.
+    let talks = live.conversations().flat_map(|live| live.bodies()).any(|body| {
+        let form = world.get::<CharacterForm>(body);
+        character_of(form, world.get(body)) == Some(character) || form.is_some_and(|form| form.id() == character)
+    });
+    if talks {
+        ConditionOutcome::Satisfied
+    } else {
+        ConditionOutcome::NotSatisfied(WhyNot::new("conversation.has", character, "it is in no live conversation"))
     }
 }
 

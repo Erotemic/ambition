@@ -5538,6 +5538,23 @@
       "twinkle_rate": 0.4,
       "front": 0.35
     },
+    "frontier_dunes": {
+      "count": 30,
+      "velocity": [
+        46.0,
+        2.0
+      ],
+      "wander": 5.0,
+      "wander_rate": 0.12,
+      "size": [
+        1.4,
+        2.8
+      ],
+      "alpha": 0.5,
+      "twinkle": 0.15,
+      "twinkle_rate": 0.4,
+      "front": 0.35
+    },
     "frontier_rails": {
       "count": 24,
       "velocity": [

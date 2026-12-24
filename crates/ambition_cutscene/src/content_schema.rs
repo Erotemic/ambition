@@ -125,6 +125,16 @@ fn declare(facet: &FacetSource<'_>, scripts: &AuthoredCutscenes, out: &mut Facet
             ));
         }
         for (index, beat) in crate::authored_beats(&script.beats).into_iter().enumerate() {
+            // Play takes a press for a scene only when the scene holds the room.
+            if script.holds == crate::SceneHold::Cast && matches!(beat, crate::CutsceneBeat::Dialogue { .. }) {
+                out.report(facet.diagnostic(
+                    DiagnosticCode::MalformedSource,
+                    format!(
+                        "cutscene {id:?} beat {index}: a `holds: Cast` scene leaves the player free, so no press \
+                         ends its `Dialogue`; use `Say`, or let the scene hold the room"
+                    ),
+                ));
+            }
             if let Some(problem) = crate::beat_problem(beat) {
                 out.report(facet.diagnostic(
                     DiagnosticCode::MalformedSource,

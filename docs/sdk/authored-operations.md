@@ -301,6 +301,13 @@ restore an erased placement; it is built again with its room
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<placement>` (Name): the authored placement id
 
+### `actor.retire <character>`
+
+remove one bound body at once: a resident who is the same person stands in its place
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
 ### `actor.shove <character> <radius>`
 
 throw back every other body near each body of a character in the asking room
@@ -338,6 +345,14 @@ each named body puts the object in its hand away into its own goods
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
+### `actor.talk_alongside <character> <node>`
+
+as `actor.talk_to`, and the world goes on around the two who talk (somebody can walk in meanwhile)
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<node>` (Name): the dialogue node the conversation enters
 
 ### `actor.talk_to <character> <node>`
 
@@ -914,6 +929,12 @@ true once the named boss fights its second phase or later, or has been defeated
 true once the named breakable is broken: its live body is broken, or it is gone for good
 
 - `<occurrence>` (Reference): the authored breakable (`placement:intro_barn_door`)
+
+### `conversation.has <character>`
+
+a body of this character is in a live conversation (a scene that opens a talk waits for `not` this, and does not start again over its own talk)
+
+- `<character>` (Name): the catalog character id the body wears or was placed as (`npc_alice`)
 
 ### `costume.worn <costume>`
 

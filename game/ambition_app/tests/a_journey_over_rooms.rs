@@ -373,7 +373,7 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     converse(&mut app, "npc_alice", &["Not today.", "I'll stay here today.", "‹go›"]);
     assert!(app_flag(&app, "alice_met_scout"));
     assert!(app_flag(&app, "intro_recharge_ready"));
-    let lines = converse(&mut app, "npc_creator", &["I'd like to rest.", "Rest until night."]);
+    let lines = converse(&mut app, "npc_creator", &["I'd like to rest.", "Rest until morning."]);
     let state = |app: &mut bevy::prelude::App| {
         use ambition_platformer2d::actors::body::journey::Journey;
         let world = app.world_mut();
@@ -414,6 +414,27 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     }
     assert!(gone_at.is_some(), "she walked out of the yard: {}", state(&mut app));
     assert!(app_flag(&app, "intro_raid_ready"), "and then the night fell");
+}
+
+/// One press on the charger, after a word with Alice, brings the raid within
+/// seconds. Before that word the same press only charges Scout.
+#[test]
+fn one_press_on_the_charger_brings_the_morning_and_the_raid() {
+    use crate::alices_reading_reaches_bob::{converse, flag as app_flag, the_shipped_session};
+    use crate::dev_checks::the_opening_is_played_to_the_inn::press_until;
+    let mut app = the_shipped_session();
+    let body = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
+    crate::neighbor_prefetch_prepares_rooms::cross(&mut app, body, PlayerSlot(0), WORKSHOP);
+    converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
+    assert!(app_flag(&app, "alice_met_scout") && !app_flag(&app, "intro_recharge_ready"), "one refusal, no lesson about the charger");
+    press_until(&mut app, "workshop_overnight_rest", |app| app_flag(app, "intro_rest_requested"));
+    let mut frames = 0;
+    while !app_flag(&app, "intro_raiders_coming") {
+        app.update();
+        frames += 1;
+        assert!(frames < 60 * 15, "the raid did not come within 15 seconds of the press");
+    }
+    eprintln!("[charger] the raid is called {:.1} s after the press", frames as f32 / 60.0);
 }
 
 /// Scout leaves the cottage while Alice walks through the destination.

@@ -361,16 +361,22 @@ fn alice_only_offers_the_found_bob_report_after_meeting_him() {
     assert!(lines.iter().any(|line| line.contains("Then the King has the key.")), "Alice learns Bob's whereabouts: {lines:?}");
 }
 
-/// Bob waits by his cot at the back of the cell. When Scout walks up to the
-/// cell, he comes to the bars (`bob_comes_to_the_bars`), so Scout can talk
-/// to him through them.
+/// When Scout comes into the gaol, Bob walks from his cot to the bars
+/// (`bob_comes_to_the_bars`), so Scout can talk to him through them. A visit
+/// before Bob is held does not use the scene up.
 #[test]
 fn bob_comes_to_the_bars_when_scout_walks_up() {
     let mut app = the_shipped_session();
     let body = primary_body(&mut app);
-    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
     cross(&mut app, body, PlayerSlot(0), GAOL);
     for _ in 0..60 {
+        app.update();
+    }
+    assert!(!crate::alices_reading_reaches_bob::flag(&app, "bob_came_to_the_bars"), "Bob is not held yet");
+    cross(&mut app, body, PlayerSlot(0), "intro_barrow");
+    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
+    cross(&mut app, body, PlayerSlot(0), GAOL);
+    for _ in 0..10 {
         app.update();
     }
     let waits_at = stands(&mut app, "npc_bob").expect("Bob is in the king's gaol after the raid");
@@ -379,9 +385,10 @@ fn bob_comes_to_the_bars_when_scout_walks_up() {
     crate::common::walk::walk_to(&mut keys, ambition_platformer2d::engine_core::Vec2::new(700.0, 416.0))
         .expect("Scout walks up to the cell");
     drop(keys);
-    for _ in 0..60 * 4 {
+    for _ in 0..60 * 12 {
         app.update();
     }
+    assert!(crate::alices_reading_reaches_bob::flag(&app, "bob_came_to_the_bars"));
     let comes_to = stands(&mut app, "npc_bob").expect("Bob is still in his cell");
     assert!(waits_at > 860.0 && comes_to < 800.0, "Bob comes from his cot (x {waits_at}) to the bars (x {comes_to})");
     let lines = crate::alices_reading_reaches_bob::converse_walked(&mut app, "npc_bob", &["I'll get the key."]);

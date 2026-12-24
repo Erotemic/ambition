@@ -195,11 +195,11 @@ pub fn conductor_of(world: &World, scholar: Entity) -> Option<GnuTonView> {
 /// scholar and the giant through the clamp and the call; from the turn to
 /// phase 2 until he is beaten, the giant and the room its fists work in, so
 /// a hand that comes is seen before it arrives; GNU2's entrance in the west
-/// wall before the pair opens, then GNU2.
+/// wall before the pair opens, then GNU2; and each of the two as it falls.
 pub(in crate::bosses) fn frame_exhibition(
     mut commands: Commands,
-    bosses: Query<(Entity, &ambition_boss_encounter::BossConfig, &ambition_extension_host::BodyRecords,
-        &ambition_characters::actor::BodyHealth, &ae::BodyKinematics)>,
+    bosses: Query<(Entity, &ambition_boss_encounter::BossConfig, &ambition_boss_encounter::BossEncounter,
+        &ambition_extension_host::BodyRecords, &ambition_characters::actor::BodyHealth, &ae::BodyKinematics)>,
     hosts: ambition_boss_encounter::conduct::ConductedHosts,
     mounts: Query<(&ae::BodyKinematics, Has<ae::Unmirrored>)>,
     frames: Query<(Entity, &ambition_sim_view::camera_snapshot::FrameAlongside), With<GnuExhibitionFrame>>,
@@ -207,8 +207,16 @@ pub(in crate::bosses) fn frame_exhibition(
     use ambition_content_modules::{gnu2, gnu_ton::{choreography::arms, conductor::Conductor}};
     use ambition_sim_view::camera_snapshot::FrameAlongside;
     let mut framed: Vec<(Entity, FrameAlongside)> = Vec::new();
-    for (boss, config, records, health, kin) in &bosses {
+    for (boss, config, status, records, health, kin) in &bosses {
         if !health.alive() {
+            // The hall is wide: a last blow from its far end left the fall
+            // it earned past the edge of the picture. A corpse the hall was
+            // built with has no fall to watch.
+            let falls = matches!(config.behavior.id.as_str(), GNU_TON_ID | gnu2::GNU2_ID)
+                && status.encounter.as_ref().is_some_and(|state| state.phase_elapsed > 0.0 && state.phase_elapsed < VIEW_HOLDS_THE_FALL_S);
+            if falls {
+                framed.push((boss, FrameAlongside { pad: FALL_PAD, ..FrameAlongside::body(None, 1800.0) }));
+            }
             continue;
         }
         match config.behavior.id.as_str() {
@@ -257,6 +265,14 @@ pub(in crate::bosses) fn frame_exhibition(
         }
     }
 }
+
+/// Seconds the view stays on a boss of the hall that falls: he drops from the
+/// giant's shoulders, lands and says his last line.
+const VIEW_HOLDS_THE_FALL_S: f32 = 4.0;
+
+/// Room kept around the one that falls: the giant he drops from, and enough
+/// past him that the easing view has him before he lands.
+const FALL_PAD: ae::Vec2 = ae::Vec2::new(420.0, 160.0);
 
 /// Room kept around each rest of the giant's fists, past it, in the view of
 /// phase 2: a fist that rests there and one that leaves it are both seen.

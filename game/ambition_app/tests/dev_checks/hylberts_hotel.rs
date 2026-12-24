@@ -217,7 +217,7 @@ fn the_haunted_guests_can_hurt_a_body_in_the_gallery() {
 
 /// The Gram Reaper's basis checks share these: the Reaper, his crystals, his
 /// drawn core (read as his conductor reads it), and blows.
-mod reaper_basis {
+pub(crate) mod reaper_basis {
     use super::*;
     use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter};
     use ambition_platformer2d::characters::actor::BodyHealth;

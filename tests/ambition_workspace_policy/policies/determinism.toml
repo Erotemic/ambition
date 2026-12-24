@@ -40,6 +40,9 @@ why = "OS entropy"
 # ── engine sim roots ──────────────────────────────────────────────────────────
 # The rules of the card tables, which `ambition_tables` runs in the simulation.
 [[root]]
+path = "crates/bevy_cards_core"
+scope = "engine"
+[[root]]
 path = "crates/bevy_poker_core"
 scope = "engine"
 # The rules of a song, which `ambition_tables::band` runs in the simulation.

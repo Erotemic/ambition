@@ -114,6 +114,14 @@ impl CardActor {
         }
     }
 
+    /// Blend from the pose that `from` draws to the pose drawn now.
+    fn blend_from_pose(&mut self, fraction: f32, from: impl FnOnce(&mut Self)) {
+        let mut onto = std::mem::take(&mut self.draws);
+        from(self);
+        self.rig.blend_from(&self.draws, fraction, &mut onto);
+        self.draws = onto;
+    }
+
     fn carry_walk(&mut self, elapsed: f32) {
         self.sample("item_hold", elapsed);
         if let Some((frame, phase)) = clip_phase(&self.rig, "walk", elapsed) {
@@ -419,10 +427,14 @@ fn pose_robot(robot: &mut CardActor, t: f32) {
         robot.carry_walk(gait * 3.0 * approach);
     } else if t < RELEASE {
         robot.sample("grab_hold", t - ARRIVE);
-        robot.blend("item_hold", 0, ease(t, ARRIVE, ROBOT_LINE + 0.14));
+        robot.blend_from_pose(ease(t, ARRIVE, ROBOT_LINE + 0.14), |robot| {
+            robot.carry_walk(gait * 3.0);
+        });
     } else if t < RETREAT_END {
         robot.sample("walk", -gait * 1.5 * retreat);
-        robot.blend("grab_hold", 0, ease(t, RELEASE, RELEASE + 0.29));
+        robot.blend_from_pose(ease(t, RELEASE, RELEASE + 0.29), |robot| {
+            robot.sample("grab_hold", RELEASE - ARRIVE);
+        });
     } else {
         robot.sample("idle", t - RETREAT_END);
         robot.blend("walk", 4, ease(t, RETREAT_END, RETREAT_END + 0.17));

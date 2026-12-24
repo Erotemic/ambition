@@ -190,6 +190,7 @@ dependencies = [
 name = "ambition_app"
 version = "0.1.0"
 dependencies = [
+ "ambition_cards",
  "ambition_content",
  "ambition_content_library",
  "ambition_content_pack",
@@ -203,7 +204,6 @@ dependencies = [
  "ambition_menu_kaleidoscope",
  "ambition_menu_opinions",
  "ambition_platformer2d",
- "ambition_poker",
  "ambition_rhythm",
  "ambition_riff_track",
  "ambition_sim_harness",
@@ -391,6 +391,20 @@ dependencies = [
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
  "bevy",
+]
+
+[[package]]
+name = "ambition_cards"
+version = "0.1.0"
+dependencies = [
+ "ambition_platformer2d",
+ "ambition_tables",
+ "bevy",
+ "bevy_cards",
+ "rand 0.8.8",
+ "rand_chacha 0.3.1",
+ "ron 0.11.0",
+ "serde",
 ]
 
 [[package]]
@@ -1898,20 +1912,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ambition_poker"
-version = "0.1.0"
-dependencies = [
- "ambition_platformer2d",
- "ambition_tables",
- "bevy",
- "bevy_poker",
- "rand 0.8.8",
- "rand_chacha 0.3.1",
- "ron 0.11.0",
- "serde",
-]
-
-[[package]]
 name = "ambition_portal2d"
 version = "0.1.0"
 dependencies = [
@@ -2234,6 +2234,7 @@ dependencies = [
 name = "ambition_tables"
 version = "0.1.0"
 dependencies = [
+ "ambition_hosted_world",
  "ambition_platformer2d",
  "bevy",
  "bevy_note_highway_core",
@@ -2994,6 +2995,28 @@ name = "bevy_card_orbit"
 version = "0.1.0"
 dependencies = [
  "bevy",
+]
+
+[[package]]
+name = "bevy_cards"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_card_orbit",
+ "bevy_poker_core",
+ "getrandom 0.2.17",
+ "rand 0.8.8",
+ "rand_chacha 0.3.1",
+ "ron 0.11.0",
+ "serde",
+]
+
+[[package]]
+name = "bevy_cards_core"
+version = "0.1.0"
+dependencies = [
+ "rand_chacha 0.3.1",
+ "serde",
 ]
 
 [[package]]
@@ -3855,23 +3878,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "bevy_poker"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "bevy_card_orbit",
- "bevy_poker_core",
- "getrandom 0.2.17",
- "rand 0.8.8",
- "rand_chacha 0.3.1",
- "ron 0.11.0",
- "serde",
-]
-
-[[package]]
 name = "bevy_poker_core"
 version = "0.1.0"
 dependencies = [
+ "bevy_cards_core",
  "chironaut",
  "rand 0.8.8",
  "rand_chacha 0.3.1",
@@ -4423,7 +4433,7 @@ dependencies = [
 name = "bevy_war_core"
 version = "0.1.0"
 dependencies = [
- "bevy_poker_core",
+ "bevy_cards_core",
  "rand_chacha 0.3.1",
  "serde",
 ]

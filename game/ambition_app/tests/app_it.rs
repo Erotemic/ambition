@@ -87,6 +87,7 @@ mod a_room_rewinds_alone;
 mod a_hit_in_one_room_does_not_freeze_the_other;
 mod a_hosted_guest_shows_the_hosts_bodies;
 mod a_guests_room_rewinds_on_the_host;
+mod card_tables_in_a_hosted_world;
 mod a_guest_predicts_its_own_body;
 mod a_world_post_crosses_rooms_once;
 mod f1_blocks_against_collision;

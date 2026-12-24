@@ -52,7 +52,7 @@
             ],
         barks: (
             hall: ["Jump, fall, repeat. That's the whole job.", "Somewhere, someone is holding a controller. I try not to dwell."],
-            // Table talk (`game/ambition_poker`): provisional, not story.
+            // Table talk (`game/ambition_cards`): provisional, not story.
             occasions: {
                 "poker.all_in": ["*whirrs loudly*", "*beep beep BEEP*"],
                 "poker.big_bet": ["*eager whirring*", "*beeps, very sure of itself*"],

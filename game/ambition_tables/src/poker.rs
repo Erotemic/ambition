@@ -22,6 +22,7 @@ use ambition_platformer2d::authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId,
     ConditionOutcome, ParamKind, ParamSpec, PublishCommand as _, PublishCondition as _, WhyNot,
 };
+use ambition_platformer2d::platformer::lifecycle::LiveRoomInstance;
 use ambition_platformer2d::platformer::sim_id::SimId;
 use ambition_platformer2d::time::SimTick;
 use bevy::prelude::*;
@@ -29,7 +30,7 @@ use bevy_poker_core::{
     best_hand, pace, AuthoredDeal, Card, Chips, Decision, LegalActions, Observation, Personality, PersonalityStrategy, PlayerAction, PokerEvent, Seat, SeatConfig,
     SessionEnd, SessionLimits, Stakes, Strategy, Table, TableConfig, TablePhase,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 pub use bevy_poker_core as rules;
 
@@ -182,7 +183,7 @@ pub struct Shown {
     pub what: TableBeat,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum TableBeat {
     Think { seat: Seat, decision: Decision },
     Event(PokerEvent),
@@ -235,8 +236,8 @@ fn dealt_to(seed: u64, hand: u32, seats: usize, players: &[Seat], among: &[Seat]
     })
 }
 
-/// Every table in play, by its id.
-#[derive(Resource, Clone, Default)]
+/// Every table in play in a room, by its id: a component of the room's root.
+#[derive(Component, Clone, Default)]
 pub struct PokerGames(pub BTreeMap<String, Arc<PokerGame>>);
 
 impl PokerGames {
@@ -254,7 +255,69 @@ impl PokerGames {
     }
 }
 
+/// A table as the link of a hosted world carries it: what a player's view of
+/// it reads.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PokerRow {
+    config: TableConfig,
+    /// Each chair: its character, and who plays there.
+    chairs: Vec<(String, SitterRow)>,
+    shown: Vec<(u64, TableBeat)>,
+    pace: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+enum SitterRow {
+    House(Personality),
+    Player { body: String, settled: bool },
+    Gone,
+}
+
+impl PokerRow {
+    /// The table of a view that decides nothing: its chairs and what was
+    /// shown there. Its cards are not dealt.
+    pub fn game(&self) -> Option<PokerGame> {
+        let table = Table::new(self.config.clone()).map_err(|error| warn!("poker: the host sent no table: {error}")).ok()?;
+        let sitter = |row: &SitterRow| match row {
+            SitterRow::House(personality) => Sitter::House(personality.clone()),
+            SitterRow::Player { body, settled } => Sitter::Player { body: SimId::from_snapshot(body.clone()), settled: *settled },
+            SitterRow::Gone => Sitter::Gone,
+        };
+        Some(PokerGame {
+            table,
+            chairs: self.chairs.iter().map(|(character, row)| Chair { character: character.clone(), sitter: sitter(row) }).collect(),
+            arrivals: Vec::new(),
+            // The host sent only what is final.
+            shown: self.shown.iter().map(|(serial, what)| Shown { serial: *serial, tick: 0, what: what.clone() }).collect(),
+            next_serial: self.shown.last().map_or(0, |(serial, _)| serial + 1),
+            wait: 0.0,
+            pace: self.pace,
+            turn_ticks: 0,
+            buy_in: 0,
+            stack: 0,
+            turn_seconds: None,
+            last_hand_to: None,
+        })
+    }
+}
+
 impl PokerGame {
+    /// The table for the link, with the beats whose ticks are `final_at`.
+    pub fn row(&self, final_at: impl Fn(u64) -> bool) -> PokerRow {
+        let sitter = |sitter: &Sitter| match sitter {
+            Sitter::House(personality) => SitterRow::House(personality.clone()),
+            Sitter::Player { body, settled } => SitterRow::Player { body: body.as_str().to_owned(), settled: *settled },
+            Sitter::Gone => SitterRow::Gone,
+        };
+        PokerRow {
+            // The seed and the authored cards tell every card to come.
+            config: TableConfig { seed: 0, deals: Vec::new(), ..self.table.config().clone() },
+            chairs: self.chairs.iter().map(|chair| (chair.character.clone(), sitter(&chair.sitter))).collect(),
+            shown: self.shown.iter().take_while(|shown| final_at(shown.tick)).map(|shown| (shown.serial, shown.what.clone())).collect(),
+            pace: self.pace,
+        }
+    }
+
     fn new(def: &TableDef, body: SimId, character: &str, name: impl Fn(&str) -> String, seed: u64) -> Result<Self, String> {
         let house = |id: &String| {
             let plays = personality(id);
@@ -504,7 +567,7 @@ fn in_play(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     let Some(id) = args[0].as_name().filter(|id| world.get_resource::<PokerTables>().is_some_and(|tables| tables.get(id).is_some())) else {
         return ConditionOutcome::unanswerable("`poker.in_play` takes a poker table");
     };
-    let open = world.get_resource::<PokerGames>().is_some_and(|games| games.0.contains_key(id));
+    let open = claim::games_everywhere::<PokerGames>(world).iter().any(|games| games.0.contains_key(id));
     ConditionOutcome::from_bool(open, || WhyNot::new("poker.in_play", id.to_owned(), "nobody sits there"))
 }
 
@@ -513,13 +576,13 @@ fn can_sit(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     let Some(def) = def else {
         return ConditionOutcome::unanswerable("`poker.can_sit` takes a player and a poker table");
     };
-    let purse = world.try_query::<(&SimId, &CharacterForm, &BodyWallet, &DrivingParticipant)>().and_then(|mut bodies| {
-        bodies.iter(world).find(|(id, form, ..)| claim::names(&args[0], id, Some(form.id()))).map(|(_, _, wallet, _)| wallet.balance)
+    let player = world.try_query::<(Entity, &SimId, &CharacterForm, &BodyWallet, &DrivingParticipant)>().and_then(|mut bodies| {
+        bodies.iter(world).find(|(_, id, form, ..)| claim::names(&args[0], id, Some(form.id()))).map(|(body, _, _, wallet, _)| (body, wallet.balance))
     });
-    let Some(purse) = purse else {
+    let Some((body, purse)) = player else {
         return ConditionOutcome::unanswerable(format!("{:?} is no body with a wallet that a player drives", args[0]));
     };
-    let full = world.get_resource::<PokerGames>().and_then(|games| games.0.get(&def.id))
+    let full = claim::games_beside::<PokerGames>(world, body).and_then(|games| games.0.get(&def.id))
         .is_some_and(|game| !matches!(game.table.phase(), TablePhase::Over(_)) && chair_for(game, "").is_none());
     let open = !full && i64::from(purse) >= i64::from(def.buy_in);
     ConditionOutcome::from_bool(open, || {
@@ -536,6 +599,9 @@ fn sit(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> Com
         let known: Vec<String> = world.resource::<PokerTables>().0.iter().map(|table| table.id.clone()).collect();
         return CommandOutcome::refused(format!("no poker table `{id}`; the tables are {known:?}"));
     };
+    if claim::is_decided_elsewhere(world) {
+        return CommandOutcome::Done;
+    }
     let body = match claim::driven_body(world, &args[0], context) {
         Ok(body) => body,
         Err(why) => return CommandOutcome::refused(why),
@@ -557,7 +623,8 @@ pub fn sit_down(world: &mut World, body: Entity, def: &TableDef) -> Result<(), S
     let character = world.get::<CharacterForm>(body).map(|form| form.id().to_owned());
     let character = character.filter(|id| personality(id).is_some()).unwrap_or_else(|| DEFAULT_CHARACTER.to_owned());
     let tick = world.get_resource::<SimTick>().map_or(0, |tick| tick.0);
-    let open = world.resource::<PokerGames>().0.get(&def.id).cloned();
+    let root = claim::root_of(world, body).ok_or("the body is in no live room")?;
+    let open = world.get::<PokerGames>(root).and_then(|games| games.0.get(&def.id).cloned());
     let (seat, game) = match open.filter(|game| !matches!(game.table.phase(), TablePhase::Over(_))) {
         Some(mut game) => {
             let seat = chair_for(&game, &character).ok_or("every chair at the table has a player")?;
@@ -575,7 +642,7 @@ pub fn sit_down(world: &mut World, body: Entity, def: &TableDef) -> Result<(), S
         }
     };
     claim::take_seat(world, body, &activity(&def.id), seat as u8)?;
-    world.resource_mut::<PokerGames>().0.insert(def.id.clone(), game);
+    world.entity_mut(root).entry::<PokerGames>().or_default().get_mut().0.insert(def.id.clone(), game);
     Ok(())
 }
 
@@ -594,6 +661,9 @@ fn chair_for(game: &PokerGame, character: &str) -> Option<Seat> {
 }
 
 fn leave(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
+    if claim::is_decided_elsewhere(world) {
+        return CommandOutcome::Done;
+    }
     let body = match claim::driven_body(world, &args[0], context) {
         Ok(body) => body,
         Err(why) => return CommandOutcome::refused(why),
@@ -609,7 +679,7 @@ fn leave(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> C
 /// One tick of each table.
 pub(crate) fn play(
     mut commands: Commands,
-    mut games: ResMut<PokerGames>,
+    mut rooms: Query<(&LiveRoomInstance, &mut PokerGames)>,
     seated: Seated,
     tick: Option<Res<SimTick>>,
     catalog: Res<CharacterCatalog>,
@@ -618,78 +688,80 @@ pub(crate) fn play(
 ) {
     let tick = tick.map_or(0, |tick| tick.0);
     let name = |id: &str| catalog.display_name(id).unwrap_or(id).to_owned();
-    games.0.retain(|id, game| {
-        let activity = activity(id);
-        let game = Arc::make_mut(game);
-        // An arrival that got up again before it was dealt in.
-        game.arrivals.retain(|arrival| match seated.at(&activity, arrival.seat as u8) {
-            Some((body, ActivityPress::LEAVE)) => {
-                commands.entity(body).remove::<AtActivity>();
-                false
-            }
-            held => held.is_some(),
-        });
-        let mut someone = !game.arrivals.is_empty();
-        for seat in 0..game.chairs.len() {
-            let Sitter::Player { body: sim, settled } = game.chairs[seat].sitter.clone() else { continue };
-            let at = seated.at(&activity, seat as u8);
-            let leaves = at.is_none_or(|(_, press)| press == ActivityPress::LEAVE);
-            if let Some((_, press)) = at.filter(|_| !leaves && !settled) {
-                if let Some(ask) = Ask::of(press) {
-                    game.ask(tick, seat, ask);
+    for (&room, mut games) in rooms.iter_mut().sort::<&LiveRoomInstance>().filter(|(_, games)| !games.0.is_empty()) {
+        games.0.retain(|id, game| {
+            let activity = activity(id);
+            let game = Arc::make_mut(game);
+            // An arrival that got up again before it was dealt in.
+            game.arrivals.retain(|arrival| match seated.at(room, &activity, arrival.seat as u8) {
+                Some((body, ActivityPress::LEAVE)) => {
+                    commands.entity(body).remove::<AtActivity>();
+                    false
                 }
-            }
-            let chips = game.table.stacks()[seat];
-            // Settle when the last chips have been seen to move.
-            let over = game.wait <= 0.0
-                && (matches!(game.table.phase(), TablePhase::Over(_)) || (*game.table.phase() == TablePhase::BetweenHands && chips == 0 && game.last_hand_to.is_none()));
-            if !settled && (leaves || over) {
-                let change = game.worth(chips) - game.worth(game.stack);
-                let mut body = None;
-                if let Some((entity, _, mut wallet)) = wallets.iter_mut().find(|(_, id, _)| **id == sim) {
-                    body = Some(entity);
-                    if change >= 0 {
-                        wallet.add(change);
-                    } else {
-                        let loss = (-change).min(wallet.balance.max(0));
-                        wallet.balance -= loss;
+                held => held.is_some(),
+            });
+            let mut someone = !game.arrivals.is_empty();
+            for seat in 0..game.chairs.len() {
+                let Sitter::Player { body: sim, settled } = game.chairs[seat].sitter.clone() else { continue };
+                let at = seated.at(room, &activity, seat as u8);
+                let leaves = at.is_none_or(|(_, press)| press == ActivityPress::LEAVE);
+                if let Some((_, press)) = at.filter(|_| !leaves && !settled) {
+                    if let Some(ask) = Ask::of(press) {
+                        game.ask(tick, seat, ask);
                     }
                 }
-                let ending = game.ending(seat, chips);
-                info!("poker: seat {seat} is done at {id} with {chips} chips: {ending}");
-                endings.record(body, &activity, ending);
-                game.chairs[seat].sitter = Sitter::Player { body: sim, settled: true };
-            }
-            if leaves {
-                if let Some((body, _)) = at {
-                    commands.entity(body).remove::<AtActivity>();
+                let chips = game.table.stacks()[seat];
+                // Settle when the last chips have been seen to move.
+                let over = game.wait <= 0.0
+                    && (matches!(game.table.phase(), TablePhase::Over(_)) || (*game.table.phase() == TablePhase::BetweenHands && chips == 0 && game.last_hand_to.is_none()));
+                if !settled && (leaves || over) {
+                    let change = game.worth(chips) - game.worth(game.stack);
+                    let mut body = None;
+                    if let Some((entity, _, mut wallet)) = wallets.iter_mut().find(|(_, id, _)| **id == sim) {
+                        body = Some(entity);
+                        if change >= 0 {
+                            wallet.add(change);
+                        } else {
+                            let loss = (-change).min(wallet.balance.max(0));
+                            wallet.balance -= loss;
+                        }
+                    }
+                    let ending = game.ending(seat, chips);
+                    info!("poker: seat {seat} is done at {id} with {chips} chips: {ending}");
+                    endings.record(body, &activity, ending);
+                    game.chairs[seat].sitter = Sitter::Player { body: sim, settled: true };
                 }
-                game.chairs[seat].sitter = Sitter::Gone;
-            } else {
-                someone = true;
+                if leaves {
+                    if let Some((body, _)) = at {
+                        commands.entity(body).remove::<AtActivity>();
+                    }
+                    game.chairs[seat].sitter = Sitter::Gone;
+                } else {
+                    someone = true;
+                }
             }
-        }
-        let shown = game.next_serial;
-        game.advance(tick, &name);
-        // The main pot, which is the first one paid.
-        let won = game.shown.iter().filter(|beat| beat.serial >= shown).find_map(|beat| match &beat.what {
-            TableBeat::Event(PokerEvent::PotAwarded { shares, .. }) => shares.iter().max_by_key(|(_, chips)| *chips).map(|(seat, _)| *seat),
-            _ => None,
-        });
-        if let Some(seat) = won {
-            let result = match game.chairs[seat].sitter {
-                Sitter::Player { .. } => "player",
-                _ => game.chairs[seat].character.as_str(),
-            };
-            let guest = game.chairs.iter().find_map(|chair| match &chair.sitter {
-                Sitter::Player { body, .. } => wallets.iter().find(|(_, id, _)| *id == body).map(|(body, ..)| body),
+            let shown = game.next_serial;
+            game.advance(tick, &name);
+            // The main pot, which is the first one paid.
+            let won = game.shown.iter().filter(|beat| beat.serial >= shown).find_map(|beat| match &beat.what {
+                TableBeat::Event(PokerEvent::PotAwarded { shares, .. }) => shares.iter().max_by_key(|(_, chips)| *chips).map(|(seat, _)| *seat),
                 _ => None,
             });
-            endings.record(guest, &format!("{activity}.last_hand"), result);
-        }
-        // The house does not play on without a guest.
-        someone
-    });
+            if let Some(seat) = won {
+                let result = match game.chairs[seat].sitter {
+                    Sitter::Player { .. } => "player",
+                    _ => game.chairs[seat].character.as_str(),
+                };
+                let guest = game.chairs.iter().find_map(|chair| match &chair.sitter {
+                    Sitter::Player { body, .. } => wallets.iter().find(|(_, id, _)| *id == body).map(|(body, ..)| body),
+                    _ => None,
+                });
+                endings.record(guest, &format!("{activity}.last_hand"), result);
+            }
+            // The house does not play on without a guest.
+            someone
+        });
+    }
 }
 
 #[cfg(test)]

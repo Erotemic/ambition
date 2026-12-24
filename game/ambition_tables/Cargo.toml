@@ -10,9 +10,14 @@ description = "Activities a body sits down to in Ambition's world, as simulation
 bevy_poker_core = { path = "../../crates/bevy_poker_core" }
 bevy_note_highway_core = { path = "../../crates/bevy_note_highway_core" }
 bevy_war_core = { path = "../../crates/bevy_war_core" }
+# The tables on the link of a hosted world.
+ambition_hosted_world = { path = "../../crates/ambition_hosted_world", optional = true }
 bevy = { version = "0.19.1", default-features = false }
-# Simulation only: no drawing capability is asked for here. `ambition_poker`
+# Simulation only: no drawing capability is asked for here. `ambition_cards`
 # draws what this crate decides.
 ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["rollback"] }
 serde = { workspace = true }
 ron = { workspace = true }
+
+[features]
+hosted_world = ["dep:ambition_hosted_world"]

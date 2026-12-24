@@ -316,7 +316,7 @@ fn sample(world: &mut World, choice: Option<&str>) {
         cast.push(part);
     }
     cast.sort();
-    let time = super::opening_review::timecode(world)
+    let time = super::film::timecode(world)
         .map_or_else(|| "-".to_owned(), |seconds| format!("{seconds:.3}"));
     let mut trace = world.resource_mut::<Trace>();
     for row in rows {

@@ -20,7 +20,7 @@
                 hall: ["Care to cut the deck? I'll even let you see the top card.", "House always wins. I am the house. Also the shark."],
                 on_hit: ["Misdeal!", "I was bluffing!"],
                 idle: ["*it shuffles one-handed, the cards never touching the fins*"],
-                // Table talk (`game/ambition_poker`): provisional, not story.
+                // Table talk (`game/ambition_cards`): provisional, not story.
                 occasions: {
                     "poker.all_in": ["Let's see what you're made of.", "All of it. Pay up or go home."],
                     "poker.big_bet": ["You're bluffing. I can smell it.", "Raise. Keep up."],

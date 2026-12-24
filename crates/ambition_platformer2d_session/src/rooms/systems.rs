@@ -242,9 +242,17 @@ pub fn detect_room_transition_system(
     admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     // Each ring supplies its current route. A crossing resets its idle timer.
     // A mechanism's zone (a lift's doors) supplies its live route.
-    (mut network, zone_routes): (
+    // The gates that stand in each live room now.
+    (mut network, zone_routes, overlays): (
         ResMut<ambition_platformer2d_world::rooms::GateNetworkState>,
         Option<Res<ambition_platformer2d_world::rooms::ZoneRoutes>>,
+        Query<
+            (
+                &ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+                &ambition_platformer2d_shared_tangle::feature_overlay::FeatureEcsWorldOverlay,
+            ),
+            bevy::prelude::With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
+        >,
     ),
     // The transition subjects are the DRIVEN bodies, one per seat: if a driven
     // body (home avatar or possessed actor) enters an exit/door, THAT body
@@ -388,6 +396,34 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
                 Some(zone)
             }),
         };
+        // A gate that stands in an opening shuts it. The path test alone
+        // does not know this: a body pressed on the gate touches the zone
+        // behind it, and a blow that drives the body there would take it out.
+        if let Some(zone) = source_zone.filter(|zone| voted_zone.is_none() && zone.activation != LoadingZoneActivation::Door) {
+            let live = rooms.live().of(subject_entity);
+            let overlay = overlays.iter().find(|(room, _)| Some(**room) == live).map(|(_, overlay)| overlay);
+            let gates: Vec<ae::Aabb> = overlay
+                .into_iter()
+                .flat_map(|overlay| {
+                    overlay.gate_solids.iter().filter(|gate| {
+                        !overlay.gate_passes.iter().any(|pass| pass.block == gate.name && pass.bodies.contains(&subject_entity))
+                    })
+                })
+                .map(|gate| gate.aabb)
+                .collect();
+            if !gates.is_empty() {
+                use ae::AabbExt as _;
+                let spec = rooms.rooms().spec(definition);
+                let seam = ambition_platformer2d_world::rooms::edge_seam(zone, &spec.loading_zones, &spec.world);
+                let open = [Some(zone.aabb), seam].into_iter().flatten().any(|opening| {
+                    ambition_platformer2d_world::rooms::open_beside_gates(opening, &gates)
+                        .is_some_and(|open| ae::cast::aabb_path_contacts(path_end.center(), path_end.half_size(), delta, open))
+                });
+                if !open {
+                    continue;
+                }
+            }
+        }
         // A door whose live route is shut (a lift's doors while it moves, or
         // a landing the cabin is not at): the press is its owner's to answer,
         // and is spent on it, so one press has one answer.

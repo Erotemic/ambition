@@ -6,7 +6,7 @@
 migration completed 2026-08-18). The Decision section describes the mechanism as
 it now stands. Completes
 Milestone B of
-[`../planning/engine/immutable-content-and-transactional-construction.md`](../planning/engine/immutable-content-and-transactional-construction.md)
+[`construction-and-session-lifetimes.md`](../systems/construction-and-session-lifetimes.md)
 and the provenance/planning half of that campaign's Phase-0 ADR obligation.
 ADR 0026 settled registration lifecycle and content epochs; this settles entity
 provenance and construction planning.

@@ -108,7 +108,7 @@ door marker. Keep those investigations separate from move acceptance.
 
 ## Storage direction
 
-Keep the [existing room operations](level-authoring-loop.md) as the interface
+Keep the [existing room operations](ldtk-authoring-and-world-tools.md#current-authority) as the interface
 for people, agents and editors. Let the LDtk adapter handle placement IDs
 and definitions. Keep generator overrides and Scene Composer recipes with
 their owners. Keep depth cards outside LDtk. A future editor can use the

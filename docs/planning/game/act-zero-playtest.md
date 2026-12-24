@@ -14,7 +14,7 @@ been removed. Follow Duckworth through the current workshop exit.
 
 1. [Leave the Plough and cottage](../engine/room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes)
    while residents move through town. Check the first press.
-2. [Follow Duckworth from the workshop](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+2. [Follow Duckworth from the workshop](../../systems/live-rooms.md#crossings).
    Compare his feet and body with the two travelers on the surface.
 3. Listen to [overheard speech](act-zero.md#sound-for-nonblocking-dialogue)
    before and during a join. Check both cast pairs.

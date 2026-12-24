@@ -54,4 +54,4 @@ replication requirements than a scene with movable decorative crates.
   pose, with identical gameplay state; an interactive corpse uses authoritative collision and is
   tested separately.
 
-See [ADR 0007](0007-avian2d-secondary-physics.md) and [object/physics planning](../planning/engine/architecture-reassessment-and-composable-multiplayer.md).
+See [ADR 0007](0007-avian2d-secondary-physics.md) and [object/physics planning](../planning/engine/kinematic-world-objects.md).

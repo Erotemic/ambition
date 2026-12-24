@@ -1,5 +1,5 @@
-//! MEASUREMENT (findings page `docs/planning/engine/performance-and-composition-findings.md`,
-//! F13, D13): how many allocations one `InputMap::process_actions` call makes
+//! MEASUREMENT
+//! : how many allocations one `InputMap::process_actions` call makes
 //! for a seat built as the game builds it, and how many of them are clash
 //! handling (`InputMap::handle_clashes`), which resolves nothing under
 //! `ClashStrategy::PressAll`.

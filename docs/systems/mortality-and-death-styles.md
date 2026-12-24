@@ -8,9 +8,8 @@ A character's `death_traits` can hold two authored trees:
 | `death` | Which death does the body play? | `Style("name")` |
 
 `deaths` names the styles that `death` can choose. A new condition, a new
-death or a new variant is a data change. Design and decision:
-[mortality and death styles](../planning/engine/mortality-and-death-styles.md)
-(Q203).
+death or a new variant is a data change (ruling Q203 in
+[maintainer decisions](../planning/maintainer-decisions.md)).
 
 ## Example
 
@@ -141,6 +140,17 @@ death_fragments: {
 A tree uses one with `Use("elemental")`. Catalog assembly copies each fragment
 into the rows of the same provider that use it. An unknown name or a cycle is
 a content error.
+
+## Limits
+
+- The content check does not report the odds of a `Pick`, and does not list the
+  styles that a sheet cannot draw. `mortality::odds` computes the exact odds; a
+  report needs the content CLI to read the character catalog.
+- There is no `Flag` condition, no `Kill(death:)` leaf and no node that remembers
+  earlier choices. Add a condition when content needs that fact. A node with
+  memory needs rollback state.
+- Moves and projectiles have no tag list of their own. Add one when content needs
+  a tag that is not a damage type.
 
 ## Code
 

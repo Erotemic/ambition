@@ -8,43 +8,6 @@ Git history has the completed combat campaign record.
 This page defines no numbered slices. Cite a mechanism by name, not by a slice
 label from another campaign.
 
-## Combat outcomes and capability lifetime review
-
-**Source reviewed at `c903d99e8c2e`, 2026-11-29.** The native combat owners
-already retain attack origin, typed reaction intent, recipient geometry and
-move interruption. The four adapter/lifetime cases it found all landed on
-2026-12-01, each checked by a temporary probe and the focused suites. The
-native gameplay, replay and performance acceptance each case describes
-remains open.
-
-| Boundary | Current gap | Existing owner |
-| --- | --- | --- |
-| Authored damage to outgoing melee policy | Landed 2026-12-01: the outgoing scale keeps an authored zero, as staling does. It had floored scaled melee damage at one, including authored zero. | [Authored-zero scaling](combat-reception-and-injury.md#preserve-authored-zero-through-outgoing-melee-scaling) |
-| Body reaction to resolved hit | Landed 2026-12-01: the reaction returns the hitlag this hit earned, which both receivers publish. They had published the body's remaining hitstop timer, so a windbox could report old hitstop while earning none. | [Earned-reaction result](combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit) |
-| Projectile contact to landing aftermath | Landed 2026-12-01: a feature contact emits a landing area only when it ends the shot, as body contact does. A returning feature contact had emitted one while surviving, and a reached world expiry could add a second for the same landing. | [Projectile landing decision](projectile-contact-protocol.md#complete-the-landing-decision-across-recipients) |
-| Current control membership to capability projection | Landed 2026-12-01: the room restriction writer visits every contributor and clears its term from an undriven body. It had visited only driven bodies, so a surviving released body kept the old term. | [Situational capability withdrawal](actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body) |
-
-### Preserve the operation's meaning through its adapters
-
-An authored zero, the reaction earned by one hit, a projectile's final flight
-disposition and a source's current eligibility are inputs owned by their
-domains. An adapter must not replace them with a convenient positive default,
-remaining body state, recipient-family branch or positive-only query.
-
-Keep the corresponding facts explicit at the existing cuts. Damage scaling
-preserves the authored non-damaging case. Reaction returns the outcome this
-hit earned while body state retains any older hold it still needs. Flight
-selects one landing aftermath from its accepted contact and world response.
-A situational contribution withdraws its own key when its predicate ends.
-These are small typed results and owner-local reconciliation, with no common
-effect graph or new global scheduler.
-
-Preserve the completed CR1 reporter, strike origin, typed `HitStatus`, ACT1
-interruption, effect application intervals and retained-target sweeps. The
-focused owners distinguish their receipts from the remaining cases. Existing
-contact-point/recoil alignment and CR2 injury routing stay open at their
-owners; this review does not count them as new discoveries.
-
 ## Scope
 
 Combat owns reusable body-to-body attack and reaction semantics. It does not own
@@ -81,13 +44,10 @@ the action.
 
 ## Shared action execution and game policy
 
-The [ACT1–ACT3 plan](body-action-execution.md) owns the crossings between
-these domains. ACT1's admission/interruption and ACT2's shared action interval
-have landed receipts; contextual forecast selection, the dilated budget
-producer and ACT3's recovery episode retain their stated open work. A stored
-press is intent, a connect does not by itself interrupt, and invulnerability
-does not state the full recovery duration. Preserve the completed native
-mechanisms while extending those consumers.
+[Body action execution](../../systems/body-action-execution.md) owns the crossings between
+these domains: admission, interruption, the shared action interval and floor recovery.
+A stored press is intent, a connect does not by itself interrupt, and invulnerability does
+not state the recovery duration.
 
 Ambition can select Smash-like hitlag, launch, buffering and escape mechanics
 without adopting percent damage, stocks, blast bounds or all floor-game
@@ -389,19 +349,13 @@ is needed.
 
 ## Preferred reusable seams
 
-The planned [reception and injury packets](combat-reception-and-injury.md)
-complete native outcome publication. CR1 makes accepted reception, move
-confirm and actual reaction projections of one result. The missing damaging
-boss and lethal home-body connects are repaired; preserve that first-slice
-receipt. The completed [reaction-data refinement](combat-reception-and-injury.md#bind-a-hits-reaction-to-its-accepted-reception)
-carries static reaction choices as native `HitStatus` through both receivers;
-physical-contact aftermath remains distinct. CR2 uses that
-result to separate GNU's struck limb from the scholar's health reception.
+[Hit reception](../../systems/hit-reception.md) publishes one native outcome:
+the accepted hit, the move confirm and the reaction are projections of it.
 Keep surface contact, recipient defenses, physical reaction and move credit
 distinct. A limb's missing HP is not a hit queue, and a boss needs no launch
 to report accepted injury. Ordinary bodies keep the direct path.
 
-For direct projectile contact, the [contact protocol](projectile-contact-protocol.md)
+For direct projectile contact, the [contact protocol](../../systems/projectile-contacts.md)
 is the detailed owner: actual travel segments, published geometry, compound
 object surfaces, same-step interception and later identity-targeted reception.
 Do not replace this with a generic damageability marker or broadcast re-query.
@@ -475,22 +429,12 @@ that status here.
 
 ### Capture admission and endpoint disposition
 
-**Planned, source `00bf92c22142`:** [REL1](relationship-endpoints-and-transitions.md#rel1--capture-owns-admission-at-every-ingress)
-closes a native adapter bypass. Fighter acquisition reserves both endpoints;
-`lower_body_holds` reserves only new captors and can grant competing native
-holds on one victim or permit a captured boss to seize another body. Sharing
-`begin_capture` shares mutation, not the matching invariant its readers need.
-Admit both endpoints before side effects at each existing drain cut. Keep
-fighter mutual-grab parry and each producer's targeting rules separate.
-
-[REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions)
-ends a hold when an accepted transfer separates its endpoints or an endpoint
-retires. Generic boss holds now reach ordinary room compositions; existence
-alone no longer proves common space. Use native release before source
-context is lost, after final refusal checks. Refused travel preserves the
-hold. A cheap current-room guard prevents a bad pose but does not replace
-that lifecycle outcome. Keep A2 named-anchor rebinding and rollback entity
-remapping; no new capture occurrence ID is required by these witnesses.
+[Body relations](../../systems/body-relations.md#capture) owns both. One
+occupancy rule serves a grab and a script seize, and it admits both endpoints
+before a side effect. An accepted transfer or a retirement
+[ends the hold](../../systems/body-relations.md#separation); a refused travel
+keeps it. Keep the mutual-grab parry and the targeting rule of each producer
+separate.
 
 ## Both bodies of a contact freeze
 
@@ -814,7 +758,7 @@ needs field-by-field owners, not another shared tuning bag.
 A destructible's intact/broken state, accepted damage, loot and spawn
 transition, collision presence and replay policy close over one
 destructible-object authority (A5 in the
-[packet catalog](actor-monolith-work-frontier.md)). Combat supplies an accepted
+[packet catalog](actor-monolith-decomposition.md#ownership-packets-a1-a12)). Combat supplies an accepted
 hit; it need not own every object that can receive damage.
 
 A contact is resolved against published authored geometry and world obstruction

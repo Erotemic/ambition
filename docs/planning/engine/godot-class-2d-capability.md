@@ -112,58 +112,31 @@ operating an editor.
 The competitive question is **time and reliability from intent to validated game
 change**, not number of editor panels.
 
-## Real-customer extraction test: October 11, 2026
+## Cross-game extraction test
 
-GNU-ton, Mary-O and Sanic make the capability target testable. The
-[portal pair owner](portal-pair-identity-and-aperture.md) and the new
-scripted-control/pose clients show why request identity must survive an
-independent content consumer. A reusable
-engine feature has not landed merely because one demo compiles against it.
-It should satisfy the following cross-game test before the last game-specific
-adapter is removed:
+A feature is not reusable because one demo compiles against it. Before the last
+game-specific adapter goes, check:
 
-1. **Authority:** one domain owns the fact. A boss may request a portal but
-   not reimplement pairing; a shader may present a body but not join bodies
-   by captions; a level may request defeat but not invent a second health
-   reducer.
-2. **Composition:** two instances of one boss, two rooms, two participants,
-   and two games do not share singleton identity or UI/control state by
-   accident. A missing optional provider does not break headless gameplay.
-3. **Expressiveness:** a real developer can author the next portal boss,
-   enemy brain, screen field, body-part effect, terrain theme or castle
-   sequence through an installed capability and semantic content contract,
-   without editing a central named-game switch.
-4. **Life cycle:** every held or persistent entity has an owner, a stable
-   occurrence reference, deterministic admission, teardown, rewind behavior
-   and explicit save policy. Presentation derivatives can be rebuilt.
-5. **Efficiency:** work scales with participating sources and changed
-   generations, not repeated scans of all bodies for each drawable. State
-   the target-device and session/room population when claiming a win.
-6. **Iteration:** edited data and loaded modules use the prepared generation
-   and the public inspection road. A bad edit is refused without corrupting
-   the previous active session. Prove on a distinct SDK fixture as well as
-   inside the flagship game.
+1. **Authority.** One domain owns the fact. A boss requests a portal and does not
+   pair it; a level requests a defeat and has no second health reducer.
+2. **Composition.** Two instances, two rooms, two participants and two games
+   share no singleton identity or control state. A missing optional provider does
+   not break headless play.
+3. **Expressiveness.** An author makes the next boss, brain, field, body effect or
+   level sequence through installed content contracts, with no edit of a switch
+   that names games.
+4. **Lifetime.** Each held or persistent entity has an owner, a stable reference,
+   admission, teardown, rewind behaviour and a save policy. A room's victory state
+   survives the teardown of the boss entity, and two encounters in one room do not
+   share a result.
+5. **Efficiency.** Work follows active sources and changed generations, not scans
+   of all bodies. Name the device and the population of a performance claim.
+6. **Iteration.** A refused edit keeps the active session and the last valid
+   visuals. Prove it on an SDK fixture and in the flagship. A change that needs a
+   new process is not a hot reload.
 
-This is a *test of the current architecture*, not a call for an Ambition scene
-tree or a Godot-compatible editor. Link each failing customer to its owning
-planning page. The execution order belongs only in the [work queues](../queues/README.md).
-
-**October 11 additional extraction checks:**
-
-- The shell must accept an externally registered game with a new route
-  without a special-case `scene_of` string prefix. Visual presentation is
-  optional and quality-aware, not a requirement of the simulation or menu.
-- The sprite-authoring workflow must distinguish no-recompile publishing
-  (now working) from changing a **running** game's visuals. Source
-  collisions must be reported, and a refused edit must preserve the last
-  validated visual generation. Do not market a first-read `OnceLock` as
-  runtime hot reload.
-- Portal compositing should not require new persistent render entities and
-  materials for each static source every frame without an explicit measured
-  reason. Keep the portal domain's identity independent of those entities.
-- A room's victory/exit state must survive whatever body entity teardown
-  policy the encounter uses; multiple same-room encounters must not share
-  outcome merely because their bosses have the same kind.
+An external game registers its route with the shell without a special-case prefix.
+A failing customer goes to its owning page.
 
 ## Explicit non-goals for Engine 1.0
 
@@ -219,7 +192,7 @@ customer demonstrates a concrete gap.
 
 | Capability | Current Ambition posture | Engine 1.0 bar | Current owner |
 |---|---|---|---|
-| **2D body movement and collision** | Specialized platformer movement, slopes, one-ways, moving surfaces, blink/fast movement, contacts and collision contracts are substantial strengths | One rich reusable body path; high-speed and ordinary platformer customers pass representative conformance scenarios; no player/enemy/demo movement forks | `collision-and-ccd.md`, movement ADRs/concepts, actor kernel |
+| **2D body movement and collision** | Specialized platformer movement, slopes, one-ways, moving surfaces, blink/fast movement, contacts and collision contracts are substantial strengths | One rich reusable body path; high-speed and ordinary platformer customers pass representative conformance scenarios; no player/enemy/demo movement forks | `docs/concepts/movement-collision.md`, movement ADRs/concepts, actor kernel |
 | **Triggers, areas, surfaces and world interactions** | Portals, zones, gravity/surface semantics, encounters and world mechanisms exist across domains | Typed interaction/overlap semantics compose without one central taxonomy; authored mechanisms can participate through provider/domain seams | spatial architecture, interaction/domain plans |
 | **General 2D physics integration** | Ambition owns platformer-specific kinematics rather than a general rigid-body engine | Real rigid-body/joint customers have a supported Bevy/ecosystem path; Ambition does not block integration with unnecessary parallel physics authority | trigger-based; no standing rewrite |
 | **World/room composition** | LDtk lowering, prepared world records, rooms, transitions and transactional construction are strong | Backend-neutral prepared world semantics; canonical construct/reconstitute path; reusable authored composition solves real repeated structures without prefab mimicry | `construction-and-reconstitution.md`, `ldtk-authoring-and-world-tools.md`, `reusable-authored-world-composition.md` |
@@ -233,12 +206,12 @@ customer demonstrates a concrete gap.
 | **UI and text** | Shell, menus, settings, dialogue, inventory UI and navigation exist | Participant/view-aware runtime UI supports controller/touch/mouse, adaptive layout, text, settings and required accessibility/localization targets using Bevy UI rather than a second widget engine | `ui-localization-and-accessibility.md`, input/UI systems |
 | **Input and control** | Keyboard/gamepad/touch, semantic actions, participants, control authority and prompts exist | N local devices/participants route predictably through one semantic action/control model; rebinding/context/prompt policy is supported and testable | `participant-action-system.md`, multiplayer/control docs |
 | **Assets and resource readiness** | Asset manager, provider preparation, generated assets, loading transactions and packaging exist | Stable semantic identity, readiness/preparation, source provenance, render materialization, residency budgets and target packaging are inspectable and bounded | `asset-preparation-and-residency.md`, asset concept |
-| **Hot reload / fast content iteration** | Focused asset workflows, in-process prepared packs, cast staging and an in-process content reload for several registries exist; portable bundle/module loading remains planned | Independent data and procedural edits avoid host linking; invalid candidates retain the active generation; local mechanical changes use supported reconstruction, not arbitrary-state hot swap | [extension model](extension-model.md), [iteration packets](fast-iteration-implementation.md) |
+| **Hot reload / fast content iteration** | Focused asset workflows, in-process prepared packs, live content, script and WASM module reload exist on desktop; the project loader for browser and Android is open | Independent data and procedural edits avoid host linking; invalid candidates retain the active generation; local mechanical changes use supported reconstruction, not arbitrary-state hot swap | [extension model](extension-model.md), [iteration packets](fast-iteration-implementation.md) |
 | **Persistence/save compatibility** | Persistence crate and provenance/reconstitution model exist | Durable domain facts are versioned intentionally and restored through canonical construction; saves do not serialize accidental ECS topology as public format | construction/open-world/persistence plans |
 | **Navigation and AI** | Platformer reachability, fighter brains and deterministic behavior machinery exist | Navigation understands body capabilities and dynamic platformer mechanics; AI consumes simulation observations/facts through typed action surfaces | `platformer-navigation-and-reachability.md`, world facts/agentic plans |
 | **Multiplayer/netcode** | Local-N foundations and GGRS rollback architecture exist | Local multiplayer is ordinary engine usage; online transport/lifecycle can be installed without a multiplayer-only ontology; deterministic state contracts remain the same | `netcode.md`, `multiplayer-and-multiview.md` |
 | **Headless simulation/testing** | Strong sim harness, gameplay traces and no-window hosts are differentiators | Public build/step/reset/observe workflows use the same simulation contracts as visible hosts; scenario tests can populate dynamic authoritative state | simulation/headless/test system docs |
-| **Diagnostics and profiling** | Tracing, gameplay trace, preparation diagnostics and domain inspection pieces exist | Structured `describe`, provenance, cause/why-not, state/accounting, replay and performance reports are available through supported APIs/CLI; GUI is optional | `inspection-diagnostics-and-workbench.md`, `geometry-observability-and-f1.md` |
+| **Diagnostics and profiling** | Tracing, gameplay trace, preparation diagnostics and domain inspection pieces exist | Structured `describe`, provenance, cause/why-not, state/accounting, replay and performance reports are available through supported APIs/CLI; GUI is optional | `inspection-diagnostics-and-workbench.md`, `docs/systems/developer-tools.md` |
 | **Platform/host support** | Desktop, web, Android/touch, controller, headless and Steam Deck-oriented workflows exist at different maturity | Supported target profiles are explicit, reproducible, feature-composition tested, and have representative artifact/runtime smoke checks | `project-build-and-distribution.md`, platform concept |
 | **Packaging/export** | Cargo/project scripts and asset packaging exist; external project packaging remains immature | One supported noninteractive path takes a clean project from configured providers/capabilities to testable release artifacts per supported target | `project-build-and-distribution.md`, public SDK |
 | **Public SDK** | Semantic facade is narrowing; external/headless consumer evidence exists | A different 2D game can compose ordinary engine capabilities without importing implementation crates or reading Ambition migration history | `public-sdk-1.0.md` |
@@ -398,13 +371,10 @@ extends (`ambition_content_pack`, `ambition_causal`, `ambition_input`,
 `ambition_platformer2d_core`, `ambition_sim_schedule`) because it proves that a
 capability registers its own content schema, which the facade does not surface.
 
-**Read 2026-10-07 (review ruling):** an extension may name the narrow public
-crates it extends and is not forced through the umbrella facade; what it may not
-name is engine-internal topology. The demo used to name
-`ambition_platformer2d_shared_tangle` for two schedule items, which moved to the
-narrow `ambition_sim_schedule`; `scripts/tests/test_capability_demo_names_no_engine_topology_crate.py`
-keeps it off. Not yet done: a release artifact for an extension (the gate's last
-clause) has no witness here.
+An extension can name the narrow public crates that it extends; it is not forced
+through the facade. It must not name engine-internal topology
+(`scripts/tests/test_capability_demo_names_no_engine_topology_crate.py`).
+**Open:** no release artifact of an extension is a witness here.
 
 ### Gate C6 — agent-first operability
 
@@ -430,7 +400,7 @@ When a real game/customer exposes a gap:
 2. identify the missing semantic/public/composition layer, if any;
 3. route the work to the focused owner listed in the matrix;
 4. define one real customer acceptance case;
-5. promote only the executable slice to `queue.md`;
+5. promote only the executable slice to the [work queues](../queues/README.md);
 6. update this matrix only if the capability posture changed.
 
 Do not open a campaign because a Godot feature list contains a noun.
@@ -481,16 +451,13 @@ The goal is a stronger **engine**, not a look-alike editor product.
 
 ## Programmatic engine acceptance
 
-The serious-2D wedge and the LLM-first authoring target stand. Godot/Unity are capability and shipping comparators,
-not a request to clone a scene tree, editor, server stack or all 3D facilities.
-
-Accept the engine through independent executable profiles: headless body/control,
-interactive world without combat/items, combat without Ambition content, the full
-flagship and an out-of-workspace provider-defined game. These are target profiles,
-not a claim that they pass today. Each needs a real behavior witness, public API
-use, resolved Cargo closure, capability-absence checks and its declared platform
-budgets. The source-only facade closure currently disproves a simple render-opt-out
-claim; A9 owns the repair.
+Accept the engine through independent profiles: headless body and control, an
+interactive world without combat or items, combat without Ambition content, the
+full flagship, and an out-of-workspace game. These are targets, not a claim that
+they pass. Each needs a behaviour witness, public API use, a resolved Cargo
+closure, absence checks and the budgets of its platform. An absence
+contract checks the packages that the facade with no features must not link; A9
+owns further closure work.
 
 Agent-first acceptance includes discoverable installed support, deterministic
 validation errors, reproducible plans tied to source revision, recoverable

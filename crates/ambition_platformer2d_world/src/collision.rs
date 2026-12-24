@@ -155,7 +155,7 @@ const COMPOSED_PLACES: usize = 8;
 /// The composed walls of each live room ([`RoomCollision::solids`]), composed
 /// once for each state of the room's parts and borrowed by every reader. About
 /// twenty systems read the walls each tick; each composed a copy of the whole
-/// room before (`performance-and-composition-findings.md`, F24, P14).
+/// room before.
 ///
 /// A reader fills a free place; [`retire_stale_composed_solids`] frees the
 /// places whose parts were written since. A place is used only under its own

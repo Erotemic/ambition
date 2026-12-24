@@ -35,7 +35,7 @@ pub struct PortalHolePass {
 }
 
 /// A portal pair as a body in it meets it
-/// (`docs/planning/engine/portals-a-body-in-two-places.md`): behind the
+/// (`docs/systems/portals.md`): behind the
 /// opening it is in, out to `depth`, is what is in front of the partner.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PortalGlue {

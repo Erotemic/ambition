@@ -3,7 +3,7 @@
     room owners --level R [--format text|json]    every object of one room, its owner and its edit route
     room owners --census [--format text|json]      every room: owners per object kind, and unowned objects
 
-A room's objects have one owner each (docs/planning/engine/level-authoring-loop.md, A0):
+A room's objects have one owner each (docs/planning/engine/ldtk-authoring-and-world-tools.md, "One owner for each object"):
 
 * the room's **layout** (size, fields, cells, doors, gameplay entities, props,
   labels, camera zones) belongs to the room's owner: its generator script, or

@@ -1,5 +1,5 @@
-//! A project: a game an already built host runs, with no game Rust (scripting
-//! audit P3, `docs/planning/engine/runtime-authoring-audit-2026-11-14/execution-plan.md`).
+//! A project: a game an already built host runs, with no game Rust
+//! (`docs/planning/engine/extension-model.md`).
 //!
 //! `project.ron` joins what the host already reads:
 //!

@@ -5,7 +5,7 @@
 //! the cut-rope boss-arena tick, and mount/rider link bookkeeping all run
 //! here in `Platformer2dSimulationPhase::Combat`.
 //!
-//! Extracted from `app/plugins.rs` (ecs-cleanup-plan #8) so the top-level
+//! Extracted from `app/plugins.rs` so the top-level
 //! simulation orchestration reads as a list of named domain plugins rather
 //! than one monolithic scheduler.
 

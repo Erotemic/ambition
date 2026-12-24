@@ -2,7 +2,7 @@
 //! pair.
 //!
 //! A giant's arm is drawn by the giant, and the limb that goes into a pair is
-//! its fist (`docs/planning/engine/portals-a-body-in-two-places.md`). The pair
+//! its fist (`docs/systems/portals.md`). The pair
 //! must carry the arm, and only the arm. The picture of the whole body was cut
 //! by a band past the pair's near line, and the band also held what is not the
 //! arm: the giant's back came out of the far line with its fist (2026-10-24).

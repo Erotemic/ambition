@@ -85,6 +85,25 @@ those express the rule. If a source scan is still needed, inspect its inputs
 and decide what an empty result means. Do not create a guard to police another
 guard as a routine remedy.
 
+Ask of each source scan: **if the scan matched nothing, would this check still
+pass?** `scripts/measure/measure_source_text_guard_exposure.py` (`--rust` for
+the Rust guards) lists the checks for which the answer is yes. "Exposed" is a
+place to look, not a finding. The remedies, strongest first:
+
+1. **A second input of a different kind.** Compare the names in the source with
+   a directory listing or a runtime registry dump, and assert that each
+   difference is empty. A changed spelling cannot empty both sides.
+2. **A spelling that the language makes canonical**, such as the only public
+   constructor of a type or an exhaustive match.
+3. **Rust's own shape, not a list of names.** An associated function is
+   `Type::snake_case(`. A hand-kept list of constructors misses the next one.
+4. **A floor on the number of matches.** It does not stop the blindness, but it
+   makes it loud. A floor proves that the scan found something. It cannot prove
+   that the scan looked everywhere, for example in `game/` as well as `crates/`.
+
+A scan that removes `#[cfg(test)]` code is correct for a census of production
+users. It is blind when the question includes test code.
+
 ### Checks that compare two empty or dependent values
 
 A parity assertion can pass when both sides are empty or derive from the same

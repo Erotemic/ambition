@@ -579,8 +579,8 @@ pub fn ensure_parallax_layers_for_room(content: &crate::SpriteContent,
 // packaging, web/static profiles skip optional PNGs, and headless/no-assets have
 // already returned `None` upstream.
 
-// Splitting sprite-side coverage into this crate is a separate opportunity
-// (dev/journals/code_smells.md).
+
+
 
 #[cfg(test)]
 mod parallax_residency_tests {

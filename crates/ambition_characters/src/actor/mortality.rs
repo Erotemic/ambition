@@ -3,7 +3,7 @@
 //! The `mortality` tree decides whether a hit kills a body. The `death` tree
 //! decides which death the body plays. Both are data, so a new condition, a
 //! new death or a new variant is a content change. The plan and the rules are
-//! in `docs/planning/engine/mortality-and-death-styles.md`; the node reference
+//! in `docs/systems/mortality-and-death-styles.md`; the node reference
 //! is `docs/systems/mortality-and-death-styles.md`.
 //!
 //! # Evaluation

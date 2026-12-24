@@ -41,7 +41,7 @@ _Hand-written notes live here and survive regeneration: the crate's authoritativ
 `ambition_platformer2d_runtime` registers their systems, and the actor kernel
 depends on `PossessionState`. A move to this crate would rename that coupling,
 not reduce it. See
-[the decomposition plan](../../docs/planning/engine/actor-monolith-decomposition.md#deliberately-not-carved).
+[the decomposition plan](../../docs/planning/engine/actor-monolith-decomposition.md#what-the-kernel-keeps).
 
 ### Two edges to other crates, on purpose
 

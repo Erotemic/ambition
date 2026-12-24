@@ -29,7 +29,7 @@ Out of scope:
 
 - Poker rules. `crates/bevy_poker_core` owns them.
 - Network transport. [`netcode.md`](netcode.md) and
-  [`hosted-world-networking-experiment.md`](hosted-world-networking-experiment.md)
+  [`hosted-multiplayer.md`](../../systems/hosted-multiplayer.md)
   own it.
 - General split-screen layout.
   [`multiplayer-and-multiview.md`](multiplayer-and-multiview.md) owns it.
@@ -283,7 +283,7 @@ host simulates and the world state replicates to guests.
 ### D8. Results are world operations
 
 - A result (a flag, chips won, a wallet stake) belongs to one player. It is
-  a confirmed world operation ([`causal-world-commit.md`](causal-world-commit.md)),
+  a confirmed world operation ([`hosted-multiplayer.md`](../../systems/hosted-multiplayer.md#consequences-that-leave-a-room)),
   not a flag write from `Update`.
 - A table that a story opens reports its result to that story through the
   authored command that opened it.

@@ -6,7 +6,7 @@ simulation's joints) and a part flipbook (`<target>_parts.ron`, the draws the
 game places) states the same pose twice: once as joint frames, once as one
 transform per part per frame. They are one decomposition only if every part
 rides a joint: its transform, taken in that joint's frame, is the same in every
-frame of every clip (`docs/planning/engine/semantic-part-rendering-and-ragdolls.md`,
+frame of every clip (`docs/systems/rigged-sprites.md`,
 "one semantic body decomposition").
 
 For a named binding, measure the joint from the published body rig. For a

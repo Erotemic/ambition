@@ -3068,7 +3068,7 @@ forbid = [
 ]
 
 # ⛔⛔ THE PUREST CRATE IN THE WORKSPACE HAD NOTHING HOLDING IT THAT WAY.
-# `engine/relativity.md` states the boundary as ownership — *"`ambition_relativity`
+# `docs/systems/relativity.md` states the boundary as ownership — *"`ambition_relativity`
 # owns dimension-independent Minkowski interval, proper-time, rapidity,
 # velocity-composition, event-boost, and photon-frequency mathematics. It has no
 # Bevy dependency."* — and that is the load-bearing half of the layering diagram
@@ -3098,7 +3098,7 @@ scope = "engine"
 kind = "forbidden-source-reference"
 owners = ["ambition_relativity"]
 watch_paths = ["crates/ambition_relativity/src"]
-source_doc = "docs/planning/engine/relativity.md"
+source_doc = "docs/systems/relativity.md"
 severity = "error"
 rationale = "The dimension-independent relativity maths is dimension-independent because it knows about no engine and no dimension. A `bevy` reference makes it a Bevy crate and collapses the provider seam; an `ambition_` reference makes it a consumer of the layer that is supposed to consume IT."
 roots = ["crates/ambition_relativity/src"]
@@ -3115,8 +3115,8 @@ scope = "engine"
 kind = "file-omits"
 owners = ["ambition_platformer2d"]
 watch_paths = ["crates/ambition_platformer2d/Cargo.toml"]
-rationale = "docs/planning/engine/relativity.md states a cost contract -- games that do not enable the `relativity` feature do not link either relativity crate -- and that contract was FALSE for the three weeks after it was written. `relativity` sat inside the facade's `all_capabilities` aggregate until 2026-09-01, and `game/ambition_content` takes `all_capabilities`, so the shipped game linked `ambition_relativity` + `ambition_relativity2d` for weeks WITHOUT naming the feature. Verified fixed 2026-09-03: of the six shipped apps only `ambition_demo_twintrack_app` links them. A cost contract phrased as `games that do not opt in do not pay` is not enforced by the feature flag it names; it is enforced by every AGGREGATE feature that could contain it, and nothing asserted that until this row. The forbidden string is the quoted list-entry form and nothing else: the legitimate mentions in this manifest are a comment (backticked), the bare feature key `relativity = [..]`, and `dep:ambition_relativity` -- none of which contain a double-quoted `relativity`. So this trips if and only if the feature is added to some feature array, which is the regression. TwinTrack names the capability from ITS OWN manifest, which this row does not touch."
-source_doc = "docs/planning/engine/relativity.md"
+rationale = "docs/systems/relativity.md states a cost contract -- games that do not enable the `relativity` feature do not link either relativity crate -- and that contract was FALSE for the three weeks after it was written. `relativity` sat inside the facade's `all_capabilities` aggregate until 2026-09-01, and `game/ambition_content` takes `all_capabilities`, so the shipped game linked `ambition_relativity` + `ambition_relativity2d` for weeks WITHOUT naming the feature. Verified fixed 2026-09-03: of the six shipped apps only `ambition_demo_twintrack_app` links them. A cost contract phrased as `games that do not opt in do not pay` is not enforced by the feature flag it names; it is enforced by every AGGREGATE feature that could contain it, and nothing asserted that until this row. The forbidden string is the quoted list-entry form and nothing else: the legitimate mentions in this manifest are a comment (backticked), the bare feature key `relativity = [..]`, and `dep:ambition_relativity` -- none of which contain a double-quoted `relativity`. So this trips if and only if the feature is added to some feature array, which is the regression. TwinTrack names the capability from ITS OWN manifest, which this row does not touch."
+source_doc = "docs/systems/relativity.md"
 severity = "error"
 forbid = ["\"relativity\""]
 file = "crates/ambition_platformer2d/Cargo.toml"
@@ -3326,7 +3326,7 @@ kind = "dependency-allowlist"
 owners = ["ambition_extension_rhai"]
 watch_paths = ["crates/ambition_extension_rhai/Cargo.toml"]
 rationale = "the Rhai backend implements the host's ModuleBackend over the SDK's script binding and names nothing else in the workspace: no domain, no runtime, no game (the composition gives it the ports a script may name)"
-source_doc = "docs/planning/engine/scripting-language-bakeoff.md"
+source_doc = "docs/planning/engine/extension-iteration-evidence.md"
 severity = "error"
 exact = true
 allow = ["ambition_extension_host", "ambition_extension_sdk"]

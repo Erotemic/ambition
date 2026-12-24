@@ -8,7 +8,7 @@ related_docs:
   - docs/architecture/engine-architecture.md
   - docs/concepts/movement-collision.md
   - docs/planning/engine/ldtk-authoring-and-world-tools.md
-  - docs/planning/engine/world-geometry-and-spatial-semantics.md
+  - docs/systems/portals.md
 ---
 
 # Spatial model and authoring backends
@@ -136,6 +136,34 @@ its target-selection adapter. The tree owns geometric search only.
 The world's `Layered` grid uses the same `Spatial` trait for its near and swept
 queries. The grid and tree serve different query patterns. A consumer that
 needs a motion envelope must supply bounds that cover that motion.
+
+## Addressed and generated rooms
+
+A world does not need a finite list of rooms. A room address is a stable string
+that the engine does not interpret. `RoomSet::resolve` is the one road from an
+address to a definition. An address is the id of an authored room, or it belongs
+to the one `RoomSource` that owns its domain. Overlapping domains are refused.
+Authored and generated rooms use the same `RoomSpec`, construction, travel and
+restore. There is no spawn path for generated rooms, and a generated room is not
+written back to an LDtk project.
+
+- A source is a pure function of its admitted configuration, seed and address.
+  It reads no global RNG, clock, visit order or cache. A replay, a peer and a
+  restore resolve the same address independently. Use `rooms::seed` for a
+  random choice.
+- `RoomSource::identity` states each input except the address and the catalog.
+  The world fingerprint hashes it. Do not enumerate the possible rooms.
+- A caller can read the exits of a room without a construction of its
+  neighbours. A search of an implicit graph needs a work limit.
+- A template that is used at many addresses gets its placement ids from
+  `RoomSpec::instantiated_at`. A saved row keeps its origin address, so a
+  restore asks only for the rooms that the ledger names.
+- An exit whose far side is the state of a mechanism (a lift) is a
+  `ZoneRoutes` entry that its owner states each step. It is not written into the
+  definition.
+- A travel request names a destination and an arrival zone. A requester that
+  needs the result gives a `TravelTicket` and reads its `TravelOutcome`. A
+  refused or stale request does not move the body or retire the source room.
 
 ## Reopen triggers
 

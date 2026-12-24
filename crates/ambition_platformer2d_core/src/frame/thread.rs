@@ -1,5 +1,5 @@
 //! Where a volume is when portal pairs cut it
-//! (`docs/planning/engine/portals-a-body-in-two-places.md`).
+//! (`docs/systems/portals.md`).
 //!
 //! A volume that crosses the plane of a portal inside its opening, coming from
 //! the portal's front, is in two places: the part in front stays, and the part
@@ -133,8 +133,8 @@ pub struct PortalLink {
     /// (`PortalHostReach`).
     pub depth: Option<f32>,
     /// The map convention its connection resolved when it was admitted
-    /// (`portal-pair-identity-and-aperture.md`, "The connection owns its map
-    /// convention"). Both directed links of one connection carry the same
+    /// (`docs/systems/portals.md`, "Connections, channels and held
+    /// pairs"). Both directed links of one connection carry the same
     /// one, so each map is the other's inverse. No query reads a global.
     pub convention: MapConvention,
     /// The contact response at the entry ends of this directed link.
@@ -226,7 +226,7 @@ impl PortalLink {
 }
 
 /// How many times a volume may be cut and carried: the policy of the room or
-/// the body (`docs/planning/engine/portals-a-body-in-two-places.md`, Policy).
+/// the body (`docs/systems/portals.md`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PieceBudget {
     /// The cumulative scale stays in [2^-exponent, 2^exponent].

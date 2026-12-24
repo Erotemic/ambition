@@ -54,14 +54,14 @@ requirement.
 
 [`engine/architecture.md`](engine/architecture.md) supplies the current
 ownership model. The
-[actor-monolith frontier](engine/actor-monolith-work-frontier.md) owns active
+[actor-monolith frontier](engine/actor-monolith-decomposition.md#ownership-packets-a1-a12) owns active
 architecture packet gates. Work that a page in `queues/` selects is not
 repeated here.
 
-The [audit frontier](engine/architectural-audit-frontier.md) records which
-boundaries have received a deep source review and ranks the next research
-questions. Its candidates are not selected implementation work. Use it to
-choose an audit before adding another architecture packet.
+
+
+
+
 
 The 2026-11-22 [endpoint audit](engine/relationship-endpoints-and-transitions.md)
 refines selected ARCHITECTURE-COMPOSITION and A7 work. Its current-residency
@@ -70,7 +70,7 @@ possession and item disposition remain native. Broader durable relationships,
 cross-room summon delivery and generic graph/index work stay unselected;
 the live cohort fixes do not establish their contracts.
 
-The [cross-room follow-through](engine/cross-room-travel-and-custody.md)
+The [cross-room follow-through](../systems/live-rooms.md#crossings)
 adds native NPC-held item membership/disposition, current destination and
 whole-configuration admission, supported dormant settlement and the direct
 autonomous history cut. These refine ARCHITECTURE-COMPOSITION, A7 and
@@ -87,8 +87,8 @@ was shared observers and control ownership changes; the follow-up below
 has now audited that boundary on the same runtime source.
 
 The shared-observer/control pass selects
-[IN4/IN5](engine/participant-action-system.md#input-continuity-across-routing-and-control-changes)
-and [MV1](engine/multiplayer-and-multiview.md#mv1--resolve-the-selected-view-before-its-framing-and-continuity)
+[IN4/IN5](../systems/input-control-and-ui.md#the-admitted-input-of-a-tick)
+and [MV1](../systems/local-multiplayer-and-views.md#views)
 under ARCHITECTURE-COMPOSITION. Source recognition, admitted interruption
 and body-action continuation keep separate owners; each view derives its
 framing and continuity from its selected policy. P2's provider-action final
@@ -98,7 +98,7 @@ also treats static comprehension as an audit customer; a fresh build is
 not a prerequisite for further source reasoning.
 
 The static-contract pass selects [room scope SC1](engine/capability-and-runtime-composition.md#sc1--select-rule-subjects-inside-the-work-gate)
-and [complete strike origin](engine/combat-reception-and-injury.md#carry-attack-origin-through-strike-creation-and-contact)
+and [complete strike origin](../systems/hit-reception.md#origin-of-a-strike)
 under ARCHITECTURE-COMPOSITION, and
 [named animation binding](engine/runtime-rigged-sprite-animation.md#bind-semantic-roles-to-named-source-rows)
 under E2/PVS-1. The smaller
@@ -106,9 +106,9 @@ under E2/PVS-1. The smaller
 keeps source navigation honest about submodule roots and missing corpora.
 These improve local native contracts without a new execution framework,
 registry or collection library. Subsequent passes covered authored
-omission/override and moving supports. The current
-[audit frontier](engine/architectural-audit-frontier.md) retains the next
-research questions. Cross-version saved-content compatibility is deferred
+omission/override and moving supports.
+
+Cross-version saved-content compatibility is deferred
 to 2027. Actual performance ranking still needs measurements.
 
 ### Environmental collision, ground support and local gravity
@@ -160,7 +160,7 @@ to 2027. Actual performance ranking still needs measurements.
   participant-owned knowledge/keys/theorems need a real participant authority
   before they can be claimed as implemented. Extend route-facing facts and
   capability vocabulary only from concrete progression needs. Owner:
-  [`engine/capability-progression-and-world-gating.md`](engine/capability-progression-and-world-gating.md).
+  [`../systems/gates-and-body-abilities.md`](../systems/gates-and-body-abilities.md).
 - ▢ **Platformer navigation/reachability.** Build the navigation program from a
   real route-planning customer. Do not treat fighter rollout vocabulary defects
   as evidence about navigation architecture. The
@@ -181,7 +181,7 @@ there is no all-crates extraction program.
 - ▢ **Shared gameplay bindings.** Select two-ended
   [body anchor alignment](engine/body-anchor-bindings.md),
   [scene/conversation occurrence and native-result refinements](engine/story-sequences.md),
-  and [domain interaction opportunities](engine/interaction-opportunities-and-activation.md)
+  and [domain interaction opportunities](../systems/interaction.md)
   under ARCHITECTURE-COMPOSITION. Share the relation each consumer needs;
   keep movement, lifetime, sequencing and acceptance with their owners.
   Role binding and skip order have landed. Required travel still needs
@@ -221,7 +221,7 @@ there is no all-crates extraction program.
 
 ### Conditional GGRS-island rollback
 
-- ✓ **Done 2026-12-15.** Rollback is per live room, with hosted authority around it. Receipt: [SIMULATION-ISLANDS](queue.md#simulation-islands--room-level-rollback-inside-a-hybrid-world); this heading stays for inbound links. Owner: [island rollback and compact input](engine/island-rollback-and-compact-peer-input.md#simulation-islands-independently-rewindable-active-areas).
+- ✓ **Done 2026-12-15.** Rollback is per live room, with hosted authority around it. Receipt: [SIMULATION-ISLANDS](queue.md#simulation-islands--room-level-rollback-inside-a-hybrid-world); this heading stays for inbound links. Owner: [island rollback and compact input](../systems/hosted-multiplayer.md).
 
 ### World facts, orchestration and agentic characters
 
@@ -264,7 +264,7 @@ there is no all-crates extraction program.
   [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md). Completed effective-geometry/F1 coverage is recorded in [`GEOMETRY-OBSERVABILITY`](queue.md#geometry-observability--render-the-effective-geometry-behind-gameplay---done-2026-11-17), not as another independent backlog program.
 - ✓ **Art inventory and coverage.** The shared CLI and offline page report
   missing or stale bundles, identities, lineage, and animation coverage.
-  Owner: [`engine/art-inspector-and-character-coverage.md`](engine/art-inspector-and-character-coverage.md).
+  Owner: [asset inspector](../tools/asset-inspector.md).
 - ▢ **Moveset observatory M3 — art/geometry agreement.** Do not build a parallel
   projection helper: measure the rendered frame through the camera that drew it.
   The remaining product definition is which anchor, tolerance and zoom constitute
@@ -300,7 +300,7 @@ slices. Only a page in `queues/` promotes them.
   PORTAL-SIMILARITY, and static support/occupancy coverage under E4. Keep their
   existing execution lanes. Broad surface/zone unification remains deferred
   until a mechanic requires it. Owner:
-  [`engine/world-geometry-and-spatial-semantics.md`](engine/world-geometry-and-spatial-semantics.md).
+  [the spatial model](../architecture/spatial-model.md).
 - ▢ **Provider-defined actions through the physical/UI seam.** The producer side
   exists; promote when a customer needs a semantic-action reader plus finite
   controller/touch presentation and multi-map policy. Owner:
@@ -330,25 +330,25 @@ source before promotion.
 
 - ▢ **Part rendering on target GPUs.** P6c needs measured CPU and GPU draw
   cost, texture residency and visual parity on target devices. Owner:
-  [`engine/mary-o-part-realization.md`](engine/mary-o-part-realization.md).
+  [`engine/runtime-rigged-sprite-animation.md`](engine/runtime-rigged-sprite-animation.md).
 - ▢ **Parts-versus-baked compatibility cleanup.** The older part-parity run
   found a `feet_pixel` versus `feet_anchor_norm` inconsistency for director,
   officer and medic. It also reported baked fallback half-pixel blur and frame
   clipping. Do not reopen a parts migration: first confirm a current asset
   reader or remaining baked character still exhibits the discrepancy. Owner:
-  [`engine/mary-o-part-realization.md`](engine/mary-o-part-realization.md).
+  [`engine/runtime-rigged-sprite-animation.md`](engine/runtime-rigged-sprite-animation.md).
 - ▢ **Foreign/UI optimizer follow-ups.** The October performance audits
   observed `virtual_joystick::update_ui` false writes, Bevy light/PBR/OIT
   work without the corresponding scene, and zero-intensity hit-flash material
   refresh. These are historical candidates, not proven current defects.
   Reprofile on a target before selecting upstream or fork work; prove portal
   rendering when changing hit-flash behavior. Owner:
-  [`engine/performance-and-composition-findings.md`](engine/performance-and-composition-findings.md).
+  [`engine/performance-and-iteration.md`](engine/performance-and-iteration.md).
 - ▢ **Per-duty held-item capability attachment.** S3 finished the supported
   profile migration but did not validate every shrine, whereabouts,
   checkpoint and match-item step nested under `CoreHeldItems`. Promote
   when a real profile reveals an incorrect lifetime. Owner:
-  [`engine/system-composition-audit.md`](engine/system-composition-audit.md).
+  [`engine/capability-and-runtime-composition.md`](engine/capability-and-runtime-composition.md).
 
 ## Build, platform and performance reservoir
 
@@ -375,11 +375,11 @@ source before promotion.
   2026-12-14).** CB1–CB4 landed. The curved-contact callback experiment is
   conditional on an observed portal P4 cost, which P4's instrumented
   receipt did not show; CB2/CB3 emitted-code savings are unmeasured. Owner:
-  [`engine/compiler-boundaries-and-build-products.md`](engine/compiler-boundaries-and-build-products.md#conditional-experiment-the-curved-search-callback-boundary).
+  [`engine/performance-and-iteration.md`](engine/performance-and-iteration.md#candidates-that-wait-for-a-measurement).
 - ▢ **Generic CPU optimization.** No standing campaign. Reopen only with a
   reproduced hotspot and target profile. Dated collision-world, read-model,
   identity, navigation and exact-idle-body proposals are catalogued in
-  [`engine/performance-and-composition-findings.md`](engine/performance-and-composition-findings.md),
+  [`engine/performance-and-iteration.md`](engine/performance-and-iteration.md),
   not automatically selected.
 
 ## Bevy 0.19 follow-ups
@@ -426,19 +426,19 @@ These are opportunities, not migration work.
 - ▢ **Boss animation vocabulary fold.** Converge remaining boss animation/frame
   vocabulary when a current boss/product customer needs it.
 - ▢ **Dialogue continuity.** Body-generic interruption, separation and
-  station-keeping. Owner: [`engine/dialogue-continuity.md`](engine/dialogue-continuity.md).
+  station-keeping. Owner: [`../systems/conversations.md`](../systems/conversations.md).
 - ▢ **Listener-side dialogue adaptation.** Promote when content must adapt to
   listener context.
 - ▢ **Character dialogue from suggestions/barks.** Shelved product design; keep
   dormant until a customer exists.
 - ✖ **Falling sand.** Code removed 2026-10-11 (Jon); not a work item. A
-  reimplementation is a new design. Owner: [`engine/falling-sand.md`](engine/falling-sand.md).
+  reimplementation is a new design. Ruling: [maintainer decisions](maintainer-decisions.md).
 - ▢ **Per-route music.** Preserve as a product capability; do not revive a closed
   audio campaign as its execution authority. Use the
   [music program/lifecycle owner](engine/music-programs-and-playback.md)
   behind each selected frontend route.
 - ▢ **Authored music state selection.** The remainder of
-  [MUS8](engine/music-gameplay-review.md#mus8--select-prepared-music-states-through-authored-gameplay):
+  [MUS8](engine/music-programs-and-playback.md#mus8--select-prepared-music-states-through-authored-gameplay):
   a typed script track or cue/state request that uses the same scoped claim
   and prepared program. The owner names two questions to answer first. Prove
   an edit on a prebuilt host, independent release and position-preserving mix.
@@ -605,7 +605,7 @@ before promotion.
   limbs. Next complete occurrence-scoped topology edits, event-time root
   motion with retained history, conservative candidate propagation and
   complete observer charts with demand/ready capture sources. The
-  [delivery plan](engine/portal-parts-similarity-and-chirality.md) owns P1–P6;
+  [open-work page](engine/portal-parts-similarity-and-chirality.md) owns the remainder;
   [the queue](queue.md#portal-similarity--canonical-parts-and-scaled-mirror-portals)
   selects work. Do not revive a one-pair host workaround or the old claim
   that retained portal rendering pools are missing.
@@ -613,18 +613,18 @@ before promotion.
   movement and action timing at different material scales. Convert canonical
   gravity response with controls, then contact bands and existing action/
   relation quantities. World fields and already resolved values keep their
-  meaning. [The owner](engine/scale-relative-gameplay.md) defines SR1–SR3;
+  meaning. [The contract](../concepts/movement-collision.md#bodies-at-another-scale) is current;
   the portal motion/contact authorities remain in P2/P3. DONE 2026-11-25.
 - **Execution cost (selected via EXECUTION-COST).** Full/reference semantics
   remain available while gameplay selects local specializations. Prepare
   immutable clip and dispatch relationships; retain correct occurrence views;
   process active journal work; retain arrival state for navigation cost.
-  [The owner](engine/execution-specialization-and-work-selection.md) links
-  bounded domain packets; E2–E6 landed and the queue row closed 2026-12-14.
+  [The concept](../concepts/execution-cost.md) states
+  the rules; E2–E6 landed and the queue row closed 2026-12-14.
   No always-on reference solver or generic cache framework.
 - **Data-structure kernels (within EXECUTION-COST).** Shared bounds queries
   and strict unique lookup become independently measured operations in the
-  geometry and binding foundations. [The owner](engine/data-structure-kernels.md)
+  geometry and binding foundations. [The concept](../concepts/execution-cost.md#shared-query-operations)
   specifies interchangeable results, direct/reference implementations and
   measured selection before optional preparation. Preserve domain lifetimes.
 - ▢ **Review follow-ups requiring a fresh measurement.** Cold/warm rig table
@@ -645,14 +645,14 @@ before promotion.
   correctness slice remains MULTIPLAYER-SEAMS. For later performance work,
   measure GPU upload cost, byte-based residency, retained CPU images and the
   remaining loading-timer regression on a real target profile. Owner:
-  [`engine/readiness-driven-room-transitions.md`](engine/readiness-driven-room-transitions.md).
+  [`room-transitions.md`](../systems/room-transitions.md#readiness).
 - ▢ **Portal observer and capture work (P5/P6).** Same-room multiview,
   rolled viewport clipping, ordered crossing samples, scoped parallax and
   admitted ready images are explicit customers. Preserve current window
   pixel density/freshness and retained pools; measure CPU/GPU work separately.
-  Detail: [view/capture contract](engine/portals-one-transit-for-every-mover.md).
-- ▢ **Movement/portal policy witness.** Finish the portal/gravity-zone
-  behavior witness when that movement slice is selected. Block-to-chain
+  Detail: [portal rendering](../systems/portals.md#rendering).
+- ▢ **Movement policy witness.** Transit reads no gravity zone now, so no
+  portal witness is owed. Block-to-chain
   crawl transfer remains customer-gated, not a default engine expansion.
   Owner: [`engine/unified-movement-kernel.md`](engine/unified-movement-kernel.md).
 - ▢ **Noodly Temple content polish.** Door feedback, key HUD, weapon pose,
@@ -699,7 +699,7 @@ Before promoting a card:
 - **Fighter tactical intent:** the first measured gate failed and the maintainer
   paused the experiment. Keep `tactics` off in shipped profiles. A later
   selection starts with the failed punish trace, not a production rollout.
-  Owner: [fighter tactical intent](engine/fighter-tactical-intent.md#5b-first-gate-run-2026-10-31-not-passed).
+  Owner: [fighter tactical intent](engine/fighter-brain.md#tactical-intent-experiment-deferred-not-active-brain-work).
 
 ## Open planning pages outside the queue (triaged 2026-11-27)
 
@@ -711,8 +711,8 @@ its owner page; select it with the trigger named here.
 - ▢ **Android Smash startup burst.** Selective baked-page loading is built;
   the cause of the full image-demand burst at Android Smash startup is
   open. Trigger: Android Smash release work. Owner:
-  [Android Smash startup](engine/android-smash-startup-assets.md) and its
-  [profiling handoff](engine/android-smash-startup-handoff-2026-11-08.md).
+  [Android Smash startup](engine/android-smash-startup-assets.md).
+
 - ▢ **Provider-defined technique, end to end (A11c).** A real
   provider-defined technique through edit, profile validation, headless
   test, review and session-boundary activation. (The A12b remainder, the
@@ -870,7 +870,7 @@ is cut from its own body and drawn into its neighbour's.
 **Owner:** `ambition_render::rendering::actors::rigged` (`impostor_margin`,
 `posed_reach`), `ambition_sprite_sheet::character::rigged` (`art_overhang`)
 and `scripts/measure/measure_rigged_parity.py`. Plan:
-[`engine/mary-o-part-realization.md`](engine/mary-o-part-realization.md).
+[`engine/runtime-rigged-sprite-animation.md`](engine/runtime-rigged-sprite-animation.md).
 
 **Scope since 37497a444 (2026-10-05):** a part-drawn body draws its parts in
 the world, and uses an impostor cell only while something composes it

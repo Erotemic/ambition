@@ -1,14 +1,9 @@
-# Prepared character definitions — per-field dependency census
+# Prepared character definitions: field readers
 
-This page is the field/use census that A6's hold asked for ("make a field/use
-census before moving types"). It does not claim that a type move has landed, and
-it proposes no boundary. The selected uses at the end guide the independent
-authoring boundary (I1/I2); they do not authorize a wholesale character-domain
-split.
-
-This is a saved census. Re-run the instrument before using its counts.
-Prepared beat sounds and nameplate policy now have consumers through
-`SessionCast`. Other runtime metadata still has direct catalog readers.
+**State:** method and rules current; one open item. **Scope:** who reads each
+field of `PreparedCharacterDefinition`, before a field moves. It proposes no
+type move. [Generation and reload](content-generation-and-reload.md) owns the
+reload of these values.
 
 ## Instrument
 
@@ -17,145 +12,60 @@ python3 scripts/measure/measure_field_readers_by_seal.py PreparedCharacterDefini
     --diff dev/prepared_definition_members.json
 ```
 
-The instrument is a deprecation seal, not a text scan. The field names that
-matter (`id`, `body`, `kit`, `mount`, `vitals`, `sheet`, `provider`) appear on
-many types, so attributing an access needs type inference. `#[deprecated]` makes
-the compiler report every use site in one pass, including reads through a codec,
-a `Reflect` path, a macro or a helper. A visibility seal does not work: a private
-field is an error, so the build stops at the nearest dependent. A text scan
-undercounts, which is the dangerous direction because a field then looks cheap to
-move.
+Run it for current numbers. Do not copy them here. The script marks each field
+`#[deprecated]`, so the compiler reports each use, also through a macro, a codec
+or a helper. A text scan undercounts, because many types have fields with these
+names. A private field stops the build at the first dependent.
 
-`dev/prepared_definition_members.json` holds the last member list and the commit
-it was taken against. Diff the members, not the total: a stable total can hide a
-moved member.
+Limits: it does not see a consumer that allows deprecation or that is behind a
+feature that is off. It does not tell a read from a write (use
+`scripts/measure/measure_state_writers.py`). It counts only `pub` fields. Compare
+the member lists, not the totals; a stable total can hide a moved member.
 
-Limits the script prints on every run: a consumer carrying `#[allow(deprecated)]`;
-a `derive` on the struct warns inside the owning crate; a consumer behind a
-feature this build does not enable; a workspace already red for an unrelated
-reason. The seal does not distinguish a read from a write (use
-`scripts/measure/measure_state_writers.py` for writers). It tags only `pub` fields:
-`PreparedCharacterDefinition` has 32 fields, and `voice`, `cue_dependencies`,
-`vfx_dependencies`, `checked` and `unresolved` are private and never counted.
+`dev/prepared_definition_members.json` is the last member list and its commit.
 
-A production/test split of the sites is a second instrument over the same
-population; different split methods disagree by a few sites. Compare per-site
-member lists, not split totals.
+## Rules
 
-## Who reads what (production)
+- `kit` has the most readers and consumer crates. `ambition_body_seed` and
+  `ambition_combat` each read one coherent group, so they are the clean slices.
+- `ambition_app_tools` writes several fields into the moveset bundle. That JSON
+  has a schema id. A field move changes a versioned schema.
+- A value that spawn and simulation both read can be one immutable definition.
+  Two readers do not mean two authorities.
+- For each moved field, state its preparation input, runtime reader, invalidation
+  and reload policy, and test a value that is not the default through its
+  consumer.
+- Pure authored values can be portable. Live health, materialized bodies and a
+  serialized "checked" bit cannot. Metadata that collision reads is mechanical,
+  even when an art tool made it.
 
-Production field counts per crate (run the instrument for current numbers; it
-uses `--workspace --all-targets`, so tests are included):
+## Second homes
 
-| crate | fields | role |
-|---|---:|---|
-| `ambition_characters` | 27 | the definition's own home |
-| `ambition_platformer2d_actor` | 15 | live runtime |
-| `ambition_platformer2d_actor_spawn` | 13 | materialization / construction |
-| `ambition_app_tools` | 11 | tool binaries |
-| `ambition_combat` | 3 | action execution: `authored_moveset`, `kit`, `ranged_execution` |
-| `ambition_body_seed` | 3 | body seeding: `body`, `locomotion`, `vitals` |
-| `ambition_match` | 3 | match activation |
-| `ambition_demo_smash` | 2 | ruleset |
-| `ambition_sim_harness` | 1 | harness |
-| `ambition_content` | 1 | `portrait`; its other reads are tests |
+The real question for a field is whether the character catalog holds the same
+fact, and whether a disagreement is reported.
 
-`ambition_app`, `ambition_demo_mary_o` and `ambition_platformer2d_provider` read
-the definition only from tests.
-
-`ambition_body_seed` and `ambition_combat` are the clean slices: each reads a
-coherent, non-overlapping group and nothing else.
-
-`ambition_app_tools` reads eleven fields, but only `kit` (in `moveset_export.rs`,
-`moveset_takes.rs` and `ko_envelope.rs`) and `portrait` drive logic. The other
-nine are serialized by `character_json` into the moveset bundle. That bundle
-carries a schema id (`ambition.moveset_inspector.v2`) with a bump rule, and its
-only consumer is `tools/ambition_moveset_inspector` in this repository, so moving
-one of those nine changes a versioned JSON schema, not tool behaviour.
-
-## Dual-read fields
-
-Nine fields are read by both the spawn road and the runtime, so preparation and
-materialization are not already separated:
-
-```
-both          autonomous_profile  death_traits  id  kit  motion_model
-              mount  movement_tuning  provider  sheet
-spawn only    body  held_item  hurtboxes  vitals
-runtime only  display_name  locomotion  portrait  provoked_profile
-              provoked_profile_id  ranged_execution
-```
-
-`kit` ranks first by sites and by consumer crates, by a wide margin, and it is the
-one semantic tool dependency. `motion_model` has the fewest sites but one per
-consumer crate, so it has no cheap side. Run the instrument for current counts.
-
-Fields with at most one consumer outside the owning crate are already clean and
-need no work: `contact_damage`, `dream_seed`, `lineage`,
-`preserves_mirror_symmetry`, `ranged_vfx` (owner only), `hurtboxes`
-(`actor_spawn`), `practice_target` (`ambition_content`), `provoked_profile` and
-`provoked_profile_id` (`actor_monolith`).
-
-## The authority axis
-
-The seal measures readers of one struct, so no pair of its sites can be two
-authorities. Runtime accesses to the prepared fields in this census resolve through
-`PreparedCharacterRegistry` or a `&PreparedCharacterDefinition` handed to them.
-The real second authority is `CharacterCatalog`, which
-`CharacterAuthorityConflict` (`character_runtime/audit.rs`) already names. The
-decidable question per field is whether the fact has a second home in the catalog
-and, if so, whether a disagreement is watched.
-
-| field | second home | reading |
-|---|---|---|
-| `kit`, `death_traits`, `mount` | none | two readers of one authority; nothing to do |
-| `id` | the key both maps use | nothing to do |
-| `provider` | `entry.provider` + `CharacterCatalogOwners` | one authority read (AP31): every catalog row is prepared under its registering provider, readers ask the prepared definition, and the owners map is assembly's record, cross-checked by `ProviderDisagreement` |
-| `sheet` | `entry.spritesheet` / `entry.manifest` | two authorities, watched (`SheetDisagreement`) |
-| `autonomous_profile` | the catalog's named-profile library | one resolution (`resolve_autonomous_profile` in `prepared.rs`); the catalog's `default_brain` names a `BrainPreset`, a different vocabulary |
-| `movement_tuning`, `motion_model` | `catalog.axis_tuning(id)` / `catalog.motion_model_spec(id)` | one authority: the preparation barrier folds the catalog row in (`prepared.rs`) |
-
-A value read at spawn and during simulation can legitimately be one immutable
-definition; two reads do not require two authorities or two copies. Adding the
-folded fields to `CharacterAuthorityConflict` would be a variant that cannot fail.
-
-No generic resolver, no request bus, no new trait to unify registry and catalog,
-and no type moves.
-
-### An unprepared id at wear time (Q103: refuse)
-
-Every catalog row is a character (AP30). The preparation barrier prepares each
-row nobody authored as a bare definition, and the fold gives it its row and its
-provider's declarations. The wear road reads the prepared cast only. There is no
-read-time fold, and no fallback: the kit compiler takes a prepared definition
-(`WornKit::of`), and a re-wear to an id outside the cast is refused and puts the
-body's previous character back (Q103, 2026-10-03; queue
-`WEAR-REFUSES-UNPREPARED`; the dropped-worn-id remainder landed 2026-12-12, the other is open work in
-[content generations](content-generation-and-reload.md#open-work)).
-
-### Open: the autonomous profile reference is not retained
-
-`finalize_character` resolves both policy fields from an inline value or a named
-reference, but keeps only the provoked one: `provoked_profile_ref` survives as
-`provoked_profile_id`, and `autonomous_profile_ref` survives as nothing. After
-preparation, "authored inline" and "named a profile" are indistinguishable for the
-autonomous policy. It blocks nothing today; a re-stage, a hot revision or a save
-codec would each need the distinction.
-
-## Selected uses for the independent authoring boundary
-
-This census guides I1/I2; it does not require copying PreparedCharacterDefinition
-wholesale into a portable schema or moving all its readers to one new crate.
-
-| Field family | Selected responsibility | Migration rule |
+| Field | Second home | State |
 | --- | --- | --- |
-| id/provider and logical references | Pure identity where already appropriate | Preserve canonical meaning; no parallel identity algebra |
-| authored moves, kit, motion model and tuning | Immutable mechanical definition with owner validation | Portable only through pure owned values; live application remains with the body/action owner |
-| body/hurtboxes/vitals | Authored facts plus typed construction input | Separate from live body health/materialization; do not serialize ECS state as content |
-| autonomous/provoked policy | Prepared controller policy and referenced identity | Preserve the same resolver at spawn, live selection and rewind; do not move brain execution into the compiler |
-| sheet/portrait/voice | Logical asset/presentation references with declared mechanical dependencies | Collision-bearing metadata is mechanical even if an art tool produced it |
-| checked/dependency inventories | Derived preparation/discovery evidence | Recompute from one validator; do not trust a serialized 'checked' bit as installed admission |
+| `kit`, `death_traits`, `mount`, `id` | None | One authority |
+| `provider` | The catalog's owner map | One authority; `ProviderDisagreement` checks the map |
+| `sheet` | The catalog row's sheet and manifest | Two authorities; `SheetDisagreement` watches them |
+| `autonomous_profile` | The catalog's named profiles | One resolution, in preparation |
+| `movement_tuning`, `motion_model` | The catalog row | One authority; preparation folds the row in |
 
-For each moved field, record preparation input, runtime reader, invalidation and
-reload policy. Test a nondefault value through the consumer. Follow
-[generation/reload](content-generation-and-reload.md).
+Each catalog row is prepared. The wear road reads the prepared cast only, with no
+fallback: a body that is told to wear an unknown id keeps its previous character
+(Q103).
+
+## Open: the autonomous profile reference is not retained
+
+`finalize_character` resolves two policies from an inline value or a name. It
+keeps the name of only the provoked one (`provoked_profile_id`). After
+preparation, an autonomous policy that was named looks the same as an inline one.
+Nothing needs the difference today. A re-stage, a hot revision or a save codec
+would need it.
+
+## Forbidden regressions
+
+- A generic resolver, a request bus or a trait that unifies the registry and the
+  catalog.
+- A read-time fold of a catalog row.

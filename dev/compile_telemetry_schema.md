@@ -186,7 +186,7 @@ review's *"surprisingly expensive frontend phase"*, and this repo's own
 `rollback/domains/` hypothesis, which was declared "Refuted" on a `cargo check`
 A/B that could not see 94% of the cost. **`cargo check` is not a cheap proxy for
 build cost on a unit that registers a lot of generics.** Full working:
-`dev/journals/compile-cost-what-actually-drives-it-2026-08-08.md`, final section.
+`dev/journals/build-and-tooling.md`.
 
 ⚠ **the names are not unique in a COLD build.** A package compiled twice — host
 against target, or two feature sets — yields two units with the same
@@ -282,7 +282,7 @@ packing against a 418.9s floor, so **core-bound**; the 55-crate rebuild: 123.9s
 of packing against a 168.4s floor, so **dependency-bound**. Codegen is ~73% of
 the work in both, and moves the rebuild's floor by a sixth of what the frontend
 does. `--analyze` prints both bounds for every run; the write-up is
-`dev/journals/compile-time-and-disk-2026-08-07.md`, addendum 2.
+`dev/journals/build-and-tooling.md`.
 
 A configuration may also carry `manifest_edits` — exact-text substitutions
 applied for the run and reverted by writing the original bytes back. That is how

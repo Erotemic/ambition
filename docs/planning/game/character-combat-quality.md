@@ -21,7 +21,7 @@ roster report.
 Related owners: [enemy patterns](enemy-patterns.md), [goblin combat](goblin-combat-progression.md),
 [robot combat feel](robot-combat-feel.md), [combat model](../engine/combat-model.md),
 [expressive moves](../engine/expressive-move-capabilities.md),
-[body action execution](../engine/body-action-execution.md),
+[body action execution](../../systems/body-action-execution.md),
 [fighter brain](../engine/fighter-brain.md),
 [render, animation and VFX](../engine/render-animation-and-vfx.md),
 [rigged animation](../engine/runtime-rigged-sprite-animation.md),

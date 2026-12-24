@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """In-engine parity: does the GAME draw a character's part flipbook as its baked
-sheet? (`docs/planning/engine/mary-o-part-realization.md`, Validation 2.)
+sheet? (`docs/systems/rigged-sprites.md`)
 
 Runs `crates/ambition_render/examples/rigged_sprite_parity.rs`, which draws
 every frame of each target through Bevy's renderer twice — from the baked sheet

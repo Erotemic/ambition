@@ -3173,7 +3173,7 @@ fn the_brain_and_the_resolver_agree_about_a_volume_that_authors_no_growth() {
     );
 }
 
-// ── A body in two places (docs/planning/engine/portals-a-body-in-two-places.md) ──
+// ── A body in two places (docs/systems/portals.md) ──
 
 /// y is down. A floor portal at the origin, its front up, and its partner, a
 /// ceiling portal at (500, -200), its front down: what goes down into the

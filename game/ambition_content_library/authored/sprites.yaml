@@ -36,7 +36,7 @@ shared_part_pages:
 # (`ambition_sprite_sheet::boss`) draws a boss sheet page-less only through
 # the character its parts are drawn from (`BossSheetSpec::parts` in
 # `data/boss_sheets.ron`); a boss sheet with no such character, or no part
-# flipbook, is here (PF2b, `docs/planning/engine/part-first-publication.md`).
+# flipbook, is here (`docs/tools/sprite-publication.md`).
 baked_pages:
   burning_flying_shark: "The moving platforms in the Mockingbird rooms use the idle row."
   gnu_ton_scholar_fighter: "Shared scholar sheet: the rider still uses baked boss pages."
@@ -49,7 +49,7 @@ baked_pages:
 # the default locomotion loops (walk, run, crouch_walk, climb, swim): each a
 # clip whose in-between, at every frame, an oracle of the target's own rig
 # holds (`python -m ambition_sprite2d_renderer.devtools.tween_oracle`; PF4 in
-# `docs/planning/engine/part-first-publication.md`). A clip whose rig cannot
+# `docs/tools/sprite-publication.md`). A clip whose rig cannot
 # pose a fractional frame keeps its default.
 tween_rows:
   admiral_grass_hopper: [idle, walk, fight_idle, fight_walk, front]

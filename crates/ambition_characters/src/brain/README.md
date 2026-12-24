@@ -38,7 +38,7 @@ same `ActorControlFrame`. It makes no gameplay decisions.
 | Brain data: `Brain`, `StateMachineCfg`, `BrainSnapshot`, `ActionSet`, `BrainProfile`, and each `Cfg`/`State` pair | this crate, `src/brain/` |
 | Ordinary policy templates (patrol, melee, ranged, flying, roaming) | this crate, `state_machine/` (`tick_simple_state_machine`) |
 | Boss pattern policy | this crate, `boss_pattern/` (`tick_boss_pattern`) |
-| Smash brawler and platform-fighter decisions | `crates/ambition_combat/src/brain/` (`smash::tick_smash`, `fighter::tick_fighter_owned`) |
+| Smash brawler and platform-fighter decisions | `crates/ambition_combat/src/brain/` |
 | Dispatch over all `StateMachineCfg` variants | `crates/ambition_platformer2d_actor/src/brain_tick.rs` |
 | Perception and the autonomous brain tick | `crates/ambition_platformer2d_actor/src/body/` (`tick_actor_brains`) |
 | The driven-body tick | `crates/ambition_platformer2d_actor/src/control/` (`tick_controlled_brains`) |

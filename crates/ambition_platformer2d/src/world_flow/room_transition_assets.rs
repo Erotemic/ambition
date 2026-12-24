@@ -1732,7 +1732,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
                     // dissolves that argument: see
                     // `every_prefetched_plan_carries_an_empty_occurrence_outlook`,
                     // and the acceptance row it closes in
-                    // `docs/planning/engine/checkpoint-restoration-protocol.md`.
+                    // `docs/systems/checkpoint-restoration.md`.
                     None,
                 ),
             ) {

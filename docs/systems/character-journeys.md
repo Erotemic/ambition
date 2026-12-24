@@ -1,0 +1,80 @@
+---
+status: current
+last_verified: 2026-12-23
+---
+
+# Character journeys
+
+A journey sends a character to a named place, which can be in another room. The
+character arrives whether or not a player watches. A scene, a talk or a life step
+starts it. See [NPC lives](npc-lives.md) for schedules and
+[NPC navigation](npc-navigation.md) for the walk in one room.
+
+## Who owns what
+
+| Question | Owner |
+| --- | --- |
+| Who chooses the destination | A scene or talk (`actor.travel_to`), a life step (`go_to <room>:<place>`), or a follow of another body |
+| Which body travels | The character's canonical occurrence. The destination does not choose the body |
+| The accepted request | `Journey` on the live body, and its `JourneyRecord` in `Journeys` |
+| The current activity | One owner of the body's `Visit` (`VisitOwner`) |
+| Movement | The body's own brain and navigation. A journey owns no movement |
+| A live crossing | `leave_through_zones`, the native road |
+| A dormant crossing | `CrossingAdmission`: the same locks and portals a live body meets |
+| Durable whereabouts | `AuthoredOccurrences`. No row means as authored |
+| Health and damage between rooms | `OccurrenceConditions`, by occurrence. No row means whole |
+| Building the body in a live room | `live_presence::materialize`, the one road a placement arrives by ([ADR 0030](../adr/0030-spawn-provenance-is-data.md)) |
+
+Code: `journey.rs`, `follow.rs`, `visit.rs`, `direction.rs` and `condition.rs` in the
+actor crate's `body` module, and `journey_dormancy.rs` in the runtime.
+
+## Live and dormant travel
+
+A journey is one intent at two fidelities. While the body is live, the room route
+gives it one leg at a time: a visit to the next hop's zone and a crossing, or a visit
+to the place in the destination room. The route is searched when a leg starts, not
+on each tick.
+
+A character with no live body walks its legs in simulation time. A leg fixes its
+room, hop, end points and time estimate when it starts. The pace is the pace of its
+brain, so a traveler is not faster unseen than seen. A clear, level path uses the
+walking pace; another path adds time. The whereabouts row samples the leg, so a room
+that opens builds the body at about the correct position. Dormant travel does not
+simulate fights, falls, jumps or solids in a room.
+
+Nothing dormant advances while a room replays alone.
+
+## Outcomes
+
+- **Arrived:** the body stands at the place, and the arrival fact is written.
+- **Refused:** no route, the crossing cannot take the body whole, the body is down,
+  or the occurrence is gone.
+- **Setback:** a leg failed while a road exists. The journey waits and tries again.
+  After some setbacks in a row it is blocked, waits longer, and stays an intention.
+- **Waiting (dormant):** the exit is shut, the live room could not build the body, or
+  the next room is live more than once.
+
+A resident uses an open route when one exists. If each route has a closed exit, the
+journey can wait for the obstruction to clear.
+
+## Rules
+
+- A body has one `Visit` and one owner of it. A direction (`actor.walk_to`,
+  `actor.send`, `actor.fetch`) takes the body over and ends the journey. A pose
+  suspends the journey. A life does not plan over a journey or a direction.
+- A room that is live builds the traveler first. The row moves only when the build
+  succeeds, so a failed build loses nothing.
+- The next room comes from the hop's own transition, not from a reverse connection.
+- Starting, ending or resuming a journey does not heal. A room that builds the body
+  applies the kept condition as a cost, not as an injury.
+- A request that matches more than one candidate occurrence is refused as ambiguous.
+- Journeys and conditions are rollback state and save sections. A load gives a
+  record a new leg from its row. A New Game clears both.
+- `DormantJourneyPace` shortens dormant legs for a test. It is not a rule of the game.
+
+## Limits
+
+- Hosted transfer of a dormant record, travel of a resident through a gate, and
+  journey inspection in the navigation overlay are not built.
+- No sync test walks a traveler, and no test saves and loads in the middle of a
+  journey. The cost of a journey is not measured.

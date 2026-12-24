@@ -1,5 +1,5 @@
 //! A lamp in a room: a light that a dark room's light map draws
-//! (`docs/planning/engine/dark-rooms-and-tunnels.md`, DR2). Presentation
+//! (`docs/systems/camera-and-visual-profiles.md`). Presentation
 //! only: no simulation fact reads it.
 
 use ambition_platformer2d_core::Vec2;

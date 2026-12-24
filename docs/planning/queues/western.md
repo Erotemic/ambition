@@ -1,8 +1,8 @@
 # Agent 1: Western
 
-**In hand:** item 7, the next stretch: the dunes (2026-12-23, the main
-checkout). Files: `generators/frontier/`, `frontier.ldtk`,
-`cutscenes/west.ron`, `frontier.yarn`.
+**In hand:** the saloon outing (2026-12-24, the main checkout). The stage and
+its trio are in; the date at the saloon is next, then the ride. Files:
+`generators/frontier/`, `frontier.ldtk`, `cutscenes/west.ron`, `frontier.yarn`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -85,6 +85,8 @@ sword) passes the main way. Better abilities find more.
    parkour course, and a shortcut that opens from the far side.
 10. **The capital as a climb.** Join its wards so that a player can go from the
     rails to the top by more than one way.
+14. **[People see what you break](../game/property-and-witnesses.md).** Mae and
+    the Wet Whistle first. The brawl of the saloon outing can use it.
 
 ## Story, on top of the place
 

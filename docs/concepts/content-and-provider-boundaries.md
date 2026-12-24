@@ -6,7 +6,7 @@ authority: durable-concept
 last_verified: 2026-07-18
 related_docs:
   - docs/architecture/engine-architecture.md
-  - docs/planning/engine/immutable-content-and-transactional-construction.md
+  - docs/systems/construction-and-session-lifetimes.md
   - docs/concepts/engine-mental-model.md
   - docs/concepts/ldtk-world-composition.md
 ---

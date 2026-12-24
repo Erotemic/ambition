@@ -334,9 +334,8 @@ impl Phases {
     }
 }
 
-/// The first day and the night: the map errand, the
-/// rest, the raid and Garrett's death. Scout is in the workshop at its end.
-fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
+/// From the cart to the moment that Garrett greets Alice.
+fn stop_the_practice_for_alice(app: &mut App) {
     if !crate::common::walk::walks_every_room() {
         crate::alices_reading_reaches_bob::hurry_unseen_travelers(app);
     }
@@ -347,6 +346,12 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
     converse_walked(app, "npc_alice", &["We can stop here for now."]);
     assert!(take_beats(app, |app| flag(app, "intro_greeting_started") && !a_scene_holds(app), 60 * 20),
         "Garrett comes to meet Alice");
+}
+
+/// The first day and the night: the map errand, the
+/// rest, the raid and Garrett's death. Scout is in the workshop at its end.
+fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
+    stop_the_practice_for_alice(app);
     if do_errand {
         converse_walked(app, "npc_alice", &[ACCEPT_CHOICE]);
         go_route(app, WORKSHOP_TO_BOB);
@@ -437,9 +442,7 @@ fn take_the_royal_key(app: &mut App) {
 fn bob_joins_the_early_fight_in_the_tomb() {
     let mut app = new_game();
     crate::common::walk::the_designed_kit(&mut Keys::new(&mut app));
-    if !crate::common::walk::walks_every_room() {
-        crate::alices_reading_reaches_bob::hurry_unseen_travelers(&mut app);
-    }
+    stop_the_practice_for_alice(&mut app);
     converse_walked(&mut app, "npc_alice", &[ACCEPT_CHOICE]);
     go_route(&mut app, WORKSHOP_TO_BOB);
     converse_walked(&mut app, "npc_bob", &[MAP_CHOICE]);

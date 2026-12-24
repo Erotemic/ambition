@@ -106,6 +106,28 @@ impl Run {
         }
     }
 
+    /// A number that two equal runs of one chart have alike: for a host that
+    /// compares its simulation with a peer's.
+    pub fn fingerprint(&self) -> u64 {
+        let mut sum = 0xcbf2_9ce4_8422_2325u64;
+        let mut put = |value: u64| sum = (sum ^ value).wrapping_mul(0x0000_0100_0000_01b3).rotate_left(23);
+        for state in &self.states {
+            put(*state as u64);
+        }
+        for value in [self.next as u64, u64::from(self.streak), u64::from(self.best_streak), u64::from(self.hits), u64::from(self.misses)] {
+            put(value);
+        }
+        for value in [self.time, self.score, self.lateness, f64::from(self.crowd), f64::from(self.star)] {
+            put(value.to_bits());
+        }
+        put(u64::from(self.star_active) << 1 | u64::from(self.finished));
+        put(self.hand.map_or(u64::MAX, u64::from));
+        for (note, lanes) in &self.parts {
+            put((*note as u64) << 8 | u64::from(*lanes));
+        }
+        sum
+    }
+
     pub fn chart(&self) -> &Arc<Chart> {
         &self.chart
     }

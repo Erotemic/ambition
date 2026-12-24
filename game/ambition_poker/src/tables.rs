@@ -33,6 +33,13 @@ pub const CHARACTERS: [TableCharacter; 4] = [
     TableCharacter { id: "card_shark", color: Color::srgb(0.3, 0.32, 0.5) },
 ];
 
+/// Characters with seated art who do not play poker.
+const GUESTS: [(&str, Color); 3] = [
+    ("npc_fantasy_knight", Color::srgb(0.5, 0.55, 0.62)),
+    ("npc_hobford_cricket", Color::srgb(0.24, 0.24, 0.55)),
+    ("npc_hobford_duckworth", Color::srgb(0.25, 0.38, 0.62)),
+];
+
 impl TableCharacter {
     /// How the character plays.
     pub fn personality(&self) -> Personality {
@@ -68,6 +75,19 @@ pub const PLAYER_SEAT: Seat = 0;
 /// A character of [`CHARACTERS`], by id.
 pub fn character(id: &str) -> Option<&'static TableCharacter> {
     CHARACTERS.iter().find(|c| c.id == id)
+}
+
+/// A seat drawn as the character `id`: its seated art when it has some, else
+/// its initial on a disc.
+pub fn seat_of_a_character(id: &str, catalog: &CharacterCatalog, kind: SeatKind, stack: u32) -> SeatSpec {
+    if let Some(known) = character(id) {
+        return known.seat(catalog, kind, stack);
+    }
+    let (presenter, color) = match GUESTS.iter().find(|(guest, _)| *guest == id) {
+        Some((_, color)) => (PresenterSpec::Host(id.to_owned()), *color),
+        None => (PresenterSpec::Medallion, Color::srgb(0.45, 0.4, 0.3)),
+    };
+    SeatSpec { name: catalog.display_name(id).unwrap_or(id).to_owned(), stack, kind, presenter, color }
 }
 
 /// Every character but the player's.

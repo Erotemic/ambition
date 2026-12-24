@@ -1,8 +1,8 @@
 //! The deck: the song as a record that a hand can stop, turn back and let go.
 //!
-//! A [`Tape`] is the whole song in memory as two tracks, the player's part
-//! and all the rest. One sound plays both from one [`Platter`], so the two
-//! cannot drift apart, and a scratch is the song itself read at the
+//! A [`Tape`] is the whole song in memory as tracks: the player's part and all
+//! the rest, or one track for each instrument. One sound plays them all from
+//! one [`Platter`], so they cannot drift apart, and a scratch is the song itself read at the
 //! platter's position. The sound tells its position to the game, and the
 //! highway shows that position.
 //!
@@ -26,43 +26,57 @@ const PART_FADE: f32 = 0.012;
 
 type Pair = [i16; 2];
 
+/// The most tracks of a tape.
+pub const MAX_TRACKS: usize = 8;
+/// The tracks of a tape with one part: the rest of the band, and the part.
+const BACKING: usize = 0;
+const PART: usize = 1;
+
 pub struct Tape {
-    part: Vec<Pair>,
-    backing: Vec<Pair>,
+    tracks: Vec<Vec<Pair>>,
 }
 
 impl Tape {
+    /// A tape with one part, and all the rest.
     pub fn blank(seconds: f64) -> Self {
+        Self::with_tracks(2, seconds)
+    }
+
+    pub fn with_tracks(tracks: usize, seconds: f64) -> Self {
+        assert!(tracks <= MAX_TRACKS, "{tracks} tracks");
         let frames = (seconds * f64::from(TAPE_RATE)).ceil() as usize;
-        Self { part: vec![[0; 2]; frames], backing: vec![[0; 2]; frames] }
+        Self { tracks: vec![vec![[0; 2]; frames]; tracks] }
+    }
+
+    /// The track of a song's layer, on a tape with one part.
+    pub fn track_of(is_part: bool) -> usize {
+        if is_part { PART } else { BACKING }
     }
 
     /// Add a layer's sound from `at` seconds of the song.
-    pub fn record(&mut self, is_part: bool, at: f64, gain: f32, frames: &[Frame]) {
+    pub fn record(&mut self, track: usize, at: f64, gain: f32, frames: &[Frame]) {
         let from = (at * f64::from(TAPE_RATE)).round() as usize;
-        let track = if is_part { &mut self.part } else { &mut self.backing };
         let sample = |value: f32| (value * gain * f32::from(i16::MAX)) as i16;
-        for (to, frame) in track.iter_mut().skip(from).zip(frames) {
+        for (to, frame) in self.tracks[track].iter_mut().skip(from).zip(frames) {
             to[0] = to[0].saturating_add(sample(frame.left));
             to[1] = to[1].saturating_add(sample(frame.right));
         }
     }
 
-    fn at(&self, seconds: f64, part_gain: f32) -> Frame {
+    fn at(&self, seconds: f64, gains: &[f32; MAX_TRACKS]) -> Frame {
         let place = seconds * f64::from(TAPE_RATE);
         if place < 0.0 {
             return Frame::ZERO;
         }
         let index = place as usize;
-        let Some((here, next)) = self.part.get(index..index + 2).zip(self.backing.get(index..index + 2)) else {
-            return Frame::ZERO;
-        };
         let t = (place - index as f64) as f32;
-        let side = |s: usize| {
-            let between = |track: &[Pair]| f32::from(track[0][s]) * (1.0 - t) + f32::from(track[1][s]) * t;
-            (between(here) * part_gain + between(next)) / f32::from(i16::MAX)
-        };
-        Frame::new(side(0), side(1))
+        let mut out = Frame::ZERO;
+        for (track, gain) in self.tracks.iter().zip(gains) {
+            let Some([here, next]) = track.get(index..index + 2) else { continue };
+            let side = |s: usize| (f32::from(here[s]) * (1.0 - t) + f32::from(next[s]) * t) * gain / f32::from(i16::MAX);
+            out += Frame::new(side(0), side(1));
+        }
+        out
     }
 }
 
@@ -70,7 +84,8 @@ impl Tape {
 struct Wire {
     going: AtomicBool,
     ended: AtomicBool,
-    part: AtomicBool,
+    /// The tracks that sound: bit `i` is track `i`.
+    tracks: AtomicU32,
     volume: AtomicU32,
     position: AtomicU64,
 }
@@ -79,7 +94,7 @@ struct Record {
     tape: Arc<Tape>,
     wire: Arc<Wire>,
     platter: Platter,
-    part_gain: f32,
+    gains: [f32; MAX_TRACKS],
     volume: f32,
 }
 
@@ -90,16 +105,19 @@ impl Sound for Record {
         } else {
             self.platter.stop();
         }
-        let part = f32::from(u8::from(self.wire.part.load(Relaxed)));
+        let on = self.wire.tracks.load(Relaxed);
         let volume = f32::from_bits(self.wire.volume.load(Relaxed));
         let step = dt as f32 / PART_FADE;
         for frame in out {
             let before = self.platter.position();
             let now = self.platter.advance(dt);
-            self.part_gain += (part - self.part_gain).clamp(-step, step);
+            for (track, gain) in self.gains.iter_mut().enumerate() {
+                let part = f32::from((on >> track & 1) as u8);
+                *gain += (part - *gain).clamp(-step, step);
+            }
             self.volume += (volume - self.volume).clamp(-step, step);
             // A record that does not turn is silent.
-            *frame = if now == before { Frame::ZERO } else { self.tape.at(now, self.part_gain) * self.volume };
+            *frame = if now == before { Frame::ZERO } else { self.tape.at(now, &self.gains) * self.volume };
         }
         self.wire.position.store(self.platter.position().to_bits(), Relaxed);
     }
@@ -143,11 +161,11 @@ impl Deck {
         let wire = Arc::new(Wire {
             going: AtomicBool::new(true),
             ended: AtomicBool::new(false),
-            part: AtomicBool::new(true),
+            tracks: AtomicU32::new(u32::MAX),
             volume: AtomicU32::new(volume.to_bits()),
             position: AtomicU64::new(from.to_bits()),
         });
-        let record = Record { tape, wire: wire.clone(), platter: Platter::playing_from(from), part_gain: 1.0, volume };
+        let record = Record { tape, wire: wire.clone(), platter: Platter::playing_from(from), gains: [1.0; MAX_TRACKS], volume };
         device.manager()?.play(record).ok()?;
         Some(Self { output: Output::Device(wire), going: true, shown: from })
     }
@@ -168,8 +186,13 @@ impl Deck {
 
     /// Let the player's part be heard, or not.
     pub fn set_part(&self, heard: bool) {
+        self.set_tracks(1 << BACKING | u32::from(heard) << PART);
+    }
+
+    /// The tracks that are heard: bit `i` is track `i`.
+    pub fn set_tracks(&self, on: u32) {
         if let Output::Device(wire) = &self.output {
-            wire.part.store(heard, Relaxed);
+            wire.tracks.store(on, Relaxed);
         }
     }
 
@@ -203,7 +226,7 @@ impl Drop for Deck {
 
 /// Go smoothly toward the device's position. The guess is right to within a
 /// block of sound while the song plays; in a scratch the device is right.
-fn follow(guess: f64, told: f64, seconds: f64) -> f64 {
+pub(crate) fn follow(guess: f64, told: f64, seconds: f64) -> f64 {
     const BLOCK: f64 = 0.06;
     let off = told - guess;
     if off.abs() > BLOCK {
@@ -217,28 +240,30 @@ fn follow(guess: f64, told: f64, seconds: f64) -> f64 {
 mod tests {
     use super::*;
 
+    const ALL: [f32; MAX_TRACKS] = [1.0; MAX_TRACKS];
+
     /// A tape whose sample at each moment says when that moment is.
     fn ramp(seconds: f64) -> Tape {
         let mut tape = Tape::blank(seconds);
         let frames: Vec<_> = (0..(seconds * f64::from(TAPE_RATE)) as usize)
             .map(|i| Frame::from_mono(i as f32 / TAPE_RATE as f32 / seconds as f32))
             .collect();
-        tape.record(true, 0.0, 0.5, &frames);
-        tape.record(false, 0.0, 0.25, &frames);
+        tape.record(PART, 0.0, 0.5, &frames);
+        tape.record(BACKING, 0.0, 0.25, &frames);
         tape
     }
 
     #[test]
     fn a_layer_is_recorded_at_its_time_and_the_part_can_stop() {
         let tape = ramp(2.0);
-        assert!((tape.at(1.0, 1.0).left - 0.375).abs() < 1e-3);
-        assert!((tape.at(1.0, 0.0).left - 0.125).abs() < 1e-3);
-        assert_eq!(tape.at(-0.5, 1.0), Frame::ZERO);
-        assert_eq!(tape.at(9.0, 1.0), Frame::ZERO);
+        assert!((tape.at(1.0, &ALL).left - 0.375).abs() < 1e-3);
+        assert!((tape.at(1.0, &[1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]).left - 0.125).abs() < 1e-3);
+        assert_eq!(tape.at(-0.5, &ALL), Frame::ZERO);
+        assert_eq!(tape.at(9.0, &ALL), Frame::ZERO);
         let mut late = Tape::blank(1.0);
-        late.record(false, 0.5, 1.0, &[Frame::from_mono(0.5); 100]);
-        assert_eq!(late.at(0.49, 1.0), Frame::ZERO);
-        assert!(late.at(0.5005, 1.0).left > 0.4);
+        late.record(BACKING, 0.5, 1.0, &[Frame::from_mono(0.5); 100]);
+        assert_eq!(late.at(0.49, &ALL), Frame::ZERO);
+        assert!(late.at(0.5005, &ALL).left > 0.4);
     }
 
     /// The shown time follows a device that tells its time in blocks, with no

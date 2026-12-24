@@ -1086,6 +1086,18 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the authored War tables (`assets/data/war.ron`), loaded once at app build and never written.",
     ),
     (
+        "ambition_tables::band::Bands",
+        "the authored stages and their songs (`assets/data/bands.ron`), loaded once at app build and never written.",
+    ),
+    (
+        "ambition_platformer2d_actor::body::performance::SitInSlots",
+        "the instruments that a player can take, from the authored stages: written once at app build.",
+    ),
+    (
+        "ambition_rhythm::tavern::TavernSound",
+        "the recordings that this machine plays for a band's song: presentation, written in Update; the simulation never reads it.",
+    ),
+    (
         "ambition_characters::control::SeatActivityPresses",
         "what each seat asks of its table until the device frame takes it: host input that has not reached a tick, as the raw seat frames are. The simulation reads it from the seat's `ControlFrame`.",
     ),
@@ -1132,7 +1144,7 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "ambition_rhythm::deck::Deck",
-        "the rhythm game's song on the audio device and its position: presentation of a route that has no simulation.",
+        "a song on the audio device and its position: presentation, which no simulation reads.",
     ),
     (
         "ambition_content::overheard::OverheardScenes",

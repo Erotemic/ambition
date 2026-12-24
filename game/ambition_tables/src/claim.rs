@@ -40,6 +40,11 @@ pub struct AtActivity {
 }
 
 impl AtActivity {
+    /// The claim of a body at `spot` in `room`.
+    pub(crate) fn here(activity: String, seat: u8, room: Option<LiveRoomInstance>, spot: Vec2) -> Self {
+        Self { activity, seat, room, spot }
+    }
+
     pub(crate) fn probe(&self) -> u64 {
         ambition_platformer2d::engine_core::snapshot::checksum_bytes(format!("{self:?}").as_bytes())
     }

@@ -282,3 +282,45 @@ fn a_player_holds_a_key_to_see_its_own_cards() {
     assert_eq!(hands(&mut app), [0, 0]);
     assert!(peeks.is_empty() || peeks == [PokerPeek { seat: 0, started: true }]);
 }
+
+/// A host's game of piles: cards are laid in front of their seats, and the
+/// winner's pile takes them all.
+#[test]
+fn a_game_of_piles_plays_on_the_table() {
+    use crate::scene::{CardSlot, TableCard};
+    use crate::view::PileBeat;
+    use bevy_poker_core::cards::full_deck;
+    let mut app = table_app();
+    let seats = vec![SeatSpec::human("Scout", 26), SeatSpec::human("Fia", 26)];
+    let mut spec = PokerSessionSpec::piles(seats, "Turn up", 3);
+    spec.viewers.truncate(1);
+    app.world_mut().write_message(StartPokerSession(spec));
+    app.update();
+    let deck = full_deck();
+    let play = |app: &mut App, beats: Vec<PileBeat>| {
+        app.world_mut().resource_mut::<Director>().queue.extend(beats.into_iter().map(Beat::Pile));
+        for _ in 0..200 {
+            app.update();
+        }
+    };
+    let laid = |app: &mut App| {
+        let world = app.world_mut();
+        let mut laid: Vec<_> = world.query::<&TableCard>().iter(world).map(|card| (card.slot, card.face_up)).collect();
+        laid.sort_by_key(|(slot, _)| format!("{slot:?}"));
+        laid
+    };
+    let at = |seat, index| CardSlot::Laid { seat, index };
+    play(&mut app, vec![
+        PileBeat::Round,
+        PileBeat::TurnedUp { seat: 0, card: deck[3] },
+        PileBeat::TurnedUp { seat: 1, card: deck[16] },
+        PileBeat::LaidDown { seat: 0, count: 2 },
+    ]);
+    assert_eq!(laid(&mut app), [(at(0, 0), true), (at(0, 1), false), (at(0, 2), false), (at(1, 0), true)]);
+    play(&mut app, vec![PileBeat::Took { seat: 1, cards: 4 }, PileBeat::Waits { seats: vec![0] }]);
+    assert!(laid(&mut app).is_empty(), "the winner has them");
+    let world = app.world_mut();
+    let view = world.query::<&TableView>().single(world).unwrap();
+    assert_eq!([view.seats[0].stack, view.seats[1].stack], [23, 29]);
+    assert!(view.hero_turns_up);
+}

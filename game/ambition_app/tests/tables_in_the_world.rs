@@ -171,11 +171,22 @@ fn a_game_of_war_has_a_winner_that_a_story_can_ask_for() {
     }
     updates(&mut app, 3);
     assert!(app.world().resource::<WarGames>().0.is_empty());
+
+    // The inn's people ask these flags after a save and a load.
+    use ambition_app::AmbitionSim as _;
+    use ambition_platformer2d::persistence::save::AmbitionGameSave;
+    let written = ron::to_string(app.world().resource::<AmbitionGameSave>().data()).unwrap();
+    let options = crate::common::fixed_60hz_room_options("hobford_plough").with_save(ron::from_str(&written).unwrap());
+    let mut later = ambition_app::Platformer2dSimHarness::new_with_options(options).unwrap();
+    later.step_n(crate::common::base(), 5);
+    let flags = later.world().resource::<AmbitionGameSave>().data();
+    for flag in ["war.hobford_inn.winner.played".to_owned(), format!("war.hobford_inn.winner.{}", winner[0])] {
+        assert!(flags.flags().iter().any(|saved| saved.on && saved.id == flag), "{flag} is lost");
+    }
 }
 
 #[test]
 fn each_player_at_a_war_table_has_a_table_and_turns_its_own_card() {
-    use ambition_poker::war::WarTableRoot;
     let (mut app, pads, bodies) = two_players();
     let def = app.world().resource::<WarTables>().get("hobford_inn").unwrap().clone();
     for body in bodies {
@@ -184,9 +195,9 @@ fn each_player_at_a_war_table_has_a_table_and_turns_its_own_card() {
     updates(&mut app, 10);
     let drawn = |app: &mut App| {
         let world = app.world_mut();
-        world.query::<&WarTableRoot>().iter(world).map(|root| root.0 .0).collect::<std::collections::BTreeSet<_>>()
+        world.query::<&ambition_poker::TableViewer>().iter(world).filter_map(|viewer| viewer.seat).count()
     };
-    assert_eq!(drawn(&mut app), [0, 1].into());
+    assert_eq!(drawn(&mut app), 2);
     let battles = |app: &App| app.world().resource::<WarGames>().0["hobford_inn"].war.battles();
     tap(&mut app, pads[0], GamepadButton::South);
     updates(&mut app, 10);
@@ -194,9 +205,9 @@ fn each_player_at_a_war_table_has_a_table_and_turns_its_own_card() {
     tap(&mut app, pads[1], GamepadButton::South);
     updates(&mut app, 10);
     assert_eq!(battles(&app), 1);
-    tap(&mut app, pads[1], GamepadButton::East);
+    tap(&mut app, pads[1], GamepadButton::Select);
     updates(&mut app, 10);
-    assert_eq!(drawn(&mut app), [0].into(), "back gets one player up");
+    assert_eq!(drawn(&mut app), 1, "one player got up");
     assert!(app.world().get::<AtActivity>(bodies[0]).is_some());
 }
 

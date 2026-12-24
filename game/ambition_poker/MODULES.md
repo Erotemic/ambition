@@ -14,9 +14,8 @@
 | [`skin`](src/skin.rs) | The saloon skin: the table's look in Ambition. |
 | [`sounds`](src/sounds.rs) | The table's sounds: each of the plugin's cues played as one of Ambition's sound effects. |
 | [`tables`](src/tables.rs) | Who sits at Ambition's tables, how they play, and what they say. |
-| [`war`](src/war.rs) | The game of War at a table in the world, as each player of this machine sees it. |
 
-_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_8 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

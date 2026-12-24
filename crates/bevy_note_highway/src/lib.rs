@@ -66,6 +66,11 @@ pub struct HighwayHands {
     pub down: u8,
 }
 
+/// The host plays the run and writes it to the [`Highway`], with the events:
+/// a run that a simulation owns. The track only shows it.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct HighwayFollows;
+
 /// Seconds that each frame stands for in the track's fires and buttons, in
 /// place of the frame's real time: for a recording.
 #[derive(Resource, Clone, Copy, Debug, Default)]
@@ -109,7 +114,8 @@ impl Plugin for NoteHighwayPlugin {
     }
 }
 
-fn play(mut highways: Query<(Entity, &mut Highway, &HighwayClock, &HighwayPerformer, Option<&HighwayHands>)>, mut events: MessageWriter<HighwayEvent>) {
+#[allow(clippy::type_complexity)]
+fn play(mut highways: Query<(Entity, &mut Highway, &HighwayClock, &HighwayPerformer, Option<&HighwayHands>), Without<HighwayFollows>>, mut events: MessageWriter<HighwayEvent>) {
     for (entity, mut highway, clock, performer, hands) in &mut highways {
         let happened = match hands {
             Some(hands) => highway.run.play(clock.0, hands.pressed, hands.down),

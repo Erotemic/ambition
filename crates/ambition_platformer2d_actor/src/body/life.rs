@@ -156,6 +156,11 @@ pub struct LifeSpec {
 }
 
 impl LifeBook {
+    /// Whether a driven body can be offered a seat, a bed or an instrument.
+    pub(crate) fn offers_furniture(&self) -> bool {
+        !self.seats.is_empty() || !self.beds.is_empty() || !self.instruments.is_empty()
+    }
+
     /// The row and elapsed time for the current activity.
     pub(crate) fn activity_pose<'a>(
         &'a self,
@@ -781,7 +786,7 @@ pub(crate) fn live_lives(
         Option<FurnitureBody>,
         (Option<&FurnitureUse>, Option<&super::performance::PlayingItem>),
     )>,
-    chairs: Query<(Entity, &FurnitureUse)>,
+    (chairs, sitters): (Query<(Entity, &FurnitureUse)>, Query<(Entity, &super::performance::SittingIn)>),
     journeys: Option<Res<super::journey::Journeys>>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     mut ledger: ResMut<LifeLedger>,
@@ -832,6 +837,8 @@ pub(crate) fn live_lives(
     let mut facts = RoomFacts {
         claims: chairs.iter().map(|(body, chair)| ((Some(chair.room), chair.slot.clone()), body))
             .chain(bodies.iter().filter_map(|(body, life, ..)| life.claim.clone().map(|thing| ((rooms.of(body), thing), body))))
+            // A player's part is before that of a resident.
+            .chain(sitters.iter().map(|(body, part)| ((Some(part.room), part.slot.clone()), body)))
             .collect(),
         present: &present,
         said: Vec::new(),
@@ -908,6 +915,19 @@ pub(crate) fn live_lives(
         if conversation.as_ref().is_some_and(|conversation| conversation.holds(body)) {
             continue;
         }
+        // A player sits in at the instrument this body has: the body gives it
+        // up, and plans again from what is free.
+        let gives_up = life.claim.as_ref().is_some_and(|slot| {
+            sitters.iter().any(|(_, part)| Some(part.room) == look.room && part.slot == *slot)
+        });
+        if gives_up {
+            let slot = life.claim.clone().unwrap_or_default();
+            facts.release(body, look.room, &mut life);
+            if visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
+                commands.entity(body).remove::<Visit>();
+            }
+            stop(&mut life, LifeStop::Taken(slot));
+        }
         let domain_changed = look.spec.is_some_and(|spec| spec.domain != life.domain);
         let new_hour = (life.planned_in != Some((clock.day, hour)) || domain_changed) && life.doing != Doing::Sitting && playing.is_none();
         let seen_change = life.doing == Doing::Idle
@@ -926,7 +946,7 @@ pub(crate) fn live_lives(
                     && why.replans()
                     && (matches!(why, LifeStop::Interrupted(_)) || life.because.as_ref() != Some(why))
             });
-        if new_hour || seen_change {
+        if new_hour || seen_change || gives_up {
             if new_hour {
                 let hour_start = hold_seconds(hour as f32, &cycle)
                     + f64::from(clock.day) * f64::from(cycle.day_length_s);
@@ -951,7 +971,9 @@ pub(crate) fn live_lives(
             }
             life.because = None;
             replan(&mut commands, &mut life, &book, &mut facts, &look, clock.day.into(), hour);
-            life.planned_in = Some((clock.day, hour));
+            if !gives_up || new_hour {
+                life.planned_in = Some((clock.day, hour));
+            }
         } else if let Some(why) = failed {
             if let Some(fact) = why.fact() {
                 life.facts.insert(fact, Value::Bool(true));

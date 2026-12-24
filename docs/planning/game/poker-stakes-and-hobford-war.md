@@ -82,6 +82,10 @@ These points are recorded as provisional direction, not rulings:
   whether it becomes canon; the Hobford resident sheets are delegated working
   material, not settled casts.
 
+- 2026-12-24, Jon: turn "poker" into "cards", with the game selected and poker
+  as one game to select. Rummy or other card games come later. War uses the
+  poker table's scene and characters.
+
 ## Phases
 
 Order: P0 first. P1 and P2 are independent after P0. P3 needs P0 and the phase

@@ -65,6 +65,7 @@ pub enum InteractVariant {
     Stand,
     LieDown,
     GetUp,
+    Play,
     /// A door with a shut key lock: the press tries the key.
     Unlock,
     /// A door with its bars down: the press rattles them.
@@ -96,6 +97,7 @@ impl VariantLabel for InteractVariant {
             InteractVariant::Stand => "Stand",
             InteractVariant::LieDown => "Lie down",
             InteractVariant::GetUp => "Get up",
+            InteractVariant::Play => "Play",
             InteractVariant::Unlock => "Unlock",
             InteractVariant::Locked => "Locked",
             InteractVariant::Call => "Call",
@@ -121,6 +123,7 @@ impl VariantLabel for InteractVariant {
             InteractVariant::Stand => "interact.stand",
             InteractVariant::LieDown => "interact.lie_down",
             InteractVariant::GetUp => "interact.get_up",
+            InteractVariant::Play => "interact.play",
             InteractVariant::Unlock => "interact.unlock",
             InteractVariant::Locked => "interact.locked",
             InteractVariant::Call => "interact.call",

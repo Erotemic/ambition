@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_frontier_drummer": (
+            display_name: "High Hattie",
+            // A rabbit in a top hat, who plays the drums there.
+            manifest: "sprites/full/frontier_drummer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 158 cm.
+            standing_height: Some(61.1),
+            composition: None,
+            max_health: Some(4),
+            default_brain: "keeps_to_its_tasks",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["townsfolk", "frontier", "musician", "peaceful"],
+            barks: (
+                idle: ["One, two, a-one two three four!", "Mind the hat."],
+                hall: ["I came out of a hat act. I kept the hat.", "Quarter to twelve is when the shots start. I play over them."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_drummer"),
+        ),
+    },
+)

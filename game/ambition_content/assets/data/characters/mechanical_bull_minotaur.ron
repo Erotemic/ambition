@@ -1,0 +1,21 @@
+(
+    characters: {
+        "mechanical_bull_minotaur": (
+            display_name: "Mechanical Bull (Minotaur Form)",
+            manifest: "sprites/full/mechanical_bull_minotaur_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(144.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            cast: (importance: Background),
+            tags: ["western"],
+            form_of: Some("mechanical_bull"),
+            barks: (
+                hall: ["*it has stood up on two legs, and the saddle is now a chest plate*", "*the dial reads MAXIMUM. Nobody set it.*"],
+                on_hit: ["*an overheating whine*"],
+                idle: ["*steam vents from its shoulders*"],
+            ),
+        ),
+    },
+)

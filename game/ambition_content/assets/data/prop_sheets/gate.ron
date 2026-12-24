@@ -1,0 +1,24 @@
+// The `gate_*` prop sheets. The fields are in `README.md` here.
+{
+    // The Math town. The cradle is the stand a gate ring sits in: a plinth
+    // with stairs at each end (walked on zero-speed one-way platforms the
+    // room places) and two pylons that hold the ring. The house fronts
+    // (`targets/props/math_town_facades.py`) are decoration; a balcony or roof
+    // a body can stand on is a one-way platform the room places where the
+    // art draws it.
+    "gate_cradle": (),
+    // The interdimensional gate: its ring and its portal surface.
+    // The fittings of a gate of the gate network: the dialer beside each
+    // ring (its dial has the shape of its ring: round or triangle), its
+    // power, the traffic board, the bags for organic travellers.
+    "gate_dialer": (),
+    "gate_dialer_triangle": (),
+    "gate_power_cabinet": (),
+    "gate_traffic_board": (),
+    "gate_transit_bags": (),
+    "gate_ring": (sheet: Some("interdimensional_gate_ring"), frame_sample_inset: 2),
+    "gate_portal": (sheet: Some("interdimensional_gate_portal"), frame_sample_inset: 2),
+    // A ring's glyphs ablaze, one frame per chevron, laid over the ring as
+    // they are dialed (`gate_portal_visuals::sync_ring_lit_glyphs`).
+    "gate_glyphs": (sheet: Some("interdimensional_gate_glyphs"), frame_sample_inset: 2),
+}

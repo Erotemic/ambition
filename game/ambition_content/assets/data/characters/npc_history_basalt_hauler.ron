@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_basalt_hauler": (
+            display_name: "Basalt Hauler",
+            // An original Pohnpeian man, about 1200, who hauls basalt columns to Nan Madol.
+            manifest: "sprites/full/history_basalt_hauler_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "nan_madol", "peaceful"],
+            barks: (
+                idle: ["Hup. Hup.", "*he shifts the column on his shoulder*", "Mind the canals."],
+                hall: ["The rock cools into six-sided columns. We lay them crosswise, like a log cabin, and fill the middle with coral.", "The stories say two brothers flew the stones here by magic. I wish they would fly this one."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_basalt_hauler"),
+        ),
+    },
+)

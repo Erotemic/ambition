@@ -1,0 +1,31 @@
+(
+    characters: {
+        // Squelch: the whiskered, moth-eared grotesque from Bosch's garden.
+        // Jon, 2026-12-14: "Squelch is a peaceful NPC though. They want to be
+        // a diplomat." The Magic dimension's would-be ambassador, at a
+        // lemonade-stand embassy by the Starlight Gate. Their Hall
+        // conversation shows the forms they may grow into.
+        "squelch": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Squelch",
+            manifest: "sprites/full/squelch_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(48.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            death_traits: Some((corpse: Some(Vanish))),
+            max_health: Some(3),
+            tags: ["developed", "peaceful", "magical", "grotesque", "chimera", "diplomat"],
+            cast: (importance: Tertiary, roles: {"story": ["supporting"]}),
+            barks: (
+                idle: ["*squelch*", "Credentials... credentials...", "Lemonade! Diplomatic lemonade!"],
+                on_hit: ["*squawk*"],
+                hall: ["*they straighten a paper sash that says AMBASSADOR*", "Squelch. Ambassador. Probably."],
+            ),
+            hall_dialogue_id: Some("hall_squelch"),
+        ),
+    },
+)

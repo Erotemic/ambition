@@ -1,0 +1,23 @@
+(
+    characters: {
+        "train_robber": (
+            display_name: "Train Robber",
+            manifest: "sprites/full/train_robber_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(107.5),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            cast: (importance: Background),
+            tags: ["machine", "western"],
+            hall_dialogue_id: Some("hall_train_robber"),
+            max_health: Some(6),
+            barks: (
+                hall: ["Want to see my other form? Most folks don't ask twice.", "This is a stick-up. Of the conversational kind."],
+                on_hit: ["Hey, that's my good hat!", "You'll answer for that at the next station."],
+                idle: ["*it checks a pocket watch it didn't pay for*"],
+            ),
+        ),
+    },
+)

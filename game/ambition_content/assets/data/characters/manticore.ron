@@ -1,0 +1,34 @@
+(
+    characters: {
+        "manticore": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Manticore",
+            hall_dialogue_id: Some("hall_manticore"),
+            manifest: "sprites/full/manticore_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(76.0),
+            composition: None,
+            default_action_set: "manticore_spine",
+            locomotion: Some((run_speed: 125.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 480.0,
+                attack_range: 260.0,
+                patrol_effort: 0.30,
+                chase_effort: 0.78,
+                shares_sightings: false,
+                tactics: (notice_s: 0.52, backs_out_of_melee_gap: true),
+                ranged_volley: Some((windup_s: 0.72, firing_s: 0.0, recovery_s: 1.10)),
+            )),
+            max_health: Some(9),
+            tags: ["enemy", "fantasy", "monster", "manticore", "quadruped", "winged"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*a lion's patience, a scorpion's opinion*", "*the tail spines click, one by one, like someone counting change*"],
+                on_hit: ["*a roar with a buzz under it*"],
+                idle: ["*spines rattle*"],
+            ),
+        ),
+    },
+)

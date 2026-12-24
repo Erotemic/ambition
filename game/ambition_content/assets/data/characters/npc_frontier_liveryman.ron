@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_liveryman": (
+            display_name: "Gus Bell",
+            // A horse who keeps the livery and hires out mules by the day.
+            manifest: "sprites/full/frontier_liveryman_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 186 cm.
+            standing_height: Some(72.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Mules by the day.", "I don't have a horse. Don't ask."],
+                hall: ["Six mules. My sister shoes them and I do the rest.", "Folks see my face and ask after my cousins. I tell them the cousins are mules."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_liveryman"),
+        ),
+    },
+)

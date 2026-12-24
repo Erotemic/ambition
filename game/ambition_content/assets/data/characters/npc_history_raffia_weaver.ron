@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_raffia_weaver": (
+            display_name: "Raffia Weaver",
+            // An original raffia-cloth weaver of Kongo, about 1520 (in Kongo men wove the raffia), with a square of raffia velvet.
+            manifest: "sprites/full/history_raffia_weaver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "kongo", "peaceful"],
+            barks: (
+                idle: ["Softer than you thought?", "*the loom clacks*", "A cloth this size buys a goat. Two, if you like the pattern."],
+                hall: ["The Portuguese called our raffia cloth velvet, and their princes kept it in their treasure rooms. Some of it is still in Europe's museums.", "Cloth is our money, and so are the nzimbu shells from the island off Luanda. Only the king's people may gather those."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_raffia_weaver"),
+        ),
+    },
+)

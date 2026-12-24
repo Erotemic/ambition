@@ -1,0 +1,35 @@
+(
+    characters: {
+        // A living True glyph whose parentheses frame a unique witness.
+        "truth_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Truth Elemental",
+            hall_dialogue_id: Some("hall_truth_elemental"),
+            manifest: "sprites/full/truth_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(66.0),
+            composition: None,
+            default_action_set: "truth_elemental_revelation",
+            death_traits: Some((corpse: Some(Vanish))),
+            locomotion: Some((run_speed: 106.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 460.0,
+                attack_range: 240.0,
+                patrol_effort: 0.30,
+                chase_effort: 0.78,
+                tactics: (notice_s: 0.28),
+                ranged_volley: Some((windup_s: 0.68, firing_s: 0.18, recovery_s: 0.90, aim: Level(height_tolerance_px: 10.5))),
+            )),
+            max_health: Some(5),
+            tags: ["enemy", "math", "elemental", "truth", "logic", "proof"],
+            barks: (
+                hall: ["Trivial."],
+                idle: ["Trivial."],
+                provoked: ["Truth hurts."],
+                on_hit: ["I stand corrected."],
+            ),
+        ),
+    },
+)

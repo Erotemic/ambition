@@ -1,0 +1,32 @@
+(
+    characters: {
+        "bismuth_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Bismuth Elemental",
+            hall_dialogue_id: Some("hall_bismuth_elemental"),
+            manifest: "sprites/full/bismuth_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(77.0),
+            composition: None,
+            default_action_set: "bismuth_elemental_strike",
+            death_traits: Some((corpse: Some(Stay))),
+            locomotion: Some((run_speed: 86.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 380.0,
+                attack_range: 58.0,
+                patrol_effort: 0.32,
+                chase_effort: 0.83,
+                attack_cooldown_s: 1.05,
+                shares_sightings: false,
+                tactics: (notice_s: 0.42),
+            )),
+            max_health: Some(8),
+            mass: Some(6.0),
+            tags: ["enemy", "science", "elemental", "chemical_element", "bismuth", "crystal"],
+            barks: (hall: ["Mind that corner."]),
+        ),
+    },
+)

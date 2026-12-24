@@ -1,0 +1,34 @@
+(
+    characters: {
+        // The kooyang (short-finned eel) of Budj Bim, which the Gunditjmara
+        // farmed in channels of stone for at least 6,600 years.
+        "kooyang": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Kooyang",
+            manifest: "sprites/full/kooyang_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(20.0),
+            composition: None,
+            default_action_set: "kooyang_lunge",
+            locomotion: Some((run_speed: 90.0, move_style: Float)),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 260.0,
+                attack_range: 90.0,
+                shares_sightings: false,
+                tactics: (dive_tell_s: 0.5, notice_s: 0.5),
+            )),
+            max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "history", "budj_bim", "fish"],
+        barks: (
+            on_hit: ["*a slippery thrash*", "*it twists out of reach*"],
+            provoked: ["*it rears its head out of the water*"],
+            idle: ["*it sways in the channel*", "*a ripple, and it is gone*"],
+            hall: ["I swim about 3,000 km to the Coral Sea to spawn. My children swim all the way back, up this very channel.", "The Gunditjmara built a whole system of stone for me. I would be flattered, if it did not end in a smoking tree."],
+        ),
+        hall_dialogue_id: Some("hall_kooyang"),
+        ),
+    },
+)

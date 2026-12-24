@@ -164,7 +164,7 @@ fn cast_generation(sim: &mut ambition_sim_harness::Platformer2dSimHarness) -> Op
 ///
 /// 1. A file no `pack.ron` line declares is not played and requests nothing.
 /// 2. One save edits five families: a move timing (`goblin.ron`), a character
-///    row's HP and tags (`character_catalog.ron`), a fighter facet and an item
+///    row's HP and tags (`characters/goblin.ron`), a fighter facet and an item
 ///    row. Until the activation the bodies play the old move; on the frame the
 ///    shell activates they play the new one and the cast generation has moved.
 ///    Then every goblin is rebuilt with the saved HP and as a robot (its hurt
@@ -317,7 +317,7 @@ fn content_files_saved_while_the_game_runs_are_played() {
             (authored_before - before).abs() < 1e-4,
             "the body plays `{SUBJECT}` at {before} but the authored source says {authored_before}: the body does not play the file this edits"
         );
-        let catalog_path = root.join("data/character_catalog.ron");
+        let catalog_path = root.join("data/characters/goblin.ron");
         let shipped_catalog = std::fs::read_to_string(&catalog_path).unwrap();
         let edited_catalog = {
             let start = shipped_catalog.find("\"goblin\": (").expect("the catalog has a goblin row");
@@ -857,7 +857,7 @@ fn a_script_and_its_content_change_together_or_not_at_all() {
         for _ in 0..40 {
             sim.step(common::base());
         }
-        let catalog_path = root.join("data/character_catalog.ron");
+        let catalog_path = root.join("data/characters/goblin.ron");
         let shipped_catalog = std::fs::read_to_string(&catalog_path).unwrap();
         let with_goblin_hp = |hp: i32| {
             let start = shipped_catalog.find("\"goblin\": (").expect("the catalog has a goblin row");

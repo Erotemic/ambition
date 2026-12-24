@@ -1,0 +1,33 @@
+(
+    characters: {
+        // The Shift Operator: the hotel's ghostly housekeeper, who moves every
+        // guest from room n to room n + 1; her shove pushes you one room along.
+        "shift_operator": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Shift Operator",
+            manifest: "sprites/full/shift_operator_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(78.0),
+            composition: None,
+            default_action_set: "shift_operator_shove",
+            locomotion: Some((run_speed: 95.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 560.0,
+                attack_range: 62.0,
+                shares_sightings: false,
+                tactics: (dive_tell_s: 0.3, notice_s: 0.5),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "spectral", "math", "hylberts_hotel"],
+        barks: (
+            on_hit: ["Do not disturb!", "You'll be moved along."],
+            provoked: ["Room n, meet room n plus one."],
+            idle: ["Housekeeping.", "Everyone shift down one, please."],
+            hall: ["The hotel is full. It is always full. And there is always room for one more, if everyone moves along.", "I have never once made a bed twice. There is always a next room."],
+        ),
+        hall_dialogue_id: Some("hall_shift_operator"),
+        ),
+    },
+)

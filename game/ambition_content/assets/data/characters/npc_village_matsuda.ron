@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_village_matsuda": (
+            display_name: "Matsuda",
+            // Referees the Bamboo Pass and keeps the count.
+            manifest: "sprites/full/village_matsuda_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "ninja_village", "peaceful"],
+            barks: (
+                idle: ["Bow to the pass.", "Fifteen to the clan. Nought to the visitors."],
+                hall: ["I referee the Bamboo Pass. The visitors' column has a nought in it. I keep it very tidy.", "Daichi won once. The duelist slipped on a leaf. I wrote it down as a leaf."],
+            ),
+            hall_dialogue_id: Some("hall_npc_village_matsuda"),
+        ),
+    },
+)

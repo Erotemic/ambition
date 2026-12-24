@@ -1,0 +1,30 @@
+(
+    characters: {
+        // A house dog, from a photograph of a dog of Jon's (2026-10-13). It is
+        // drawn on the companion dog's rig, with its brain, its body and its
+        // pet, and it roams a test room off the basement. `standing_height`
+        // is the height of the whole drawing, ears included, so it is not how
+        // tall the dog is at the shoulder: Bezoar is taller than Honey and shorter than Roadie (40 lb): lanky, with a slim body.
+        "npc_dog_bezoar": (
+            display_name: "Bezoar",
+            manifest: "sprites/full/dog_bezoar_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "companion_dog_roam",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("house_dog"),
+            abilities: Some([Walk, Jump]),
+            max_health: Some(4),
+            tags: ["animal", "dog", "quadruped", "companion", "peaceful"],
+            fallback_dialogue: ["Woof!", "Bezoar pants, with her tongue out."],
+            barks: (
+                idle: ["Woof!", "Hff, hff, hff."],
+                hall: ["Woof!", "Bezoar pants, with her tongue out."],
+            ),
+            hall_dialogue_id: Some("hall_npc_dog_bezoar"),
+            petting: Some((sound: Some("npc.dog.woof"), contact_offset: (28.0, 9.0))),
+        ),
+    },
+)

@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_eureka_quark": (
+            display_name: "Dr. Ilse Quark",
+            // Runs the Eureka Collider under the lecture hall.
+            manifest: "sprites/full/eureka_quark_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 164 cm.
+            standing_height: Some(63.5),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "eureka", "peaceful"],
+            barks: (
+                idle: ["Helmet on, please.", "Do not lick the pipe."],
+                hall: ["The most expensive way anyone has ever found to break something to see what's in it.", "The beam goes round eleven thousand times a second. I go round once before lunch."],
+            ),
+            hall_dialogue_id: Some("hall_npc_eureka_quark"),
+        ),
+    },
+)

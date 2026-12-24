@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_barkeep": (
+            display_name: "Mae Calloway",
+            // A cat who keeps the bar of The Wet Whistle.
+            manifest: "sprites/full/frontier_barkeep_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Water's two. Coffee's three.", "The blue one is coolant. Put it down."],
+                hall: ["The water came eleven hundred miles on a tanker. I charge two credits and I'm still the cheapest thing on the street.", "The Marshal tips in somebody else's money."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_barkeep"),
+        ),
+    },
+)

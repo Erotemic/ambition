@@ -1,0 +1,26 @@
+(
+    characters: {
+        // Made by chargen with hand-drawn overlay art
+        // (`data/townsfolk/<target>.chargen.yaml`,
+        // `data/overlays/<target>.overlay.svg`). The potter, the wayfinder and
+        // the carver are original people; Thor Hey-I'm-Right-Dahl is a parody.
+        "npc_history_lapita_potter": (
+            display_name: "Lapita Potter",
+            // An original potter of the Lapita people, who sailed into the open Pacific around 1,500 BCE, with a toothed stamp and a stamped pot.
+            manifest: "sprites/full/history_lapita_potter_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 162 cm.
+            standing_height: Some(62.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "lapita_voyagers", "peaceful"],
+            barks: (
+                idle: ["Press the comb in, lift it clean. Again. Again.", "The white in the marks is lime, from burnt coral. It makes the pattern sing.", "Mind the pots. All of the pots."],
+                hall: ["My grandmothers came from islands to the north, and theirs from Taiwan before that. We carried the patterns all the way. You can follow us across the sea by our pots.", "We sailed out past the last island anyone could see, and found Fiji, Tonga and Samoa, where nobody had ever lived. We brought the pigs, the dogs, the chickens and the taro. And the pots."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_lapita_potter"),
+        ),
+    },
+)

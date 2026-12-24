@@ -1,0 +1,20 @@
+(
+    characters: {
+        "npc_foldweaver": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Foldweaver",
+            manifest: "sprites/full/foldweaver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(42.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 80.0, move_style: Slither)),
+            tags: ["alien", "ribbon_bodied", "gripping_pads"],
+            authoring_description: "An ambulatory alien whose continuous flattened muscular ribbon arches between two gripping pads. It advances end over end like a slinky, compressing the ribbon as the rear pad rolls over the planted pad, entirely in the travel plane. The sensory hood inverts with each transfer. Its lateral feeding fans and grasping palps are located near one end. It communicates by bending its hood and fluttering its fans.",
+            hall_dialogue_id: Some("hall_npc_foldweaver"),
+            max_health: Some(3),
+        ),
+    },
+)

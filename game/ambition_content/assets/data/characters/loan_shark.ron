@@ -1,0 +1,35 @@
+(
+    characters: {
+        // Capital's predatory lender, not one of its peaceful workers.
+        "loan_shark": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Loan Shark",
+            manifest: "sprites/full/loan_shark_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(84.0),
+            composition: None,
+            default_action_set: "loan_shark_bite",
+            locomotion: Some((run_speed: 104.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 400.0,
+                attack_range: 132.0,
+                patrol_effort: 0.4,
+                chase_effort: 0.85,
+                attack_cooldown_s: 0.85,
+                tactics: (notice_s: 0.6),
+            )),
+            max_health: Some(8),
+            mass: Some(3.0),
+            tags: ["enemy", "business", "shark"],
+            barks: (
+                on_hit: ["That's going on your account.", "Administrative fee!"],
+                provoked: ["Payment is overdue."],
+                idle: ["Interest never sleeps.", "Let's see here..."],
+                hall: ["The interest is compounded daily. The teeth are complimentary."],
+            ),
+            hall_dialogue_id: Some("hall_loan_shark"),
+        ),
+    },
+)

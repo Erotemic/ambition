@@ -1,0 +1,21 @@
+// The `mine_*` prop sheets. The fields are in `README.md` here.
+{
+    "mine_seam_wall": (),
+    "mine_tunnel": (),
+    "mine_headframe": (),
+    "mine_hopper": (),
+    "mine_rail": (),
+    "mine_rack": (),
+    "mine_brace": (),
+    "mine_bismuth": (),
+    "mine_fan": (),
+    "mine_silver_vein": (),
+    "mine_lock_screen": (),
+    "mine_cage": (),
+    "mine_ore_cart": (),
+    "mine_fault_wave": (),
+    "mine_falling_crystal": (),
+    "mine_lamp": (),
+    "mine_air_line": (),
+    "mine_lode_echo": (),
+}

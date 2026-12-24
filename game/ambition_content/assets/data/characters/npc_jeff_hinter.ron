@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_jeff_hinter": (
+            display_name: "Jeff Hinter",
+            manifest: "sprites/full/jeff_hinter_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["developed", "mathematician", "peaceful"],
+        barks: (
+            idle: ["A hint should become clearer each time, not merely longer.", "The representation is elegant. The missing ladder is unfortunate."],
+            hall: ["THREE! ...Still two-dimensional.", "The geometry says around. The controls say jump.", "Ask for a hint. I begin obscurely and end with the button.", "You are trapped in a local hallway."],
+        ),
+        hall_dialogue_id: Some("hall_npc_jeff_hinter"),
+        ),
+    },
+)

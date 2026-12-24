@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_seed_salesman": (
+            display_name: "Clem Ansel",
+            // A passenger on the railway: a rabbit, a seed salesman with a sample book and an opinion of every garden on the line.
+            manifest: "sprites/full/frontier_seed_salesman_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 171 cm.
+            standing_height: Some(66.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Beans, squash, bluebonnets.", "Nothing grows out here until it does."],
+                hall: ["Every packet has my picture on it. My mother drew it. She was being kind.", "I sold a man turnips and he thanked me. I still think about it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_seed_salesman"),
+        ),
+    },
+)

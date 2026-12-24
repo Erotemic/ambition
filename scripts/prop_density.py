@@ -13,6 +13,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/ambition_sprite2d_renderer"))
+sys.path.insert(0, str(ROOT / "scripts/lib"))
+from content_tables import prop_sheets_text
 from ambition_sprite2d_renderer import content_library
 from ambition_sprite2d_renderer.core.equivalence import parse_ron
 from ambition_sprite2d_renderer.density_audit import TIERS, sheet_header
@@ -98,7 +100,7 @@ def main():
     if not worlds.is_dir():
         parser.error("Initialize the game/ambition_map_assets submodule first.")
     files = Store(root).selected(verify_identity=False)["files"]
-    catalog = parse_ron((ROOT / "game/ambition_content/assets/data/prop_sheets.ron").read_text())
+    catalog = parse_ron(prop_sheets_text(ROOT / "game/ambition_content/assets/data/prop_sheets.ron"))
 
     @lru_cache(None)
     def read(tier, target):

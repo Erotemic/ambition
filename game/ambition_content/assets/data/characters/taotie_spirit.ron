@@ -1,0 +1,37 @@
+(
+    characters: {
+        // The taotie spirit: the mask of the Shang bronzes, a floating face of
+        // green bronze. It keeps its distance and spits (the `shoot` of a
+        // skirmisher): its horns curl back and its mouth glows first (its windup
+        // row). The bronze leaves through the opening below its teeth.
+        "taotie_spirit": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Taotie Spirit",
+            manifest: "sprites/full/taotie_spirit_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(48.0),
+            composition: None,
+            default_action_set: "taotie_spirit_spit",
+            locomotion: Some((run_speed: 150.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 520.0,
+                attack_range: 144.0,
+                patrol_effort: 0.28,
+                chase_effort: 0.9,
+                tactics: (notice_s: 0.32),
+                ranged_volley: Some((windup_s: 0.54, firing_s: 0.0, recovery_s: 0.92)),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "history", "east_asia", "bronze"],
+        barks: (
+            on_hit: ["*CLANG*", "*verdigris flakes off it*"],
+            provoked: ["*its eyes swivel round to you. Only its eyes.*"],
+            idle: ["*it stares*", "*it stares harder*", "*a faint smell of hot metal*"],
+            hall: ["*it was cast on the side of a cauldron, to stare at whoever ate from it. Three thousand years on, it is still staring. It is very good at it.*", "*scholars argue about what it means. It has heard every argument. It is not telling.*"],
+        ),
+        hall_dialogue_id: Some("hall_taotie_spirit"),
+        ),
+    },
+)

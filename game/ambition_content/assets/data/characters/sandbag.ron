@@ -1,0 +1,43 @@
+(
+    characters: {
+        "sandbag": (
+            sprite_tuning: Some((collision_scale: 1.38, frame_sample_inset: 1)),
+            display_name: "Sandbag",
+            manifest: "sprites/full/sandbag_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            //  NAMES NO PRESET (2026-08-12, D81). The row's `autonomous_profile`
+            // below outranks this field everywhere it is read, so naming
+            // `stand_still` was the same policy stated twice.
+            //  safe for THIS preset specifically: `stand_still` holds no speeds
+            // and no `aggressiveness`, so nothing came across with it. A preset
+            // that carries a RELATIONSHIP (the `aggressiveness: 0.0` on
+            // `parrot_lively`, which cost four attempts to understand) has to
+            // move that to the placements first.
+            default_action_set: "sandbag_punch",
+            // THE PRACTICE TARGET: a body that exists to be hit. No aggro, no strike
+            // back, not saved, not given a path, which is what `practice_target` says in
+            // one word. Its respawn belongs to the placement (ADR 0022). The immortal
+            // dummy is a different creature (`sandbag_infinite`), because never dying is
+            // a character trait.
+            practice_target: true,
+            // It never walks anywhere, because StandStill drives it, but it states a
+            // speed and a gait like every body.
+            locomotion: Some((run_speed: 155.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: StandStill,
+                // It notices nobody and swings at nobody.
+                patrol_effort: 0.6774,
+                chase_effort: 1.0,
+            )),
+            max_health: Some(6),
+            tags: ["training"],
+        barks: (
+            on_hit: ["..."],
+            hall: ["Hit me. Don't hit me. The sandbag abides either way.", "Ten thousand blows and one compliment. I remember the compliment."],
+        ),
+        hall_dialogue_id: Some("hall_sandbag"),
+        ),
+    },
+)

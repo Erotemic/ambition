@@ -1,0 +1,30 @@
+(
+    characters: {
+        // The Attack Hound: the regime's guard dog, drawn on the house dogs'
+        // rig, with a spiked collar and the regime's tag. Fast and low; it
+        // comes with the soldiers. Its height (the whole drawing, ears
+        // included, as the house dogs count it) keeps it low beside them.
+        "npc_evil_attack_hound": (
+            display_name: "Attack Hound",
+            tumbles: true,
+            manifest: "sprites/full/evil_attack_hound_booties_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(50.0),
+            composition: None,
+            default_action_set: "evil_hound_bite",
+            locomotion_preset: Some("evil_attack_hound"),
+            abilities: Some([Walk, Jump, Attack]),
+            named_autonomous_profile: Some("godwin_hound"),
+            max_health: Some(3),
+            tags: ["enemy", "evil", "animal", "dog", "quadruped"],
+            cues: (notice: Some("enemy.attack_hound.notice"), tell: Some("enemy.attack_hound.tell"), swing: Some("enemy.attack_hound.swing"), hit: Some("enemy.attack_hound.hit")),
+        barks: (
+            on_hit: ["*a yelp*", "Grrrk!"],
+            idle: ["*a low growl*", "Rrrrr."],
+            hall: ["GRRRR. *it will not be petted*", "Woof. (Papers.)"],
+        ),
+        hall_dialogue_id: Some("hall_npc_evil_attack_hound"),
+        ),
+    },
+)

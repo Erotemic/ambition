@@ -1,0 +1,27 @@
+// The `village_*` prop sheets. The fields are in `README.md` here.
+{
+    // The Ninja Village's scenery (`targets/props/ninja_village_props.py`).
+    "village_shrine_stair": (),
+    "village_torii": (),
+    "village_shrine_wayfinding": (),
+    "village_shrine_hall": (),
+    "village_shrine_small_things": (),
+    "village_house_baker": (),
+    "village_house_weaver": (),
+    "village_tea_house": (),
+    "village_dojo_front": (),
+    "village_dojo_sign_board": (),
+    "village_storehouse": (),
+    "village_notice_board": (),
+    "village_watch_house": (),
+    "village_cedar_0": (),
+    "village_cedar_1": (),
+    "village_cedar_2": (),
+    "village_cedar_3": (),
+    "village_cedar_4": (),
+    "village_cedar_5": (),
+    "village_clan_gatehouse": (),
+    "village_dojo_entry": (),
+    "village_dojo_exam": (),
+    "village_dojo_exam_markers": (),
+}

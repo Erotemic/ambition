@@ -37,6 +37,10 @@ import soundfile as sf
 import yaml
 
 REPO = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from content_tables import catalog_text  # noqa: E402
+
 CATALOG = REPO / "game/ambition_content/assets/data/character_catalog.ron"
 RENDERER = REPO / "tools/ambition_sfx_renderer"
 OUTPUT = RENDERER / "output"
@@ -69,7 +73,7 @@ def blocks(text: str, indent: int) -> dict[str, str]:
 
 
 def rows_with_cues() -> list[dict]:
-    text = CATALOG.read_text()
+    text = catalog_text(CATALOG)
     rows = blocks(text, 8)
     rows_out = []
     for row_id, body in rows.items():

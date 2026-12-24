@@ -1,0 +1,34 @@
+(
+    characters: {
+        "npc_goblin_forest_spear": (
+            sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
+            display_name: "Goblin Spearman",
+            hall_dialogue_id: Some("hall_forest_spearman"),
+            tumbles: true,
+            manifest: "sprites/full/goblin_forest_spear_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_action_set: "goblin_spear_thrust",
+            locomotion: Some((run_speed: 195.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 460.0,
+                attack_range: 52.0,
+                patrol_effort: 0.55,
+                chase_effort: 1.0,
+                navigates: true,
+                shares_sightings: true,
+                retreat_after_swing_s: 0.28,
+                tactics: (notice_s: 0.12, waits_its_turn: true, flinch_back_s: 0.12, lurk_px: 82.0, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(7),
+            tags: ["enemy", "goblin", "forest", "spear"],
+            barks: (
+                hall: ["Point goes in the other fellow. That's the whole drill.", "Longest stick in the woods, this."],
+                on_hit: ["Oi!", "Not the face!"],
+                provoked: ["Stick 'em!"],
+            ),
+        ),
+    },
+)

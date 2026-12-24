@@ -1,0 +1,32 @@
+(
+    characters: {
+        // A light melee undead for the fantasy barrows.
+        "barrow_skeleton": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Barrow Skeleton",
+            hall_dialogue_id: Some("hall_barrow_skeleton"),
+            tumbles: true,
+            manifest: "sprites/full/barrow_skeleton_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(66.0),
+            composition: None,
+            default_action_set: "barrow_skeleton_slash",
+            locomotion: Some((run_speed: 132.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 300.0,
+                attack_range: 36.0,
+                patrol_effort: 0.25,
+                chase_effort: 0.72,
+                attack_cooldown_s: 0.9,
+                shares_sightings: false,
+                tactics: (notice_s: 0.42, waits_its_turn: true, backs_out_of_melee_gap: true, footsies: Some((hold_px: 54.0, wait_s: 0.65))),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "fantasy", "barrow", "undead", "skeleton"],
+            barks: (hall: ["*bones rattle*"], idle: ["*rattle*"], provoked: ["*bones scrape together*"], on_hit: ["*clack*"]),
+        ),
+    },
+)

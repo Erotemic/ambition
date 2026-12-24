@@ -243,7 +243,7 @@ const FAMILY_EDITS: &[(&str, &str, &str)] = &[
     // (the first `x_radius: 130.0` is the Warden's sway)
     ("data/boss_profiles.ron", "x_radius: 130.0,", "x_radius: 131.0,"),
     // character catalog
-    ("data/character_catalog.ron", "display_name: \"Companion Dog\"", "display_name: \"Companion Dog, Revised\""),
+    ("data/characters/npc_companion_dog.ron", "display_name: \"Companion Dog\"", "display_name: \"Companion Dog, Revised\""),
 ];
 
 /// A pack that differs from the shipped one in EVERY family the content plugin

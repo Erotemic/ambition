@@ -1,0 +1,35 @@
+(
+    characters: {
+        // The Andean condor: the largest flying land bird of the Americas,
+        // black with a white ruff, soaring on flat wings with the tips spread
+        // like fingers. It rarely flaps; it swoops.
+        "andean_condor": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Andean Condor",
+            manifest: "sprites/full/andean_condor_spritesheet.ron",
+            tier: Basement,
+            body_kind: Floating,
+            standing_height: Some(40.0),
+            composition: None,
+            default_action_set: "andean_condor_swoop",
+            locomotion: Some((run_speed: 150.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 620.0,
+                attack_range: 170.0,
+                shares_sightings: false,
+                tactics: (dive_tell_s: 0.5, notice_s: 0.5),
+            )),
+            max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "history", "andean_highlands", "bird"],
+        barks: (
+            on_hit: ["*a hiss: condors have no voice to scream with*", "*it wobbles, and finds the wind again*"],
+            provoked: ["*it tips one wing and turns, without a flap*"],
+            idle: ["*it has not flapped in an hour*", "*a shadow three metres wide crosses the ground*"],
+            hall: ["My wings are three metres across, and I can soar for hours without one flap. I let the mountains do the work. Smart birds do.", "I eat what is already dead. Look on the bright side: I am not hunting you. I am waiting."],
+        ),
+        hall_dialogue_id: Some("hall_andean_condor"),
+        ),
+    },
+)

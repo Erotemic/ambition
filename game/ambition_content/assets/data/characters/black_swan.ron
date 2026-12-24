@@ -1,0 +1,37 @@
+(
+    characters: {
+        // The black swan of Australia: black, with white flight feathers and a
+        // red bill. Europe said there was no such thing until 1697.
+        "black_swan": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Black Swan",
+            tumbles: true,
+            manifest: "sprites/full/black_swan_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(50.0),
+            composition: None,
+            default_action_set: "black_swan_lunge",
+            locomotion: Some((run_speed: 140.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 320.0,
+                attack_range: 80.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.6,
+                attack_cooldown_s: 1.2,
+                tactics: (notice_s: 0.6, footsies: Some((hold_px: 100.0, wait_s: 0.8)), flinch_back_s: 0.3),
+            )),
+            max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "history", "budj_bim", "bird"],
+        barks: (
+            on_hit: ["*an outraged honk*", "*it beats its wings at you*"],
+            provoked: ["*a long hiss, wings half open*"],
+            idle: ["*it preens a white flight feather*", "*a soft, bugling call*"],
+            hall: ["For centuries Europe said 'a black swan' meant a thing that cannot exist. Then a Dutch ship reached Western Australia in 1697.", "Now a 'black swan' is the thing nobody saw coming. I was here the whole time."],
+        ),
+        hall_dialogue_id: Some("hall_black_swan"),
+        ),
+    },
+)

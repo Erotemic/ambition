@@ -1,0 +1,24 @@
+(
+    characters: {
+        // The Story Stacks' people: a poet and a crime writer (parodies), and
+        // the Author, who keeps the Library of Endings (original).
+        "npc_art_edgar_allan_crow": (
+            display_name: "Edgar Allan Crow",
+            // Writes by candle light in the Stacks; a parody of Edgar Allan Poe.
+            manifest: "sprites/full/art_edgar_allan_crow_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "art", "stacks", "peaceful"],
+            barks: (
+                idle: ["Nevermore.", "Quoth the crow: nevermore.", "Once upon a midnight dreary... no. Nevermore."],
+                hall: ["They ask me for a happy ending. I tell them: nevermore. They ask me why. Nevermore. It saves a great deal of time.", "A raven is the better bird for a poem. A crow is the cheaper one. Nevermore will I be a raven."],
+            ),
+            hall_dialogue_id: Some("hall_npc_art_edgar_allan_crow"),
+        ),
+    },
+)

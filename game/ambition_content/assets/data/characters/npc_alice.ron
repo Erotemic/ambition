@@ -1,0 +1,42 @@
+(
+    characters: {
+        "npc_alice": (
+            // The cartographers must be able to walk home after a defeat.
+            death_traits: Some((mortality: Some(Beaten(at: 1)))),
+            display_name: "Alice",
+            cast: (importance: Primary, roles: {"story": ["ally"], "service": ["cartographer", "quest-giver"]}),
+            // The v2 look (chargen body, Jon 10-25); `alice` stays renderable
+            // in her lineage.
+            tumbles: true,
+            manifest: "sprites/full/alice_v2_spritesheet.ron",
+            portrait: None,
+            tier: MainHall,
+            body_kind: Standard,
+            // 165 cm.
+            standing_height: Some(63.9),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            // Its strikes draw its own sheet (`alice_strike_fx`), not the stand-in wedge.
+            attack_vfx: Some("alice_strike_fx"),
+            // THE BODY: the hall walk, and the humanoid four. A person with a
+            // repertoire is not a bigger body.
+            locomotion_preset: Some("hall_walk"),
+            provoked_profile: Some("survey_skirmisher"),
+            actor_default_grants: [Dodge, Grab],
+            max_health: Some(10),
+            tags: ["intro", "cartographer"],
+        barks: (
+            occasions: {
+                "combat.hit": ["Too close!", "Good read!", "Got me!"],
+                "combat.block": ["Saw that!", "Too slow!"],
+            },
+            on_hit: ["Ow! What are you doing?", "Mind the instruments!", "Stop that!"],
+            provoked: ["All right. Put it down."],
+            idle: ["I need another reading from the hill.", "Leave room on that sheet for Bob's measurements."],
+            hall: ["I should check that scale again.", "Bob will have the other half of this survey."],
+        ),
+        hall_dialogue_id: Some("hall_npc_alice"),
+        ),
+    },
+)

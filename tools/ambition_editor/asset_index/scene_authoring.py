@@ -112,10 +112,11 @@ def registry(repo):
 @lru_cache(maxsize=1)
 def prop_roles(repo):
     from ambition_sprite2d_renderer.core.equivalence import parse_ron
+    from .tables import files, prop_sheets_text
     p = repo / 'game/ambition_content/assets/data/prop_sheets.ron'
-    if not p.is_file(): return {}
+    if not files(p): return {}
     return {name: ('backdrop' if fields.get('backdrop') else 'foreground' if fields.get('over') == 'Cast' else 'middle')
-            for name,fields in parse_ron(p.read_text()).items() if isinstance(fields,dict)}
+            for name,fields in parse_ron(prop_sheets_text(p)).items() if isinstance(fields,dict)}
 
 
 def asset(repo, name, *, exact=False):

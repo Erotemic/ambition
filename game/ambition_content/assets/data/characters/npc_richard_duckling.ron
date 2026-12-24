@@ -1,0 +1,32 @@
+(
+    characters: {
+        "npc_richard_duckling": (
+            display_name: "Richard Duckling",
+            manifest: "sprites/full/richard_duckling_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 152 cm.
+            standing_height: Some(58.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["story", "bird", "scientist", "science_communicator", "memeticist", "summoner", "peaceful"],
+            fallback_dialogue: [
+                "That criticism lacked peer review!",
+                "An adverse selection event!",
+                "I practically invented memes. Where are the ducks?",
+                "No, that is a goose meme. Entirely different clade.",
+                "I named the thing, you know. One might expect at least one excellent duck template by now.",
+                "A meme is not merely an image with text. Unfortunately, most images with text have not heard this.",
+                "I am applying artificial selection. Natural selection has had decades and produced nothing usable.",
+                "The ducklings are not followers. They are independent replicators with suspiciously similar opinions.",
+            ],
+        barks: (
+            on_hit: ["That criticism lacked peer review!", "An adverse selection event!"],
+            idle: ["I practically invented memes. Where are the ducks?", "No, that is a goose meme. Entirely different clade.", "The cultural environment remains inexplicably duck-poor."],
+            hall: ["I named the thing, you know. One might expect at least one excellent duck template by now.", "A meme is not merely an image with text. Unfortunately, most images with text have not heard this.", "I am applying artificial selection. Natural selection has had decades and produced nothing usable.", "The ducklings are not followers. They are independent replicators with suspiciously similar opinions."],
+        ),
+        hall_dialogue_id: Some("hall_npc_richard_duckling"),
+        ),
+    },
+)

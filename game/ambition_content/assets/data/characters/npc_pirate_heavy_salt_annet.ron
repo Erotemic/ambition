@@ -1,0 +1,38 @@
+(
+    characters: {
+        "npc_pirate_heavy_salt_annet": (
+            sprite_tuning: Some((collision_scale: 1.95, frame_sample_inset: 1)),
+            display_name: "Salt Annet",
+            tumbles: true,
+            manifest: "sprites/full/pirate_heavy_salt_annet_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            // Its MEASURED height, authored so the number is visible and editable:
+            // `Wide` has no default, so this row rode `ldtk_box x collision_scale`.
+            // Identical output today (the legacy scale WAS height/body_h); the point
+            // is that changing the size is now one number.
+            // 216 cm, at the scale of the cast (the header of this file). It was
+            // 60.4 when a person stood 48: one of the heavy crew is taller than the crew.
+            standing_height: Some(83.6),
+            composition: None,
+            default_brain: "",
+            default_action_set: "pirate_heavy_cutlass",
+            provoked_profile: Some("pirate_boarder_heavy"),
+            // THE BODY. The crew is one crew in three shapes (strikers, brutes, rangers),
+            // and each shape's policy is a shared `autonomous_profiles` entry. The run
+            // speed is the old preset's chase speed, so a pirate closes at the pace it
+            // always did. Health is tuning: ordinary 4, heavy 6.
+            locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
+            named_autonomous_profile: Some("pirate_brute"),
+            max_health: Some(6),
+            tags: ["pirate", "heavy", "enemy"],
+            cues: (notice: Some("enemy.pirate_heavy.notice"), tell: Some("enemy.pirate_heavy.tell"), swing: Some("enemy.pirate_heavy.swing")),
+        barks: (
+            on_hit: ["Mind yer feet!", "Ow!", "Careful, wee skipper.", "Enough of that."],
+            provoked: ["Off my deck with ye!"],
+            hall: ["Wind is coming round.", "Reef early, skipper."],
+        ),
+        hall_dialogue_id: Some("hall_npc_pirate_heavy_salt_annet"),
+        ),
+    },
+)

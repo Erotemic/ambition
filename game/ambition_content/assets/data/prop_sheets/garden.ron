@@ -1,0 +1,13 @@
+// The `garden_*` prop sheets. The fields are in `README.md` here.
+{
+    // The gate garden, the Starless Hollow and the dune road (the Magical dimension).
+    "garden_hill_low": (),
+    "garden_moon_step": (),
+    "garden_hill_high": (),
+    "garden_hatch": (),
+    "garden_star_tree": (),
+    "garden_beds": (),
+    "garden_pipe": (),
+    // Squelch's lemonade-stand embassy in the gate garden (`magical_embassy_props.py`).
+    "garden_squelch_embassy": (),
+}

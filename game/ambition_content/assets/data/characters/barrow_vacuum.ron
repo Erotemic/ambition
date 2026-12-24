@@ -1,0 +1,23 @@
+(
+    characters: {
+        "barrow_vacuum": (
+            display_name: "Haunted Vacuum",
+            hall_dialogue_id: Some("hall_barrow_vacuum"),
+            tumbles: true,
+            manifest: "sprites/full/barrow_vacuum_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            default_action_set: "barrow_vacuum_suction",
+            locomotion: Some((run_speed: 88.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((template: MeleeBrute, aggro_radius: 320.0, attack_range: 62.0,
+                patrol_effort: 0.34, chase_effort: 0.75, attack_cooldown_s: 0.85,
+                retreat_after_swing_s: 0.30, shares_sightings: false,
+                tactics: (notice_s: 0.45, waits_its_turn: true))),
+            max_health: Some(5),
+            tags: ["enemy", "undead", "barrow", "construct"],
+            fallback_dialogue: ["The dust bag lets out a long sigh."],
+        ),
+    },
+)

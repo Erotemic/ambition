@@ -21,6 +21,9 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ANIM = os.path.join(REPO, "crates/ambition_character_sprites/src/anim/mod.rs")
 BODY = os.path.join(REPO, "crates/ambition_characters/src/actor/body.rs")
+sys.path.insert(0, os.path.join(REPO, "scripts", "lib"))
+from content_tables import catalog_text  # noqa: E402
+
 CATALOG = os.path.join(REPO, "game/ambition_content/assets/data/character_catalog.ron")
 RULES = os.path.join(REPO, "game/ambition_demo_smash/assets/data/smash_rules.ron")
 BUNDLES = os.path.join(REPO, "game/ambition_content_library/generated/art_publication/bundles")
@@ -79,7 +82,7 @@ def roster():
 
 def catalog_sheets():
     """Each catalog character's sheet manifest, by character id."""
-    text = open(CATALOG).read()
+    text = catalog_text(CATALOG)
     text = text[text.index("    characters: {"):]
     by_id = {}
     for m in re.finditer(r'^        "([a-z_0-9]+)": \(\n(.*?)^        \),', text, re.S | re.M):

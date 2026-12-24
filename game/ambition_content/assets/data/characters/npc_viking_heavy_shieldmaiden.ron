@@ -1,0 +1,30 @@
+(
+    characters: {
+        "npc_viking_heavy_shieldmaiden": (
+            display_name: "Viking Heavy Shieldmaiden",
+            tumbles: true,
+            manifest: "sprites/full/viking_heavy_shieldmaiden_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            // Its MEASURED height under the ONE spawn box every level places it
+            // with, authored 2026-08-28 (D129). This row had no default, so its
+            // size came out of `ldtk_box x collision_scale / FRAME_H` — a level
+            // rectangle and the sheet's publishing padding, neither of which is a
+            // claim about how tall anybody is. Same output today; the point is
+            // that changing it is now one number.
+            // 180 cm, at the scale of the cast (the header of this file). It was
+            // 46.5 when a person stood 48: one of the heavy crew is taller than the crew.
+            standing_height: Some(69.7),
+            composition: None,
+            default_brain: "melee_brute_brute",
+            default_action_set: "brute_lunge",
+            tags: ["enemy", "heavy"],
+        barks: (
+            on_hit: ["The shield holds.", "You've struck the wrong daughter of Odin.", "Come at me again. I dare you."],
+            provoked: ["The shield wall breaks for no one!"],
+            hall: ["I've guarded mud men died for. Marble is easy.", "The shield's already where your hand was going."],
+        ),
+        hall_dialogue_id: Some("hall_npc_viking_heavy_shieldmaiden"),
+        ),
+    },
+)

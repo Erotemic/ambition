@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_catherine_flon": (
+            display_name: "Catherine Flon",
+            // The seamstress of Arcahaie who, as Haiti tells it, sewed the first flag in May 1803: blue and red, the white torn out.
+            manifest: "sprites/full/history_catherine_flon_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(62.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "haitian_revolution", "peaceful"],
+            barks: (
+                idle: ["Blue, then red. Small stitches. It has to hold in a war.", "*she checks the seam once more, though it is perfect*", "Liberty or death."],
+                hall: ["At Arcahaie in May 1803, Dessalines tore the white out of the French flag, and I sewed the blue and the red together.", "Every eighteenth of May, Haiti keeps Flag Day. That is my seam they are waving."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_catherine_flon"),
+        ),
+    },
+)

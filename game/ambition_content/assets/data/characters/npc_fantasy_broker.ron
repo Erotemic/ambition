@@ -1,0 +1,13 @@
+(
+    characters: {
+        "npc_fantasy_broker": (
+            display_name: "Nell",
+            hall_dialogue_id: Some("hall_npc_fantasy_broker"),
+            manifest: "sprites/full/valley_trader_spritesheet.ron",
+            tier: MainHall, body_kind: Standard, standing_height: Some(65.0),
+            default_brain: "townsfolk_roam", default_action_set: "bare_hands",
+            tags: ["fantasy", "merchant", "peaceful"],
+            fallback_dialogue: ["I can sell you boots, oats, or a length of good rope."],
+        ),
+    },
+)

@@ -1,0 +1,28 @@
+// The `infra_*` prop sheets. The fields are in `README.md` here.
+{
+    // Reusable moving infrastructure: the simulation owns motion and activation.
+    "infra_belt_steel_right": (),
+    "infra_belt_steel_left": (),
+    "infra_belt_steel_off": (),
+    "infra_belt_western_right": (),
+    "infra_belt_western_left": (),
+    "infra_belt_western_off": (),
+    "infra_belt_noodle_right": (),
+    "infra_belt_noodle_left": (),
+    "infra_belt_noodle_off": (),
+    "infra_lift_steel": (),
+    "infra_lift_mine": (),
+    "infra_lift_automaton": (),
+    "infra_shaft_rails": (),
+    "infra_head_sheave": (),
+    "infra_cable": (),
+    "infra_counterweight": (),
+    "infra_crossing_clear": (),
+    "infra_crossing_warning": (),
+    "infra_crossing_arm": (),
+    "infra_crossing_base": (),
+    "infra_crossing_closed": (),
+    "infra_crossing_raised": (),
+    "infra_semaphore_stop": (),
+    "infra_semaphore_clear": (),
+}

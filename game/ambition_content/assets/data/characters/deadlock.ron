@@ -1,0 +1,37 @@
+(
+    characters: {
+        // Deadlock: an Automaton mantis with two blade arms and a long recovery.
+        "deadlock": (
+            hall_dialogue_id: Some("hall_deadlock"),
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Deadlock",
+            manifest: "sprites/full/deadlock_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.0),
+            composition: None,
+            default_action_set: "deadlock_swipe",
+            death_traits: Some((corpse: Some(Gone))),
+            locomotion: Some((run_speed: 125.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 360.0,
+                attack_range: 42.0,
+                patrol_effort: 0.45,
+                chase_effort: 0.85,
+                retreat_after_swing_s: 0.0,
+                attack_cooldown_s: 0.85,
+                tactics: (notice_s: 0.4, waits_its_turn: true, flinch_back_s: 0.25),
+            )),
+            max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "automaton", "bug", "mantis"],
+            barks: (
+                on_hit: ["*clack*"],
+                provoked: ["Resource acquired."],
+                idle: ["*click*"],
+                hall: ["My left arm is waiting for my right arm.", "My right arm is waiting for my left arm."],
+            ),
+        ),
+    },
+)

@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_kandake_can_do": (
+            display_name: "Kandake Can-Do",
+            // A queen of Kush in a lion crown with a bow; a parody of the kandakes, who fought Rome to a draw.
+            manifest: "sprites/full/history_kandake_can_do_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 172 cm.
+            standing_height: Some(66.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "aksum_kush", "peaceful"],
+            barks: (
+                idle: ["Can it be done? Yes. Next question.", "Kush had more pyramids than Egypt. Count them. I did.", "*she tests the bow string, and nods*"],
+                hall: ["Rome sent an army south. We sent it back. Then Augustus signed a treaty and cancelled our tribute. Ask me how often Rome did that.", "Kandake was a title, not a name. Queen after queen held it. We all said yes to the same things: the bow, the crown and the hard job."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_kandake_can_do"),
+        ),
+    },
+)

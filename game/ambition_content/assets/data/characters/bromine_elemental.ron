@@ -1,0 +1,33 @@
+(
+    characters: {
+        // Bromine (Br, 35): a red-brown liquid with a reddish vapor.
+        "bromine_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Bromine Elemental",
+            hall_dialogue_id: Some("hall_bromine_elemental"),
+            manifest: "sprites/full/bromine_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(66.0),
+            composition: None,
+            default_action_set: "bromine_elemental_lash",
+            death_traits: Some((corpse: Some(Stay))),
+            locomotion: Some((run_speed: 106.0, move_style: Slither)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 380.0,
+                attack_range: 62.0,
+                patrol_effort: 0.32,
+                chase_effort: 0.83,
+                attack_cooldown_s: 1.0,
+                shares_sightings: false,
+                tactics: (notice_s: 0.45),
+            )),
+            max_health: Some(5),
+            mass: Some(3.0),
+            tags: ["enemy", "science", "elemental", "chemical_element", "bromine", "halogen", "liquid", "no_hands"],
+            barks: (hall: ["Best keep your distance."]),
+        ),
+    },
+)

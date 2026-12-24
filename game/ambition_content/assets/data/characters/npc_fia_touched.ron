@@ -1,0 +1,26 @@
+(
+    characters: {
+        "npc_fia_touched": (
+            display_name: "Fia (touched)",
+            manifest: "sprites/full/fia_touched_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            // Scaled up a little beside Scout (Jon, 2026-12-15); still well taller than him.
+            standing_height: Some(70.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            attack_vfx: Some("fia_strike_fx"),
+            // A story look; in Smash she wears it powered (`npc_fia_partial_void`).
+            tags: ["story", "variant", "void"],
+            barks: (
+                idle: ["My hands are cold. They're never cold.", "That gear keeps sticking."],
+                hall: ["It starts in the hands. It always starts in the hands.", "I can feel every gear in the room. Is that normal? Don't answer."],
+            ),
+            // The void's first traces on Fia, between her own look and the
+            // void's (`<<transform>>` in `hall_npc_fia`).
+            form_of: Some("npc_fia"),
+        ),
+    },
+)

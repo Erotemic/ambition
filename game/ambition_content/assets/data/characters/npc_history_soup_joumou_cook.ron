@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_soup_joumou_cook": (
+            display_name: "Soup Joumou Cook",
+            // An original cook on 1 January 1804 with a ladle and a squash: the soup the enslaved were not allowed to eat, eaten by everyone on independence day.
+            manifest: "sprites/full/history_soup_joumou_cook_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 175 cm.
+            standing_height: Some(67.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "haitian_revolution", "peaceful"],
+            barks: (
+                idle: ["Sit. Eat. It is the first day.", "*he stirs the pot and tastes, and adds one more pepper*", "Squash, beef, cabbage, time."],
+                hall: ["We cooked soup joumou for the masters and were not allowed to taste it. On the first of January 1804, all of Haiti ate it.", "Every first of January since, in every Haitian home in the world. UNESCO wrote it down in 2021. We never forgot."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_soup_joumou_cook"),
+        ),
+    },
+)

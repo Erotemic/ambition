@@ -1,0 +1,19 @@
+(
+    characters: {
+        "impala": (
+            display_name: "Impala",
+            manifest: "sprites/full/impala_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(50.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "antelope", "horns", "savanna", "quadruped", "no_hands"],
+            cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
+            barks: (idle: ["*springs straight up for no reason*"], hall: ["*springs straight up for no reason*"]),
+            hall_dialogue_id: Some("hall_impala"),
+            max_health: Some(3),
+        ),
+    },
+)

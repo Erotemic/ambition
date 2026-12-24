@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_hotel_guest_card_player": (
+            display_name: "The Card Player",
+            // A card player who shuffles an infinite deck and has never dealt the same hand twice. (renderer `data/townsfolk/hotel_guest_card_player.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_card_player_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*shuffles*", "Cut the deck? Take your time."],
+                hall: ["Infinite deck. You'd think the odds would be bad. They're not anything.", "I dealt a royal flush once. The next hand was also a royal flush. Different suit, if you can believe it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_card_player"),
+        ),
+    },
+)

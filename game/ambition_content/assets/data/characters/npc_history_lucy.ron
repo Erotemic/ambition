@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_history_lucy": (
+            display_name: "Lucy",
+            // The oldest guest: an Australopithecus afarensis of 3.2 million years ago, small, upright, shy and curious.
+            manifest: "sprites/full/history_lucy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 110 cm. Her sheet is her own drawing (`targets/characters/history_lucy.py`):
+            // the character generator draws only modern people.
+            standing_height: Some(42.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "cradle", "peaceful"],
+            barks: (
+                idle: ["*she looks at the stone in her hand, then at you, then at the stone*", "*she stands up very straight, to show you she can*", "Hm?"],
+                hall: ["*She points at her feet. She walks on two of them. She would like this noticed.*", "*They named her after a song that was playing in the camp the night they found her. She hums it, a little wrong.*"],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_lucy"),
+        ),
+    },
+)

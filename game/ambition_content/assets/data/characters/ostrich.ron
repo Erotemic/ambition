@@ -1,0 +1,39 @@
+(
+    characters: {
+        // The ostrich algorithm: if a problem is rare enough, ignore it. The
+        // tallest and the fastest of the flock; its kick reaches far. The cock
+        // is black with white plumes.
+        "ostrich": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Ostrich Algorithm (Male)",
+            tumbles: true,
+            manifest: "sprites/full/ostrich_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(104.0),
+            composition: None,
+            default_action_set: "ostrich_kick",
+            locomotion: Some((run_speed: 290.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 800.0,
+                attack_range: 48.0,
+                patrol_effort: 0.5,
+                chase_effort: 1.0,
+                // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): It struts just out of reach, then the kick; then away.
+                retreat_after_swing_s: 0.6,
+                tactics: (notice_s: 0.4, footsies: Some((hold_px: 120.0, wait_s: 1.0)), flinch_back_s: 0.3, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "bird", "minion"],
+            cues: (notice: Some("enemy.ostrich.notice"), tell: Some("enemy.ostrich.tell"), swing: Some("enemy.ostrich.swing")),
+        barks: (
+            on_hit: ["HONK.", "I did not see that. So it did not happen."],
+            provoked: ["This problem I will not ignore."],
+            idle: ["If I do not see the problem, there is no problem.", "Ignore it. It is cheaper.", "Honk."],
+            hall: ["Some problems are so rare that the cheap answer is to put your head in the sand. I am that answer.", "Deadlock? Never heard of it. On purpose."],
+        ),
+        hall_dialogue_id: Some("hall_ostrich"),
+        ),
+    },
+)

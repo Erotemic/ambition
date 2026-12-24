@@ -1,4 +1,4 @@
-//! Ambition's prop sheets (the pack's `data/prop_sheets.ron`) and its
+//! Ambition's prop sheets (the pack's `data/prop_sheets/`) and its
 //! platform looks (`data/platform_looks.ron`).
 //!
 //! A row is keyed by the `kind` a room's prop names (the Noodly Temple's keys
@@ -94,7 +94,7 @@ mod tests {
         let row = r#""temple_key_pesto": (scale: 1.4),"#;
         let with = |replacement: &'static str| {
             crate::pack::compile_pack_with(move |path, text| {
-                if path != "data/prop_sheets.ron" {
+                if path != "data/prop_sheets/temple.ron" {
                     return text;
                 }
                 assert_eq!(text.matches(row).count(), 1, "the probe edits one row");

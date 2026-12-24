@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_math_lucas": (
+            display_name: "Brother Lucas",
+            // Keeps the count of the moves at the Tower of Hanoi.
+            manifest: "sprites/full/math_lucas_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 172 cm.
+            standing_height: Some(66.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "peaceful"],
+            barks: (
+                idle: ["One move at a time.", "Never a larger on a smaller."],
+                hall: ["When the last disk is moved, the world ends. I wrote the legend. It sold a great many puzzles.", "Nobody who understands the puzzle is ever in a hurry."],
+            ),
+            hall_dialogue_id: Some("hall_npc_math_lucas"),
+        ),
+    },
+)

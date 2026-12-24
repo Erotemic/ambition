@@ -26,12 +26,7 @@ fn content_boss_catalog(sprite_content: &ambition_platformer2d::sprite_sheet::Sp
 fn dev_asset_catalog(
     boss_catalog: &ambition_platformer2d::boss_encounter::BossCatalog,
 ) -> ambition_platformer2d::view::Platformer2dAssetCatalog {
-    let character_catalog =
-        ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog::from_data(
-            ambition_platformer2d::characters::actor::character_catalog::parse_catalog(
-                &ambition_content::character_catalog::character_catalog_ron(),
-            ),
-        );
+    let character_catalog = ambition_content::character_catalog::shipped_catalog();
     let world_manifest = ambition_content::worlds::world_manifest();
     ambition_platformer2d::assets::platformer_assets::desktop_dev_default_catalog(
         &ambition_platformer2d::sprite_sheet::test_support::shared_libraries().snapshot().unwrap(),
@@ -373,12 +368,7 @@ fn boss_sheets_are_decoded_by_the_first_boss_room_and_not_at_boot() {
     use bevy::prelude::*;
 
     let boss_catalog = content_boss_catalog(&sprite_content);
-    let character_catalog =
-        ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog::from_data(
-            ambition_platformer2d::characters::actor::character_catalog::parse_catalog(
-                &ambition_content::character_catalog::character_catalog_ron(),
-            ),
-        );
+    let character_catalog = ambition_content::character_catalog::shipped_catalog();
     let world_manifest = ambition_content::worlds::world_manifest();
     let catalog =
         ambition_platformer2d::assets::platformer_assets::desktop_dev_default_catalog(

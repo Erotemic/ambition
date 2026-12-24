@@ -161,7 +161,7 @@ players together, and `war.<table>.winner` has `player` or a character id.
 
 `game/ambition_poker/src/tables.rs` holds the personalities. Each
 character's name and table talk come from its row in
-`game/ambition_content/assets/data/character_catalog.ron`: the lines under
+`game/ambition_content/assets/data/characters/`: the lines under
 `barks.occasions` for each reaction (`poker.won`, `poker.big_win`,
 `poker.all_in`, `poker.big_bet`, `poker.folded`, `poker.lost`,
 `poker.faced_big_bet`, `poker.considering`, `poker.strong_reveal`,

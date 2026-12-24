@@ -40,7 +40,7 @@ also serve as a CI gate.
 
 ## Add a character
 
-1. Open `game/ambition_content/assets/data/character_catalog.ron`.
+1. Open a file in `game/ambition_content/assets/data/characters/`.
 2. Pick a `brain_presets` key and an `action_set_presets` key that already
    exist — presets are shared on purpose (`peaceful`, `striker_swipe`), and one
    preset per character is the thing to avoid.

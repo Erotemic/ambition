@@ -1,0 +1,13 @@
+(
+    characters: {
+        "npc_fantasy_trail_keeper": (
+            display_name: "Mara",
+            hall_dialogue_id: Some("hall_npc_fantasy_trail_keeper"),
+            manifest: "sprites/full/valley_ranger_spritesheet.ron",
+            tier: MainHall, body_kind: Standard, standing_height: Some(65.0),
+            default_brain: "townsfolk_roam", default_action_set: "bare_hands",
+            tags: ["fantasy", "trail_keeper", "peaceful"],
+            fallback_dialogue: ["Follow the laid stones when the cloud comes down."],
+        ),
+    },
+)

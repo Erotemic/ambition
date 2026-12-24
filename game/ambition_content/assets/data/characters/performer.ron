@@ -1,0 +1,46 @@
+(
+    characters: {
+        "performer": (
+            display_name: "The Performer",
+            tumbles: true,
+            manifest: "sprites/full/performer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            // The sword archetype's preset, for the reason the Director's row
+            // gives -- she is that archetype, carrying nothing.
+            default_brain: "melee_brute_striker",
+            default_action_set: "striker_swipe",
+            // Its strikes draw its own sheet (`performer_strike_fx`), not the stand-in wedge.
+            attack_vfx: Some("performer_strike_fx"),
+            // THE BODY. Slower than the archetype, and this is the one number that is
+            // hers: her clips are the sword archetype's held longer (60 ms, with the
+            // lunge parked for two frames), and a body that moved at its speed would
+            // arrive before the pose it commits to.
+            locomotion: Some((run_speed: 204.0, move_style: Walk)),
+            // ⚠ Her specials (the trap door, the flyline) are stage machinery with
+            // no rules yet: they publish no hit volume, and she borrows the
+            // archetype's specials until someone writes what they cost.
+            // Medium, one point over the Director's: the reach she conjures is worth
+            // less than his pen because it is only there while she commits to it, and
+            // she eats the recovery either way.
+            max_health: Some(6),
+            tags: ["humanoid", "duellist", "performer", "easter_egg", "playable_candidate", "svg_rigged"],
+            authoring_description: "A working performer between calls: an oversized grey cardigan over a dark tank, flared trousers, worn boots, an auburn updo coming down at the edges. Hand-drawn and rigged by program. Long unbroken lines, three greys and one auburn, and the far side of her drawn one step back in tone -- baked into opaque fills, never alpha, because every rig part rasterizes to its own layer.",
+            gameplay_description: "Use long jumps and a quick dash to set the distance. In the Duel Scene, the Performer lunges with a narrow blade of stage light. Use Trapdoor to slip out of a crowd or Curtain Call to get back on stage.",
+            fallback_dialogue: [
+                "I'm not playing anyone right now. It's disconcerting, isn't it.",
+                "Everyone's in costume. Most of them just don't know it.",
+                "Give me a moment. I have to decide who I am.",
+            ],
+            barks: (
+                idle: ["From the top.", "That was your cue."],
+                on_hit: ["Louder!", "Encore?"],
+                provoked: ["You are stepping on my line."],
+            ),
+            hall_dialogue_id: Some("hall_performer"),
+        ),
+    },
+)

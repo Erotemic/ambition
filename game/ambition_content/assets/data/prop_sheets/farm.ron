@@ -1,0 +1,8 @@
+// The `farm_*` prop sheets. The fields are in `README.md` here.
+{
+    "farm_pump_tower": (),
+    "farm_pump_wheel": (),
+    "farm_hay_wagon": (),
+    "farm_scarecrow": (),
+    "farm_fish_leap": (),
+}

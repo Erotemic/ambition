@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_eureka_teodora": (
+            display_name: "Teodora",
+            // The space elevator's lift operator at the ground station.
+            manifest: "sprites/full/eureka_teodora_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "eureka", "peaceful"],
+            barks: (
+                idle: ["Car up at the hour. Car down at the half. Gravity permitting.", "Mind the gap. It is thirty-six thousand kilometres."],
+                hall: ["I run the elevator. Up to the station, down to dinner.", "The timetable is not a suggestion. Tell the Patent Clerk that."],
+            ),
+            hall_dialogue_id: Some("hall_npc_eureka_teodora"),
+        ),
+    },
+)

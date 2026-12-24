@@ -67,7 +67,7 @@ A story rule can then ask about that exact object, not about any bomb.
 
 ### 1. An actor draws a bomb and throws it
 
-Give the character its supply in `character_catalog.ron`:
+Give the character its supply in its file in `data/characters/`:
 
 ```ron
 "npc_lab_raider": ( /* ... */ goods: [("bomb", 1)], /* ... */ ),

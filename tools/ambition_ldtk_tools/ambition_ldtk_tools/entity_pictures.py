@@ -25,6 +25,7 @@ from pathlib import Path
 from . import room_model
 from .editor_pictures import ART_DIR_NAME, REPO, Frames, art_dir
 from .ldtk import io
+from .ldtk.paths import catalog_text
 
 TILESET = "EntityPictures"
 #: uids no world file spends (checked before use): the tileset, then the
@@ -103,7 +104,7 @@ class Catalog:
     def __init__(self):
         # Only each row's `manifest` is read, so a scan of the `characters` map
         # serves (the RON reader is not in the sprite renderer's interpreter).
-        text = (REPO / "game" / "ambition_content" / "assets" / "data" / "character_catalog.ron").read_text()
+        text = catalog_text(REPO / "game" / "ambition_content" / "assets" / "data" / "character_catalog.ron")
         section = text[text.index("\n    characters: {"):]
         starts = list(re.finditer(r'^        "([A-Za-z0-9_]+)": *\(', section, re.M))
         self.manifests = {}

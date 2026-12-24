@@ -1,0 +1,31 @@
+(
+    characters: {
+        // ===== Intro / story NPCs (referenced from fantasy.ldtk).
+        // Several share placeholder sheets (kernel_guide / architect /
+        // raid_enforcer / creator) — Phase 3 closes these gaps as
+        // dedicated sheets ship.
+        "npc_hobford_gherkin": (
+            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `goblin`.
+            display_name: "Gherkin",
+            sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
+            tumbles: true,
+            manifest: "sprites/full/hobford_gherkin_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_action_set: "striker_swipe",
+            provoked_profile: Some("hobford_civilian_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(5),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            default_brain: "patrol_peaceful",
+            tags: ["developed", "intro", "hobford"],
+            barks: (
+                idle: ["I ought to get those tomatoes in before the rain.", "Thirty-eight pounds!", "I'll save some seed for next year."],
+                on_hit: ["Ow! Mind the vegetables!", "Hey!"],
+                provoked: ["Leave off!"],
+                hall: ["Try the carrots. They're very good this year.", "The mayor won't tell me what seed he's using."],
+            ),
+        ),
+    },
+)

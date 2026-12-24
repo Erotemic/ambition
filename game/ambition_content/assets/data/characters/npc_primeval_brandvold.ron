@@ -1,0 +1,26 @@
+(
+    characters: {
+        // ===== The primeval trail's people (the jungle dimension), made by chargen.
+        "npc_primeval_brandvold": (
+            display_name: "Ranger Brandvold",
+            // Keeps the trailhead by the gate, and the trail's rules.
+            tumbles: true,
+            manifest: "sprites/full/primeval_brandvold_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 174 cm.
+            standing_height: Some(67.4),
+            composition: None,
+            default_brain: "stand_still",
+            // A fighter: the trail ranger: he keeps the trail by the gate, and the trail bites. Its kit is the body's, so it fights back when
+            // struck, and joins the player's fight in a dangerous room.
+            default_action_set: "striker_swipe",
+            tags: ["townsfolk", "primeval", "peaceful"],
+            barks: (
+                idle: ["Stay on the trail. The trail does not stay on you.", "Do not feed the compys. They are feeding themselves."],
+                hall: ["I have a rule book. The dinosaurs have teeth. We compromise.", "Fourteen years on this trail. I have lost two hats and no visitors. Yet."],
+            ),
+            hall_dialogue_id: Some("hall_npc_primeval_brandvold"),
+        ),
+    },
+)

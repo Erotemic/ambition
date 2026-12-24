@@ -1,0 +1,39 @@
+(
+    characters: {
+        // The owl is the parrot's opposite. The parrot says what usually comes
+        // next; the owl keeps the list of what each thing IS (OWL: the Web
+        // Ontology Language). A heavier, slower flyer: it stalks above you
+        // and comes down talons first, and its strike hurts more.
+        "owl": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Ontology Owl",
+            manifest: "sprites/full/owl_spritesheet.ron",
+            tier: MainHall,
+            // Floating = no gravity, so the Aerial policy flies it.
+            body_kind: Floating,
+            standing_height: Some(48.0),
+            composition: None,
+            default_action_set: "owl_talons",
+            // A bird states its own flight, as the parrot does.
+            locomotion: Some((run_speed: 185.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 620.0,
+                attack_range: 60.0,
+                shares_sightings: false,
+                // The tell before its dive (Jon 2026-10-30: "telegraph, attack"): it hangs on silent wings, then drops.
+                tactics: (dive_tell_s: 0.5, notice_s: 0.5),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "bird", "minion"],
+            cues: (notice: Some("enemy.owl.notice"), tell: Some("enemy.owl.tell"), swing: Some("enemy.owl.swing")),
+        barks: (
+            on_hit: ["Hoo!", "Noted: 'hostile'. Subclass of 'visitor'."],
+            provoked: ["You are now an instance of 'prey'."],
+            idle: ["Hoo.", "Who. Not 'what comes next'. WHO.", "A thing is what it is. I keep the list."],
+            hall: ["The parrot tells you what usually comes next. I tell you what a thing IS. We do not speak.", "Hoo. You are a 'visitor'. A visitor is a kind of 'thing'. I checked."],
+        ),
+        hall_dialogue_id: Some("hall_owl"),
+        ),
+    },
+)

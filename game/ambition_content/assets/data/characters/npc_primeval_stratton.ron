@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_primeval_stratton": (
+            display_name: "Dr Petra Stratton",
+            // Maps the fossil beds under the ridge road; objects to the dinosaurs above them.
+            manifest: "sprites/full/primeval_stratton_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "primeval", "peaceful"],
+            barks: (
+                idle: ["Wrong layer.", "*taps the rock with a hammer*"],
+                hall: ["Sixty-six million years down. That is where they go. They will not go.", "Every morning I cross them out of the top layer, and every morning one walks over the hole."],
+            ),
+            hall_dialogue_id: Some("hall_npc_primeval_stratton"),
+        ),
+    },
+)

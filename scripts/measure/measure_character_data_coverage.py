@@ -51,6 +51,10 @@ from lib.content_libraries import runtime_files
 
 def sheet_files():
     return sorted(path for logical, path in runtime_files(REPO).items() if logical.startswith("sprites/") and logical.endswith("_spritesheet.ron"))
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from content_tables import catalog_text  # noqa: E402
+
 CATALOG = REPO / "game/ambition_content/assets/data/character_catalog.ron"
 KNOCKDOWN_ROWS = ("knockdown", "getup", "tech", "getup_attack")
 DEFAULT_HEIGHT = 48.0
@@ -83,7 +87,7 @@ def authored_heights() -> tuple[dict[str, float], list[str]]:
         return {}, []
     authored: dict[str, float] = {}
     silent: list[str] = []
-    for chunk in ROW_HEADER.split(CATALOG.read_text(errors="ignore")):
+    for chunk in ROW_HEADER.split(catalog_text(CATALOG)):
         found = ROW_ID.match(chunk)
         if not found:
             continue

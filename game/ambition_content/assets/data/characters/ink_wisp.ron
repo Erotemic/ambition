@@ -1,0 +1,35 @@
+(
+    characters: {
+        // The ink wisp: a drop of the living ink of the Inkfall Caverns. It
+        // floats, keeps its distance and spits (the `shoot` of a skirmisher):
+        // it swells first (its windup row).
+        "ink_wisp": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Ink Wisp",
+            manifest: "sprites/full/ink_wisp_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(44.0),
+            composition: None,
+            default_action_set: "ink_wisp_spit",
+            locomotion: Some((run_speed: 140.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 560.0,
+                attack_range: 300.0,
+                patrol_effort: 0.4,
+                chase_effort: 0.8,
+                ranged_volley: Some((windup_s: 0.55, firing_s: 0.2, recovery_s: 1.1)),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "art", "ink"],
+        barks: (
+            on_hit: ["Splt!", "Blot!"],
+            provoked: ["Sssssplash."],
+            idle: ["Drip.", "Drip. Drip.", "*it glows, and then it glows less*"],
+            hall: ["Everything in this dimension was ink before it was anything. Some of us did not want to be anything.", "Drip. That was a word. You missed it."],
+        ),
+        hall_dialogue_id: Some("hall_ink_wisp"),
+        ),
+    },
+)

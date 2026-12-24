@@ -1,0 +1,26 @@
+(
+    characters: {
+        "npc_goblin_shaman_staff": (
+            display_name: "Goblin Shaman",
+            tumbles: true,
+            manifest: "sprites/full/goblin_shaman_staff_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(47.0),
+            default_action_set: "goblin_shaman",
+            locomotion: Some((run_speed: 132.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 288.0,
+                attack_range: 72.0,
+                chase_effort: 0.82,
+                navigates: true,
+                tactics: (notice_s: 0.28, backs_out_of_melee_gap: true),
+            )),
+            tags: ["fantasy", "goblin"],
+            hall_dialogue_id: Some("hall_npc_goblin_shaman_staff"),
+            max_health: Some(6),
+            barks: (hall: ["These beads mark the people who taught me. The staff can carry more."]),
+        ),
+    },
+)

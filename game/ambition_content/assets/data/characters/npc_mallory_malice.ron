@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_mallory_malice": (
+            display_name: "Mallory (Malice)",
+            manifest: "sprites/full/mallory_malice_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // Same 175 cm standing height as Mallory. The field is visual art.
+            standing_height: Some(67.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            // A body: Smash seats it and the adventure builds it (the row was
+            // unbuildable without one, so neither did).
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
+            attack_vfx: Some("mallory_malice_strike_fx"),
+            tags: ["story", "variant", "chaos"],
+            // First controlled-chaos form, not a separate character or a Void form.
+            form_of: Some("npc_mallory"),
+        ),
+    },
+)

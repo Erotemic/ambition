@@ -1,0 +1,24 @@
+(
+    characters: {
+        // The residents of the orbital station of the Science dimension, made by
+        // the character generator (`targets/characters/townsfolk.py`). They
+        // live and work on the station (`game/ambition_map_assets/ambition_content/generators/orbital_station/`).
+        "npc_station_okafor": (
+            display_name: "Officer Okafor",
+            manifest: "sprites/full/station_okafor_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["station", "customs", "peaceful"],
+            barks: (
+                idle: ["Declare it or leave it.", "The ring moves anything. That is the problem."],
+                hall: ["Everything that comes through the ring stops at my desk first.", "I clear freight, not feelings.", "Seed stock, spores, mail with ideas in it. Somebody looks first. That is me."],
+            ),
+            hall_dialogue_id: Some("hall_npc_station_okafor"),
+        ),
+    },
+)

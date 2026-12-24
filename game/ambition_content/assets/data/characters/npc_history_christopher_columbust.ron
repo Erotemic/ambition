@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_history_christopher_columbust": (
+            display_name: "Christopher Columbust",
+            // Sure that this is India; a parody of Christopher Columbus.
+            manifest: "sprites/full/history_christopher_columbust_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "peaceful"],
+            barks: (
+                on_hit: ["How dare you! I am the Admiral of the Ocean Sea!", "Ow. That felt very... not like India."],
+                provoked: ["I discovered you! You were here already? Irrelevant."],
+                idle: ["India! Right over there. Probably.", "The world is small. I measured it. Wrongly.", "*he turns his map round, then turns it back*"],
+                hall: ["Everybody knew the world was round. I just thought it was much smaller than it is. There were two whole continents in the way, and I never admitted they were there.", "Four voyages, and I died sure I had reached Asia. In my defence, my map was upside down."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_christopher_columbust"),
+        ),
+    },
+)

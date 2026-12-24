@@ -381,7 +381,8 @@ impl ambition_content_pack::ContentSchemaHandler for PropSheetsSchema {
                 return;
             }
         };
-        let id = facet.content_id("rules");
+        // Each file is a source of its own; the kinds are the identities.
+        let id = facet.content_id_in("prop_sheets_source", facet.declared_path);
         for problem in problems(&rows) {
             out.report(facet.diagnostic(DiagnosticCode::MalformedSource, problem).about(id.clone()));
         }
@@ -393,6 +394,22 @@ impl ambition_content_pack::ContentSchemaHandler for PropSheetsSchema {
             out.define(facet.content_id_in(PROP_SHEET_ROW_SCHEMA, kind), String::new());
         }
         out.lower(rows);
+    }
+
+    /// One table from every file. A kind in two files needs no check here: each
+    /// file defines an id per kind, and the compiler refuses one defined twice.
+    fn aggregate(
+        &self,
+        fragments: &[ambition_content_pack::LoweredFragment<'_>],
+        out: &mut ambition_content_pack::AggregateOutcome,
+    ) -> ambition_content_pack::Aggregation {
+        let rows: PropSheetRows = fragments
+            .iter()
+            .filter_map(|fragment| fragment.get::<PropSheetRows>())
+            .flat_map(|rows| rows.iter().map(|(kind, row)| (kind.clone(), row.clone())))
+            .collect();
+        out.lower(rows);
+        ambition_content_pack::Aggregation::Defined
     }
 }
 

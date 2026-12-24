@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The desert bandit: a quick raider on foot in an indigo face wrap,
+        // with a curved sword. He coils low (its windup row), lunges with a
+        // wide slash, and backs off again.
+        "desert_bandit": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Desert Bandit",
+            manifest: "sprites/full/desert_bandit_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(58.0),
+            composition: None,
+            default_action_set: "desert_bandit_slash",
+            locomotion: Some((run_speed: 260.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 560.0,
+                attack_range: 40.0,
+                patrol_effort: 0.6,
+                chase_effort: 1.0,
+                // In with the lunge, one slash, and gone into the dunes again.
+                retreat_after_swing_s: 0.5,
+                attack_cooldown_s: 0.4,
+                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 90.0, wait_s: 0.35)), flinch_back_s: 0.35),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "history", "silk", "raider"],
+        barks: (
+            on_hit: ["Hah! Lucky!", "My camel left me for this?"],
+            provoked: ["Your silk or your life!"],
+            idle: ["*he turns his sword over in his hand*", "Nice caravan. Shame if it got lighter.", "The Silk Road is four thousand miles long. I work the middle."],
+            hall: ["Nobody walks the whole Silk Road. The goods go from hand to hand to hand. Sometimes the hand is mine.", "My camel went on without me. Camels have no loyalty. Neither do I. We understood each other."],
+        ),
+        hall_dialogue_id: Some("hall_desert_bandit"),
+        ),
+    },
+)

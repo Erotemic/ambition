@@ -1,0 +1,13 @@
+(
+    characters: {
+        "npc_bob_03_satchel": (
+            display_name: "Bob (Satchel)",
+            manifest: "sprites/full/bob_03_satchel_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_bob"),
+            generation: Some((lineage: "bob", era: "satchel")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

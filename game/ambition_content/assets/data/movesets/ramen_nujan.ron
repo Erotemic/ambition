@@ -1402,7 +1402,7 @@
                                             ),
                                             damage: 4,
                                             knockback: 170.0,
-                                            knockback_growth: Some(0.3),
+                                            knockback_growth: Some(0.0),
                                             launch_dir: Some((1.0, -0.15)),
                                             reaction: Some(Autolink((
                                                 anchor: (26.0, -4.0),

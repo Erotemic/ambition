@@ -19,7 +19,7 @@
 @group(#{MATERIAL_BIND_GROUP}) @binding(11) var flame_sampler: sampler;
 // [0]: the width of a tongue against its height, how far the fire falls away
 // from its middle to its ends, how far across its bed it has caught, and 1 for
-// a candle. [1], for a fire bed: the heat of its coals, its smoke, the height
+// a candle or 2 for an aura. [1], for a fire bed: the heat of its coals, its smoke, the height
 // of its authored flames (0: not a bed), and its level.
 @group(#{MATERIAL_BIND_GROUP}) @binding(12) var<uniform> shape: array<vec4<f32>, 2>;
 
@@ -273,6 +273,43 @@ fn bed_fire(pixel: vec2<f32>, down: vec2<f32>, right: vec2<f32>, aspect: f32, t:
     return vec4<f32>(out.rgb, clamp(out.a, 0.0, 1.0) * frame.y);
 }
 
+// `aura_<style>.png`: 8 frames, 4 across and 2 down. A cell covers these body
+// heights from between the feet, at the reach given (`targets/props/power_aura.py`
+// in the sprite renderer; `AURA_CELL` in `ignition.rs`).
+const AURA_GRID: vec2<f32> = vec2<f32>(4.0, 2.0);
+const AURA_LO: vec2<f32> = vec2<f32>(-1.05, -0.2);
+const AURA_HI: vec2<f32> = vec2<f32>(1.05, 2.05);
+const AURA_REACH: f32 = 0.55;
+// Frames a second. Each is held: energy snaps where fire flows.
+const AURA_RATE: f32 = 10.0;
+
+// Power round the whole body, from the authored frames of its style. The
+// share `core.w` of it is over the body, and the rest is behind. `middle.w`
+// is how strong it is: a distant or a gathering power is a wash.
+fn aura(s: vec2<f32>, pixel: vec2<f32>, down: vec2<f32>, right: vec2<f32>, t: f32) -> vec4<f32> {
+    let place = vec2<f32>(dot(pixel, right), 0.5 - dot(pixel, down)) * AURA_REACH / max(flow.z, 0.001);
+    let at = (place - AURA_LO) / (AURA_HI - AURA_LO);
+    if (any(at < vec2<f32>(0.0)) || any(at > vec2<f32>(1.0))) {
+        discard;
+    }
+    let step = floor(t * AURA_RATE) % (AURA_GRID.x * AURA_GRID.y);
+    let cell = vec2<f32>(step % AURA_GRID.x, floor(step / AURA_GRID.x));
+    let inset = 0.5 * AURA_GRID / vec2<f32>(textureDimensions(flame_sprites));
+    let uv = (cell + clamp(vec2<f32>(at.x, 1.0 - at.y), inset, 1.0 - inset)) / AURA_GRID;
+    let art = textureSampleLevel(flame_sprites, flame_sampler, uv, 0.0);
+    // `shape[0].z` is how much of the core colour shows: the light inside.
+    let ink = vec4<f32>(art.rg, art.b * shape[0].z, art.a * clamp(sampling.w, 0.0, 1.0));
+    let cover = ink.r + ink.g + ink.b + ink.a;
+    if (cover < 0.004) {
+        discard;
+    }
+    // `shape[1]` holds the spark colour; its z is 0, for this is no bed.
+    let spark = vec3<f32>(shape[1].x, shape[1].y, shape[1].w);
+    let rgb = (edge.rgb * ink.r + middle.rgb * ink.g + core.rgb * ink.b + spark * ink.a) / cover;
+    let before = mix(1.0, clamp(core.w, 0.0, 1.0), smoothstep(0.35, 0.65, body(s)));
+    return vec4<f32>(rgb, min(cover, 1.0) * before * clamp(middle.w, 0.0, 1.0) * frame.y);
+}
+
 fn shade(in: MeshFragment) -> vec4<f32> {
     let t = flow.w;
     let down = flow.xy;
@@ -289,6 +326,10 @@ fn shade(in: MeshFragment) -> vec4<f32> {
             discard;
         }
         return fire;
+    }
+
+    if (shape[0].w > 1.5) {
+        return aura(s, pixel, down, right, t);
     }
 
     let wind = down - right * edge.w;

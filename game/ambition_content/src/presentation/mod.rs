@@ -32,6 +32,7 @@ mod lantern;
 pub mod metal_detector;
 mod portal_sword_glow;
 mod portal_gun;
+mod power_field;
 mod passing_moon;
 mod sky;
 mod shock;
@@ -89,6 +90,7 @@ impl Plugin for AmbitionPresentationPlugin {
         metal_detector::install(app);
         portal_sword_glow::install(app);
         portal_gun::install(app);
+        power_field::install(app);
         shock::install(app);
         passing_moon::install(app);
         sky::install(app);

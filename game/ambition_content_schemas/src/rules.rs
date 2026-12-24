@@ -34,6 +34,10 @@ pub struct AmbitionRules {
     pub dialog_look: DialogLook,
     #[serde(default)]
     pub fia_aura: FiaAuraRules,
+    /// The live energy field a look stands in, by the name of its sheet. The
+    /// sheet's own art must not draw one.
+    #[serde(default)]
+    pub power_fields: std::collections::BTreeMap<String, PowerFieldLook>,
     /// Gate sickness: how many seconds of play a biological traveller is
     /// slowed after it comes out of a gate, by character id. A character with
     /// no row (a robot) is not affected. Story mechanics SM8.
@@ -81,6 +85,84 @@ impl Default for FiaAuraRules {
 pub struct FiaStoryPower {
     pub flag: String,
     pub multiplier: f32,
+}
+
+/// An energy field about a standing body. A length is a part of the body's
+/// height, and a height is measured up from its feet. A colour is red, green
+/// and blue, each 0 to 1.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PowerFieldLook {
+    /// The dark heart of a wisp.
+    pub shadow: [f32; 3],
+    /// From the outside of a line to its middle.
+    pub halo: [f32; 3],
+    pub flame: [f32; 3],
+    pub bright: [f32; 3],
+    pub core: [f32; 3],
+    /// Opacity of the whole field.
+    pub strength: f32,
+    /// Seconds from one beat to the next.
+    pub beat_seconds: f32,
+    /// How far the field reaches to each side.
+    pub reach: f32,
+    /// How much its lines shake.
+    pub turbulence: f32,
+    /// The Lorenz attractor behind the body.
+    pub attractor: AttractorLook,
+    /// The flames that rise on each side.
+    pub wisps_per_side: u8,
+    /// Opacity of the dark heart of a wisp.
+    pub wisp_shadow: f32,
+    /// Rings about the body, half behind it and half in front.
+    pub rings: Vec<RingLook>,
+    /// Two tall loops on each side, behind the body.
+    #[serde(default)]
+    pub lobes: bool,
+    /// Rays about the head. 0 draws no crown.
+    #[serde(default)]
+    pub crown_rays: u8,
+    pub sparks: u8,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttractorLook {
+    /// The height of its middle.
+    pub height: f32,
+    /// Half its width, and half its height.
+    pub half: (f32, f32),
+    /// Lights that run along it.
+    pub packets: u8,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RingLook {
+    pub height: f32,
+    pub radius: f32,
+    /// How much higher one side is than the other, over the radius.
+    pub tilt: f32,
+    /// Width of its lines, 1 is usual.
+    pub width: f32,
+    /// Turns a second of the light that runs round it.
+    pub turns_per_second: f32,
+}
+
+impl PowerFieldLook {
+    fn problem(&self) -> Option<&'static str> {
+        if !(0.0..=1.0).contains(&self.strength) {
+            return Some("`strength` must be between 0 and 1");
+        }
+        if self.beat_seconds < 0.1 {
+            return Some("`beat_seconds` must be at least 0.1");
+        }
+        if !(0.05..=1.5).contains(&self.reach) || self.rings.iter().any(|ring| !(0.02..=1.5).contains(&ring.radius)) {
+            return Some("a reach or a radius must be a part of the body's height, up to 1.5");
+        }
+        (self.wisps_per_side > 12 || self.crown_rays > 24 || self.sparks > 64 || self.attractor.packets > 12 || self.rings.len() > 6)
+            .then_some("too many wisps, rays, sparks, packets or rings to draw each frame")
+    }
 }
 
 /// The colours of Ambition's dialogue box. Each is red, green and blue, each
@@ -476,6 +558,11 @@ impl AmbitionRules {
                 problems.push(format!("`fia_aura.{field}` must be between 0 and 1.6"));
             }
         }
+        for (look, field) in &self.power_fields {
+            if let Some(problem) = field.problem() {
+                problems.push(format!("`power_fields.{look}`: {problem}"));
+            }
+        }
         for entry in &aura.story_power {
             if entry.flag.trim().is_empty() || !(0.0..=2.0).contains(&entry.multiplier) {
                 problems.push(format!("`fia_aura.story_power` needs a flag and a multiplier between 0 and 2: {entry:?}"));
@@ -753,6 +840,7 @@ mod tests {
             .into(),
             quest_payout: QuestPayout { banner_seconds: 3.0 },
             fia_aura: FiaAuraRules::default(),
+            power_fields: Default::default(),
             cut_rope_trap: CutRopeTrap {
                 heavy_objects: vec![HeavyObject { prop: "cut_rope_anvil".to_string(), name: "anvil".to_string() }],
                 flattened_banner: "flattened by a {object}".to_string(),

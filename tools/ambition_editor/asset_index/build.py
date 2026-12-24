@@ -390,7 +390,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("serve", help="build the inspector and serve it; the page can save reviews")
     s.add_argument("--port", type=int, default=8767)
     s.add_argument("--host", default="all",
-                   help="IPv4 bind address, localhost (default), or all (0.0.0.0)")
+                   help="IPv4 bind address, localhost, or all (0.0.0.0, the default: the whole network can read and edit)")
     s.add_argument("--kill", action="store_true", help="stop an asset inspector already serving this port, then serve")
     s.add_argument("--no-refresh", action="store_true", help="serve the saved index without background rebuilds (build once if absent)")
     for page in (b, s):

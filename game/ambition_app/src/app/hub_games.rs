@@ -6,7 +6,7 @@
 //! `AMBITION_HUB_GAMES` names them (see [`HUB_GAMES_ENV`]); unset means all.
 
 /// The env var that names the games this hub installs, comma-separated:
-/// `ambition`, `sanic`, `mary_o`, `smash`, `versus`, `poker`, `rhythm`. Unset means all of them.
+/// `ambition`, `sanic`, `mary_o`, `smash`, `versus`, `cards`, `rhythm`. Unset means all of them.
 ///
 /// An APK has no environment, so the value at build time is the fallback:
 /// `AMBITION_HUB_GAMES=mary_o ./build_for_android.sh ...`.

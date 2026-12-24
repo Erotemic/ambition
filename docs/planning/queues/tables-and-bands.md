@@ -1,13 +1,13 @@
 # Agent 4: tables and bands
 
 **In hand:** item 5, the card games (2026-12-24, the main checkout). Files:
-`crates/bevy_poker*`, `crates/bevy_war_core` and `game/ambition_poker`, which
+`crates/bevy_cards*`, `crates/bevy_war_core` and `game/ambition_cards`, which
 change their names.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
 **Works in:** `game/ambition_tables` (what the simulation decides),
-`game/ambition_poker`, `game/ambition_rhythm` (what is drawn), `bevy_poker*`,
+`game/ambition_cards`, `game/ambition_rhythm` (what is drawn), `bevy_cards*`,
 `bevy_war_core`, `bevy_note_highway*`.
 **Owners:** [minigame activities](../engine/minigame-activities.md),
 [note highway](../engine/note-highway.md) and

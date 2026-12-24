@@ -18,4 +18,4 @@ _Hand-written notes live here and survive regeneration: the crate's authoritativ
 The crate has no game dependency. Each host owns its camera's pose: it marks
 a camera with `CardOrbitCamera`, and composes the holder's `CardViewOrbit`
 after `CardOrbitSystems`. Hosts: `ambition_render`'s card view
-(`card_view::orbit`) and `bevy_poker`'s `spatial` table.
+(`card_view::orbit`) and `bevy_cards`'s `spatial` table.

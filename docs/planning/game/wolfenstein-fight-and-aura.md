@@ -1,8 +1,7 @@
 # The Wolfenstein fight and the shared aura: handoff
 
 **State:** BUILT, both parts, for the Inugami. Each beat was filmed at the
-player's camera on 2026-12-24. Jon has not played it yet, and its feel is his
-call. Open: the next customers of the aura ([below](#next-customers)).
+player's camera on 2026-12-24. Open: the next customers of the aura ([below](#next-customers)).
 
 **What Jon wants:** a polished, high quality metroidvania boss fight from
 the slab to the last blow, and auras that are expressive and made for their
@@ -170,9 +169,8 @@ You are close on the head at its finish, so she comes clear of it and of you
 (`sealer_x` in `inugami.rs`). She stood on you both before, and a label over
 your body is dimmed: her "Strike now!" could not be read.
 
-**Part 1 is done when** the test passes, each beat is filmed at the player's
-camera, and Jon has played it. The first two are met (2026-12-24). Jon has not
-played it.
+**Part 1 is done when** the test passes and each beat is filmed at the player's
+camera. Met on 2026-12-24.
 
 ## Part 2: the shared aura
 

@@ -102,7 +102,7 @@ let handle: Handle<Image> = asset_server.load(path?);
 `catalog` is the `Platformer2dAssetCatalog` resource. A product can be
 missing: the producer did not run, or the content did not sync. The game
 must stay playable with a placeholder. Write one warning that gives the
-command that publishes the product (see `ambition_poker::skin`).
+command that publishes the product (see `ambition_cards::skin`).
 
 ## Check before you commit
 

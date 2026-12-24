@@ -7,7 +7,6 @@ authors.workspace = true
 description = "The card game War without Bevy: a seeded deck, two to four players, and the ordered events of each battle."
 
 [dependencies]
-# The card itself, and the seeded dice. War takes no poker rule.
-bevy_poker_core = { path = "../bevy_poker_core" }
+bevy_cards_core = { path = "../bevy_cards_core" }
 rand_chacha = "0.3"
 serde = { workspace = true }

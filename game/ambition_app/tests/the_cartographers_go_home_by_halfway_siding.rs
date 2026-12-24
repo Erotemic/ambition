@@ -669,8 +669,11 @@ fn fia_and_galwah_go_to_the_whistle_and_scout_goes_too() {
     use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
     use ambition_platformer2d::characters::control::{PlayerSlot, SeatActivityPresses};
     use ambition_platformer2d::engine_core as ae;
-    use ambition_tables::poker::{rules::{PlayerAction, TablePhase}, Ask, PokerGames};
+    use ambition_tables::poker::{rules::{PlayerAction, TablePhase}, Ask, PokerGame, PokerGames};
     const TABLE: &str = "wet_whistle_date";
+    fn table(app: &App) -> Option<std::sync::Arc<PokerGame>> {
+        ambition_tables::claim::games_everywhere::<PokerGames>(app.world()).into_iter().find_map(|games| games.0.get(TABLE).cloned())
+    }
     let go = |app: &mut App, room: &str| {
         let body = primary_body(app);
         cross(app, body, PlayerSlot(0), room);
@@ -688,9 +691,9 @@ fn fia_and_galwah_go_to_the_whistle_and_scout_goes_too() {
     let here = residents(&mut app);
     assert!(["npc_fia", "npc_galwah"].iter().all(|who| here.contains(&(*who).to_owned())), "{here:?}");
     stand_primary_at(&mut app, ae::Vec2::new(640.0, 480.0));
-    play_until(&mut app, 90, "the cards are dealt", |app| has(app, "west_date_dealt") && app.world().resource::<PokerGames>().0.contains_key(TABLE));
+    play_until(&mut app, 90, "the cards are dealt", |app| has(app, "west_date_dealt") && table(app).is_some());
     for _ in 0..60 * 400 {
-        let Some(game) = app.world().resource::<PokerGames>().0.get(TABLE).cloned() else { break };
+        let Some(game) = table(&app) else { break };
         let press = match game.table.phase() {
             TablePhase::Over(_) => Some(ae::ActivityPress::LEAVE),
             _ => game.waits_for().map(|legal| Ask::Act(if legal.can_check { PlayerAction::Check } else { PlayerAction::Call }).press()),
@@ -700,7 +703,7 @@ fn fia_and_galwah_go_to_the_whistle_and_scout_goes_too() {
         }
         app.update();
     }
-    assert!(!app.world().resource::<PokerGames>().0.contains_key(TABLE), "the game ends");
+    assert!(table(&app).is_none(), "the game ends");
     let winner = ["player", "npc_fia", "npc_galwah"].into_iter().find(|who| has(&app, &ambition_platformer2d::persistence::story::activity_fact(&format!("poker.{TABLE}.last_hand"), who)));
     eprintln!("DATE: the last hand goes to {winner:?}");
     play_until(&mut app, 60, "the brawl begins", |app| has(app, "west_whistle_fight"));

@@ -1,14 +1,14 @@
 # Card tables: poker stakes and War for Hobford
 
 **State:** P1, P2 and P3 are BUILT (2026-12-23) in `game/ambition_tables`. The
-system doc has the current behavior: [`docs/systems/poker.md`](../../systems/poker.md).
+system doc has the current behavior: [`docs/systems/card-tables.md`](../../systems/card-tables.md).
 The gap table and the phases below are the plan as it was written. P0 (what
 money means) stays open in systemic progression.
 **Related:** [minigame activities](../engine/minigame-activities.md) owns the
 engine lanes for poker (seats, views, the table in the simulation, online
 play; phases MG0 to MG7). [Systemic progression](systemic-progression.md) owns
 what currency means in the game (its state is OPEN). The system doc for today's
-table is [`docs/systems/poker.md`](../../systems/poker.md).
+table is [`docs/systems/card-tables.md`](../../systems/card-tables.md).
 
 **Commands:** `poker.sit` and `poker.leave` exist today. Commands in the phases
 are marked *(proposed)* and do not exist yet.
@@ -31,8 +31,8 @@ load.
 
 | Surface | State |
 | --- | --- |
-| Poker engine | `crates/bevy_poker_core` (Hold'em rules, computer personalities) and `crates/bevy_poker` (presentation, input, viewers). MG0 and MG1 of [minigame activities](../engine/minigame-activities.md) are done. |
-| In-world poker | `game/ambition_poker`: `poker.sit <table>` opens a table over the game in cutscene mode. Tables live in `game/ambition_poker/assets/data/tables.ron`: `wet_whistle` (Fia, Galwah, Card Shark) and `wet_whistle_friendly`. |
+| Poker engine | `crates/bevy_poker_core` (Hold'em rules, computer personalities) and `crates/bevy_cards` (presentation, input, viewers). MG0 and MG1 of [minigame activities](../engine/minigame-activities.md) are done. |
+| In-world poker | `game/ambition_cards`: `poker.sit <table>` opens a table over the game in cutscene mode. Tables live in `game/ambition_cards/assets/data/tables.ron`: `wet_whistle` (Fia, Galwah, Card Shark) and `wet_whistle_friendly`. |
 | Story hook | Elias in the frontier town (sandbox world, `dialogue/sandbox/frontier.yarn`) offers "Deal me in", which runs `poker.sit wet_whistle`. His dialogue reads `poker.wet_whistle.won` afterwards. |
 | Results | A session ends in flags only: `poker.<table>.played` plus one of `.won`, `.lost`, `.left`. Chips are table-local constants (for example a 1000 stack). The system doc lists the gap plainly: "The table has no stake in the player's wallet. A win changes only flags." |
 | Card characters | The character catalog carries poker table talk for characters (`poker.won`, `poker.all_in`, and other occasions), and `card_shark` sits as a computer player. |

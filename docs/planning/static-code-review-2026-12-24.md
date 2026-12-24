@@ -67,7 +67,6 @@ you confirm one finding, search for its siblings before you fix it.
 | S20 | medium | 80% | checked | A new game at a table replaces a finished game that others still sit at |
 | S21 | medium | 75% | checked | Quit in a talk after `<<checkpoint>>`, and the next session moves the saved checkpoint to its own start point |
 | S22 | low | 90% | checked | A second seat's room replay clears seat 1's gesture buffers, not its own |
-| S23 | low | 90% | checked | The editor server accepts edits from the whole network by default |
 | S24 | low | 88% | checked | The rollback checksum does not see the state of Sniper, ChargeCrash and Aerial brains, nor three decision fields of a playing move |
 | S25 | low | 85% | traced | The QUEST page draws the sixth and later carried key items at or past its bottom edge, with no way to scroll to them |
 | S26 | low | 82% | traced | A rewind of a guest's room moves the mode owner's visit there, and Player 1 gets a full clock and an intro card |
@@ -769,25 +768,6 @@ second.
 **Confirm:** in a test with drivers on slots 0 and 1, set `interact_buffer_timer` on
 both, admit a replay whose subject is slot 1's body, and read both slots after the
 system. Disproved if slot 1 is cleared and slot 0 is kept.
-
-#### S23. The editor server accepts edits from the whole network by default
-
-Static only. Confidence 90%. Checked.
-
-`tools/ambition_editor/asset_index/build.py:392`, `tools/ambition_editor/asset_index/server.py:696`
-
-**Scenario:** `asset_inspector.py serve` binds `0.0.0.0` unless `--host localhost` is
-given. The write routes change content files and start tools, and a request with no
-`Origin` header is accepted. Commit `c443c6a4aa` made this default on purpose, but the
-comment below it still says that a bind outside the local machine is opt-in.
-
-**Direction:** Jon decides. Keep the default and correct the comment, or ask for a token
-on write routes.
-
-**Confidence:** 90% as read; whether it is a fault is a policy question.
-
-**Confirm:** from another machine, `curl -X POST` a harmless route with `Content-Type:
-application/json`. Disproved if it is refused.
 
 #### S24. The rollback checksum does not see the state of Sniper, ChargeCrash and Aerial brains, nor three decision fields of a playing move
 

@@ -22,7 +22,7 @@
             barks: (
                 idle: ["Where did I put the smaller wrench?", "Oiler, could you look at this when you have a moment?"],
                 hall: ["I saved a place for you by the bench.", "Tell me if it hurts when you move.", "Oiler showed me how to make that part.", "I need to finish this before the owner comes back."],
-                // Table talk (`game/ambition_poker`): provisional, not story.
+                // Table talk (`game/ambition_cards`): provisional, not story.
                 occasions: {
                     "poker.all_in": ["Everything. I measured twice.", "All of it. Don't make me regret this."],
                     "poker.big_bet": ["Let me tighten this up.", "That's a solid build. Raise."],

@@ -12,13 +12,13 @@
 
 use std::collections::VecDeque;
 
-use bevy_poker_core::cards::full_deck;
-use bevy_poker_core::dice;
+use bevy_cards_core::cards::full_deck;
+use bevy_cards_core::dice;
 use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
-pub use bevy_poker_core::cards::{Card, Rank, Suit};
+pub use bevy_cards_core::cards::{Card, Rank, Suit};
 
 /// A player's place at the table.
 pub type Player = usize;
@@ -45,7 +45,7 @@ pub enum WarEvent {
 
 /// A game of War. Its whole state: the same seed and the same calls give the
 /// same game.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct War {
     /// Each player's pile, top first.
     piles: Vec<VecDeque<Card>>,

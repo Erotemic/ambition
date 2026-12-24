@@ -19,7 +19,7 @@
             provoked: ["Galwah is DONE being nice!"],
             idle: ["The days here have a pleasant sameness.", "I wonder what lies beyond the loading zone.", "Galwah waits. Galwah is patient."],
             hall: ["Some equations no formula can ever unlock. I proved which.", "I write fast. I have always written against the dawn."],
-            // Table talk (`game/ambition_poker`): provisional, not story.
+            // Table talk (`game/ambition_cards`): provisional, not story.
             occasions: {
                 "poker.all_in": ["No time for half measures. All in!", "Galwah stakes everything. As always."],
                 "poker.big_bet": ["The odds favor Galwah.", "I have proved this hand. Raise."],

@@ -23,9 +23,15 @@ use crate::two_players_two_live_rooms::{bob_beside_alice, ROOM};
 const FRAMES: i32 = 90;
 
 fn booted(role: HostedRole) -> Platformer2dSimHarness {
+    booted_with(role, |_| {})
+}
+
+/// [`booted`], with the plugins that `more` adds to the link.
+pub(crate) fn booted_with(role: HostedRole, more: impl FnOnce(&mut bevy::prelude::App)) -> Platformer2dSimHarness {
     let mut sim = Platformer2dSimHarness::build(fixed_60hz_room_options(ROOM), |app, options| {
         ambition_app::rl_sim::ambition_sim_composition(app, options)?;
         app.add_plugins((RepliconPlugins.set(ServerPlugin::new(PostUpdate)), HostedWorldPlugin { role }));
+        more(app);
         // Replicon makes its protocol and channels in `Plugin::finish`, which
         // the harness's `update` loop never calls.
         app.finish();

@@ -158,6 +158,18 @@ mod emission;
 pub mod extension;
 mod materialize;
 pub use emission::{ProjectileEmission, ProjectileWriter};
+
+/// Each shot in flight, whose it is, and where.
+pub type ShotsInFlight<'w, 's> = bevy::prelude::Query<
+    'w,
+    's,
+    (
+        bevy::prelude::Entity,
+        &'static ambition_projectiles::entity::ProjectileOwner,
+        &'static ambition_platformer2d_core::BodyKinematics,
+    ),
+    bevy::prelude::With<ambition_projectiles::entity::LiveProjectile>,
+>;
 pub use materialize::{
     materialize_projectiles_for_next_tick, materialize_projectiles_for_this_tick,
 };

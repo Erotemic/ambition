@@ -45,7 +45,7 @@ struct Run {
 
 /// Where Alice plays while Bob's inputs arrive.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Alice {
+pub(crate) enum Alice {
     /// In the hub, standing: Bob's room holds only guests.
     Apart,
     /// Beside Bob, fighting: his room holds a host seat.
@@ -67,7 +67,7 @@ fn boot_host_with(options: ambition_app::Platformer2dSimHarnessOptions) -> Platf
     .expect("the room boots")
 }
 
-fn host_with_rooms(alice: Alice) -> (Platformer2dSimHarness, bool) {
+pub(crate) fn host_with_rooms(alice: Alice) -> (Platformer2dSimHarness, bool) {
     host_with_rooms_from(boot_host(ROOM), alice)
 }
 

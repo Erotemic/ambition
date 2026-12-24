@@ -703,7 +703,8 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
     If there is no index, build it before the server starts.
     """
     # A small alias map so the CLI reads like the web bundle tool's. The inspector
-    # serves the POST review/preflight routes too, so a non-loopback bind is opt-in.
+    # serves the POST routes too, with no token: the CLI's default host is `all`, on
+    # purpose (Jon, 2026-12-24). `--host localhost` keeps it on this machine.
     bind = {"localhost": "127.0.0.1", "all": "0.0.0.0"}.get(host, host)
     cached = None
     stamp = None

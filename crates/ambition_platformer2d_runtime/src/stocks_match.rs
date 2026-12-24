@@ -1,6 +1,6 @@
 //! Resolve match outcomes and sudden-death entry.
 
-use bevy::prelude::{Has, MessageWriter, Query, Res, ResMut};
+use bevy::prelude::{Entity, Has, MessageWriter, Query, Res, ResMut, With};
 
 use ambition_match::{ActiveMatch, MatchInstance, StocksMatchSettled, SuddenDeathEntered};
 use ambition_time::time_control::{ClockRequester, ClockScaleRequest};
@@ -38,13 +38,22 @@ pub fn tally_the_match(
     mut grabs: ReplayMessageReader<ambition_combat::capture::CaptureDamaged>,
     mut spent: ReplayMessageReader<ambition_combat::stocks::FighterStockSpent>,
     seats: Query<(&ambition_match::MatchSeat, Option<&ambition_combat::targeting::MatchTeam>)>,
+    named: Query<(Entity, &ambition_platformer2d_shared_tangle::sim_id::SimId), With<ambition_match::MatchSeat>>,
 ) {
+    // A bomb, a mine or a summoned body is its own attacker. Its hit counts for
+    // the fighter it came from, whose identity its own identity starts with.
+    let fighter_of = |hit: &ambition_damage::BodyHitResolved| {
+        hit.attacker.filter(|attacker| seats.contains(*attacker)).or_else(|| {
+            let id = hit.attacker_identity.as_ref()?.id.as_ref()?;
+            named.iter().find(|(_, fighter)| id.descends_from(fighter)).map(|(body, _)| body)
+        })
+    };
     tally.begin(&active);
     let counting = !settled.settled(&active);
     let now = live.of(&active);
     let damages = hits
         .read()
-        .filter_map(|hit| Some((hit.attacker?, hit.body, hit.resolution.damage_applied())))
+        .filter_map(|hit| Some((fighter_of(hit)?, hit.body, hit.resolution.damage_applied())))
         .chain(grabs.read().map(|grab| (grab.captor, grab.victim, grab.damage)));
     for (attacker, victim, damage) in damages {
         let (Ok(attacker), Ok(victim)) = (seats.get(attacker), seats.get(victim)) else {

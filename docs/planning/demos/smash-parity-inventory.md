@@ -321,8 +321,8 @@ eventually will, but not right now."*). The machinery is built and tested.
 | Directional / smash item throws | ✔ | M | E1 | 2026-10-11: forward (and a centred stick), back, up and down, from the press as the body's gesture interpreter reads it; a flick with the press is a smash throw (×1.7); the item keeps half the thrower's velocity. Back does not turn the body. `ambition_held_items::throw_launch`, witness `a_throw_goes_the_way_the_stick_points_and_a_flick_throws_harder`. |
 | Z-drop | ✔ | S | E1 | Same custody transition as a throw. |
 | Item catch | ▢ | M | E1 | Deterministic interception; not inventory acquisition. |
-| Thrown-item damage/knockback | ◐ | M | E1 | Route free-flight contact through normal hit attribution. |
-| Thrower/KO attribution | ▢ | M | E1 | |
+| Thrown-item damage/knockback | ◐ | M | E1 | Route free-flight contact through normal hit attribution. Smash has its items off (Jon's call), so only the items that fighters make reach this. |
+| Thrower/KO attribution | ◐ 2026-12-24 | M | E1 | A bomb, a mine or a summoned body counts for the fighter that made it (`tally_the_match`, `SimId::descends_from`). Not built: credit for a fighter that catches another's bomb and throws it. |
 | Healing food | ▢ | S | — | |
 | Melee weapon item | ✔ | S/M | — | Admiral's side-B draws the gun-sword via `MoveSpec::equips`. |
 | Projectile weapon / ammo | ◐ | S/M | — | The weapon fires (`AimAssist`); nothing counts ammo. |

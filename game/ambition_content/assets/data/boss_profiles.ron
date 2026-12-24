@@ -949,6 +949,8 @@
     // `noodly_dive` IS the punish window). Phase 1 teaches each move once;
     // Phase 2 adds the noodlings; Enrage chains the dive into the pulse.
     "flying_spaghetti_monster_boss": (
+        // Over his eyes: they stand on stalks, well above his body.
+        bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -84.0),
         id: "flying_spaghetti_monster_boss",
         character: "npc_flying_spaghetti_monster_boss",
         reward_ability: Some("eyelaser"),

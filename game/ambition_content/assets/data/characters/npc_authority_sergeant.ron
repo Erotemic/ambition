@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_sergeant": (
             display_name: "GA Sergeant",
+            ground_ring: Triangle,
             manifest: "sprites/full/authority_sergeant_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

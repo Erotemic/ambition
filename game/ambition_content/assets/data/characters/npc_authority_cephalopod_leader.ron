@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_cephalopod_leader": (
             display_name: "Gate Administration Councillor",
+            ground_ring: Triangle,
             manifest: "sprites/full/authority_cephalopod_leader_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

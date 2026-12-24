@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_baggage": (
             display_name: "Bertram",
+            ground_ring: Triangle,
             // Lost Baggage, under the Concourse: what comes back through a gate is not always what went in.
             manifest: "sprites/full/authority_baggage_spritesheet.ron",
             tier: MainHall,

@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_soldier_female": (
             display_name: "GA Enforcement Trooper B",
+            ground_ring: Triangle,
             tumbles: true,
             manifest: "sprites/full/authority_soldier_female_spritesheet.ron",
             tier: MainHall,

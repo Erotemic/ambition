@@ -981,6 +981,10 @@ pub struct CharacterCatalogEntry {
     /// sheet, so only the row states it.
     #[serde(default)]
     pub gesture_hand: crate::actor::GestureHand,
+    /// The outline of the rings that open under this body's feet (a jump off
+    /// the air). A look only.
+    #[serde(default)]
+    pub ground_ring: ambition_entity_catalog::ground_ring::RingShape,
     /// How heavy this body is against another body it rides or carries. `None`
     /// (the default): the engine's standard mass. Folded at preparation under a
     /// registered definition's own.

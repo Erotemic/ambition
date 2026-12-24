@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_inspector_general": (
             display_name: "Inspector General",
+            ground_ring: Triangle,
             cast: (importance: Primary),
             manifest: "sprites/full/authority_inspector_general_spritesheet.ron",
             tier: MainHall,

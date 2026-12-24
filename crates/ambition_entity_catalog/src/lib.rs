@@ -33,6 +33,7 @@ mod wind_and_hold;
 pub use wind_and_hold::{AutolinkVolume, WindboxVolume};
 pub use beats::{BeatPress, MoveBeat, MoveBeats};
 /// The hazard-travel family: see the module doc for why it is its own file.
+pub mod ground_ring;
 pub mod hazard;
 
 /// The move family's artifact section: its kind, its own version, and the codec

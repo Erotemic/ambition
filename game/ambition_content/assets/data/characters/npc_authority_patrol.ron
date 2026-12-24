@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_patrol": (
             display_name: "GA Patrol Officer",
+            ground_ring: Triangle,
             tumbles: true,
             manifest: "sprites/full/authority_patrol_spritesheet.ron",
             tier: MainHall,

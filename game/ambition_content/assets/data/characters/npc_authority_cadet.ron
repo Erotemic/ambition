@@ -3,6 +3,7 @@
         // Gate Authority ranks: rank and duty kit are independent (the tags say both).
         "npc_authority_cadet": (
             display_name: "GA Cadet",
+            ground_ring: Triangle,
             manifest: "sprites/full/authority_cadet_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

@@ -194,6 +194,7 @@ mod an_enemy_notices_then_telegraphs;
 mod npcs_fight_beside_you;
 mod the_gate_guards_hold_a_road_as_a_group;
 mod the_western_fights_can_be_won;
+mod the_fight_on_the_train;
 mod every_damageable_body_is_identified;
 mod experience_scope_ownership;
 mod fb6_shadow_fidelity;

@@ -3594,7 +3594,6 @@ fn a_cart_drawn_from_parts_keeps_its_rider_between_its_panels() {
         authored_faces_left: false,
         front_row: Some("rail".into()),
         rim_px: Some(12.0),
-        hum: None,
     })])))
     .init_resource::<FeatureViewIndex>()
     .init_resource::<Assets<Mesh>>()

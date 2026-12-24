@@ -3,7 +3,7 @@
 **Source:** `34f03976b639`, supplied on 2026-11-14.  
 **Task:** static engine and game architecture review, with selective source traces.  
 **Focus:** composition, compile cost, scripting, and an SDK for LLM-authored 2D platformers.  
-**Status:** review and proposed execution order. Existing owner plans and `queue.md` remain the implementation authority.
+**Status:** dated review. The [execution plan](execution-plan.md) holds the receipts of the work that landed. The current owner is the [script-first capability program](../script-first-ambition-gameplay.md).
 
 ## Main conclusion
 

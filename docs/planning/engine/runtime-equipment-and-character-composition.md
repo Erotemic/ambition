@@ -5,7 +5,7 @@ Source inspected at `0d59e3965472`, sprite renderer `6baf9c6`, with the
 [related-work page](../../related-work/modular-character-rendering-and-equipment.md)
 added separately. The dwarf and brute-family overlays motivate the examples;
 this plan does not require those overlays to establish the engine contracts.
-The [queue](../queue.md) selects execution order. This page is the owner of
+The [work queues](../queues/README.md) select execution order. This page is the owner of
 open equipment-appearance work, not a second execution ledger.
 
 ## 1. Goal and limits

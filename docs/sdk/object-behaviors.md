@@ -273,11 +273,15 @@ include private state through that link, including after owner reconstruction.
 ## Game-authored bounds
 
 The `object_behavior_rules` room schema supplies bounds for instances per
-object and session, methods, named references, initial records and bytes, parameter and call data,
+object and simulation island, methods, named references, initial records and bytes, parameter and call data,
 pending calls per binding, and active wait ticks. `action_delivery_rules`
 supplies attempt and per-tick delivery budgets. Defaults permit 16 instances
-per object, 1024 per session, 32 pending calls per binding and 600 active wait
+per object, 1024 per simulation island, 32 pending calls per binding and 600 active wait
 ticks. A game can reduce these bounds or disable an allowance with zero.
+
+A simulation island is the session when one authority runs the whole app. It is
+one room when rooms are independent authorities. The field is
+`max_bindings_per_island`; the old name `max_bindings_per_session` still reads.
 
 Call collection builds one occurrence index per read cut. It does not scan the
 world for each pending call. Its per-tick queue and policy reads use cached

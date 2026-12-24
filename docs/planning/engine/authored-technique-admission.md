@@ -5,7 +5,7 @@ the effect-reference traversal, `TechniqueFlow` version 1 and revision
 activation. It does not define an encounter or dialogue sequencer.
 **Packets:** A11 and A12 in [the packet catalog](actor-monolith-work-frontier.md).
 **Related:** [authoring and tools](authoring-and-tools.md),
-[extension model](extension-model.md). **Priority:** [the queue](../queue.md).
+[extension model](extension-model.md). **Priority:** [the work queues](../queues/README.md).
 
 **State:** A11a, A11b and A12a are landed. A12b is closed (2026-12-11,
 Jon): its remainder stays as intentional decisions, under the verified

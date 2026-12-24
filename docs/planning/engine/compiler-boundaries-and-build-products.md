@@ -7,7 +7,7 @@ conditional curved-search experiment also remain open. CB4 records one build
 sample per command selection. CB2/CB3 have no emitted-code or build-time
 measurement. The original review at
 `3ed50e318392b9c2aedc7e900a3358f75f716474` inspected source and manifests only.
-[The queue](../queue.md) selects packets from this owner.
+[The work queues](../queues/README.md) select packets from this owner.
 
 **Related owners:** [project builds](project-build-and-distribution.md),
 [performance](performance-and-iteration.md),

@@ -15,7 +15,7 @@ not claim a new native gameplay, replay or performance run.
 
 | Boundary | Assessment | Owner |
 | --- | --- | --- |
-| Competing rider revivals | Two reset associations can pass an empty-saddle read; the losing rider still receives a motion hold | [REL7](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant) makes all rearm effects follow one accepted grant |
+| Competing rider revivals | Landed 2026-12-01: one rider wins the empty saddle and the others are refused. The losing rider had received a motion hold | [REL7](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant) holds the receipt |
 | Possession during another room's replay | Landed 2026-12-01: a row with a hidden endpoint is foreign to the replay and left alone. Hidden live endpoints had appeared removed, and restoring the foreign resource row had left its target claim missing | [Scoped possession maintenance](#keep-foreign-possession-intact-during-room-replay) covers both record and component writes |
 | Effective mount licence changes | The existing REL2 limit has a native authoring path through prepared character grants | [Revalidation](relationship-endpoints-and-transitions.md#revalidate-the-effective-role-and-licence-at-publication) must use settled inputs and explicit continuation policy |
 | Mounted motion and release | Weak-hit absorption, retained tumbling launch and one accepted dismount have native fixture assertions | [Movement receipt](unified-movement-kernel.md#mounted-launch-and-release-already-retain-the-native-result) stays completed |

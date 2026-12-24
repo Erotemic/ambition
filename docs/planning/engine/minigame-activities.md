@@ -322,7 +322,7 @@ The poker glue uses these now, with no new dependency (done in MG0):
 ## Executable work
 
 Each step ends committed, with its check. The selected step goes to
-[`../queue.md`](../queue.md) when it starts.
+its page in the [work queues](../queues/README.md) when it starts.
 
 - **MG0. One player, done right.** Done (2026-12-17): prompts with the
   controller glyph icons from the host (D7); the music reads `TableView`,

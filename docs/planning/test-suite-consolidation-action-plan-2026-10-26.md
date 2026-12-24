@@ -1,6 +1,7 @@
 # Test-suite consolidation: action plan
 
-**Status:** selected under [TEST-LANES](queue.md#test-lanes--keep-required-test-lanes-executable).
+**Status:** SUPERSEDED by [test-suite rationalization](test-suite-rationalization.md),
+which is the current owner. Do not start work from this page.
 **Date:** 2026-10-26. **Scope:** Ambition Rust tests, first in `ambition_app`.
 Current repository instructions govern implementation. Do not add meta-test
 machinery or a source-count acceptance gate to carry out this plan.

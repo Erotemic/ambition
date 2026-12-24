@@ -5,7 +5,7 @@ LANDED; authored seat sampling and consumer-selected point velocity retain
 their stated gates. Reconciled 2026-11-29 at engine `c903d99e8c2e`; this pass
 inspected source/test source and did not rerun the native receipts below.
 The original arithmetic review was at `f73c2d67ade5`, production `b91b29d3`.
-This page owns point evaluation/alignment. [The queue](../queue.md) selects
+This page owns point evaluation/alignment. [The work queues](../queues/README.md) select
 work; [capture completion and motion](relationship-endpoints-and-transitions.md#capture-admission-motion-and-release-review)
 remain with the relation owner.
 

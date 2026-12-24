@@ -545,6 +545,6 @@ S1 is complete. Continue S2 and S3 where a selected game still runs an
 unneeded capability. For S7, collect the new runtime/phone baseline first,
 then test the touch prompt fusion. Review its measurements before a wider
 read-model or rendering pass. S4 stays a measured gate-only activity after
-S2 and S3. The [execution queue](../queue.md) selects when an experiment
+S2 and S3. The [work queues](../queues/README.md) select when an experiment
 runs; this page defines its tests and stop conditions. Use
 `profile_android.sh` after each accepted change.

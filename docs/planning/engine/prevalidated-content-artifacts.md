@@ -10,7 +10,7 @@
 1. The maintainer explicitly asks to implement **this specific proposal**.
 2. All other work in the `docs/planning/` engineering queue is finished. There must be literally no other work left to select. A blocked, paused, or temporarily unassigned queue item does not count as finished.
 
-Before case 2, check the current [`docs/planning/queue.md`](../queue.md) and its linked open work. Do not use a measurement, an adjacent task, or a promising experiment as permission to start. Research and planning edits alone do not authorize code, tool, content, or test changes. The work slices below are a record of possible future work, **not** an autonomous work order.
+Before case 2, check the current [work queues](../queues/README.md) and their linked open work. Do not use a measurement, an adjacent task, or a promising experiment as permission to start. Research and planning edits alone do not authorize code, tool, content, or test changes. The work slices below are a record of possible future work, **not** an autonomous work order.
 
 ## Goal and decision
 

@@ -2,14 +2,22 @@
 
 ## Status
 
-**Proposed research boundary (2026-10-26), not an implemented architecture.** Region-scoped
+**Proposed research boundary (2026-10-26). The decision is not accepted; one part is implemented
+(see the 2026-12-23 note).** Region-scoped
 rollback is a candidate, not a commitment to automatic per-room GGRS sessions.
 
 **2026-11-10:** the maintainer set the direction for the Ambition metroidvania: a hybrid model,
 with rollback kept inside one live room (the island) while it is easy to maintain and its
-room-level cost measured, and hosted authority around the rooms. Still not implemented; the plan
+room-level cost measured, and hosted authority around the rooms. The plan
 and the ISL-1 census are in
 [the owner plan](../planning/engine/island-rollback-and-compact-peer-input.md#isl-1-result-2026-11-10-what-has-a-room).
+
+**2026-12-23 note:** rollback of one live room is implemented in
+`crates/ambition_hosted_world/src/room_rollback.rs`. The
+[island plan](../planning/engine/island-rollback-and-compact-peer-input.md#acceptance-closed-2026-12-15)
+closed on 2026-12-15. The app feature `hosted_world` enables the hosted path and is off by default.
+The GGRS host still uses one App-wide timeline, as the Context says. This note does not claim the
+other mechanisms in the proposed decision.
 
 ## Context
 

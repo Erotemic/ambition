@@ -11,7 +11,7 @@ include the newer ground-navigation work. Read the live implementation and
 its current work receipts before making changes. The source observations
 below identify starting points, not a requirement to restore old code.
 
-**Execution:** Use [the queue](../queue.md) for work selection. This document
+**Execution:** Use [the work queues](../queues/README.md) for work selection. This document
 is an implementation design, not another global execution queue. The
 maintainer can select it directly. Coordinate with the agent working on
 ground navigation. Do not restart that work from the older snapshot.

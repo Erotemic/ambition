@@ -1,6 +1,6 @@
 # Workshop raid: simulation and staging
 
-**State:** OPEN. Maintainer direction, 2026-11-24. This plan updates the workshop part of [Level 1](level-1.md). It also gives concrete customers for [story sequences](../engine/story-sequences.md). The reference source was `d49467d5b877`; the maintainer has since applied input and naming changes. Use the current actor crate name (`ambition_platformer2d_actor`) when working in the renamed tree.
+**State:** MOSTLY BUILT. `cutscenes/intro.ron` plays the breach with a real bomb, Dennis' fight with the brute, the wound from the brute's bomb, and the theft and delivery of the bench case; `the_raid_brute_takes_the_case.rs` runs the theft, a skip and a reload. Section 4 names what is open. Check the source before you start a pass of section 5. Maintainer direction, 2026-11-24. This plan updates the workshop part of [Level 1](level-1.md). It also gives concrete customers for [story sequences](../engine/story-sequences.md). The reference source was `d49467d5b877`; the maintainer has since applied input and naming changes. Use the current actor crate name (`ambition_platformer2d_actor`) when working in the renamed tree.
 
 Use the [Act Zero production plan](act-zero.md#5-make-the-raid-and-its-aftermath-convincing)
 for the raid outcome and craft review. Older notes below use Dennis for
@@ -11,7 +11,7 @@ theft, the brute's final bomb and the changed workshop on return.
 
 - The sandbox hub (`central_hub_complex`) is the intentional development entry room. Do not change it as an intro repair. Start `intro_wake_room` explicitly for development and tests. The release start is a separate decision.
 - Dennis the Finch is Scout's creator. `npc_creator`, the existing content IDs, and the current dialogue speaker labels can stay until a deliberate content naming pass. Dennis is not the creator of the universe.
-- The maintainer reports that the goblins stand around instead of fighting Scout, and Dennis also stands around. These are observed gameplay defects. A hostile profile in a catalog is not proof of a working fight.
+- The maintainer reported (2026-11-24) that the goblins stand around instead of fighting Scout, and Dennis also stands around. These were observed gameplay defects. A hostile profile in a catalog is not proof of a working fight.
 - The goblins breach the barn door with an explosion. Dennis does not open it for them.
 - Dennis fights the goblins with ordinary actor capabilities. Do not replace the fight with scripted swings or a second combat system.
 - The brute wounds Dennis with a real, visible bomb. Direct the actors to make the hit reliable. If the bomb cannot hit, a visibly sourced javelin or arrow directed at Dennis is an acceptable fallback. The exact fallback, staging and timing are open content choices; do not make an invisible damage event the default solution.

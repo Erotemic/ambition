@@ -8,7 +8,7 @@ named fast cases but did not specify their cost boundary sufficiently.
 **Reviewed source:** production code at `b91b29d35935`; planning continuation
 of `7fbabd35ff8d`. This review ran no Rust build, game or device benchmark.
 Source counts and mathematical counterexamples are not measured speedups.
-**Execution:** [the queue](../queue.md) selects the bounded domain packets
+**Execution:** [the work queues](../queues/README.md) select the bounded domain packets
 below. [Performance and iteration](performance-and-iteration.md) owns cost
 measurement; each linked domain page owns its implementation contract.
 

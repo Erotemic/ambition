@@ -6,7 +6,7 @@ content-authoring proposal. W4 below is the remaining occupied-door operation
 found by source review at `c903d99e8c2e` on 2026-11-29. It does not reopen the
 construction work. The gameplay review at the same source adds the
 [local-operation authority follow-through](#local-operation-authority-in-admission-and-retirement)
-below. [The queue](../queue.md) selects work. These reviews ran no engine,
+below. [The work queues](../queues/README.md) select work. These reviews ran no engine,
 gameplay test or benchmark.
 
 ## Goal

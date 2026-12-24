@@ -1,7 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 6, local defenders (2026-12-23, the main checkout). Files:
-`crates/ambition_platformer2d_actor/src/body/`, `character_catalog.ron`.
+**In hand:** nothing.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -13,23 +12,13 @@ and modules.
 
 ## Items
 
-Another session has item 1 now
-([sessions without a number](README.md#sessions-without-a-number)). If you are
-not that session, start with item 2.
-
-1. **Finish the Wolfenstein work in progress.** Do not start a new boss while
-   it is open.
-2. **A knockdown row for each NPC fighter sheet.** Only a catalog row with
-   `tumbles: true` can be floored. Give a sheet its `knockdown` row before you
-   set the flag. See
-   [the owner](../game/smash-fighters-in-ambition.md#rules-that-differ-at-home).
-6. **Local defenders.** Residents fight with their own moves when their town
-   is attacked.
+None. Each item met its result by 2026-12-24.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.
 
-Roster-wide polish waits until items 1 and 2 are done.
+Roster-wide polish can start now. It is not an item here yet: its open work is
+in [combat quality](../game/character-combat-quality.md).
 
 ## Acceptance
 

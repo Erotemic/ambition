@@ -51,6 +51,8 @@ OPTIONS:
                         LOOK from sim tick TICK [default: 60], as a
                         conversation's `<<transform>>` asks; repeat for more.
                         A look with a `transform` row plays it.
+    --milestone ID      boot with the save of the story milestone ID (its facts,
+                        and where its people are); the room is the one named
     --save-flag NAME    boot with the world flag NAME set in the save; repeat
                         for more. A placement with a `present_when` (the won
                         car of a game show) is answered from it.

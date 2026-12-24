@@ -1,7 +1,8 @@
 # The Wolfenstein fight and the shared aura: handoff
 
-**State:** OPEN. Part 1 (F1 to F5) is in code since 2026-12-22 and waits for
-Jon to play it. Part 2 is next.
+**State:** BUILT, both parts, for the Inugami. Each beat was filmed at the
+player's camera on 2026-12-24. Jon has not played it yet, and its feel is his
+call. Open: the next customers of the aura ([below](#next-customers)).
 
 **What Jon wants:** a polished, high quality metroidvania boss fight from
 the slab to the last blow, and auras that are expressive and made for their
@@ -37,13 +38,6 @@ On auras:
 He rejected a soft gold glow behind the robot as "bland and blah". He named
 Fia, Emmy Ethereal, Eternal Cosmic Mary-O and the Inugami's green chase aura
 as good.
-
-## Order of work
-
-1. **F1 + F2 + F5:** done; Jon plays it.
-2. **F3:** the chase's beats: done.
-3. **F4:** the man's phase: done.
-4. **A1 to A3:** the aura, when the ignition work it extends has landed.
 
 Speeds and distances on this page are first values, for tuning in play.
 
@@ -170,71 +164,41 @@ Each boss has its own color; theirs is ember.
 - The man's current goes out in each window, and his bolts sputter: hit him
   now.
 
-**Part 1 is done when** the test passes, each beat is filmed at the player's
-camera, and Jon has played it.
+### F7. Morinu's words at the finish: built
+
+You are close on the head at its finish, so she comes clear of it and of you
+(`sealer_x` in `inugami.rs`). She stood on you both before, and a label over
+your body is dimmed: her "Strike now!" could not be read.
 
 ## Part 2: the shared aura
 
-### The look to match
+### What is built
 
-The Inugami's chase draws the row `ward_ring_green` (sprite renderer,
-`targets/characters/wolfenstein_inugami.py`): a green flame with rising
-tongues behind the head, bolts that crackle over and behind it, and the
-ward's spirits turning round it. `presentation/inugami_field.rs` adds a red
-ripple (`SpiritAura`). It is authored as layers on their own clock, over
-whatever row the head is in, and that part is right.
+- **The body.** `TrackKind` and `TrackRoles` in
+  `crates/ambition_sprite_sheet/src/character/rigged.rs` read from a track's
+  name if it is of the body, worn, held, a wing or an effect. A sheet with no
+  parts keeps its whole outline.
+- **The boundary.** `rendering/actors/rigged/outline.rs` draws the body and
+  its clothes, in the pose on screen, in a cell of their own while something
+  reads it. Fire reads it. It is a view: it changes no hurtbox or physics.
+- **The layers.** A drawn-row request names one of three layer slots, each on
+  its own clock (`DrawnPart::Layer`).
+- **The Inugami.** His flame and bolts (`ssj2_green`) are one layer and his
+  ward's spirits (`ward_ring`) are the next. The flame rises off the measured
+  edge of his drawn head (`_aura_roots` in the renderer's
+  `wolfenstein_inugami.py`). The edge is measured when the sheet is built, so
+  it does not read the live mask. `presentation/inugami_field.rs` adds the red
+  ripple. With shaders off only the ripple goes.
 
-Its two limits are the work:
+There is no profile in data that names the layers of a form. His conductor
+names them (`Worn` in `inugami.rs`). Add a profile when a second character
+needs the same list.
 
-- The flame is fitted to an ellipse about the head at rest, not to the drawn
-  outline.
-- The game draws one layer over a row at a time
-  (`RiggedSpriteAsset::layer_over`), so the ward and the lightning were baked
-  into one combined row.
+### Next customers
 
-### A1. Which parts are the body
-
-An aura follows the body. A sword, a wing, a prop or an effect in the art
-does not carry it.
-
-- Published part tables name their tracks: 821 of 939 catalog sheets have
-  named tracks (measured 2026-12-22). `mary_o_v2_cosmic` has `body`, `crown`
-  and `far_wing`; `player_robot_v3` has `blade` beside its limbs.
-- `TrackRoles` in `crates/ambition_sprite_sheet/src/character/rigged.rs`
-  already reads some roles from track names (head, hip, lower body,
-  expression, layer anchor, behind). Add the ones that are missing: body,
-  worn, held, wing, effect.
-- Where a name does not tell, the character's own authoring states the role.
-- The 112 sheets with no parts keep their whole outline.
-
-### A2. The boundary
-
-- One mask for each drawn frame, of the body tracks alone, in the pose on
-  screen.
-- Ignition already samples a composed frame or one named track
-  (`IgnitionRegions`, `rendering/ignition.rs`). Extend that road to "the body
-  tracks"; do not make a second one. Fire should then leave a held sword
-  alone too.
-- It is a view of the drawn art. It changes no collision, hurtbox or physics.
-  Portals, mirroring and low tiers read the same mask.
-
-### A3. The layers, and the Inugami on them
-
-- A profile names layers that read the boundary: authored sprites behind and
-  before the body, fire, lightning, a content shader, the screen ripple. Any
-  number draw together, each on its own clock. A form or a boss state names
-  its profile.
-- A layer that hugs the outline takes the mask. One that rises or orbits
-  takes points on it.
-- Rebuild the Inugami's chase on it: the flame on his drawn outline, with the
-  bolts and the spirits as layers of their own, and no combined row.
-
-**Part 2 is done when** he looks at least as good as today, on film beside
-the old look, with shaders on and off. No other outline-hugging aura starts
-before that ([Mallory's field](../engine/actor-power-presentation.md) stands
-about her, and does not hug her). Next after him: Wolfenstein the man, whose lightning crawls on a box
-round him today (`aura_of` in `wolfenstein.rs`), and Eternal Cosmic Mary-O,
-whose wings must stay clear.
+- Wolfenstein the man: his lightning crawls on a box round him (`aura_of` in
+  `wolfenstein.rs`), and not on his outline.
+- Eternal Cosmic Mary-O: her wings must stay clear.
 
 ### Rules for any aura
 
@@ -253,4 +217,6 @@ whose wings must stay clear.
   [LDtk authoring](../engine/ldtk-authoring-and-world-tools.md) before
   changing it.
 - `wolf_*` moves are also used by `movesets/evil_spectral_wolf.ron`.
-- Ask Jon to play the chase after step 1. Feel is his call.
+- Film the whole fight with `AMBITION_AUTOPLAY=wolfenstein` on `capture_scene
+  castle_godwin_throne player`. `AMBITION_QUALITY_PROFILE=potato` turns the
+  screen shaders off.

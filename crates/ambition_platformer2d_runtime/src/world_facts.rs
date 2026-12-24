@@ -407,9 +407,10 @@ pub fn travel_players_descriptor() -> CommandDescriptor {
     }
 }
 
-/// `world.travel_players`: see [`travel_players_descriptor`]. It writes one
+/// `world.travel_players`: see [`travel_players_descriptor`]. It makes one
 /// room-travel request for each controlled body; the room lifecycle admits
-/// or refuses each one as it does a door.
+/// or refuses each one as it does a door. A scene runs its commands after the
+/// tick's admission, so the request is kept for the next one.
 pub fn travel_players(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let (Some(room), Some(zone)) = (args[0].as_name(), args[1].as_name()) else {
         return CommandOutcome::refused("`room` and `zone` must be names");
@@ -428,18 +429,11 @@ pub fn travel_players(world: &mut World, args: &[AuthoredArg], _: &ambition_plat
     if bodies.is_empty() {
         return CommandOutcome::refused("no participant drives a body");
     }
-    let Some(mut messages) =
-        world.get_resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d_session::rooms::RoomTravelRequested>>()
-    else {
+    let Some(mut travel) = world.get_resource_mut::<ambition_platformer2d_session::rooms::TravelOutcomes>() else {
         return CommandOutcome::refused("this composition has no room travel");
     };
     for body in bodies {
-        messages.write(ambition_platformer2d_session::rooms::RoomTravelRequested {
-            body,
-            destination: room.to_owned(),
-            arrive_through: arrive_through.clone(),
-            ticket: None,
-        });
+        travel.request(body, room.to_owned(), arrive_through.clone());
     }
     CommandOutcome::Done
 }

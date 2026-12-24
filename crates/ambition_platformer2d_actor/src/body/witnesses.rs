@@ -34,6 +34,8 @@ ambition_persistence::canonical_encoding!(HarmFact {
 pub struct ResidentWitnesses {
     pub(crate) settled: BTreeSet<HarmFact>,
     pub(crate) recent: Vec<(RoomWrite, SeenAttack)>,
+    /// What is owed for broken things (`body/property.rs`).
+    pub(crate) bills: super::property::Bills,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]

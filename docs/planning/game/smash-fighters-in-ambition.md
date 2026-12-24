@@ -93,11 +93,14 @@ Percent fights still add throw damage before launch.
   row states `tumbles: true`: it tumbles, lies down and gets up, or techs. The
   provider declares the speed (`ActorFootwork::tumble_speed`). Every hit here
   throws at twice its authored speed, so Scout's jab and tilts (110 to 243) do
-  not floor a body, and his smashes (260 to 308) do. Eighteen rows opt in. The
-  others have no `knockdown` row in their sheet and would lie down drawn
-  standing, so give a sheet that row before you set the flag. In the duel
-  arena, the cellular duelist lay down for 11 ticks and rolled up. Not
-  playtested yet.
+  not floor a body, and his smashes (260 to 308) do. The fighters whose sheet
+  shows them on the floor state it: `prone_face_up` and `prone_face_down`, or
+  `knockdown`, or a death that ends with the body on the floor (its last frame
+  is the fallback). Do not set the flag on a character whose death fades,
+  bursts or falls to pieces. The other fighters keep their feet: ghosts and
+  other spirits, flyers, very large beasts, bosses, and the frontier robots,
+  whose death is only a slump. `a_floored_fighter_gets_up.rs` floors a gate
+  guard and an outlaw. Not playtested yet.
 - **Gait and fall (compared 2026-12-23, from the authored numbers).** No
   change is needed. The fighter brain predicts with the body's own movement
   tuning, so it does not assume the Smash body.

@@ -399,6 +399,20 @@
         "npc_alice": (relationships: {"npc_bob": Friend}),
         "npc_bob": (relationships: {"npc_alice": Friend}),
     },
+    // A player who breaks these in the owner's sight owes for them. Mae keeps
+    // no bill for the brawl of the date (`cutscenes/west.ron`): the sharks left
+    // their chips.
+    property: {
+        "frontier_wet_whistle": (
+            owner: "npc_frontier_barkeep",
+            worth: {
+                "whistle_mug": 1, "whistle_egg_jar": 2, "whistle_chair": 3, "whistle_bottles": 4,
+                "whistle_card_table": 6, "whistle_pane": 6, "whistle_mirror": 40,
+            },
+            limit: 12,
+            excused: Some(("west_whistle_fight", "west_date_over")),
+        ),
+    },
     friend_groups: {
         "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
         "hobford_adventure_party": [

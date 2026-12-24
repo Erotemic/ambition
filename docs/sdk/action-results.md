@@ -166,7 +166,7 @@ carries the optional allocation room. There is no old descriptor decoder.
   witness is `scripted_retirement`.
 
 This support does not add results to every other request port. See the open
-[capability census](../planning/engine/script-first-capability-census.md).
+[capability gaps](../planning/engine/script-first-ambition-gameplay.md#open-work).
 
 ## Identity and retries
 

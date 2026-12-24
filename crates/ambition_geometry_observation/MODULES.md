@@ -2,7 +2,7 @@
 
 <!-- BEGIN generated module map (scripts/measure/modules_md.py) -->
 
-**ambition_geometry_observation** — Read-only observation of the geometry gameplay tests (GOBS-1, `docs/planning/engine/geometry-observability-and-f1.md`).
+**ambition_geometry_observation** — Read-only observation of the geometry gameplay tests ( `docs/systems/developer-tools.md`).
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|

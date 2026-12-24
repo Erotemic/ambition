@@ -34,7 +34,7 @@ use ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog;
 
 use ambition_characters::load_demand::CharacterLoadDemand;
 
-// ⭐ NO START RATION (2026-10-04, `docs/planning/engine/readiness-driven-room-transitions.md`).
+// ⭐ NO START RATION (2026-10-04, `docs/systems/room-transitions.md`).
 //
 // Every demanded character begins loading on the frame it is demanded. The
 // ration that stood here (`MAX_CHARACTERS_MATERIALIZED_PER_FRAME = 1`, with a

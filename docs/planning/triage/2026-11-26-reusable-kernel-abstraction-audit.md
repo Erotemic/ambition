@@ -21,7 +21,7 @@ renderer and portal proposals with their domain owners.
 
 Reduce the number of implementations that maintain the same rules. Prefer small, reusable mathematical kernels, collection operations, and Bevy utilities. The maintainer wants code that can serve other Rust and Bevy projects, with Ambition-specific conventions outside the reusable operation.
 
-Use [data-structure kernels](../engine/data-structure-kernels.md), [execution specialization](../engine/execution-specialization-and-work-selection.md), and [architecture](../engine/architecture.md) as the existing owners of this direction. Do not start a second utility program with different rules. Do not reopen K1-K3. Do not change active renderer or portal work without coordination with its owner.
+Use [execution cost](../../concepts/execution-cost.md) and [architecture](../engine/architecture.md) as the existing owners of this direction. Do not start a second utility program with different rules. Do not reopen K1-K3. Do not change active renderer or portal work without coordination with its owner.
 
 **Finding:** Recent work has removed duplicate mechanical authorities. It has also exposed repeated infrastructure operations and new duplicate geometry. The best next extractions are narrower than the earlier proposals for generic containers and universal search drivers.
 
@@ -50,7 +50,7 @@ These ranks are recommendations, not a new execution order. The first six have t
 
 The new portal implementation already has `RootTransfer`, `StepSpan`, `MotionAdmission`, `ChartChange`, and `MetThrough`. `RootTransfer` gives the movement kernel and portal transfer machinery a common position and velocity transformation. Commit `3efcd700` removes the old transit authority that could move a body root after its movement step. This is an example of useful abstraction without a general framework. Preserve that direction.
 
-M1 and M2 have implementation receipts for multiple stages. Do not treat all their former tasks as open. Reconcile the remaining scope against [moving frames](../engine/portals-are-moving-frames.md) and the current source. The latest crushing work also has obstruction, admission and response code. Its one-way policy, authored witnesses and remaining collision cases need their own owner, not a parallel utility project.
+M1 and M2 have implementation receipts for multiple stages. Do not treat all their former tasks as open. Reconcile the remaining scope against [moving frames](../../systems/portals.md#motion-through-a-pair) and the current source. The latest crushing work also has obstruction, admission and response code. Its one-way policy, authored witnesses and remaining collision cases need their own owner, not a parallel utility project.
 
 The geometry helpers in the new carried-obstruction code warrant immediate review. The latest movement code does not yet justify a general integrator, a general constraint solver, or a common physics engine for all movers. Separate the established mathematical operations from the movement laws that use them.
 
@@ -59,12 +59,12 @@ Evidence:
 ```bash
 git show --stat 3efcd700
 rg -n 'struct (RootTransfer|StepSpan|MotionAdmission|ChartChange|MetThrough)' crates
-rg -n 'M1[abc]|M2[abcde]|SUP1' docs/planning/engine/portals-are-moving-frames.md
+
 ```
 
 ## 1. Geometry foundation
 
-**Owner candidates:** `ambition_geometry`; [data-structure kernels](../engine/data-structure-kernels.md). Coordinate with [moving frames](../engine/portals-are-moving-frames.md) and [crushing and obstruction](../engine/crushing-and-obstruction-response.md).
+**Owner candidates:** `ambition_geometry`; [execution cost](../../concepts/execution-cost.md#shared-query-operations). Coordinate with [moving frames](../../systems/portals.md#motion-through-a-pair) and [crushing and obstruction](../../systems/collision-geometry-and-secondary-physics.md#obstruction-and-crushing).
 
 ### 1a. Bounds of points
 
@@ -143,7 +143,7 @@ Before extraction, fix or document the following contract details:
 
 `ambition_platformer2d_runtime/src/external_effects.rs` also swaps message resources, but it captures outputs for publication. Keep this separate from replay-reader isolation until common semantics are demonstrated.
 
-**Owner candidates:** rollback infrastructure and [island rollback](../engine/island-rollback-and-compact-peer-input.md). A small independent Bevy ECS package is a reasonable option when the dependency cut needs it. Compare the public API and existing rollback libraries before external publication; investigate `bevy_ggrs` integration. Do not extract the entire Ambition host or island policy.
+**Owner candidates:** rollback infrastructure and [island rollback](../../systems/hosted-multiplayer.md). A small independent Bevy ECS package is a reasonable option when the dependency cut needs it. Compare the public API and existing rollback libraries before external publication; investigate `bevy_ggrs` integration. Do not extract the entire Ambition host or island policy.
 
 **Trigger to promote:** The existing test and selected failure-boundary tests pass after extraction. A minimal Bevy ECS example builds without Ambition gameplay or physics crates. Real Ambition readers use the same implementation. No new competing message reader remains.
 
@@ -215,7 +215,7 @@ Suggested order:
 4. Move `ambition_time` to the new boundary. Inspect resolved feature dependencies to ensure it no longer pulls platformer core indirectly.
 5. Assess codec boilerplate only after the boundary works. Compare existing macros, existing serializers and a possible derive. Do not create a procedural macro solely to replace straightforward handwritten code.
 
-**Owner candidates:** [compiler boundaries](../engine/compiler-boundaries-and-build-products.md), [island rollback](../engine/island-rollback-and-compact-peer-input.md), and the time owner. Preserve the existing renderer-free simulation build. Independent clock utilities could be another useful Bevy contribution after this cut. Do not export Ambition's clock and rollback policies wholesale.
+**Owner candidates:** [performance and iteration](../engine/performance-and-iteration.md), [island rollback](../../systems/hosted-multiplayer.md), and the time owner. Preserve the existing renderer-free simulation build. Independent clock utilities could be another useful Bevy contribution after this cut. Do not export Ambition's clock and rollback policies wholesale.
 
 **Trigger to promote:** A dependency walk identifies a small feasible extraction. Accept the first campaign when `ambition_time` builds without platformer core under its supported features, existing snapshot/checksum tests agree, and the registration and replay contracts retain their meaning. Record actual dependency changes; no speedup is claimed without a measurement.
 

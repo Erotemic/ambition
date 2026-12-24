@@ -1,7 +1,7 @@
 //! A portal pair carries what is drawn into its entry out of its exit: every
 //! kind of drawable, by one road
-//! (`docs/planning/engine/portals-a-body-in-two-places.md`, "One road for
-//! every drawable").
+//! (`docs/systems/portals.md`, "Rendering").
+//!
 //!
 //! Selection is by what goes through; the drawing is by geometry.
 //!

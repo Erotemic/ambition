@@ -1,5 +1,5 @@
-//! The breakables' geometry, for observation (GOBS-1,
-//! `docs/planning/engine/geometry-observability-and-f1.md`): each breakable's
+//! The breakables' geometry, for observation (
+//! `docs/systems/developer-tools.md`): each breakable's
 //! impact bounds, with the causes that can strike it, inactive when broken.
 
 use std::borrow::Cow;

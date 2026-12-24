@@ -1,5 +1,5 @@
 //! A hosted world's replication: the host's bodies reach a guest App by
-//! `SimId` (NET-AUTHORITY-EXPERIMENT, `engine/hosted-world-networking-experiment.md`).
+//! `SimId` (NET-AUTHORITY-EXPERIMENT, `docs/systems/hosted-multiplayer.md`).
 //!
 //! Both Apps build a room's bodies themselves, from the same definition, so a
 //! body has the same `SimId` on both. The host marks each body for replication

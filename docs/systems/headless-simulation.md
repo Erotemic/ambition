@@ -59,3 +59,74 @@ headless run; use it when performance is the question.
 
 Run the smallest relevant scenario for the change; a broad integration suite
 is not a prerequisite for using the headless driver.
+
+## Drive the game from a test
+
+`Platformer2dSimHarness` builds the real app, and `step(AgentAction)` returns an
+`AgentObservation`. Set the state, step, and assert on the result. If a state
+cannot be reached headless, repair the harness; do not build a proxy.
+
+- `step` panics on an unhealthy rollback session and `try_step` returns the
+  error. A test about a diverged session says so with
+  `step_over_an_unhealthy_session`.
+- A headless run decodes art, so residency and draw-stage claims need no window.
+- Tests of the composed game are modules of one target:
+  `cargo test -p ambition_app --test app_it -- <module>`.
+
+### Write a scenario in the author's words
+
+`game/ambition_app/tests/common/scenario.rs` boots the composed game in a named
+room and drives it with authored lines:
+
+- `run(line)` requests a command on the channel that a scene uses, and returns
+  the engine's refusal;
+- `until(condition, seconds)` asks the condition catalog each tick, and names
+  the last reason when the time ends;
+- `ask`, `answer` and `until_answered` start an operation and read its result
+  while the scenario continues;
+- `cancel` cancels the work. A scenario that only stops its wait leaves the work
+  running.
+
+A scenario does not inject private state behind the admission that it tests. A
+line that does not prepare is a broken scenario, so it panics. Assert on
+authoritative facts, use bounded waits, and keep one witness for each invariant
+instead of one test for each choreography.
+
+### What to assert
+
+Test invariants: the same action under rotated gravity and through a portal, no
+wedge or NaN, equal traces for equal inputs. Do not pin tuned values. A replay
+or bit-identical test is a canary: when a deliberate change moves it, take a new
+baseline.
+
+For a refactor that can change feel, record a trace before and after and compare
+them (`ambition_gameplay_trace`, or the `actor_trace` recorder with
+`AMBITION_TRACE_AUTO_DUMP=1`).
+
+## Make a picture without a window
+
+`capture_scene` runs the real presentation plugins and writes a PNG. It works
+with no GPU and no display, because Mesa supplies a CPU Vulkan device. Run it
+with `--help` for its options, and use the Medium preset.
+
+⛔ A software renderer answers "is the picture right", never "how fast".
+
+## A headless app stops with "Resource does not exist"
+
+Bevy's message names neither the system nor the parameter. Usually a headless
+composition installed a presentation system whose resources it does not have.
+
+1. Run again with `RUST_BACKTRACE=1` and read the `run_unsafe<fn(..)>` frame.
+   Its type spells the parameter list.
+2. Do not register a dummy resource. Guard the system with
+   `run_if(resource_exists::<..>)`, for each parameter that can fail.
+3. Name the resource that the system needs, not a proxy. A headless game can
+   have an `AssetPlugin` and no render stack.
+
+## Prove a profile
+
+A manifest that leaves a crate out does not prove that the remaining game runs.
+A fixture that inherits the flagship's dependencies does not prove that the
+renderer is optional. Record the Cargo closure and a behavior witness that steps
+a real body. An absent capability removes its requirement; it does not supply a
+dummy resource.

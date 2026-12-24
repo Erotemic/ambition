@@ -1,6 +1,6 @@
 //! The per-frame GPU upload budget: Bevy's
 //! [`RenderAssetBytesPerFrame`], the ONE pacing authority for asset arrival
-//! (`docs/planning/engine/readiness-driven-room-transitions.md`).
+//! (`docs/systems/room-transitions.md`).
 //!
 //! The hitch asset loading causes is the render world preparing many finished
 //! images in one frame (the 542 ms hall-entry frame, 150 MP uploaded at once).

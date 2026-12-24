@@ -6,7 +6,7 @@ symbolic travel preparation; the continued closure campaign
 ([below](#remaining-work)) is under way. This page is the one description of
 the hotel's current behaviour and its remaining work: older topology and lift
 instructions are superseded and removed.
-**Architecture:** [addressable worlds and procedural generation](../engine/addressable-worlds-and-procedural-generation.md).
+**Architecture:** [addressed and generated rooms](../../architecture/spatial-model.md#addressed-and-generated-rooms).
 
 ## Agent entry point
 
@@ -67,10 +67,29 @@ does, and a generated zone that leads nowhere.
 door, and the cold stone arch of the spectral wing. Walk east to reach
 the first lift landing in the corridor of floor 0.
 
-**Spectral wing.** Use the arch to enter or leave the main wing. The gap
-has an upper crossing in both directions and steps out of the pit. The
-breaker on the service landing opens both gates of the service lift.
-The staff lift in the treasury returns to the staff door in the lobby.
+**Spectral wing.** Use the arch to enter or leave the main wing. The wing has
+three levels round one stair (`generators/math_town/haunted_wing.py`):
+
+| Room | Part |
+|---|---|
+| landing | The entrance. The service lift's gate is shut. |
+| eigen gallery | A walk with the bellhops, then the first lens, with no enemy near it. |
+| grand stair | The hub. The shrine and the Reaper's seal are at its foot. |
+| spectral gap | Platforms: a carrier, then loose ledges. A fall costs the climb out. The lens takes a crystal that rises. |
+| shifted suites | A fight in three waves (`spectral_turndown`). The lens has a crystal that must be broken. |
+| laundry chute | A climb with a lift. It joins the gap and the suites, so the two branches are a loop. |
+| service landing | The breaker that opens both gates of the service lift. |
+| Gram Reaper, treasury | The staff lift returns to the staff door in the lobby. |
+
+- **The lenses** (`rhai/basis_lens.rhai`) use the Reaper's rule. When every live
+  crystal and the lens are on one line, the lens lights and stays lit. A blow
+  slides a crystal one cell of 32 px, on the ways that its arrows show. The
+  crystal with no arrows breaks.
+- **The order of the lessons.** Slide level; then slide up and down; then break
+  the crystal that is off the line. The Reaper asks for all three.
+- **The gates.** The gallery's lens opens the way to the stair. The lens of the
+  gap or of the suites opens both gates of the chute, so a player in the chute
+  can go out at each end. The two together open the seal.
 
 **The lift** (`hotel::lift`, the simulation's authority; rollback row
 `content.hotel_lift`, durable section `hotel.lift`, reset with each session).

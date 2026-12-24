@@ -1,6 +1,6 @@
 //! The ports of a coordinated group: the bodies of one room that share a tag
-//! decide together, in one invocation (runtime authoring audit P4,
-//! `docs/planning/engine/runtime-authoring-audit-2026-11-14/execution-plan.md`).
+//! decide together, in one invocation
+//! (`docs/planning/engine/extension-domain-contracts.md`).
 //!
 //! A cooperative rule (two swallows lifting one coconut) needs every member
 //! and every claim in one place: callbacks for each body would each assume

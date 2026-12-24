@@ -990,7 +990,7 @@ pub(super) fn build_visible_app_for_project(
         // A windowless host has no display to pace against, so "real time" is not a thing it is
         // synchronising to — it is just whatever the machine was doing.
         //
-        // `dev/journals/code_smells.md` already states the lesson, and stating a lesson is what
+        // `dev/journals/rollback-determinism-and-schedules.md` already states the lesson, and stating a lesson is what
         // a rule does instead of enforcing it.
         //
         // the same shape as the two above: a non-session App must not have

@@ -1316,7 +1316,7 @@ fn a_moving_exit_carries_its_drift_into_the_contact_frame() {
     assert!((carried(link) - Vec2::new(3.0, 0.0)).length() < 1.0e-5, "riding the entrance leaves only the exit's travel");
 }
 
-/// M3, the paced case (portals-are-moving-frames.md): a body rides an entry
+/// The paced case (docs/systems/portals.md): a body rides an entry
 /// mouth hosted in a room at full pace, and sees a still block through it.
 /// The host publishes its rate per shared second, as `portal_world::hosts`
 /// does. The body's own room runs at full or half pace, so its stored speed
@@ -1375,8 +1375,7 @@ fn fixed_pair(entry: Vec2, entry_half: f32, exit: Vec2, exit_half: f32, key: u32
     [PortalLink::new(enter, leave, key, crate::frame::MapConvention::Reflection), PortalLink::new(leave, enter, key + 100, crate::frame::MapConvention::Reflection)]
 }
 
-/// P4's repeated-link counterexample (portal-parts-similarity-and-chirality.md,
-/// "A finite repeated-link counterexample"). Material point `(69, 0.4)` goes
+/// The repeated-link counterexample (docs/systems/portals.md). Material point `(69, 0.4)` goes
 /// through A to `(169, 0.4)`, B to `(108, 3.8)`, then A AGAIN to
 /// `(208, 3.8)`, which is through C's opening. A link admitted once was never
 /// revisited, so the second region through A was dropped and C left out: a

@@ -1,7 +1,7 @@
 # Bosses (game content)
 
 The boss *system* is engine work
-([`../engine/boss-system.md`](../engine/boss-system.md)). This page is the
+([`../../systems/boss-encounter-architecture.md`](../../systems/boss-encounter-architecture.md)). This page is the
 **design language** and the specific bosses. Generic machinery (fighter-brain
 verbs, the glider projectile primitive, `CharacterAnim::Special`, the
 dialogue→provoke Yarn command) belongs to the reusable actor, projectile,
@@ -840,7 +840,7 @@ to shoot lightsabers from its mouth, which are also on fire. And it turns out
 that the only way to kill a mockingbird is by hitting it with the moon."
 
 - **Phase 2 (60% HP): it lights itself on fire.** The conductor's phase
-  selects red [ignition](../engine/ignition-presentation.md) on the current
+  selects red [ignition](../../systems/audio-and-vfx.md#body-ignition) on the current
   body frame. New move `mockingbird_lightsabers`: three burning
   lightsabers spat from its mouth in a fan. They spin, fly out and come back
   (`ProjectileSpawn::boomerang_return_s`). Prop sheet
@@ -914,7 +914,7 @@ when perhaps we should be using part-based spritework there."
   planet falls away and curves more (the shader's radius and top), the moon is
   where the record puts it, and the dashes walk its lane. A few glints twinkle
   by alpha. No shader is left in it, so space looks the same with shaders off.
-- **Cost.** See `docs/planning/engine/performance-and-composition-findings.md`
+- **Cost.** Measured
   (llvmpipe rasterizer CPU a frame, -6% at `high`, -10% at `low`).
 - **Open (Jon's eye).** Look A ("night", today's palette) is built; looks B
   (outlined, cel moon, sparkles) and C (violet, sunrise on the limb) are one

@@ -7,7 +7,7 @@ in play (§8); every one of them is data now.
 **Owner:** platformer movement kernel, with existing combat, authoring and
 navigation owners at their respective boundaries.
 **Related:** [unified movement kernel](unified-movement-kernel.md),
-[scale-relative gameplay](scale-relative-gameplay.md),
+[scale-relative gameplay](../../concepts/movement-collision.md#bodies-at-another-scale),
 [environmental collision profiles](environmental-collision-profiles.md),
 [authored technique admission](authored-technique-admission.md),
 [platformer navigation and reachability](platformer-navigation-and-reachability.md),

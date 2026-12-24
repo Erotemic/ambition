@@ -290,7 +290,7 @@ mod host_adapter {
 
     /// A limb in a portal pair carries its host's picture in: a giant's arm
     /// is drawn by the giant, and the limb that goes through is its fist
-    /// (`docs/planning/engine/portals-a-body-in-two-places.md`).
+    /// (`docs/systems/portals.md`).
     ///
     /// A host whose flipbook names the parts of the limb (`limb:<slot>`
     /// tracks) sends those parts only: while the limb is in a pair, the host

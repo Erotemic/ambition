@@ -1484,4 +1484,4 @@ be projected when an observer asks for it. Rendering live strikes has its
 own active population. Each owner must accept changes on the tick that
 applies them. Measure each boundary with the same full cast and include a
 change that requires the full path. Use the shared execution plan in
-[execution specialization and selection of active work](../../docs/planning/engine/execution-specialization-and-work-selection.md).
+[execution cost](../../docs/concepts/execution-cost.md).

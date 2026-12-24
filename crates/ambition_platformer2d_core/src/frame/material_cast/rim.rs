@@ -1,5 +1,5 @@
 //! The rim of an opening: the contact a body meets at the ends of the hole
-//! it goes through (portal P3, `portal-parts-similarity-and-chirality.md`).
+//! it goes through (`docs/systems/portals.md`).
 //!
 //! A rigid body that crosses a portal's plane goes through only whole: the
 //! segment along which it cuts the plane must lie in the opening, because

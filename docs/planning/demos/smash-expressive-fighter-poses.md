@@ -101,7 +101,7 @@ before a new source-art pass.
 
 Use the renderer's current motion vocabulary and declared source authority.
 SVG/rig geometry, procedural motion programs and prepared motion products
-have different edit owners; [SA1](../engine/asset-authoring-and-prepared-media.md#sa1--editable-sources-and-disposable-sprite-projections)
+have different edit owners; [the sprite tool design](../../../tools/ambition_sprite2d_renderer/docs/design.md)
 owns that boundary. No new pose format is required.
 
 ### The existing pose generator
@@ -391,7 +391,7 @@ art. Art duration must not determine collision, landing lag or input permission.
    must not restart because the base reaction changed. Do not infer a new
    event from a timer increase or restart on every render request.
 2. Keep the event's lifetime separate from defense. For tech/getup, consume
-   [ACT3's recovery episode](../engine/body-action-execution.md#act3--give-floor-recovery-its-own-episode).
+   [ACT3's recovery episode](../../systems/body-action-execution.md#floor-recovery).
    A shorter invulnerability window must not end the recovery picture.
    Scout's ordinary visual landing can use its existing contact beat; it
    does not need to wait for ACT3.
@@ -410,7 +410,7 @@ art. Art duration must not determine collision, landing lag or input permission.
    restart and an interruptible carriage blend as distinct operations.
    A named recoil must not bypass the chosen policy merely because it is named.
 5. Advance pose modifiers on the pose's declared clock. Consume
-   [ACT2's local hold](../engine/body-action-execution.md#act2--resolve-body-action-time-once-per-step)
+   [ACT2's local hold](../../systems/body-action-execution.md#time)
    for an action-linked reaction; use entity presentation time for ordinary
    carriage, and wall time only for a deliberately independent visual effect
    or preview. Sample accumulated owner time; never add a fixed simulation
@@ -656,7 +656,7 @@ Remove a caller's duplicate conversion when the shared boundary owns it.
 Keep identity timing cheap and keep the existing sampled-at-window-entry
 rule: this fix does not change a strike to follow every rendered frame.
 
-[ACT1](../engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)
+[ACT1](../../systems/body-action-execution.md#permission-and-selection)
 first selects the actual move and current eligibility. CLIP3 supplies that
 selected move's immutable source sample. An offer can become unavailable
 before execution; that does not justify different geometry under unchanged
@@ -739,7 +739,7 @@ landing enum binding.
 Keep authoring work in the sprite renderer submodule, then update its pin
 through the normal policy. Do not repair a generated JSON file that a Python
 motion source will overwrite. Existing
-[SA1/SA2](../engine/asset-authoring-and-prepared-media.md) owns source/edit
+[sprite tool design](../../../tools/ambition_sprite2d_renderer/docs/design.md) owns source/edit
 authority and motion-to-rig units. Existing E2 owns prepared rig/binding reuse.
 Those are valid separate tasks, not measured causes of the reported jaggedness.
 
@@ -977,7 +977,7 @@ turn is drawn in the new facing, so its row must end on that side view.
 - `crates/ambition_platformer2d_core/src/movement/knockdown.rs` - prone orientation and floor-recovery authority.
 - `crates/ambition_combat/src/hitbox/mod.rs` - difference between overlap and accepted hit; `victim_pieces`.
 - `crates/ambition_sim_view/src/pose_view.rs` (`BodyPoseView`: `vel`, `turn_secs`, `stop_secs`) and `anim_index.rs` - player and actor presentation readers.
-- `docs/planning/engine/runtime-rigged-sprite-animation.md` and `semantic-part-rendering-and-ragdolls.md` - current art/render contracts and future rig work.
+- `docs/systems/rigged-sprites.md` and `docs/planning/engine/runtime-rigged-sprite-animation.md` - current art/render contracts and future rig work.
 
 **Checks:**
 

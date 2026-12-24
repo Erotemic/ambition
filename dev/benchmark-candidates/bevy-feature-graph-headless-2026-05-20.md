@@ -58,5 +58,5 @@ The expected answer: walk the base bevy features in Bevy 0.18's
 target feature in the LHS of each meta-feature definition rather
 than guessing.
 
-**Reference**: see [`bevy-headless-feature-graph-2026-05-20.md`](../journals/bevy-headless-feature-graph-2026-05-20.md)
-for the live trace through the Ambition sandbox.
+**Reference**: see [`build-and-tooling.md`](../journals/build-and-tooling.md)
+for the short lesson.

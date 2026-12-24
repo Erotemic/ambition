@@ -31,7 +31,7 @@ aperture. Keep a released pair while material reaches through. The test
 `a_released_pair_waits_for_carried_material` checks release and issuer loss
 with a body across the plane and with the same body in the approach band.
 The entrance pair was gone by tick 1464 in practice and 1458 in Science.
-The [held-pair review](../../docs/planning/engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+The [held-pair review](../../docs/systems/portals.md#connections-channels-and-held-pairs)
 owns this lifetime rule.
 
 ## Sky edge
@@ -53,7 +53,7 @@ The blue and gold preferences multiply the window image by a tint.
 Use `capture_scene` with `--art-snapshot` to record the pane's actual polygon,
 capture UVs, tint, exit plane and aperture owner. The same snapshot gives
 each transit's body, position, velocity and animation pin. The
-[observer plan](../../docs/planning/engine/portals-one-transit-for-every-mover.md)
+[observer plan](../../docs/systems/portals.md#rendering)
 and [similarity plan](../../docs/planning/engine/portal-parts-similarity-and-chirality.md)
 own the chart that supplies these values.
 

@@ -21,10 +21,10 @@ use crate::ray::Spot;
 ///   a channel asked every tick is one bolt. `glow` recolours the halo. An
 ///   unknown look is refused and logged. A [`crate::ray::Spot::Part`] end
 ///   is refused: a feedback bolt needs a world or body endpoint.
-/// * **Owner** — `ambition_boss_encounter::extension` in `boss_conduct`
-///   (`VfxMessage::Lightning`), in the live room of the body; the key is
-///   scoped to that body.
-/// * **Time** — offered in `boss_conduct`.
+/// * **Owner** — `ambition_boss_encounter::extension` in `boss_conduct` and
+///   `actor_think` (`VfxMessage::Lightning`), in the live room of the body;
+///   the key is scoped to that body, or to the room of a room script.
+/// * **Time** — offered in `boss_conduct` and `actor_think`.
 /// * **Read model** — world units, +Y down.
 pub struct LightningPort;
 

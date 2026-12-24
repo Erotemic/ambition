@@ -777,7 +777,7 @@ The native lease starts after boarding and spends room-scaled simulation time.
 It is not the move's 0.34 s proper-time clock. The optional summon receipt in
 [`answer_ride_summons`](../../../crates/ambition_abilities/src/ride.rs)
 means the mount exists, not that the rider boarded or reached safety.
-[AC1](native-action-completion.md) owns that construction receipt; do not
+[AC1](../../systems/gameplay-effects.md#results-of-a-native-action) owns that construction receipt; do not
 redefine it as a successful recovery.
 
 #### Three small owners
@@ -816,7 +816,7 @@ must wait or replan under its real remaining lease, not fight the script.
 | Prepare release | Reach a region from which the real rider can regain support/ledge, with time and clearance remaining |
 | Release and regain | Observe relation end and the rider's own intended support or ledge; only then report success and resume ordinary combat |
 
-Use [ACT1's non-spending offer](body-action-execution.md#an-offer-and-an-accepted-action-must-name-the-same-move)
+Use the [non-spending offer](../../systems/body-action-execution.md#permission-and-selection)
 for the candidate. `OwnMoveFact` supplies the accepted move definition and
 instance. The primary move can be refused or replaced by its authored
 fallback. Compare the accepted move with the selected recovery and replan
@@ -1034,7 +1034,7 @@ self-losses had three causes:
    shark read it as a launch one tick after he boarded. Boarding now ends
    the rider's tumble: 72 fresh matches, 13 → 4 self-losses (p = 0.004).
    Refusing moves in the helpless window was measured and rejected. See
-   [body action execution](body-action-execution.md).
+   [body action execution](../../systems/body-action-execution.md).
 3. **Late calls after an edge attack (open).** With both fixes, 24 fresh
    traced matches had 2 self-losses (8 in 24 before) and 12 knock-outs.
    Both self-losses began with a long aerial started at the edge
@@ -1196,12 +1196,22 @@ not reopen tactical intent, all-family rollout or general Smash polish.
 
 ### Tactical intent experiment (deferred, not active BRAIN work)
 
-The first measured gate did not pass. The maintainer paused this experiment;
-`tactics` stays off in shipped profiles. A later explicit selection should
-restart from the failed punish trace in `fighter-tactical-intent.md`, not
-activate a production rollout because groundwork or a punish-window census
-exists. This is tracked as deferred work in `../tracks.md` and is **not**
-part of the active BRAIN acceptance.
+The question: does one persistent intent (`Space`, a held range band, or
+`Punish`, one armed move against an opening) make the CPU better to fight than
+the reactive policy? The code is `intent.rs` behind the `tactics` flag, and
+`whiff_drill` is its fixture. The intent constrains the scorer; it is not a
+second decision system. `Recover` and `Defend` stay reactive and override it.
+
+The gate did not pass. `Space` worked as defense at rung 9, but `Punish`
+converted fewer openings than the reactive ranking. Jon paused the work
+(2026-10-31), and `tactics` stays off in shipped profiles. If the work is
+selected again, first trace whether `Punish` arms on the window, closes at the
+speed it assumed, and is then stopped by admission, the decision cadence or the
+press jitter. `scripts/measure/smash_punish_windows.py` says which openings a
+rung can reach at all: at rung 5 only slow moves leave one. The gate compares
+`tactics` off and on with the same seeds, fighters, stage and rung: a scripted
+whiffer, a passive foe that must not cause a stall, and full matches. This is
+deferred work in `../tracks.md` and is **not** part of the BRAIN acceptance.
 
 ### F1 — the brain on the new fighter body (2026-10-18, open)
 
@@ -1382,7 +1392,7 @@ Before adding randomness or per-move caps:
 The queue row's body, moved here when the row closed.
 
 **Owner:** [fighter brain](fighter-brain.md) for action selection and
-recovery execution. The [tactical-intent experiment](fighter-tactical-intent.md)
+recovery execution. The [tactical-intent experiment](#tactical-intent-experiment-deferred-not-active-brain-work)
 remains paused.
 
 **Next recovery work when this lane is selected:** [REC1](#rec1--execute-the-recovery-after-the-move-starts)

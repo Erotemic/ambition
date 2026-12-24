@@ -1,5 +1,5 @@
 //! Shared fixtures of the hosted-world tests (NET-AUTHORITY-EXPERIMENT,
-//! `docs/planning/engine/hosted-world-networking-experiment.md`): the scene,
+//! `docs/systems/hosted-multiplayer.md`): the scene,
 //! the inputs of its two players, and the guest's sleeping simulation.
 
 use ambition_platformer2d::sim::{ControlButton, ControlButtons};

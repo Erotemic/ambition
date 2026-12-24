@@ -299,5 +299,5 @@ card).
   rides the Rustler with Peyote Lean.
 
 - The boss's art is a baked sheet. PART-FIRST
-  ([part-first publication](../engine/part-first-publication.md)) may move it
+  ([part-first publication](../../tools/sprite-publication.md#characters-that-draw-from-parts)) may move it
   to parts later.

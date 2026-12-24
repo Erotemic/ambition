@@ -116,7 +116,7 @@ pub struct PortalCarves {
     pub holes: Vec<PortalHole>,
     /// The pairs bodies are in this frame, each in its live room: a body in a
     /// pair meets the far side with its part past the plane
-    /// (`docs/planning/engine/portals-a-body-in-two-places.md`).
+    /// (`docs/systems/portals.md`).
     pub glues: Vec<(PortalRoom, ambition_platformer2d_shared_tangle::feature_overlay::PortalGluePass)>,
 }
 
@@ -553,7 +553,7 @@ pub fn portal_transit(
             continue;
         }
         // ⭐ A BODY WHOSE POSE AN OWNER HOLDS is posed in its own chart, as if
-        // there were no portal (`docs/planning/engine/portals-a-body-in-two-places.md`):
+        // there were no portal (`docs/systems/portals.md`):
         // the portal does not move it. It is in the pair it reaches into from
         // a portal's front while it reaches into it, and its pieces carry the
         // consequences at the far end.

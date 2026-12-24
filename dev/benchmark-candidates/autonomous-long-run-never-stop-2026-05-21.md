@@ -43,5 +43,5 @@ The agent treats long-running autonomous sessions like interactive sessions, app
 
 ### See also
 
-- `dev/journals/lessons_learned.md` (search "never-stop-during-long-run").
+
 - Memory: `feedback_never_stop_during_long_run.md`.

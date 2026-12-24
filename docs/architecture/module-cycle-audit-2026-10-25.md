@@ -19,8 +19,8 @@ edge cut can shrink an SCC without correcting ownership. It can also break
 important Bevy or rollback behavior if done without review.
 
 The semantic assessment, candidate packets and acceptance rules live in
-[`docs/planning/engine/internal-module-cycle-breaking.md`](../planning/engine/internal-module-cycle-breaking.md).
-Use that plan before changing a listed edge. Re-run the tool at the current
+[package and capability boundaries](package-and-capability-boundaries.md#cycles-between-modules-of-one-crate).
+Use those rules before changing a listed edge. Re-run the tool at the current
 commit; this report is a snapshot, not a live gate.
 
 Examples that need different treatment:

@@ -1,5 +1,5 @@
 //! The conversation's changes, dated in the room that made them
-//! (SIMULATION-ISLANDS ISL-1b, `docs/planning/engine/island-rollback-and-compact-peer-input.md`).
+//! (`docs/systems/hosted-multiplayer.md`).
 //!
 //! The live conversation is one world value ([`ActiveConversation`]), and a
 //! room rewinds alone: a talk opened in the rewound window stayed open, and a

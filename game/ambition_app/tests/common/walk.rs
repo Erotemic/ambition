@@ -444,9 +444,13 @@ fn walk_through_the_first_exit(walker: &mut impl Walker, target: &str, zone_id: 
                         ambition_platformer2d::world::rooms::ZoneRoute::Closed
                         | ambition_platformer2d::world::rooms::ZoneRoute::Calls,
                     ) => false,
-                    None => rooms
-                        .transition_for_player(&definition, zone.aabb, ae::Vec2::ZERO, true)
-                        .is_some_and(|transition| transition.target.spec().id == target),
+                    // The authored exit, not a body put in the zone: a side
+                    // that the scene goes on through takes only a body that
+                    // is past the room's edge.
+                    None => definition
+                        .exit_through(&zone.id)
+                        .and_then(|exit| rooms.resolve(&exit.to_room).ok())
+                        .is_some_and(|room| room.spec().id == target),
                 }
         })
         .map(|zone| (zone.aabb, zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door))

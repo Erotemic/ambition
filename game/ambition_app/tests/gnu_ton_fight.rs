@@ -2515,7 +2515,7 @@ fn a_fist_on_its_arm_has_no_trail() {
 }
 
 /// THE FIST GOES THROUGH THE PAIR (Jon 2026-10-16,
-/// `docs/planning/engine/portals-a-body-in-two-places.md`). The fist's body is
+/// `docs/systems/portals.md`). The fist's body is
 /// posed under the NEAR line, where the giant's arm puts it, and it is never
 /// under the far line: the portal pair carries it there. A player standing
 /// under the far line is struck, and the fist is in the pair while it is.

@@ -135,6 +135,12 @@ uv run --project ~/code/ambition/tools/ambition_music_renderer python -m ambitio
 
 See [`../recipes/generated-music-workflow.md`](../recipes/generated-music-workflow.md) for the current recipe.
 
+Each published cue has a playback description: its clock, sections, exits, layers
+and gain basis. `cue playback` prints it without synthesis. The description and the
+audio are one product. Old audio keeps its old description, so do not edit one
+without the other. The game owns the phase bindings and priority
+([diagnostics](../systems/music-playback-diagnostics.md)).
+
 ### Which instruments a render actually used
 
 The renderer fingerprints the score, renderer sources, and the instrument

@@ -26,7 +26,7 @@ The content comes first.
 ### 1. The fist does not go through the portal. Two drawings pretend it does
 
 **PAID 2026-10-16** (Jon: "use real portals to handle phase1 of gnuton's
-giant's punches"; `docs/planning/engine/portals-a-body-in-two-places.md`).
+giant's punches"; `docs/systems/portals.md`).
 The giant's rows draw the whole arm, uncut, and the fist's body is posed
 under the NEAR line by the same keys (`arms::fist_depth`). The fist is held
 (`PoseOwnedExternally`), so the pair takes it in and does not move it; the
@@ -225,7 +225,7 @@ the pair's record on the scholar (`HeldPortalPairs`, rollback row
 `portal.held_pairs`, with its entity map), and the pair is ONE `PortalLink`
 of its owner's simulation identity, entry and slot, so the portal core gives
 it a stable channel pair of its room (the
-[portal identity](../engine/portal-pair-identity-and-aperture.md) core). The
+[portal identity](../../systems/portals.md#connections-channels-and-held-pairs) core). The
 blue and orange are a presentation-only `PortalLook` (channels 24 and 25,
 asked for by the module). Each end is `SimId::singleton("held_portal",
 "{owner}/{entry}/{slot}/{end}")`. `open_gnu_ton_portals` and the punch half
@@ -317,7 +317,7 @@ writes a derived minimum into the authored `PlacedPortal.half_extent`,
 so a temporarily small end can permanently shrink a moving pair.
 
 This problem is **not** fixed by giving GNU-ton one `PortalLink` per
-boss. The [portal-pair design](../engine/portal-pair-identity-and-aperture.md)
+boss. The [portal system page](../../systems/portals.md#connections-channels-and-held-pairs)
 owns explicit end roles, source/placement occurrence, derived openings,
 legacy authored colour compatibility and the link/transit migration.
 GNU-ton debt 12 provides the first two-boss consumer. The smaller

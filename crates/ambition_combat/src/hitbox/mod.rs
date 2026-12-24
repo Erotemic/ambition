@@ -339,7 +339,7 @@ pub fn hit_reaches_victim(
 
 /// [`hit_reaches_victim`] for a victim a portal pair may cut: a body half
 /// through a pair, or a limb a conductor holds in one, is reached where each
-/// piece of it is (`docs/planning/engine/portals-a-body-in-two-places.md`),
+/// piece of it is (`docs/systems/portals.md`),
 /// as [`apply_hitbox_damage`] reaches it. A victim no pair cuts is
 /// [`hit_reaches_victim`].
 pub fn hit_reaches_victim_through(
@@ -514,7 +514,7 @@ impl StrikeVictimItem<'_, '_> {
     }
 
     /// The volumes this body is hit on, each cut where it is when a portal
-    /// pair cuts it (`docs/planning/engine/portals-a-body-in-two-places.md`):
+    /// pair cuts it (`docs/systems/portals.md`):
     /// its published parts, else its coarse box, and none when intangible.
     /// The rule of [`strike_reaches_victim`], in pieces.
     pub fn hurt_pieces(
@@ -943,7 +943,7 @@ pub fn apply_hitbox_damage(
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     // ⭐ WHERE A VOLUME IS when a portal pair cuts it: a strike that reaches
     // through a pair hurts at its far end, and a body half through is hit at
-    // both (`docs/planning/engine/portals-a-body-in-two-places.md`). Absent in
+    // both (`docs/systems/portals.md`). Absent in
     // a composition with no portals: every volume is whole.
     passages: Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
 ) {

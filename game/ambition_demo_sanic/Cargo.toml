@@ -43,7 +43,7 @@ ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-f
 # ECS components/resources CANNOT reach bevy's derive macros through
 # `ambition_platformer2d::bevy` — they resolve `bevy_ecs` through the CONSUMER's manifest, so a
 # re-export does not satisfy them (found while landing refactor-chain R1; logged in
-# dev/journals/code_smells.md). The oracle's real claim is therefore: a downstream
+# dev/journals/build-and-tooling.md). The oracle's real claim is therefore: a downstream
 # game names `ambition_platformer2d` + `bevy`, and NOTHING ELSE. It still holds — this file is
 # the proof.
 bevy = { version = "0.19.1", default-features = false }

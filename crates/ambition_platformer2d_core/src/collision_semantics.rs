@@ -725,7 +725,7 @@ impl AxisConstraintConflict {
     }
 
     /// The claimant that drives the pinch: the one closing on the body
-    /// faster (crushing-and-obstruction-response.md, C1). `None` when
+    /// faster (docs/systems/collision-geometry-and-secondary-physics.md). `None` when
     /// neither closes (a still pinch: a body that walked or was placed into
     /// a gap too small for it). On an exact tie the min side drives, so the
     /// answer never depends on order.

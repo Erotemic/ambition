@@ -730,7 +730,7 @@ pub struct HitEvent {
     /// (`Aabb` converts via `.into()`).
     pub volume: ae::CombatVolume,
     /// Where `volume` is when a portal pair cut it
-    /// (`docs/planning/engine/portals-a-body-in-two-places.md`): its pieces,
+    /// (`docs/systems/portals.md`): its pieces,
     /// a part of it carried through a pair among them. Empty: `volume` is
     /// whole, where it is. Ask [`Self::meets`], not `volume`.
     pub pieces: Vec<ae::frame::thread::VolumePiece>,

@@ -1,6 +1,6 @@
 //! The rigged-sprite realization: a character drawn from its sheet's transform
 //! flipbook with a fixed set of reusable part sprites
-//! (`docs/planning/engine/semantic-part-rendering-and-ragdolls.md`).
+//! (`docs/systems/rigged-sprites.md`).
 //!
 //! The baked sheet path stays in charge of WHAT is drawn. The root's
 //! [`CharacterAnimator`] still picks the row, the frame and the facing from the

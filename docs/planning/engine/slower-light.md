@@ -1,170 +1,49 @@
-# Slower Light — future 3D observer-relativity game
+# Slower Light: a future 3D game
 
-**Status:** DEFERRED until Ambition has a 3D game/runtime surface. TwinTrack
-is the separate 2D special-relativity foundation and observer laboratory, not a
-reduced version of this game. Nothing here builds the mechanic. The page keeps
-the seams open, so that the mechanic is later a content and shader task, not an
-engine rewrite. The live queue is [`../tracks.md`](../tracks.md).
+**State:** deferred until Ambition has a 3D game surface. Nothing here builds it.
+Jon wants a mechanic where the speed of light can be lowered, with shaders that
+change what is seen, and he wants the engine to make it easy when the time
+comes. TwinTrack is the separate 2D laboratory. What exists is in the
+[relativity system page](../../systems/relativity.md).
 
-Maintainer directive: a "slower speed of light" mechanic where the speed of
-light can be lowered, with shaders to modify light; the core system should make
-it easy when the time comes.
+## Design
 
-**Current state.** The 2D half of the seam is done. No constant fixes the
-invariant speed: `ambition_relativity` takes a validated `InvariantSpeed` as a
-parameter to `minkowski_interval`, `minkowski_clock_rate` and
-`lorentz_boost_event`, and TwinTrack threads an authored value through
-`dual_observer.rs`. Still deferred: the 3D runtime surface and the shader work
-that makes a lower speed visible. Related: [`frame-awareness.md`](frame-awareness.md).
+The simulation keeps one honest world. No space is bent in it. What bends is the
+view of the observer, at the camera boundary. MIT's *A Slower Speed of Light*
+does it this way.
 
-## Relationship to TwinTrack
+Three effects are real in the simulation and make the gameplay: a cap on speed,
+slower clocks for a fast body, and information that arrives late. The rest is
+presentation:
 
-TwinTrack implements flat-spacetime clocks, proper-velocity 2D flight, event transforms, identity-bearing light messages, exact null-signal propagation, local Doppler measurements, bounded worldlines, a past-light-cone solver for compact emitters, an exact aberrated/Doppler-shifted point-source observatory, and observer-local causal interception of moving compact characters. Slower Light is a later **3D** game centered on light-delayed presentation of extended nearby geometry, full-field observer optics, and richer finite-signal gameplay. It should reuse those foundations, but it is not the same demo and is not ready while the engine lacks a 3D game surface.
+| Effect | Where |
+| --- | --- |
+| Speed cap, by proper-velocity flight | Built, in the flight limb |
+| Slower clocks | Built, through `ProperTimeScale` |
+| Late light from a compact source | Built, in the observer views |
+| Late light from large geometry | Not built |
+| Length contraction, aberration, Doppler colour | Not built: a full-screen pass from the observer's velocity, one switch for each effect |
+| Brains that react to late light | Not built: a third perception policy beside the current ones |
 
-## Feasibility
+## Order when it starts
 
-Prior art exists: MIT Game Lab's *A Slower Speed of Light* / OpenRelativity
-does this in 3D with vertex + fragment shaders. Every piece maps to 2D, and
-several get simpler:
+1. A `LightZone` with its own light speed, infinite by default, so other rooms
+   pay nothing. Check it with the twin test: a fast looping body ages less by the
+   exact factor.
+2. Late information for brains and for the HUD, from a bounded history that only
+   exists inside such a zone.
+3. The observer shaders, each with its own switch.
+4. Rooms and puzzles.
 
-| Effect | What it is | 2D difficulty |
-|---|---|---|
-| Speed cap `c` | nothing exceeds c; bodies asymptote toward it | **foundation built** — proper-velocity flight in the shared movement limb |
-| Time dilation | a fast body's proper time runs slow by `γ = 1/√(1−v²/c²)` | **already built** — ADR 0010/0011 proper time |
-| Length contraction | moving bodies squash along motion | a sprite/vertex scale along the velocity axis |
-| Doppler shift | blue ahead / red behind when the OBSERVER moves | a full-screen color LUT post pass |
-| Aberration ("warp") | the view compresses ahead, dilates behind | a full-screen UV remap post pass |
-| Light delay | you see light-delayed source events | **compact-source foundation built** — bounded worldlines plus past-light-cone solving |
+## Keep possible
 
-**The key adjudication — "how to warp space":** you don't. The SIM keeps one
-honest, unwarped world (one Galilean sim + a speed cap + per-body time
-dilation). The "warp" is what the **observer sees** — an observer-frame view
-transform applied at the camera boundary, exactly the AJ13 discipline
-(*a camera is not the world; it is an observer*). This is also how the MIT
-game does it. Sim-side space warping (light-cone-limited collision,
-per-observer geometry) is explicitly out of scope — it would fork the sim
-and buys almost no gameplay the observational version doesn't.
+- The view of a body carries its position and its velocity, and the camera
+  snapshot carries the observer's velocity.
+- `build_world_view` stays a function of its inputs, so a history can feed it.
+- Speed caps stay parameters at the shared movement seams.
+- One full-screen effect seam stays in the renderer (`ScreenEffects`).
 
-That makes the mechanic's gameplay come from three REAL sim effects — the
-cap (proper-velocity control makes coordinate speed crowd toward c), dilation
-(moving fast slows your own clocks: cooldowns and local mechanisms), and
-delayed information (you and the AI react to what light has delivered) —
-while the drama (warp, Doppler, contraction) is presentation.
+## Not in scope
 
-## Why Ambition is unusually ready for this
-
-- **Per-body proper time is load-bearing already**: `ProperTimeScale` +
-  `WorldTime` + the moveset's proper-time clock (ADR 0010/0011). Relativistic
-  dilation is a small system writing `γ(v, c)` through the EXISTING seam
-  (`ClockScaleRequest` discipline — never mutate time_scale directly).
-- **Perception is a typed policy** (`Perception::Omniscient/Sighted`, R1.2b).
-  Light-limited AI is a third variant (`LightLimited { c }`) whose WorldView
-  is built from retarded state — brains chase where you WERE. Same seam,
-  new policy.
-- **Camera-as-observer is becoming structural** (AJ13 + the E4
-  `ambition_sim_view` carve): the renderer already will consume a read-model
-  snapshot, which is exactly where an observer-frame transform plugs in.
-- **Zones-as-fields precedent**: `GravityZone` shows the shape — `c` is a
-  world/zone parameter (`LightZone { aabb, c }`), infinite by default, so
-  every existing room is the classical limit and pays nothing.
-- **Frame discipline** (frame-awareness.md) is the mental model: γ is a
-  relationship between a body's frame and the zone's rest frame; the Doppler
-  and aberration passes are functions of the OBSERVER's velocity in that
-  frame.
-
-## The staged plan (each tier independently shippable)
-
-- **Tier 0 — the seams (NOW, cost ≈ zero; see "now-obligations")**: no code,
-  just requirements on in-flight work so nothing hardcodes against this.
-- **Tier L1 — sim kinematics [opus, ~1 session when scheduled]**:
-  `LightZone { aabb, c }` (+ a world default, `f32::INFINITY` = classical);
-  a velocity clamp toward c applied at the shared integrate seams (relax
-  rule like the fall cap — never brake an already-over-c fling, asymptote
-  new acceleration); a `relativistic_time_dilation` system computing
-  `γ = 1/√(1−v²/c²)` and writing the body's proper-time scale through the
-  ClockScaleRequest/ProperTimeScale seam. **Headless-testable, C4-style: the
-  twin test** — two bodies, one loops at 0.9c, assert its accumulated proper
-  time = the stationary twin's × 1/γ within tolerance. Frame-agnostic by
-  construction (all dot products).
-- **Tier L2 — light-limited information [opus after L1]**: a short
-  `KinematicHistory` ring buffer (opt-in component, only inserted inside a
-  finite-c zone) + `Perception::LightLimited { c }` building the WorldView
-  from each peer's light-delayed position (`t_emit` solved by 2–3 fixed-point
-  iterations of `|x_peer(t_ret) − x_self| = c·(t − t_ret)`). AI now dodges
-  your PAST. HUD/targeting for a player body reads the same retarded view.
-- **Tier L3 — the observer shaders [opus + BLIND feel; the "warp"]**: a
-  full-screen post pass fed by the sim_view observer velocity:
-  (a) **aberration/contraction UV remap** — remap screen x (and optionally y)
-  by the relativistic aberration map for v_observer/c (this warps EVERYTHING
-  — tiles, sprites, background — in one shader, which is why the post-pass
-  beats per-sprite warps); (b) **Doppler LUT** — hue shift by the per-pixel
-  approach velocity sign/magnitude (cheap approximation: screen-space
-  direction relative to observer motion); (c) optional per-body length
-  contraction on sprites moving relative to the observer (vertex squash
-  along their velocity — reads the read-model velocities). Light-delayed
-  RENDERING (drawing bodies from the L2 history) is the last, most
-  disorienting toggle — ship each sub-effect behind its own knob for Jon's
-  feel pass.
-- **Tier L4 — content**: the relativity biome/zone ("every biome a math
-  world model"; the ability-as-theorem here is literally γ), puzzles built
-  on dilation (outrun a timer by moving fast), delayed-information combat,
-  and a boss that exploits your light cone.
-
-## The now-obligations (Tier 0 — folded into the live plan)
-
-1. **E4 (`ambition_sim_view`) requirement**: the read-model carries, per
-   rendered body, **position AND velocity** (world-frame, named per AJ13) and
-   exposes the **observer's velocity** (the controlled body's, or the camera
-   rig's) as part of the camera snapshot. Rationale recorded in the E4 spec:
-   L3's post passes are pure functions of these; if the read-model ships
-   position-only, the warp arc starts with a schema break.
-2. **History-sourced views stay possible**: `WorldView` construction and the
-   sim_view snapshot builder must not be written in a way that assumes
-   "state == live ECS state this frame" is the ONLY source (no new global
-   singletons that alias live state; keep the build funnels — `build_world_view`,
-   the snapshot builder — as functions OF inputs). No code change today;
-   this is a review-flag note (it is ALREADY true; keep it true).
-3. **Speed caps stay seam-shaped**: new movement code keeps caps as
-   parameters/rules at the shared integrate seams (the existing pattern),
-   never scattered magic constants — L1's c-clamp lands at those seams.
-4. **Post-process hook**: the render stack keeps (or gains, when E4 lands) a
-   single full-screen post seam where ordered passes can be registered —
-   L3 registers there. (Bevy supports this natively; the obligation is just
-   not to bury the camera output where a post pass can't see it.)
-5. **Naming**: the mechanic's code vocabulary may use standard causal terms,
-   while player-facing teaching text uses `LightZone` / `c` / `LightLimited` /
-   light-delayed state — recorded here so slices don't invent
-   competing terms.
-
-### Status of the obligations
-
-- #1 is met: `BodyPoseView` carries `pos` and `vel`
-  (`crates/ambition_sim_view/src/pose_view.rs`), the camera snapshot carries
-  the observer's `CameraFocus2d::velocity_world`, and perception carries
-  `SelfView { pos, vel }`.
-- #2 is met: `build_world_view` (`body/perception.rs`) takes explicit
-  inputs and returns a `WorldView`, with no global aliasing live state.
-- #4 is met: `crates/ambition_render/src/screen_effects.rs` (`ScreenEffects`)
-  is the full-screen post seam. It runs after the 2D main pass.
-- #3 and #5 are conventions for future code.
-
-## Non-goals (explicit)
-
-- No sim-side space warping, no per-observer collision geometry, no
-  light-cone causality in the SIM. One honest world; observers see it bent.
-- No general-relativity (curved-spacetime) mechanics in this game — gravity zones already
-  cover the gameplay want there; if a curved-space biome ever matters it is
-  its own manifesto.
-- Multiplayer + finite c interactions (whose observer frame wins?) —
-  deferred until multiplayer scope (roadmap Q5) is real; single-observer
-  (the controlled body) is the design center.
-
-## Pointers
-
-- Proper time: ADR 0010/0011, `WorldTime`, `ProperTimeScale`, the moveset's
-  `entity_dt` (combat/moveset/mod.rs — the proper-time clock).
-- Perception policy: `body/perception.rs` (`Perception` enum).
-- Zone precedent: `GravityZone` (platformer_primitives gravity.rs).
-- Observer boundary: E4 / `ambition_sim_view` in the demo plan (track E).
-- Prior art: MIT OpenRelativity / *A Slower Speed of Light* (Unity, open
-  source) — the effect decomposition above mirrors theirs.
+Bent space or light-limited collision in the simulation, gravity as curved
+space, and the question of whose frame wins with several players.

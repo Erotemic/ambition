@@ -177,7 +177,7 @@ the full-grid path before it is needed.
   use generic pause/step, scenario execution, query, trace and overlay
   facilities where they exist; do not add combat-only infrastructure when the
   generic capability is reusable.
-- [`sprite-renderer.md`](engine/sprite-renderer.md): the melee hitbox-agreement
+- [sprite tool rules](../tools/generated-visual-tools.md#authoring-families-and-renderer-rules): the melee hitbox-agreement
   question resolves toward displaying and measuring authoritative runtime
   geometry over rendered art. The sprite tool is not an authority for combat
   volumes.

@@ -300,16 +300,17 @@ pub fn emit_movement_fx(
     // Heard in the room it is seen in.
     let space = vfx.sfx_space();
     let sfx = &mut sfx.in_space(space);
+    // Where dust is kicked up: at the middle of a body it is a cloud in the air.
+    let feet = pos + ae::Vec2::new(0.0, size.y * 0.5);
     for op in &events.operations {
         match op {
             ae::MovementOp::Jump | ae::MovementOp::WallJump => {
                 sfx.write_for_body(source, SfxMessage::Jump { pos });
-                vfx.write(VfxMessage::Dust { pos, facing });
+                vfx.write(VfxMessage::Dust { pos: feet, facing });
             }
             ae::MovementOp::DoubleJump => {
                 sfx.write_for_body(source, SfxMessage::DoubleJump { pos });
                 // A kick off the air, not dust: there is no ground to raise it.
-                let feet = pos + ae::Vec2::new(0.0, size.y * 0.5);
                 let color = [0.72, 1.0, 0.90, 0.95];
                 vfx.write(VfxMessage::KickFlash { pos: feet, reach: size.y * 0.75, color });
                 vfx.write(VfxMessage::GroundRings { pos: feet, shape: ring, width: size.y * 1.9, count: 2, seconds: 0.26, color });
@@ -486,7 +487,7 @@ pub fn emit_movement_fx(
                 // semantically (invuln rolling motion). Adds a small
                 // dust burst at the platform lip for visual feedback.
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Dust { pos, facing });
+                vfx.write(VfxMessage::Dust { pos: feet, facing });
             }
             ae::MovementOp::LedgeGetupAttack => {
                 // Combat starts the swing for this op (the body's
@@ -495,7 +496,7 @@ pub fn emit_movement_fx(
                 // swing reads as "coming off the ledge," not "in mid-air."
                 // TODO: when a dedicated getup-attack sprite lands,
                 // route a distinct VFX/SFX here too.
-                vfx.write(VfxMessage::Dust { pos, facing });
+                vfx.write(VfxMessage::Dust { pos: feet, facing });
             }
             ae::MovementOp::ShieldUp => {
                 sfx.write_for_body(
@@ -526,7 +527,7 @@ pub fn emit_movement_fx(
                 // The bounce reads like a landing that went the other way: a
                 // dust puff where the feet were and the jump tone.
                 sfx.write_for_body(source, SfxMessage::DoubleJump { pos });
-                vfx.write(VfxMessage::Dust { pos, facing });
+                vfx.write(VfxMessage::Dust { pos: feet, facing });
             }
             ae::MovementOp::LedgeClimbStart
             | ae::MovementOp::LedgeClimbFinish
@@ -572,7 +573,6 @@ pub fn emit_movement_fx(
         involuntary,
     } = events.ground_contact
     {
-        let feet = pos + ae::Vec2::new(0.0, size.y * 0.5);
         // Touchdown footfall. Emitted for every body; provider authority gates
         // it, so a game hears it only by authoring `player.land`.
         let strength = landing_sound_strength(impact_speed);

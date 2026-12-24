@@ -356,6 +356,7 @@ where
     registrar.rollback_component_canonical::<crate::frame_env::CarriedAcceleration>(
         OWNER, "body.carried_acceleration",
     );
+    registrar.rollback_component_canonical::<crate::frame_env::KeptDown>(OWNER, "body.kept_down");
     registrar.rollback_component_canonical::<crate::projectile::ProjectileGameplay>(
         OWNER,
         "projectile.gameplay",

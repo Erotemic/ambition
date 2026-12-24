@@ -2,7 +2,8 @@
 //! ship out beside Scout in a burst of stars, and sends it away again. Scout
 //! boards it and gets out of it as any mount (Interact), is inside it while
 //! it flies, and flies it with the stick: up through the sky, across space,
-//! at warp ([`crate::sky::warp`]).
+//! at warp with its drive ([`crate::sky::warp`]). Inside it Scout has the ship's
+//! controls and no others.
 //!
 //! What the ship is doing is the row that it holds ([`Posed`]), which rewinds
 //! with it. One ship is out in a room at a time, and a ship that nobody took
@@ -28,7 +29,7 @@ const ARRIVING: &str = "imagination_ship.arriving";
 /// a message would be gone by then.
 const CALLED: &str = "imagination_ship.called";
 /// Half of the ship's body.
-const HALF: [f32; 2] = [104.0, 46.0];
+const HALF: [f32; 2] = [104.0, 57.0];
 
 /// The rows of its sheet that play once, and their ticks (frames times the
 /// time of each, at 60 ticks each second).
@@ -45,7 +46,7 @@ const FLIGHT: &str = "flight";
 /// boards it from where the body stands.
 fn places(at: ae::Vec2, facing: f32) -> [ae::Vec2; 4] {
     let ahead = if facing < 0.0 { -1.0 } else { 1.0 };
-    [(ahead * 124.0, -26.0), (-ahead * 124.0, -26.0), (0.0, -80.0), (ahead * 124.0, -80.0)]
+    [(ahead * 124.0, -37.0), (-ahead * 124.0, -37.0), (0.0, -91.0), (ahead * 124.0, -91.0)]
         .map(|(x, y)| at + ae::Vec2::new(x, y))
 }
 

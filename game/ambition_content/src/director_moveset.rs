@@ -81,62 +81,49 @@ mod tests {
         );
     }
 
-    /// The counter is his: the response must be a teleport that arrives behind
-    /// the attacker. A check for `smash.counter` alone would pass a copy of
-    /// George's riposte.
+    /// His down-B is the guitar solo. Each note the player can press on is a
+    /// note that hits, and all five presses in time pay a little more, not
+    /// most of the move.
     #[test]
-    fn the_directors_counter_answers_by_arriving_behind_whoever_swung() {
+    fn the_directors_solo_hits_on_each_note_that_a_press_can_play() {
         let set = crate::authored_movesets::shipped("director");
+        assert_eq!(set.verbs.get("special_down").map(String::as_str), Some("director_guitar_solo"));
+        let solo = set.moves.iter().find(|m| m.id == "director_guitar_solo").expect("the solo is in the table");
+        let beats = solo.beats.as_ref().expect("the solo has beats");
+        assert_eq!(beats.problems(solo.duration_s), Vec::<String>::new());
+        let strikes: Vec<_> = solo.windows.iter().filter(|window| !window.volumes.is_empty()).collect();
         assert_eq!(
-            set.verbs.get("special_down").map(String::as_str),
-            Some("director_second_draft"),
-            "his down-B must be the counter"
+            strikes.iter().map(|window| window.start_s).collect::<Vec<_>>(),
+            beats.beats.iter().map(|beat| beat.at_s).collect::<Vec<_>>(),
         );
-        let counter = set
-            .moves
+        let base: i32 = strikes.iter().map(|window| window.volumes[0].damage).sum();
+        let extra: u32 = beats
+            .beats
             .iter()
-            .find(|m| m.id == "director_second_draft")
-            .expect("…and the move it names must be in the table");
-
-        let params: ambition_entity_catalog::smash_counter::CounterParams = counter
-            .windows
-            .iter()
-            .filter_map(|window| window.sustain_effect.as_ref())
-            .find(|effect| {
-                effect.key == ambition_entity_catalog::smash_counter::COUNTER
+            .map(|beat| {
+                let strike: ambition_entity_catalog::smash_riposte::RiposteStrikeParams =
+                    beat.on_time.params.hydrate().expect("a press in time is a strike");
+                strike.damage
             })
-            .expect("the move holds a counter stance")
-            .params
-            .hydrate()
-            .expect("counter params hydrate");
+            .sum();
+        assert!(extra > 0 && (extra as i32) < base, "{extra} more on {base}");
 
-        assert_eq!(
-            params.response,
-            ambition_entity_catalog::smash_teleport::TELEPORT,
-            "his counter must answer with the teleport, not a grab"
-        );
-        let teleport: ambition_entity_catalog::smash_teleport::TeleportParams =
-            params.response_params.hydrate().expect("teleport params hydrate");
-        assert!(
-            teleport.behind_nearest_foe,
-            "the response is an AIMED teleport, so he answers a parry by leaving \
-             rather than by arriving behind the swing"
-        );
-        // Not a recovery: a positive `ledge_assist` would let a ledge catch the
-        // ambush arrival, and would give him a second recovery.
-        assert_eq!(teleport.ledge_assist, 0.0);
-        assert!(
-            params.absorbs_projectiles,
-            "he deletes shots rather than returning them — the difference from \
-             the riposte, and what stops this being strictly better than it"
-        );
+        // It is the riff of the toy guitar, with Smash's numbers.
+        assert_eq!(solo.equips.as_deref(), Some("toy_guitar"));
+        let guitar = ambition_characters::brain::held_item_by_id("toy_guitar").expect("the item is registered");
+        let played = ambition_characters::moveset_prefabs::attack_move_from_melee(&guitar.melee.expect("it is played"));
+        let notes = |riff: &ambition_entity_catalog::MoveBeats| {
+            riff.beats.iter().map(|beat| (beat.at_s, beat.lane, beat.cue.clone())).collect::<Vec<_>>()
+        };
+        assert_eq!(notes(beats), notes(played.beats.as_ref().expect("a riff has beats")));
+        assert_eq!((solo.duration_s, &solo.clip.clip), (played.duration_s, &played.clip.clip));
     }
 
     /// The down swap took the grounded half and left the aerial one. His
     /// borrowed down-special is `DownSpecial::ByPosture` (two moves on two
     /// verbs), so replacing `special_down` must keep his air-down.
     #[test]
-    fn the_counter_displaced_the_ground_low_arc_and_spared_the_falling_edge() {
+    fn the_solo_displaced_the_ground_low_arc_and_spared_the_falling_edge() {
         let set = crate::authored_movesets::shipped("director");
         // Name the id the borrowed table currently provides, not a historical one;
         // a renamed id would make this check pass without testing anything.

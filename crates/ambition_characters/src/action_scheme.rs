@@ -162,6 +162,32 @@ pub fn techniques_of<'a>(
     std::borrow::Cow::Owned(techniques)
 }
 
+/// The controls of a vehicle that a body is inside: what each button does
+/// there. A body in a vehicle steers it, works these, and gets out. It has
+/// none of its own actions, whatever it wears or holds.
+///
+/// The gate and the control prompt both read [`Self::scheme`], so a button
+/// that does nothing in the vehicle is not shown.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct VehicleControls(pub Vec<ActionSpec>);
+
+impl VehicleControls {
+    /// The action scheme of the body inside.
+    pub fn scheme(&self) -> ActionSchemeContract {
+        let mut actions = vec![ActionSpec {
+            id: ActionId::new(ids::INTERACT),
+            slot: ControlSlot::Interact,
+            display_name: None,
+            visual: None,
+            gate: ActionGate::Interact,
+        }];
+        for control in &self.0 {
+            upsert(&mut actions, control.clone());
+        }
+        ActionSchemeContract::new(actions)
+    }
+}
+
 /// The per-tick resolved edges for the content TECHNIQUES a body's scheme puts on
 /// its control slots — the SANCTIONED seam a content technique consumes, in place
 /// of intercepting a raw combat verb in a fragile schedule window.
@@ -190,8 +216,9 @@ pub struct DerivedActionScheme {
     pub scheme: Option<ActionSchemeContract>,
     /// The driven techniques it was derived with (`None`: not the driven body).
     pub driven: Option<DrivenTechniques>,
-    /// Whether the moveset, the techniques and the worn rows were present.
-    pub present: [bool; 3],
+    /// Whether the moveset, the techniques and the worn rows were present, and
+    /// whether the body was inside a vehicle.
+    pub present: [bool; 4],
 }
 
 impl ResolvedTechniqueEdges {
@@ -227,7 +254,7 @@ impl ResolvedTechniqueEdges {
 }
 
 /// A technique the derived scheme declared on a control slot the combat frame has NO device
-/// verb for. These slots are Jump, Burst, and Interact.
+/// verb for. These slots are Jump and Interact.
 ///
 /// Sanic's form toggle then reached around the resolver for the raw verb because declaring a
 /// technique there would have been rejected, which left its control wearing the engine's generic
@@ -347,7 +374,12 @@ pub fn resolve_control_slots(
                 control.blink_released = false;
                 edge
             }
-            ControlSlot::Jump | ControlSlot::Burst | ControlSlot::Interact => {
+            ControlSlot::Burst => {
+                let edge = Edge { pressed: control.burst_pressed, ..Edge::NONE };
+                control.burst_pressed = false;
+                edge
+            }
+            ControlSlot::Jump | ControlSlot::Interact => {
                 unroutable.push(UnroutableTechnique { slot, id: id.to_owned() });
                 continue;
             }
@@ -584,7 +616,7 @@ mod tests {
                 autocancel_after_s: None,
                 sprite_spin_hz: None,
                 equips: None,
-                shot_damage: None,
+                shot_damage: None, beats: None,
                 flow: None,
                 source_motion: None,
             })
@@ -1055,7 +1087,7 @@ mod tests {
     /// routes one: `a_blink_technique_takes_the_blink_edge_from_the_kernel`.)
     #[test]
     fn technique_on_a_non_combat_slot_is_rejected_not_dropped() {
-        for slot in [ControlSlot::Jump, ControlSlot::Burst, ControlSlot::Interact] {
+        for slot in [ControlSlot::Jump, ControlSlot::Interact] {
             let scheme = one_slot_scheme(slot, Some(ActionGate::Technique("warp".into())));
             let mut control = ActorControlFrame::default();
             let mut edges = ResolvedTechniqueEdges::default();

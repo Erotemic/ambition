@@ -131,6 +131,10 @@ impl Run {
     pub fn chart(&self) -> &Arc<Chart> {
         &self.chart
     }
+    /// The state of each of the chart's notes.
+    pub fn states(&self) -> &[NoteState] {
+        &self.states
+    }
     pub fn state(&self, note: usize) -> NoteState {
         self.states[note]
     }

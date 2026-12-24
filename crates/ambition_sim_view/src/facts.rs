@@ -269,6 +269,9 @@ pub struct HeldItemFact {
     /// The swing the holder makes with the item now, when its move is the
     /// swing of an item: the item turns in the hand by it.
     pub swing: Option<ItemSwingFact>,
+    /// The holder plays a riff on it (`MoveSpec::beats`): it hangs across
+    /// the body, not out of the hand.
+    pub played: bool,
     /// The live room of the thing this row draws (`LiveRooms::of`). The
     /// visual is placed by that room's geometry and stamped with it.
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
@@ -439,6 +442,7 @@ pub fn rebuild_held_item_view(
                     aim: (alive && (driven || stated_item_aim(Some(&control.0), held_move_aim(playback), basis).is_some()))
                         .then(|| held_item_world_aim(Some(&control.0), held_move_aim(playback), kin.facing, basis)),
                     swing: playback.filter(|_| alive).and_then(ItemSwingFact::of),
+                    played: alive && playback.is_some_and(|playback| playback.spec.beats.is_some()),
                     room: live.of(body),
                     holder: ItemHolder {
                         body,
@@ -773,6 +777,8 @@ pub struct HostileWieldedItemFact {
     /// The item fires (a gun-sword): it points at `aim_world`. An item that
     /// does not fire points as the hand that holds it is turned.
     pub ranged: bool,
+    /// As [`HeldItemFact::played`].
+    pub played: bool,
     /// Who holds it, for the presentation (as [`HeldItemFact::holder`]).
     pub holder: ItemHolder,
 }
@@ -839,6 +845,7 @@ pub fn rebuild_hostile_wielded_items_view(
             wielder_height,
             room: live.of(entity),
             ranged: held_item.spec.ranged.is_some(),
+            played: playback.is_some_and(|playback| playback.spec.beats.is_some()),
             holder: ItemHolder {
                 body: entity,
                 feature: feature.map(|feature| feature.as_str().to_owned()),

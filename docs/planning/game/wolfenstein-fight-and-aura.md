@@ -170,6 +170,10 @@ You are close on the head at its finish, so she comes clear of it and of you
 (`sealer_x` in `inugami.rs`). She stood on you both before, and a label over
 your body is dimmed: her "Strike now!" could not be read.
 
+**Part 1 is done when** the test passes, each beat is filmed at the player's
+camera, and Jon has played it. The first two are met (2026-12-24). Jon has not
+played it.
+
 ## Part 2: the shared aura
 
 ### What is built
@@ -193,6 +197,11 @@ your body is dimmed: her "Strike now!" could not be read.
 There is no profile in data that names the layers of a form. His conductor
 names them (`Worn` in `inugami.rs`). Add a profile when a second character
 needs the same list.
+
+**Part 2 is done when** he looks at least as good as before, on film beside
+the old look, with shaders on and off. Met on 2026-12-24: the old flame was
+thin spikes on an ellipse, and the new one is full and goes round his outline,
+at Medium and at Potato (shaders off).
 
 ### Next customers
 

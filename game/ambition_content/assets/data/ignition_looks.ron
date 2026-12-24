@@ -33,6 +33,20 @@
             form: Aura(Instinct), direction: WorldUp, reach: 0.55, body_glow: 0.4,
             palette: (edge: (0.01, 0.04, 0.40), middle: (0.10, 0.52, 1.0), core: (0.88, 0.97, 1.0)),
         ),
+        // Fia's Dragon Dash: up about her as she gathers, then a drill that turns
+        // about her line of flight. In the Void it is flattened onto that line.
+        "dragon_dash": (
+            form: Aura(Drill), direction: Wake, reach: 0.55, body_glow: 0.12, flow_speed: 1.6, light: 1.0,
+            rise_s: 0.12, fade_s: 0.25,
+            palette: (edge: (0.42, 0.0, 0.02), middle: (1.0, 0.08, 0.06), core: (1.0, 0.80, 0.62)),
+            spark: (1.0, 0.93, 0.85),
+        ),
+        "dragon_dash_void": (
+            form: Aura(Null), direction: Wake, reach: 0.55, body_glow: 0.12, flow_speed: 1.6, light: 1.0,
+            rise_s: 0.12, fade_s: 0.25,
+            palette: (edge: (0.92, 0.92, 0.95), middle: (0.004, 0.004, 0.006), core: (1.0, 1.0, 1.0)),
+            spark: (1.0, 1.0, 1.0),
+        ),
         // Fires that stand on a bed (`regions: Beds`), by what they burn in.
         // Heights are room units.
         "hearth": (height: Some(60.0), tongue: 0.6, crown: 0.6, flow_speed: 0.8, embers: 0.7),
@@ -80,6 +94,12 @@
     },
     characters: {
         "npc_hotel_prince_fajita": (look: Some("royal_power"), intensity: 1.0),
+        // Lit by the dash alone, until she brakes.
+        "npc_fia": (look: Some("dragon_dash"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
+        "npc_fia_touched": (look: Some("dragon_dash_void"), intensity: 0.8, during: [(row: "fia_dragon_dash", until: Some(11))]),
+        "npc_fia_partial_void": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
+        "npc_fia_void": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
+        "npc_fia_descent_void": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
         "npc_burning_flying_shark": (intensity: 0.0, regions: AuthoredOnly),
         "unicorn": (intensity: 0.0, regions: AuthoredOnly),
         "kelpie": (intensity: 0.0, regions: AuthoredOnly),

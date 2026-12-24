@@ -137,9 +137,7 @@ impl Plugin for AmbitionContentPlugin {
 
         crate::reload::declare_pack_rules(app.world_mut(), &pack);
 
-        ambition_platformer2d::content::publish_ignition_looks(
-            app.world_mut(), ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms, &pack,
-        );
+        crate::reload::publish_ignition_looks(app.world_mut(), &pack);
 
         // Ambition's people are on the player's side (Jon, 2026-10-30: "NPCs in
         // dangerous areas that are aligned with you need to help you fight").

@@ -12,6 +12,8 @@
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             attack_vfx: Some("fia_strike_fx"),
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             tags: ["story", "variant", "void", "smash_skin"],
             barks: (
                 idle: ["I'm only borrowing it.", "Everything is very clear."],

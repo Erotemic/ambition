@@ -248,23 +248,29 @@ impl ContentSchemaHandler for MovesetSchema {
         }
         // A take can use a move that a borrower authors directly.
         // Never read an inherited move. Resolution must not depend on file order.
-        let mut resolved = Vec::with_capacity(borrowers.len());
-        for (path, entity) in borrowers {
-            let id = entity.id.as_str();
-            match resolve_derived(&table, &authored, entity) {
-                Ok(contract) => resolved.push((id.to_string(), contract)),
-                Err(problem) => out.report(
-                    AggregateOutcome::refusal(DiagnosticCode::MalformedProviderBinding, problem)
-                        .in_source(path)
-                        .fix(
-                            "name an archetype that authors its own table, and prefixes \
-                             that every one of its move ids carries; take moves only from \
-                             an entity that authors them, by an id this table does not have",
-                        ),
-                ),
+        // An entity that wears a table as it is (a form of a fighter) can wear
+        // a derived one, so those come after all the others.
+        let (wearers, borrowers): (Vec<_>, Vec<_>) =
+            borrowers.into_iter().partition(|(_, entity)| wears_a_table_whole(entity));
+        for step in [borrowers, wearers] {
+            let mut resolved = Vec::with_capacity(step.len());
+            for (path, entity) in step {
+                let id = entity.id.as_str();
+                match resolve_derived(&table, &authored, entity) {
+                    Ok(contract) => resolved.push((id.to_string(), contract)),
+                    Err(problem) => out.report(
+                        AggregateOutcome::refusal(DiagnosticCode::MalformedProviderBinding, problem)
+                            .in_source(path)
+                            .fix(
+                                "name an archetype that authors its own table, and prefixes \
+                                 that every one of its move ids carries; take moves only from \
+                                 an entity that authors them, by an id this table does not have",
+                            ),
+                    ),
+                }
             }
+            table.extend(resolved);
         }
-        table.extend(resolved);
         if !out.failed() {
             for contract in table.values_mut() {
                 contract.apply_smash_charge_defaults();
@@ -273,6 +279,15 @@ impl ContentSchemaHandler for MovesetSchema {
         }
         Aggregation::Defined
     }
+}
+
+/// Whether `entity` only wears another entity's table, under that table's move
+/// ids.
+fn wears_a_table_whole(entity: &EntityDef) -> bool {
+    let contracts = &entity.contracts;
+    contracts.borrows.as_ref().is_some_and(|borrow| borrow.prefixes.is_empty())
+        && contracts.moveset.is_none()
+        && contracts.takes.is_empty()
 }
 
 /// A derived table, whole: the borrowed archetype's table under the borrower's

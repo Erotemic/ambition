@@ -287,6 +287,8 @@ pub struct PlatformerPresentationPlugin;
 impl Plugin for PlatformerPresentationPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(crate::quality::VisualQualityPlugin);
+        // Without it, text that names the product family draws nothing.
+        crate::ui_fonts::UiFontsPlugin::ensure_installed(app);
         app.add_systems(
             Startup,
             spawn_main_camera.in_set(PlatformerPresentationSetupSet),
@@ -333,6 +335,17 @@ pub fn gameplay_camera_layers() -> bevy::camera::visibility::RenderLayers {
         ambition_platformer2d_shared_tangle::camera_layers::PORTAL_WINDOW_RENDER_LAYER,
     );
     layers
+}
+
+/// The layer of a thing that the gameplay cameras draw and a portal's capture
+/// does not.
+pub fn main_view_layer() -> bevy::camera::visibility::RenderLayers {
+    #[cfg(feature = "portal_render")]
+    return bevy::camera::visibility::RenderLayers::layer(
+        ambition_platformer2d_shared_tangle::camera_layers::PORTAL_WINDOW_RENDER_LAYER,
+    );
+    #[cfg(not(feature = "portal_render"))]
+    return bevy::camera::visibility::RenderLayers::layer(0);
 }
 
 /// The camera the live-room split gave one of its views (V5).

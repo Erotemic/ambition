@@ -2586,6 +2586,28 @@ pub fn resolve_camera_observation(
     last_subject_placement.retain(|(view, ..)| views.contains(*view));
 }
 
+/// How the stick reads in the room that the view frames. A room can have a view
+/// frame of its own (`RoomMetadata::view_frame`), and the stick then follows
+/// it: `tick_controlled_brains` reads the stick by the same rule. What draws a
+/// stick asks here, so its marks agree with what the stick does.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct ViewedStick<'w, 's> {
+    views: bevy::prelude::Query<'w, 's, &'static ResolvedCameraSnapshot>,
+    rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs<'w, 's>,
+}
+
+impl ViewedStick<'_, '_> {
+    /// `mode`, the player's own, under the frame of the first framed view's room.
+    pub fn mode(&self, mode: ae::InputFrameMode) -> ae::InputFrameMode {
+        self.views
+            .iter()
+            .find_map(ResolvedCameraSnapshot::frame)
+            .and_then(|frame| self.rooms.definition_in(frame.room))
+            .and_then(|room| room.spec().metadata.view_frame)
+            .map_or(mode, |frame| mode.under_camera(frame))
+    }
+}
+
 /// Ordering handle for the camera observation resolve.
 ///
 /// Everything that FEEDS the resolve (the host's presentation layout) orders

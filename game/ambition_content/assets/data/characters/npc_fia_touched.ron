@@ -12,6 +12,8 @@
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             attack_vfx: Some("fia_strike_fx"),
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             // A story look; in Smash she wears it powered (`npc_fia_partial_void`).
             tags: ["story", "variant", "void"],
             barks: (

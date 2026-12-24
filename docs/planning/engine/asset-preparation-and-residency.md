@@ -214,7 +214,7 @@ runtime boundary is what splits.
 
 - **Library root layout is complete (`8e1719cab`).** The shared library has
   named source, runtime, review, and quality roots. Selected runtime members
-  define package inputs. See the [migration receipt](external-art-library-migration.md).
+  define package inputs. See the [library guide](../../../game/ambition_content_library/README.md).
   The remaining residency measures below need a new baseline.
 - Source and runtime products now have separate roots. The player tileset
   `sprite_player_robot_v3` (used only by the `PlayerStart` entity's editor

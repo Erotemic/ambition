@@ -1234,7 +1234,7 @@ Useful landmarks:
 
 - `crates/ambition_platformer2d_core` — reusable movement and geometry logic;
 - `crates/ambition_platformer2d_shared_tangle` — lifecycle, schedule, and shared platformer vocabulary;
-- `crates/ambition_platformer2d_actor` — the largest body of gameplay machinery;
+- `crates/ambition_platformer2d_actor` — the body, control, and action kernel;
 - `crates/ambition_platformer2d_runtime` — canonical runtime/session state;
 - `crates/ambition_render` — presentation systems;
 - `crates/ambition_game_shell` — title routes, startup, launchers, and session bridging;
@@ -1923,12 +1923,14 @@ The important Rust lesson is that entity IDs and newtyped identities replace lon
 
 The important architecture lesson is that `None` at the title screen is meaningful. There is no gameplay world there.
 
-### Compatibility projections
+### One authority for live state
 
-Some legacy systems may still consume resident Bevy resources projected from the canonical session world. When working in this area, determine whether you are editing:
+The session root entity owns the live world components. Systems read and mutate
+them directly, through `SessionWorldRef` and `SessionWorldMut`. No Bevy resource
+holds a synchronized copy. When you work in this area, determine whether you
+are editing:
 
 - canonical state;
-- a temporary derived projection;
 - presentation state;
 - immutable authored data.
 
@@ -1943,7 +1945,7 @@ Start with the active room in `PlatformerSessionWorld`. Trace how it reaches:
 - music selection;
 - reset or portal logic.
 
-Mark every clone and every resource projection. This is the best way to understand where the current architecture is clean and where migration remains.
+Mark every clone and every `SessionWorldRef`. This shows you which systems read the canonical state and which values are copies.
 
 ## 17. Providers, preparation, and one-shot authorization
 
@@ -1951,7 +1953,7 @@ A provider is a game that can be linked into the shared host. Read:
 
 - [`../../crates/ambition_platformer2d_provider/src/lifecycle.rs`](../../crates/ambition_platformer2d_provider/src/lifecycle.rs)
 - [`../../game/ambition_content/src/provider.rs`](../../game/ambition_content/src/provider.rs)
-- the equivalent provider files in `game/ambition_demo_sanic`, `game/ambition_demo_mary_o`, and `game/ambition_demo_pocket`.
+- `src/provider.rs` in `game/ambition_demo_sanic` and `game/ambition_demo_mary_o`, and `src/lib.rs` in `game/ambition_demo_pocket`.
 
 The lifecycle is intentionally explicit:
 

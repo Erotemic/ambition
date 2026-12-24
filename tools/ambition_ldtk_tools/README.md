@@ -46,19 +46,21 @@ PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools schema valida
   --require-schema
 
 # Authoring helpers.
+# An area spec is RON; `specs/dark_room_area.ron` is an example.
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools area create \
-  tools/ambition_ldtk_tools/specs/goblin_encounter_area.yaml \
-  --dry-run
+  <new_area>.ron --dry-run
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools area create \
-  tools/ambition_ldtk_tools/specs/goblin_encounter_area.yaml
-# Regenerate an existing spec-owned level in place.
+  <new_area>.ron
+# Regenerate an existing spec-owned level in place (remove --dry-run to write).
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools area create \
-  tools/ambition_ldtk_tools/specs/goblin_encounter_area.yaml \
-  --replace-existing
+  tools/ambition_ldtk_tools/specs/dark_room_area.ron \
+  --replace-existing --dry-run
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools entity add \
-  tools/ambition_ldtk_tools/specs/hub_lab_door.yaml   # a batch spec; or --level/--identifier/--px flags
+  tools/ambition_ldtk_tools/specs/examples/companion_dog_central_hub_basement.yaml \
+  --dry-run   # a batch spec; or --level/--identifier/--px flags
+# `specs/examples/moving_platform_def.yaml` shows the format of a definition spec.
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools def register-entity \
-  tools/ambition_ldtk_tools/specs/encounter_and_switch_entities.yaml \
+  <new_entities>.yaml \
   --in-place
 
 # Once a noun EXISTS, `register-entity` refuses it — that refusal is what stops

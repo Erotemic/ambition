@@ -83,6 +83,7 @@ pub fn tick_boss_idle_barks(
             rotation_now,
         ) {
             vfx.for_room(rooms.of(entity)).write(VfxMessage::SpeechBubble {
+                speaker: Some(entity),
                 pos: boss.bark_anchor(),
                 text: line.to_string(),
             });

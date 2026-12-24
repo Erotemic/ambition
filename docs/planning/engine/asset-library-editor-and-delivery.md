@@ -1,6 +1,6 @@
 # Asset library, editor and content delivery
 
-**State:** selected slices; architecture revision 2026-11-21. The live queue owns execution:
+**State:** selected slices; architecture revision 2026-11-21. Queue rows:
 [ASSET-SELECTION](../queue.md#asset-selection--one-selected-file-contract-for-runtime-and-tools---done-2026-11-17),
 [ASSET-PUBLISH](../queue.md#asset-publish--selection-does-not-audit-old-bundle-payloads---done-2026-11-17),
 and [ASSET-PREVIEW](../queue.md#asset-preview--local-composition-and-release-audit-are-separate-operations).
@@ -471,7 +471,7 @@ releases, but neither is required for the first rsync workflow.
 ## Work slices and promotion triggers
 
 These are possible work slices. They are **not** a second execution queue.
-Only [the live queue](../queue.md) selects implementation work.
+Only [the work queues](../queues/README.md) select implementation work.
 
 | Slice | Promote when | Completion evidence |
 | --- | --- | --- |

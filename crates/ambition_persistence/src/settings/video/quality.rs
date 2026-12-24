@@ -340,6 +340,21 @@ impl ShaderBudget {
 pub struct ParticleBudget {
     pub max_particles: u32,
     pub spawn_rate_scale: f32,
+    /// Absent from an older saved budget: flat, as it was then.
+    #[serde(default)]
+    pub detail: ParticleDetail,
+}
+
+/// How a procedural particle is drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ParticleDetail {
+    /// A plain coloured square.
+    #[default]
+    Flat,
+    /// Lit smoke that curls and tears, glowing sparks, tumbling chips.
+    Drawn,
+    /// [`Self::Drawn`], with fuller smoke and a wider glow.
+    Rich,
 }
 
 /// How many pixels the frame is rasterised into, and how many samples each one
@@ -534,6 +549,7 @@ impl VisualQualityBudget {
                 particles: ParticleBudget {
                     max_particles: 16,
                     spawn_rate_scale: 0.1,
+                    detail: ParticleDetail::Flat,
                 },
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Off, darkness: DarknessQuality::Flat },
                 raster: RasterBudget {
@@ -568,6 +584,7 @@ impl VisualQualityBudget {
                 particles: ParticleBudget {
                     max_particles: 128,
                     spawn_rate_scale: 0.5,
+                    detail: ParticleDetail::Flat,
                 },
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Mask, darkness: DarknessQuality::AroundThePlayer },
                 raster: RasterBudget {
@@ -602,6 +619,7 @@ impl VisualQualityBudget {
                 particles: ParticleBudget {
                     max_particles: 256,
                     spawn_rate_scale: 0.75,
+                    detail: ParticleDetail::Drawn,
                 },
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Mask, darkness: DarknessQuality::AroundThePlayer },
                 raster: RasterBudget {
@@ -636,6 +654,7 @@ impl VisualQualityBudget {
                 particles: ParticleBudget {
                     max_particles: 512,
                     spawn_rate_scale: 1.0,
+                    detail: ParticleDetail::Rich,
                 },
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Smooth, darkness: DarknessQuality::LightMap },
                 raster: RasterBudget {
@@ -670,6 +689,7 @@ impl VisualQualityBudget {
                 particles: ParticleBudget {
                     max_particles: 1024,
                     spawn_rate_scale: 1.0,
+                    detail: ParticleDetail::Rich,
                 },
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Light, darkness: DarknessQuality::ShadowedLightMap },
                 raster: RasterBudget {

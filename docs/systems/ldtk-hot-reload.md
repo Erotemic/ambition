@@ -19,7 +19,8 @@ The canonical developer deck provides:
 - `F5`: overview camera for large or stitched spaces.
 
 The physical bindings live in
-`crates/ambition_platformer2d_shared_tangle/src/developer_hotkeys.rs`.
+`crates/ambition_platformer2d_host/src/developer_keys.rs`. See
+[developer hotkeys](developer-hotkeys.md).
 
 Before and after significant LDtk edits, run:
 
@@ -33,13 +34,14 @@ PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools doctor \
 A local developer GGRS session does not block hot reload. The reload transaction:
 
 1. records whether the app owns a local SyncTest session;
-2. queues complete removal of that session and cancels any active proof pulse;
-3. validates and prepares the candidate LDtk world without mutating live state;
-4. commits the world and prepared-content identity atomically on success;
-5. starts a fresh zero-distance local GGRS baseline at frame zero.
+2. validates and prepares the candidate LDtk world without mutating live state;
+3. publishes the candidate room, then commits the prepared content and its
+   identity only if that room published;
+4. after the commit, stops the local session and releases its ownership;
+5. lets the session owner start a new local GGRS baseline.
 
-If validation fails, live content and its epoch remain unchanged and the local
-baseline is still restarted against that unchanged identity.
+If the reload is refused, live content, its epoch and the running local session
+remain unchanged. The owner is `game/ambition_app/src/app/dev_runtime.rs`.
 
 An external or P2P GGRS session is different: one peer cannot change content
 unilaterally. Hot reload is rejected until a coordinated peer content barrier is

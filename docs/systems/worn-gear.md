@@ -49,8 +49,8 @@ A game declares its gear in a `worn_gear` file of its pack (schema
 "space_helmet": (
     anchor: Head,
     slot: "head",
-    back: Some("sprites/space_helmet_back.png"),
-    front: Some("sprites/space_helmet_front.png"),
+    back: Some("sprites/full/space_helmet_back.png"),
+    front: Some("sprites/full/space_helmet_front.png"),
     size: (64.0, 64.0),
     socket: (0.5, 0.58),
     fits: {

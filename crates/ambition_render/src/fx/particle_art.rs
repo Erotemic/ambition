@@ -1,0 +1,288 @@
+//! What a particle looks like above the lowest quality tiers.
+//!
+//! One atlas, drawn here once and shared by every particle, so a crowd of
+//! them stays one batch. A cell holds brightness and coverage only; the
+//! particle's own colour tints it. `None` ([`ParticleDetail::Flat`]) is the
+//! plain square, and moves exactly as it always has.
+
+use ambition_persistence::settings::ParticleDetail;
+use bevy::math::Vec2 as BVec2;
+use bevy::prelude::*;
+
+use super::{ParticleKind, ParticleVisual, STREAK_SECONDS};
+
+const CELL: usize = 64;
+const COLUMNS: usize = 6;
+/// Puff variants. Each is a row, and its columns are the ages of the puff.
+const PUFFS: usize = 3;
+const ROWS: usize = PUFFS + 2;
+/// After the puffs: shard shapes, the spark, the streak, then the coin.
+const SHARDS: usize = 4;
+const SPARK: usize = PUFFS * COLUMNS + SHARDS;
+const STREAK: usize = SPARK + 1;
+const COIN: usize = STREAK + 1;
+
+/// The spark's halo is drawn at this brightness and its tint is raised to
+/// match, so the core saturates to white-hot and the halo keeps the colour.
+const HALO: f32 = 0.5;
+
+/// How many times as long as its square a drawn puff stays up.
+pub(super) const SMOKE_LINGERS: f32 = 1.8;
+
+#[derive(Clone)]
+pub struct ParticleArt {
+    image: Handle<Image>,
+    layout: Handle<TextureAtlasLayout>,
+}
+
+/// The size, turn, colour and cell of one particle on one frame.
+pub struct Dressing {
+    pub size: BVec2,
+    pub turn: f32,
+    pub color: Color,
+    pub cell: usize,
+}
+
+impl ParticleArt {
+    pub fn draw(images: &mut Assets<Image>, layouts: &mut Assets<TextureAtlasLayout>) -> Self {
+        Self {
+            image: images.add(atlas_image()),
+            layout: layouts.add(TextureAtlasLayout::from_grid(
+                UVec2::splat(CELL as u32),
+                COLUMNS as u32,
+                ROWS as u32,
+                None,
+                None,
+            )),
+        }
+    }
+
+    pub fn bind(&self, sprite: &mut Sprite, cell: usize) {
+        if sprite.image != self.image {
+            sprite.image = self.image.clone();
+            sprite.texture_atlas = Some(TextureAtlas { layout: self.layout.clone(), index: cell });
+        } else if let Some(atlas) = &mut sprite.texture_atlas {
+            atlas.index = cell;
+        }
+    }
+}
+
+/// Whether the drawn art covers this kind. A heart brings its own picture.
+pub fn covers(kind: ParticleKind) -> bool {
+    kind != ParticleKind::Heart
+}
+
+/// A stable number in `0..1` for one particle and one use of it.
+fn vary(seed: u32, use_of: u32) -> f32 {
+    let mut h = seed.wrapping_mul(0x9E37_79B9) ^ use_of.wrapping_mul(0x85EB_CA6B);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x2C1B_3C6D);
+    h ^= h >> 13;
+    (h & 0xFFFF) as f32 / 65535.0
+}
+
+/// How `p` is drawn at this moment. `heading` is the angle of its velocity on
+/// screen.
+pub(super) fn dress(p: &ParticleVisual, seed: u32, heading: f32, detail: ParticleDetail) -> Dressing {
+    let t = (p.age / p.lifetime).clamp(0.0, 1.0);
+    let [r, g, b, a] = p.rgba;
+    let side = if vary(seed, 1) < 0.5 { -1.0 } else { 1.0 };
+    let speed = p.vel.length();
+    match p.kind {
+        ParticleKind::Dust => {
+            // Opens fast, then keeps swelling slowly while it thins and tears.
+            let opened = 1.0 - (1.0 - t).powi(3);
+            let full = if detail == ParticleDetail::Rich { 1.2 } else { 1.0 };
+            let size = full * p.radius * (2.6 + 3.6 * opened) * (0.8 + 0.5 * vary(seed, 2));
+            let variant = (vary(seed, 3) * PUFFS as f32) as usize % PUFFS;
+            let stage = ((t * COLUMNS as f32) as usize).min(COLUMNS - 1);
+            Dressing {
+                size: BVec2::splat(size),
+                turn: std::f32::consts::TAU * vary(seed, 4) * 0.12 * side + side * 0.7 * opened,
+                color: Color::srgba(r, g, b, a * (1.0 - t).powf(0.6)),
+                cell: variant * COLUMNS + stage,
+            }
+        }
+        ParticleKind::Shard => Dressing {
+            size: BVec2::splat(p.radius * 2.4 * (1.0 - 0.15 * t)),
+            // It tumbles as it flies, each piece at its own rate.
+            turn: side * (vary(seed, 4) * 6.0 + p.age * (6.0 + 12.0 * vary(seed, 5))),
+            color: Color::srgba(r, g, b, a * (1.0 - t * t)),
+            cell: PUFFS * COLUMNS + (vary(seed, 3) * SHARDS as f32) as usize % SHARDS,
+        },
+        ParticleKind::Coin => Dressing {
+            // Spins about its upright axis.
+            size: BVec2::new((p.age * 22.0).cos().abs().max(0.15), 1.0) * p.radius * 2.2,
+            turn: 0.0,
+            color: Color::srgba(r, g, b, a * (1.0 - t.powi(6))),
+            cell: COIN,
+        },
+        ParticleKind::Spark | ParticleKind::Streak => {
+            let streak = p.kind == ParticleKind::Streak;
+            let hot = 1.0 / HALO;
+            let width = if streak { p.radius * 2.2 * (1.0 - 0.6 * t) } else { p.radius * 1.9 * (1.0 - 0.5 * t) };
+            let glow = if detail == ParticleDetail::Rich { 1.35 } else { 1.0 };
+            let reach = if streak { STREAK_SECONDS * 1.6 } else { STREAK_SECONDS * 1.2 };
+            // A twinkle, faster as the spark dies.
+            let flicker = 0.82 + 0.18 * (p.age * 70.0 + vary(seed, 6) * 6.0).sin();
+            Dressing {
+                size: BVec2::new((speed * reach).max(width * 1.4), width) * glow,
+                turn: heading,
+                color: Color::srgba(r * hot, g * hot, b * hot, a * (1.0 - t * t) * flicker),
+                cell: if streak { STREAK } else { SPARK },
+            }
+        }
+        ParticleKind::Heart => unreachable!("a heart is not dressed from the particle atlas"),
+    }
+}
+
+/// How far a drawn puff has curled sideways and lifted since it opened. A
+/// flat particle has no such drift.
+pub(super) fn curl(p: &ParticleVisual, seed: u32) -> BVec2 {
+    if p.kind != ParticleKind::Dust {
+        return BVec2::ZERO;
+    }
+    let sway = (p.age * (5.0 + 4.0 * vary(seed, 7)) + vary(seed, 8) * 6.3).sin();
+    BVec2::new(sway * 26.0 * p.age, 34.0 * p.age)
+}
+
+/// Smooth value noise, one octave, repeatable for one `seed`.
+fn noise(x: f32, y: f32, seed: u32) -> f32 {
+    let at = |ix: f32, iy: f32| {
+        vary((ix as i32 as u32).wrapping_mul(7919) ^ (iy as i32 as u32).wrapping_mul(104_729), seed)
+    };
+    let (ix, iy) = (x.floor(), y.floor());
+    let ease = |v: f32| v * v * (3.0 - 2.0 * v);
+    let (fx, fy) = (ease(x - ix), ease(y - iy));
+    let top = at(ix, iy) + (at(ix + 1.0, iy) - at(ix, iy)) * fx;
+    let low = at(ix, iy + 1.0) + (at(ix + 1.0, iy + 1.0) - at(ix, iy + 1.0)) * fx;
+    top + (low - top) * fy
+}
+
+fn billow(x: f32, y: f32, seed: u32) -> f32 {
+    noise(x, y, seed) * 0.55 + noise(x * 2.1, y * 2.1, seed + 1) * 0.3 + noise(x * 4.3, y * 4.3, seed + 2) * 0.15
+}
+
+fn smoothstep(from: f32, to: f32, v: f32) -> f32 {
+    let t = ((v - from) / (to - from)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Brightness and coverage of a puff at `(x, y)` in `-1..1`, `y` up: billows
+/// that run into each other, lit from above, and torn open as they age.
+fn puff(x: f32, y: f32, variant: usize, age: f32) -> (f32, f32) {
+    let seed = variant as u32 * 31 + 5;
+    let height = |x: f32, y: f32| {
+        // Bend the plane first, so no billow is a plain disc.
+        let wx = x + (billow(x * 2.4 + 3.0, y * 2.4 + 7.0, seed + 90) - 0.5) * 0.42;
+        let wy = y + (billow(x * 2.4 + 8.0, y * 2.4 + 1.0, seed + 97) - 0.5) * 0.42;
+        let mut sum = 0.0;
+        for lobe in 0..8u32 {
+            let around = std::f32::consts::TAU * (lobe as f32 * 0.382 + 0.2 * vary(seed, lobe + 20));
+            let out = 0.44 * ((lobe as f32 + vary(seed, lobe + 40)) / 8.0).sqrt();
+            let size = 0.34 + 0.18 * vary(seed, lobe + 60);
+            let (dx, dy) = (wx - around.cos() * out, wy - around.sin() * out);
+            sum += (1.0 - (dx * dx + dy * dy) / (size * size)).max(0.0).powi(2);
+        }
+        (sum * 0.8).min(1.6).sqrt()
+    };
+    let here = height(x, y);
+    // The slope toward the light, which is up and a little to the left.
+    let slope = (here - height(x - 0.05, y + 0.10)) / 0.11;
+    let grain = billow(x * 3.0 + 9.0, y * 3.0 + 4.0, seed);
+    let body = smoothstep(0.08, 1.0, here);
+    // The holes open from the thin rim inward.
+    let eaten = smoothstep(age * 1.3 - 0.45, age * 1.3 + 0.15, grain * 0.75 + here * 0.40);
+    let shade = 0.82 + 0.085 * slope.clamp(-1.8, 1.8) + 0.16 * (grain - 0.5);
+    (shade.clamp(0.42, 1.0), body * eaten)
+}
+
+/// Four angular chips, each with one bright and one dark face.
+fn shard(x: f32, y: f32, shape: usize) -> (f32, f32) {
+    let corners: [&[(f32, f32)]; SHARDS] = [
+        &[(-0.7, -0.4), (0.1, -0.75), (0.75, 0.2), (-0.1, 0.7)],
+        &[(-0.6, -0.6), (0.7, -0.35), (0.05, 0.8)],
+        &[(-0.8, 0.0), (-0.1, -0.55), (0.8, -0.15), (0.45, 0.5), (-0.35, 0.45)],
+        &[(-0.35, -0.8), (0.4, -0.45), (0.3, 0.75), (-0.4, 0.35)],
+    ];
+    let ring = corners[shape];
+    let mut inside = f32::MAX;
+    for (i, &(ax, ay)) in ring.iter().enumerate() {
+        let (bx, by) = ring[(i + 1) % ring.len()];
+        let (ex, ey) = (bx - ax, by - ay);
+        inside = inside.min((ex * (y - ay) - ey * (x - ax)) / ex.hypot(ey));
+    }
+    let ridge = y - x * 0.4 - 0.05;
+    let shade = if ridge > 0.0 { 1.0 } else { 0.62 };
+    let rim = 1.0 - 0.25 * (1.0 - smoothstep(0.04, 0.14, inside));
+    (shade * rim, smoothstep(0.0, 0.05, inside))
+}
+
+/// A round coin: a bright rim, a darker field and a raised bar.
+fn coin(x: f32, y: f32) -> (f32, f32) {
+    let d = x.hypot(y);
+    let bar = x.abs() < 0.13 && y.abs() < 0.42;
+    let shade = if d > 0.76 || bar { 1.0 } else { 0.74 + 0.12 * y };
+    (shade, 1.0 - smoothstep(0.88, 0.95, d))
+}
+
+/// A hot core in a coloured halo. A streak is the same light drawn out, with
+/// its head at `+x`.
+fn light(x: f32, y: f32, streak: bool) -> (f32, f32) {
+    let (core, halo) = if streak {
+        let along = ((x + 1.0) * 0.5).clamp(0.0, 1.0);
+        let body = along.powf(0.8) * (1.0 - smoothstep(0.82, 1.0, along));
+        let across = y.abs() / (0.22 + 0.55 * along);
+        (body * (1.0 - smoothstep(0.1, 0.45, across)), body * (1.0 - across).clamp(0.0, 1.0).powi(2))
+    } else {
+        let d = x.hypot(y);
+        (1.0 - smoothstep(0.16, 0.42, d), (1.0 - d).clamp(0.0, 1.0).powi(2))
+    };
+    (HALO + (1.0 - HALO) * core, (core + halo * 0.8).min(1.0))
+}
+
+fn atlas_image() -> Image {
+    use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+    let (width, height) = (CELL * COLUMNS, CELL * ROWS);
+    let mut data = Vec::with_capacity(width * height * 4);
+    for row in 0..height {
+        for column in 0..width {
+            let cell = (row / CELL) * COLUMNS + column / CELL;
+            // Two samples each way, for an antialiased edge.
+            let (mut shade, mut cover) = (0.0, 0.0);
+            for (sx, sy) in [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)] {
+                // The cell's edge texels stay clear, so a neighbour never bleeds in.
+                let x = (((column % CELL) as f32 + sx) / CELL as f32 * 2.0 - 1.0) * 1.05;
+                let y = (1.0 - ((row % CELL) as f32 + sy) / CELL as f32 * 2.0) * 1.05;
+                let (s, c) = if x.abs() > 1.0 || y.abs() > 1.0 {
+                    (0.0, 0.0)
+                } else if cell < PUFFS * COLUMNS {
+                    puff(x, y, cell / COLUMNS, (cell % COLUMNS) as f32 / COLUMNS as f32)
+                } else if cell < SPARK {
+                    shard(x, y, cell - PUFFS * COLUMNS)
+                } else if cell == SPARK || cell == STREAK {
+                    light(x, y, cell == STREAK)
+                } else if cell == COIN {
+                    coin(x, y)
+                } else {
+                    (0.0, 0.0)
+                };
+                shade += s * c;
+                cover += c;
+            }
+            let shade = if cover > 0.0 { shade / cover } else { 1.0 };
+            let grey = (shade * 255.0) as u8;
+            data.extend_from_slice(&[grey, grey, grey, (cover * 0.25 * 255.0) as u8]);
+        }
+    }
+    let mut image = Image::new(
+        Extent3d { width: width as u32, height: height as u32, depth_or_array_layers: 1 },
+        TextureDimension::D2,
+        data,
+        TextureFormat::Rgba8UnormSrgb,
+        bevy::asset::RenderAssetUsages::RENDER_WORLD,
+    );
+    // Smooth at any size, whatever the project's default for pixel art.
+    image.sampler = bevy::image::ImageSampler::linear();
+    image
+}

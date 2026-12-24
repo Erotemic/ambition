@@ -11,7 +11,7 @@ and real rollback. Keep the intentional groups and required components below.
 **Authority:** [engine architecture](architecture.md),
 [actor decomposition](actor-monolith-decomposition.md), and
 [capability composition](capability-and-runtime-composition.md).
-**Execution order:** [the queue](../queue.md). This page holds candidate work
+**Execution order:** [the work queues](../queues/README.md). This page holds candidate work
 and design rules. It is not a second execution queue.
 **Baseline:** commit `5b47f840ac9f37c7a0a39d54fd296dceb804fc72`, scanned on
 2026-10-25 local time. See the
@@ -260,7 +260,7 @@ For each selected packet:
    and integration tests. Follow `AGENTS.md` target-bind instructions before
    any Cargo build.
 7. Keep the implementation and its behavior witness in one reviewable change.
-   Put its execution row in `queue.md` while active, and remove the row when
+   Put its item on the page in `queues/` that owns it while active, and remove the row when
    done. Keep only a short receipt when another open item needs it.
 
 **End state:** each foundation has one clear responsibility. An upper domain

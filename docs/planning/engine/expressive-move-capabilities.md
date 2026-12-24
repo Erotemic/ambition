@@ -5,7 +5,7 @@ move can own itself. It is not a status page for Smash content; that is
 [`../demos/smash-parity-inventory.md`](../demos/smash-parity-inventory.md).
 Admission of authored techniques is in
 [authored technique admission](authored-technique-admission.md). Work is in
-[`../queue.md`](../queue.md).
+the [work queues](../queues/README.md).
 
 Standing lessons:
 

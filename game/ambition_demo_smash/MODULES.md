@@ -6,7 +6,7 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
-| [`ascent`](src/ascent.rs) | A fighter who changes form as a match goes: Mallory starts as herself, turns to Malice on her first strike, and turns to Heart of Gold when her Limit fills. |
+| [`ascent`](src/ascent.rs) | A fighter who changes form as a match goes: Mallory starts as herself, turns to Malice on the first hit she lands or takes, and turns to Heart of Gold when her Limit fills. |
 | [`autoplay`](src/autoplay.rs) | An unattended *real* Smash match for phone/desktop profiling. |
 | [`bolt`](src/bolt.rs) | The steered bolt, end to end in this game. |
 | [`bomb`](src/bomb.rs) | The bomb, end to end in this game. |

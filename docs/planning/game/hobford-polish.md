@@ -1,11 +1,11 @@
 # Hobford polish: getting the intro right (started 2026-11-14)
 
-The top item of the queue (Jon, 2026-11-14): "Getting the intro right should
-be considered the top task in the queue." Polish is the primary task, not a
-step on the way to the planning backlog. Go back to architecture work only
-when there is nothing left that would make Hobford richer or more
-believable. Jon expects to give feedback on each pass; each pass does the
-best it can and reports with screenshots.
+**State:** OPEN, not selected as a whole. The [work queues](../queues/README.md)
+select the current work.
+
+Jon, 2026-11-14: "Getting the intro right should be considered the top task in
+the queue." He expects to give feedback on each pass. Each pass does the best
+it can and reports with screenshots.
 
 The level itself is described in [level 1](level-1.md); the rules this page
 applies are in the [level design guide](../../authoring/level-design-guide.md).

@@ -712,7 +712,7 @@ hurtbox model on every authoring family.
 **Removal, cost and acceptance.** Remove the boss positional join and
 copied source layout facts that are not explicit overrides. Remove competing
 implicit alias choices only for the binding they now share. Keep the
-[boss/character 3b receipt](boss-character-unification.md) and the current
+[boss/character construction](boss-system.md#character-construction-unification) and the current
 plural sprite authoring families. This is a native preparation change,
 not a new DSL, string cache or runtime resolver.
 

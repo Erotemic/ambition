@@ -66,7 +66,7 @@ You cannot compute that over a sequence of `App` mutations without first
 buffering them into a value and canonicalising it — and that buffer *is* the
 pure definition. `&mut App` does not remove it; it hides it in a staging
 resource and makes "is content complete yet?" unanswerable. That is not
-academic: `RollbackSessionContract` compares content identity every frame and
+academic: `RollbackTimelineContract` compares content identity every frame and
 invalidates the session when it changes.
 
 **The decisive evidence is the machinery `Plugin::build` already forced us to
@@ -112,6 +112,9 @@ order. Preparation therefore produces two products:
 PreparedContent          — validated, canonical, fingerprinted authored data
 PreparedCapabilityPlan   — ordered plugin installation + declared schema
 ```
+
+(2026-12-23: `PreparedCapabilityPlan` is the name of the concept here. No type in
+source has that name.)
 
 **Ambition owns this plan explicitly**; a Bevy `PluginGroup` is its *lowering*,
 not its substitute. `plugin_group` supplies ordered `Box<dyn Plugin>` installation

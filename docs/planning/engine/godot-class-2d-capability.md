@@ -146,7 +146,7 @@ adapter is removed:
 
 This is a *test of the current architecture*, not a call for an Ambition scene
 tree or a Godot-compatible editor. Link each failing customer to its owning
-planning page. The execution order belongs only in `docs/planning/queue.md`.
+planning page. The execution order belongs only in the [work queues](../queues/README.md).
 
 **October 11 additional extraction checks:**
 
@@ -439,7 +439,7 @@ Do not open a campaign because a Godot feature list contains a noun.
 
 These are the broad gaps currently most likely to block the competitive target.
 Their execution order still comes from [`../roadmap.md`](../roadmap.md) and
-[`../queue.md`](../queue.md).
+the [work queues](../queues/README.md).
 
 1. **authoritative-state/lifetime/reconstitution correctness** — specialized
    simulation is only a strength if it remains coherent under real lifecycle and

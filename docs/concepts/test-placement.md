@@ -77,8 +77,7 @@ python scripts/agent_query.py tests "<invariant>"
 ./run_tests.sh -p <owner> -k <substring>
 ```
 
-For the complete headless merge gate:
-
-```bash
-./run_tests.sh
-```
+`./run_tests.sh` is the broad backbone for a handoff or milestone. It does not
+run every test. See
+[validation states and cadence](testing-and-validation.md#validation-states-and-cadence)
+for the check that each boundary needs.

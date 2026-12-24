@@ -512,7 +512,7 @@ struct RoomFacts<'a> {
     claims: BTreeMap<(Option<LiveRoomInstance>, String), Entity>,
     present: &'a dyn Fn(Option<LiveRoomInstance>, &str) -> bool,
     /// Lines spoken this tick: the room, where the bubble goes, the line.
-    said: Vec<(Option<LiveRoomInstance>, ae::Vec2, String)>,
+    said: Vec<(Option<LiveRoomInstance>, Entity, ae::Vec2, String)>,
     /// The hours an hour away (day * 24 + hour) already has each thing held,
     /// by the bodies that caught up before this one, on this tick or an
     /// earlier one ([`LifeLedger::bookings`]), by the room's definition id.
@@ -1014,8 +1014,8 @@ pub(crate) fn live_lives(
         }
     }
     // What was said: a speech bubble over the speaker, in its room.
-    for (room, at, line) in facts.said {
-        vfx.write_in(room, ambition_vfx::vfx::VfxMessage::SpeechBubble { pos: at, text: line });
+    for (room, speaker, at, line) in facts.said {
+        vfx.write_in(room, ambition_vfx::vfx::VfxMessage::SpeechBubble { speaker: Some(speaker), pos: at, text: line });
     }
 }
 
@@ -1463,7 +1463,7 @@ fn carry_out(
                     stop(life, LifeStop::NothingToSay(target));
                     return Carried::Waits;
                 };
-                facts.said.push((look.room, look.speaks_at, line.clone()));
+                facts.said.push((look.room, look.body, look.speaks_at, line.clone()));
                 if hold(life, book, cycle, now, SAY) {
                     return Carried::Waits;
                 }

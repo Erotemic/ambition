@@ -55,6 +55,10 @@ pub enum WorldLabelFamily {
     Speech,
 }
 
+/// How far over the top of the picture a line can start and still be brought
+/// down into it: about the height of a boss's head over its body box.
+const SPEECH_OVER_TOP: f32 = 140.0;
+
 impl WorldLabelFamily {
     /// The scale of a label of this family in a view that shows `zoom` times
     /// the height of the shipped default view.
@@ -649,8 +653,10 @@ pub fn layout_world_labels(
                 let one_line = font_px * settings.fallback_line_ratio * scale;
                 let said_at = anchor;
                 anchor.y += ((size.y - one_line) * 0.5).max(0.0);
-                // Someone at the edge of the picture is still read whole.
-                anchor = bounded_anchor(anchor, size, picture.filter(|picture| picture.contains(said_at)));
+                // Someone at the edge of the picture is still read whole. A tall
+                // speaker under the top of it has their line over the top.
+                let heard = |picture: &Rect| Rect { max: picture.max + Vec2::Y * SPEECH_OVER_TOP, ..*picture }.contains(said_at);
+                anchor = bounded_anchor(anchor, size, picture.filter(heard));
             }
             placements.push(LabelPlacement {
                 owner_id: label.owner_id.clone(),

@@ -145,12 +145,20 @@ CONSEQUENCE the game states. The world does nothing on its own.**
    does. Jon: *"we could build a new on death policy if we ever want something
    more elaborate."* Grow it then.
 
+   **2026-12-23 note:** the axis now exists. `ParticipantRecovery` is
+   `AtRespawnPoint` (the default) or `BesidePartner`, and `DeathRules` also has a
+   recovery wait. Both are in `crates/ambition_combat/src/death_rules.rs`.
+   `return_a_fallen_participant` in
+   `crates/ambition_platformer2d_runtime/src/sandbox_reset.rs` applies them.
+
    ⛔ **and default-off has a cost that must be paid by AUTHORING, not by a
    safer default.** A game that states nothing gets `Never`, and with the reflex
    respawn deleted its bodies fall out of the world forever. That is exactly how
    this landed: Sanic said nothing and `the_pit_still_swallows_him_at_any_ring_count`
-   went red with `sent_home: false`. Every host states its rules — Ambition and
-   Sanic `replay_level_after(0.0)`, Mary-O `replay_level_after(DEATH_DWELL)`.
+   went red with `sent_home: false`. Every host states its rules. The games now
+   author them in `room_rules.ron` (`replay_level_after_death_s` and
+   `recovery_wait_s`; schema in `crates/ambition_combat/src/room_rules.rs`). Read
+   the current values there.
 
 5. **Deletions, not additions.** `apply_home_reset_policy` is deleted — its two
    jobs become nothing, because the body is dead and the consequence is authored.
@@ -195,8 +203,10 @@ question. The new vocabulary is `DeathRules` and must not be folded into it.
   out of the world. ⛔ never `insert_resource` them: the type is not the key,
   the SCOPE is, and a second game declaring the same scope panics at build.
 - Never hang a level reset off an individual death. Ask the roster.
-- `RulesetOwnsDeath` is subsumed: the ruleset owns the consequence by
-  construction now. Do not grow a second suppression marker beside it.
+- `RulesetOwnsDeath` (corrected 2026-12-23) is still a live marker. Match
+  fighters, bosses and conducted giant hands carry it, and the damage path reads
+  it. Do not remove it as dead code. Do not grow a second suppression marker
+  beside it.
 - Per-participant lives are a known follow-on: `MaryOLevelState.lives` is on the
   level owner, which is the same single-player assumption in a second place. It
   moves when Mary-O actually goes 2P; do not bake the level-owned counter deeper

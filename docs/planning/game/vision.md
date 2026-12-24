@@ -59,7 +59,7 @@ shared, fixed split or adaptively split/rejoined. When the rules allow independe
 exploration, participants may occupy different rooms/regions. The engine
 already supports this: separated seats each keep a live room, and each view draws
 its own room. A second player joins only in an opt-in mode, by an explicit gesture
-(Q153, ruled 2026-10-19; queue row LOCAL-PLAY-MODES).
+(Q153, ruled 2026-10-19).
 
 See [`multiplayer.md`](multiplayer.md).
 

@@ -15,6 +15,16 @@ const DRAW_INTERVAL_S = 0.14;
 const SHOT_SPEED = 640.0;
 // The gun's muzzle, from his body's centre, before facing.
 const MUZZLE = [70.0, -18.0];
+// Rocq stands on a car's roof. A target under it is safe from an aimed shot,
+// so he marks three places as the warning starts and shoots down through the
+// planks: where the target is, and one on each side. The gaps between them are
+// wider than a robot.
+const ROOF_DEEP = 20.0;
+// The inside of his car, from end to end. It is at the same place in the
+// freight's tail and in the Hall (`make_specs.py`, `tail_cars`).
+const CAR = [1088.0, 1568.0];
+const PLANK_SPREAD = 72.0;
+const PLANK_ORDER = [0.0, -1.0, 1.0];
 
 // The dynamite: three sticks lobbed to land round you, each a blast.
 const STICKS = 3;
@@ -50,6 +60,9 @@ fn declare() {
            #{ key: "marshal_gallus.draw", fields: [
                #{ tag: 1, name: "cooldown_s", kind: "f32" },
                #{ tag: 2, name: "shots", kind: "u32" },
+               #{ tag: 3, name: "under", kind: "bool" },
+               #{ tag: 4, name: "mark_x", kind: "f32" },
+               #{ tag: 5, name: "mark_y", kind: "f32" },
            ] },
            #{ key: "marshal_gallus.sticks", fields: [
                #{ tag: 1, name: "cooldown_s", kind: "f32" },
@@ -81,7 +94,7 @@ fn declare() {
        entries: [
            #{ key: "quickdraw", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "gallus_quickdraw" },
-              writes: ["marshal_gallus.draw"], requests: ["projectile", "effect", "sound"], limit: 6, idle: "reset" },
+              writes: ["marshal_gallus.draw"], requests: ["attack_mark", "projectile", "effect", "sound"], limit: 8, idle: "reset" },
            #{ key: "dynamite", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "gallus_dynamite" },
               writes: ["marshal_gallus.sticks"], requests: ["attack_mark", "projectile", "effect", "sound"], limit: 12, idle: "reset" },
@@ -132,15 +145,53 @@ fn aim(from, to) {
     if dx == 0.0 && dy == 0.0 { [1.0, 0.0] } else { [dx, dy] }
 }
 
+// Where shot `n` comes through the roof. At an end of the car, the place that
+// would be outside is on the other side, past the two that are inside.
+fn plank_x(at, n) {
+    let side = global::PLANK_ORDER[n];
+    let x = at + side * global::PLANK_SPREAD;
+    if x < global::CAR[0] + 16.0 || x > global::CAR[1] - 16.0 { at - 2.0 * side * global::PLANK_SPREAD } else { x }
+}
+
 fn quickdraw() {
     let caster = this.trigger;
     if !caster.alive || type_of(caster.room_size) == "()" { return; }
     let draw = this.state.draw;
     draw.cooldown_s = max(0.0, draw.cooldown_s - this.dt);
     let gun = muzzle(caster);
+    let roof = caster.body_center[1] + caster.body_half_size[1] + global::ROOF_DEEP;
+    if caster.telegraphing && caster.telegraph_progress < 0.2 && !draw.under && type_of(caster.target) != "()"
+        && caster.target[1] > roof && caster.target[0] > global::CAR[0] && caster.target[0] < global::CAR[1] {
+        draw.under = true;
+        draw.mark_x = caster.target[0];
+        draw.mark_y = caster.target[1];
+    }
+    if caster.telegraphing && draw.under {
+        let floor = draw.mark_y + 24.0;
+        for n in 0..global::DRAW_SHOTS {
+            this.requests.push(mark(n, [plank_x(draw.mark_x, n), (roof + floor) * 0.5], [(floor - roof) * 0.5, 9.0],
+                                    caster.telegraph_progress, "band", 1.5708, 0.0));
+        }
+    }
     if caster.telegraphing && draw.cooldown_s <= 0.0 {
         this.requests.push(request("effect", #{ at: gun, fx: "alert_ping", scale: 0.9 }));
         draw.cooldown_s = global::WARN_INTERVAL_S;
+    }
+    if caster.pressed && draw.under {
+        if draw.shots == 0 { draw.cooldown_s = 0.0; }
+        if draw.cooldown_s <= 0.0 && draw.shots < global::DRAW_SHOTS {
+            let hole = [plank_x(draw.mark_x, draw.shots), roof];
+            this.requests.push(request("projectile", #{
+                origin: hole, dir: [0.0, 1.0], speed: global::SHOT_SPEED,
+                damage: 1, max_lifetime: 0.6, half_extent: [8.0, 4.0], visual_id: "pistol_round",
+            }));
+            this.requests.push(request("effect", #{ at: hole, fx: "alert_ping", scale: 0.7 }));
+            this.requests.push(request("sound", #{ cue: "enemy.pirate.pistol_shoot", at: hole }));
+            draw.shots += 1;
+            draw.cooldown_s = global::DRAW_INTERVAL_S;
+        }
+        this.state.draw = draw;
+        return;
     }
     if caster.pressed && type_of(caster.target) != "()" {
         if draw.shots == 0 { draw.cooldown_s = 0.0; }

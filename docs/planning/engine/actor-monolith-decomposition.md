@@ -12,7 +12,7 @@ successful carve; see [ADR 0039](../../adr/0039-evidence-based-crate-boundaries.
 exit condition.
 **Doctrine and target authorities:** [engine architecture](architecture.md).
 **Packets:** [ownership migration packets](actor-monolith-work-frontier.md).
-**Priority:** [the queue](../queue.md).
+**Priority:** [the work queues](../queues/README.md).
 
 ## Goal
 

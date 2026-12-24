@@ -11,7 +11,7 @@ reassessment](architecture-reassessment-and-composable-multiplayer.md).
 
 **Source review:** 2026-10-10. The full text search used the supplied `1d668f4a` source archive. Key host, timing, collision, navigation, combat, and presentation sites were checked again against `Erotemic/ambition` `main` at `9c6318bc`. The latter branch has more work than the archive. Before implementation, check each named site at the then-current commit.
 
-**Owner:** Simulation host and its game composition. Each capability owns its own rate-dependent mechanics. This page records the cross-domain plan. `docs/planning/queue.md` remains the execution queue.
+**Owner:** Simulation host and its game composition. Each capability owns its own rate-dependent mechanics. This page records the cross-domain plan. The [work queues](../queues/README.md) select execution.
 
 ## Current source qualification
 

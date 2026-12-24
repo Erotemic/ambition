@@ -109,7 +109,7 @@ The *number* is not the current phone percentage; recensus before a new cut.
 
 These are **not** an active optimization queue. Keep each proposed lever
 available for a reproduced target-profile hotspot and bounded A/B. Related
-selected tasks continue to live in `queue.md`, with conditional work in
+selected tasks live in `queues/`, with conditional work in
 `tracks.md`.
 
 | Historical proposal | Current disposition / specific work to preserve |
@@ -194,7 +194,7 @@ plans supersede older requests.
 
 The October 17 priority order is obsolete: some items were implemented,
 others were superseded by later probes. Use the newest run outcome above and
-`queue.md` for active work. For an unselected optimization, reproduce the
+the pages in `queues/` for active work. For an unselected optimization, reproduce the
 cost on a current machine/profile, identify its source and compare the
 smallest bounded change before reopening an old P-number.
 

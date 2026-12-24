@@ -228,9 +228,8 @@ within 1% on the first free step. Preserve that discriminating assertion,
 as well as clock progression, A1 saddle maps and admitted footprint writes.
 The kernel's weak/strong unit fixture supports the same distinction.
 
-The new [REL7 rearm case](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
-can give a refused rider a Ride pose hold. Fix the accepted grant at the
-mount owner; replacing the movement kernel would not correct that fact.
+A refused rider gets no Ride pose hold: the mount owner grants one rearm for
+each empty saddle ([REL7](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant), landed 2026-12-01).
 Capture below has a different hit-release policy and still needs its own
 motion projection. Keep the current native launch storage and ordinary
 free-body path; this audit establishes no performance change.

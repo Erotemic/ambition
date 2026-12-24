@@ -8,7 +8,7 @@ shared application protocol, capability multiplicity and portable detach
 remain open. The [situational capability follow-up](#withdraw-a-situational-capability-when-control-leaves-its-body)
 closed its one own-key retirement gap on 2026-12-01, and its native
 possession acceptance ran on 2026-12-04 in Hobford Lane.
-[The queue](../queue.md) selects execution order.
+[The work queues](../queues/README.md) select execution order.
 
 **Scope:** source-owned contributions, their application lifetime, and their
 typed projections into actor semantics. Resources and payments stay with

@@ -111,8 +111,9 @@ dependencies, outputs, and whether it mutates checked-in content.
 ## Planning, incubation, and history
 
 - [`planning/`](planning/README.md) is the master plan and live queue.
-- Design incubation lives in the separate private story repository — not in this
-  repo, and not assumed to be cloned or accessible.
+- Design incubation lives in the separate private story repository
+  (`ambition_story`), not in this repo. Most agents have it as a sibling
+  checkout; builds, tests and scripts must not depend on it.
 - [`vision/`](vision/index.md) contains auxiliary vision notes; binding direction
   lives in `planning/vision.md`.
 - There is no archive. Delete superseded reviews, migrations and handoffs when

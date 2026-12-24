@@ -61,10 +61,8 @@ User work, 2026-11-01 and 2026-11-02:
   only its top left quarter (one plain panel for each block).
   `apply_entity_art` now keeps a tiled block tiled, and
   `fit_tiled_block_tiles` fits a skinned block that has art. The art
-  (`terrain/skins.py::breakable_brick`): four courses of raised bricks in a
-  near-black rim, a crack through two bricks and a chipped corner. Faces are
-  darker than the ground in a light room and lighter in a dark room, where
-  the room's accent glows in the crack. Native captures of World 1-1, 1-2,
+  (`terrain/skins.py::breakable_brick`): a brick bond in the ground material of
+  the room, with no crack. The pattern continues across blocks that touch. Native captures of World 1-1, 1-2,
   1-4 and 2-1 show it. Published: the starlight, stardune, starless and
   void_castle skins, and the `entities` target (the unthemed brick uses the
   same drawer in brick red). Art producer: `f4b35ff`.
@@ -81,7 +79,7 @@ Built: `game/ambition_demo_mary_o` (content) and `game/ambition_demo_mary_o_app`
   The shared provider has keyboard, touch, music and SFX. After `5de79ab7f`,
   code is 15.84 MiB with Brotli; the cold visit fetched 29.22 MiB. The working
   budget is 32 MiB. Browser captures and focused Python checks passed. See the
-  [measurement](../../../dev/benchmark-candidates/mary-o-web-startup.md) and
+  [measurement](../../../dev/measurement-logs/mary-o-web-startup.md) and
   [web recipe](../../recipes/web-build.md#standalone-mary-o).
 - Web startup and movement audio (`5de79ab7f`): the standalone host could start
   before its art and music were ready, and it lacked movement feedback. The

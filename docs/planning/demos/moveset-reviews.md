@@ -85,7 +85,7 @@ Also free: `barrow_crawler`, `barrow_toaster`, `barrow_wight`, `cyclops` and `ko
 Also free: `history_wildlife`, `hotel_ghosts`, `mites`, `ninja_duelists` and `steam_automaton` (2026-12-11: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 Also free: `art_amphitheatre`, `art_combatants`, `bugbear`, `business_monsters`, `club_defenders`, `cockatrice`, `driver_ants`, `elemental_attacks`, `fantasy_defenders`, `fantasy_imps`, `fantasy_wildlife`, `flying_shark`, `fsm_noodling`, `ground_birds`, `heavy_creature_slams`, `horse_archer`, `neural_cathedral`, `noodle_monsters`, `resonant_reach`, `starless_wisp`, `story_stacks`, `tengu_defenders`, `workshop_deeps` (2026-12-12: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 Also free: `geppetto`, `hobford_adventurers`, `officer` and `wren` (2026-12-23: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
-Also free: `papa_bear` (2026-12-23: its file quotes no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
+Also free: `authority_guards` and `papa_bear` (2026-12-23: Jon has not reviewed their moves). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 
 These are historical attribution categories, not design authority. Fighters
 in either category can be redesigned within §1. A fighter moving between

@@ -7,6 +7,7 @@
 //! ([`TakenOver`](ambition_platformer2d_actor::body::direction::TakenOver)),
 //! and a life yields to it.
 
+use ambition_platformer2d_actor::body::BodyStep;
 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
 use bevy::prelude::*;
 
@@ -54,8 +55,8 @@ impl Plugin for NpcLivesPlugin {
         app.add_systems(
             sim,
             crate::social::observe_harm
-                .after(ambition_platformer2d_actor::body::apply_actor_stimuli)
-                .before(ambition_platformer2d_actor::body::rally_allies_to_the_fight)
+                .after(BodyStep::HarmTaken)
+                .before(BodyStep::AlliesRally)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
         );
         crate::social::publish_conditions(app);
@@ -127,7 +128,7 @@ impl Plugin for NpcLivesPlugin {
             )
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
-                .after(ambition_platformer2d_actor::body::visit::settle_visits)
+                .after(BodyStep::VisitsSettled)
                 .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Use),
         );
         // What the seats offer each body, for the Interact selection, which
@@ -153,7 +154,7 @@ impl Plugin for NpcLivesPlugin {
             crate::gathering::hold_voices
                 .run_if(any_with_component::<ambition_platformer2d_actor::body::VoiceHeld>)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
-                .before(ambition_platformer2d_actor::body::tick_npc_idle_barks),
+                .before(BodyStep::IdleBarks),
         );
         // The lives in the durable save: mirrored like every other durable
         // family, restored on the tick a loaded save is applied, and cleared
@@ -193,8 +194,8 @@ impl Plugin for NpcLivesPlugin {
             crate::expedition::pause_waiting_members
                 .run_if(any_with_component::<ambition_platformer2d_actor::body::journey::Journey>)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
-                .after(ambition_platformer2d_actor::body::journey::drive_journeys)
-                .before(ambition_platformer2d_actor::body::direction::leave_through_zones),
+                .after(BodyStep::JourneysDriven)
+                .before(BodyStep::BodiesLeave),
         );
         app.add_observer(crate::life::yield_when_taken_over);
     }

@@ -162,7 +162,9 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
                     .run_if(bevy::prelude::any_with_component::<body::PendingChallenge>)
                     .in_set(GameplayGated)
                     .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::Dialogue)),
-                body::apply_actor_stimuli.run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::events::ActorStimulus>),
+                body::apply_actor_stimuli
+                    .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::events::ActorStimulus>)
+                    .in_set(body::BodyStep::HarmTaken),
                 // After the flip that announces a provocation, and after the
                 // release that announces its end, so both land this tick.
                 crate::effect_bus::apply_npc_provocations
@@ -835,7 +837,7 @@ impl Plugin for WorldPrepSchedulePlugin {
                 // Actor targeting/decision, movement, read-model projection, and contact
                 // damage are registered below on their owning phase sets.
                 // Ambient NPC chatter (parrot squawks, etc.) on its own timer.
-                tick_npc_idle_barks,
+                tick_npc_idle_barks.in_set(body::BodyStep::IdleBarks),
             )
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep),

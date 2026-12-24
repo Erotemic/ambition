@@ -63,6 +63,7 @@ pub mod watch;
 pub mod instrument;
 pub mod delight;
 pub mod riding;
+mod steps;
 pub mod visit;
 pub mod place;
 pub mod direction;
@@ -76,6 +77,7 @@ pub mod rally;
 pub mod witnesses;
 pub use rally::WitnessedThreat;
 pub use rally::rally_allies_to_the_fight;
+pub use steps::BodyStep;
 pub mod prop_contacts;
 mod beat_cues;
 pub use beat_cues::play_beat_cues;
@@ -344,6 +346,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
             sim,
             crate::body::visit::settle_visits
                 .run_if(any_with_component::<crate::body::visit::Visit>)
+                .in_set(BodyStep::VisitsSettled)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .after(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Pickup)
                 .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Use),
@@ -394,7 +397,9 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
             (
                 crate::body::journey::resume_journeys
                     .run_if(|journeys: Res<crate::body::journey::Journeys>| !journeys.records.is_empty()),
-                crate::body::journey::drive_journeys.run_if(any_with_component::<crate::body::journey::Journey>),
+                crate::body::journey::drive_journeys
+                    .run_if(any_with_component::<crate::body::journey::Journey>)
+                    .in_set(BodyStep::JourneysDriven),
                 crate::body::journey::keep_journey_brains.run_if(any_with_component::<crate::body::journey::Journey>),
             )
                 .chain()
@@ -438,6 +443,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
             sim,
             crate::body::direction::leave_through_zones
                 .run_if(any_with_component::<crate::body::direction::Leaving>)
+                .in_set(BodyStep::BodiesLeave)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .after(crate::body::visit::settle_visits)
                 .after(ambition_platformer2d_shared_tangle::schedule::ItemPickupSet::CoreHeldItems)

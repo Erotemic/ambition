@@ -77,6 +77,12 @@ fn review_audio(_app: &mut App) {
 
 use crate::common::opening_review;
 
+/// A new story game: the workshop, and only the kit Scout wakes with. The
+/// inn and the West withhold no verb, so the bag must.
+fn story_start(app: &mut App) {
+    ambition_content::start_profile::apply(app, Some("story")).expect("the pack states the story start");
+}
+
 fn new_game() -> App {
     workshop(true)
 }
@@ -85,10 +91,14 @@ fn workshop(show_startup: bool) -> App {
     use ambition_app::app::{build_visible_app_with, StartRoomMustResolve, StartRoomOverride, VisibleRenderMode};
 
     let mut app = if let Some(dir) = opening_review::directory() {
-        opening_review::app(dir, Some(ALICE), review_audio)
+        opening_review::app(dir, Some(ALICE), |app| {
+            story_start(app);
+            review_audio(app);
+        })
     } else {
         let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, |app| {
             review_audio(app);
+            story_start(app);
             app.insert_resource(StartRoomOverride(ALICE.into()));
             app.insert_resource(StartRoomMustResolve);
         });

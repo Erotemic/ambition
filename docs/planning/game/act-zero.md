@@ -781,6 +781,8 @@ gait. Try a hand against the wall, an unsteady first step and a pause
 before walking. Give Alice and Bob sick portrait expressions for the
 arrival and recovery lines. Preserve their individual expressions and
 mouth motion. Use the same recovery state in the world and dialogue.
+Each has a `sick` portrait, and one check of the save selects it and the
+pale world tint (`presentation/gate_sickness.rs`).
 Check both travelers apart, seated and after reload. Clear the signs
 when each recovers. Keep unaffected Scout responsive.
 
@@ -794,13 +796,22 @@ or Fantasy encounter. Stop before the train plot.
 
 ## How to accept the opening
 
+### The hour in the valley
+
+The valley's sky follows the day clock, so the raid comes at first light and
+residents go to bed after dark. `day_cycle.rs` lists the themes that are
+under the sky and how deep the night is in each one. The valley's night is
+less deep than the town of the Math dimension, because its art is dark wood
+and dark green.
+
 ### Route review
 
 Both routes ran from the startup card to a fresh load at the Lie-Down
 Inn at Medium quality. The delivery route took 46 crossings. The
 rescue-first route took 35. Both used normal travel and allowed time
 to read. Both found Alice and Bob at the inn after the reload.
-The walks use keyboard input and the starting kit. They omit the optional
+The walks use keyboard input and the `story` start profile: the bag holds
+the sword only, so no room lends Scout a later move. They omit the optional
 lesson. Check that exercise separately with `intro_training`.
 
 On Linux, select a new directory for each recording. The last command

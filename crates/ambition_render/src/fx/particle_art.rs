@@ -370,7 +370,9 @@ fn atlas_image() -> Image {
 /// as it ages, and it goes out by coming apart along them.
 fn blast(x: f32, y: f32, age: f32) -> (f32, f32) {
     let flow = age * 3.2;
-    let half = (0.34 + 0.58 * smoothstep(0.0, 0.30, x)) * (1.0 - x.powi(4)).max(0.0).sqrt();
+    let half = (0.34 + 0.58 * smoothstep(0.0, 0.30, x)) * (1.0 - x.powi(4)).max(0.0).sqrt()
+        // A round root, for a blast that starts inside the frame.
+        * (x / 0.08).min(1.0).sqrt();
     // Long streaks: slow along the column, quick across it.
     let streak = noise(x * 3.0 - flow + 40.0, y * 7.0 + 20.0, 3) * 0.6 + noise(x * 7.0 - 2.0 * flow + 60.0, y * 15.0 + 40.0, 4) * 0.4;
     let ragged = (streak - 0.5) * (0.35 + 1.1 * x + 0.5 * age);

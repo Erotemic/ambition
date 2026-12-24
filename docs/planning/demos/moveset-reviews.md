@@ -49,6 +49,7 @@ to the maintainer.
 | Performer | tilts, smashes, aerials | *"attacks rarely ever feel like they connect"*; larger, longer-lived hitboxes; posing and sequencing closer to Smash Ultimate | first pass shipped; keep evaluating feel in the Smash demo (`normal_contact_windows_match_the_authored_light_and_pose_clock`) |
 | Director | up-B | *"Mewtwo / Palutena / Zelda style teleports"* | his idea; execution *"isn't great right now"*; polish invited, low priority |
 | Director | side-B | *"I want the director to have side-b be the pk-thunder style 'mind' attack."* | |
+| Director | down-B | *"he pulls out a guitar, and a guitar-hero track … running an opponent over like a train"*; a press on each note does a little extra damage | shipped 2026-12-24 (*Guitar Solo*) in place of his counter |
 | Officer | side-B | *"we should also polish the officer and give him a side b that pulls out and shoots a gun."* | The pistol moved to neutral-B when the car took side-B. |
 | Officer | shield | *"this is a push, not a hit"* | |
 | Projectile Polygon | neutral-B | *"This should have parity with samus / mewtwo 'b', so that means it needs to be able to store a charge and fire at different sizes."* | |

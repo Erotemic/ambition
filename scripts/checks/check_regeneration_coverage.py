@@ -58,7 +58,10 @@ def authored_sources():
     for relative in paths:
         if not relative or "tests" in Path(relative).parts:
             continue
-        text = (ROOT / relative).read_text(encoding="utf8")
+        source = ROOT / relative
+        if not source.exists():
+            continue  # deleted in the working tree, still in the index
+        text = source.read_text(encoding="utf8")
         if relative.endswith(".rs"):
             text = re.split(r"#\[cfg\(test\)\]", text, maxsplit=1)[0]
         text = re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/',

@@ -477,11 +477,11 @@ pub(crate) fn capture_current_frame(app: &mut App) {
         request_capture(&mut commands, &target, &mut progress);
     }).after(CaptureCameraSet));
     let started = std::time::Instant::now();
-    while !app.world().resource::<CaptureProgress>().completed {
+    while !app.world().resource::<CaptureProgress>().is_over() {
         assert!(started.elapsed() < ambition_app::app::readiness::READINESS_CEILING, "the frame capture did not complete");
         app.update();
     }
-    assert!(!app.world().resource::<CaptureProgress>().failed);
+    assert_eq!(*app.world().resource::<CaptureProgress>(), CaptureProgress::Written);
     assert!(app.world().resource::<CaptureSettings>().output.is_file());
 }
 

@@ -457,6 +457,12 @@ pub fn admission_refusals(
                     });
                 }
             }
+            for problem in mv.beats.iter().flat_map(|beats| beats.problems(mv.duration_s)) {
+                refusals.push(AdmissionRefusal {
+                    character: id.to_string(),
+                    detail: format!("{id} / {} / beats: {problem}", mv.id),
+                });
+            }
             for (site, effect) in mv.effect_refs() {
                 // ⭐ THE SITE TRAVELS WITH THE EFFECT. `effect_refs` went to the
                 // trouble of labelling every reference and this call discarded

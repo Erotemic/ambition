@@ -181,9 +181,9 @@ pub struct PresentedPlatforms(std::collections::HashMap<(LiveRoomInstance, usize
 fn sheet_flipped(look: &PlatformLook, platform: &MovingPlatformState, air_x: f32) -> bool {
     let through_air = platform.velocity_x().unwrap_or(0.0) - air_x;
     if through_air == 0.0 {
-        return !look.faces_right;
+        return look.authored_faces_left;
     }
-    (through_air < 0.0) == look.faces_right
+    (through_air < 0.0) != look.authored_faces_left
 }
 
 /// The picture of one moving platform, tied to its index in the authoritative
@@ -690,7 +690,7 @@ mod tests {
                 frame_px: [100.0, 60.0],
                 span_px: [2.0, 98.0],
                 top_px: 40.0,
-                faces_right: true,
+                authored_faces_left: false,
                 front_row: Some("rail".into()),
                 rim_px: Some(12.0),
             })])))
@@ -878,7 +878,7 @@ mod tests {
             frame_px: [217.0, 125.0],
             span_px: [40.0, 176.0],
             top_px: 60.0,
-            faces_right: true,
+            authored_faces_left: false,
             front_row: None,
             rim_px: None,
         }

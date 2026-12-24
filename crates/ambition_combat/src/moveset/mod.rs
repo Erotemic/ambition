@@ -418,6 +418,10 @@ pub struct MovePlayback {
     /// Reset every time the cursor moves, so a flow that loops back to a wait
     /// waits again rather than inheriting the last visit's patience.
     pub flow_wait_s: f32,
+    /// The beats of [`MoveSpec::beats`] that a press played, and those that
+    /// are over: played or spoiled. Bit `i` is beat `i`.
+    pub beats_played: u16,
+    pub beats_judged: u16,
     /// Seconds of this use's proper time spent going ROUND the authored loop
     /// ([`MoveSpec::repeat`]) — `0.0` for a move that plays once.
     ///
@@ -888,6 +892,8 @@ impl MovePlayback {
             // reads this.
             flow_node: 0,
             flow_wait_s: 0.0,
+            beats_played: 0,
+            beats_judged: 0,
             // What the flat swing published for a move no direction asked for.
             // `with_attack_intent` is the seam that says otherwise.
             attack_intent: AttackIntent::Forward,
@@ -1817,6 +1823,37 @@ pub fn advance_move_playback(
             }
         }
 
+        // A press on a beat fires its effect. The move's clock judges it, so a
+        // hit's hold gives the player as much more time as it gives the riff.
+        if let Some(beats) = pb.spec.beats.as_ref() {
+            let pressed = aim_sticks.get(owner).is_ok_and(|(control, _)| {
+                control.0.special_pressed || control.0.melee_pressed
+            });
+            match pressed.then(|| beats.press(t, pb.beats_judged)).flatten() {
+                Some(ambition_entity_catalog::BeatPress::Played(index)) => {
+                    pb.beats_judged |= 1 << index;
+                    pb.beats_played |= 1 << index;
+                    let beat = &beats.beats[index];
+                    let cue = beat.cue.clone().map(|cue| MoveEventKind::Sfx { cue });
+                    for kind in std::iter::once(MoveEventKind::Effect(beat.on_time.clone())).chain(cue) {
+                        events.write(MoveEventMessage {
+                            action_interval: None,
+                            world_offset: ae::Vec2::ZERO,
+                            world_pose: ambition_vfx::FxPose::UPRIGHT,
+                            owner,
+                            move_id: pb.spec.id.clone(),
+                            move_instance: pb.instance,
+                            presentation_source: presentation_source.clone(),
+                            kind,
+                            ranged: None,
+                        });
+                    }
+                }
+                Some(ambition_entity_catalog::BeatPress::Spoiled(index)) => pb.beats_judged |= 1 << index,
+                None => {}
+            }
+        }
+
         // ── THE AUTHORED FLOW ────────────────────────────────────────────
         //
         // ⭐⭐ WHAT HAPPENS NEXT, BASED ON WHAT HAPPENED BEFORE — the one thing
@@ -2392,9 +2429,10 @@ pub fn buffer_combat_action_presses(
         Option<&ae::BodyKinematics>,
         Option<&ae::BodyGroundState>,
         Option<&ae::BodyShieldState>,
+        Option<&MovePlayback>,
     )>,
 ) {
-    for (entity, control, tuning, mut state, mut resolved, mut buffer, scale, kin, ground, shield) in &mut bodies {
+    for (entity, control, tuning, mut state, mut resolved, mut buffer, scale, kin, ground, shield, playback) in &mut bodies {
         let releasing_guard = shield.is_some_and(|shield| shield.drop_lag_timer > 0.0);
         if !buffer.is_empty() && !releasing_guard {
             // Buffered presses use the body's own clock.
@@ -2410,6 +2448,13 @@ pub fn buffer_combat_action_presses(
         }
         let frame = &control.0;
         let window = tuning.action_buffer_s.max(0.0);
+        // A press on a riff is spent there ([`MoveSpec::beats`]).
+        let in_a_riff = playback.is_some_and(|playback| {
+            playback.spec.beats.as_ref().is_some_and(|beats| beats.owns_press(playback.t))
+        });
+        if in_a_riff {
+            resolved.pressed = None;
+        }
         if let Some(intent) = resolved.pressed {
             buffer.attack = window;
             state.buffered_press = Some(intent);
@@ -2435,7 +2480,7 @@ pub fn buffer_combat_action_presses(
         // buffered press must be replayed verbatim rather than reinterpreted
         // from the live stick later" — and the attack slot beside it had obeyed
         // it since M1.
-        if frame.special_pressed {
+        if frame.special_pressed && !in_a_riff {
             buffer.special = window;
             state.buffered_special = Some(
                 ambition_characters::actor::attack_gesture::SpecialGestureIntent {

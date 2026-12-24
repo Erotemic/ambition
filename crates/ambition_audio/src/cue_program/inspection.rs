@@ -47,11 +47,11 @@ impl PreparedMusicCues {
 }
 
 fn wait_bound(section: &PreparedMusicSection, exit: &MusicExitRule) -> Option<f64> {
-    if !section.looped && !matches!(exit, MusicExitRule::Immediate) {
+    if !section.looping && !matches!(exit, MusicExitRule::Immediate) {
         return section.file_duration_seconds;
     }
     let pass = section
-        .looped
+        .looping
         .then_some(
             section
                 .file_duration_seconds

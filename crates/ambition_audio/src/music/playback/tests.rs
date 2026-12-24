@@ -60,7 +60,7 @@ impl MusicVoiceOutput for Output {
 }
 
 impl Output {
-    fn request(&self, id: &str, layers: usize, looped: bool) -> MusicPlaybackRequest {
+    fn request(&self, id: &str, layers: usize, looping: bool) -> MusicPlaybackRequest {
         MusicPlaybackRequest {
             start_after: None,
             use_id: Default::default(),
@@ -73,7 +73,7 @@ impl Output {
             },
             state_id: None,
             phase_policy: MusicPhasePolicy::default(),
-            looped,
+            looping,
             fade_seconds: 0.0,
             release_seconds: 0.0,
             layer_fade_seconds: 0.0,
@@ -204,10 +204,10 @@ fn partial_admission_retires_the_group_and_exhausts_a_bounded_retry() {
 
 #[test]
 fn stopped_loops_retry_but_finished_one_shots_do_not_restart() {
-    for looped in [false, true] {
+    for looping in [false, true] {
         let mut playback = MusicPlayback::default();
         let mut output = Output::default();
-        let request = output.request("music", 1, looped);
+        let request = output.request("music", 1, looping);
         playback.request(request.clone());
         playback.advance(&mut output, 0.0, 1.0);
         playback.advance(&mut output, 0.1, 1.0);
@@ -224,8 +224,8 @@ fn stopped_loops_retry_but_finished_one_shots_do_not_restart() {
             playback.request(request.clone());
             playback.advance(&mut output, frame as f64 * 0.1, 1.0);
         }
-        assert_eq!(output.resumed.len(), if looped { 2 } else { 1 });
-        assert_eq!(playback.current().is_some(), looped);
+        assert_eq!(output.resumed.len(), if looping { 2 } else { 1 });
+        assert_eq!(playback.current().is_some(), looping);
     }
 }
 

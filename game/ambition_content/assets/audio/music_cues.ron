@@ -19,12 +19,12 @@
                 // Stacked layers sum hotter than the one-channel room tracks, so
                 // keep this conservative.
                 sections: [
-                    (id: "intro", duration_beats: 16.0, looped: false, sources: [(layer_id: "full", path: "adaptive/intro/intro.full.ogg")]),
-                    (id: "wave1", duration_beats: 32.0, looped: true, sources: [(layer_id: "full", path: "adaptive/wave1/wave1.full.ogg")]),
-                    (id: "wave2", duration_beats: 32.0, looped: true, sources: [(layer_id: "full", path: "adaptive/wave2/wave2.full.ogg")]),
-                    (id: "wave3", duration_beats: 32.0, looped: true, sources: [(layer_id: "full", path: "adaptive/wave3/wave3.full.ogg")]),
-                    (id: "recap_loop", duration_beats: 32.0, looped: true, sources: [(layer_id: "full", path: "adaptive/recap_loop/recap_loop.full.ogg")]),
-                    (id: "outro", duration_beats: 16.0, looped: false, sources: [(layer_id: "full", path: "adaptive/outro/outro.full.ogg")]),
+                    (id: "intro", duration_beats: 16.0, looping: false, sources: [(layer_id: "full", path: "adaptive/intro/intro.full.ogg")]),
+                    (id: "wave1", duration_beats: 32.0, looping: true, sources: [(layer_id: "full", path: "adaptive/wave1/wave1.full.ogg")]),
+                    (id: "wave2", duration_beats: 32.0, looping: true, sources: [(layer_id: "full", path: "adaptive/wave2/wave2.full.ogg")]),
+                    (id: "wave3", duration_beats: 32.0, looping: true, sources: [(layer_id: "full", path: "adaptive/wave3/wave3.full.ogg")]),
+                    (id: "recap_loop", duration_beats: 32.0, looping: true, sources: [(layer_id: "full", path: "adaptive/recap_loop/recap_loop.full.ogg")]),
+                    (id: "outro", duration_beats: 16.0, looping: false, sources: [(layer_id: "full", path: "adaptive/outro/outro.full.ogg")]),
                 ],
                 // One mastered layer. Add per-stem layers again only when the
                 // renderer masters per-stem outputs and each stem is audible.
@@ -57,10 +57,10 @@
                 bpm: 96.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "dry_dock", duration_beats: 128.0, looped: true, sources: [(layer_id: "full", path: "playback/dry_dock/dry_dock.full.ogg")]),
-                    (id: "wet_whistle", duration_beats: 96.0, looped: true, sources: [(layer_id: "full", path: "playback/wet_whistle/wet_whistle.full.ogg")]),
-                    (id: "refinery_shift", duration_beats: 96.0, looped: true, sources: [(layer_id: "full", path: "playback/refinery_shift/refinery_shift.full.ogg")]),
-                    (id: "mesa_top", duration_beats: 64.0, looped: true, sources: [(layer_id: "full", path: "playback/mesa_top/mesa_top.full.ogg")]),
+                    (id: "dry_dock", duration_beats: 128.0, looping: true, sources: [(layer_id: "full", path: "playback/dry_dock/dry_dock.full.ogg")]),
+                    (id: "wet_whistle", duration_beats: 96.0, looping: true, sources: [(layer_id: "full", path: "playback/wet_whistle/wet_whistle.full.ogg")]),
+                    (id: "refinery_shift", duration_beats: 96.0, looping: true, sources: [(layer_id: "full", path: "playback/refinery_shift/refinery_shift.full.ogg")]),
+                    (id: "mesa_top", duration_beats: 64.0, looping: true, sources: [(layer_id: "full", path: "playback/mesa_top/mesa_top.full.ogg")]),
                 ],
             ),
             relative_volume: 1.0,
@@ -84,10 +84,10 @@
                 bpm: 132.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "standoff", duration_beats: 32.0, looped: false, sources: [(layer_id: "full", path: "playback/standoff/standoff.full.ogg")]),
-                    (id: "duel", duration_beats: 128.0, looped: true, sources: [(layer_id: "full", path: "playback/duel/duel.full.ogg")]),
-                    (id: "high_noon", duration_beats: 64.0, looped: true, sources: [(layer_id: "full", path: "playback/high_noon/high_noon.full.ogg")]),
-                    (id: "sundown", duration_beats: 40.0, looped: false, sources: [(layer_id: "full", path: "playback/sundown/sundown.full.ogg")]),
+                    (id: "standoff", duration_beats: 32.0, looping: false, sources: [(layer_id: "full", path: "playback/standoff/standoff.full.ogg")]),
+                    (id: "duel", duration_beats: 128.0, looping: true, sources: [(layer_id: "full", path: "playback/duel/duel.full.ogg")]),
+                    (id: "high_noon", duration_beats: 64.0, looping: true, sources: [(layer_id: "full", path: "playback/high_noon/high_noon.full.ogg")]),
+                    (id: "sundown", duration_beats: 40.0, looping: false, sources: [(layer_id: "full", path: "playback/sundown/sundown.full.ogg")]),
                 ],
             ),
             relative_volume: 1.0,
@@ -111,10 +111,10 @@
                 bpm: 88.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "platform", duration_beats: 96.0, looped: true, sources: [(layer_id: "full", path: "playback/platform/platform.full.ogg")]),
-                    (id: "lie_down", duration_beats: 64.0, looped: true, sources: [(layer_id: "full", path: "playback/lie_down/lie_down.full.ogg")]),
-                    (id: "trestle", duration_beats: 64.0, looped: true, sources: [(layer_id: "full", path: "playback/trestle/trestle.full.ogg")]),
-                    (id: "sprocket", duration_beats: 64.0, looped: true, sources: [(layer_id: "full", path: "playback/sprocket/sprocket.full.ogg")]),
+                    (id: "platform", duration_beats: 96.0, looping: true, sources: [(layer_id: "full", path: "playback/platform/platform.full.ogg")]),
+                    (id: "lie_down", duration_beats: 64.0, looping: true, sources: [(layer_id: "full", path: "playback/lie_down/lie_down.full.ogg")]),
+                    (id: "trestle", duration_beats: 64.0, looping: true, sources: [(layer_id: "full", path: "playback/trestle/trestle.full.ogg")]),
+                    (id: "sprocket", duration_beats: 64.0, looping: true, sources: [(layer_id: "full", path: "playback/sprocket/sprocket.full.ogg")]),
                 ],
             ),
             relative_volume: 1.0,
@@ -136,8 +136,8 @@
                 bpm: 120.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "works", duration_beats: 128.0, looped: true, sources: [(layer_id: "full", path: "playback/works/works.full.ogg")]),
-                    (id: "row", duration_beats: 96.0, looped: true, sources: [(layer_id: "full", path: "playback/row/row.full.ogg")]),
+                    (id: "works", duration_beats: 128.0, looping: true, sources: [(layer_id: "full", path: "playback/works/works.full.ogg")]),
+                    (id: "row", duration_beats: 96.0, looping: true, sources: [(layer_id: "full", path: "playback/row/row.full.ogg")]),
                 ],
             ),
             relative_volume: 1.0,
@@ -156,8 +156,8 @@
                 bpm: 152.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "boxcars", duration_beats: 128.0, looped: true, sources: [(layer_id: "full", path: "playback/boxcars/boxcars.full.ogg")]),
-                    (id: "rustler", duration_beats: 96.0, looped: true, sources: [(layer_id: "full", path: "playback/rustler/rustler.full.ogg")]),
+                    (id: "boxcars", duration_beats: 128.0, looping: true, sources: [(layer_id: "full", path: "playback/boxcars/boxcars.full.ogg")]),
+                    (id: "rustler", duration_beats: 96.0, looping: true, sources: [(layer_id: "full", path: "playback/rustler/rustler.full.ogg")]),
                 ],
             ),
             relative_volume: 1.0,
@@ -266,7 +266,7 @@
                 bpm: 88.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "town", duration_beats: 192.0, looped: true, sources: [
+                    (id: "town", duration_beats: 192.0, looping: true, sources: [
                         (layer_id: "bed", path: "playback/town/town.bed.ogg"),
                         (layer_id: "bass", path: "playback/town/town.bass.ogg"),
                         (layer_id: "tune", path: "playback/town/town.tune.ogg"),
@@ -316,7 +316,7 @@
                 bpm: 108.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "set", duration_beats: 192.0, looped: true, sources: [
+                    (id: "set", duration_beats: 192.0, looping: true, sources: [
                         (layer_id: "piano", path: "playback/set/set.piano.ogg"),
                         (layer_id: "bass", path: "playback/set/set.bass.ogg"),
                         (layer_id: "drums", path: "playback/set/set.drums.ogg"),
@@ -348,7 +348,7 @@
                 bpm: 144.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "song", duration_beats: 352.0, looped: true, sources: [
+                    (id: "song", duration_beats: 352.0, looping: true, sources: [
                         (layer_id: "guitar", path: "playback/song/song.guitar.ogg"),
                         (layer_id: "bass", path: "playback/song/song.bass.ogg"),
                         (layer_id: "drums", path: "playback/song/song.drums.ogg"),
@@ -381,7 +381,7 @@
                 bpm: 128.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "show", duration_beats: 400.0, looped: true, sources: [
+                    (id: "show", duration_beats: 400.0, looping: true, sources: [
                         (layer_id: "vocals", path: "playback/show/show.vocals.ogg"),
                         (layer_id: "guitar", path: "playback/show/show.guitar.ogg"),
                         (layer_id: "bass", path: "playback/show/show.bass.ogg"),

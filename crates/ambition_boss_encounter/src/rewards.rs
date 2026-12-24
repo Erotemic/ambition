@@ -30,6 +30,24 @@ pub struct BossRewardAnchor {
     pub reward: BossRewardProfile,
 }
 
+/// Where the chest of a boss that fell at `at` falls from: `at`, so the reward
+/// lands by the body the camera holds on. The boss's own `spawn` when a chest
+/// at `at` stands in a wall or has no floor under it (a boss that died over a
+/// pit), where nobody could open it.
+pub(crate) fn drop_point(world: &ae::World, at: ae::Vec2, spawn: ae::Vec2, reward: &BossRewardProfile) -> ae::Vec2 {
+    let BossRewardProfile::DropChest { offset, size, .. } = reward else {
+        return spawn;
+    };
+    let half = *size * 0.5;
+    let start = at + *offset;
+    let walled = world.body_overlaps_any(ae::Aabb::new(start, half), |block| {
+        ae::collision_semantics::is_support_surface(block.kind)
+    });
+    let rest = settled_chest_center(world, start, *size);
+    let inside = rest.x - half.x >= 0.0 && rest.x + half.x <= world.size.x && rest.y + half.y <= world.size.y;
+    if walled || !inside { spawn } else { at }
+}
+
 /// Idempotently ensure cleared boss encounters have ECS reward chests. This
 /// helper receives boss spawn anchors from the boss encounter system and owns
 /// the reward chest entity and state.

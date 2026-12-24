@@ -2,6 +2,7 @@
     id: "barrow_king",
     name: "The Barrow King",
     max_hp: 28,
+    slow_motion_finish: true,
     phase1_to_transition_hp: 0.67,
     phase2_to_enrage_hp: 0.34,
     intro_seconds: 0.80,

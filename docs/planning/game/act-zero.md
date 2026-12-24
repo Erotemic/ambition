@@ -811,8 +811,9 @@ Inn at Medium quality. The delivery route took 46 crossings. The
 rescue-first route took 35. Both used normal travel and allowed time
 to read. Both found Alice and Bob at the inn after the reload.
 The walks use keyboard input and the `story` start profile: the bag holds
-the sword only, so no room lends Scout a later move. They omit the optional
-lesson. Check that exercise separately with `intro_training`.
+the sword only, and god mode is off, because its Every Item opens each verb.
+Fly, Shield and Ranged have no item, so a room that does not withhold them
+still offers them. They omit the optional lesson. Check that exercise separately with `intro_training`.
 
 On Linux, select a new directory for each recording. The last command
 starts with the party at the gate. It plays the fight with normal damage.

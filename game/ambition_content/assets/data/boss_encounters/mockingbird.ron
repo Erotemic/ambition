@@ -22,6 +22,7 @@
     id: "mockingbird",
     name: "Mockingbird",
     max_hp: 40,
+    slow_motion_finish: true,
     phase1_to_transition_hp: 0.60,
     phase2_to_enrage_hp: 0.25,
     intro_seconds: 2.0,

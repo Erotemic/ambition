@@ -21,6 +21,9 @@ const CHEST_FALL_MAX_SPEED: f32 = 900.0;
 use ambition_platformer2d_core::CenteredAabb;
 use ambition_time::WorldTime;
 
+/// The most a chest at rest stands over the surface it landed on.
+const LANDING_GAP: f32 = 0.5;
+
 /// Tick ECS reward chests that are still falling to the floor.
 ///
 /// Each chest falls against the geometry of the live room it is in, so the
@@ -67,6 +70,12 @@ pub fn update_ecs_falling_chests(
                 ae::collision_semantics::is_support_surface(block.kind)
             });
             if blocked {
+                // Halve the step down to the surface: a chest that stopped at
+                // its last clear step stood in the air over the floor.
+                if advance > LANDING_GAP {
+                    remaining = advance * 0.5;
+                    continue;
+                }
                 commands.entity(entity).remove::<FallingChest>();
                 break;
             }
@@ -102,6 +111,10 @@ pub fn settled_chest_center(world: &ae::World, start: ae::Vec2, size: ae::Vec2) 
                 ae::collision_semantics::is_support_surface(block.kind)
             });
             if blocked {
+                if advance > LANDING_GAP {
+                    remaining = advance * 0.5;
+                    continue;
+                }
                 return center;
             }
             center = try_center;

@@ -245,13 +245,13 @@ fn one_real_mockingbird_kill(sim: &mut Platformer2dSimHarness, placement: &str, 
 
 /// ⭐ A PRACTICE copy (the Hall of Bosses' own arenas, `RoomMetadata::practice`)
 /// dies on the real road like any boss, but its death is not the story's: no
-/// signature gauntlet, no quest step, and its chest holds a purse instead of
-/// the archetype's relic. Jon, 2026-10-06: "killing the boss in the hall should
+/// signature gauntlet, no quest step, and its chest holds a small purse
+/// instead of the archetype's reward. Jon, 2026-10-06: "killing the boss in the hall should
 /// not impact the alive/dead status of the boss in the game. They are
 /// completely separate."
 ///
 /// The control is the same kill of a copy that is not practice, afterwards in
-/// the same run: it drops the gauntlet, moves the quest and drops the relic,
+/// the same run: it drops the gauntlet, moves the quest and drops its hoard,
 /// so each practice assertion is about the flag, not about a road that drops
 /// nothing anyway. The practice copy dies first, so the quest still waits on a
 /// mockingbird when it does.
@@ -283,7 +283,7 @@ fn a_practice_copy_dies_without_the_story_consequences() {
     let (gauntlet, step, chest) = one_real_mockingbird_kill(&mut sim, "story_copy", false);
     assert!(gauntlet, "control: the story's mockingbird drops its gauntlet");
     assert_eq!(step, 1, "control: the story's mockingbird moves `pirate_treasure` on");
-    assert_eq!(chest, vec![PickupKind::Custom("pirate_hoard".into())], "control: its relic");
+    assert_eq!(chest, vec![PickupKind::Currency { amount: 500 }], "control: its hoard");
 }
 
 /// Every `GroundItem` in the world, by its held-item id.

@@ -702,7 +702,13 @@ fn accept_external_launch(
             // reaction that resolved the knockback holds neither. Asking it at
             // the one gateway every launch already passes through is what keeps
             // it from being a follow-up call some caller forgets.
+            //
+            // A link's pull holds the body and does not throw it, so it starts
+            // no tumble however fast it closes the gap. With a tumble, a body
+            // held at the floor could tech out of the middle of a multi-hit.
+            let holds = clusters.flight.link_left > 0.0;
             if !flinchless
+                && !holds
                 && super::knockdown::launch_into_tumble(
                     &mut axis.state,
                     axis.params,

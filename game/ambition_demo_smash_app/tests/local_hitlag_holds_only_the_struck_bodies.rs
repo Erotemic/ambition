@@ -67,8 +67,15 @@ struct Holds {
     others_ran: usize,
 }
 
-/// Seat a match, then watch every one-tick step for `ticks` updates.
-fn watch(roster: ambition_platformer2d::actor::MatchParticipantRoster, label: &str, ticks: usize) -> Holds {
+impl Holds {
+    fn all_seen(&self) -> bool {
+        self.held_steps > 0 && self.expiries > 0 && self.others_ran > 0
+    }
+}
+
+/// Seat a match, then watch every one-tick step for 30 s, and on until each
+/// case was seen: which hits a match holds changes with every balance change.
+fn watch(roster: ambition_platformer2d::actor::MatchParticipantRoster, label: &str) -> Holds {
     let mut app = build_demo_app();
     for _ in 0..30 {
         app.update();
@@ -84,7 +91,10 @@ fn watch(roster: ambition_platformer2d::actor::MatchParticipantRoster, label: &s
     let mut holds = Holds::default();
     let (mut tick, mut before) = sample(&mut app);
     assert_eq!(before.len(), 2, "{label}: the match seats two fighters");
-    for _ in 0..ticks {
+    for step in 0..7200 {
+        if step >= 1800 && holds.all_seen() {
+            break;
+        }
         app.update();
         let (now, after) = sample(&mut app);
         // Only a step of exactly one tick says what one step did.
@@ -145,8 +155,8 @@ fn local_hitlag_holds_only_the_struck_bodies_with_cpus_and_with_a_human_seat() {
     let mut human = ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), fighters);
     human.rules.stocks = Some(25);
     for (roster, label) in [(cpu_only, "cpu-only"), (human, "human seat")] {
-        let holds = watch(roster, label, 1800);
-        assert!(holds.held_steps > 0 && holds.expiries > 0 && holds.others_ran > 0,
+        let holds = watch(roster, label);
+        assert!(holds.all_seen(),
             "{label}: the window must contain a real hit with hitlag: {holds:?}");
     }
 }

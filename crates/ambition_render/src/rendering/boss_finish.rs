@@ -25,8 +25,11 @@ use crate::void_field::{VoidAura, VoidFieldPlugin, VoidWard};
 /// The aura reaches past any screen; its middle drains this much.
 const DRAIN_RADIUS: f32 = 8000.0;
 const DRAIN: f32 = 0.9;
-/// The ward keeps this many of the boss's body sizes in colour.
+/// The ward keeps this many of the boss's body sizes in colour, and at least
+/// this much of the picture it is drawn as: Mother Lode is drawn far past the
+/// body that is hit.
 const WARD_REACH: f32 = 1.0;
+const WARD_PICTURE: f32 = 0.6;
 /// Each bar comes in this far, as a part of the screen's height.
 const BAR: f32 = 0.11;
 
@@ -73,9 +76,9 @@ pub fn drain_around_finishing_bosses(
     bosses: Option<Res<BossRenderIndex>>,
     features: Option<Res<FeatureViewIndex>>,
     rooms: LiveRooms,
-    visuals: Query<(Entity, &super::FeatureVisual, Has<FinishDrain>)>,
+    visuals: Query<(Entity, &super::FeatureVisual, Option<&Sprite>, Has<FinishDrain>)>,
 ) {
-    for (entity, visual, drained) in &visuals {
+    for (entity, visual, sprite, drained) in &visuals {
         let room = rooms.of(entity);
         let finish = bosses.as_deref().and_then(|bosses| bosses.get_in(&visual.id, room)).map_or(0.0, |boss| boss.finish);
         if finish > 0.0 {
@@ -83,10 +86,11 @@ pub fn drain_around_finishing_bosses(
                 .as_deref()
                 .and_then(|features| features.get_in(&visual.id, room))
                 .map_or(100.0, |feature| feature.size.max_element());
+            let picture = sprite.and_then(|sprite| sprite.custom_size).map_or(0.0, |quad| quad.max_element());
             commands.entity(entity).try_insert((
                 FinishDrain,
                 VoidAura { radius: DRAIN_RADIUS, strength: DRAIN * finish },
-                VoidWard { radius: size * WARD_REACH, strength: finish },
+                VoidWard { radius: (size * WARD_REACH).max(picture * WARD_PICTURE), strength: finish },
             ));
         } else if drained {
             commands.entity(entity).try_remove::<(FinishDrain, VoidAura, VoidWard)>();

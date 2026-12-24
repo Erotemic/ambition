@@ -53,6 +53,15 @@ boss's.
   parallax theme of the story room.
 - **The health bar names the boss,** so its floating name is hidden in a fight.
 
+**The fall and the reward.** A boss whose fall ends the fight takes
+`slow_motion_finish`. GNU-ton and the bossofthegame do not: each has a staged
+ending of its own. A boss's chest (`reward: DropChest`) falls where the boss
+fell and stays until it is opened. Write a reward that `grant_pickup` can
+spend: a `Custom` id pays nothing. The Barrow King, Mother Lode and the Gram
+Reaper drop no chest on purpose, because their rooms open onto what they
+guarded (the grave goods, the ore behind the seam, the treasury). A chest does
+not land on a `MovingPlatform` floor, such as the Reaper's ballroom tiles.
+
 ## The Perfect Cell-ular Automaton (the exemplar)
 
 The PCA proves the unified actor pipeline: it is not a special-case boss. It

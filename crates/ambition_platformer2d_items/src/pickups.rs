@@ -447,10 +447,8 @@ pub fn grant_pickup(
         }
         // A PAYLOAD THIS CANNOT SPEND IS A LOUD FAILURE, NOT A NO-OP. `PickupKind::Custom` is
         // an opaque authored string with no reader anywhere in the engine, so reaching here means
-        // somebody authored a reward that is granted to nobody — and a silent `_ => {}` is how the
-        // eight shipped boss chests came to be authored `Custom("pirate_hoard")`,
-        // `Custom("gnu_scroll")` and six more relics whose ids appear in `boss_profiles.ron` and in
-        // NO catalog, item table or flag.
+        // somebody authored a reward that is granted to nobody. Seven bosses' chests were
+        // authored so, with relics no catalog names, and paid nothing.
         ambition_interaction::PickupKind::Custom(id) => {
             bevy::log::warn!(
                 target: "ambition_platformer2d::pickups",

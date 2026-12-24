@@ -316,11 +316,32 @@ pub fn update_boss_encounters(
             feature.status.encounter = Some(state);
         }
 
+        let (feature_spawn, practice) = (feature.config.spawn, feature.config.practice);
+
+        // Its chest where it falls. A boss in no live room drops nothing: no
+        // room is simulated there.
+        let anchor_at = |at: ambition_platformer2d_core::Vec2| {
+            let room = geometry
+                .room_of(boss_entity)
+                .filter(|_| !dropped_elsewhere.contains(runtime_id.as_str()))?;
+            let spawn = feature_spawn;
+            Some((room, crate::BossRewardAnchor {
+                placement_id: runtime_id.clone(),
+                spawn: geometry.in_room(room).map_or(spawn, |world| crate::rewards::drop_point(&world.0, at, spawn, &reward)),
+                reward: if practice { reward.for_practice() } else { reward.clone() },
+            }))
+        };
+
         // Persisted "cleared" is keyed to this placement, not the archetype. A
         // cleared placement renders defeated and is otherwise inert. The
         // predicate (`boss_is_cleared`) is shared with construction, so they
         // agree.
         if cleared_here(&feature.config.id) {
+            // A chest left unopened is there when the room is built again; one
+            // that stands already is left as it is.
+            if let Some((room, anchor)) = anchor_at(feature_spawn) {
+                boss_anchors.entry(room).or_default().push(anchor);
+            }
             if retreats {
                 let mount_talks = feature.config.behavior.mount_talks.clone();
                 commands.queue(move |world: &mut World| {
@@ -547,6 +568,9 @@ pub fn update_boss_encounters(
                 if let Some(scene) = feature.config.behavior.retreat_scene.as_deref().filter(|_| retreats) {
                     health.health.current = health.current().max(1);
                     let definition = cast.get().and_then(|cast| cast.get(&feature.config.behavior.character));
+                    if let Some((room, anchor)) = anchor_at(feature_spawn) {
+                        boss_anchors.entry(room).or_default().push(anchor);
+                    }
                     release_retreating_boss(&mut commands, boss_entity, definition, feature.config.seed.encounter.scale,
                         feature.config.behavior.mount_talks.clone());
                     if let (Some(queue), Some(room)) = (cutscene_queue.as_deref_mut(), rooms.live().of(boss_entity)) {
@@ -570,20 +594,8 @@ pub fn update_boss_encounters(
             }
         }
 
-        // A boss in no live room drops nothing: no room is simulated there.
-        if let Some(room) = geometry
-            .room_of(boss_entity)
-            .filter(|_| !dropped_elsewhere.contains(runtime_id.as_str()))
-        {
-            boss_anchors.entry(room).or_default().push(crate::BossRewardAnchor {
-                placement_id: runtime_id.clone(),
-                spawn: feature.config.spawn,
-                reward: if feature.config.practice {
-                    reward.for_practice()
-                } else {
-                    reward.clone()
-                },
-            });
+        if let Some((room, anchor)) = anchor_at(feature.kin.pos) {
+            boss_anchors.entry(room).or_default().push(anchor);
         }
     }
 

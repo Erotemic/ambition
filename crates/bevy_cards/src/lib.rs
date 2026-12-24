@@ -180,7 +180,7 @@ impl Plugin for CardTablePlugin {
                         puppet::shade_out_of_hand,
                         scene::show_after,
                         scene::play_delayed_cues,
-                        motion::run_motions,
+                        (scene::gather_laid_cards, motion::run_motions).chain(),
                         (peek::turn_the_hand, scene::run_flips).chain(),
                         scene::land_chips,
                         (scene::draw_piles, scene::draw_card_piles).chain(),

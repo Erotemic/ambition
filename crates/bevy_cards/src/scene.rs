@@ -846,7 +846,7 @@ pub(crate) fn draw_beats(
     mut beats: MessageReader<Presented>,
     skin: Option<Res<TableSkin>>,
     viewers: Query<(Entity, &TableViewer, &TableView, &TableLayout, &crate::puppet::SeatHands, Has<crate::peek::HoldToPeek>)>,
-    mut cards: Query<(Entity, &mut TableCard, &Transform, &InView), Without<DealerButton>>,
+    mut cards: Query<(Entity, &mut TableCard, &Transform, &InView), (Without<DealerButton>, Without<Gathered>)>,
     mut piles: Query<(&mut ChipPile, &Transform, &InView), Without<TableCard>>,
     mut card_piles: Query<(&mut CardPile, &InView)>,
     mut audio: MessageWriter<TableAudioCue>,
@@ -859,6 +859,13 @@ pub(crate) fn draw_beats(
     let presented: Vec<Presented> = beats.read().cloned().collect();
     for (viewer, seen_by, view, layout, hands, hold_to_peek) in &viewers {
         let stage = Stage { skin: &skin, viewer, layer: &seen_by.layer, hero: seen_by.seat, voice: seen_by.voice };
+        // The cards laid in this round of a game of piles, those of this frame's
+        // beats included: a winner can take a card in the frame that it is laid.
+        let mut laid: Vec<Entity> = cards
+            .iter()
+            .filter(|(_, card, _, v)| v.0 == viewer && matches!(card.slot, CardSlot::Laid { .. }))
+            .map(|(entity, ..)| entity)
+            .collect();
         for (at, Presented { beat, skipped, .. }) in presented.iter().enumerate() {
             // Fit motions into the beat; a skipped beat shows its result at once.
             let fit = if *skipped { 0.0 } else { 1.0 };
@@ -908,6 +915,7 @@ pub(crate) fn draw_beats(
                             let to = layout.laid_card(*seat, before + i);
                             let delay = i as f32 * 0.09 * fit;
                             let card = spawn_card(&mut commands, &stage, CardSlot::Laid { seat: *seat, index: before + i }, faces, from);
+                            laid.push(card);
                             commands.entity(card).insert(Motion::new(from, to, 0.26 * fit).delay(delay).ease(Ease::OutCubic).arc(24.0));
                             stage.sound_after(&mut commands, TableAudioCue::Deal { cards: 1 }, delay + 0.22 * fit);
                             if faces.is_some() {
@@ -925,22 +933,9 @@ pub(crate) fn draw_beats(
                     }
                     PileBeat::Took { seat, cards: count } => {
                         // They are looked at, gather, and go to the winner.
-                        let home = layout.pile_pose(*seat);
                         let look = 0.42 * fit;
-                        let mut swept = 0;
-                        for (entity, card, transform, _) in cards.iter().filter(|c| c.3 .0 == viewer) {
-                            if let CardSlot::Laid { seat: from, index } = card.slot {
-                                let start = layout.laid_card(from, index);
-                                let mut start = if *skipped { *transform } else { start };
-                                start.translation.z = depth::FLYING - 2.0 + swept as f32 * 0.01;
-                                commands
-                                    .entity(entity)
-                                    .insert(Motion::new(start, home, 0.34 * fit).delay(look + swept as f32 * 0.025 * fit).arc(18.0).then_despawn());
-                                if card.face_up {
-                                    commands.entity(entity).insert(Flip::new(false, look, 0.2 * fit));
-                                }
-                                swept += 1;
-                            }
+                        for (order, card) in laid.drain(..).enumerate() {
+                            commands.entity(card).insert(Gathered::After { seconds: look, by: *seat, order, fit });
                         }
                         for (mut pile, _) in card_piles.iter_mut().filter(|(pile, v)| v.0 == viewer && pile.seat == *seat) {
                             pile.due = look + 0.34 * fit;
@@ -1244,6 +1239,42 @@ pub(crate) fn play_delayed_cues(
             }
             commands.entity(entity).despawn();
         }
+    }
+}
+
+/// A laid card that a seat has won. Until it goes, it lands and turns over as
+/// any other card does.
+#[derive(Component, Clone, Copy, Debug)]
+pub(crate) enum Gathered {
+    /// It goes to the pile of `by` after `seconds`, the `order`th of its sweep.
+    /// `fit` scales the motion (0 when skipped).
+    After { seconds: f32, by: Seat, order: usize, fit: f32 },
+    Going,
+}
+
+/// Send each won card to its winner's pile when its time has come.
+pub(crate) fn gather_laid_cards(
+    mut commands: Commands,
+    clock: Res<PresentationClock>,
+    layouts: Query<&TableLayout>,
+    mut cards: Query<(Entity, &mut Gathered, &TableCard, &InView)>,
+) {
+    let delta = if clock.finish_all { f32::INFINITY } else { clock.delta };
+    for (entity, mut gathered, card, in_view) in &mut cards {
+        let Gathered::After { seconds, by, order, fit } = &mut *gathered else { continue };
+        *seconds -= delta;
+        if *seconds > 0.0 {
+            continue;
+        }
+        let Ok(layout) = layouts.get(in_view.0) else { continue };
+        let mut start = card_rest(layout, card);
+        start.translation.z = depth::FLYING - 2.0 + *order as f32 * 0.01;
+        let delay = *order as f32 * 0.025 * *fit;
+        commands.entity(entity).insert(Motion::new(start, layout.pile_pose(*by), 0.34 * *fit).delay(delay).arc(18.0).then_despawn());
+        if card.face_up {
+            commands.entity(entity).insert(Flip::new(false, delay, 0.2 * *fit));
+        }
+        *gathered = Gathered::Going;
     }
 }
 

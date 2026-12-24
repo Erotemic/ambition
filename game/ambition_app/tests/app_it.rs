@@ -253,6 +253,7 @@ mod the_brine_cavern_is_climbed_by_pogo;
 mod a_renewing_chest_is_full_after_a_rest;
 mod a_health_plate_raises_the_pool;
 mod hobford_witnesses;
+mod mae_keeps_a_bill;
 mod two_scientists_share_one_bench;
 mod a_scientists_plan_is_interrupted;
 mod a_third_character_joins_a_conversation;

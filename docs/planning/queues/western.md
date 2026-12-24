@@ -2,8 +2,8 @@
 
 **In hand:** the saloon outing (2026-12-24, the main checkout). The stage and
 its trio are in, and the date plays from the invitation to the walk home
-(milestones `west.at_the_whistle`, `west.after_the_whistle`). Item 15 is next,
-then Oiler's ride. Files:
+(milestones `west.at_the_whistle`, `west.after_the_whistle`). Item 15 is in a worktree,
+and Oiler's ride is next. Files:
 `generators/frontier/`, `frontier.ldtk`, `cutscenes/west.ron`, `frontier.yarn`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
@@ -87,8 +87,9 @@ sword) passes the main way. Better abilities find more.
    parkour course, and a shortcut that opens from the far side.
 10. **The capital as a climb.** Join its wards so that a player can go from the
     rails to the top by more than one way.
-14. **[People see what you break](../game/property-and-witnesses.md).** Mae and
-    the Wet Whistle first. The brawl of the saloon outing can use it.
+14. **[People see what you break](../game/property-and-witnesses.md).** **The Wet
+    Whistle has it (2026-12-24):** Mae keeps a bill for what a player breaks.
+    Next are her angry step and the next rooms.
 15. **[The belt is one long stage](../game/seamless-railway.md), step 1. Next.**
     A ride has no loading zones, and a rider jumps off at any place. Jon asked
     for it on 2026-12-23. Step 2 on that page, a train that is a room of its

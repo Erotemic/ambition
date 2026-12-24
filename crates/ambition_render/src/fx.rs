@@ -848,6 +848,7 @@ pub fn update_speech_bubbles(
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     owners: Query<&ambition_sim_view::presented_pose::PresentedPose>,
     bodies: Query<&ambition_platformer2d_core::BodyKinematics>,
+    mounts: ambition_sim_view::TallMounts,
     mut query: Query<(
         Entity,
         &mut SpeechBubbleVisual,
@@ -887,7 +888,9 @@ pub fn update_speech_bubbles(
             // room does not throw the line over to the other side.
             if label.aside == 0.0 {
                 if let Some(body) = bubble.speaker.and_then(|speaker| bodies.get(speaker).ok()) {
-                    let side = if bubble.pos.x > world.0.size.x * 0.5 { -1.0 } else { 1.0 };
+                    let outward = bubble.speaker.and_then(|speaker| mounts.side_of(speaker));
+                    label.beside = outward.is_some();
+                    let side = outward.unwrap_or(if bubble.pos.x > world.0.size.x * 0.5 { -1.0 } else { 1.0 });
                     label.aside = side * body.size().x * 0.5;
                 }
             }
@@ -1231,6 +1234,8 @@ pub fn spawn_speech_bubble(
     bubble.insert((
         Transform::from_translation(label.anchor),
         Visibility::Visible,
+        // A line is there to be read: a portal's window does not repeat it.
+        crate::platformer_presentation::main_view_layer(),
         label,
         visual,
     ));

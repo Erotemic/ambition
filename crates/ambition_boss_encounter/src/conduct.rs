@@ -958,11 +958,23 @@ pub fn show_speech_bubbles(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_combat_port::SpeechBubble>>>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    bodies: Query<&ae::BodyKinematics>,
 ) {
+    // How far over the top of a body its own line can start.
+    const OVER_HEAD: f32 = 160.0;
     for submitted in requests {
         let bubble = submitted.value;
-        vfx.for_room(rooms.of(submitted.scope))
-            .write(ambition_vfx::vfx::VfxMessage::SpeechBubble { speaker: None, pos: ae::Vec2::from(bubble.at), text: bubble.text });
+        let pos = ae::Vec2::from(bubble.at);
+        // A line over the head of the body the entry ran for is that body's: it
+        // goes with the body, and takes the place of the last thing it said. A
+        // line at another point (a mount's growl, a word on the floor) is not.
+        let speaker = bodies.get(submitted.scope).is_ok_and(|body| {
+            let over = body.pos.y - body.size().y * 0.5 - pos.y;
+            (pos.x - body.pos.x).abs() <= body.size().x * 0.5 && (0.0..OVER_HEAD).contains(&over)
+        });
+        vfx.for_room(rooms.of(submitted.scope)).write(ambition_vfx::vfx::VfxMessage::SpeechBubble {
+            speaker: speaker.then_some(submitted.scope), pos, text: bubble.text,
+        });
     }
 }
 

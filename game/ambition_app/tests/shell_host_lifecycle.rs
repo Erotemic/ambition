@@ -355,6 +355,14 @@ fn launch_labeled(app: &mut App, label: &str) {
     launch_entry(app, index);
 }
 
+/// Launch a game and stop in its first room: Sanic asks for a runner first.
+fn launch_to_play(app: &mut App, label: &str) {
+    match label {
+        "Sanic" => launch_sanic_default(app),
+        _ => launch_labeled(app, label),
+    }
+}
+
 fn launch_sanic_default(app: &mut App) {
     use ambition_platformer2d::input::MenuControlFrame;
 
@@ -1281,7 +1289,7 @@ fn two_hosts_with_different_route_histories() -> (App, App) {
     let mut veteran = shell_host_app();
     settle(&mut veteran);
     for provider in ["Sanic", "Mary-O"] {
-        launch_labeled(&mut veteran, provider);
+        launch_to_play(&mut veteran, provider);
         settle(&mut veteran);
         veteran.world_mut().write_message(ShellCommand::QuitToHome);
         settle(&mut veteran);
@@ -1429,7 +1437,7 @@ fn two_local_histories_name_and_compute_the_same_world() {
     // The disagreement half: a different provider is named differently.
     let mut other_provider = shell_host_app();
     settle(&mut other_provider);
-    launch_labeled(&mut other_provider, "Sanic");
+    launch_sanic_default(&mut other_provider);
     settle(&mut other_provider);
     let sanic = canonical_identities(&mut other_provider);
     assert_ne!(
@@ -1603,7 +1611,7 @@ fn two_local_histories_agree_about_the_sharp_unchecksummed_rows() {
         settle(&mut app);
         if veteran {
             for provider in ["Sanic", "Mary-O"] {
-                launch_labeled(&mut app, provider);
+                launch_to_play(&mut app, provider);
                 settle(&mut app);
                 app.world_mut().write_message(ShellCommand::QuitToHome);
                 settle(&mut app);
@@ -2001,7 +2009,7 @@ fn the_peer_visible_surface_does_not_record_which_route_the_host_visited_first()
         settle(&mut app);
         if veteran {
             for provider in ["Sanic", "Mary-O"] {
-                launch_labeled(&mut app, provider);
+                launch_to_play(&mut app, provider);
                 settle(&mut app);
                 app.world_mut().write_message(ShellCommand::QuitToHome);
                 settle(&mut app);
@@ -2946,17 +2954,6 @@ fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() 
         app
     }
 
-    fn route_labeled(app: &App, label: &str) -> ambition_platformer2d::game_shell::ShellRouteId {
-        app.world()
-            .resource::<ambition_platformer2d::game_shell::ShellExperienceRegistry>()
-            .launch_entries()
-            .iter()
-            .find(|entry| entry.label == label)
-            .unwrap_or_else(|| panic!("the launcher offers no `{label}` row"))
-            .route_id
-            .clone()
-    }
-
     fn bombs_in_the_bag(app: &App) -> u32 {
         app.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("bomb"))
     }
@@ -3100,7 +3097,8 @@ fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() 
     // ── Another experience. ──
     {
         let (mut veteran, first, _) = veteran_with_a_changed_bag();
-        let sanic = route_labeled(&veteran, "Sanic");
+        // The launcher row opens the runner select, which has no session.
+        let sanic = ambition_platformer2d::game_shell::ShellRouteId::from(ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE);
         veteran.world_mut().write_message(ShellCommand::ReplaceWith {
             route: sanic.clone(),
             request: None,
@@ -3329,7 +3327,11 @@ fn each_experience_begins_with_its_own_bag() {
         settle(&mut app);
         let mut scope = None;
         for (step, label) in walk.iter().enumerate() {
-            let route = route_labeled(&app, label);
+            // The row of Sanic opens the runner select, which has no session.
+            let route = match *label {
+                "Sanic" => ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE.into(),
+                label => route_labeled(&app, label),
+            };
             app.world_mut().write_message(if step == 0 {
                 ShellCommand::GoTo(route)
             } else {
@@ -3845,7 +3847,7 @@ fn two_local_histories_compute_the_same_ggrs_component_checksums() {
         settle(&mut app);
         if veteran {
             for provider in ["Sanic", "Mary-O"] {
-                launch_labeled(&mut app, provider);
+                launch_to_play(&mut app, provider);
                 settle(&mut app);
                 app.world_mut().write_message(ShellCommand::QuitToHome);
                 settle(&mut app);
@@ -4081,7 +4083,7 @@ fn a_block_broken_in_one_session_is_whole_in_the_next() {
     }
 
     fn launch(app: &mut App, label: &str) {
-        launch_labeled(app, label);
+        launch_to_play(app, label);
         for _ in 0..12 {
             app.update();
         }

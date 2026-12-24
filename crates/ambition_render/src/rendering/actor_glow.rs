@@ -148,24 +148,9 @@ pub fn grant_player_glows(
 /// Place a glow from the standing body geometry. Shader targets can change
 /// their canvas size without changing this geometry.
 fn glow_placement(glow: &ActorGlow, geometry: &BodyFrameGeometryItem<'_, '_>) -> Option<(Vec3, f32)> {
-    let (size, anchor) = geometry.standing_quad()?;
-    let animator = geometry.animator;
+    let (middle, height) = geometry.standing_body()?;
     let body = geometry.transform;
     let facing = if geometry.mirrors_x() { -1.0 } else { 1.0 };
-    let (height, middle) = if let Some((animator, basis)) = animator.and_then(|animator| animator.render_basis.map(|basis| (animator, basis))) {
-        let (height, mut middle) = match animator.spec.posed_body_geometry(ambition_sprite_sheet::character::CharacterAnim::Idle, 1.0) {
-            Some(geometry) => {
-                let scale = basis.render_size / geometry.render;
-                let offset = Vec2::new(-geometry.sprite_offset.x, geometry.sprite_offset.y) * scale;
-                (geometry.collision.y * scale.y, -basis.feet_anchor * basis.render_size + offset)
-            }
-            None => (basis.render_size.y, -basis.feet_anchor * basis.render_size),
-        };
-        middle.x *= facing;
-        (height, middle)
-    } else {
-        (size.y, -anchor * size)
-    };
     let offset = Vec2::new(glow.offset[0] * facing, glow.offset[1]) * height;
     let local = (middle + offset) * body.scale.truncate();
     let middle = body.translation.truncate() + (body.rotation * local.extend(0.0)).truncate();
@@ -176,7 +161,8 @@ fn glow_placement(glow: &ActorGlow, geometry: &BodyFrameGeometryItem<'_, '_>) ->
     Some((middle.extend(z), 2.0 * glow.radius.max(0.0) * height * body.scale.y.abs()))
 }
 
-fn passage_alpha(
+/// How much of a body shows while a passage takes it.
+pub fn passage_alpha(
     direct: Option<&ambition_sim_view::PassageLookView>,
     visual: Option<&super::primitives::FeatureVisual>,
     room: Option<LiveRoomInstance>,

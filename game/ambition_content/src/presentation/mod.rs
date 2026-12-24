@@ -32,6 +32,7 @@ mod lantern;
 pub mod metal_detector;
 mod portal_sword_glow;
 mod portal_gun;
+mod power_field;
 mod sky;
 mod shock;
 pub mod dialog;
@@ -88,6 +89,7 @@ impl Plugin for AmbitionPresentationPlugin {
         metal_detector::install(app);
         portal_sword_glow::install(app);
         portal_gun::install(app);
+        power_field::install(app);
         shock::install(app);
         sky::install(app);
         // Idle barks fire on the pack's cadence (`boss_idle_bark`) while a

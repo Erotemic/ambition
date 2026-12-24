@@ -63,6 +63,51 @@
         descent: 1.45,
         story_power: [],
     ),
+    // The live energy fields, by sheet. A look with a row here is drawn in
+    // its field by the game; its sheet draws the body only.
+    power_fields: {
+        "mallory_malice": (
+            shadow: (0.129, 0.067, 0.129),
+            halo: (0.580, 0.063, 0.184),
+            flame: (0.945, 0.180, 0.294),
+            bright: (1.000, 0.525, 0.580),
+            core: (1.000, 0.949, 0.863),
+            strength: 0.85,
+            beat_seconds: 0.82,
+            reach: 0.31,
+            turbulence: 1.0,
+            attractor: (height: 0.67, half: (0.28, 0.22), packets: 4),
+            wisps_per_side: 4,
+            wisp_shadow: 0.50,
+            rings: [
+                (height: 0.56, radius: 0.22, tilt: 0.16, width: 1.0, turns_per_second: 0.55),
+                (height: 0.48, radius: 0.18, tilt: -0.16, width: 0.8, turns_per_second: -0.8),
+            ],
+            sparks: 17,
+        ),
+        "mallory_heart_of_gold": (
+            shadow: (0.286, 0.118, 0.208),
+            halo: (0.769, 0.235, 0.216),
+            flame: (1.000, 0.604, 0.188),
+            bright: (1.000, 0.875, 0.459),
+            core: (1.000, 0.984, 0.878),
+            strength: 0.89,
+            beat_seconds: 1.25,
+            reach: 0.345,
+            turbulence: 0.46,
+            attractor: (height: 0.71, half: (0.285, 0.26), packets: 5),
+            wisps_per_side: 4,
+            wisp_shadow: 0.12,
+            rings: [
+                (height: 0.577, radius: 0.30, tilt: 0.38, width: 1.1, turns_per_second: 0.35),
+                (height: 0.436, radius: 0.28, tilt: -0.29, width: 0.75, turns_per_second: -0.5),
+                (height: 0.264, radius: 0.26, tilt: 0.38, width: 0.75, turns_per_second: 0.42),
+            ],
+            lobes: true,
+            crown_rays: 11,
+            sparks: 22,
+        ),
+    },
     // The puzzles a room's switches complete by signal, by encounter id. The
     // Noether attunement in the Noether Chamber completes when each signal
     // came in. The chamber's four kernel switches send them (their

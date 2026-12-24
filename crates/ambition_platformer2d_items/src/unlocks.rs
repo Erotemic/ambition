@@ -94,6 +94,7 @@ mod tests {
             restock_at_rest: 0,
             value: 0,
             scene: None,
+            calls: None,
             looks: Default::default(),
         }
     }

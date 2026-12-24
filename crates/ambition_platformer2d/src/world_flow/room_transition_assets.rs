@@ -1402,9 +1402,12 @@ pub(crate) fn neighbour_prefetch_set(
         skipped: 0,
     };
     let mut left_out = BTreeSet::new();
-    for rank in 0..deepest {
+    // The rooms that a walk leads to first. The sky over a room is a
+    // neighbour of every outdoor room, and takes only what they leave.
+    for (across, rank) in [false, true].into_iter().flat_map(|across| (0..deepest).map(move |rank| (across, rank))) {
         for (source, neighbours) in live.iter().zip(&neighbours) {
-            let Some(target) = neighbours.get(rank) else {
+            let Some(target) = neighbours.get(rank).filter(|target| rooms.only_across_a_boundary(source, target) == across)
+            else {
                 continue;
             };
             let source = source.id().to_string();

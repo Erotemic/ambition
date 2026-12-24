@@ -18,6 +18,10 @@ const INFINITY_REACH: f32 = 4096.0;
 
 const DESIGN_VIEW: Vec2 = Vec2::new(568.0, 320.0);
 
+/// The largest view that a picture must cover: as high as `COVER_VIEW` of the
+/// scenery tool, and of the shape of the design view.
+const LARGEST_VIEW: Vec2 = Vec2::new(1775.0, 1000.0);
+
 #[derive(Clone, Copy, Debug)]
 pub(in crate::rendering) struct HeadOnEye {
     pub center: Vec2,
@@ -76,9 +80,17 @@ impl SceneryLayout {
         let depth = Self::depth_from(layer.factor.x, layer.z);
         let magnification = 1.0 + depth / perspective_eye_distance(DESIGN_VIEW.y, REFERENCE_FOV_DEGREES);
         let reference = layer.panel_size(DESIGN_VIEW) * magnification;
-        let across = if depth == AT_INFINITY_DEPTH { reach.min(Vec2::splat(INFINITY_REACH)) } else { reach };
-        let share = across / reach;
-        let travel = across + (DESIGN_VIEW * (magnification - share)).max(Vec2::ZERO);
+        // A camera's middle stays half a view inside the reach. The part of the
+        // way that the picture goes with it leaves that much of the largest
+        // view to cover, and the share is what gives a long reach the same
+        // picture as `INFINITY_REACH`.
+        let share = if depth == AT_INFINITY_DEPTH {
+            let of = |reach: f32, view: f32| if reach > INFINITY_REACH { (INFINITY_REACH - view) / (reach - view) } else { 1.0 };
+            Vec2::new(of(reach.x, LARGEST_VIEW.x), of(reach.y, LARGEST_VIEW.y))
+        } else {
+            Vec2::ONE
+        };
+        let travel = reach * share + LARGEST_VIEW * (Vec2::ONE - share) + DESIGN_VIEW * (magnification - 1.0).max(0.0);
         let size = reference.max(Vec2::splat(travel.max_element()));
         Self::Finite { room: Rect::from_center_size(Vec2::ZERO, size), depth, with_camera: Vec2::ONE - share }
     }
@@ -213,20 +225,24 @@ mod tests {
     }
 
     /// A sky at infinity keeps its size in a room of any length, and covers
-    /// the view at each end.
+    /// a view of any height at each end.
     #[test]
     fn a_sky_at_infinity_has_one_size_in_a_long_room_and_in_a_short_one() {
         let sky = |width: f32| {
             let reach = Vec2::new(width, 2368.0);
             let layer = ParallaxLayerVisual { factor: Vec2::ZERO, z: -18.0, panel_scale: 1.0, travel: Vec2::ZERO, world_size: reach };
             let layout = SceneryLayout::migrate(&layer, reach);
-            let view = DESIGN_VIEW;
             [-0.5, 0.5].map(|end| {
-                let center = Vec2::new((width - view.x) * end, 0.0);
-                let seen = Rect::from_center_size(center, view);
-                let drawn = layout.project(HeadOnEye::new(center, view.y), seen, layout.depth(), None, 0.0).unwrap().rect;
-                assert!(drawn.inflate(0.1).contains(seen.min) && drawn.inflate(0.1).contains(seen.max), "{width}: {drawn:?} over {seen:?}");
-                drawn.width()
+                let width_of = |view: Vec2| {
+                    let center = Vec2::new((width - view.x) * end, 0.0);
+                    let seen = Rect::from_center_size(center, view);
+                    let drawn = layout.project(HeadOnEye::new(center, view.y), seen, layout.depth(), None, 0.0).unwrap().rect;
+                    assert!(drawn.inflate(0.1).contains(seen.min) && drawn.inflate(0.1).contains(seen.max), "{width}: {drawn:?} over {seen:?}");
+                    drawn.width()
+                };
+                width_of(LARGEST_VIEW);
+                width_of(DESIGN_VIEW * 2.0);
+                width_of(DESIGN_VIEW)
             })
         };
         let (short, long) = (sky(4096.0), sky(57_344.0));

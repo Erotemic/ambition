@@ -607,8 +607,6 @@ pub const FIGHTER_HUD_SLOTS: [&str; 4] = [
 ];
 /// The winner card. One slot, because the stage says one thing at a time.
 pub const SMASH_ANNOUNCE_HUD_SLOT: &str = "smash_announce";
-/// Under the winner card: a line per fighter of what it did.
-pub const SMASH_RESULTS_HUD_SLOT: &str = "smash_results";
 
 /// What one remaining stock is drawn as, under the sprites asset root.
 ///
@@ -653,15 +651,7 @@ pub fn smash_seating_melee(selected_pack: &ambition_platformer2d::content::Prepa
     crate::rules::smash_rules_in(selected_pack).seating_melee
 }
 
-/// One fighter panel's face: the page, and which frame of it to draw.
-#[derive(Clone, Debug)]
-struct HudFace {
-    image: String,
-    /// `None` where nothing could crop it — see `HudStanding::portrait_frame`.
-    frame: Option<bevy::prelude::Rect>,
-    /// The look's colours — see `HudStanding::portrait_colors`.
-    colors: Option<bevy::prelude::Vec3>,
-}
+use ambition_platformer2d_shared_tangle::gameplay_presentation::HudFace;
 
 /// Resolve a worn character's HUD face through the engine's portrait road.
 ///
@@ -732,11 +722,14 @@ pub fn publish_smash_hud(
     // The running session's frozen cast, or the published one with no session.
     declared: ambition_platformer2d::characters::prepared::SessionCast,
     packs: ambition_platformer2d::content::SelectedPacks,
+    // For the fighters that are out, whose bodies are gone.
+    active: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::ActiveMatch>>,
+    prepared: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::PreparedMatch>>,
+    tally: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::MatchTally>>,
     mut readouts: bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadouts>,
 ) {
     let selected_generation = packs.of(&crate::smash_pack::PACK);
     let rules = crate::rules::smash_rules_in(&selected_generation);
-    let teams = &rules.teams;
     // A panel says whose it is, so a fighter who changes form as the match goes
     // keeps the face it was picked by.
     let picked = |form: &str| {
@@ -746,7 +739,7 @@ pub fn publish_smash_hud(
             .find(|ascent| [&ascent.on_first_hit, &ascent.on_full_limit].iter().any(|id| id.as_str() == form))
             .map_or_else(|| form.to_string(), |ascent| ascent.fighter.clone())
     };
-    let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32, Option<f32>, Option<[f32; 3]>)> = fighters
+    let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32, Option<f32>, [f32; 3])> = fighters
         .iter()
         .map(|(seat, health, stocks, combat, name, worn, skin, bank, team)| {
             let face = worn.zip(catalog.as_deref()).and_then(|(worn, catalog)| {
@@ -770,8 +763,7 @@ pub fn publish_smash_hud(
                 }),
                 bank.and_then(|bank| bank.level_of(&ambition_platformer2d::entity_catalog::smash_limit::LIMIT))
                     .map(|limit| limit.fraction()),
-                team.and_then(|team| teams.iter().find(|choice| choice.label == team.as_str()))
-                    .map(|choice| choice.color),
+                side_color(rules, team.map(|team| team.as_str()), seat.0),
             )
         })
         .collect();
@@ -792,7 +784,7 @@ pub fn publish_smash_hud(
             *slot,
             ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadout::standing(
                 // No label: `text()` joins label and value, and a name would
-                // overflow the 132px panel. The portrait identifies the fighter.
+                // overflow the panel. The portrait identifies the fighter.
                 String::new(),
                 value,
                 ambition_platformer2d_shared_tangle::gameplay_presentation::HudStanding {
@@ -804,11 +796,43 @@ pub fn publish_smash_hud(
                     started,
                     emphasis: *emphasis,
                     meter: *meter,
-                    tint: *tint,
+                    tint: Some(*tint),
                 },
             ),
         );
     }
+    // A fighter that is out keeps its panel, with a dimmed face and no percent.
+    // Without it, the other panels move along the row in the middle of a match.
+    if let Some(((active, prepared), tally)) = active.as_deref().zip(prepared.as_deref()).zip(tally.as_deref()) {
+        let sheets = ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&content);
+        for seat in prepared.seats() {
+            let fell = tally.seats(active).get(seat.seat).map_or(0, |did| did.falls);
+            let Some(slot) = FIGHTER_HUD_SLOTS.get(seat.seat).filter(|_| fell > 0 && !written[seat.seat]) else {
+                continue;
+            };
+            written[seat.seat] = true;
+            let face = seat_face(seat, &|id| hud_face(catalog.as_deref()?, Some(sheets.portraits()), declared.get(), id));
+            readouts.set(
+                *slot,
+                ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadout::standing(
+                    String::new(),
+                    String::new(),
+                    ambition_platformer2d_shared_tangle::gameplay_presentation::HudStanding {
+                        portrait: face.as_ref().map(|face| face.image.clone()),
+                        portrait_frame: face.as_ref().and_then(|face| face.frame),
+                        portrait_colors: face.as_ref().and_then(|face| face.colors),
+                        stock_icon: Some(STOCK_ICON_ASSET.to_string()),
+                        remaining: 0,
+                        started: fell,
+                        emphasis: 0.0,
+                        meter: None,
+                        tint: Some(side_color(rules, seat.team.as_ref().map(|team| team.as_str()), seat.seat)),
+                    },
+                ),
+            );
+        }
+    }
+
     // A 1v1 declares four slots and fills two. Clear unwritten slots, so they
     // do not keep the previous match's fighters.
     for (index, slot) in FIGHTER_HUD_SLOTS.iter().enumerate() {
@@ -1265,7 +1289,6 @@ fn return_to_the_select_screen_when_the_match_ends(
         // to this visit.
         *countdown = None;
         readouts.clear_slot(SMASH_ANNOUNCE_HUD_SLOT);
-        readouts.clear_slot(SMASH_RESULTS_HUD_SLOT);
         return;
     }
     // A retired session's `ActiveMatch` outlives it by at least a frame.
@@ -1301,7 +1324,6 @@ fn return_to_the_select_screen_when_the_match_ends(
     if abandoned {
         *countdown = None;
         readouts.clear_slot(SMASH_ANNOUNCE_HUD_SLOT);
-        readouts.clear_slot(SMASH_RESULTS_HUD_SLOT);
         shell.write(ambition_platformer2d::game_shell::ShellCommand::GoTo(
             ambition_platformer2d::game_shell::ShellRouteId::new(SMASH_SELECT_ROUTE),
         ));
@@ -1389,29 +1411,49 @@ fn opening_cue<'a>(
     })
 }
 
-/// A line per fighter: its knockouts, its falls and the damage it dealt. The
-/// names are the prepared match's, as a fighter that lost is already gone.
-fn results_lines(
-    selected_pack: &ambition_platformer2d::content::PreparedContentPack,
+/// The colour of a fighter: its team's, or with no team the colour that its
+/// slot has on the select screen.
+///
+/// A fighter with no team is on a side of its own, named after its slot
+/// (`seat 3`). The slot is not always the seat: with slots 1 and 3 taken, the
+/// match has seats 0 and 1.
+fn side_color(rules: &crate::rules::SmashRules, side: Option<&str>, seat: usize) -> [f32; 3] {
+    let team = side.and_then(|side| rules.teams.iter().find(|team| team.label == side));
+    let slot = side
+        .and_then(|side| side.strip_prefix("seat ")?.parse::<usize>().ok()?.checked_sub(1))
+        .unwrap_or(seat);
+    let slots = &rules.select_look.slots;
+    team.map_or_else(|| slots[slot % slots.len()], |team| team.color)
+}
+
+/// The rows of the results card: what each seat of the match did. The seats
+/// come from the prepared match, because an eliminated body is gone.
+fn results_rows(
     prepared: &ambition_platformer2d::versus_match::PreparedMatch,
     tally: &[ambition_platformer2d::versus_match::SeatTally],
-) -> String {
-    let text = crate::text::smash_text_in(selected_pack);
-    let lines: Vec<String> = prepared
+    rules: &crate::rules::SmashRules,
+    face: &dyn Fn(&str) -> Option<HudFace>,
+) -> Vec<ambition_platformer2d_shared_tangle::gameplay_presentation::HudResultsRow> {
+    prepared
         .seats()
         .iter()
         .filter_map(|seat| {
-            let line = tally.get(seat.seat)?;
-            Some(text.fill("banner.seat", &[
-                ("number", &(seat.seat + 1)),
-                ("name", &seat.definition.display_name),
-                ("knockouts", &line.knockouts),
-                ("falls", &line.falls),
-                ("damage", &line.damage_dealt),
-            ]))
+            let did = tally.get(seat.seat)?;
+            Some(ambition_platformer2d_shared_tangle::gameplay_presentation::HudResultsRow {
+                name: seat.definition.display_name.clone(),
+                face: seat_face(seat, face),
+                color: side_color(rules, seat.team.as_ref().map(|team| team.as_str()), seat.seat),
+                values: vec![did.knockouts.to_string(), did.falls.to_string(), format!("{}%", did.damage_dealt)],
+            })
         })
-        .collect();
-    lines.join("\n")
+        .collect()
+}
+
+fn seat_face(
+    seat: &ambition_platformer2d::versus_match::PreparedSeat,
+    face: &dyn Fn(&str) -> Option<HudFace>,
+) -> Option<HudFace> {
+    face(seat.skin.as_ref().unwrap_or(&seat.character_id).as_str())
 }
 
 /// Announce the winner in the stage's persistent centered readout.
@@ -1441,6 +1483,10 @@ fn announce_the_winner(
         Option<&ambition_platformer2d::combat::targeting::MatchTeam>,
         &bevy::prelude::Name,
     )>,
+    // For the faces. A composition without art gets a card without them.
+    catalog: Option<bevy::prelude::Res<ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog>>,
+    content: Option<bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>>,
+    declared: ambition_platformer2d::characters::prepared::SessionCast,
     mut readouts: bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadouts>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -1457,9 +1503,6 @@ fn announce_the_winner(
     }
     // Write on the rising edge only, not every tick the latch is true.
     let this_match = active.instance();
-    if settled.verdict(active).is_none() {
-        readouts.clear_slot(SMASH_RESULTS_HUD_SLOT);
-    }
     if announced.as_ref() == Some(&this_match) {
         return;
     }
@@ -1496,21 +1539,42 @@ fn announce_the_winner(
             // A team won together, or nobody is left to name: use the side.
             name.unwrap_or_else(|| side.to_string())
         });
+        let text = crate::text::smash_text_in(selected_pack);
+        let rules = crate::rules::smash_rules_in(selected_pack);
+        let face = |id: &str| {
+            let sheets = content.as_deref().map(ambition_platformer2d::sprite_sheet::baked_sheet_rons::current);
+            hud_face(catalog.as_deref()?, sheets.as_ref().map(|sheets| sheets.portraits()), declared.get(), id)
+        };
+        let banner = victory_banner(selected_pack, verdict, named.as_deref());
+        let won = verdict.winner().map(|side| {
+            let seat = prepared.as_deref().and_then(|prepared| {
+                prepared.seats().iter().find(|seat| {
+                    ambition_platformer2d::combat::stocks::side_label(seat.seat, seat.team.as_ref()) == side
+                })
+            });
+            ambition_platformer2d_shared_tangle::gameplay_presentation::HudResultsWinner {
+                name: named.clone().unwrap_or_else(|| side.to_string()),
+                // A side of several has no one face; its fighters have theirs in the rows.
+                face: seat
+                    .filter(|_| prepared.as_deref().is_some_and(|prepared| prepared.seats_on_side(side) == 1))
+                    .and_then(|seat| seat_face(seat, &face)),
+                color: seat.map_or([1.0, 0.85, 0.3], |seat| side_color(rules, seat.team.as_ref().map(|team| team.as_str()), seat.seat)),
+            }
+        });
         readouts.set(
             SMASH_ANNOUNCE_HUD_SLOT,
-            ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadout::bare(victory_banner(selected_pack, 
-                verdict,
-                named.as_deref(),
-            )),
+            ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadout::results(
+                banner.clone(),
+                ambition_platformer2d_shared_tangle::gameplay_presentation::HudResults {
+                    headline: if won.is_some() { text.line("results.winner").to_string() } else { banner },
+                    winner: won,
+                    columns: ["results.knockouts", "results.falls", "results.dealt"].map(|key| text.line(key).to_string()).into(),
+                    rows: tally.as_deref().zip(prepared.as_deref()).map_or_else(Vec::new, |(tally, prepared)| {
+                        results_rows(prepared, tally.seats(active), rules, &face)
+                    }),
+                },
+            ),
         );
-        if let Some((tally, prepared)) = tally.as_deref().zip(prepared.as_deref()) {
-            readouts.set(
-                SMASH_RESULTS_HUD_SLOT,
-                ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadout::bare(
-                    results_lines(selected_pack, prepared, tally.seats(active)),
-                ),
-            );
-        }
     }
 }
 
@@ -2221,18 +2285,12 @@ impl bevy::prelude::Plugin for SmashExperiencePlugin {
         // publisher clears unused ones.
         .with_hud({
             let mut hud = ambition_platformer2d_shared_tangle::gameplay_presentation::HudDeclaration::new();
-            for (seat, slot) in FIGHTER_HUD_SLOTS.iter().enumerate() {
+            for slot in FIGHTER_HUD_SLOTS {
                 hud = hud.slot(
-                    ambition_platformer2d_shared_tangle::gameplay_presentation::HudSlotSpec::new(*slot)
+                    ambition_platformer2d_shared_tangle::gameplay_presentation::HudSlotSpec::new(slot)
                         .with_region(ambition_platformer2d_shared_tangle::gameplay_presentation::SurroundRegion::Bottom)
-                        .with_font_size(22.0)
-                        .with_min_px(ambition_platformer2d::engine_core::Vec2::new(220.0, 30.0))
-                        // Coloured by seat parity, so partners read as partners.
-                        .with_color(if seat % 2 == 0 {
-                            [0.55, 0.85, 1.0, 1.0]
-                        } else {
-                            [1.0, 0.6, 0.55, 1.0]
-                        }),
+                        .with_font_size(32.0)
+                        .with_min_px(ambition_platformer2d::engine_core::Vec2::new(220.0, 30.0)),
                 );
             }
             hud.slot(
@@ -2240,11 +2298,6 @@ impl bevy::prelude::Plugin for SmashExperiencePlugin {
                     .centered()
                     .with_font_size(34.0)
                     .with_color([1.0, 0.85, 0.3, 1.0]),
-            )
-            .slot(
-                ambition_platformer2d_shared_tangle::gameplay_presentation::HudSlotSpec::new(SMASH_RESULTS_HUD_SLOT)
-                    .centered()
-                    .with_font_size(20.0),
             )
         })
         .entered_at(SMASH_SELECT_ROUTE))

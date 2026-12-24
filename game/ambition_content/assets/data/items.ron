@@ -479,8 +479,7 @@
     ),
     (
         // Scout's own ship. The menu's Use brings it out beside Scout, or
-        // sends it away. Interact boards it. The story teaches it (Carl, in
-        // the Society's arc); the starting bag of development has it.
+        // sends it away. Interact boards it. Every run starts with it.
         id: "imaginationship",
         display_name: "Ship of the Imagination",
         description: "Picture a ship, and there it is. Use it to bring the ship out, and again to send it away. Interact to climb in.",

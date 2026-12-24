@@ -244,10 +244,16 @@ pub fn spawn_declared_hud(
                         left: Val::Px(OVERLAY_ANCHOR.x),
                         top: Val::Px(OVERLAY_ANCHOR.y),
                         width: Val::Px(PANEL_W),
-                        flex_direction: FlexDirection::Column,
-                        align_items: AlignItems::Center,
+                        height: Val::Px(PANEL_H),
+                        column_gap: Val::Px(PANEL_GAP),
+                        border: UiRect::left(Val::Px(PANEL_ACCENT)),
                         ..default()
                     },
+                    BackgroundColor(PANEL_PLATE),
+                    BorderColor::all(Color::srgba(r, g, b, a)),
+                    UiTransform::default(),
+                    // Under the slot's own text, which is a separate root.
+                    ZIndex(-1),
                     Visibility::Hidden,
                     Name::new(format!("Declared HUD panel ({})", spec.id.as_str())),
                 ),
@@ -264,12 +270,18 @@ pub fn spawn_declared_hud(
                     Visibility::Hidden,
                     Name::new(format!("Declared HUD portrait ({})", spec.id.as_str())),
                 ));
-                // The stock row sits under the percent (the slot's own text node),
-                // so it is spaced down past it.
+                // Beside the portrait: the stock row and the meter, under the
+                // percent (the slot's own text node).
+                panel.spawn(Node {
+                    flex_direction: FlexDirection::Column,
+                    justify_content: JustifyContent::FlexEnd,
+                    row_gap: Val::Px(METER_GAP),
+                    padding: UiRect::bottom(Val::Px(PANEL_GAP)),
+                    ..default()
+                }).with_children(|panel| {
                 panel
                     .spawn((
                         Node {
-                            margin: UiRect::top(Val::Px(spec.font_size * LINE_HEIGHT_FACTOR + 4.0)),
                             column_gap: Val::Px(STOCK_ICON_GAP),
                             align_items: AlignItems::Center,
                             ..default()
@@ -311,7 +323,6 @@ pub fn spawn_declared_hud(
                         Node {
                             width: Val::Px(METER_W),
                             height: Val::Px(METER_H),
-                            margin: UiRect::top(Val::Px(METER_GAP)),
                             ..default()
                         },
                         BackgroundColor(Color::srgba(0.08, 0.06, 0.12, 0.75)),
@@ -330,6 +341,7 @@ pub fn spawn_declared_hud(
                             Name::new(format!("Declared HUD meter fill ({})", spec.id.as_str())),
                         ));
                     });
+                });
             });
         commands.spawn_session_scoped(
             session_scope,
@@ -501,7 +513,7 @@ pub fn update_declared_hud_gauges(
             Some(HudFigure::Gauge(fill)) => fill,
             // A standing draws a panel, not a bar (`update_declared_hud_panels`).
             // Collapse here so a slot never shows both.
-            Some(HudFigure::Standing(_)) | None => {
+            Some(HudFigure::Standing(_) | HudFigure::Results(_)) | None => {
                 if node.height != Val::Px(0.0) {
                     node.height = Val::Px(0.0);
                     node.width = Val::Px(0.0);
@@ -531,11 +543,17 @@ pub fn update_declared_hud_gauges(
 /// text, so a game may publish conditionally without the declaration changing.
 pub fn update_declared_hud(
     readouts: Res<HudReadouts>,
+    presentation: Option<Res<ResolvedGameplayPresentation>>,
     mut slots: Query<(&DeclaredHudSlot, &DeclaredHudSpec, &mut Text, &mut TextFont, &mut TextColor)>,
 ) {
+    let panel_scale = presentation.map_or(1.0, |presentation| panel_scale(&presentation));
     for (slot, spec, mut text, mut font, mut color) in &mut slots {
         let readout = readouts.get(&slot.0);
-        let next = readout.map(|readout| readout.text()).unwrap_or_default();
+        // A results card draws its own words (`results_card`).
+        let next = readout
+            .filter(|readout| readout.results_of().is_none())
+            .map(|readout| readout.text())
+            .unwrap_or_default();
         if text.0 != next {
             text.0 = next;
         }
@@ -551,7 +569,9 @@ pub fn update_declared_hud(
             .and_then(|readout| readout.standing_of())
             .map(|standing| standing.emphasis.clamp(0.0, 1.0))
             .unwrap_or(0.0);
-        let base = slot.1;
+        // A fighter panel scales with the screen, and its percent with it.
+        let panelled = readout.is_some_and(|readout| readout.standing_of().is_some());
+        let base = slot.1 * if panelled { panel_scale } else { 1.0 };
         let wanted = base * (1.0 + emphasis * HUD_PUNCH_GAIN);
         // Read-compare-write: a `Mut` deref marks the component changed, so the
         // settled case must not touch it. This pass is the only writer of HUD
@@ -564,12 +584,12 @@ pub fn update_declared_hud(
 
 /// How much bigger a freshly-hit readout draws, at full emphasis.
 ///
-/// A quarter again: the eye catches it during a fight, and a 132px panel
+/// A quarter again: the eye catches it during a fight, and the panel
 /// still holds the text.
 const HUD_PUNCH_GAIN: f32 = 0.25;
 
 // ---------------------------------------------------------------------------
-// The fighter panel: a portrait, the percent under it, and the stocks as icons
+// The fighter panel: a portrait, and beside it the percent, stocks and meter
 // ---------------------------------------------------------------------------
 
 /// How many stocks are drawn one-icon-each before it becomes a count.
@@ -578,9 +598,18 @@ const HUD_PUNCH_GAIN: f32 = 0.25;
 /// to `xN` when counting would take longer than reading a number.
 pub const MAX_DRAWN_STOCKS: u32 = 5;
 
-/// How wide one fighter panel is, and how big the pieces in it are.
-const PANEL_W: f32 = 132.0;
-const PORTRAIT_PX: f32 = 56.0;
+/// How big one fighter panel is, and the pieces in it, on a gameplay rectangle
+/// 720 px high. See [`panel_scale`].
+const PANEL_W: f32 = 196.0;
+const PANEL_H: f32 = 84.0;
+const PORTRAIT_PX: f32 = 84.0;
+/// The bar at a panel's edge, in the fighter's colour.
+const PANEL_ACCENT: f32 = 5.0;
+const PANEL_GAP: f32 = 7.0;
+/// Behind the face and the numbers, so that a bright stage does not hide them.
+const PANEL_PLATE: Color = Color::srgba(0.05, 0.04, 0.10, 0.72);
+/// The face of a fighter that has no stocks left.
+const OUT_OF_THE_MATCH: Color = Color::srgba(0.45, 0.45, 0.5, 0.45);
 const STOCK_ICON_PX: f32 = 14.0;
 const STOCK_ICON_GAP: f32 = 3.0;
 
@@ -610,7 +639,7 @@ pub struct DeclaredHudMeterFill(pub HudSlotId);
 
 const METER_W: f32 = 84.0;
 const METER_H: f32 = 5.0;
-const METER_GAP: f32 = 3.0;
+const METER_GAP: f32 = 5.0;
 
 /// The `xN` beside a single icon, when there are too many to draw.
 #[derive(Component, Debug)]
@@ -650,11 +679,18 @@ fn drawn_stocks(remaining: u32) -> (u32, Option<u32>) {
     }
 }
 
+/// How much bigger a panel is than its size at 720 px. A small screen keeps the
+/// face readable, and a row of four fits a narrow one.
+fn panel_scale(presentation: &ResolvedGameplayPresentation) -> f32 {
+    let rect = presentation.gameplay_rect;
+    (rect.height() / 720.0).clamp(0.7, 1.5).min(rect.width() * 0.96 / (4.0 * PANEL_W)).max(0.1)
+}
+
 /// Width occupied by a row of player panels within the available gameplay area.
-fn panel_row_span(available: f32, count: usize) -> f32 {
+fn panel_row_span(available: f32, panel_w: f32, count: usize) -> f32 {
     // Based on available width, but never less than the total panel width,
     // so panels do not overlap.
-    (available * ROW_FRACTION).max(PANEL_W * count.max(1) as f32)
+    (available * ROW_FRACTION).max(panel_w * count.max(1) as f32)
 }
 
 /// How much of the gameplay width a full panel row uses. It stops short of
@@ -665,11 +701,11 @@ const ROW_FRACTION: f32 = 0.72;
 ///
 /// Centred as a group about `centre_x`, so two panels sit either side of the
 /// middle and four spread evenly across it.
-fn panel_left(centre_x: f32, available: f32, index: usize, count: usize) -> f32 {
-    let span = panel_row_span(available, count);
+fn panel_left(centre_x: f32, available: f32, panel_w: f32, index: usize, count: usize) -> f32 {
+    let span = panel_row_span(available, panel_w, count);
     let pitch = span / count.max(1) as f32;
     let first_centre = centre_x - span * 0.5 + pitch * 0.5;
-    first_centre + pitch * index as f32 - PANEL_W * 0.5
+    first_centre + pitch * index as f32 - panel_w * 0.5
 }
 
 /// HUD image handles already loaded by this process, kept alive on purpose.
@@ -699,7 +735,7 @@ impl RetainedHudImages {
     }
 
     /// The handle for `path`, loading it once and keeping it thereafter.
-    fn handle(&mut self, sprite_content: &ambition_sprite_sheet::SpriteContent, asset_server: &AssetServer, path: String) -> Handle<Image> {
+    pub(super) fn handle(&mut self, sprite_content: &ambition_sprite_sheet::SpriteContent, asset_server: &AssetServer, path: String) -> Handle<Image> {
         if self.by_path.contains_key(&path) {
             self.served += 1;
         } else {
@@ -741,7 +777,7 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
         ),
     >,
     mut panels: Query<
-        (&DeclaredHudPanel, &mut Node, &mut Visibility),
+        (&DeclaredHudPanel, &mut Node, &mut UiTransform, &mut BorderColor, &mut Visibility),
         (
             Without<DeclaredHudPortrait>,
             Without<DeclaredHudStock>,
@@ -766,35 +802,39 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
     let centre_x = presentation.gameplay_rect.min.x + presentation.gameplay_rect.width() * 0.5;
 
     // ── the panel roots, and the slot text they carry ────────────────────
-    for (panel, mut node, mut visibility) in &mut panels {
+    let scale = panel_scale(&presentation);
+    for (panel, mut node, mut transform, mut accent, mut visibility) in &mut panels {
         let Some(index) = panelled.iter().position(|id| *id == panel.0) else {
             set_hidden(&mut visibility);
             continue;
         };
         set_shown(&mut visibility);
-        // The slot's own declared font size: the percent uses it, and panel
-        // height is portrait + that line + the stock row.
-        let panel_font = slots
-            .iter()
-            .find(|(slot, ..)| slot.0 == panel.0)
-            .map(|(_, spec, _)| spec.0.font_size)
-            .unwrap_or(22.0);
-        let left = panel_left(centre_x, presentation.gameplay_rect.width(), index, count);
-        set_px(&mut node.left, left);
-        set_px(&mut node.width, PANEL_W);
+        let panel_w = PANEL_W * scale;
+        let left = panel_left(centre_x, presentation.gameplay_rect.width(), panel_w, index, count);
+        let top = panel_top(&presentation, PANEL_H * scale);
+        // The transform scales about the middle, so the unscaled node goes where
+        // its middle is right.
+        transform.set_if_neq(UiTransform::from_scale(Vec2::splat(scale)));
+        set_px(&mut node.left, left - PANEL_W * (1.0 - scale) * 0.5);
+        set_px(&mut node.top, top - PANEL_H * (1.0 - scale) * 0.5);
 
-        // The slot's own text is the percent, under the portrait. A panelled
+        // The slot's own text is the percent, beside the portrait. A panelled
         // slot overrides `place_declared_hud`'s position; this is the only place
         // the renderer takes a position back from the stacker.
-        let top = panel_top(&presentation, panel_font);
-        set_px(&mut node.top, top);
-        for (slot, _, mut slot_node) in &mut slots {
+        let beside = (PANEL_ACCENT + PORTRAIT_PX + PANEL_GAP) * scale;
+        for (slot, spec, mut slot_node) in &mut slots {
             if slot.0 != panel.0 {
                 continue;
             }
-            set_px(&mut slot_node.left, left);
-            set_px(&mut slot_node.width, PANEL_W);
-            set_px(&mut slot_node.top, top + PORTRAIT_PX + 2.0);
+            let [r, g, b, _] = spec.0.color;
+            let [r, g, b] = readouts
+                .get(&panel.0)
+                .and_then(|readout| readout.standing_of()?.tint)
+                .unwrap_or([r, g, b]);
+            accent.set_if_neq(BorderColor::all(Color::srgb(r, g, b)));
+            set_px(&mut slot_node.left, left + beside);
+            set_px(&mut slot_node.width, panel_w - beside);
+            set_px(&mut slot_node.top, top + 4.0 * scale);
         }
     }
 
@@ -820,6 +860,11 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
                 let frame = standing.and_then(|standing| standing.portrait_frame);
                 if image.rect != frame {
                     image.rect = frame;
+                }
+                let out = standing.is_some_and(|standing| standing.started > 0 && standing.remaining == 0);
+                let color = if out { OUT_OF_THE_MATCH } else { Color::WHITE };
+                if image.color != color {
+                    image.color = color;
                 }
                 let shift = standing.and_then(|standing| standing.portrait_colors).map(|colors| CharacterColorShift {
                     hue_degrees: colors.x,
@@ -918,15 +963,9 @@ pub fn update_declared_hud_meters(
     }
 }
 
-/// How tall a whole panel is — portrait, the percent under it, the stock
-/// row under that, and the meter.
-fn panel_height(font_size: f32) -> f32 {
-    PORTRAIT_PX + font_size * LINE_HEIGHT_FACTOR + 4.0 + STOCK_ICON_PX + METER_GAP + METER_H + HUD_MARGIN
-}
-
 /// The top of the panel row, positioned so the WHOLE panel is on screen.
-fn panel_top(presentation: &ResolvedGameplayPresentation, font_size: f32) -> f32 {
-    let height = panel_height(font_size);
+fn panel_top(presentation: &ResolvedGameplayPresentation, height: f32) -> f32 {
+    let height = height + HUD_MARGIN;
     match presentation.hud_region(SurroundRegion::Bottom) {
         // The reserved strip, against its top edge, and pulled up if the
         // strip is shorter than the panel, so a thin letterbox clips the
@@ -987,6 +1026,7 @@ impl Plugin for DeclaredHudPlugin {
                 // back for a panelled slot.
                 update_declared_hud_panels.after(place_declared_hud),
                 update_declared_hud_meters,
+                super::results_card::draw_results_card,
             )
                 .chain()
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
@@ -1102,7 +1142,7 @@ mod tests {
         let centre = 640.0;
         for count in 1..=4usize {
             let lefts: Vec<f32> = (0..count)
-                .map(|i| panel_left(centre, 1280.0, i, count))
+                .map(|i| panel_left(centre, 1280.0, PANEL_W, i, count))
                 .collect();
             let first = lefts[0];
             let last = lefts[count - 1] + PANEL_W;
@@ -1119,8 +1159,8 @@ mod tests {
     fn panels_in_a_row_never_overlap() {
         for count in 1..=4usize {
             for index in 1..count {
-                let previous = panel_left(640.0, 1280.0, index - 1, count) + PANEL_W;
-                let current = panel_left(640.0, 1280.0, index, count);
+                let previous = panel_left(640.0, 1280.0, PANEL_W, index - 1, count) + PANEL_W;
+                let current = panel_left(640.0, 1280.0, PANEL_W, index, count);
                 assert!(
                     current >= previous - 0.001,
                     "panel {index} of {count} starts at {current}, inside the one ending at {previous}"

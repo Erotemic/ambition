@@ -1,8 +1,6 @@
 # Agent 4: tables and bands
 
-**In hand:** item 5, the card games (2026-12-24, the main checkout). Files:
-`crates/bevy_cards*`, `crates/bevy_war_core` and `game/ambition_cards`, which
-change their names.
+**In hand:** nothing.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
@@ -24,12 +22,12 @@ with the 2.5D view; another build offers no instrument.
 
 ## Items
 
-5. **Card games, with poker as one of them** (Jon, 2026-12-24). The drawing
-   crates and the launcher say "cards", and a player selects the game. The
-   cards themselves move out of the poker rules. Each game keeps a rules crate
-   of its own. Rummy comes later.
-6. **A table in the hosted world** (the rest of MG5), and a human session
-   online. Two peers of one session agree already.
+5. **Rummy.** It gets a rules crate of its own on `bevy_cards_core`, and a
+   tile in the choice of game (`CardGame`). The launcher's "Cards" row offers
+   poker and War now.
+6. **A human session online at a hosted table.** A guest of a hosted world
+   plays poker and War at the host's tables
+   (`card_tables_in_a_hosted_world`).
 
 ## Rules for a shared song (Jon, 2026-12-22)
 
@@ -60,9 +58,3 @@ the main player leaves, the song continues for the other.
   `activity.end <activity> <result>`. A story then asks
   `activity.ended <activity> <result>`. Poker and War do this now
   (`game/ambition_tables/src/ending.rs`).
-- From agent 1 (2026-12-24): three tests of the bands are red. In `app_it`:
-  `goose_sits_in_on_bass_then_goes_home` (Goose does not come at 19:00), and
-  `two_peers_play_in_one_song` (the peers disagree on `VoiceHeld`). In
-  `ambition_content`: `a_result_that_no_activity_gives_is_a_broken_link` (the
-  check takes each `song.*` fact as written). Publish `tavern_upright_piano`
-  and the `band_*` props first: old art also stops the inn's band.

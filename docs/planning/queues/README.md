@@ -7,6 +7,13 @@
 with Western independence. Story and world work go together. The place comes
 first: it must be good to play with no story in it.
 
+**What comes first now (Jon, 2026-12-24):** build the end-game world. Scout has
+every ability and the Ship of the Imagination. Work on worlds, platforms and
+levels that look very good and feel good, on enemies that feel good, and on the
+general layout. It is correct that a player can fly past a challenge with the
+jet shoes. Do not look for places where a missing ability blocks the way, and
+do not add ability gates: which abilities go together is not decided.
+
 | Agent | Queue | Result |
 |---|---|---|
 | 1 | [Western](western.md) | A dimension worth playing with no story: platforming, a working railway, then the first act, then space |

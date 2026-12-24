@@ -227,8 +227,11 @@ pub fn ride(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -
         let Some(width) = width else {
             return CommandOutcome::refused(format!("the room has no moving platform `{platform}`"));
         };
-        if let Some(mut kin) = world.get_mut::<ae::BodyKinematics>(body) {
-            kin.vel = ae::Vec2::ZERO;
+        let mut bodies = world.query::<(&mut ae::movement::MotionModel, ae::BodyClusterQueryData)>();
+        if let Ok((mut model, mut cluster)) = bodies.get_mut(world, body) {
+            let mut clusters = cluster.as_clusters_mut();
+            let here = clusters.kinematics.pos;
+            ae::movement::transit_body(&mut model, &mut clusters, here, ae::movement::TransitVelocity::Zero);
         }
         let at = ((along as f32 - 0.5) * width - 36.0 * beside as f32).max(-0.5 * width);
         let rides = Some(Ride { platform: platform.to_owned(), along: at });

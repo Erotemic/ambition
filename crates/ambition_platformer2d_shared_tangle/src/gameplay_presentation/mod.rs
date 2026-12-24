@@ -48,8 +48,8 @@ pub use control_regions::{
 // learns what any of it means. Pairs with `hud_region` below, which already
 // owned WHERE a HUD may live.
 pub use hud::{
-    ActiveHudDeclaration, HudDeclaration, HudDeclarationCatalog, HudFigure, HudReadout,
-    HudReadouts, HudSlotId, HudSlotSpec, HudStanding,
+    ActiveHudDeclaration, HudDeclaration, HudDeclarationCatalog, HudFace, HudFigure, HudReadout,
+    HudReadouts, HudResults, HudResultsRow, HudResultsWinner, HudSlotId, HudSlotSpec, HudStanding,
 };
 pub use presets::profiles;
 pub use resolve::{resolve_gameplay_presentation, GameplayPresentationInput};

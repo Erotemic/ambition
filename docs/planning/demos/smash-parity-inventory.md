@@ -207,6 +207,7 @@ landed 2026-12-14).
 | Ground-bounce / wall-splat feedback | ✔ | — | — | |
 | Launch beat distinct from tumble | ✔ | — | E1 | `LaunchedBodyFact::launch_beat_secs`. |
 | HUD percent punch | ✔ | S | — | `HudStanding::emphasis`. |
+| Fighter panels | ✔ 2026-12-24 | S | — | A plate for each fighter: the face, and beside it the percent, stocks and Limit meter, in the colour of its lobby slot or its team (`side_color`). The plate scales with the screen. A fighter that is out keeps its plate, dimmed. |
 | Up smashes kill in band | ✔ | S | — | RE-MEASURED 2026-10-18 after the movement calibration (`ko_envelope feel` vs Robot v3, centre stage). A launch now slows at Ultimate's rate and fighters fall slower, so the old medians (fsmash 100, dsmash 120, usmash 160) moved to 120 / 140 / 140 over all 23 fighters at percent scale 1.0. Smash's `victim_percent_knockback_scale` went to 1.25 (the ring-out sweep's smallest converting value), which moved a 9-fighter subset 20% earlier on all three: projected fsmash ≈96, dsmash ≈110, usmash ≈111 (Ultimate Mario 88-104, 124-152, 119). Up smashes are in band; down smashes run a little early. Emmy's and Oiler's are weak by design (80dfbda49). |
 
 ## 4. Ground movement and neutral
@@ -378,7 +379,7 @@ stage beside the others rather than editing one, and keep the shared envelope
 | Rules presets | ▢ | M | — | |
 | Handicap / starting damage | ✔ | S/M | — | 2026-11-21: `MatchParticipant::starting_damage` is prepared onto the seed's meter (`BodyHealth::set_damage_taken`: a stated meter, not a hit; negative is a seat problem), and `FighterStocks::respawn_damage` brings a stock KO back on it, so the handicap lasts every life (rollback schema 523). Smash: a per-card button right of the fighter walks `handicap_choices` in `smash_rules.ron` (+0/+50/+100%), kept across picks and cleared with the slot; START scales it by the ruleset's `health_pool`. Guards `spawned_seats_start_on_their_own_handicaps`, `a_handicapped_fighter_comes_back_on_its_handicap`, `each_card_s_handicap_button_sets_its_seat_s_starting_damage`. |
 | CPU difficulty selector | ✔ | S/M | — | 2026-11-21: a CPU card shows a level button left of its fighter, mirroring the handicap button. It walks `cpu_levels` in `smash_rules.ron` (1–9). A card starts on `default_cpu_level` (5) when it first seats a CPU and keeps it while it stays one. START asks for `duelist_l{level}`. Guards `the_cpu_level_button_offers_published_levels_starting_on_the_duelist` (every offered level is a published policy at that level; the default is the `duelist` policy's own level) and `a_cpu_card_s_level_button_sets_the_level_its_seat_plays_at`. |
-| Full results screen and stats | ◐ | M | E1 | 2026-12-23: under the winner card, a line per fighter gives its KOs, falls and damage dealt (`ambition_match::MatchTally`, rollback state; the line is `banner.seat` in `smash_text.ron`). A fall credits the last fighter that damaged the victim in the last 10 s. Pummels and throws count (`CaptureDamaged`). Film it with `capture_scene --route smash_gameplay --character ID --stocks 1`. Not built: a separate screen, placings, poses. Not playtested yet. |
+| Full results screen and stats | ◐ | M | E1 | 2026-12-24: a card at the left shows the winner's face and name, and a row per fighter with its KOs, falls and damage dealt (`HudFigure::Results`, drawn by `ambition_render::hud::results_card`; the counts are `ambition_match::MatchTally`, rollback state; the words are `results.*` in `smash_text.ron`). It is not centred, because the camera ends on the winner. A fall credits the last fighter that damaged the victim in the last 10 s. Pummels and throws count (`CaptureDamaged`). Film it with `capture_scene --route smash_gameplay --character ID --stocks 1`. Not built: a separate screen, placings, poses. Not playtested yet. |
 | Victory poses, fanfare, stock cues | ◐ | S/M | — | 2026-12-23: the opening count, GO, sudden death, a win and a draw each sound (`cues` in `smash_rules.ron`; `sound_the_match`). The knockout beat has its own sound. No victory pose: the match freezes on its last frame under the winner's name (Jon's ruling, `state_the_matchs_pace`). A winner's own fanfare is not built. Not playtested yet. |
 | Meter + authored super | ▢ | C | E1 | No cinematic Final Smash manager first. |
 
@@ -450,6 +451,23 @@ reaches it in play". Known cases:
 - **Capture perception.** `captured`, `holding_captive` and related fields are on
   `SelfView` only, and `BodyPhase` has no capture variant. At three or more seats
   (`MAX_SMASH_SEATS = 4`) a fighter cannot see a grab between two others.
+
+### CPU shot habits, and two repairs that did not help (2026-12-24)
+
+Oiler's cog toss is 38% of his moves, and his Pressure Burst hit 4 times in
+121. Both come from one cause: he does not close the gap, and a shot is often
+the only attack the ranking admits. Work on his approach, not on the shots.
+
+- A homing shot limited to the heights its turn rate reaches: fewer shots, the
+  same hit share (cog 41% and 40%), and no gain in damage dealt or taken for
+  Oiler, Geppetto or the Director (18 matches each). A foe walks into a shot
+  that the rule refuses.
+- A strike at a set distance refused when a free foe can walk out of it: the
+  bursts became cogs (45% of his moves), and he dealt 6% less.
+
+Grabs are healthy. CPUs seldom grab each other because they seldom guard. A
+dummy that holds its guard is grabbed 3 to 8 times in 40 seconds, and a pummel
+and a throw follow almost every time.
 
 ### George Booul TRUE/FALSE vocabulary (Q81)
 

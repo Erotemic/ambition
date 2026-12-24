@@ -603,6 +603,14 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae
             .and_then(|wall| wall.on_wall.then_some(wall.wall_normal_x.signum()));
         let feet = kinematics.pos + graph.ground.frame.down * graph.ground.half.y;
         let mut press = Press::default();
+        // A body with a kit that catches ledges can hang from one it passes:
+        // hold up to pull up on it, and choose the way again from there.
+        if world.get::<ae::movement::BodyMotionFacts>(player).is_some_and(|facts| facts.ledge.is_some()) {
+            leg = None;
+            press.up = true;
+            walker.step(press);
+            continue;
+        }
         // A flight that no leg steers (a fight can end in the air of a Fly
         // leg): turn it off, and land. A leg starts from the ground.
         if leg.is_none() && world.get::<ae::BodyFlightState>(player).is_some_and(|flight| flight.fly_enabled) {

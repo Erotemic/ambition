@@ -15,11 +15,7 @@ use ambition_sprite_sheet::game_assets::GameAssets;
 
 use super::scenery_material::{SceneryCardMaterial, SceneryCardMaterials, SceneryCoreMaterial};
 use super::{mesh_for_quads, CardMeshes, CardPaintDepth, CardScope, TextureQuad};
-use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, RealizedCard, SceneryBatch, SceneryBatched, SpatialSceneryCard};
-
-/// How near the play plane a card must be to paint in the band of the room's
-/// scenery props, in room units.
-const PLAY_PLANE_CARD: f32 = 0.5;
+use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, RealizedCard, SceneryBatch, SceneryBatched, SpatialSceneryCard, PLAY_PLANE_CARD};
 
 /// How far behind the play plane a card must stand for its opaque interior
 /// to write depth: behind every band the card view paints out of physical

@@ -705,7 +705,7 @@ session.room_entries	component-clone-custom-checksum	RoomEntries	bevy_ggrs clone
 session.room_preparation	component-clone-custom-checksum	CapturedRoomPreparation	bevy_ggrs clone snapshot + the admitted room operation and its immutable continuity inputs
 smash.hold_state	component-canonical	SmashHoldState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 tables.at_activity	component-clone	AtActivity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
-tables.band_songs	resource-clone-custom-checksum	BandSongs	bevy_ggrs clone snapshot + the song on each stage where a player sits in: its clock and each player's run
-tables.poker_games	resource-clone-custom-checksum	PokerGames	bevy_ggrs clone snapshot + each open table: its cards, chips, players, pace and pending arrivals
-tables.war_games	resource-clone-custom-checksum	WarGames	bevy_ggrs clone snapshot + each open game of War: the piles, the players and the pace
+tables.band_songs	component-clone-custom-checksum	BandSongs	bevy_ggrs clone snapshot + the song on each stage where a player sits in: its clock and each player's run
+tables.poker_games	component-clone-custom-checksum	PokerGames	bevy_ggrs clone snapshot + each open table: its cards, chips, players, pace and pending arrivals
+tables.war_games	component-clone-custom-checksum	WarGames	bevy_ggrs clone snapshot + each open game of War: the piles, the players and the pace
 world.trains_seen	resource-clone-custom-checksum	TrainsSeen	bevy_ggrs clone snapshot + where each timetabled car was when a room last showed it, Debug-text FNV

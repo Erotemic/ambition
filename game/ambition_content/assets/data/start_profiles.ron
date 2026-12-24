@@ -17,11 +17,12 @@
     profiles: {
         "development": (),
         // A new story game: Scout wakes in Garrett's workshop with the sword
-        // and the single jump only (story: progression.md, starting kit). No
-        // dash, projectile, blink, held tool, lantern or known address.
+        // and the single jump (story: progression.md, starting kit). No
+        // dash, projectile, blink, held tool, lantern or known address. Every
+        // run has the Ship of the Imagination (Jon, 2026-12-24).
         "story": (
             entry_room: Some("intro_wake_room"),
-            starting_items: Some([("swordstance", 1)]),
+            starting_items: Some([("swordstance", 1), ("imaginationship", 1)]),
             gates_known: Some(Discovered),
             reveal_map: Some(false),
             // The map is Alice's Field Survey; the Mapping Kit writes rooms

@@ -208,16 +208,16 @@ fn cross_the_gap(play: &mut Play) {
     assert!(play.feet().y < 720.0, "over the loose ledges, not under them: {:?}", play.feet());
     play.say("Then a carrier.");
     play.go_to(ae::Vec2::new(812.0, 704.0), "the edge of the first hole");
-    // It is near when its middle is in the last part of its way.
+    // It is near when its edge is in the last part of its way.
     for _ in 0..900 {
         let (at, size) = play.platform("gap_carrier");
-        if at.x + size.x > 760.0 { break; }
+        if at.x + size.x * 0.5 > 776.0 { break; }
         play.wait(1);
     }
-    let landed = play.leap_onto(|play| { let (at, size) = play.platform("gap_carrier"); at.x + size.x * 0.5 });
+    let landed = play.leap_onto(|play| play.platform("gap_carrier").0.x);
     assert!(landed && play.feet().y < 700.0, "on the carrier: {:?}", play.feet());
     for _ in 0..900 {
-        if play.platform("gap_carrier").0.x < 440.0 { break; }
+        if play.platform("gap_carrier").0.x < 486.0 { break; }
         play.wait(1);
     }
     assert!(play.leap(380.0) && play.feet().y < 720.0, "off the carrier: {:?}", play.feet());

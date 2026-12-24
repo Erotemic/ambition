@@ -146,6 +146,12 @@ pub(crate) fn validate(
     report: &mut ContentValidationReport,
 ) {
     let story = Story::of(pack, project, written);
+    // A project that borrows the game's dialogue for its own world states no
+    // milestones. It does not tell this story, so its links are not its own to
+    // keep: judged by them, no edit of the project would reload.
+    if story.milestones.is_empty() {
+        return;
+    }
     report.extend_errors(story.broken_links());
     report.extend_errors(story.scenes_that_start_together().into_iter().filter(|(_, at)| *at).map(|(text, _)| text));
     // A run can begin at each milestone. Rooms that do not compose are told by

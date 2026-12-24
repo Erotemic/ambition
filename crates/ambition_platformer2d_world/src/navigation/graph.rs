@@ -367,6 +367,9 @@ impl NavGraph {
         let verbs = body.abilities.abilities;
         let can_climb = verbs.wall_cling && verbs.wall_climb;
         let can_fly = verbs.fly && verbs.fly_toggle;
+        // The most a flight goes along in the steps of one leg: a further
+        // landing cannot arrive, and in a long room most of them are further.
+        let fly_reach = motion.flight.map_or(f32::INFINITY, |law| law.top_speed * MAX_LEG_STEPS as f32 * EnvelopeProbe::default().dt);
         let can_dash = verbs.dash;
         let can_wall_jump = verbs.wall_jump;
         let mut graph = Self::prepared(ground, envelope, Coverage::Native);
@@ -406,7 +409,7 @@ impl NavGraph {
                 let climb = can_climb && rise > 1.0 && rise <= MAX_CLIMB && gap <= air_jump_reach.max(jump_reach) + slack;
                 let wall_jump = can_wall_jump && rise > 1.0 && rise <= MAX_CLIMB && gap <= jump_reach + slack;
                 // Flight is for going up: a drop gets down.
-                let fly = can_fly && rise > 1.0;
+                let fly = can_fly && rise > 1.0 && gap <= fly_reach;
                 let slopes = slope_proposals(&graph.ground.slope_pieces, nav, a, b, half.x);
                 if slopes.is_empty()
                     && (rise < -envelope.probe.max_drop || !(hop || drop || double || dash || climb || wall_jump || fly))

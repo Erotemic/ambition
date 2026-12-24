@@ -630,6 +630,14 @@ pub struct Pulse {
     pub autolink: crate::AutolinkVolume,
 }
 
+/// The knockback of a hit that holds its victim until the next hit, `seconds`
+/// later. The link sets the victim's velocity, so this value is only its
+/// hitstun: 150 stuns for 0.185 s under Smash's rules. A stun that ends before
+/// the next hit lets the victim guard or dodge out of the middle of the move.
+pub fn link_knockback(seconds: f32) -> f32 {
+    850.0 * (seconds + 0.04)
+}
+
 /// A multi-hit: `pulses` holding hits, then the strike you pass in as the
 /// finisher.
 ///
@@ -676,9 +684,8 @@ pub fn multihit(m: MoveSpec, pulses: usize, pulse: Pulse) -> MoveSpec {
                 },
                 damage: pulse.damage,
                 // A pulse has no launch of its own: the autolink sets the
-                // victim's velocity. The knockback value still feeds the
-                // hitstun the pulse owes.
-                knockback: 1.0,
+                // victim's velocity.
+                knockback: link_knockback(pulse.active_s + pulse.gap_s),
                 knockback_growth: Some(0.0),
                 launch_dir: None,
                 reaction: Some(crate::VolumeReaction::Autolink(

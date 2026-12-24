@@ -922,6 +922,13 @@
       ],
       "fields": [
         {
+          "name": "id",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "copper_one_armed_bandit",
+          "note": "the stable placement id of the NPC, for a scene that names this one body where its room has more of its character (a role `Placement(\"copper_one_armed_bandit\")`). Absent is the LDtk iid, which a room that is made again can change."
+        },
+        {
           "name": "character_id",
           "presence": "recommended",
           "on_invalid": "open",
@@ -1695,7 +1702,7 @@
           "presence": "optional",
           "on_invalid": "open",
           "sample": "something_worth_building",
-          "note": "the track heard while a player stands inside, in place of the room's. Absent keeps the room's music."
+          "note": "the track heard while a player stands inside, in place of the room's, or `cue:state` for one state of an adaptive cue. Absent keeps the room's music."
         }
       ]
     },

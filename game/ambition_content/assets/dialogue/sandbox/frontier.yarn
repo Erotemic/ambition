@@ -611,6 +611,66 @@ Oiler: It's an old boiler, but it holds pressure.
 <<transform "npc_oiler_buff">>
 ===
 
+title: mary_platform
+---
+<<present_speaker "npc_oiler">>
+Oiler: That's her. The Contrary Mary. She'll go any speed you ask her for, once you've asked her twice.
+Oiler: I'll ride up with her and do the asking. You'll have the run of the roofs.
+-> What am I listening for?
+    Oiler: Looking, mostly. There's a box car in the middle that shakes when she's at about half. One end of it does. The other end is blameless.
+-> Has it always done that?
+    Oiler: Since the spring. Three yards have looked at it, standing still. It doesn't do it standing still.
+Oiler: Here's a radio. If I say "low bridge", I've said it a second too late.
+-> I'm ready.
+    <<command "world.set_flag" "west_ride_began" true>>
+-> Not yet.
+    Oiler: She's in no hurry. That's half of what's wrong with her.
+===
+title: mary_mended
+---
+<<present_speaker "npc_oiler">>
+Oiler: She's at the same speed as before. Listen to that.
+-> I can't hear anything.
+    Oiler: No.
+-> Listen to what?
+    Oiler: That's right.
+Oiler: People thank you for a thing that starts working. Nobody ever noticed a thing that didn't stop.
+-> The Mary noticed.
+    Oiler: She did, didn't she? She's been humming to herself instead.
+-> I noticed.
+    Oiler: Then that's two of us, and her.
+Oiler: Sit down for a while. It's forty minutes back, and the sun comes up on that side.
+<<command "world.set_flag" "west_ride_over" true>>
+===
+title: ride_after
+---
+<<present_speaker "npc_fia">>
+Fia: Did you find your hum?
+<<present_speaker "npc_oiler">>
+Oiler: East end. Scout stood on it until it gave up. And we were robbed.
+<<present_speaker "npc_fia">>
+Fia: Both of you?
+<<present_speaker "npc_oiler">>
+Oiler: They tried to rob a wagon of washers. How was the coffee?
+<<present_speaker "npc_galwah">>
+Galwah: We played some cards.
+<<present_speaker "npc_fia">>
+Fia: I won a hand, and two men took it badly. Galwah explained it to them.
+<<present_speaker "npc_galwah">>
+Galwah: The mirror's all right.
+-> What happened to the two men?
+    <<present_speaker "npc_fia">>
+    Fia: The mirror's all right.
+-> Was it a good date?
+    <<present_speaker "npc_galwah">>
+    Galwah: I've nothing to compare it with. I thought it went well.
+    <<present_speaker "npc_fia">>
+    Fia: It did.
+<<present_speaker "npc_fia">>
+Fia: Now walk to the door and back, and let me hear that knee.
+<<command "world.set_flag" "west_ride_told" true>>
+<<command "world.set_flag" "west_date_home" true>>
+===
 title: capital_oiler_settles
 ---
 <<transform "npc_oiler">>
@@ -835,13 +895,29 @@ Galwah: I think I pay for the bread.
 <<present_speaker "npc_fia">>
 Fia: Then yes. I'd like that.
 <<present_speaker "npc_oiler">>
-Oiler: I'll be out on the line till morning. There's a wagon that hums, and nobody can tell me which end.
-<<present_speaker "npc_fia">>
-Fia: Then who's here with Scout? I made that knee myself. I haven't heard it take a stair yet.
--> I'll be all right here.
-    Fia: You will, until it locks. Then you'll be on the floor until morning.
--> I could go with Oiler.
-    Fia: On a moving wagon? Ask me again next week.
+Oiler: I'll be out on the line till morning. The Contrary Mary has a wagon that hums, and nobody can tell me which end.
+Oiler: It only does it when she's moving. I could use somebody who can jump, Scout.
+-> I'd better stay off it.
+    <<present_speaker "npc_fia">>
+    Fia: You'd better. I made that knee myself. I haven't heard it take a stair yet.
+    Fia: You can't sit here by yourself all night, either.
+-> I'll come.
+    <<present_speaker "npc_fia">>
+    Fia: On a moving wagon. With that knee.
+    <<present_speaker "npc_oiler">>
+    Oiler: I can't think of a better test for it.
+    <<present_speaker "npc_fia">>
+    Fia: Write down what it sounds like.
+    <<present_speaker "npc_galwah">>
+    Galwah: Then it'll be the two of us.
+    <<present_speaker "npc_fia">>
+    Fia: That's what you asked for.
+    <<present_speaker "npc_galwah">>
+    Galwah: I know. I only rehearsed as far as the asking.
+    <<present_speaker "npc_oiler">>
+    Oiler: She leaves from the terminus. I'll be down on the platform.
+    <<command "world.set_flag" "west_ride_agreed" true>>
+    <<stop>>
 -> I've never been on a date.
     <<present_speaker "npc_galwah">>
     Galwah: Neither have I. Not officially.

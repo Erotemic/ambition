@@ -30,6 +30,9 @@ TOLERANCE = 2
 def zones(world: dict) -> dict:
     out = {}
     for level in world["levels"]:
+        # An exit names the room, and a room can be many levels.
+        area = next((x["__value"] for x in level.get("fieldInstances") or [] if x["__identifier"] == "activeArea" and x["__value"]), None)
+        room = area or level["identifier"]
         for layer in level.get("layerInstances") or []:
             for e in layer["entityInstances"]:
                 if e["__identifier"] != "LoadingZone":
@@ -38,7 +41,7 @@ def zones(world: dict) -> dict:
                 if f.get("activation") != "EdgeExit" or not f.get("id"):
                     continue
                 x, y = e["px"]
-                out[(level["identifier"], f["id"])] = dict(level=level, x=level["worldX"] + x, y=level["worldY"] + y, w=e["width"], h=e["height"],
+                out[(room, f["id"])] = dict(level=level, x=level["worldX"] + x, y=level["worldY"] + y, w=e["width"], h=e["height"],
                                     rx=x, ry=y, target_room=f.get("target_room"), target_zone=f.get("target_zone"))
     return out
 

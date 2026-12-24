@@ -238,12 +238,12 @@ impl LdtkProject {
                         // target that the room graph gets.
                         let has_target_room = field_text(entity, "target_room").is_some();
                         let has_target_zone = field_text(entity, "target_zone").is_some();
+                        // A pad with its level's own name is the arrival of that
+                        // part of a long room: scenes come to it by name.
                         if !has_target_room && !has_target_zone {
-                            landing_pads.push((
-                                active_area.clone(),
-                                zone_id,
-                                entity.iid.clone(),
-                            ));
+                            if zone_id != level.identifier {
+                                landing_pads.push((active_area.clone(), zone_id, entity.iid.clone()));
+                            }
                         } else if !(has_target_room && has_target_zone) {
                             report.errors.push(format!(
                                 "LoadingZone {} names half a target; an exit needs both \

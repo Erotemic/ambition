@@ -109,6 +109,10 @@ pub(super) fn room_music_sources(
             .iter()
             .filter_map(|zone| RoomMusicSources::track(catalog, zone.music_track.as_deref()?)),
     );
+    let states = room.look_zones.iter().filter_map(|zone| crate::world::rooms::cue_state(zone.music_track.as_deref()?));
+    for (cues, (cue, state)) in states.filter_map(|named| Some((cues?, named))) {
+        sources.anticipate(RoomMusicSources::state_sources(cues, cue, state));
+    }
     let mut fight = |adaptive: Option<(&str, &str)>, track: &str| {
         if let Some(path) = room
             .metadata

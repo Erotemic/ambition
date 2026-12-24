@@ -468,16 +468,18 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
 
     // The line is closed: its train stands at Halfway Siding, and Abel stands
     // to the coal at Cinder Reach. The coal comes off, and the line opens.
-    let reach = "frontier_belt_cinder_reach";
-    let mut sim = room_with(reach, after);
+    // Cinder Reach is the second stretch of the belt's stage.
+    let reach = 4096.0;
+    let mut sim = room_with("frontier_belt", after);
+    crate::common::walk::stand_at_the_arrival(sim.world_mut(), "frontier_belt_cinder_reach");
     let coach = |sim: &mut ambition_app::Platformer2dSimHarness| {
         let world = sim.world_mut();
         let x = world.query::<&ambition_platformer2d::world::collision::MovingPlatformSet>().iter(world)
-            .find_map(|set| set.0.iter().find(|car| car.id == "frontier_siding_line_frontier_belt_cinder_reach_coach_1"))
-            .expect("the room has the train").pos.x;
+            .find_map(|set| set.0.iter().find(|car| car.id == "frontier_siding_line_coach_1"))
+            .expect("the stage has the train").pos.x;
         x
     };
-    let at_the_siding = 150.0 + 304.0 - 4096.0;
+    let at_the_siding = 150.0 + 304.0;
     for _ in 0..5 {
         sim.step_n(crate::common::base(), 60);
         assert_eq!(coach(&mut sim), at_the_siding, "a closed line's train stands at its first station");
@@ -487,7 +489,7 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
         if save(&mut sim).flag("west_line_clear") {
             break;
         }
-        let along = sim.observation().player_pos.0 < 1500.0;
+        let along = sim.observation().player_pos.0 < reach + 1500.0;
         sim.step(ambition_app::AgentAction {
             move_x: if along { 0.6 } else { 0.0 }, attack: frame % 20 == 0, confirm: frame % 10 == 0, ..crate::common::base()
         });
@@ -501,7 +503,7 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
     assert!(!opened.flag("region.rail_frontier_siding_line.closed"));
     let came = (0..60 * 260).any(|_| {
         sim.step(crate::common::base());
-        (coach(&mut sim) - (264.0 + 304.0)).abs() < 1.0
+        (coach(&mut sim) - (reach + 264.0 + 304.0)).abs() < 1.0
     });
     assert!(came, "the train comes to Cinder Reach: {}", coach(&mut sim));
 }
@@ -514,14 +516,15 @@ fn has(app: &App, flag: &str) -> bool {
     app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data().flag(flag)
 }
 
-/// A session in `room` that knows `facts`.
+/// A session in `room` that knows `facts`, of a player who came to the West by
+/// Halfway Siding.
 fn begin(room: &str, facts: &[&str]) -> App {
     use crate::common::world::settle;
     use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
     use ambition_platformer2d::characters::control::PlayerSlot;
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
     let mut app = crate::alices_reading_reaches_bob::the_shipped_session();
-    for fact in facts {
+    for fact in facts.iter().chain(&["intro_siding_arrival_seen"]) {
         app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag(*fact, true);
     }
     // The room reads the facts when it is built.
@@ -573,8 +576,9 @@ fn papa_bear_answers_a_warrant_and_the_salt_line_opens() {
     assert!(has(&shop, SHUT), "no train runs on the salt line");
     drop(shop);
 
-    let mut basin = begin("frontier_belt_sage_basin", &["west_line_clear", "west_witnesses_wanted"]);
-    stand_primary_at(&mut basin, ae::Vec2::new(3225.0, 1950.0));
+    let mut basin = begin("frontier_belt", &["west_line_clear", "west_witnesses_wanted"]);
+    // Sage Basin is the fourth stretch of the belt's stage.
+    stand_primary_at(&mut basin, ae::Vec2::new(3.0 * 4096.0 + 3225.0, 1950.0));
     for _ in 0..30 {
         basin.update();
     }
@@ -712,4 +716,135 @@ fn fia_and_galwah_go_to_the_whistle_and_scout_goes_too() {
     go(&mut app, "frontier_capital_workshop");
     stand_primary_at(&mut app, ae::Vec2::new(560.0, 520.0));
     play_until(&mut app, 30, "Oiler mentions the door", |app| has(app, "west_front_door"));
+}
+
+/// Oiler asks the Contrary Mary for a speed, Scout goes along the roofs to the
+/// end of the box car that shakes, two bandits want her washers, and the
+/// damper is mended.
+#[test]
+fn scout_and_oiler_mend_the_wagon_that_hums() {
+    use crate::common::{base, walk};
+    use ambition_app::{AgentAction, Platformer2dSimHarness};
+    use ambition_platformer2d::world::collision::MovingPlatformSet;
+    let pack = ambition_content::pack::shipped();
+    let manifest = ambition_content::worlds::world_manifest();
+    let vocabulary = ambition_platformer2d::ldtk_map::LdtkVocabulary::engine();
+    let (rooms, _) = ambition_platformer2d::ldtk_map::LdtkProject::load_default_for_dev(&manifest).unwrap().to_room_parts(&manifest, &vocabulary).unwrap();
+    let (begun, room) = ambition_content::start_profile::milestone_save(pack, &rooms, "west.on_the_line").unwrap();
+    let mut sim = room_with(&room, begun);
+    walk::stand_at_the_arrival(sim.world_mut(), "frontier_belt_capital_platform");
+
+    let west_end = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        let west = world.query::<&MovingPlatformSet>().iter(world)
+            .find_map(|set| set.0.iter().find(|car| car.id == "frontier_salt_line_coach_1")).expect("the train").pos.x - 304.0;
+        west
+    };
+    // Scout's place along the train, from its west end.
+    let along = |sim: &mut Platformer2dSimHarness| sim.observation().player_pos.0 - west_end(sim);
+    // Scout crouches on a roof while the freight yard's low bridge comes.
+    let duck = |sim: &mut Platformer2dSimHarness, act: AgentAction| {
+        let (x, y) = sim.observation().player_pos;
+        let bridge = 8.0 * 4096.0 + 3000.0;
+        if y < 480.0 && (bridge - 330.0..bridge + 110.0).contains(&x) { AgentAction { move_y: 1.0, ..base() } } else { act }
+    };
+    let play = |sim: &mut Platformer2dSimHarness, seconds: usize, flag: &str, act: &mut dyn FnMut(&mut Platformer2dSimHarness, usize) -> AgentAction| {
+        for frame in 0..60 * seconds {
+            if save(sim).flag(flag) {
+                eprintln!("RIDE: {flag} after {} s", frame / 60);
+                return;
+            }
+            let act = act(sim, frame);
+            let act = duck(sim, act);
+            sim.step(AgentAction { confirm: frame % 10 == 0, ..act });
+        }
+        let at = (sim.observation().player_pos, along(sim));
+        let active = sim.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
+        let playing = active.iter().map(|run| (run.script_id().to_owned(), format!("{:?}", run.runtime.current_beat()))).collect::<Vec<_>>();
+        let failures = format!("{:?}", active.failures());
+        let known: Vec<String> = ["west_ride_began", "west_on_the_mary", "west_hum_found", "west_mary_at_copper", "west_copper_quiet", "west_wagon_mended", "west_ride_over"]
+            .into_iter().filter(|flag| save(sim).flag(flag)).map(str::to_owned).collect();
+        let world = sim.world_mut();
+        let here: Vec<_> = world.query::<(&CharacterForm, &ambition_platformer2d::engine_core::BodyKinematics)>().iter(world)
+            .map(|(form, body)| (form.id().to_owned(), body.pos.x as i32, body.pos.y as i32)).collect();
+        panic!("no `{flag}`: Scout is at {at:?}, after {known:?} with {here:?}, playing {playing:?}, failures {failures}");
+    };
+    let stay = &mut |_: &mut Platformer2dSimHarness, _: usize| base();
+    // This harness has no Yarn runner, so the test gives the answer of the talk.
+    sim.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data_mut().set_flag("west_ride_began", true);
+    play(&mut sim, 20, "west_on_the_mary", stay);
+    play(&mut sim, 30, "west_wagon_looked_for", stay);
+    assert!((620.0..1180.0).contains(&along(&mut sim)), "on the roof of the second coach: {}", along(&mut sim));
+    // Along the roofs: down to the flat car, up on its crates, and from them
+    // to the roof of the box car.
+    let run_to = |sim: &mut Platformer2dSimHarness, to: f32, seconds: usize| {
+        let mut held = 0usize;
+        for frame in 0..60 * seconds {
+            let at = along(sim);
+            if (at - to).abs() < 24.0 {
+                sim.step_n(base(), 20);
+                return;
+            }
+            let middle = sim.observation().player_pos.1;
+            let jump = held == 0 && to > at && walk::jumps_along_the_train(at, middle);
+            held = if jump { 24 } else { held.saturating_sub(1) };
+            let act = duck(sim, AgentAction { move_x: (to - at).signum() * if (at - to).abs() < 120.0 { 0.4 } else { 1.0 }, jump, jump_held: held > 0, ..base() });
+            sim.step(act);
+        }
+        panic!("Scout does not come to {to} along the train: {}", along(sim));
+    };
+    run_to(&mut sim, 1830.0, 20);
+    for _ in 0..60 * 4 {
+        let act = duck(&mut sim, base());
+        sim.step(act);
+    }
+    assert!(!save(&mut sim).flag("west_hum_found"), "the west end is still");
+    run_to(&mut sim, 2160.0, 20);
+    play(&mut sim, 10, "west_hum_found", stay);
+    play(&mut sim, 300, "west_mary_at_copper", stay);
+    play(&mut sim, 60, "west_copper_fight", stay);
+    play(&mut sim, 120, "west_copper_quiet", stay);
+    play(&mut sim, 60, "west_wagon_shown", stay);
+    // The damper is by the track, at the east truck of the box car.
+    let pin = 1744.0 + 480.0 - 70.0;
+    let feet = ambition_platformer2d::engine_core::Vec2::new(10.0 * 4096.0 + 214.0 + pin - 46.0, 720.0);
+    walk::put_feet_on(sim.world_mut(), feet);
+    let stop = west_end(&mut sim);
+    play(&mut sim, 30, "west_wagon_mended", &mut |_, frame| AgentAction { move_x: if frame % 60 < 3 { 0.4 } else { 0.0 }, attack: frame % 24 == 0, ..base() });
+    let came = (0..60 * 20).any(|frame| {
+        sim.step(AgentAction { confirm: frame % 10 == 0, ..base() });
+        along(&mut sim) > 0.0 && west_end(&mut sim) != stop
+    });
+    assert!(came, "the train goes on with the two of them on the flat car");
+}
+
+/// The talks of Oiler's ride, the way home and the morning after it.
+#[test]
+fn oiler_takes_scout_out_on_the_line_and_tells_the_others_at_home() {
+    use crate::common::world::{live_room, settle, stand_primary_at};
+    use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
+    use ambition_platformer2d::{characters::control::PlayerSlot, engine_core as ae, persistence::save::AmbitionGameSave};
+    let go = |app: &mut App, room: &str| {
+        let body = primary_body(app);
+        cross(app, body, PlayerSlot(0), room);
+        settle(app);
+    };
+    let mut app = begin("frontier_capital_terminus", &[&STEPS[..], &["west_bear_over_the_horizon", "west_bear_away", "west_oiler_went_home",
+        "west_galwah_at_the_window", "west_date_asked", "west_ride_agreed", "west_left_for_the_mary"]].concat());
+    play_until(&mut app, 5, "Oiler goes down to the platform", |app| has(app, "west_oiler_on_the_platform"));
+    go(&mut app, "frontier_belt");
+    stand_primary_at(&mut app, ae::Vec2::new(7.0 * 4096.0 + 1120.0, 590.0));
+    play_until(&mut app, 60, "they board the Mary", |app| has(app, "west_on_the_mary"));
+    // The ride itself is `scout_and_oiler_mend_the_wagon_that_hums`.
+    for fact in ["west_wagon_looked_for", "west_low_bridge_called", "west_hum_found", "west_mary_at_copper", "west_copper_fight", "west_copper_quiet",
+        "west_bandits_went_home", "west_wagon_shown", "west_wagon_mended", "west_ride_over"] {
+        app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag(fact, true);
+    }
+    play_until(&mut app, 30, "they go home", |app| live_room(app) == "frontier_capital_terminus");
+    play_until(&mut app, 10, "it is morning", |app| has(app, "west_ride_morning"));
+    go(&mut app, "frontier_capital_workshop");
+    let here = residents(&mut app);
+    assert!(["npc_fia", "npc_galwah", "npc_oiler"].iter().all(|who| here.contains(&(*who).to_owned())), "{here:?}");
+    stand_primary_at(&mut app, ae::Vec2::new(800.0, 520.0));
+    play_until(&mut app, 60, "Oiler tells them of the hum", |app| has(app, "west_ride_told"));
 }

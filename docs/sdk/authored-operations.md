@@ -308,6 +308,15 @@ remove one bound body at once: a resident who is the same person stands in its p
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 
+### `actor.ride <who> <platform> <along>`
+
+put a person on a moving platform at once, wherever it is now; a scene covers the cut
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): a character id, a role of the scene, or `players` for each player, side by side
+- `<platform>` (Name): the id of a moving platform of the room, such as `frontier_salt_line_box`
+- `<along>` (Number): the place on it, from 0 at its west end to 1 at its east end
+
 ### `actor.shove <character> <radius>`
 
 throw back every other body near each body of a character in the asking room
@@ -734,6 +743,13 @@ advance the day clock by the stated number of hours
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<hours>` (Number): how many hours to pass, more than 0 and at most 72
 
+### `world.wait_for_train <train>`
+
+pass the time until a train that keeps a timetable is next at its line's first station; every train is then on time, and a scene covers the cut
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<train>` (Name): the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`
+
 ### `world.wait_until <phase>`
 
 advance the day clock to the next start of the named phase
@@ -864,6 +880,23 @@ the bound body stands on the ground over the named floor mark
 a participant controls a body in the specified room
 
 - `<room>` (Name): a room's id (`intro_wake_room`): only bodies in that live room count
+
+### `actor.near <anchor> <place> <radius>`
+
+the bound body is within the given distance of the named place of its room (a part of a long room)
+
+- `<anchor>` (Individual): a bound role in the live room to check
+- `<place>` (Name): a name in the body's room: a sign, a placement, a prop or a zone
+- `<radius>` (Number): maximum center distance in room pixels
+
+### `actor.on_platform <who> <platform> <from> <to>`
+
+a live role stands on the part of a moving platform between two places on it
+
+- `<who>` (Individual): a role of the scene
+- `<platform>` (Name): the id of a moving platform of the room, such as `frontier_salt_line_box`
+- `<from>` (Number): a place on it, from 0 at its west end to 1 at its east end
+- `<to>` (Number): a place on it that is further east
 
 ### `actor.playing_move <move>`
 
@@ -1221,6 +1254,12 @@ true while the region is in the named state
 true while the named world mechanism is latched on in the save
 
 - `<switch>` (Name): the latched switch id, as the save layer and the authored level spell it
+
+### `world.train_stands <train>`
+
+true while no car of the train moves: it waits at a station, or it is held
+
+- `<train>` (Name): the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`
 
 ### `world.train_stopped <train>`
 

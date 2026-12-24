@@ -89,12 +89,13 @@ def start(rid, x, floor):
     return entity("PlayerStart", x - 14, floor - 46, 28, 46, name=f"{rid}_spawn")
 
 
-def resident(character, dialogue, x, floor, brain="stand_still", w=32, h=64, present_when=None):
+def resident(character, dialogue, x, floor, brain="stand_still", w=32, h=64, present_when=None, id=None):
     """A resident who stands at `x` on `floor` and talks: `dialogue` is the
     Yarn node. With `present_when` (a world-flag condition, such as
     `world.flag_set a and not world.flag_set b`), the resident is in the room
-    only while it is true."""
-    fields = {"present_when": present_when} if present_when else {}
+    only while it is true. `id` is for a scene that names this one body among
+    others of its character."""
+    fields = {key: value for key, value in (("present_when", present_when), ("id", id)) if value}
     return entity("NpcSpawn", x - w // 2, floor - h, w, h, character_id=character, prompt="Talk",
                   dialogue_id=dialogue, brain_override=brain, **fields)
 
@@ -157,8 +158,14 @@ def _without_superseded(rid, entities):
 
 
 def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zoom=None, extra="", dangerous=False,
-         parallax_theme=None, paint=(), view_lift=0):
+         parallax_theme=None, paint=(), area=None, camera=None, view_lift=0):
     """The spec text of a room: its camera and title are added here.
+
+    `area`: the room that this level is a part of, when several levels make
+    one room (their `activeArea`). One level of the area states its look and
+    music; the others give None for `biome` and `music`.
+
+    `camera`: more fields of the level's `CameraZone`.
 
     `paint`: the room's IntGrid cells, as `paint_text` takes them.
 
@@ -174,9 +181,11 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
     world_x, world_y = at
     w, h = size
     entities = _without_superseded(rid, entities)
-    cam = {"zoom": zoom} if zoom else {}
+    cam = {**({"zoom": zoom} if zoom else {}), **(camera or {})}
     if view_lift:
         cam["target_offset_y"] = -view_lift
+    looks = "".join(f'\n    {key}: "{value}",' for key, value in (
+        ("biome", biome), ("parallax_theme", parallax_theme or biome), ("music_track", music)) if value)
     danger = "\n    dangerous: true," if dangerous else ""
     body = list(entities) + [entity("CameraZone", 0, 0, w, h, id=f"{rid}_camera", name=f"{rid}_camera", mode="Default", **cam)]
     if title:
@@ -184,17 +193,14 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
     text = "\n        ".join(body)
     return f"""// Written by {generator}. Change the script, not this file.
 (
-    id: "{rid}",
+    id: "{area or rid}",
     level_id: "{rid}",
     world_x: {world_x},
     world_y: {world_y},
     px_wid: {w},
     px_hei: {h},
     fill_collision: "empty",
-    bg_color: "{bg}",
-    biome: "{biome}",
-    parallax_theme: "{parallax_theme or biome}",
-    music_track: "{music}",{danger}{extra}{paint_text(paint)}
+    bg_color: "{bg}",{looks}{danger}{extra}{paint_text(paint)}
     entities: [
         {text}
     ],

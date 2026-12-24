@@ -196,7 +196,13 @@ to look unlike each other (a cave mouth) go in the left room's `seams_ok`
 different biomes change their terrain skin at the edge. Inside one room a
 `LookZone` (LDtk entity, field `terrain`: a theme) gives the ground in it another
 skin: Garrett's barn on its hill, in `intro_wake_room`. Its `music_track` is
-heard while a player stands in it, in place of the room's music.
+heard while a player stands in it, in place of the room's music: a track, or
+`cue:state` for one state of an adaptive cue.
+
+**One room of many levels has a row for each level.** Levels that share an
+`activeArea` are one room, and each keeps its own cards. Only one of the rows
+has a `backdrop`: a room has one sky, and the world does not load when two
+levels state it. The Western's railway belt is 14 levels with 14 landscapes.
 
 **One room can have several landscapes.** Its row dresses the rectangle
 `"area": [x, y, w, h]`, and each entry of `"areas"` is a row for another, with

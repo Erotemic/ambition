@@ -430,6 +430,7 @@ fn spawn_parallax_layers(
                 |place| SceneryLayout::Finite {
                     room: Rect::from_center_size(place.center.into(), place.extent.into()),
                     depth: place.depth,
+                    with_camera: Vec2::ZERO,
                 },
             ));
         }

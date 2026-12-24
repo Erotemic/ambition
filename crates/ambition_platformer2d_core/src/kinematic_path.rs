@@ -299,6 +299,15 @@ impl PreparedPath {
         self.reduce(from.0 + seconds * f64::from(self.speed))
     }
 
+    /// The seconds until a mover at `phase` that nothing holds is next at the
+    /// first point: a whole cycle at most. A route that ends does not come back.
+    pub fn seconds_to_the_start(&self, phase: PathPhase) -> f64 {
+        if self.mode == KinematicPathMode::Once {
+            return f64::INFINITY;
+        }
+        (self.cycle() - phase.0) / f64::from(self.speed)
+    }
+
     /// Does a mover at `phase` stand at the first point, in the wait it has
     /// there? Never true of a route that has no wait at its first point.
     pub fn stands_at_the_start(&self, phase: PathPhase) -> bool {

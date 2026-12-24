@@ -2774,6 +2774,7 @@ mod tests {
                 authored_faces_left: false,
                 front_row: Some("rail".into()),
                 rim_px: Some(12.0),
+                hum: None,
             })])))
             .add_systems(Update, realize_card_scenery);
         let origin = Vec3::new(25.0, 50.0, 5.0);

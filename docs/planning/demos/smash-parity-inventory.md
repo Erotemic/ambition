@@ -451,6 +451,23 @@ reaches it in play". Known cases:
   `SelfView` only, and `BodyPhase` has no capture variant. At three or more seats
   (`MAX_SMASH_SEATS = 4`) a fighter cannot see a grab between two others.
 
+### CPU shot habits, and two repairs that did not help (2026-12-24)
+
+Oiler's cog toss is 38% of his moves, and his Pressure Burst hit 4 times in
+121. Both come from one cause: he does not close the gap, and a shot is often
+the only attack the ranking admits. Work on his approach, not on the shots.
+
+- A homing shot limited to the heights its turn rate reaches: fewer shots, the
+  same hit share (cog 41% and 40%), and no gain in damage dealt or taken for
+  Oiler, Geppetto or the Director (18 matches each). A foe walks into a shot
+  that the rule refuses.
+- A strike at a set distance refused when a free foe can walk out of it: the
+  bursts became cogs (45% of his moves), and he dealt 6% less.
+
+Grabs are healthy. CPUs seldom grab each other because they seldom guard. A
+dummy that holds its guard is grabbed 3 to 8 times in 40 seconds, and a pummel
+and a throw follow almost every time.
+
 ### George Booul TRUE/FALSE vocabulary (Q81)
 
 Ruling Q81 (2026-10-04): unreferenced art is not deleted for that reason, and

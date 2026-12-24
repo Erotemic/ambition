@@ -408,18 +408,15 @@ pub fn card_name_text(selected_pack: &ambition_platformer2d::content::PreparedCo
     }
 }
 
-/// The random square's icon, for the grid cell and for the card of a slot that
+/// The random pick's face, for the grid cell and for the card of a slot that
 /// took it. One accessor, so the two cannot disagree.
-///
-/// It is a 32x32 world tile standing in for a portrait. Replace it here when a
-/// drawn random icon exists.
-fn random_icon(art: &ScreenArt<'_>) -> Option<Handle<Image>> {
-    art.entities.as_deref().and_then(|assets| {
-        assets
-            .entities
-            .get(ambition_platformer2d::content::EntitySprite::BonusBlockTile)
-            .cloned()
-    })
+fn random_face(art: &ScreenArt<'_>) -> Option<Handle<Image>> {
+    Some(ambition_platformer2d::sprite_sheet::game_assets::load_sheet_image(
+        Some(&art.content),
+        art.asset_server.as_deref()?,
+        "portrait",
+        crate::RANDOM_FIGHTER_ASSET.to_string(),
+    ))
 }
 
 /// Which grid cell a pick occupies. The random square is a cell like any other,
@@ -469,9 +466,6 @@ pub struct ScreenArt<'w> {
     /// The running session's frozen cast, or the published one with no session.
     pub declared: ambition_platformer2d::characters::prepared::SessionCast<'w>,
     pub asset_server: Option<Res<'w, AssetServer>>,
-    /// The decoded entity art, for the random square's interrobang. Loaded by
-    /// the same asset pass as every other sprite.
-    pub entities: Option<Res<'w, ambition_platformer2d::view::GameAssets>>,
     /// The menu's font, where the menus are linked (`render`).
     #[cfg(feature = "render")]
     pub menu_font: Option<Res<'w, ambition_platformer2d::menu::render::bevy_ui::MenuFont>>,
@@ -724,10 +718,9 @@ pub fn spawn_select_screen(
             let look = select_look(selected_pack);
             let cells = fighters
                 .ids()
-                .map(|id| (display_name(catalog, id), art.portrait(id, Framing::Face), 0.0))
-                // A glyph, not a face, so it keeps off the edges.
-                .chain([(crate::text::line(selected_pack, "select.random"), random_icon(&art).map(|icon| (icon, None)), 20.0)]);
-            for (index, (name, picture, inset)) in cells.enumerate() {
+                .map(|id| (display_name(catalog, id), art.portrait(id, Framing::Face)))
+                .chain([(crate::text::line(selected_pack, "select.random"), random_face(&art).map(|face| (face, None)))]);
+            for (index, (name, picture)) in cells.enumerate() {
                 let mut cell = anchored(Anchored::Portrait(index));
                 cell.1.border = UiRect::all(Val::Px(2.0));
                 cell.1.border_radius = BorderRadius::all(Val::Px(6.0));
@@ -747,19 +740,19 @@ pub fn spawn_select_screen(
                     Name::new(if index == fighters.random_cell() { "portrait cell random".to_string() } else { format!("portrait cell {index}") }),
                 ))
                 .with_children(|cell| {
-                    let over = |inset: Val| Node {
+                    let over = || Node {
                         position_type: PositionType::Absolute,
-                        left: inset,
-                        right: inset,
-                        top: inset,
-                        bottom: inset,
+                        left: Val::Px(0.0),
+                        right: Val::Px(0.0),
+                        top: Val::Px(0.0),
+                        bottom: Val::Px(0.0),
                         ..default()
                     };
                     // A monogram under every portrait, so missing art reads as
                     // missing art, not a broken grid (for example `mary_o`).
                     cell.spawn((
                         PortraitMonogram(picture.as_ref().map(|(handle, _)| handle.clone())),
-                        Node { justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..over(Val::Px(0.0)) },
+                        Node { justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..over() },
                         Visibility::Hidden,
                         Name::new(format!("portrait {index} monogram")),
                     ))
@@ -769,9 +762,10 @@ pub fn spawn_select_screen(
                     if let Some((handle, rect)) = picture {
                         let mut image = ImageNode::new(handle).with_mode(NodeImageMode::Stretch);
                         image.rect = rect;
-                        cell.spawn((image, over(Val::Percent(inset))));
+                        // Over the name, not under it.
+                        cell.spawn((image, Node { bottom: Val::Percent(layout::NAME_STRIP * 100.0), ..over() }));
                     }
-                    // The name, over the foot of the picture.
+                    // The name, at the foot of the cell.
                     let [r, g, b] = look.panel;
                     cell.spawn((
                         Node {
@@ -779,11 +773,13 @@ pub fn spawn_select_screen(
                             left: Val::Px(0.0),
                             right: Val::Px(0.0),
                             bottom: Val::Px(0.0),
-                            padding: UiRect::axes(Val::Px(2.0), Val::Px(1.0)),
+                            min_height: Val::Percent(layout::NAME_STRIP * 100.0),
+                            padding: UiRect::horizontal(Val::Px(1.0)),
                             justify_content: JustifyContent::Center,
+                            align_items: AlignItems::Center,
                             ..default()
                         },
-                        BackgroundColor(Color::srgba(r, g, b, 0.78)),
+                        BackgroundColor(Color::srgb(r, g, b)),
                     ))
                     .with_children(|strip| {
                         strip.spawn((
@@ -1969,11 +1965,10 @@ pub fn sync_select_cards(
         }
     }
 
-    // Published art, the catalog or the entity sheets changing can change
+    // Published art or the catalog changing can change
     // the picture of a look that did not change.
     let art_changed = art.content.is_changed()
-        || art.catalog.is_changed()
-        || art.entities.as_ref().is_some_and(|entities| entities.is_changed());
+        || art.catalog.is_changed();
     for (node, portrait, mut shown, mut image, mut visibility) in &mut card_portraits {
         let card = select.slot(portrait.0);
         let look = card
@@ -2001,7 +1996,7 @@ pub fn sync_select_cards(
         };
         let picture = match &look {
             Some(PortraitLook::Fighter(id)) => art.portrait(id, Framing::Portrait),
-            Some(PortraitLook::Random) => random_icon(&art).map(|handle| (handle, None)),
+            Some(PortraitLook::Random) => random_face(&art).map(|handle| (handle, None)),
             None => None,
         };
         match picture {

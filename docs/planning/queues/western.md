@@ -1,7 +1,7 @@
 # Agent 1: Western
 
-**In hand:** the story part "Local politics and the crisis" (2026-12-23, the
-main checkout). Files: `generators/frontier/`, `frontier.ldtk`,
+**In hand:** item 7, the next stretch: the dunes (2026-12-23, the main
+checkout). Files: `generators/frontier/`, `frontier.ldtk`,
 `cutscenes/west.ron`, `frontier.yarn`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
@@ -26,12 +26,19 @@ resident lives, `KinematicPath` and the train code.
   roof takes (`rail_line.TRACKSIDE`). Two passengers sit in the first coach of
   each train, talk to each other, and answer a traveler. A talk goes on while
   the train crosses into the next room.
-- **Three stretches have their own land:** Cinder Reach (a burnt cut, a hill
+- **Six stretches have their own land:** Cinder Reach (a burnt cut, a hill
   with a crater, a lava tube), Red Mesa (a mine through a mountain, a halt in
-  the rail tunnel, a climb to its top) and the Capital Rail Cut (the wreckers'
+  the rail tunnel, a climb to its top), the Capital Rail Cut (the wreckers'
   yard: a stack of carriages that the road goes up through, a sorting pit with
-  a magnet crane, a drain below). The base kit goes each way through all three
-  (`the_western_line.rs`).
+  a magnet crane, a drain below), Sage Basin (thorns that a traveler crosses
+  on the backs of three walking tortoises, or goes under by a burrow; a tower
+  up to the viaduct; an outlaws' camp behind brush in the cliff), Glass Flats
+  (panes of glass over two pits, which hold a traveler who keeps going; a cave
+  between the pits; the glass cutters' hoist up to the rails) and the East Dunes
+  (a hotel buried to its eaves, whose roof is its front door: three floors with
+  a lift, a fire escape, a cellar with a coal chute, a tank up to the rails; a
+  sand yacht over a second dune to the bones of a sea beast). The base kit goes
+  each way through all six (`the_western_line.rs`).
 - **The bridge, the freight and the repair play** (`cutscenes/west.ron`,
   milestones `west.at_the_inn` to `west.repaired`). Bob waits at the trestle and
   walks across with Scout; the crew of a seized engine stops them, and Scout
@@ -44,9 +51,16 @@ resident lives, `KinematicPath` and the train code.
   the Siding line, so Scout comes home from the capital by the road. The coal is
   in three heaps; when they are broken, Abel wires the Siding and the train
   comes, on time.
-- **Eleven belt rooms are still one flat road** under an empty viaduct, and three
+- **Eight belt rooms are still one flat road** under an empty viaduct, and three
   more hold the freight. A stretch gets its land from a module in
   `generators/frontier/` that `rail_belt.LANDS` lists.
+- **The sheriff's case plays** (`cutscenes/west.ron`, milestones
+  `west.witnesses_wanted` to `west.bear_over_the_horizon`). Sheriff Crook asks Scout
+  for two witnesses in the workshop; they are in Sage Basin; the warrant is
+  served in the salvage yard and Papa Bear fights it. The salt line is closed
+  from her visit until he is in custody. The judge lets him go, and Oiler comes
+  out to the yard. A scene that opens a talk ends there: the talk takes its
+  presses only when no scene plays (`conversation.has` starts the next scene).
 - **A scene can go on through the side of a room:** a body that crosses a
   `Continuous` side exit keeps its place, so a car carries its rider over the
   edge with no jump.
@@ -62,9 +76,8 @@ obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
 
 7. **The other stretches,** one at a time, to the standard of Cinder Reach,
-   Red Mesa and the wreckers' yard: Sage Basin (herds to ride or avoid),
-   Glass Flats, the dunes, the salt plains, the freight yard. No two share
-   their collision. Quiet stretches are good when they are a choice.
+   Red Mesa and the wreckers' yard: the salt plains and the freight yard. No two
+   share their collision. Quiet stretches are good when they are a choice.
 8. **Ways between the levels.** Mesas, bridges, caves and mines join the road,
    the rails and the towns. Today four station stairs do most of this work.
    Travel on the ground stays on a flat map.
@@ -82,7 +95,6 @@ waits only for the items named here.
 |---|---|---|
 | A home in the capital | 10 | Neighbors who keep hours |
 | The saloon outing | [tables and bands](tables-and-bands.md) | A table and a stage in regular use |
-| Local politics and the crisis | nothing more | A capital that reacts |
 | The research and the trip for help | 8 | A field site, and Math Town as a real visit |
 | The gate operation and its result | the parts above | Two gate towns that stay changed |
 
@@ -106,7 +118,7 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
     up. The room changes at the boundary. Of rooms one over the other, the
     highest is the one you land in: over the capital, its wards.
 13. **The seam to a second world.** **Built 2026-12-23:** over the sky is
-    space, and Eureka is a planet in it. Next is the ship.
+    space, with Eureka and the aliens' little moon in it. Next is the ship.
 
 ## Order
 

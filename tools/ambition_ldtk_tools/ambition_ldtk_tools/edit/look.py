@@ -13,7 +13,8 @@ the authoritative data and copies none of it:
   repository search does not see it) and its full-tier sheet: frame size, body
   box, rows and frame counts, and named anchors (frame pixels, first frame);
 - the box a district generator gives it (`district_scenery.body_box`: the
-  sheet's body box, at 2 sheet pixels per world unit);
+  sheet's body box, at the density of its `unit` anchor, or at 2 sheet pixels
+  per world unit);
 - where it is placed now: each world's entities that name it, with their boxes.
 """
 
@@ -70,6 +71,15 @@ def sheet_facts(path: Path) -> dict:
         "rows": rows,
         "anchors": anchors,
     }
+
+
+def pixels_per_unit(look: str) -> float | None:
+    """The full-tier sheet pixels per room unit, or None if the sheet does not say.
+
+    A district prop publishes it as its `unit` anchor."""
+    sheet = published_sheet(look)
+    unit = sheet_facts(sheet)["anchors"].get("unit") if sheet else None
+    return unit[0] if unit else None
 
 
 def body_box(look: str) -> tuple[int, int, int, int]:

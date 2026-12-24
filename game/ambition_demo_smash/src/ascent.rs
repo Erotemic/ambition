@@ -1,5 +1,5 @@
 //! A fighter who changes form as a match goes: Mallory starts as herself,
-//! turns to Malice on her first strike, and turns to Heart of Gold when her
+//! turns to Malice on the first hit she lands or takes, and turns to Heart of Gold when her
 //! Limit fills.
 //!
 //! The rule holds no state of its own. Which stage a fighter is at is the form
@@ -7,13 +7,14 @@
 //! of Gold has left is the Limit meter itself, which runs down while she wears
 //! it. A rewind restores both, so it restores the ascent.
 //!
-//! - **First strike:** the tick a swing starts in the starting form, the body
-//!   puts on `on_first_strike` with no arrival beat, so the swing that caused
-//!   it plays out in the new form.
+//! - **First hit:** the tick a fighter's strike reaches the starting form, or
+//!   the starting form's strike reaches a fighter, the body puts on
+//!   `on_first_hit` with no arrival beat, so its move or its stagger plays on.
+//!   A swing that meets nothing, or a shield, changes nobody.
 //! - **Full Limit:** a full meter in any other form of the character puts on
 //!   `on_full_limit` with the look's arrival beat. The meter then stops filling
 //!   and drains over `full_limit_seconds`; when it is empty the body goes back
-//!   to `on_first_strike`, with the meter at zero.
+//!   to `on_first_hit`, with the meter at zero.
 //! - **Lost stock:** a respawn puts the starting form back on. `restart_body`
 //!   already empties the meter.
 
@@ -23,6 +24,7 @@ use ambition_platformer2d::characters::actor::{CharacterForm, WornSkin};
 use ambition_platformer2d::engine_core::resources::ActorResources;
 use ambition_platformer2d::entity_catalog::smash_limit::LIMIT;
 use ambition_platformer2d::entity_catalog::CharacterId;
+use ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader;
 use bevy::prelude::*;
 use serde::Deserialize;
 
@@ -32,9 +34,9 @@ use serde::Deserialize;
 pub struct FormAscent {
     /// The form a seat starts in, and goes back to after a lost stock.
     pub fighter: String,
-    /// The form the first swing turns the fighter into. Also where the timed
+    /// The form the first hit it lands or takes turns the fighter into. Also where the timed
     /// form ends.
-    pub on_first_strike: String,
+    pub on_first_hit: String,
     /// The form a full Limit turns the fighter into, for a while.
     pub on_full_limit: String,
     /// How long `on_full_limit` lasts, in seconds of match time.
@@ -50,7 +52,7 @@ impl SmashAscents {
     pub fn of_form(&self, form: &str) -> Option<&FormAscent> {
         self.0
             .iter()
-            .find(|ascent| [&ascent.fighter, &ascent.on_first_strike, &ascent.on_full_limit].iter().any(|id| id.as_str() == form))
+            .find(|ascent| [&ascent.fighter, &ascent.on_first_hit, &ascent.on_full_limit].iter().any(|id| id.as_str() == form))
     }
 
     /// Whether `form` is a timed form, whose meter is its clock and must not
@@ -84,22 +86,33 @@ fn put_on_in_stride(
     }
 }
 
-/// The first swing in the starting form turns the fighter.
-pub fn ascend_on_the_first_strike(
+/// The first hit landed or taken in the starting form turns the fighter.
+///
+/// In `CombatSet::ContentFlavor`, after `Resolve`, as `fill_limit_meters` is:
+/// it reads this tick's hits.
+pub fn ascend_on_the_first_hit(
     rule: ambition_platformer2d::world::governing_rules::RulesOf<SmashAscents>,
     mut wardrobe: Wardrobe,
-    mut swinging: Query<
-        (Entity, &mut CharacterForm, Option<&WornSkin>),
-        Added<ambition_platformer2d::combat::moveset::MovePlayback>,
-    >,
+    mut hits: ReplayMessageReader<ambition_platformer2d::combat::hitbox::ResolvedBodyHit>,
+    mut fighters: Query<(&mut CharacterForm, Option<&WornSkin>)>,
 ) {
-    for (body, mut form, skin) in &mut swinging {
-        let Some(ascent) = rule.of(body).and_then(|ascents| ascents.of_form(form.id())) else {
+    for hit in hits.read() {
+        // Between two fighters: a blast zone and a fighter's own blow name no
+        // rival.
+        let Some(attacker) = hit.attacker.filter(|attacker| *attacker != hit.victim) else {
             continue;
         };
-        if form.id() == ascent.fighter {
-            let look = ascent.on_first_strike.clone();
-            put_on_in_stride(&mut wardrobe, body, &look, &mut form, skin);
+        for body in [attacker, hit.victim] {
+            let Ok((mut form, skin)) = fighters.get_mut(body) else {
+                continue;
+            };
+            let Some(ascent) = rule.of(body).and_then(|ascents| ascents.of_form(form.id())) else {
+                continue;
+            };
+            if form.id() == ascent.fighter {
+                let look = ascent.on_first_hit.clone();
+                put_on_in_stride(&mut wardrobe, body, &look, &mut form, skin);
+            }
         }
     }
 }
@@ -136,14 +149,14 @@ pub fn ascend_on_a_full_limit(
                 if let Err(refusal) = ambition_platformer2d::combat::wear::wear_look(
                     commands,
                     body,
-                    &CharacterId::new(ascent.on_first_strike.as_str()),
+                    &CharacterId::new(ascent.on_first_hit.as_str()),
                     cast.get(),
                     &sprite_content,
                     authored.as_deref(),
                     &mut form,
                     skin,
                 ) {
-                    warn!("an ascent asked {body:?} to wear `{}`: {refusal}", ascent.on_first_strike);
+                    warn!("an ascent asked {body:?} to wear `{}`: {refusal}", ascent.on_first_hit);
                 }
             }
         } else if limit.max > 0.0 && limit.current >= limit.max {

@@ -167,10 +167,10 @@ impl TalkableBodies<'_, '_> {
         let speaker = self.speaker(subject);
         self.bodies
             .iter()
-            .filter(|(entity, aabb, disposition, health, (out_of_play, plane, requires_facing, aggression), _)| {
+            .filter(|(entity, aabb, disposition, health, (out_of_play, plane, requires_facing, aggression), (_, interaction, _))| {
                 *entity != subject
                     && reach.can_talk_to(|| self.rooms.of(*entity), aabb, *requires_facing)
-                    && ambition_combat::util::talk_refusal(**disposition, *aggression, *health, *out_of_play, *plane).is_none()
+                    && ambition_combat::util::talk_refusal(**disposition, *aggression, *health, *out_of_play, *plane, interaction.is_some_and(ActorInteraction::has_a_conversation)).is_none()
                     && !InteractReach::a_door_keeps_the_press(door, aabb.center.distance(reach.pos()))
             })
             .filter(|(entity, .., (identity, interaction, worn))| {
@@ -434,7 +434,7 @@ pub fn interact_ecs_actors_and_switches(
             // A hostile actor gates dialogue off (an ally fighting beside the
             // player still talks); a dead one is an intangible corpse and
             // cannot be talked to.
-            if ambition_combat::util::talk_refusal(*disposition, aggression, health, out_of_play, plane).is_some() {
+            if ambition_combat::util::talk_refusal(*disposition, aggression, health, out_of_play, plane, interaction_payload.is_some_and(ActorInteraction::has_a_conversation)).is_some() {
                 continue;
             }
             if actor_entity == subject || !reach.can_talk_to(|| live_rooms.of(actor_entity), aabb, requires_facing)
@@ -590,16 +590,27 @@ pub fn interact_ecs_actors_and_switches(
 #[cfg(all(test, feature = "dialogue"))]
 mod tests;
 
+/// What the world does while an authored talk is open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum WorldInTalk {
+    /// It stops, where one player in one room talks (`GameMode::Dialogue`).
+    Waits,
+    /// It goes on: the talk holds only its participants, as a talk does
+    /// beside another player.
+    GoesOn,
+}
+
 /// `actor.talk_to`: the driven body nearest `talker`, in its live room,
 /// talks to it, entering the dialogue node `node`. It is the talk an
 /// Interact press opens, with the node given (a scene that hands the show to
 /// a conversation, or a conversation that goes on after a scene). The
 /// conversation is the player's: the box takes that seat's input, and in
-/// one room with one seat the game enters the dialogue mode.
-pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str) -> Result<(), String> {
+/// one room with one seat the game enters the dialogue mode, unless the
+/// world goes on around the talk (`actor.talk_alongside`).
+pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str, around: WorldInTalk) -> Result<(), String> {
     #[cfg(not(feature = "dialogue"))]
     {
-        let _ = (world, talker, node);
+        let _ = (world, talker, node, around);
         Err("this composition has no dialogue".into())
     }
     #[cfg(feature = "dialogue")]
@@ -629,17 +640,21 @@ pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str) -> Result<(
         let mut seats: Vec<_> = drivers.iter().map(|(_, _, driver)| driver.0).collect();
         seats.sort_unstable();
         seats.dedup();
-        let Some(initiator) = drivers
+        let Some((initiator, initiator_box)) = drivers
             .iter()
             .filter(|(body, ..)| dialogue.rooms.of(*body) == room)
             .min_by(|a, b| {
                 let far = |aabb: &CenteredAabb| aabb.center.distance_squared(talker_box.center);
                 far(a.1).total_cmp(&far(b.1)).then_with(|| a.2 .0.cmp(&b.2 .0))
             })
-            .map(|(body, ..)| body)
+            .map(|(body, aabb, _)| (body, *aabb))
         else {
             return Err("no seat drives a body in the talker's room".into());
         };
+        // It would open and break on the next tick.
+        if !ambition_conversation::within_earshot(initiator_box.aabb(), talker_box.aabb()) {
+            return Err(format!("the talker is out of earshot ({} px) of the player; walk one to the other first", ambition_conversation::EARSHOT));
+        }
         let Some(speaker_id) = dialogue.speaker_id(initiator, None, None) else {
             return Err("the driven body speaks as no character".into());
         };
@@ -652,7 +667,7 @@ pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str) -> Result<(
             return Err(format!("`{node}` opens no conversation between these two now"));
         }
         dialogue.mark_staged(initiator);
-        if dialogue.rooms.count() <= 1 && seats.len() <= 1 {
+        if around == WorldInTalk::Waits && dialogue.rooms.count() <= 1 && seats.len() <= 1 {
             if let Some(mut next_mode) = next_mode {
                 ambition_platformer2d_shared_tangle::world_log::note_game_mode_request(
                     ambition_platformer2d_shared_tangle::schedule::GameMode::Dialogue,

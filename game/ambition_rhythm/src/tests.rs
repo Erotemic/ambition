@@ -40,7 +40,7 @@ fn app() -> App {
         .insert_resource(Show {
             activation: 1,
             song: 0,
-            songs: 6,
+            songs: 11,
             stage: Stage::Choosing,
             paused: false,
             row: 0,

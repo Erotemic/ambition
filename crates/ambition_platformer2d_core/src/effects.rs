@@ -39,6 +39,9 @@ pub enum NumericAttribute {
     /// A surface-momentum body's braking deceleration (input against its
     /// speed).
     GroundBrake,
+    /// The multiplier on an axis-swept body's free flight: its top speed and
+    /// how fast it gets there.
+    Flight,
 }
 
 impl NumericAttribute {
@@ -49,6 +52,7 @@ impl NumericAttribute {
             Self::Gravity => 2,
             Self::GroundFriction => 3,
             Self::GroundBrake => 4,
+            Self::Flight => 5,
         }
     }
 
@@ -59,6 +63,7 @@ impl NumericAttribute {
             2 => Self::Gravity,
             3 => Self::GroundFriction,
             4 => Self::GroundBrake,
+            5 => Self::Flight,
             _ => return None,
         })
     }

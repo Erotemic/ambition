@@ -51,13 +51,19 @@ pub mod authored {
     pub const GIRDLE_APARTMENT: &str = "math_hotel_girdle_apartment";
     /// A row of the courtyard where the orange trees grow.
     pub const COURTYARD: &str = "math_hotel_courtyard";
-    /// The named guests' rooms on floor 0, by their numbers.
-    pub const RESIDENTS: [(u64, &str); 3] =
-        [(3, "math_hotel_room_barber"), (4, "math_hotel_room_furrier"), (6, "math_hotel_room_goras")];
+    /// The named guests' rooms, by their numbers: three on floor 0, and the
+    /// band of room 8675309.
+    pub const RESIDENTS: [(u64, &str); 4] = [
+        (3, "math_hotel_room_barber"),
+        (4, "math_hotel_room_furrier"),
+        (6, "math_hotel_room_goras"),
+        (8_675_309, "math_hotel_room_twin_primes"),
+    ];
     /// The names on the corridor side of the doors.
-    pub const RESIDENT_NAMES: [(u64, &str); 3] = [(3, "Barber"), (4, "Furrier"), (6, "Goras")];
+    pub const RESIDENT_NAMES: [(u64, &str); 4] =
+        [(3, "Barber"), (4, "Furrier"), (6, "Goras"), (8_675_309, "The Twin Primes")];
     /// Every template the hotel copies to its addresses.
-    pub const TEMPLATES: [&str; 10] = [
+    pub const TEMPLATES: [&str; 11] = [
         GROUND_FLOOR,
         FLOOR,
         GUEST_ROOMS[0],
@@ -68,6 +74,7 @@ pub mod authored {
         RESIDENTS[0].1,
         RESIDENTS[1].1,
         RESIDENTS[2].1,
+        RESIDENTS[3].1,
     ];
 
     /// A corridor's way west: down the stair to the floor below (floor 0's:
@@ -111,6 +118,10 @@ pub mod authored {
     pub const HOUSEKEEPING_CART: &str = "housekeeping_cart";
     pub const HOUSEKEEPER: &str = "npc_hotel_housekeeper";
 }
+
+/// The rooms that Jenny has moved out of, after the band took 8675309: each
+/// new guest moves everybody up one. The sign inside each one says so.
+pub const JENNY_WAS_IN: std::ops::RangeInclusive<u64> = 8_675_310..=8_675_316;
 
 /// Girdle's room: the Gödel number of `□∃x G(x)`, the conclusion of the
 /// ontological argument, under the symbol codes □ = 1, ∃ = 2, x = 3, G = 4,
@@ -430,12 +441,14 @@ impl HylbertHotel {
 
 /// What the room's sign says about its number's pattern: a power of ten is
 /// round, and a number that reads the same both ways is a palindrome. Each
-/// test is linear in the digits.
+/// test is linear in the digits. The rooms after the band's have a note too.
 fn pattern_note(room: &RoomNumber) -> &'static str {
     if room.is_power_of_ten() {
         " (a round number)"
     } else if room.digits().len() > 1 && room.is_palindrome() {
         " (a palindrome)"
+    } else if JENNY_WAS_IN.contains(&room.value().try_into().unwrap_or(0)) {
+        " (Jenny moved up one)"
     } else {
         ""
     }

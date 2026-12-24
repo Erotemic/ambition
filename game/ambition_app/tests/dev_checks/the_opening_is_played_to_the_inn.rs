@@ -331,6 +331,13 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
     if !crate::common::walk::walks_every_room() {
         crate::alices_reading_reaches_bob::hurry_unseen_travelers(app);
     }
+    // Pressing through the opening accepts the practice. Scout stops it to
+    // meet Alice, and Garrett comes over.
+    assert!(take_beats(app, |app| flag(app, "intro_training_active") && !a_scene_holds(app), 60 * 40),
+        "Scout leaves the cart");
+    converse_walked(app, "npc_alice", &["We can stop here for now."]);
+    assert!(take_beats(app, |app| flag(app, "intro_greeting_started") && !a_scene_holds(app), 60 * 20),
+        "Garrett comes to meet Alice");
     if do_errand {
         converse_walked(app, "npc_alice", &[ACCEPT_CHOICE]);
         go_route(app, WORKSHOP_TO_BOB);
@@ -340,8 +347,6 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
         go_route(app, &["intro_high_meadow", "hobford_ga_viaduct", ALICE]);
         converse_walked(app, "npc_alice", &["‹go›"]);
     } else {
-        assert!(take_beats(app, |app| flag(app, "intro_wake_seen") && !a_scene_holds(app), 60 * 20),
-            "Scout leaves the cart before going to the charger");
         converse_walked(app, "npc_alice", &["Not today.", "I'll stay here today.", "‹go›"]);
     }
     assert!(flag(app, "intro_recharge_ready"));

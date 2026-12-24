@@ -18,6 +18,16 @@
     "art_palette_lift": (row: "idle", frame_px: (192.0, 64.0), span_px: (16.0, 176.0), top_px: 20.0),
     "art_tuning_lift": (row: "idle", frame_px: (256.0, 80.0), span_px: (16.0, 240.0), top_px: 20.0),
     "neural_cathedral_memory_lift": (row: "idle", frame_px: (256.0, 80.0), span_px: (16.0, 240.0), top_px: 20.0),
+    // The glass cutters' hoist: the pane that hangs from the cable
+    // (`targets/props/frontier_glass_flats.py`: `HOIST`).
+    "frontier_glass_hoist": (row: "idle", frame_px: (320.0, 224.0), span_px: (32.0, 288.0), top_px: 180.0),
+    // The East Dunes: the floor of the hotel's lift, and the deck of the sand
+    // yacht (`targets/props/frontier_dunes.py`: `LIFT`, `YACHT`, `DECK`).
+    "frontier_dunes_lift": (row: "idle", frame_px: (256.0, 256.0), span_px: (32.0, 224.0), top_px: 224.0),
+    "frontier_dunes_yacht": (row: "idle", frame_px: (512.0, 544.0), span_px: (96.0, 416.0), top_px: 376.0),
+    // The herd of Sage Basin: the platform is the tortoise's back
+    // (`targets/props/frontier_sage_basin.py`: `TORTOISE`, `BACK`).
+    "frontier_sage_tortoise": (row: "idle", frame_px: (608.0, 320.0), span_px: (112.0, 464.0), top_px: 76.0),
     "frontier_loose_crate": (row: "idle", frame_px: (128.0, 128.0), span_px: (0.0, 128.0), top_px: 0.0),
     // The art dimension's brush seesaw and crayon rail: the top of the brush,
     // and of the crayon, is the platform (`targets/props/art_studio_props.py`:

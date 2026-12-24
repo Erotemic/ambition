@@ -31,6 +31,11 @@ fn chart_text(cue: &str) -> Option<&'static str> {
         "glider_gun" => Some(include_str!("../assets/charts/glider_gun.chart.ron")),
         "iron_toccata" => Some(include_str!("../assets/charts/iron_toccata.chart.ron")),
         "prints_itself" => Some(include_str!("../assets/charts/prints_itself.chart.ron")),
+        "velvet_thunder" => Some(include_str!("../assets/charts/velvet_thunder.chart.ron")),
+        "champagne_alibi" => Some(include_str!("../assets/charts/champagne_alibi.chart.ron")),
+        "nobody_leaves_the_floor" => Some(include_str!("../assets/charts/nobody_leaves_the_floor.chart.ron")),
+        "every_light_in_the_house" => Some(include_str!("../assets/charts/every_light_in_the_house.chart.ron")),
+        "jenny_moved_up_one" => Some(include_str!("../assets/charts/jenny_moved_up_one.chart.ron")),
         "standing_on_shoulders_v2_adaptive" => Some(include_str!("../assets/charts/standing_on_shoulders_v2_adaptive.chart.ron")),
         _ => None,
     }

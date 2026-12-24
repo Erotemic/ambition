@@ -65,6 +65,10 @@ pub const MIN_TOUCH_PX: f32 = 44.0;
 /// one, but nobody could tell whose face it is. A small window pages instead.
 const MIN_PORTRAIT_PX: f32 = 58.0;
 
+/// The part of a cell's height that its name has, at its foot. The picture has
+/// the rest, so a name never covers a face.
+pub const NAME_STRIP: f32 = 0.135;
+
 /// Every rectangle on the screen, derived from the viewport and the roster size.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SelectLayout {
@@ -238,12 +242,14 @@ impl SelectLayout {
         }
     }
 
-    /// The size a name of `letters` letters is written in on its portrait's
-    /// strip: small, for the face says who it is, and smaller for a long name,
-    /// which takes two lines.
+    /// The size a name of `letters` letters is written in under its portrait:
+    /// small, for the face says who it is, and smaller for a long name, so it
+    /// keeps to one line. On a phone's cell a long name takes two.
     pub fn name_px(&self, letters: usize) -> f32 {
-        let scale = if letters > 16 { 0.082 } else { 0.095 };
-        (self.cell.y * scale).clamp(7.5, 18.0)
+        // A letter is about 0.42 of its size wide, and a line that only just
+        // fits still wraps.
+        let one_line = (self.cell.x - 8.0) / (letters.max(1) as f32 * 0.47);
+        (self.cell.y * 0.095).min(one_line).clamp(7.0, 18.0)
     }
 
     /// The diameter a token is drawn at, scaled to the grid it sits on.

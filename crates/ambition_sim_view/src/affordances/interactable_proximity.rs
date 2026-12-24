@@ -68,7 +68,7 @@ pub(crate) type Talkers<'w, 's> = Query<
         bevy::prelude::Has<ambition_combat::death_rules::OutOfPlay>,
         Option<&'static ambition_platformer2d_core::DepthPlane>,
         bevy::prelude::Has<ambition_combat::components::RequiresFacing>,
-        Has<ActorInteraction>,
+        Option<&'static ActorInteraction>,
     ),
     (With<FeatureSimEntity>, With<ambition_combat::components::ActorIdentity>,
         Or<(With<ActorInteraction>, With<ambition_characters::actor::CharacterForm>)>),

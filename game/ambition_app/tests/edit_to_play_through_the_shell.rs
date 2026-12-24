@@ -398,7 +398,7 @@ fn content_files_saved_while_the_game_runs_are_played() {
         // ── 3. a row added, then removed ─────────────────────────────────────
         let with_scout = {
             let start = edited_catalog.find("\"goblin\": (").expect("the catalog has a goblin row");
-            let end = start + edited_catalog[start..].find("\"sandbag\": (").expect("the sandbag row follows it");
+            let end = edited_catalog.rfind("\n    },").expect("the goblin's file closes its table");
             let row = edited_catalog[start..end]
                 .replacen("\"goblin\": (", &format!("\"{ADDED}\": ("), 1)
                 .replacen("display_name: \"Goblin\"", "display_name: \"Goblin Scout\"", 1);

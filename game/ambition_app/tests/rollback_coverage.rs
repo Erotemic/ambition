@@ -1068,7 +1068,7 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the authored NPC relationships (who knows, helps or protects whom, from `npc_lives.ron`): prepared content, published beside `LifeBook` at build and by a content reload's publication, which stops and rebases the local timeline, so no rewind crosses a change; the simulation only reads it.",
     ),
     (
-        "ambition_platformer2d_actor::body::property::PropertyBook",
+        "ambition_npc_lives::property::PropertyBook",
         "whose the things of each room are and what they are worth (from `npc_lives.ron`): prepared content, published beside `SocialBook` at build and by a content reload's publication; the simulation only reads it, and what is owed is in `ResidentWitnesses`.",
     ),
     (
@@ -2629,7 +2629,7 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     // A durable section's owner token: inserted by the section's declaration
     // at build, never written after.
     (
-        "ambition_platformer2d_shared_tangle::lifecycle::durable_horizon::OwnedSection<",
+        "ambition_durable_sections::OwnedSection<",
         "a durable section's owner token, inserted once by its declaration at build and never written",
     ),
     // Bevy wrapper resources around non-simulation machinery.

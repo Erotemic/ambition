@@ -1,6 +1,7 @@
 # Agent 5: engine and release
 
-**In hand:** nobody.
+**In hand:** the requests at the end of this page, then item 4 (2026-12-24, the main
+checkout). The sprite publication there is in use: do not start a second one.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.

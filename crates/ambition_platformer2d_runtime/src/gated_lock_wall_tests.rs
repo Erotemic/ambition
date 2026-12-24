@@ -10,7 +10,7 @@ use ambition_platformer2d_ldtk::{
     ActiveLdtkProject, LdtkEntityInstance, LdtkFieldInstance, LdtkLayerInstance, LdtkLevel,
     LdtkProject,
 };
-use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+use ambition_authored_logic::PublishCondition;
 use ambition_platformer2d_shared_tangle::feature_overlay::FeatureEcsWorldOverlay;
 use serde_json::Value;
 
@@ -285,7 +285,7 @@ fn swapping_the_room_set_alone_invalidates_the_cached_walls() {
 /// that only checked the first would pass over a permanent `None`.
 #[test]
 fn a_wall_whose_question_cannot_be_prepared_yet_stands_until_the_catalog_moves() {
-    use ambition_platformer2d_shared_tangle::authored_logic::ConditionCatalog;
+    use ambition_authored_logic::ConditionCatalog;
 
     let mut app = App::new();
     app.insert_resource(ActiveLdtkProject(project_with_one_wall(Some(FLAG))));
@@ -401,7 +401,7 @@ fn a_standing_wall_says_which_flag_is_unset_and_stops_saying_it_when_it_opens() 
 /// that only asserted the open half would pass against a wall that never stood.
 #[test]
 fn a_wall_may_be_gated_on_an_item_the_player_carries() {
-    use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+    use ambition_authored_logic::PublishCondition;
 
     let mut app = world_with_one_wall_gated_by("inventory.holds gunsword");
     app.insert_resource(ambition_items::test_item_catalog().clone());
@@ -450,7 +450,7 @@ fn a_wall_may_be_gated_on_an_item_the_player_carries() {
 /// test's subject.
 #[test]
 fn a_wall_may_be_gated_on_what_the_body_can_do() {
-    use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+    use ambition_authored_logic::PublishCondition;
 
     let mut app = world_with_one_wall_gated_by("body.can wall_climb");
     app.publish_subject_condition(
@@ -507,7 +507,7 @@ fn a_wall_may_be_gated_on_what_the_body_can_do() {
 /// what the body physically IS, not from a story flag someone remembered to set.
 #[test]
 fn a_wall_may_be_gated_on_the_body_being_small_enough_to_pass() {
-    use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+    use ambition_authored_logic::PublishCondition;
     use ambition_platformer2d_core::body_clusters::BodyKinematics;
 
     let mut app = world_with_one_wall_gated_by("body.fits 32");
@@ -623,7 +623,7 @@ fn a_body_gate_is_open_only_for_the_bodies_that_satisfy_it() {
 /// so the closed arm means "the mechanism is off" and not "nobody could answer".
 #[test]
 fn a_wall_may_be_gated_on_a_world_mechanism_being_latched_on() {
-    use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+    use ambition_authored_logic::PublishCondition;
 
     let mut app = world_with_one_wall_gated_by("world.switch_on arena_switch_north");
     app.publish_condition(
@@ -657,7 +657,7 @@ fn a_wall_may_be_gated_on_a_world_mechanism_being_latched_on() {
 /// be answered, and that is not a "no". The wall stands.
 #[test]
 fn a_gate_turned_round_stands_while_its_condition_is_true() {
-    use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+    use ambition_authored_logic::PublishCondition;
 
     let mut app = world_with_one_wall_gated_by("not world.switch_on sluice_wheel");
     app.publish_condition(
@@ -691,7 +691,7 @@ fn a_gate_turned_round_stands_while_its_condition_is_true() {
 /// stay standing.
 #[test]
 fn a_wall_gated_on_an_encounter_outcome_does_not_answer_to_its_switch() {
-    use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+    use ambition_authored_logic::PublishCondition;
 
     let mut app = world_with_one_wall_gated_by("encounter.cleared goblin_encounter");
     app.publish_condition(
@@ -868,7 +868,7 @@ fn a_wall_gated_on_the_body_follows_the_vessel_the_participant_drives() {
 /// asserting that a struct literal holds what it was given.
 #[test]
 fn the_ring_says_which_wall_asked() {
-    use ambition_platformer2d_shared_tangle::authored_logic::AuthoredVerdictLog;
+    use ambition_authored_logic::AuthoredVerdictLog;
 
     let mut app = world_with_one_gated_wall();
     app.world_mut().insert_resource(AuthoredVerdictLog::default());

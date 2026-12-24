@@ -1223,6 +1223,7 @@ pub mod extension {
     };
 }
 pub use ambition_platformer2d_shared_tangle as platformer;
+pub use ambition_authored_logic as authored_logic;
 /// The camera's live presentation state; its requests and tunings are `platformer::camera_ease`.
 pub use ambition_camera_presentation as camera_presentation;
 #[cfg(feature = "ambition_portal2d")]

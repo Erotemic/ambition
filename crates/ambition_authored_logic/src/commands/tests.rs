@@ -7,7 +7,7 @@
 use super::*;
 use bevy::prelude::{Component, Resource};
 
-use crate::authored_logic::{ParamKind, ParamSpec};
+use crate::{ParamKind, ParamSpec};
 
 const RUNG: ParamSpec = ParamSpec {
     name: "note",
@@ -25,7 +25,7 @@ struct Bell(Vec<String>);
 #[derive(Component)]
 struct Struck;
 
-fn ring(world: &mut World, args: &[AuthoredArg], _context: &crate::authored_logic::CommandContext) -> CommandOutcome {
+fn ring(world: &mut World, args: &[AuthoredArg], _context: &crate::CommandContext) -> CommandOutcome {
     let Some(note) = args[0].as_name() else {
         return CommandOutcome::refused("argument was not a name");
     };
@@ -49,7 +49,7 @@ fn request(app: &mut App, id: &CommandId, args: Vec<AuthoredArg>) {
     app.world_mut().write_message(RunAuthoredCommand::new(
         id.clone(),
         args,
-        crate::authored_logic::AuthoredAsk::new("probe", "a test"),
+        crate::AuthoredAsk::new("probe", "a test"),
     ));
 }
 
@@ -146,7 +146,7 @@ fn asking_for_an_unpublished_command_is_refused_with_a_reason() {
         app.world_mut(),
         &CommandId::new("nobody", "cares"),
         &[AuthoredArg::Name("C".to_string())],
-        &crate::authored_logic::AuthoredAsk::new("probe", "a test"), &crate::authored_logic::CommandContext::default()) else {
+        &crate::AuthoredAsk::new("probe", "a test"), &crate::CommandContext::default()) else {
         panic!("an unpublished command must be refused");
     };
     assert!(reason.contains("knows 1 others"), "{reason}");
@@ -162,13 +162,13 @@ fn a_mistyped_argument_is_refused_with_a_reason_an_author_can_act_on() {
     let catalog = app.world().resource::<CommandCatalog>().clone();
     let id = CommandId::new("world", "ring");
 
-    let CommandOutcome::Refused(too_few) = catalog.run(app.world_mut(), &id, &[], &crate::authored_logic::AuthoredAsk::new("probe", "a test"), &crate::authored_logic::CommandContext::default()) else {
+    let CommandOutcome::Refused(too_few) = catalog.run(app.world_mut(), &id, &[], &crate::AuthoredAsk::new("probe", "a test"), &crate::CommandContext::default()) else {
         panic!("no arguments must be refused");
     };
     assert!(too_few.contains("note"), "{too_few}");
 
     let CommandOutcome::Refused(wrong_kind) =
-        catalog.run(app.world_mut(), &id, &[AuthoredArg::Number(1.0)], &crate::authored_logic::AuthoredAsk::new("probe", "a test"), &crate::authored_logic::CommandContext::default())
+        catalog.run(app.world_mut(), &id, &[AuthoredArg::Number(1.0)], &crate::AuthoredAsk::new("probe", "a test"), &crate::CommandContext::default())
     else {
         panic!("a Number where a Name belongs must be refused");
     };
@@ -241,24 +241,24 @@ fn an_id_read_back_from_authored_text_refuses_instead_of_panicking() {
 #[derive(Resource, Default)]
 struct OwnersAsked(Vec<&'static str>);
 
-fn queue_work(_: &mut World, _: &[AuthoredArg], _: &crate::authored_logic::CommandContext) -> CommandOutcome {
+fn queue_work(_: &mut World, _: &[AuthoredArg], _: &crate::CommandContext) -> CommandOutcome {
     CommandOutcome::Queued
 }
 
 /// An owner that has lost its work.
 fn owner_that_lost_it(
     world: &mut World,
-    _: &crate::action_results::ActionReply,
-) -> Result<(), crate::action_results::ActionCancellationRefusal> {
+    _: &ambition_platformer2d_shared_tangle::action_results::ActionReply,
+) -> Result<(), ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal> {
     world.resource_mut::<OwnersAsked>().0.push("lost");
-    Err(crate::action_results::ActionCancellationRefusal::WorkNotHeld)
+    Err(ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal::WorkNotHeld)
 }
 
 /// An owner that would settle any ticket it is shown.
 fn owner_that_settles(
     world: &mut World,
-    _: &crate::action_results::ActionReply,
-) -> Result<(), crate::action_results::ActionCancellationRefusal> {
+    _: &ambition_platformer2d_shared_tangle::action_results::ActionReply,
+) -> Result<(), ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal> {
     world.resource_mut::<OwnersAsked>().0.push("settles");
     Ok(())
 }
@@ -271,12 +271,12 @@ fn owner_that_settles(
 /// asking anyone.
 #[test]
 fn a_cancellation_goes_to_the_operation_that_admitted_the_ticket() {
-    use crate::action_results::{
+    use ambition_platformer2d_shared_tangle::action_results::{
         begin_action, cancel_action, register_action_domain, ActionCancellationPolicy, ActionCancellationRefusal,
         ActionMailbox, ActionOutcomeWork,
     };
-    use crate::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionScopeId, SessionScopedEntity};
-    use crate::sim_id::SimId;
+    use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionScopeId, SessionScopedEntity};
+    use ambition_platformer2d_shared_tangle::sim_id::SimId;
     use ambition_extension_sdk::action::{ActionStage, ReplyTo};
     let mut app = App::new();
     app.add_message::<RunAuthoredCommand>()
@@ -298,7 +298,7 @@ fn a_cancellation_goes_to_the_operation_that_admitted_the_ticket() {
         let asked = ReplyTo { request, selector: "test::story/result".into() };
         let reply = begin_action(world, caller, "test::story/tick", "authored.command", Some(&asked), 0).reply.unwrap();
         world.write_message(RunAuthoredCommand::new(CommandId::new("probe", verb),
-            vec![AuthoredArg::Name("C".into())], crate::authored_logic::AuthoredAsk::new("probe", "a test"))
+            vec![AuthoredArg::Name("C".into())], crate::AuthoredAsk::new("probe", "a test"))
             .with_reply(Some(reply.clone())));
         reply.ticket
     };

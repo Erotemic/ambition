@@ -35,7 +35,7 @@ use ambition_dialog::YarnStateMirror;
 
 use ambition_conversation::NarrativeInputWriter;
 use ambition_conversation::dialog::authored_conditions::decided;
-use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome};
+use ambition_authored_logic::{AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome};
 
 /// The host installer: registers Ambition's generic Yarn vocabulary
 /// (commands + functions) on the runner. Pushed into
@@ -516,8 +516,8 @@ pub fn cmd_camera_zoom(In(factor): In<f32>) {
 /// live conversation (a fixture), the subject says so.
 fn asking_node(
     world: &bevy::prelude::World,
-) -> ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk {
-    ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new(
+) -> ambition_authored_logic::AuthoredAsk {
+    ambition_authored_logic::AuthoredAsk::new(
         "dialogue",
         // The runner asked, so it is the presented conversation's node.
         world

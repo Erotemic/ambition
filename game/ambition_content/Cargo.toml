@@ -144,6 +144,7 @@ ambition_sfx = { path = "../../crates/ambition_sfx" }
 ambition_vfx = { path = "../../crates/ambition_vfx" }
 ambition_time = { path = "../../crates/ambition_time" }
 ambition_audio = { path = "../../crates/ambition_audio", features = ["content_pack"] }
+ambition_authored_logic = { path = "../../crates/ambition_authored_logic" }
 ambition_platformer2d_shared_tangle = { path = "../../crates/ambition_platformer2d_shared_tangle" }
 # `MovingPlatformSet` + `world_with_sandbox_solids` — the composited collision
 # world the portal host adapter and the arena-gate tests read (R3).

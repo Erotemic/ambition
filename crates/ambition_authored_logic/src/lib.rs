@@ -11,10 +11,11 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::{App, Resource, World};
 
-use crate::sim_id::SimId;
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
 pub mod commands;
 pub mod prepared;
+pub mod rollback_registration;
 
 pub use commands::{
     AuthoredCommandPlugin, AuthoredCommandSet, CommandAnswers, CommandCatalog, CommandDescriptor, CommandId,
@@ -176,7 +177,7 @@ pub enum AuthoredArg {
     /// A role an invocation bound in its live room: the body carrying the id
     /// there. Two live instances of one room hold the same authored
     /// placement, so the id alone can name two bodies.
-    Occupant(SimId, crate::lifecycle::LiveRoomInstance),
+    Occupant(SimId, ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance),
 }
 
 /// The occurrences one invocation bound to its roles: a conversation's
@@ -185,13 +186,13 @@ pub enum AuthoredArg {
 pub struct RoleBindings {
     rows: Vec<(String, SimId)>,
     /// The live room the invocation runs in, when it runs in one.
-    room: Option<crate::lifecycle::LiveRoomInstance>,
+    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 }
 
 impl RoleBindings {
     /// These bindings for an invocation running in `room`: each role names
     /// the body carrying its id there ([`AuthoredArg::Occupant`]).
-    pub fn in_room(mut self, room: Option<crate::lifecycle::LiveRoomInstance>) -> Self {
+    pub fn in_room(mut self, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>) -> Self {
         self.room = room;
         self
     }
@@ -251,7 +252,7 @@ impl AuthoredArg {
     }
 
     /// The live room an [`Self::Occupant`] names its body in.
-    pub fn occupant_room(&self) -> Option<crate::lifecycle::LiveRoomInstance> {
+    pub fn occupant_room(&self) -> Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance> {
         match self {
             Self::Occupant(_, room) => Some(*room),
             _ => None,
@@ -407,7 +408,7 @@ pub type SubjectConditionEvaluator = fn(&World, bevy::prelude::Entity, &[Authore
 /// committed. A question whose answer is the same in every room publishes no
 /// such form.
 pub type RoomConditionEvaluator =
-    fn(&World, crate::lifecycle::LiveRoomInstance, &[AuthoredArg]) -> ConditionOutcome;
+    fn(&World, ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, &[AuthoredArg]) -> ConditionOutcome;
 
 #[derive(Clone)]
 struct Registered {
@@ -585,7 +586,7 @@ impl ConditionCatalog {
         &self,
         world: &World,
         id: &ConditionId,
-        room: crate::lifecycle::LiveRoomInstance,
+        room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
         args: &[AuthoredArg],
         asked_by: &AuthoredAsk,
     ) -> ConditionOutcome {
@@ -629,7 +630,7 @@ impl ConditionCatalog {
         id: &ConditionId,
         args: &[AuthoredArg],
         subject: Option<bevy::prelude::Entity>,
-        room: Option<crate::lifecycle::LiveRoomInstance>,
+        room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     ) -> ConditionOutcome {
         let Some(row) = self.rows.get(id) else {
             return ConditionOutcome::unanswerable(format!(

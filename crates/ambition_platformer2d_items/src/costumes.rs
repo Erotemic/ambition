@@ -18,7 +18,7 @@ use ambition_characters::control::{DrivingParticipant, PlayerSlot};
 use ambition_items::{Item, ItemEquipRequested, ItemStowRequested, OwnedItems, Stowed};
 use ambition_persistence::save_data::{DurableSection, SectionRead};
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId,
     ConditionOutcome, ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot,
 };

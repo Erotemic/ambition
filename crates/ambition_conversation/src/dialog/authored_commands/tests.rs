@@ -3,7 +3,7 @@
 //!
 //! these tests publish their command FROM HERE, under a domain name
 //! nothing in the engine mentions, using only
-//! [`PublishCommand`](ambition_platformer2d_shared_tangle::authored_logic::PublishCommand).
+//! [`PublishCommand`](ambition_authored_logic::PublishCommand).
 //! That is the whole claim: if asking for a verb required a bridge to learn its
 //! name, a test crate could not have taught it one. they deliberately do NOT
 //! assert which commands the engine ships — pinning that list would make every
@@ -17,7 +17,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec, PublishCommand,
     RunAuthoredCommand,
 };
@@ -46,7 +46,7 @@ fn spread_descriptor() -> CommandDescriptor {
     }
 }
 
-fn spread(_world: &mut World, _args: &[AuthoredArg], _context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn spread(_world: &mut World, _args: &[AuthoredArg], _context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     CommandOutcome::Done
 }
 
@@ -148,7 +148,7 @@ fn a_command_published_by_a_foreign_domain_is_requestable_from_authored_yarn() {
             // the conversation on the node titled `Start`, and the request
             // road stamps `dialogue:<node>`, so a placeholder here asserts
             // that the provenance is WRONG and passes only if it is.
-            ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new(
+            ambition_authored_logic::AuthoredAsk::new(
                 "dialogue", "Start",
             ),
         )],

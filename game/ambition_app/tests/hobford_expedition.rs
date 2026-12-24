@@ -1,13 +1,11 @@
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::Platformer2dSimHarness;
+use ambition_platformer2d::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
 use ambition_platformer2d::{
     actors::body::journey::Journeys,
     characters::actor::{BodyHealth, CharacterForm},
     platformer::{
-        authored_logic::{
-            AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome,
-        },
         lifecycle::{AuthoredOccurrences, OccurrenceWhereabouts},
     },
     runtime::journey_dormancy::DormantJourneyPace,

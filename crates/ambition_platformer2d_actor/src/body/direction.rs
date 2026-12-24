@@ -80,7 +80,7 @@
 use super::interact::WorldInTalk;
 use ambition_characters::actor::CharacterForm;
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome, Deferred,
     DeferredCancel,
     ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot,
@@ -1321,7 +1321,7 @@ fn take_over(world: &mut World, body: Entity, sim_id: &SimId) {
     }
 }
 
-fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(who), Some(item), Some(preset)) = (Who::of(&args[0]), args[1].as_name(), args[2].as_name()) else {
         return CommandOutcome::refused("actor.fetch needs a body, an item placement and a brain");
     };
@@ -1346,7 +1346,7 @@ fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     if context.reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
 }
 
-fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(who @ Who::Body(..)) = Who::of(&args[0]) else {
         return CommandOutcome::refused("actor.depart needs a bound body");
     };
@@ -1365,7 +1365,7 @@ fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
 }
 
 
-fn retire(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn retire(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_characters::control::DrivingParticipant;
     let Some(who @ Who::Body(..)) = Who::of(&args[0]) else {
         return CommandOutcome::refused("actor.retire needs a bound body");
@@ -1387,7 +1387,7 @@ fn retire(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
 /// in a room, which can be another room (`body/journey.rs`). The journey goes
 /// on when the body is not live, and the arrival writes `fact` (`-` for
 /// none).
-fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(character), Some(room_id), Some(place), Some(brain), Some(fact)) =
         (Who::of(&args[0]), args[1].as_name(), args[2].as_name(), args[3].as_name(), args[4].as_name())
     else {
@@ -1447,7 +1447,7 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
     CommandOutcome::Done
 }
 
-fn stage_offscreen(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn stage_offscreen(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences;
     use super::journey::{Whereabouts, canonical_occurrence, end_journey_of, place_feet, whereabouts_of};
 
@@ -1496,7 +1496,7 @@ pub(crate) fn direct_journey(
 }
 
 /// Use a snapshot of the destination. A visit does not chase a moving target.
-fn approach(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn approach(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(who), Some(target), Some(distance), Some(brain)) =
         (Who::of(&args[0]), Who::of(&args[1]), args[2].as_number(), args[3].as_name())
     else {
@@ -1534,7 +1534,7 @@ fn approach(world: &mut World, args: &[AuthoredArg], context: &ambition_platform
     if context.reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
 }
 
-fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     send(world, args, room, "walk_to", None, 0.0, context.reply.clone())
 }
@@ -1546,7 +1546,7 @@ const PLAYERS_APART_PX: f32 = 44.0;
 /// script walks it ([`CommandedMove`](ambition_characters::control::CommandedMove)).
 /// The scene that lets go of the body ends the walk
 /// (`ambition_cutscene_playback`), so a body that no scene holds is refused.
-fn walk_players_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn walk_players_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_characters::control::{CommandedMove, ControlHold, ControlHolds, DrivingParticipant};
     use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
     let (Some(place), Some(speed)) = (args[0].as_name(), args[1].as_number().map(|speed| speed as f32)) else {
@@ -1575,17 +1575,17 @@ fn walk_players_to(world: &mut World, args: &[AuthoredArg], context: &ambition_p
     CommandOutcome::Done
 }
 
-fn leave_through(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn leave_through(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     send(world, args, room, "leave_through", Some(false), 0.0, context.reply.clone())
 }
 
-fn exit_through(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn exit_through(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     send(world, args, room, "exit_through", Some(true), 0.0, context.reply.clone())
 }
 
-fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let Some(spacing) = args[2].as_number().map(|value| value as f32).filter(|value| value.is_finite()) else {
         return CommandOutcome::refused("actor.form_up needs finite spacing in pixels");
@@ -1597,7 +1597,7 @@ fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
 fn stand_down(
     world: &mut World,
     args: &[AuthoredArg],
-    context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext,
+    context: &ambition_authored_logic::CommandContext,
 ) -> CommandOutcome {
     let Some(who) = Who::of(&args[0]) else {
         return CommandOutcome::refused("actor.stand_down needs a fighter");
@@ -1616,7 +1616,7 @@ fn stand_down(
     CommandOutcome::Done
 }
 
-fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let Some(character) = Who::of(&args[0]) else {
         return CommandOutcome::refused("`actor.release` takes a character");
@@ -1644,7 +1644,7 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     CommandOutcome::Done
 }
 
-fn heal(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn heal(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(character) = Who::of(&args[0]) else {
         return CommandOutcome::refused("`actor.heal` takes a character");
     };
@@ -1661,7 +1661,7 @@ fn heal(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
     CommandOutcome::Done
 }
 
-fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let (Some(character), Some(way)) = (Who::of(&args[0]), Who::of(&args[1])) else {
         return CommandOutcome::refused("`actor.face` takes a character and a way");
@@ -1711,7 +1711,7 @@ fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
 /// How many turns a second a launched body spins, at 1000 px/s.
 const LAUNCH_SPIN_PER_KPX: f32 = 2.2;
 
-fn launch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn launch(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let number = |arg: &AuthoredArg| arg.as_number().map(|n| n as f32).filter(|n| n.is_finite());
     let (Some(who), Some(vx), Some(vy), Some(seconds)) = (Who::of(&args[0]), number(&args[1]), number(&args[2]), number(&args[3])) else {
         return CommandOutcome::refused("`actor.launch` takes a character, two finite speeds and finite seconds");
@@ -1797,7 +1797,7 @@ pub fn fly_launched_bodies(
     }
 }
 
-fn plane(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn plane(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(who), Some(plane)) = (Who::of(&args[0]), args[1].as_name()) else {
         return CommandOutcome::refused("`actor.plane` takes a character and a plane");
     };
@@ -1821,7 +1821,7 @@ fn plane(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     CommandOutcome::Done
 }
 
-fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext, around: WorldInTalk) -> CommandOutcome {
+fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext, around: WorldInTalk) -> CommandOutcome {
     let (Some(talker), Some(node)) = (Who::of(&args[0]), args[1].as_name()) else {
         return CommandOutcome::refused("a talk takes a character and a node");
     };
@@ -1838,7 +1838,7 @@ fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     }
 }
 
-fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let (Some(character), Some(row), Some(mode)) = (Who::of(&args[0]), args[1].as_name(), args[2].as_name()) else {
         return CommandOutcome::refused("`actor.pose` takes a character, a row and `loop`, `hold` or `scene`");
@@ -1878,7 +1878,7 @@ fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
 }
 
 
-fn push(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn push(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(character), Some(vx), Some(vy)) = (Who::of(&args[0]), args[1].as_number(), args[2].as_number()) else {
         return CommandOutcome::refused("`actor.push` takes a character and a velocity");
     };
@@ -1907,7 +1907,7 @@ const SHOVE_LIFT: f32 = 280.0;
 /// How long a shoved actor reels before it acts again.
 const SHOVE_STUN_S: f32 = 0.45;
 
-fn shove(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn shove(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let (Some(character), Some(radius)) = (Who::of(&args[0]), args[1].as_number()) else {
         return CommandOutcome::refused("`actor.shove` takes a character and a radius");
@@ -1924,7 +1924,7 @@ enum Shove {
     Directed { target: Entity, speed: f32, vy: f32 },
 }
 
-fn knock_back(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn knock_back(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(source), Some(target)) = (Who::of(&args[0]), Who::of(&args[1])) else {
         return CommandOutcome::refused("actor.knock_back needs an attacker and a target");
     };
@@ -2038,14 +2038,14 @@ fn apply_shove(world: &mut World, character: Who<'_>, room: Option<LiveRoomInsta
     CommandOutcome::Done
 }
 
-fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     direct_fight(world, args, context, FightRole::Ordinary, None)
 }
 
 fn direct_fight(
     world: &mut World,
     args: &[AuthoredArg],
-    context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext,
+    context: &ambition_authored_logic::CommandContext,
     role: FightRole,
     defend: Option<u8>,
 ) -> CommandOutcome {

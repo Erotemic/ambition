@@ -302,6 +302,7 @@ ambition_load = { path = "../ambition_load" }
 ambition_load_presentation = { path = "../ambition_load_presentation", default-features = false, optional = true }
 ambition_menu = { path = "../ambition_menu", features = ["ldtk"], optional = true }
 ambition_persistence = { path = "../ambition_persistence" }
+ambition_authored_logic = { path = "../ambition_authored_logic" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 # The live camera state (eased view, shake, finishing zoom) and its systems.
 ambition_camera_presentation = { path = "../ambition_camera_presentation" }

@@ -14,7 +14,7 @@
 //! and `yarn_vocabulary.rs` both refuse that shape.
 
 use ambition_persistence::save_data::PersistedQuestState;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, WhyNot,
 };
 use bevy::prelude::World;
@@ -113,7 +113,7 @@ pub struct QuestConditionsPlugin;
 
 impl bevy::prelude::Plugin for QuestConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
-        use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+        use ambition_authored_logic::PublishCondition;
         app.publish_condition(active_descriptor(), active);
     }
 }

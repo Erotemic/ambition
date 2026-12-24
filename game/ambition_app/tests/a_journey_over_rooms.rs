@@ -366,7 +366,7 @@ fn a_traveler_felled_on_the_way_goes_no_further() {
 fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     use crate::alices_reading_reaches_bob::{converse, flag as app_flag, the_shipped_session};
     let mut app = the_shipped_session();
-    app.world_mut().insert_resource(ambition_platformer2d::platformer::authored_logic::AuthoredVerdictLog::default());
+    app.world_mut().insert_resource(ambition_platformer2d::authored_logic::AuthoredVerdictLog::default());
     let body = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
     // The wake scene sends her up from the Plough.
     crate::neighbor_prefetch_prepares_rooms::cross(&mut app, body, PlayerSlot(0), WORKSHOP);
@@ -387,7 +387,7 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
         format!("{alice:?}; records {records}")
     };
     eprintln!("[journey] Garrett said {lines:?}; {}", state(&mut app));
-    for verdict in app.world().resource::<ambition_platformer2d::platformer::authored_logic::AuthoredVerdictLog>().recent() {
+    for verdict in app.world().resource::<ambition_platformer2d::authored_logic::AuthoredVerdictLog>().recent() {
         if format!("{verdict:?}").contains("travel_to") {
             eprintln!("[journey] verdict {verdict:?}");
         }

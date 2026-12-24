@@ -203,7 +203,7 @@ pub struct BreakablesPlugin;
 
 impl bevy::prelude::Plugin for BreakablesPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
-        use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition as _;
+        use ambition_authored_logic::PublishCondition as _;
         use ambition_platformer2d_world::placements::PlacementLoweringAppExt as _;
         app.register_placement_interpreter(
             ambition_entity_catalog::placements::PlacementKind::Breakable,

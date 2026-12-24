@@ -106,8 +106,8 @@ impl CommandOutcome {
 /// The caller's room and optional action receipt travel with native work.
 #[derive(Clone, Debug, Default)]
 pub struct CommandContext {
-    pub room: Option<crate::lifecycle::LiveRoomInstance>,
-    pub reply: Option<crate::action_results::ActionReply>,
+    pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 }
 
 /// A domain applies a change or writes its existing typed request channel.
@@ -131,7 +131,7 @@ pub enum CommandAnswers {
 #[derive(Clone, Copy, Debug)]
 pub struct Deferred {
     /// The results the owner publishes, terminal and not.
-    pub outcomes: &'static [crate::action_results::ActionOutcome],
+    pub outcomes: &'static [ambition_platformer2d_shared_tangle::action_results::ActionOutcome],
     pub cancel: DeferredCancel,
 }
 
@@ -153,12 +153,12 @@ pub enum DeferredCancel {
     /// irreversible part happened; `OwnerRefused` when the work goes on by
     /// itself; `WorkNotHeld` when it holds no work for the ticket.
     ///
-    /// [`ActionCancellationPolicy::Handler`]: crate::action_results::ActionCancellationPolicy::Handler
+    /// [`ActionCancellationPolicy::Handler`]: ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Handler
     Owner(
         fn(
             &mut World,
-            &crate::action_results::ActionReply,
-        ) -> Result<(), crate::action_results::ActionCancellationRefusal>,
+            &ambition_platformer2d_shared_tangle::action_results::ActionReply,
+        ) -> Result<(), ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal>,
     ),
 }
 
@@ -301,7 +301,7 @@ impl CommandCatalog {
         if outcome == CommandOutcome::Queued && matches!(row.answers, CommandAnswers::AtOnce) {
             // Nothing declares how this work ends or is canceled.
             tracing::error!(
-                target: "crate::authored_logic",
+                target: "crate",
                 "command `{id}` queued work but is published to answer at once; publish it with \
                  `publish_deferred_command`"
             );
@@ -380,21 +380,21 @@ impl PublishCommand for App {
 /// Not run yet: the runner skips a request whose ticket is no longer pending,
 /// so it is stopped. Run and answered at once: the ticket is terminal, and
 /// nothing reaches here. Queued: the ticket names the command that admitted
-/// it ([`admit_action_into`](crate::action_results::admit_action_into)), and
+/// it ([`admit_action_into`](ambition_platformer2d_shared_tangle::action_results::admit_action_into)), and
 /// that command's declaration answers ([`DeferredCancel`]). A ticket admitted
 /// without a deferred command to answer for it is refused: nothing can vouch
 /// that its work is stopped.
 fn cancel_authored_command(
     world: &mut World,
-    reply: &crate::action_results::ActionReply,
-) -> Result<(), crate::action_results::ActionCancellationRefusal> {
-    use crate::action_results::ActionCancellationRefusal as Refusal;
+    reply: &ambition_platformer2d_shared_tangle::action_results::ActionReply,
+) -> Result<(), ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal> {
+    use ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal as Refusal;
     use ambition_extension_sdk::action::ActionStage;
-    let stage = crate::action_results::pending_stage(world, reply).ok_or(Refusal::AlreadyTerminal)?;
+    let stage = ambition_platformer2d_shared_tangle::action_results::pending_stage(world, reply).ok_or(Refusal::AlreadyTerminal)?;
     if stage == ActionStage::Submitted {
         return Ok(());
     }
-    let operation = crate::action_results::pending_operation(world, reply);
+    let operation = ambition_platformer2d_shared_tangle::action_results::pending_operation(world, reply);
     let answers = operation
         .as_deref()
         .and_then(CommandId::parse)
@@ -406,7 +406,7 @@ fn cancel_authored_command(
         Some(CommandAnswers::Later(Deferred { cancel: DeferredCancel::Owner(owner), .. })) => owner(world, reply),
         Some(CommandAnswers::AtOnce) | None => {
             tracing::error!(
-                target: "crate::authored_logic",
+                target: "crate",
                 "an authored command ticket stands {stage:?} under {operation:?}, which declares no deferred work"
             );
             Err(Refusal::WorkNotHeld)
@@ -432,8 +432,8 @@ pub struct RunAuthoredCommand {
     pub asked_by: super::AuthoredAsk,
     /// The live room it was asked in; `None` for a request that is no room's.
     /// See [`CommandRunner`].
-    pub room: Option<crate::lifecycle::LiveRoomInstance>,
-    pub reply: Option<crate::action_results::ActionReply>,
+    pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 }
 
 impl RunAuthoredCommand {
@@ -447,13 +447,13 @@ impl RunAuthoredCommand {
         }
     }
 
-    pub fn with_reply(mut self, reply: Option<crate::action_results::ActionReply>) -> Self {
+    pub fn with_reply(mut self, reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>) -> Self {
         self.reply = reply;
         self
     }
 
     /// This request, asked in live room `room`.
-    pub fn in_room(mut self, room: Option<crate::lifecycle::LiveRoomInstance>) -> Self {
+    pub fn in_room(mut self, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>) -> Self {
         self.room = room;
         self
     }
@@ -482,14 +482,14 @@ pub struct AuthoredCommandSet;
 /// holds no `Local` at all: what is in the buffer when it runs is what it
 /// performs, and the buffer is empty afterwards. A request written inside an
 /// earlier tick is dropped, as a rewind would drop it (the in-tick contract,
-/// [`crate::in_tick_messages`]).
+/// [`ambition_platformer2d_shared_tangle::in_tick_messages`]).
 pub fn run_requested_authored_commands(world: &mut World) {
     let Some(messages) = world.get_resource::<bevy::ecs::message::Messages<RunAuthoredCommand>>() else {
         return;
     };
-    let ids = crate::in_tick_messages::held_message_ids(messages);
+    let ids = ambition_platformer2d_shared_tangle::in_tick_messages::held_message_ids(messages);
     // Every tick, empty or not: the contract tells a skipped tick from a late writer.
-    let stale = crate::in_tick_messages::admit_drained::<RunAuthoredCommand>(
+    let stale = ambition_platformer2d_shared_tangle::in_tick_messages::admit_drained::<RunAuthoredCommand>(
         world,
         "run_requested_authored_commands",
         ids.clone(),
@@ -504,13 +504,13 @@ pub fn run_requested_authored_commands(world: &mut World) {
     }
     if !world.contains_resource::<CommandCatalog>() {
         tracing::warn!(
-            target: "crate::authored_logic",
+            target: "crate",
             "{} authored command(s) were requested but no domain in this composition \
              has published any command",
             requests.len(),
         );
         for request in requests {
-            crate::action_results::publish_action_result(world, request.reply.as_ref(),
+            ambition_platformer2d_shared_tangle::action_results::publish_action_result(world, request.reply.as_ref(),
                 ambition_extension_sdk::action::ActionStage::Rejected, true,
                 "no_command_catalog", "No command catalog is installed.", Vec::new());
         }
@@ -518,7 +518,7 @@ pub fn run_requested_authored_commands(world: &mut World) {
     }
     world.resource_scope::<CommandCatalog, _>(|world, catalog| {
         for request in requests {
-            use crate::action_results::{action_is_pending, publish_action_result};
+            use ambition_platformer2d_shared_tangle::action_results::{action_is_pending, publish_action_result};
             use ambition_extension_sdk::action::ActionStage;
             if !action_is_pending(world, request.reply.as_ref()) { continue; }
             let context = CommandContext { room: request.room, reply: request.reply };
@@ -527,11 +527,11 @@ pub fn run_requested_authored_commands(world: &mut World) {
                 CommandOutcome::Refused(reason) => {
                     publish_action_result(world, context.reply.as_ref(), ActionStage::Rejected, true,
                         "command_refused", reason.clone(), Vec::new());
-                    tracing::warn!(target: "crate::authored_logic", "authored command `{}` was refused: {reason}", request.id);
+                    tracing::warn!(target: "crate", "authored command `{}` was refused: {reason}", request.id);
                 }
                 CommandOutcome::Done | CommandOutcome::Queued => {
                     if let Some(reply) = context.reply.as_ref() {
-                        crate::action_results::admit_action_into(world, reply, request.id.as_str(), "command_admitted");
+                        ambition_platformer2d_shared_tangle::action_results::admit_action_into(world, reply, request.id.as_str(), "command_admitted");
                     }
                     if outcome == CommandOutcome::Done {
                         publish_action_result(world, context.reply.as_ref(), ActionStage::Applied, true,
@@ -554,15 +554,15 @@ impl Plugin for AuthoredCommandPlugin {
     fn build(&self, app: &mut App) {
         // Undeclared on purpose: a queued command ends with the code its
         // verb's own plugin chooses, and verbs are added without an edit here.
-        crate::action_results::register_action_domain(app, "authored.command",
-            crate::action_results::ActionCancellationPolicy::Handler(cancel_authored_command));
-        use crate::schedule::{
+        ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, "authored.command",
+            ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Handler(cancel_authored_command));
+        use ambition_platformer2d_shared_tangle::schedule::{
             GameplaySimulationRoot, Platformer2dSimulationPhase, SimScheduleExt as _,
         };
 
         let sim = app.sim_schedule();
         // An in-tick channel: every writer runs before the runner in the tick.
-        crate::in_tick_messages::watch_in_tick_message::<RunAuthoredCommand>(app);
+        ambition_platformer2d_shared_tangle::in_tick_messages::watch_in_tick_message::<RunAuthoredCommand>(app);
         app.init_resource::<CommandCatalog>()
             .add_message::<RunAuthoredCommand>()
             .configure_sets(

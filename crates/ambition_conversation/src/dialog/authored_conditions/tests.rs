@@ -3,7 +3,7 @@
 //!
 //! these tests publish their conditions FROM HERE, under a domain name
 //! nothing in the engine mentions, using only
-//! [`PublishCondition`](ambition_platformer2d_shared_tangle::authored_logic::PublishCondition).
+//! [`PublishCondition`](ambition_authored_logic::PublishCondition).
 //! That is the whole claim: if asking required a bridge to learn a question's
 //! name, a test crate could not have taught it one. they deliberately do NOT
 //! assert which conditions the engine ships — pinning that list would make every
@@ -17,7 +17,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec,
     PublishCondition,
 };

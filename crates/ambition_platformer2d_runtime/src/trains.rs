@@ -33,7 +33,7 @@
 //! A passenger is an NPC whose placement `rides` a car: the first tick that
 //! has the body puts it on the car, wherever the timetable has it.
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor,
     ConditionId, ConditionOutcome, ParamKind, ParamSpec,
 };
@@ -127,7 +127,7 @@ pub fn train_stopped(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::unanswerable(format!("no live room has a car of train `{train}`"));
     }
     ConditionOutcome::from_bool(moving == 0, || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+        ambition_authored_logic::WhyNot::new(
             "world.train_stopped",
             train,
             "a car of the train moves",

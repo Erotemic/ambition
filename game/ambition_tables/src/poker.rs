@@ -18,7 +18,7 @@ use ambition_platformer2d::characters::actor::{BodyWallet, CharacterForm};
 use ambition_platformer2d::characters::control::DrivingParticipant;
 use ambition_platformer2d::engine_core::snapshot::{checksum_bytes, put_str, put_u64};
 use ambition_platformer2d::engine_core::ActivityPress;
-use ambition_platformer2d::platformer::authored_logic::{
+use ambition_platformer2d::authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId,
     ConditionOutcome, ParamKind, ParamSpec, PublishCommand as _, PublishCondition as _, WhyNot,
 };

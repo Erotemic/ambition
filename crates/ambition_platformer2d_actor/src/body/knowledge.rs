@@ -14,7 +14,7 @@
 use bevy::prelude::*;
 
 use ambition_characters::actor::CharacterForm;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec,
     PublishCommand,
 };

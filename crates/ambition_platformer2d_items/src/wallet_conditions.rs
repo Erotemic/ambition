@@ -24,7 +24,7 @@
 //! ruling's stated reason for believing the wallet inexpressible.
 
 use ambition_characters::actor::BodyWallet;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, WhyNot,
 };
 use ambition_platformer2d_shared_tangle::markers::PrimaryPlayer;
@@ -129,7 +129,7 @@ pub struct WalletConditionsPlugin;
 
 impl bevy::prelude::Plugin for WalletConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
-        use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+        use ambition_authored_logic::PublishCondition;
         app.publish_subject_condition(can_afford_descriptor(), can_afford, can_afford_for);
     }
 }

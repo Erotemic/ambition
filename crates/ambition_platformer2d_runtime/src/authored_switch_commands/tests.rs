@@ -10,7 +10,7 @@ use ambition_platformer2d_ldtk::{
     ActiveLdtkProject, LdtkEntityInstance, LdtkFieldInstance, LdtkLayerInstance, LdtkLevel,
     LdtkProject,
 };
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec, PublishCommand,
 };
 use serde_json::Value;
@@ -157,7 +157,7 @@ fn switches_in_another_room_are_not_found() {
 #[derive(Resource, Default)]
 struct Bell(Vec<String>);
 
-fn ring(world: &mut World, args: &[AuthoredArg], _context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn ring(world: &mut World, args: &[AuthoredArg], _context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(note) = args[0].as_name() else {
         return CommandOutcome::refused("not a name");
     };
@@ -198,7 +198,7 @@ fn world_with_one_authored_switch(on_activate: Option<&str>) -> App {
         (
             prepare_authored_switch_commands,
             request_authored_switch_commands,
-            ambition_platformer2d_shared_tangle::authored_logic::commands::run_requested_authored_commands,
+            ambition_authored_logic::commands::run_requested_authored_commands,
         )
             .chain(),
     );
@@ -409,7 +409,7 @@ fn each_live_rooms_switch_asks_for_its_own_rooms_verb() {
 /// whose condition cannot be asked runs neither: it must not open for everybody.
 #[test]
 fn a_panel_runs_the_verb_its_condition_selects() {
-    use ambition_platformer2d_shared_tangle::authored_logic::{
+    use ambition_authored_logic::{
         AuthoredAsk, ConditionDescriptor, ConditionId, ConditionOutcome, PublishCondition as _,
     };
     #[derive(Resource)]

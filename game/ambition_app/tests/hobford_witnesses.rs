@@ -1,6 +1,7 @@
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::Platformer2dSimHarness;
+use ambition_platformer2d::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
 use ambition_platformer2d::{
     characters::actor::{BodyCombat, BodyHealth, CharacterForm, Health},
     combat::{
@@ -10,9 +11,6 @@ use ambition_platformer2d::{
     engine_core as ae,
     entity_catalog::placements::CharacterBrain,
     platformer::{
-        authored_logic::{
-            AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome,
-        },
         sim_id::SimId,
     },
 };

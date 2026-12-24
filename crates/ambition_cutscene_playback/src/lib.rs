@@ -321,8 +321,8 @@ pub fn a_late_role_is_unbound(active: Res<ActiveCutscene>) -> bool {
 /// A playing cutscene's bound roles, as the authored-call boundary takes them.
 /// A run's roles, each naming its body in the run's own live room: the same
 /// script playing in two live instances of one room binds the same ids.
-fn role_bindings(roles: &[(String, String)], room: Option<u32>) -> ambition_platformer2d_shared_tangle::authored_logic::RoleBindings {
-    roles.iter().fold(Default::default(), |bindings: ambition_platformer2d_shared_tangle::authored_logic::RoleBindings, (role, id)| {
+fn role_bindings(roles: &[(String, String)], room: Option<u32>) -> ambition_authored_logic::RoleBindings {
+    roles.iter().fold(Default::default(), |bindings: ambition_authored_logic::RoleBindings, (role, id)| {
         bindings.bind(role.clone(), ambition_platformer2d_shared_tangle::sim_id::SimId::from_snapshot(id.clone()))
     }).in_room(room.map(LiveRoomInstance::from_ordinal))
 }
@@ -960,12 +960,12 @@ type TriggerReads<'w, 's> = (
 #[derive(Default)]
 pub struct ConditionalScripts {
     made_from: Option<(bevy::ecs::change_detection::Tick, bevy::ecs::change_detection::Tick)>,
-    scripts: Vec<(ambition_cutscene::CutsceneScript, Option<ambition_platformer2d_shared_tangle::authored_logic::PreparedCondition>)>,
+    scripts: Vec<(ambition_cutscene::CutsceneScript, Option<ambition_authored_logic::PreparedCondition>)>,
 }
 
 impl ConditionalScripts {
     fn refresh(&mut self, world: &World) {
-        use ambition_platformer2d_shared_tangle::authored_logic::ConditionCatalog;
+        use ambition_authored_logic::ConditionCatalog;
         let (Some(library), Some(catalog)) =
             (world.get_resource_ref::<CutsceneLibrary>(), world.get_resource_ref::<ConditionCatalog>())
         else {
@@ -1003,7 +1003,7 @@ pub fn trigger_cutscenes_on_conditions(
     state: &mut bevy::ecs::system::SystemState<TriggerReads>,
     mut conditional: Local<ConditionalScripts>,
 ) {
-    use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, ConditionCatalog};
+    use ambition_authored_logic::{AuthoredAsk, ConditionCatalog};
     conditional.refresh(world);
     let scripts = &conditional.scripts;
     let flag = |world: &World, flag: &str| {
@@ -1130,7 +1130,7 @@ pub fn a_cutscene_starts_on_a_condition(library: Res<CutsceneLibrary>) -> bool {
 /// A line the catalog cannot prepare never holds: the beat waits out its
 /// longest hold.
 pub fn answer_cutscene_wait(world: &mut World) {
-    use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, ConditionCatalog};
+    use ambition_authored_logic::{AuthoredAsk, ConditionCatalog};
     let waiting: Vec<(CutsceneWaitKey, String, Vec<(String, String)>)> = world
         .get_resource::<ActiveCutscene>()
         .map(|active| {
@@ -1182,8 +1182,8 @@ pub struct CutsceneLineRefusals(pub Vec<String>);
 /// installed command and condition catalogs, and report each refusal.
 pub fn check_cutscene_lines(
     library: Res<CutsceneLibrary>,
-    commands: Option<Res<ambition_platformer2d_shared_tangle::authored_logic::CommandCatalog>>,
-    conditions: Option<Res<ambition_platformer2d_shared_tangle::authored_logic::ConditionCatalog>>,
+    commands: Option<Res<ambition_authored_logic::CommandCatalog>>,
+    conditions: Option<Res<ambition_authored_logic::ConditionCatalog>>,
     mut refusals: ResMut<CutsceneLineRefusals>,
 ) {
     let mut found = Vec::new();
@@ -1202,8 +1202,8 @@ pub fn check_cutscene_lines(
 /// installed catalogs refuse. Each names the script and the beat.
 pub fn script_line_refusals(
     script: &ambition_cutscene::CutsceneScript,
-    commands: Option<&ambition_platformer2d_shared_tangle::authored_logic::CommandCatalog>,
-    conditions: Option<&ambition_platformer2d_shared_tangle::authored_logic::ConditionCatalog>,
+    commands: Option<&ambition_authored_logic::CommandCatalog>,
+    conditions: Option<&ambition_authored_logic::ConditionCatalog>,
 ) -> Vec<String> {
     let mut found = Vec::new();
     if let Some(line) = &script.starts_when {

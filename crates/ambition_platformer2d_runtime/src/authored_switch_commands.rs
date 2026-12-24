@@ -11,7 +11,7 @@ use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 
 use bevy::prelude::*;
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredAsk, AuthoredCommandSet, CommandCatalog, ConditionCatalog, PreparedCommand, PreparedCondition,
     RunAuthoredCommand,
 };

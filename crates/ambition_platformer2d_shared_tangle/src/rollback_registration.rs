@@ -398,12 +398,6 @@ where
         "dynamic.projectile",
         "Rollback entity recreation plus the complete projectile component family",
     );
-    // Authored-command delivery is an in-tick channel: a rewind clears the
-    // abandoned branch and the narrative ledger republishes the request.
-    registrar.clear_message_on_rollback::<crate::authored_logic::RunAuthoredCommand>(
-        OWNER,
-        "message.run_authored_command",
-    );
 
     // The deterministic round-scope allocator is optional because games without
     // a match never install it.

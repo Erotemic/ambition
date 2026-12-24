@@ -15,7 +15,7 @@
 
 use bevy::prelude::World;
 
-use crate::sim_id::SimId;
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
 use super::{
     AuthoredArg, CommandCatalog, CommandId, ConditionCatalog, ConditionId, ConditionOutcome,
@@ -324,7 +324,7 @@ impl ConditionCatalog {
         &self,
         world: &World,
         prepared: &PreparedCondition,
-        room: crate::lifecycle::LiveRoomInstance,
+        room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
         asked_by: &super::AuthoredAsk,
     ) -> ConditionOutcome {
         prepared.answer(&mut |id, args| self.evaluate_in(world, id, room, args, asked_by))

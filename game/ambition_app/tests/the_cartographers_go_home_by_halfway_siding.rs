@@ -41,7 +41,7 @@ fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
 
 /// Which of the arrival's milestones the story is at.
 fn story(sim: &ambition_app::Platformer2dSimHarness) -> [bool; 4] {
-    use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, ConditionCatalog};
+    use ambition_platformer2d::authored_logic::{AuthoredAsk, ConditionCatalog};
     let catalog = sim.world().resource::<ConditionCatalog>();
     ["story.now west.arrival", "story.now west.walk_to_the_inn", "story.now west.at_the_inn", "story.reached west.arrival"]
         .map(|line| catalog.holds(sim.world(), &catalog.prepare_line(line).unwrap(), &AuthoredAsk::new("test", "west")))
@@ -88,7 +88,7 @@ fn a_run_begins_at_each_milestone_of_the_arrival() {
 /// scene of another point starts in it and moves the story or its cast.
 #[test]
 fn a_run_begins_at_each_milestone_of_act_zero() {
-    use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, ConditionCatalog};
+    use ambition_platformer2d::authored_logic::{AuthoredAsk, ConditionCatalog};
     let pack = ambition_content::pack::shipped();
     let manifest = ambition_content::worlds::world_manifest();
     let vocabulary = ambition_platformer2d::ldtk_map::LdtkVocabulary::engine();

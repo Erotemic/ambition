@@ -13,7 +13,7 @@ use bevy::prelude::*;
 use ambition_characters::actor::{BodyHealth, CharacterForm};
 use ambition_combat::components::ActorInteraction;
 use ambition_platformer2d_core::CenteredAabb;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome,
     ParamKind, ParamSpec, WhyNot,
 };
@@ -102,7 +102,7 @@ type Bodies<'w, 's> = Query<
 /// The body must be within earshot of a member, in the same live room, and
 /// alive: a body farther off would leave again on the next tick by the
 /// continuity rule, so it is refused here, where an author reads why.
-pub fn join(world: &mut World, args: &[AuthoredArg], _context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+pub fn join(world: &mut World, args: &[AuthoredArg], _context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(character) = args[0].as_name() else {
         return CommandOutcome::refused("`character` must be a name");
     };
@@ -150,7 +150,7 @@ pub fn join(world: &mut World, args: &[AuthoredArg], _context: &ambition_platfor
 }
 
 /// `conversation.leave` — see [`leave_descriptor`].
-pub fn leave(world: &mut World, args: &[AuthoredArg], _context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+pub fn leave(world: &mut World, args: &[AuthoredArg], _context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(character) = args[0].as_name() else {
         return CommandOutcome::refused("`character` must be a name");
     };

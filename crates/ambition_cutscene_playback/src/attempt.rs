@@ -21,7 +21,7 @@ use ambition_extension_sdk::action::{ActionStage, ReplyTo};
 use ambition_platformer2d_shared_tangle::action_results::{
     begin_action, cancel_action, ActionCancellationRefusal, ActionMailbox, NATIVE_ENTRY_PREFIX,
 };
-use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
+use ambition_authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot, RoomReplay};
 use bevy::prelude::*;
 

@@ -18,7 +18,7 @@
 //! them returns real answers about real state.
 
 use ambition_app::{AgentAction, Platformer2dSimHarness};
-use ambition_platformer2d::platformer::authored_logic::{
+use ambition_platformer2d::authored_logic::{
     AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome,
 };
 use ambition_platformer2d::platformer::sim_id::SimId;
@@ -43,7 +43,7 @@ fn catalog(sim: &Platformer2dSimHarness) -> ConditionCatalog {
 fn ask(sim: &Platformer2dSimHarness, id: &ConditionId, args: &[AuthoredArg]) -> ConditionOutcome {
     ask_as(
         sim,
-        &ambition_platformer2d::platformer::authored_logic::AuthoredAsk::new("probe", "a test"),
+        &ambition_platformer2d::authored_logic::AuthoredAsk::new("probe", "a test"),
         id,
         args,
     )
@@ -54,7 +54,7 @@ fn ask(sim: &Platformer2dSimHarness, id: &ConditionId, args: &[AuthoredArg]) -> 
 /// be two different askers.
 fn ask_as(
     sim: &Platformer2dSimHarness,
-    asked_by: &ambition_platformer2d::platformer::authored_logic::AuthoredAsk,
+    asked_by: &ambition_platformer2d::authored_logic::AuthoredAsk,
     id: &ConditionId,
     args: &[AuthoredArg],
 ) -> ConditionOutcome {
@@ -219,7 +219,7 @@ fn the_item_domain_answers_about_custody_and_says_so_when_it_cannot() {
 /// issues itself, which no domain ever sees.
 #[test]
 fn an_unsatisfied_condition_leaves_its_reason_somewhere_an_agent_can_read_it() {
-    use ambition_platformer2d::platformer::authored_logic::AuthoredVerdictLog;
+    use ambition_platformer2d::authored_logic::AuthoredVerdictLog;
 
     let mut sim = fixed_60hz_room_sim(ROOM);
     sim.step_n(base(), 4);
@@ -295,7 +295,7 @@ fn an_unsatisfied_condition_leaves_its_reason_somewhere_an_agent_can_read_it() {
     // and breaking the present one was invisible. Both branches have to be
     // taken, which means installing the resource rather than hoping for it.
     use ambition_platformer2d::engine_core::ConfirmedFrameBoundary;
-    use ambition_platformer2d::platformer::authored_logic::VerdictStamp;
+    use ambition_platformer2d::authored_logic::VerdictStamp;
     let stamp_now = |sim: &Platformer2dSimHarness| {
         sim.world()
             .resource::<AuthoredVerdictLog>()
@@ -395,7 +395,7 @@ fn an_unsatisfied_condition_leaves_its_reason_somewhere_an_agent_can_read_it() {
 #[test]
 fn a_settled_frame_stops_reading_as_a_guess_without_being_asked_again() {
     use ambition_platformer2d::engine_core::ConfirmedFrameBoundary;
-    use ambition_platformer2d::platformer::authored_logic::AuthoredVerdictLog;
+    use ambition_platformer2d::authored_logic::AuthoredVerdictLog;
 
     let mut sim = fixed_60hz_room_sim(ROOM);
     sim.step_n(base(), 4);
@@ -433,7 +433,7 @@ fn a_settled_frame_stops_reading_as_a_guess_without_being_asked_again() {
     sim.step(base());
     assert_eq!(
         stamp_of(&sim),
-        Some(ambition_platformer2d::platformer::authored_logic::VerdictStamp {
+        Some(ambition_platformer2d::authored_logic::VerdictStamp {
             simulation: Some((9, 314)),
             confirmed: true,
         }),
@@ -450,7 +450,7 @@ fn a_settled_frame_stops_reading_as_a_guess_without_being_asked_again() {
 #[test]
 fn a_frame_simulated_again_does_not_keep_the_pass_that_was_abandoned() {
     use ambition_platformer2d::engine_core::ConfirmedFrameBoundary;
-    use ambition_platformer2d::platformer::authored_logic::AuthoredVerdictLog;
+    use ambition_platformer2d::authored_logic::AuthoredVerdictLog;
 
     let mut sim = fixed_60hz_room_sim(ROOM);
     sim.step_n(base(), 4);
@@ -1353,7 +1353,7 @@ fn the_room_census_names_the_room_the_session_is_actually_in() {
 /// hand-built ring would be asserting that a formatter formats.
 #[test]
 fn the_verdict_census_says_what_is_blocked_and_who_asked() {
-    use ambition_platformer2d::platformer::authored_logic::AuthoredVerdictLog;
+    use ambition_platformer2d::authored_logic::AuthoredVerdictLog;
     use ambition_platformer2d::runtime::verdict_census::verdict_census_row;
 
     let mut sim = fixed_60hz_room_sim(ROOM);
@@ -1451,7 +1451,7 @@ fn the_verdict_census_says_what_is_blocked_and_who_asked() {
     // ⛔ A DIFFERENT SOURCE'S IDENTICAL QUESTION IS NOT A REPEAT, so a `yes`
     // from one does not unstick another. Without this, folding by id+args
     // alone would let any passer-by clear somebody else's gate.
-    let other = ambition_platformer2d::platformer::authored_logic::AuthoredAsk::new(
+    let other = ambition_platformer2d::authored_logic::AuthoredAsk::new(
         "probe",
         "a different asker",
     );

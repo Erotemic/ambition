@@ -26,7 +26,7 @@ use ambition_characters::brain::Brain;
 use ambition_characters::perception::PerceptionMemory;
 use ambition_characters::control::DrivingParticipant;
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, PublishCondition, WhyNot,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};

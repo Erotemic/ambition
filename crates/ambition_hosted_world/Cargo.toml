@@ -34,4 +34,5 @@ ambition_platformer2d_runtime = { path = "../ambition_platformer2d_runtime" }
 ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor" }
 ambition_platformer2d_session = { path = "../ambition_platformer2d_session" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
+ambition_authored_logic = { path = "../ambition_authored_logic" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }

@@ -1571,7 +1571,7 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     //
     //  this waiver is about the CATALOG, not about answers.
     (
-        "ambition_platformer2d_shared_tangle::authored_logic::ConditionCatalog",
+        "ambition_authored_logic::ConditionCatalog",
         "published during plugin build only; `publish` is private and a tick has no `App`",
     ),
     // The command catalog: which verbs the installed domains can perform,
@@ -1588,7 +1588,7 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     // command out of `AuthoredCommandSet`, so there is no timeline in which the
     // catalog and the world disagree about what happened.
     (
-        "ambition_platformer2d_shared_tangle::authored_logic::commands::CommandCatalog",
+        "ambition_authored_logic::commands::CommandCatalog",
         "published during plugin build only; `publish` is private and a tick has no `App`",
     ),
     // Every game's rules for the rooms it governs (ADR 0033): its death rules

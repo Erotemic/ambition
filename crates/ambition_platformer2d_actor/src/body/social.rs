@@ -9,11 +9,8 @@ use ambition_characters::{
 use ambition_damage::{BodyHitResolution, BodyHitResolved};
 use ambition_persistence::save_data::{DurableSection, SectionRead};
 use ambition_platformer2d_core::{replay_messages::ReplayMessageReader, BodyKinematics};
+use ambition_authored_logic::{AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, PublishCondition, WhyNot};
 use ambition_platformer2d_shared_tangle::{
-    authored_logic::{
-        AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec,
-        PublishCondition, WhyNot,
-    },
     lifecycle::{LiveRoomInstance, LiveRooms, RoomWrite},
     sim_id::SimId,
 };

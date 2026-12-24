@@ -5,12 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use ambition_characters::{actor::BodyHealth, control::brain_binding::BrainBinding};
 use ambition_persistence::save_data::{DurableSection, SectionRead};
 use ambition_platformer2d_core as ae;
+use ambition_authored_logic::{AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot};
 use ambition_platformer2d_shared_tangle::{
-    authored_logic::{
-        AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome,
-        ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, PublishCommand,
-        PublishCondition, WhyNot,
-    },
     lifecycle::{
         live_room_of, session_world_component, AuthoredOccurrences, LiveBodyId, LiveRoomInstance,
     },
@@ -49,7 +45,7 @@ pub struct OpenRoad {
 
 impl OpenRoad {
     fn is_open(&self, world: &World) -> bool {
-        use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, ConditionCatalog};
+        use ambition_authored_logic::{AuthoredAsk, ConditionCatalog};
         world.get_resource::<ConditionCatalog>().is_some_and(|catalog| {
             catalog
                 .prepare_line(&self.when)

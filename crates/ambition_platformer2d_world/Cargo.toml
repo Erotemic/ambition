@@ -23,6 +23,7 @@ ambition_time = { path = "../ambition_time" }
 # `FeatureEcsWorldOverlay` — the per-frame dynamic contribution `CollisionWorld`
 # composites onto the authored room (R3). Content-free vocabulary; this crate
 # depends on nothing but `engine_core` itself, so the edge stays downward.
+ambition_authored_logic = { path = "../ambition_authored_logic" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 bevy_app = { version = "0.19.1", default-features = false }
 ambition_geometry_observation = { path = "../ambition_geometry_observation" }

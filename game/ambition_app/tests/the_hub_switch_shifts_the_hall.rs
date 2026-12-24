@@ -5,7 +5,7 @@
 //! the switch changes it with an authored verb, `look.cycle`. The look itself
 //! is presentation and is not here; what is here is the road a press takes.
 
-use ambition_platformer2d::platformer::authored_logic::{CommandCatalog, CommandId};
+use ambition_platformer2d::authored_logic::{CommandCatalog, CommandId};
 
 use crate::common::{base, fixed_60hz_room_sim};
 

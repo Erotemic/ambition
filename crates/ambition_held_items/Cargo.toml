@@ -20,6 +20,7 @@ ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_combat = { path = "../ambition_combat" }
 ambition_items = { path = "../ambition_items" }
+ambition_authored_logic = { path = "../ambition_authored_logic" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 ambition_time = { path = "../ambition_time" }

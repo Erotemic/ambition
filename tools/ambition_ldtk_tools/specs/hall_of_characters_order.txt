@@ -243,6 +243,7 @@ npc_business_records_clerk
 npc_business_professor
 npc_quison
 loan_shark
+patent_troll
 hedge_fund
 moving_goalposts
 serious_bismuth

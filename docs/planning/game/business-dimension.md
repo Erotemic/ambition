@@ -80,6 +80,7 @@ with no top in sight. It is a landmark there and not a room yet.
 | `npc_business_barista` | Ines Vale | plaza | The Bottom Line's barista. |
 | `npc_business_records_clerk` | Marguerite Pell | Records | Eleven years on Form 27-B; still inside, processing the strike notices. |
 | `npc_business_professor` | Gail Margin | college | Professor of Synergy. |
+| `patent_troll` | Patent Troll | plaza | The bridge troll in a suit. He claims the road to Records with a rubber stamp. Refuse to pay and he fights (`patent_troll_litigant`). |
 | `npc_ninja_shadow_oni_leader` | Zorlack 65536 | college | His first trip to the Business Dimension (renamed from "Shadow Oni Leader", Jon, 2026-11-24). |
 
 ## Next
@@ -92,7 +93,8 @@ Ideas in the concept art and the brainstorm, not built:
 - **Capital International Airport**: the business trip, the moving walkway,
   baggage conveyors, security.
 - **The open-plan floors** and the executive suite over them.
-- **The patent court**: trial by combat for GNU-ton's gravity patent
+- **The patent court**: trial by combat for GNU-ton's gravity patent, with
+  the Patent Troll for the other side
   (user-proposed, open).
 - **Licensed cartography**: Alice and Bob arrested for sharing a map.
 - Enemies of the place, and its own music.

@@ -39,6 +39,42 @@ title: business_solly
     Solly: Somebody has to. She says it's the fastest the forms have moved in years.
 -> ‹go›
 ===
+title: business_patent_troll
+---
+<<present_speaker "patent_troll">>
+<<if verdict("world.flag_set", "business_patent_troll_met") == "satisfied">>
+    Patent Troll: You again. On foot again. That's a repeat infringement.
+<<elseif verdict("world.flag_set", "business_patent_troll_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_patent_troll_met" true>>
+    Patent Troll: Stop right there. That thing you're doing with your legs.
+    Patent Troll: "A method for arriving, by placing one foot in front of the other." Mine. Granted last spring.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_patent_troll__claims>>
+===
+title: business_patent_troll__claims
+---
+-> You can't patent walking.
+    Patent Troll: I didn't. I patented arriving. Walking is merely how you infringe.
+    <<jump business_patent_troll__claims>>
+-> What do you actually make?
+    Patent Troll: Letters. Very frightening letters.
+    <<jump business_patent_troll__claims>>
+-> Weren't you under a bridge?
+    Patent Troll: Eleven years. Damp. Three goats a week, and one of them litigious.
+    Patent Troll: Then I thought: why guard one bridge, when I could own the idea of crossing?
+    <<jump business_patent_troll__claims>>
+-> What if I hop?
+    Patent Troll: Claim 2. "Or by hopping."
+    <<jump business_patent_troll__claims>>
+-> I'm not paying.
+    Patent Troll: Then I'll see you in court.
+    Patent Troll: This is the court.
+    <<challenge>>
+-> ‹go›
+    Patent Troll: Mind the exit. It's one of mine.
+===
 title: business_barista
 ---
 <<present_speaker "npc_business_barista">>

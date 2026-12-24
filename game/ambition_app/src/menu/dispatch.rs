@@ -73,6 +73,10 @@ pub(crate) fn dispatch_menu_action(
             let id = match decided {
                 MenuAction::Equip(_) => ambition_platformer2d::sfx::ids::UI_MENU_EQUIP,
                 MenuAction::Unequip(_) | MenuAction::TakeOff(_) => ambition_platformer2d::sfx::ids::UI_MENU_UNEQUIP,
+                MenuAction::CallVehicle(_) => {
+                    *close_menu = true;
+                    ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT
+                }
                 MenuAction::UseConsumable(_) | MenuAction::TogglePresentation(_) => ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT,
                 MenuAction::Inspect(_) | MenuAction::NotOwned(_) => {
                     ambition_platformer2d::sfx::ids::UI_MENU_ERROR

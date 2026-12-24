@@ -55,6 +55,7 @@ pub mod dormancy;
 pub mod errand;
 pub mod journey;
 pub mod follow;
+pub(crate) mod companion;
 pub mod condition;
 pub mod crossing;
 pub mod life;
@@ -404,6 +405,19 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .after(crate::body::visit::settle_visits)
+                .before(crate::body::direction::leave_through_zones),
+        );
+        // A leader and the bodies that follow it are one side, and a hurt
+        // follower mends (`body/companion.rs`).
+        app.add_systems(
+            sim,
+            (
+                crate::body::companion::keep_companies.run_if(crate::body::companion::a_company_stands),
+                crate::body::companion::mend_followers.run_if(any_with_component::<crate::body::journey::Journey>),
+            )
+                .chain()
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .after(crate::body::journey::keep_journey_brains)
                 .before(crate::body::direction::leave_through_zones),
         );
         app.add_systems(

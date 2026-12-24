@@ -348,3 +348,138 @@ fn the_same_kind_of_npc_in_a_safe_room_stays_out_of_the_fight() {
 }
 
 
+
+/// The ranger of the station (not dangerous) follows the player, and one
+/// raptor goes for the player from the side away from her.
+fn a_follower_and_a_raptor() -> (Platformer2dSimHarness, Entity, Entity, Entity) {
+    let mut scene = crate::common::scenario::Scenario::in_room("primeval_ranger_station");
+    scene.sim.step_n(base(), 30);
+    scene.run("actor.follow npc_primeval_dlamini player goes_on_its_way").unwrap();
+    let mut sim = scene.sim;
+    let player = the_player(sim.world_mut());
+    let dlamini = the_npc(sim.world_mut(), DLAMINI);
+    walk_up_to(&mut sim, player, dlamini, 160.0);
+    let her = sim.world().get::<BodyKinematics>(dlamini).unwrap().pos;
+    let them = sim.world().get::<BodyKinematics>(player).unwrap().pos;
+    let away = if them.x >= her.x { 1.0 } else { -1.0 };
+    let raptor = place_a_raptor_at(&mut sim, (them.x + away * 120.0, them.y), "station_raptor");
+    (sim, player, dlamini, raptor)
+}
+
+/// A companion helps its leader in a room where a resident stays out of it,
+/// and it goes on following when the fight is over.
+#[test]
+fn a_follower_joins_its_leaders_fight_in_any_room_and_follows_again() {
+    use ambition_platformer2d::actors::body::journey::Journey;
+    let (mut sim, player, dlamini, raptor) = a_follower_and_a_raptor();
+    let mut hit = false;
+    for _ in 0..900 {
+        sim.step(base());
+        let world = sim.world();
+        if world.get::<ActorTarget>(dlamini).and_then(|target| target.entity) == Some(raptor) {
+            use ambition_platformer2d::damage::wounds::WoundedBy;
+            use ambition_platformer2d::platformer::sim_id::SimId;
+            let id = world.get::<SimId>(dlamini).unwrap();
+            hit = world.get::<WoundedBy>(raptor).is_some_and(|record| record.by(id));
+        }
+        if hit {
+            break;
+        }
+    }
+    assert!(hit, "she hits the raptor that fights her leader");
+    sim.world_mut().despawn(raptor);
+    sim.step_n(base(), 120);
+    assert_eq!(sim.world().get::<ActorDisposition>(dlamini).copied(), Some(ActorDisposition::Peaceful));
+    assert!(sim.world().get::<Journey>(dlamini).is_some(), "the follow goes on");
+    let at = |sim: &Platformer2dSimHarness, body| sim.world().get::<BodyKinematics>(body).unwrap().pos.x;
+    for _ in 0..60 * 8 {
+        sim.step(base());
+        if (at(&sim, dlamini) - at(&sim, player)).abs() < 120.0 {
+            return;
+        }
+    }
+    panic!("she did not come back: {} px away", (at(&sim, dlamini) - at(&sim, player)).abs());
+}
+
+/// Two raptors in a dangerous room: the near one has come to blows with
+/// another on the player's side, and the far one with the leader. The follower
+/// takes the far one.
+#[test]
+fn a_follower_takes_the_foe_of_its_leader_before_a_nearer_one() {
+    let mut scene = crate::common::scenario::Scenario::in_room("primeval_trailhead");
+    scene.sim.step_n(base(), 20);
+    scene.run("actor.follow npc_primeval_brandvold player goes_on_its_way").unwrap();
+    let mut sim = scene.sim;
+    let player = the_player(sim.world_mut());
+    let ranger = the_npc(sim.world_mut(), BRANDVOLD);
+    let at = sim.world().get::<BodyKinematics>(ranger).unwrap().pos;
+    sim.teleport_player((at.x - 60.0, at.y));
+    let ally = place_a_raptor_at(&mut sim, (at.x + 90.0, at.y), "her_side");
+    sim.world_mut().entity_mut(ally).insert((ActorFaction::Player, ActorAggression::passive(), ActiveCombatant));
+    let near = place_a_raptor_at(&mut sim, (at.x + 60.0, at.y), "near_raptor");
+    let far = place_a_raptor_at(&mut sim, (at.x - 170.0, at.y), "far_raptor");
+    for (raptor, foe) in [(near, ally), (far, player)] {
+        let mut aggression = sim.world_mut().get_mut::<ActorAggression>(raptor).unwrap();
+        aggression.grudge = Some(Grudge::Body(foe));
+        aggression.target = Some(foe);
+    }
+    for _ in 0..120 {
+        sim.step(base());
+        if let Some(Grudge::Body(foe)) = sim.world().get::<ActorAggression>(ranger).and_then(|aggression| aggression.grudge) {
+            assert_eq!(foe, far, "the foe that fights her leader comes first (near one: {})", foe == near);
+            return;
+        }
+    }
+    panic!("she never joined the fight");
+}
+
+/// A swing of the leader passes its follower: no hit, and no feud.
+#[test]
+fn a_leaders_swing_does_not_hurt_or_provoke_its_follower() {
+    for follows in [true, false] {
+        let mut scene = crate::common::scenario::Scenario::in_room("primeval_ranger_station");
+        scene.sim.step_n(base(), 30);
+        if follows {
+            scene.run("actor.follow npc_primeval_dlamini player goes_on_its_way").unwrap();
+        }
+        let mut sim = scene.sim;
+        let player = the_player(sim.world_mut());
+        let dlamini = the_npc(sim.world_mut(), DLAMINI);
+        walk_up_to(&mut sim, player, dlamini, 40.0);
+        for tick in 0..240 {
+            let press = tick % 30 == 0;
+            sim.step(ambition_app::AgentAction { attack: press, attack_held: press, ..base() });
+        }
+        let strikes = sim.world().get::<ActorAggression>(dlamini).unwrap().strikes;
+        let peaceful = sim.world().get::<ActorDisposition>(dlamini).copied() == Some(ActorDisposition::Peaceful);
+        if follows {
+            assert!(strikes == 0 && peaceful, "a companion takes no offence: {strikes} strikes");
+        } else {
+            assert!(strikes > 0, "the same swings reach a resident, so the arm above is not empty");
+        }
+    }
+}
+
+/// A follower that is hurt badly leaves the fight, and mends when it is calm.
+#[test]
+fn a_hurt_follower_leaves_the_fight_and_mends() {
+    let (mut sim, _, dlamini, raptor) = a_follower_and_a_raptor();
+    for _ in 0..900 {
+        sim.step(base());
+        if sim.world().get::<ActorDisposition>(dlamini).copied() == Some(ActorDisposition::Hostile) {
+            break;
+        }
+    }
+    assert_eq!(sim.world().get::<ActorDisposition>(dlamini).copied(), Some(ActorDisposition::Hostile), "she joins first");
+    {
+        let mut health = sim.world_mut().get_mut::<BodyHealth>(dlamini).unwrap();
+        let lost = health.current() - health.max() / 4;
+        health.spend(lost, 1);
+    }
+    let low = sim.world().get::<BodyHealth>(dlamini).unwrap().current();
+    sim.step_n(base(), 10);
+    assert_eq!(sim.world().get::<ActorDisposition>(dlamini).copied(), Some(ActorDisposition::Peaceful), "she leaves it");
+    sim.world_mut().despawn(raptor);
+    sim.step_n(base(), 60 * 7);
+    assert!(sim.world().get::<BodyHealth>(dlamini).unwrap().current() >= low + 3, "she mends when nothing fights her");
+}

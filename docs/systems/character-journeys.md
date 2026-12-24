@@ -28,6 +28,19 @@ starts it. See [NPC lives](npc-lives.md) for schedules and
 Code: `journey.rs`, `follow.rs`, `visit.rs`, `direction.rs` and `condition.rs` in the
 actor crate's `body` module, and `journey_dormancy.rs` in the runtime.
 
+## A companion
+
+`actor.follow <follower> <leader> <brain>` makes a company (`companion.rs`):
+
+- The leader and its followers are one side: they do not hurt or provoke each other.
+- A follower joins its leader's fight in any room. A resident who does not
+  follow joins only in a `dangerous` room. The foe that fights the leader comes
+  before a nearer one.
+- A follower at a quarter of its health leaves the fight. At rest it mends one
+  health in two seconds, and it fights again at half.
+
+`actor.stop_following` ends all of this.
+
 ## Live and dormant travel
 
 A journey is one intent at two fidelities. While the body is live, the room route

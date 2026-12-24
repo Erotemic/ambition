@@ -37,12 +37,35 @@ pub enum Departure {
     GuardRequest,
 }
 
+/// A stop on a road that a world fact opens. The party meets there before it
+/// goes on to its rally places.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpenRoad {
+    /// The authored condition line, asked when the party sets out.
+    pub when: String,
+    /// The place of each member at the stop.
+    pub stop: BTreeMap<String, String>,
+}
+
+impl OpenRoad {
+    fn is_open(&self, world: &World) -> bool {
+        use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, ConditionCatalog};
+        world.get_resource::<ConditionCatalog>().is_some_and(|catalog| {
+            catalog
+                .prepare_line(&self.when)
+                .is_ok_and(|when| catalog.ask(world, &when, &AuthoredAsk::new("expedition", "open_road")).is_satisfied())
+        })
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Expedition {
     pub departure: Departure,
     pub hours: (u8, u8),
     pub rendezvous: String,
     pub rally: BTreeMap<String, String>,
+    /// A road that is not always open. The party goes by it when it can.
+    pub open_road: Option<OpenRoad>,
     pub brain: String,
     pub members: BTreeMap<String, (String, String)>,
     pub leg_minutes: u16,
@@ -740,7 +763,17 @@ fn step(
     minute: u64,
     leg_minutes: u64,
     site_minutes: u64,
+    spec: Option<&Expedition>,
 ) {
+    if trip.phase == Phase::Preparing && minute >= trip.deadline
+        && let Some(road) = spec.and_then(|spec| spec.open_road.as_ref()).filter(|road| road.is_open(world))
+    {
+        for member in &mut trip.party {
+            if let Some(stop) = road.stop.get(&member.resident) {
+                member.rally = Some(stop.clone());
+            }
+        }
+    }
     // A traveler in custody can return. Only a recorded death removes a
     // member from the count required at home. Keep the original roster.
     let fates = ambition_platformer2d_construction::PersistedFates::saved_in(world);
@@ -845,6 +878,22 @@ fn step(
             let since = *trip.site_ready_since.get_or_insert(minute);
             if meeting {
                 if minute >= since + RALLY_PAUSE_MINUTES {
+                    trip.site_ready_since = None;
+                    // From the stop on the open road, go on to the rally places.
+                    if let Some((spec, road)) = spec.and_then(|spec| Some((spec, spec.open_road.as_ref()?))) {
+                        let mut went_by_it = false;
+                        for member in &mut trip.party {
+                            if member.rally.is_some() && member.rally.as_ref() == road.stop.get(&member.resident) {
+                                member.rally = spec.rally.get(&member.resident).cloned();
+                                went_by_it = true;
+                            }
+                        }
+                        if went_by_it && trip.party.iter().any(|member| member.rally.is_some()) {
+                            trip.phase = Phase::Approach;
+                            trip.deadline = minute + leg_minutes;
+                            return;
+                        }
+                    }
                     trip.phase = Phase::Outbound;
                     trip.deadline = minute + leg_minutes;
                     trip.site_ready_since = None;
@@ -934,10 +983,11 @@ pub fn advance_expeditions(world: &mut World) {
         .iter()
         .filter(|(_, trip)| trip.active())
         .map(|(name, trip)| {
-            let (leg, site) = book.expeditions.get(name).map_or((120, 8), |spec| {
+            let spec = book.expeditions.get(name);
+            let (leg, site) = spec.map_or((120, 8), |spec| {
                 (u64::from(spec.leg_minutes), u64::from(spec.site_minutes))
             });
-            (name.clone(), trip.clone(), leg, site)
+            (name.clone(), trip.clone(), leg, site, spec.cloned())
         })
         .collect();
     let open: Vec<_> = book
@@ -962,8 +1012,8 @@ pub fn advance_expeditions(world: &mut World) {
         return;
     };
     let live = live_bodies(world);
-    for (name, mut trip, leg_minutes, site_minutes) in active {
-        step(world, &rooms, &live, &name, &mut trip, minute, leg_minutes, site_minutes);
+    for (name, mut trip, leg_minutes, site_minutes, spec) in active {
+        step(world, &rooms, &live, &name, &mut trip, minute, leg_minutes, site_minutes, spec.as_ref());
         trip.pace(world, &live, minute);
         let mut ledger = world.resource_mut::<LifeLedger>();
         if ledger.expeditions.0.get(&name) != Some(&trip) {

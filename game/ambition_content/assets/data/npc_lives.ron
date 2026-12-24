@@ -675,6 +675,18 @@
                 "npc_hobford_gordon": "@salt_mine_rally_3",
                 "npc_hobford_jean_claude": "@salt_mine_rally_4",
             },
+            // Once Bob has the outpost open, the party goes by the high road
+            // and meets in the freight yard first.
+            open_road: Some((
+                when: "world.flag_set hobford_barrier_lifted",
+                stop: {
+                    "npc_hobford_duckworth": "@outpost_party_0",
+                    "npc_hobford_cricket": "@outpost_party_1",
+                    "npc_fantasy_knight": "@outpost_party_2",
+                    "npc_hobford_gordon": "@outpost_party_3",
+                    "npc_hobford_jean_claude": "@outpost_party_4",
+                },
+            )),
             prep_rows: {"npc_hobford_cricket": "think", "npc_hobford_duckworth": "interact"},
             site_rows: {"npc_hobford_cricket": "inspect_mineral", "npc_hobford_duckworth": "block"},
             members: {

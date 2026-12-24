@@ -474,7 +474,6 @@ fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases, report_at_inn: 
         "both cartographers walk to the gate before Scout decides"
     );
     assert!(flag(app, "bob_back_at_the_plough"));
-    pull(app, "hobford_barrier_lever", "hobford_barrier_lifted");
     converse_walked(app, "npc_alice", &["Not yet."]);
     assert!(flag(app, "intro_departure_deferred") && !flag(app, "intro_departure_begun"));
     converse_walked(app, "npc_alice", &["I'll come."]);

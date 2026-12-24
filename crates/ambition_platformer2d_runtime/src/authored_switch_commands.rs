@@ -12,7 +12,8 @@ use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::authored_logic::{
-    AuthoredCommandSet, CommandCatalog, PreparedCommand, RunAuthoredCommand,
+    AuthoredAsk, AuthoredCommandSet, CommandCatalog, ConditionCatalog, PreparedCommand, PreparedCondition,
+    RunAuthoredCommand,
 };
 
 /// The authored field a `Switch` spells its verb in.
@@ -32,6 +33,19 @@ pub const ON_ACTIVATE_FIELD: &str = "on_activate";
 pub struct AuthoredSwitchCommand {
     pub switch_id: String,
     pub line: String,
+    /// The condition a press must satisfy to run `line`.
+    pub requires: Option<String>,
+    /// The verb for a press that does not satisfy it.
+    pub otherwise: Option<String>,
+}
+
+/// A switch's prepared verbs. A switch with a `requires` is a panel that wants
+/// a credential: the condition selects which of the two verbs a press runs.
+#[derive(Clone, Debug)]
+pub struct SwitchVerbs {
+    pub call: PreparedCommand,
+    pub requires: Option<PreparedCondition>,
+    pub otherwise: Option<PreparedCommand>,
 }
 
 /// Every `Switch` in `room` that authors an `on_activate`.
@@ -43,6 +57,8 @@ pub fn authored_switch_commands(
         .map(|command| AuthoredSwitchCommand {
             switch_id: command.switch_id.trim().to_string(),
             line: command.line.clone(),
+            requires: command.requires.clone(),
+            otherwise: command.otherwise.clone(),
         })
         .collect()
 }
@@ -58,13 +74,13 @@ pub struct AuthoredSwitchCommands {
     /// Each live room's prepared verbs: by the id of the room it
     /// instantiates, then by switch id. Every live room has an entry, also
     /// one with no verb (OW1 cut 7b).
-    rooms: BTreeMap<String, BTreeMap<String, PreparedCommand>>,
+    rooms: BTreeMap<String, BTreeMap<String, SwitchVerbs>>,
 }
 
 impl AuthoredSwitchCommands {
     /// The verb switch `switch_id` of room `room_id` asks for, if it
     /// authored one that prepared.
-    pub fn get(&self, room_id: &str, switch_id: &str) -> Option<&PreparedCommand> {
+    pub fn get(&self, room_id: &str, switch_id: &str) -> Option<&SwitchVerbs> {
         self.rooms.get(room_id)?.get(switch_id)
     }
 
@@ -85,6 +101,7 @@ impl AuthoredSwitchCommands {
 pub fn prepare_authored_switch_commands(
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     catalog: Option<Res<CommandCatalog>>,
+    conditions: Option<Res<ConditionCatalog>>,
     mut prepared: ResMut<AuthoredSwitchCommands>,
 ) {
     let Some(catalog) = catalog else {
@@ -109,10 +126,26 @@ pub fn prepare_authored_switch_commands(
     prepared.rooms.clear();
     for (room_id, definition) in live {
         let calls = prepared.rooms.entry(room_id.clone()).or_default();
-        for AuthoredSwitchCommand { switch_id, line } in authored_switch_commands(definition.spec()) {
-            match catalog.prepare_line(&line) {
-                Ok(call) => {
-                    calls.insert(switch_id, call);
+        for AuthoredSwitchCommand { switch_id, line, requires, otherwise } in authored_switch_commands(definition.spec()) {
+            // A half-prepared panel is dropped whole. Without its condition it
+            // would open for everybody.
+            let verbs = (|| -> Result<SwitchVerbs, String> {
+                Ok(SwitchVerbs {
+                    call: catalog.prepare_line(&line).map_err(|error| error.to_string())?,
+                    requires: requires
+                        .map(|when| match conditions.as_deref() {
+                            Some(conditions) => conditions.prepare_line(&when).map_err(|error| error.to_string()),
+                            None => Err("no domain has published any condition".to_string()),
+                        })
+                        .transpose()?,
+                    otherwise: otherwise
+                        .map(|line| catalog.prepare_line(&line).map_err(|error| error.to_string()))
+                        .transpose()?,
+                })
+            })();
+            match verbs {
+                Ok(verbs) => {
+                    calls.insert(switch_id, verbs);
                 }
                 Err(error) => warn!(
                     target: "crate::world::authored_switch_commands",
@@ -131,30 +164,45 @@ pub fn prepare_authored_switch_commands(
 /// sim) and a drain here would eat their facts. The cursor is `Local` state a
 /// rewind does not restore, which is the shape the content system this replaces
 /// already had — and the channel is cleared on rollback, which bounds it.
+///
+/// A panel with a `requires` asks its condition at the press, in this system,
+/// so the answer is that of the tick of the press.
 pub fn request_authored_switch_commands(
-    prepared: Res<AuthoredSwitchCommands>,
-    rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
-    mut activations: ReplayMessageReader<ambition_platformer2d_interaction::switches::SwitchActivated>,
-    mut requests: MessageWriter<RunAuthoredCommand>,
+    world: &mut World,
+    inputs: &mut bevy::ecs::system::SystemState<(
+        Res<AuthoredSwitchCommands>,
+        ambition_platformer2d_world::rooms::LiveRoomSpecs,
+        ReplayMessageReader<ambition_platformer2d_interaction::switches::SwitchActivated>,
+    )>,
 ) {
-    for activation in activations.read() {
-        // The verb the switch's own room authored: two live rooms can hold
-        // switches with one id.
-        let Some(definition) = rooms.definition_named(activation.room) else {
+    let presses: Vec<_> = {
+        let Ok((prepared, rooms, mut activations)) = inputs.get_mut(world) else {
+            return;
+        };
+        activations
+            .read()
+            .filter_map(|activation| {
+                // The verb the switch's own room authored: two live rooms can
+                // hold switches with one id.
+                let definition = rooms.definition_named(activation.room)?;
+                let room_id = rooms.rooms().spec(definition).id.as_str();
+                let id = activation.activation.id.as_str();
+                Some((id.to_string(), activation.room, prepared.get(room_id, id)?.clone()))
+            })
+            .collect()
+    };
+    for (id, room, verbs) in presses {
+        let ask = AuthoredAsk::new("switch", id.as_str());
+        let allowed = verbs.requires.as_ref().is_none_or(|when| {
+            world
+                .get_resource::<ConditionCatalog>()
+                .is_some_and(|conditions| conditions.ask(world, when, &ask).is_satisfied())
+        });
+        let Some(call) = (if allowed { Some(&verbs.call) } else { verbs.otherwise.as_ref() }) else {
             continue;
         };
-        let room_id = rooms.rooms().spec(definition).id.as_str();
-        if let Some(call) = prepared.get(room_id, activation.activation.id.as_str()) {
-            requests.write(RunAuthoredCommand::prepared(
-                call,
-                ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new(
-                    "switch",
-                    activation.activation.id.as_str(),
-                ),
-            )
-            // Asked in the switch's own live room.
-            .in_room(activation.room));
-        }
+        // Asked in the switch's own live room.
+        world.write_message(RunAuthoredCommand::prepared(call, ask).in_room(room));
     }
 }
 

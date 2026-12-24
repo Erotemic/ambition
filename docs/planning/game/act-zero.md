@@ -280,7 +280,7 @@ generic lever or bright button if the prop already provides that control.
 | Current placement | Art and response to deliver |
 |---|---|
 | `workshop_overnight_rest` beside `workshop_recharge` | Make the control part of Garrett's charging dock. Connect the cable and cradle. Show unavailable, ready, charging and full. Give the first night a distinct confirmation. Keep the wake cart separate. |
-| `hobford_barrier_lever` | Put a real handle in the gatekeeper's housing. Show the linkage lifting the arm, a latch sound and a clear open road. Repeated use must agree with the barrier's actual state. |
+| `hobford_gate_reader` | Done (2026-12-23): the lever is gone. A GA reader (`ga_access_panel`) is a prop with an interaction on it. Its screen is red while the outpost is shut and green when it is open. |
 | `hobford_gate_terminal` | Use the triangular console's own press plate. Show intact, impact, damaged idle, freight selection and engaged states. Preserve the hand position and the working part after impact. |
 | `barrow_counterweight` and `barrow_sluice` | Inspect the existing gantry and handwheel art. Turn the correct wheel at its axle. Move the corresponding weight or water. Let the player see or hear what opened and trace it back. |
 | `intro_freight_yard_fight_again` | Use a platform bell with a rope, swinging clapper and audible ring. Make the repeat encounter an explicit choice. |

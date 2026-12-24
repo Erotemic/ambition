@@ -44,7 +44,7 @@ pub(crate) fn set_flags(app: &mut App, flags: &[&str]) {
     }
 }
 
-fn give(app: &mut App, dialog_id: &str) {
+pub(crate) fn give(app: &mut App, dialog_id: &str) {
     let catalog = ambition_platformer2d::items::item_catalog(app.world()).clone();
     let item = catalog.item_by_dialog_id(dialog_id).unwrap_or_else(|| panic!("the catalog names `{dialog_id}`"));
     app.world_mut().resource_mut::<ambition_platformer2d::item::OwnedItems>().grant(&catalog, item, 1);

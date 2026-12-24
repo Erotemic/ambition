@@ -106,12 +106,21 @@ pub enum Departure {
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct OpenRoad {
+    pub when: String,
+    pub stop: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Expedition {
     pub departure: Departure,
     pub hours: (u8, u8),
     pub rendezvous: String,
     #[serde(default)]
     pub rally: BTreeMap<String, String>,
+    /// A stop on a road that a world fact opens (`when`: a condition line).
+    pub open_road: Option<OpenRoad>,
     pub brain: String,
     pub members: BTreeMap<String, (String, String)>,
     pub leg_minutes: Option<u16>,
@@ -314,6 +323,12 @@ fn problems(authored: &NpcLives) -> Vec<String> {
         if !trip.rally.is_empty() && (trip.rally.keys().ne(trip.members.keys())
             || trip.rally.values().any(|place| !is_anchor(place))) {
             problems.push(format!("expeditions.{name} needs one rally anchor per member"));
+        }
+        if trip.open_road.as_ref().is_some_and(|road| road.when.trim().is_empty() || trip.rally.is_empty()
+            || road.stop.keys().ne(trip.members.keys())
+            || road.stop.iter().any(|(resident, place)| !is_anchor(place) || trip.rally.get(resident) == Some(place)))
+        {
+            problems.push(format!("expeditions.{name}: an open road needs a condition, rally places, and one other anchor per member"));
         }
         if !is_anchor(&trip.rendezvous) || trip.members.is_empty()
             || trip.members.values().any(|(site, home)| !is_anchor(site) || !is_anchor(home) || site == home)

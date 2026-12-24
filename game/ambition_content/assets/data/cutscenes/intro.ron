@@ -445,8 +445,8 @@
             ]),
             Command(line: "actor.stand_down npc_alice"),
             Command(line: "actor.stand_down npc_bob"),
-            Attempt(line: "actor.exit_through @bear clearing_to_siding runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [
-                Attempt(line: "actor.exit_through @bear clearing_to_siding runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [
+            Attempt(line: "actor.exit_through @bear byway_clearing_to_yard runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [
+                Attempt(line: "actor.exit_through @bear byway_clearing_to_yard runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [
                     Fail(reason: "The bear cannot reach the freight track."),
                 ]),
             ]),

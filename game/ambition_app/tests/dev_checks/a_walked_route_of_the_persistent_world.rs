@@ -86,29 +86,6 @@ fn flagged(world: &bevy::prelude::World, flag: &str) -> bool {
         .is_some_and(|save| save.data().flag(flag))
 }
 
-/// Press Interact where the player stands until `flag` is set.
-/// The barrier lever in the live clearing: found by its id, not written
-/// here, as the gate's precinct moved it once already.
-fn barrier_lever(world: &mut bevy::prelude::World) -> ambition_platformer2d::engine_core::Vec2 {
-    world
-        .query::<(&ambition_platformer2d::combat::components::FeatureId, &ambition_platformer2d::engine_core::geometry::CenteredAabb)>()
-        .iter(world)
-        .find(|(id, _)| id.as_str() == "hobford_barrier_lever")
-        .map(|(_, aabb)| aabb.center)
-        .expect("the clearing has the barrier lever")
-}
-
-fn interact_until(pad: &mut Pad, flag: &str) -> Result<(), String> {
-    use crate::common::walk::{Press, Walker as _};
-    for step in 0..240 {
-        if flagged(pad.world(), flag) {
-            return Ok(());
-        }
-        pad.step(Press { interact: step % 20 < 2, confirm: step % 10 == 5, ..Press::default() });
-    }
-    Err(format!("Interact for 240 frames did not set `{flag}`"))
-}
-
 /// Check the public road from the woodland to the burial hills. Walk
 /// downtown and back at Hobford, then return to the woodland by the road.
 #[test]
@@ -299,7 +276,7 @@ fn the_moor_and_the_cairnfield_are_walked_to_their_tops() {
 
 /// ⭐ THE OUTPOST AND THE LOWER MEADOW ARE ONE LOOP. With the opening's kit,
 /// Scout stands on the trilithon's beam (`TRILITHON` in the intro generator),
-/// lifts the barrier, stands in both watchtowers (`TOWERS`), and goes on
+/// and the barracks gallery, and with the outpost open stands in both watchtowers (`TOWERS`), and goes on
 /// through the freight yard into Hobford and back. Scout goes down the
 /// freight hoist, stands on the riggers' walk under the precinct
 /// (`CATWALKS`), climbs the hoist again, goes down once more, and climbs to
@@ -318,10 +295,12 @@ fn the_gate_clearing_is_walked_both_ways() {
         let at = sim.observation().player_pos;
         assert!((at.1 - (top - 24.0)).abs() < 40.0, "Scout stands on {name} (at {at:?})");
     };
-    stand_on(&mut sim, "the trilithon's beam", 632.0, 576.0);
-    let lever = barrier_lever(sim.world_mut());
-    walk_to(&mut Pad::new(&mut sim), lever).unwrap_or_else(|why| panic!("to the barrier lever: {why}"));
-    interact_until(&mut Pad::new(&mut sim), "hobford_barrier_lifted").unwrap_or_else(|why| panic!("the barrier lever: {why}"));
+    stand_on(&mut sim, "the trilithon's beam", 136.0, 576.0);
+    stand_on(&mut sim, "the barracks gallery", 744.0, 544.0);
+    sim.world_mut()
+        .resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut()
+        .set_flag("hobford_barrier_lifted", true);
     sim.step_n(base(), 30);
     for (name, x) in [("the west tower", 1440.0), ("the east tower", 2080.0)] {
         stand_on(&mut sim, name, x, 416.0);

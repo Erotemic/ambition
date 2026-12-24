@@ -227,7 +227,7 @@ road leaves it to the east and goes down by terraces to Hobford's upper street.
 A player without the pass can get to both sides of the outpost, but not
 through it. Use the pass at the lift west of the survey tent. Its upper door
 opens outside the freight barrier. Walk west past the ring and the office.
-Cross Pine Ridge to reach the workshop. The pass opens both barriers. The office lever also opens them. The
+Cross Pine Ridge to reach the workshop. The
 gate terminal checks authorization separately. After the bear damages
 the dial, use the surviving Siding address.
 

@@ -1612,6 +1612,8 @@
     // ============================================================
     "new_car": (
         id: "new_car",
+        // It charges from wall to wall, so it is seen from anywhere on its stage.
+        view_reach: 1500.0,
         character: "npc_new_car",
         title: Some("Tonight's Grand Prize"),
         // Its script drives it; its pattern holds it still.

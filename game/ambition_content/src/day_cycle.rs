@@ -1,7 +1,7 @@
 //! Ambition's day, as its pack states it (`day` in `data/ambition_rules.ron`):
 //! how long it is, where its phases begin, and how its light looks under the
-//! sky. The town of the Math dimension is under the sky; its gate hall is
-//! under the ground and keeps its lamps.
+//! sky. The town of the Math dimension and Hobford's valley are under the sky.
+//! A gate hall, a barrow or an indoor room keeps its lamps.
 
 use ambition_content_schemas::rules::Day;
 #[cfg(feature = "render")]
@@ -24,12 +24,15 @@ pub fn day_cycle(day: &Day) -> DayCycle {
 }
 
 /// The light of the pack's `day` over a sunlit room: the veil's colour at each
-/// hour. The town of the Math dimension is the sunlit theme.
+/// hour, and the themes that are under the sky.
 #[cfg(feature = "render")]
 pub fn daylight(day: &Day) -> DaylightStyle {
     DaylightStyle {
         keys: day.daylight.iter().map(|(hour, (r, g, b, a))| (*hour, Color::srgba(*r, *g, *b, *a))).collect(),
-        sunlit: vec![ParallaxTheme::new("math_town")],
+        // The town has white walls. The valley is dark wood and dark green.
+        sunlit: [("math_town", 1.0), ("hobford", 0.72), ("hobford_woods", 0.72)]
+            .map(|(theme, depth)| (ParallaxTheme::new(theme), depth))
+            .to_vec(),
     }
 }
 

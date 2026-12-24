@@ -33,7 +33,7 @@
             },
             on_hit: ["Ow! What are you doing?", "Mind the instruments!", "Stop that!"],
             provoked: ["All right. Put it down."],
-            idle: ["I need another reading from the hill.", "Leave room on that sheet for Bob's measurements."],
+            idle: ["I need one more reading.", "Leave room on that sheet for Bob's measurements."],
             hall: ["I should check that scale again.", "Bob will have the other half of this survey."],
         ),
         hall_dialogue_id: Some("hall_npc_alice"),

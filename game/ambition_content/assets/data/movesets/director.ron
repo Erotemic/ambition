@@ -298,9 +298,11 @@
                         // blocking.
                         // Down special, on the ground: he pulls out the toy guitar (the held item
                         // `toy_guitar`, which anybody can pick up) and plays its five-note riff
-                        // (`moveset_prefabs::riff`), at Smash's numbers. A note track (`ambition_rhythm::riff`) runs along the
-                        // floor before him, and each note that reaches him hits everybody who
+                        // (`moveset_prefabs::riff`), at Smash's numbers. A note track (`ambition_riff_track`) runs out of the
+                        // background over the ground before him, and each note that reaches him hits everybody who
                         // stands on it: the first four hold them there and the last one launches.
+                        // The knockback of a note that holds is only its hitstun: until the
+                        // next note.
                         //
                         // The skill shot is in `beats`: a Special press as a note reaches him
                         // plays it, and hits for a little more. All five are 7 more on top of 12.
@@ -331,7 +333,7 @@
                                                 half_extents: (92.0, 30.0),
                                             ),
                                             damage: 2,
-                                            knockback: 1.0,
+                                            knockback: 175.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -362,7 +364,7 @@
                                                 half_extents: (92.0, 30.0),
                                             ),
                                             damage: 2,
-                                            knockback: 1.0,
+                                            knockback: 175.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -393,7 +395,7 @@
                                                 half_extents: (92.0, 30.0),
                                             ),
                                             damage: 2,
-                                            knockback: 1.0,
+                                            knockback: 175.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -424,7 +426,7 @@
                                                 half_extents: (92.0, 30.0),
                                             ),
                                             damage: 2,
-                                            knockback: 1.0,
+                                            knockback: 235.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((

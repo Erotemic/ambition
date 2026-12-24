@@ -28,6 +28,10 @@
 /// This module does not link Bevy: authoring a move is a pure value
 /// computation.
 pub mod authoring;
+mod beats;
+mod wind_and_hold;
+pub use wind_and_hold::{AutolinkVolume, WindboxVolume};
+pub use beats::{BeatPress, MoveBeat, MoveBeats};
 /// The hazard-travel family: see the module doc for why it is its own file.
 pub mod hazard;
 
@@ -1213,66 +1217,6 @@ impl HitVolume {
             _ => None,
         }
     }
-}
-
-/// A windbox: this volume moves its victim without hurting it.
-///
-/// It carries no push of its own. The volume's `knockback` and `launch_dir`
-/// already say where and how hard it throws, and a second push vector would
-/// disagree with them.
-///
-/// `damage: 0` is authorable, and `damage_floor` keeps it at zero. Without
-/// this field, a damageless volume still stuns its victim and spends its
-/// hit-once slot. This field removes that difference.
-///
-/// Targeting, faction and contact resolve the same as for a hit.
-#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
-pub struct WindboxVolume {
-    /// May this volume move the same body again while it stays in the gust?
-    ///
-    /// `true` opts out of the hit-once set, which stops a long active window
-    /// from re-hitting a target every frame. Use it for a sustained wind, not
-    /// a one-shot shove.
-    #[serde(default)]
-    pub repeating: bool,
-}
-
-/// The authored half of an autolink pulse: where it holds, how hard, and how
-/// much of the attacker's own motion the victim inherits.
-///
-/// The runtime samples the attacker's velocity at the pulse; it is not
-/// authored.
-#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
-pub struct AutolinkVolume {
-    /// Follow point in the attacker's local frame: `x` forward along its facing,
-    /// `y` toward its feet — the same local convention `launch_dir` uses.
-    pub anchor: (f32, f32),
-    /// Share of the attacker's own velocity handed to the victim, `0..=1`.
-    /// A rising move needs this: the correction below only closes a gap, and a
-    /// fighter climbing fast outruns any gap-closing term.
-    #[serde(default = "one")]
-    pub carry: f32,
-    /// Spring gain on the remaining gap, in 1/s. How hard this move grabs.
-    #[serde(default = "default_autolink_pull")]
-    pub pull: f32,
-    /// Ceiling on the corrective term, engine units/s. The carry is not clamped.
-    #[serde(default = "default_autolink_max_speed")]
-    pub max_speed: f32,
-}
-
-fn one() -> f32 {
-    1.0
-}
-
-/// A 30 px gap asks for 600 px/s — firm enough to hold through a spin, gentle
-/// enough that a victim at arm's length is not snapped.
-fn default_autolink_pull() -> f32 {
-    20.0
-}
-
-/// Above a fast fighter's own run, below anything that would read as a yank.
-fn default_autolink_max_speed() -> f32 {
-    900.0
 }
 
 // ---------------------------------------------------------------------------
@@ -2655,98 +2599,6 @@ impl SourceMotionMap {
 /// identity, so every existing move is unscaled (parity).
 fn default_charge_mult() -> f32 {
     1.0
-}
-
-/// A timed-press skill shot: a move that plays by itself and pays more for an
-/// Attack or Special press on each of its beats.
-///
-/// A press inside a beat's window plays it, and its effect fires on that
-/// tick. A press just before the window spoils the beat, so mashing does not
-/// play a riff. From the first beat's guard to the last beat's end the press
-/// belongs to the riff: it is not buffered as the next action.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MoveBeats {
-    /// How far from a beat a press may be, each way, in seconds of the move.
-    pub window_s: f32,
-    /// How far before a beat's window a press spoils it, in seconds.
-    pub guard_s: f32,
-    /// In time order, at most [`MoveBeats::MAX`].
-    pub beats: Vec<MoveBeat>,
-}
-
-/// One beat of a [`MoveBeats`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MoveBeat {
-    /// Seconds from the move's start.
-    pub at_s: f32,
-    /// The lane it is drawn in. Any press plays any lane.
-    #[serde(default)]
-    pub lane: u8,
-    /// What a press on the beat does.
-    pub on_time: EffectRef,
-    /// The sound of a press on the beat.
-    #[serde(default)]
-    pub cue: Option<String>,
-}
-
-/// What a press did to a [`MoveBeats`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BeatPress {
-    /// The press played this beat.
-    Played(usize),
-    /// The press came too early and this beat is lost.
-    Spoiled(usize),
-}
-
-impl MoveBeats {
-    /// The width of the bit set a playback keeps its beats in.
-    pub const MAX: usize = 16;
-
-    /// What a press at `t` does, when the beats in `judged` are over.
-    pub fn press(&self, t: f32, judged: u16) -> Option<BeatPress> {
-        let (index, beat) = self
-            .beats
-            .iter()
-            .enumerate()
-            .take(Self::MAX)
-            .find(|(index, beat)| judged & (1 << index) == 0 && t <= beat.at_s + self.window_s)?;
-        let early = beat.at_s - self.window_s - t;
-        if early <= 0.0 {
-            Some(BeatPress::Played(index))
-        } else if early <= self.guard_s {
-            Some(BeatPress::Spoiled(index))
-        } else {
-            None
-        }
-    }
-
-    /// Does a press at `t` belong to the riff?
-    pub fn owns_press(&self, t: f32) -> bool {
-        let (Some(first), Some(last)) = (self.beats.first(), self.beats.last()) else {
-            return false;
-        };
-        t >= first.at_s - self.window_s - self.guard_s && t <= last.at_s + self.window_s
-    }
-
-    /// Everything wrong with these beats on a move of `duration_s`.
-    pub fn problems(&self, duration_s: f32) -> Vec<String> {
-        let mut problems = Vec::new();
-        if self.beats.is_empty() || self.beats.len() > Self::MAX {
-            problems.push(format!("a riff has 1 to {} beats, not {}", Self::MAX, self.beats.len()));
-        }
-        if !(self.window_s > 0.0) || !(self.guard_s >= 0.0) {
-            problems.push("a beat's window must be positive and its guard not negative".to_string());
-        }
-        if let Some(last) = self.beats.last().filter(|beat| beat.at_s + self.window_s > duration_s) {
-            problems.push(format!("the beat at {}s can not be played in a move of {duration_s}s", last.at_s));
-        }
-        if self.beats.windows(2).any(|pair| pair[1].at_s - pair[0].at_s < 2.0 * self.window_s) {
-            problems.push("two beats are out of order, or so near that their windows meet".to_string());
-        }
-        problems
-    }
 }
 
 /// The stretch of a move that repeats while its button is held.

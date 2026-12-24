@@ -12,12 +12,11 @@
 | [`hud`](src/hud.rs) | What the run is worth, beside the track: the multiplier and the score at the left, the crowd at the right, and the song above it. |
 | [`loading`](src/loading.rs) | Reading a song's rendered layers onto a tape. |
 | [`menu`](src/menu.rs) | The show's menus: the songs, before the song, in its pause, and after it. |
-| [`riff`](src/riff.rs) | A riff in a fight: the note track of a move that a player can play along with (`MoveSpec::beats`), in front of the fighter. |
 | [`songs`](src/songs.rs) | The songs: `assets/data/songs.ron`, and a chart for each. |
 | [`stage`](src/stage.rs) | The stage: the camera, the lights and the stadium behind the track. |
 | [`tavern`](src/tavern.rs) | A band's song on a stage in the world, as the players of this machine see and hear it. |
 
-_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

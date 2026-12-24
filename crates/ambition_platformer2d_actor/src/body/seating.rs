@@ -332,7 +332,7 @@ impl SeatOptions<'_, '_> {
                 // A routine claims a bed by its name. Two beds with one name
                 // are told apart by their placement ids.
                 let shared = room.props.iter().filter(|other| other.name == prop.name).nth(1).is_some();
-                Some((if shared { &prop.id } else { &prop.name }, points))
+                Some((if shared { prop.id.as_str() } else { prop.name.as_str() }, points))
             }
         }
     }

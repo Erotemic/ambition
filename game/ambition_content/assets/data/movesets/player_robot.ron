@@ -2335,7 +2335,7 @@
                                                 half_extents: (30.0, 12.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 85.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -2365,7 +2365,7 @@
                                                 half_extents: (30.0, 12.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 130.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -2690,7 +2690,7 @@
                                                 half_extents: (22.0, 44.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 85.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -2720,7 +2720,7 @@
                                                 half_extents: (22.0, 44.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 85.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -2750,7 +2750,7 @@
                                                 half_extents: (22.0, 44.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 85.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -3061,7 +3061,7 @@
                                                 half_extents: (22.0, 20.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 105.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -3082,7 +3082,7 @@
                                                 half_extents: (22.0, 20.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 105.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -3112,7 +3112,7 @@
                                                 half_extents: (22.0, 20.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 105.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -3133,7 +3133,7 @@
                                                 half_extents: (22.0, 20.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 105.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -3678,7 +3678,7 @@
                                                 half_extents: (34.0, 15.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 95.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -3708,7 +3708,7 @@
                                                 half_extents: (34.0, 15.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 95.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -3738,7 +3738,7 @@
                                                 half_extents: (34.0, 15.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 95.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -3884,7 +3884,7 @@
                                                 half_extents: (16.0, 40.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 95.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -3914,7 +3914,7 @@
                                                 half_extents: (16.0, 40.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 95.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -3944,7 +3944,7 @@
                                                 half_extents: (16.0, 40.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 95.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -4077,7 +4077,7 @@
                                                 half_extents: (30.0, 10.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 95.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -4107,7 +4107,7 @@
                                                 half_extents: (30.0, 10.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 105.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -5201,7 +5201,7 @@
                                                 half_extents: (30.0, 12.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 85.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -5231,7 +5231,7 @@
                                                 half_extents: (30.0, 12.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 85.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -5261,7 +5261,7 @@
                                                 half_extents: (30.0, 12.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 85.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -5291,7 +5291,7 @@
                                                 half_extents: (30.0, 12.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 105.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -6545,7 +6545,7 @@
                                                 half_extents: (20.0, 30.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 85.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -6575,7 +6575,7 @@
                                                 half_extents: (20.0, 30.0),
                                             ),
                                             damage: 1,
-                                            knockback: 1.0,
+                                            knockback: 85.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((

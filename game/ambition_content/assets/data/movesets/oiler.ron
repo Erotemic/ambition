@@ -193,10 +193,10 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.2333, tag: Startup),
                                 (start_s: 0.2333, end_s: 0.2667, tag: Active, volumes: [
-                                    (shape: Circle(offset: (80.0, -10.0), radius: 30.0), damage: 2, knockback: 30.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (80.0, -10.0), carry: 0.0)))),
+                                    (shape: Circle(offset: (80.0, -10.0), radius: 30.0), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (80.0, -10.0), carry: 0.0)))),
                                 ]),
                                 (start_s: 0.3, end_s: 0.3333, tag: Active, volumes: [
-                                    (shape: Circle(offset: (80.0, -10.0), radius: 30.0), damage: 2, knockback: 30.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (80.0, -10.0), carry: 0.0)))),
+                                    (shape: Circle(offset: (80.0, -10.0), radius: 30.0), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (80.0, -10.0), carry: 0.0)))),
                                 ]),
                                 (start_s: 0.3667, end_s: 0.4167, tag: Active, volumes: [
                                     (shape: Circle(offset: (80.0, -10.0), radius: 32.0), damage: 10, knockback: 154.0, knockback_growth: Some(3.0), launch_dir: Some((1.0, -0.55)), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
@@ -223,10 +223,10 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1833, tag: Startup),
                                 (start_s: 0.1833, end_s: 0.2167, tag: Active, volumes: [
-                                    (shape: Rect(offset: (0.0, -60.0), half_extents: (24.0, 36.0)), damage: 2, knockback: 30.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, -62.0), carry: 0.0)))),
+                                    (shape: Rect(offset: (0.0, -60.0), half_extents: (24.0, 36.0)), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, -62.0), carry: 0.0)))),
                                 ]),
                                 (start_s: 0.25, end_s: 0.2833, tag: Active, volumes: [
-                                    (shape: Rect(offset: (0.0, -60.0), half_extents: (24.0, 36.0)), damage: 2, knockback: 30.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, -62.0), carry: 0.0)))),
+                                    (shape: Rect(offset: (0.0, -60.0), half_extents: (24.0, 36.0)), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, -62.0), carry: 0.0)))),
                                 ]),
                                 (start_s: 0.3167, end_s: 0.3667, tag: Active, volumes: [
                                     (shape: Rect(offset: (0.0, -60.0), half_extents: (28.0, 38.0)), damage: 10, knockback: 146.0, knockback_growth: Some(2.95), launch_dir: Some((0.05, -1.0)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),

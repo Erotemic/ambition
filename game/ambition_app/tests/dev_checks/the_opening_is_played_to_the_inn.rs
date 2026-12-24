@@ -57,7 +57,16 @@ fn the_survey_pass_opens_the_high_road() {
         walk_to(&mut pad, meet).expect("Scout can walk to the meeting place");
         route
             .iter()
-            .map(|room| walk_through(&mut pad, room).unwrap_or_else(|why| panic!("walking to {room}: {why}")))
+            .map(|room| {
+                // The pass is for the lift beside Bob. The climbs at the ends of
+                // the meadow need no pass, and the first is far to the west.
+                let leg = if *room == CLEARING {
+                    crate::common::walk::walk_through_zone(&mut pad, room, "meadow_lift_up")
+                } else {
+                    walk_through(&mut pad, room)
+                };
+                leg.unwrap_or_else(|why| panic!("walking to {room}: {why}"))
+            })
             .sum()
     }
 

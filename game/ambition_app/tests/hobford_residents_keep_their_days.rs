@@ -189,19 +189,18 @@ fn scout_overhears_tallow_and_mutton_watch_a_cloud_sheep() {
 /// `home` when Scout calls there at night.
 fn sleeps(from: &str, home: &str, character: &str) {
     use ambition_platformer2d::sprite_sheet::character::PinnedRow;
-    use ambition_platformer2d::time::{DayClock, DayCycle};
+    use ambition_platformer2d::time::DayClock;
 
-    let mut app = crate::common::world::a_session_in(from);
-    let cycle = *app.world().resource::<DayCycle>();
-    *app.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 22.1);
-    for _ in 0..30 {
-        app.update();
-    }
-    crate::common::world::arrive_in(&mut app, home);
+    // The day starts in the evening. A clock set forward leaves a resident on
+    // the road of an errand that the morning gave.
+    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(from).with_start_hour(22.1))
+        .expect("the room boots");
+    sim.step_n(base(), 30);
+    crate::common::world::arrive_in(sim.app_mut(), home);
     let mut last = String::new();
     for _ in 0..7200 {
-        app.update();
-        let world = app.world_mut();
+        sim.step(base());
+        let world = sim.world_mut();
         let mut cast = world.query::<(&CharacterForm, &Life, Option<&PinnedRow>, &ambition_platformer2d::engine_core::BodyKinematics)>();
         if let Some((_, life, row, kin)) = cast.iter(world).find(|(form, ..)| form.id() == character) {
             if row.is_some_and(|row| row.rows == ["sleep"]) {
@@ -211,8 +210,8 @@ fn sleeps(from: &str, home: &str, character: &str) {
             last = format!("at {:?}, doing {:?}, claim {:?}, steps {:?}, row {:?}", kin.pos, life.doing, life.claim, life.steps, row.map(|row| &row.rows));
         }
     }
-    let id = ambition_platformer2d::actors::body::journey::canonical_occurrence(app.world_mut(), character);
-    let world = app.world();
+    let id = ambition_platformer2d::actors::body::journey::canonical_occurrence(sim.world_mut(), character);
+    let world = sim.world();
     let whereabouts = id.as_ref().ok().and_then(|id| world.resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>().whereabouts(id).cloned());
     let journey = id.as_ref().ok().and_then(|id| world.resource::<Journeys>().records.get(id).cloned());
     panic!("{character} did not go to bed in {home}: {last}; placed {whereabouts:?}; journey {journey:?}; clock {:?}", world.resource::<DayClock>());

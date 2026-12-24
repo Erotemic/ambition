@@ -899,6 +899,8 @@ impl DepthPlane {
     pub const PLAYABLE: Self = Self(0);
     /// Just behind it: a backdrop body.
     pub const BEHIND: Self = Self(-1);
+    /// Inside a vehicle: the vehicle is in the world, and this body is not.
+    pub const INSIDE: Self = Self(-2);
 
     pub fn is_playable(self) -> bool {
         self.0 == 0

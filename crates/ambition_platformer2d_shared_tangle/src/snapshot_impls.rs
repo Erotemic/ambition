@@ -338,6 +338,14 @@ impl SnapshotState for crate::safe_position::RoomTransitionCooldown {
     }
 }
 
+impl SnapshotState for crate::frame_env::KeptDown {
+    fn encode(&self, out: &mut Vec<u8>) { put_vec2(out, self.0); }
+    fn decode(r: &mut Reader<'_>) -> Option<Self> {
+        let down = r.vec2()?;
+        down.is_finite().then_some(Self(down))
+    }
+}
+
 impl SnapshotState for crate::frame_env::CarriedAcceleration {
     fn encode(&self, out: &mut Vec<u8>) { put_vec2(out, self.0); }
     fn decode(r: &mut Reader<'_>) -> Option<Self> {

@@ -128,16 +128,23 @@ fn batches_with(lead: &SceneryCardSpec, card: &SceneryCardSpec) -> bool {
 /// Keep the nearest background card behind the walls with window openings.
 pub(super) const BACK_CARD_FRONT: f32 = -10.5;
 
+/// How near the play plane a card must be to stand on it, in room units. Such
+/// a card is scenery of the room: behind the cast and in front of the terrain.
+pub(super) const PLAY_PLANE_CARD: f32 = 0.5;
+
 /// The z band of the 2D view for a card at `depth`: behind the room's blocks
-/// for a card behind the play plane, in front of the cast for a card in front
-/// of it. A nearer card has a larger z.
+/// for a card behind the play plane, in the band of the scenery props for a
+/// card on it, in front of the cast for a card in front of it. A nearer card
+/// has a larger z.
 pub fn plane_z(depth: f32) -> f32 {
     use ambition_platformer2d_core::config::WORLD_Z_PLAYER;
     // The farthest card stays in front of the parallax panels.
     const BEHIND: (f32, f32) = (-14.0, BACK_CARD_FRONT);
     // In front of the cast's band and behind the parallax foreground (45).
     const FRONT: (f32, f32) = (WORLD_Z_PLAYER + 8.0, WORLD_Z_PLAYER + 20.0);
-    if depth < 0.0 {
+    if depth.abs() < PLAY_PLANE_CARD {
+        super::world::SCENERY_Z_BACK
+    } else if depth < 0.0 {
         let t = (-depth / 4000.0).clamp(0.0, 1.0);
         BEHIND.1 + (BEHIND.0 - BEHIND.1) * t
     } else {

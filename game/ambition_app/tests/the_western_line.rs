@@ -22,6 +22,7 @@ const GLASS: Stretch = ("frontier_belt_glass_flats", 4);
 const MESA: Stretch = ("frontier_belt_red_mesa", 5);
 const RAIL_CUT: Stretch = ("frontier_capital_rail_cut", 6);
 const DUNES: Stretch = ("frontier_belt_east_dunes", 9);
+const FREIGHT: Stretch = ("frontier_belt_capital_freight", 8);
 const SALT: Stretch = ("frontier_belt_outer_salt", 11);
 const SPEEDWAY: Stretch = ("frontier_belt_west_salt", 12);
 const PLATFORM: f32 = 620.0;
@@ -466,6 +467,41 @@ fn the_sand_yacht_takes_a_traveler_to_the_sea_beast() {
         sim.step(AgentAction { jump: frame == 0, jump_held: frame < 30, ..base() });
     }
     assert!((feet(&mut sim) - 1120.0).abs() < 4.0, "she is on the backbone: feet {}", feet(&mut sim));
+}
+
+/// `generators/frontier/post_works.py`.
+#[test]
+fn the_base_kit_goes_through_the_parcel_works_and_the_dead_letter_office() {
+    the_base_kit_walks(FREIGHT, &[
+        ((200.0, ROAD), "off the rails to the road"),
+        ((1712.0, 1152.0), "in at the west door and up the parcels, over the first bin"),
+        ((2190.0, 1152.0), "over the other bins"),
+        ((4000.0, ROAD), "out by the east door"),
+        ((1120.0, 1856.0), "back over the bins and down the shaft"),
+        ((2500.0, 1856.0), "over the heap to the tube"),
+        ((100.0, ROAD), "up the shaft and out by the west door"),
+        ((2300.0, 944.0), "up the stair to the roof"),
+        ((1700.0, 720.0), "by the letters to the rails"),
+    ]);
+}
+
+/// The capsule waits for a traveler, and takes them from the office to the
+/// rails.
+#[test]
+fn the_tube_takes_a_traveler_to_the_rails() {
+    let mut sim = stage_at(FREIGHT);
+    let mut pad = Pad::new(&mut sim);
+    the_base_kit(&mut pad);
+    walk_to(&mut pad, ae::Vec2::new(along(FREIGHT, 2500.0), 1856.0)).expect("to the foot of the tube");
+    drop(pad);
+    let mut highest = f32::MAX;
+    for _ in 0..60 * 8 {
+        let at = sim.observation().player_pos;
+        let ahead = along(FREIGHT, 2656.0) - at.0;
+        sim.step(AgentAction { move_x: if ahead.abs() < 6.0 { 0.0 } else { ahead.signum() * 0.5 }, ..base() });
+        highest = highest.min(sim.observation().player_pos.1);
+    }
+    assert!(highest < 720.0, "the capsule took the traveler to {highest}");
 }
 
 /// `generators/frontier/salt_works.py`. Nobody climbs the quarry's west wall:

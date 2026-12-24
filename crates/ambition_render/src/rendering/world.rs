@@ -552,7 +552,7 @@ impl PropTile {
 /// room's scenery draws in the order the room lists it, the first furthest
 /// back, so two pieces that overlap (a house before an aqueduct) always draw
 /// the same way round.
-const SCENERY_Z_BACK: f32 = WORLD_Z_DUMMY + 0.55;
+pub(super) const SCENERY_Z_BACK: f32 = WORLD_Z_DUMMY + 0.55;
 pub(super) const SCENERY_Z_FRONT: f32 = WORLD_Z_DUMMY + 0.95;
 /// The z step between pieces of scenery listed one after the other.
 pub(super) const SCENERY_Z_STEP: f32 = 1.0 / 4096.0;

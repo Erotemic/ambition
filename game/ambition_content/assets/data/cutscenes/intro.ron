@@ -663,7 +663,7 @@
             Command(line: "actor.face npc_lab_raider @dennis"),
             Command(line: "actor.face @dennis npc_lab_raider"),
             Dialogue(speaker_character_id: "npc_lab_raider",
-                text: "Look at the casing. Authority work."),
+                text: "Look at the casing. GA work."),
             Dialogue(speaker_character_id: "npc_lab_raider",
                 text: "Pin them down. The boss wants that case."),
             Dialogue(speaker_character_id: "npc_creator",
@@ -723,10 +723,12 @@
         ],
         seen_flag: Some("drain_market_arrival_seen"),
     ),
-    // Started by the volume round Oiler's workshop in the Drain Market
-    // (`drain_alley`): he comes out to meet the player who walked up.
+    // Oiler, at his workshop in the Drain Market, sees the player walk up.
     (
         id: "oiler_notices",
+        starts_in: ["drain_alley"],
+        starts_when: Some("actor.count_is npc_oiler 1 and actor.within @scout @oiler 170"),
+        roles: [("scout", Character("player_robot_v3")), ("oiler", Character("npc_oiler"))],
         beats: [
             Dialogue(
                 speaker_character_id: "npc_oiler",

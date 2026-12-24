@@ -137,7 +137,10 @@ pub fn lower_body_strikes(
             continue;
         };
         let strike = submitted.value;
-        let facing = kin.facing.signum();
+        let own_move = playback.filter(|playback| submitted.occurrence == Some(playback.instance));
+        // A move's strike keeps the side its move committed to, as the move's
+        // own volumes and its picture do. The body can turn while it plays.
+        let facing = own_move.map_or(kin.facing, |playback| playback.facing).signum();
         let struck = crate::strike::spawn_body_strike(
             &mut commands,
             submitted.scope,
@@ -152,8 +155,7 @@ pub fn lower_body_strikes(
             strike.lifetime_s,
             strike.hit_sound.as_deref().map(ambition_sfx::SfxId::new),
         );
-        let riff = playback.filter(|playback| submitted.occurrence == Some(playback.instance) && playback.spec.beats.is_some());
-        if let Some(playback) = riff {
+        if let Some(playback) = own_move.filter(|playback| playback.spec.beats.is_some()) {
             // The note track shows a press on a note. The press hits as the note
             // does: it holds a victim that the note holds, for as long. A launch
             // of its own would throw the victim off the notes that are left.

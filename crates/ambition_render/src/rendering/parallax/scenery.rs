@@ -9,6 +9,13 @@ use crate::rendering::camera::{perspective_eye_distance, PERSPECTIVE_NEAR, REFER
 /// card any room places, and inside the card camera's far plane.
 pub(in crate::rendering) const AT_INFINITY_DEPTH: f32 = 16000.0;
 
+/// The longest room that a layer at infinity moves across in full. In a longer
+/// one the layer goes with the camera, so that from one end to the other its
+/// picture moves as in a room of this length. Without that, the picture grew
+/// with the room to cover all of its views, and a view of a long room showed
+/// a small piece of it: a sky with no planet.
+const INFINITY_REACH: f32 = 4096.0;
+
 const DESIGN_VIEW: Vec2 = Vec2::new(568.0, 320.0);
 
 #[derive(Clone, Copy, Debug)]
@@ -56,7 +63,9 @@ pub(super) fn camera_reach(world: &ambition_platformer2d_core::World) -> Vec2 {
 /// A panel's room-space placement. Positive depth is behind the play plane.
 #[derive(Component, Clone, Copy, Debug)]
 pub enum SceneryLayout {
-    Finite { room: Rect, depth: f32 },
+    /// `with_camera` is the part of the camera's way from the middle of the
+    /// room that the picture goes with it: 0 stands in the room.
+    Finite { room: Rect, depth: f32, with_camera: Vec2 },
     Repeat { units_per_texel: f32, depth: f32 },
 }
 
@@ -67,9 +76,11 @@ impl SceneryLayout {
         let depth = Self::depth_from(layer.factor.x, layer.z);
         let magnification = 1.0 + depth / perspective_eye_distance(DESIGN_VIEW.y, REFERENCE_FOV_DEGREES);
         let reference = layer.panel_size(DESIGN_VIEW) * magnification;
-        let travel = reach + DESIGN_VIEW * (magnification - 1.0).max(0.0);
+        let across = if depth == AT_INFINITY_DEPTH { reach.min(Vec2::splat(INFINITY_REACH)) } else { reach };
+        let share = across / reach;
+        let travel = across + (DESIGN_VIEW * (magnification - share)).max(Vec2::ZERO);
         let size = reference.max(Vec2::splat(travel.max_element()));
-        Self::Finite { room: Rect::from_center_size(Vec2::ZERO, size), depth }
+        Self::Finite { room: Rect::from_center_size(Vec2::ZERO, size), depth, with_camera: Vec2::ONE - share }
     }
 
     pub fn tiled(units_per_texel: f32, factor: f32, order: f32) -> Self {
@@ -97,9 +108,10 @@ impl SceneryLayout {
 
     pub(in crate::rendering) fn sample(self, seen_at_depth: Option<Rect>, wrap: Option<&ParallaxWrap>, time: f32) -> Option<ScenerySample> {
         match self {
-            Self::Finite { room, .. } => {
+            Self::Finite { room, with_camera, .. } => {
                 let offset = wrap.map_or(0.0, |wrap| wrapped_scroll_x(wrap.slot, wrap.speed_px_s, time, room.width()));
-                let rect = Rect::from_center_size(room.center() + Vec2::X * offset, room.size());
+                let carried = seen_at_depth.map_or(Vec2::ZERO, |seen| seen.center() * with_camera);
+                let rect = Rect::from_center_size(room.center() + carried + Vec2::X * offset, room.size());
                 Some(ScenerySample { rect, texels: None })
             }
             Self::Repeat { units_per_texel, .. } => {
@@ -198,6 +210,27 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A sky at infinity keeps its size in a room of any length, and covers
+    /// the view at each end.
+    #[test]
+    fn a_sky_at_infinity_has_one_size_in_a_long_room_and_in_a_short_one() {
+        let sky = |width: f32| {
+            let reach = Vec2::new(width, 2368.0);
+            let layer = ParallaxLayerVisual { factor: Vec2::ZERO, z: -18.0, panel_scale: 1.0, travel: Vec2::ZERO, world_size: reach };
+            let layout = SceneryLayout::migrate(&layer, reach);
+            let view = DESIGN_VIEW;
+            [-0.5, 0.5].map(|end| {
+                let center = Vec2::new((width - view.x) * end, 0.0);
+                let seen = Rect::from_center_size(center, view);
+                let drawn = layout.project(HeadOnEye::new(center, view.y), seen, layout.depth(), None, 0.0).unwrap().rect;
+                assert!(drawn.inflate(0.1).contains(seen.min) && drawn.inflate(0.1).contains(seen.max), "{width}: {drawn:?} over {seen:?}");
+                drawn.width()
+            })
+        };
+        let (short, long) = (sky(4096.0), sky(57_344.0));
+        assert!((long[0] / short[0] - 1.0).abs() < 0.05 && long[0] == long[1], "{short:?} {long:?}");
     }
 
     #[test]

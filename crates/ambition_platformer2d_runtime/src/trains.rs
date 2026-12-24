@@ -38,12 +38,15 @@ use ambition_authored_logic::{
     ConditionId, ConditionOutcome, ParamKind, ParamSpec,
 };
 use ambition_platformer2d_world::collision::MovingPlatformSet;
-use ambition_platformer2d_world::placements::BodyStart;
+use ambition_characters::{actor::CharacterForm, control::DrivingParticipant};
+use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
+use ambition_platformer2d_world::placements::{BodyStart, Ride};
 use ambition_platformer2d_world::platforms::timetable::TrainsSeen;
 use ambition_platformer2d_world::platforms::MovingPlatformState;
 use ambition_platformer2d_actor::body::direction::Posed;
 use ambition_platformer2d_core as ae;
-use bevy::prelude::{Commands, Entity, Query, Res, ResMut, World};
+use bevy::prelude::{Commands, Entity, Has, Mut, Query, Res, ResMut, World};
 
 const DOMAIN: &str = "world";
 
@@ -132,6 +135,171 @@ pub fn train_stopped(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
             train,
             "a car of the train moves",
         )
+    })
+}
+
+/// `world.wait_for_train(train)`: pass the time until the timetable has the
+/// train at its line's first station, about to leave. Every train of the live
+/// rooms is then on time, and the people on a car stay on it. A scene covers
+/// the cut.
+pub fn wait_for_train_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(DOMAIN, "wait_for_train"),
+        summary: "pass the time until a train that keeps a timetable is next at its line's first station; every train is then on time, and a scene covers the cut",
+        params: &[TRAIN],
+    }
+}
+
+/// `world.wait_for_train`: refuses when no live room has a car of the train on a path.
+pub fn wait_for_train(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+    let Some(train) = args[0].as_name() else {
+        return CommandOutcome::refused("`world.wait_for_train` takes a train name");
+    };
+    let (Some(clock), Some(cycle)) =
+        (world.get_resource::<ambition_time::DayClock>().copied(), world.get_resource::<ambition_time::DayCycle>().copied())
+    else {
+        return CommandOutcome::refused("the world has no day clock");
+    };
+    let now = timetable_seconds(&clock, &cycle);
+    let mut rooms = world.query::<(&LiveRoomInstance, &mut MovingPlatformSet)>();
+    let wait = rooms.iter(world).flat_map(|(_, set)| &set.0).filter(|car| is_car_of(car, train))
+        .filter_map(|car| car.next_start(now)).find(|wait| wait.is_finite());
+    let Some(wait) = wait else {
+        return CommandOutcome::refused(format!("no live room has a car of train `{train}` on a line it comes back along"));
+    };
+    let mut bodies = world.query::<(Entity, &InRoomInstance, &ae::BodyKinematics, &ae::BodyGroundState)>();
+    let riders: Vec<(Entity, Ride)> = bodies.iter(world)
+        .filter_map(|(body, at, kin, ground)| {
+            let (_, set) = rooms.iter(world).find(|(room, _)| **room == at.0)?;
+            let car = set.0.iter().filter(|car| car.path_phase().is_some())
+                .find(|car| car.is_supporting_body(kin.aabb(), ground.on_ground, ae::Vec2::Y))?;
+            Some((body, Ride { platform: car.id.clone(), along: kin.pos.x - car.pos.x }))
+        })
+        .collect();
+    for (body, ride) in riders {
+        world.entity_mut(body).insert(BodyStart { rides: Some(ride), ..Default::default() });
+    }
+    let hours = wait / f64::from(cycle.day_length_s.max(f32::EPSILON)) * 24.0;
+    world.insert_resource(crate::world_facts::waited(clock, &cycle, hours as f32));
+    world.resource_scope(|world, mut seen: Mut<TrainsSeen>| {
+        seen.take_new_places(rooms.iter_mut(world).flat_map(|(_, set)| &mut set.into_inner().0));
+    });
+    CommandOutcome::Done
+}
+
+/// `actor.ride(who, platform, along)`: put a person on a moving platform,
+/// wherever it is now. For a cut that a scene hides: the body does not walk.
+pub fn ride_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new("actor", "ride"),
+        summary: "put a person on a moving platform at once, wherever it is now; a scene covers the cut",
+        params: &[
+            ParamSpec { name: "who", kind: ParamKind::Individual, summary: "a character id, a role of the scene, or `players` for each player, side by side" },
+            PLATFORM,
+            ParamSpec { name: "along", kind: ParamKind::Number, summary: "the place on it, from 0 at its west end to 1 at its east end" },
+        ],
+    }
+}
+
+/// `actor.ride`: refuses when the person or the platform is not in the room.
+pub fn ride(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
+    let (Some(platform), Some(along)) = (args[1].as_name(), args[2].as_number().filter(|at| (0.0..=1.0).contains(at))) else {
+        return CommandOutcome::refused("`actor.ride` takes a person, a platform and a place on it from 0 to 1");
+    };
+    let named = args[0].as_name();
+    let mut people = world.query::<(Entity, &SimId, &CharacterForm, &InRoomInstance, Has<DrivingParticipant>)>();
+    let mut found: Vec<_> = people.iter(world)
+        .filter(|(_, id, form, at, driven)| match args[0].as_reference() {
+            Some(who) => *id == who,
+            None => (named == Some(form.id()) || named == Some("players") && *driven) && context.room.is_none_or(|room| at.0 == room),
+        })
+        .map(|(body, id, _, at, _)| (id.clone(), body, at.0))
+        .collect();
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    if found.is_empty() || found.len() > 1 && named != Some("players") {
+        return CommandOutcome::refused(format!("`actor.ride` needs one person, and found {}", found.len()));
+    }
+    for (beside, (_, body, room)) in found.into_iter().enumerate() {
+        let mut rooms = world.query::<(&LiveRoomInstance, &MovingPlatformSet)>();
+        let width = rooms.iter(world)
+            .filter(|(live, _)| **live == room)
+            .find_map(|(_, set)| set.0.iter().find(|car| car.id == platform).map(|car| car.size.x));
+        let Some(width) = width else {
+            return CommandOutcome::refused(format!("the room has no moving platform `{platform}`"));
+        };
+        if let Some(mut kin) = world.get_mut::<ae::BodyKinematics>(body) {
+            kin.vel = ae::Vec2::ZERO;
+        }
+        let at = ((along as f32 - 0.5) * width - 36.0 * beside as f32).max(-0.5 * width);
+        let rides = Some(Ride { platform: platform.to_owned(), along: at });
+        world.entity_mut(body).insert(BodyStart { rides, ..Default::default() });
+    }
+    CommandOutcome::Done
+}
+
+const PLATFORM: ParamSpec = ParamSpec { name: "platform", kind: ParamKind::Name, summary: "the id of a moving platform of the room, such as `frontier_salt_line_box`" };
+
+/// `actor.on_platform(who, platform, from, to)`: which part of a moving
+/// platform a body stands on.
+pub fn on_platform_descriptor() -> ConditionDescriptor {
+    ConditionDescriptor {
+        id: ConditionId::new("actor", "on_platform"),
+        summary: "a live role stands on the part of a moving platform between two places on it",
+        params: &[
+            ParamSpec { name: "who", kind: ParamKind::Individual, summary: "a role of the scene" },
+            PLATFORM,
+            ParamSpec { name: "from", kind: ParamKind::Number, summary: "a place on it, from 0 at its west end to 1 at its east end" },
+            ParamSpec { name: "to", kind: ParamKind::Number, summary: "a place on it that is further east" },
+        ],
+    }
+}
+
+pub fn on_platform(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let [AuthoredArg::Occupant(who, room), AuthoredArg::Name(platform), AuthoredArg::Number(from), AuthoredArg::Number(to)] = args else {
+        return ConditionOutcome::unanswerable("actor.on_platform needs a bound role, a platform and two places on it");
+    };
+    let Some((mut bodies, mut rooms)) = world.try_query::<(&SimId, &InRoomInstance, &ae::BodyKinematics, &ae::BodyGroundState)>()
+        .zip(world.try_query::<(&LiveRoomInstance, &MovingPlatformSet)>())
+    else {
+        return ConditionOutcome::unanswerable("this world has no moving platforms");
+    };
+    let Some(car) = rooms.iter(world).filter(|(live, _)| *live == room)
+        .find_map(|(_, set)| set.0.iter().find(|car| car.id == *platform))
+    else {
+        return ConditionOutcome::unanswerable(format!("the room has no moving platform `{platform}`"));
+    };
+    let along = bodies.iter(world).find(|(id, at, ..)| *id == who && at.0 == *room)
+        .filter(|(.., kin, ground)| car.is_supporting_body(kin.aabb(), ground.on_ground, ae::Vec2::Y))
+        .map(|(.., kin, _)| f64::from((kin.pos.x - car.pos.x) / car.size.x.max(1.0) + 0.5));
+    ConditionOutcome::from_bool(along.is_some_and(|along| (*from..=*to).contains(&along)), || {
+        ambition_authored_logic::WhyNot::new("actor.on_platform", platform.clone(), format!("the body is at {along:?} of it"))
+    })
+}
+
+/// `world.train_stands(train)`: true while no car of the train moves, at a
+/// station or held.
+pub fn train_stands_descriptor() -> ConditionDescriptor {
+    ConditionDescriptor {
+        id: ConditionId::new(DOMAIN, "train_stands"),
+        summary: "true while no car of the train moves: it waits at a station, or it is held",
+        params: &[TRAIN],
+    }
+}
+
+/// `world.train_stands`: unanswerable when no live room has a car of the train.
+pub fn train_stands(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(train) = args[0].as_name() else {
+        return ConditionOutcome::unanswerable("`world.train_stands` takes a train name");
+    };
+    let Some(mut rooms) = world.try_query::<&MovingPlatformSet>() else {
+        return ConditionOutcome::unanswerable("this world has no moving platforms");
+    };
+    let mut cars = rooms.iter(world).flat_map(|set| &set.0).filter(|car| is_car_of(car, train)).peekable();
+    if cars.peek().is_none() {
+        return ConditionOutcome::unanswerable(format!("no live room has a car of train `{train}`"));
+    }
+    ConditionOutcome::from_bool(cars.all(|car| car.last_delta() == ae::Vec2::ZERO), || {
+        ambition_authored_logic::WhyNot::new("world.train_stands", train, "a car of the train moves")
     })
 }
 

@@ -1414,6 +1414,10 @@ def validate_project(
             # Leads nowhere on purpose: a scene's bodies leave there
             # (`WAY_OUT_ZONE_PREFIX`).
             continue
+        if zone_id == source_level:
+            # The arrival of this level, a part of a long room: a scene or a
+            # test comes to the part by the level's name.
+            continue
         if (area, zone_id) not in arrived_through and area not in templates:
             errors.append(
                 f"LoadingZone {zone_id!r} in {source_level!r} names no target and "

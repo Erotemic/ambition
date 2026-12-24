@@ -171,7 +171,13 @@ pub fn spawn_room_visuals(
     // drawn over published art, so the room keeps its look with each shader
     // off.
     let theme = ambition_sprite_sheet::game_assets::ParallaxTheme::named_by_room_metadata(&spec.metadata);
-    spawn_surface_chain_visuals(commands, session_scope, world, theme);
+    // What stands in a look zone takes the zone's theme, as the blocks do.
+    let look_at = |at: ae::Vec2| {
+        ambition_platformer2d_world::rooms::look_pieces(&spec.look_zones, at, at + ae::Vec2::ONE)[0].0
+            .and_then(|zone| game_assets::ParallaxTheme::from_key(&spec.look_zones[zone].terrain))
+            .or(theme)
+    };
+    spawn_surface_chain_visuals(commands, session_scope, world, &look_at);
     if let Some(theme) = theme {
         // Where the decor of the skin must not stand: on a thing of the play.
         let rect = |aabb: &ae::Aabb| {
@@ -271,13 +277,13 @@ pub fn spawn_room_visuals(
         spawn_water_region(commands, session_scope, world, region, theme, matte);
     }
     for region in &world.climbable_regions {
-        spawn_climbable_region(commands, session_scope, world, region, theme);
+        spawn_climbable_region(commands, session_scope, world, region, look_at(region.aabb.center()));
     }
     for structure in &spec.structures {
-        spawn_structure_piece(commands, session_scope, world, structure, theme);
+        spawn_structure_piece(commands, session_scope, world, structure, look_at(structure.aabb.center()));
     }
     for zone in &spec.loading_zones {
-        spawn_loading_zone(commands, session_scope, world, zone, way_of(&zone.id), assets, theme);
+        spawn_loading_zone(commands, session_scope, world, zone, way_of(&zone.id), assets, look_at(zone.aabb.center()));
     }
     // Per-family authored visuals. Each family carries an `Authored<T>`
     // payload; `spawn_authored_visual` builds the sprite and label.
@@ -1125,18 +1131,20 @@ pub fn spawn_surface_chain_visuals(
     commands: &mut Commands,
     session_scope: SessionSpawnScope,
     world: &ae::World,
-    theme: Option<ambition_sprite_sheet::game_assets::ParallaxTheme>,
+    // The theme at a place of the room (`LookZoneSpec`).
+    look_at: &dyn Fn(ae::Vec2) -> Option<ambition_sprite_sheet::game_assets::ParallaxTheme>,
 ) {
     use super::chain_skin::{ChainEarth, ChainTurf, TurfFace, FAR_LANE_DIM};
     const THICKNESS: f32 = 8.0;
 
     // A hidden chain is drawn by the room's art, not here.
     let drawn = || world.chains.iter().filter(|chain| !chain.hidden);
+    let theme_of = |chain: &ae::SurfaceChain| chain.points.get(chain.points.len() / 2).and_then(|at| look_at(*at));
     for chain in drawn().filter(|chain| chain.filled && !chain.closed) {
         commands.spawn_session_scoped(
             session_scope,
             (
-                ChainEarth::under(world, &chain.points, theme),
+                ChainEarth::under(world, &chain.points, theme_of(chain)),
                 Transform::from_xyz(0.0, 0.0, WORLD_Z_BLOCK - 0.5),
                 Visibility::Visible,
                 Name::new(format!("Filled ground: {}", chain.name)),
@@ -1149,7 +1157,7 @@ pub fn spawn_surface_chain_visuals(
         commands.spawn_session_scoped(
             session_scope,
             (
-                ChainEarth::painted(world, &chain.earth, theme),
+                ChainEarth::painted(world, &chain.earth, theme_of(chain)),
                 Transform::from_xyz(0.0, 0.0, WORLD_Z_BLOCK - 0.5),
                 Visibility::Visible,
                 Name::new(format!("Painted earth: {}", chain.name)),
@@ -1206,7 +1214,7 @@ pub fn spawn_surface_chain_visuals(
             commands.spawn_session_scoped(
                 session_scope,
                 (
-                    ChainEarth::band(world, &segments, theme, dim),
+                    ChainEarth::band(world, &segments, theme_of(chain), dim),
                     Transform::from_xyz(0.0, 0.0, z),
                     Visibility::Visible,
                     Name::new(format!("Track earth: {} lane {}", chain.name, lane)),
@@ -1255,7 +1263,7 @@ pub fn spawn_surface_chain_visuals(
                     RoomVisual,
                 ),
             );
-            if let Some(theme) = theme {
+            if let Some(theme) = theme_of(chain) {
                 let normal = chain.normal(segment_index);
                 let face = TurfFace::of(BVec2::new(normal.x, normal.y));
                 strip.insert(ChainTurf { theme, along, length, lane: depth, face });

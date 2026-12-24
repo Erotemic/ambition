@@ -53,6 +53,10 @@ boss's.
   parallax theme of the story room.
 - **The health bar names the boss,** so its floating name is hidden in a fight.
 
+**Nothing fights on after the fall.** As a boss dies, its shots in flight, its
+warning lights and the minions it called go (`aftermath.rs`). A conductor does
+not have to clear them.
+
 **The fall and the reward.** A boss whose fall ends the fight takes
 `slow_motion_finish`. GNU-ton and the bossofthegame do not: each has a staged
 ending of its own. A boss's chest (`reward: DropChest`) falls where the boss

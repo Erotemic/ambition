@@ -467,6 +467,35 @@ pub struct PlatformLook {
     /// the bed is in it.
     #[serde(default)]
     pub rim_px: Option<f32>,
+    /// A loose part that shakes it at one speed.
+    #[serde(default)]
+    pub hum: Option<PlatformHum>,
+}
+
+/// A platform's thing that shakes while it travels near one speed: a wagon
+/// with a worn damper. One end moves and the other is still. The picture
+/// shakes; the platform does not.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlatformHum {
+    /// The speed (world px/s) that shakes it most, and how far from that it
+    /// is still.
+    pub at_px_s: f32,
+    pub within_px_s: f32,
+    /// How far the loose end moves up and down, in world px.
+    pub shake_px: f32,
+    /// The loose end is the east one.
+    pub east_end: bool,
+    /// The save flag that is set when it is mended.
+    #[serde(default)]
+    pub mended_by: Option<String>,
+}
+
+impl PlatformHum {
+    /// How hard it shakes at `speed`, from 0 to 1.
+    pub fn strength(&self, speed: f32) -> f32 {
+        (1.0 - (speed.abs() - self.at_px_s).abs() / self.within_px_s.max(1.0)).max(0.0)
+    }
 }
 
 
@@ -492,6 +521,9 @@ fn look_problems(rows: &PlatformLookRows) -> Vec<String> {
         }
         if !(0.0 <= look.top_px && look.top_px <= height) {
             problems.push(format!("`{kind}.top_px` is {}; it is a row of the frame's height {height}", look.top_px));
+        }
+        if let Some(hum) = look.hum.as_ref().filter(|hum| !(hum.at_px_s > 0.0 && hum.within_px_s > 0.0 && hum.shake_px > 0.0)) {
+            problems.push(format!("`{kind}.hum` is {hum:?}; its speeds and its shake are more than 0"));
         }
         for (field, row) in [("row", Some(&look.row)), ("front_row", look.front_row.as_ref())] {
             if row.is_some_and(|row| row.trim().is_empty()) {
@@ -555,6 +587,7 @@ mod tests {
             authored_faces_left: false,
             front_row: None,
             rim_px: None,
+            hum: None,
         };
         let good = PlatformLookRows::from([("lift".to_string(), look([0.0, 192.0], 4.0))]);
         assert!(look_problems(&good).is_empty(), "{:?}", look_problems(&good));

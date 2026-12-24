@@ -1601,6 +1601,32 @@ def compose(row: dict, project: dict, art: dict, *, joins: bool = True, scenes: 
     return _compose(row, project, art, _level(project, row["room"]), joins=joins, scenes=scenes)
 
 
+def _area(level: dict):
+    return next((f.get("__value") for f in level.get("fieldInstances") or [] if f.get("__identifier") == "activeArea"), None)
+
+
+def country_ends(level: dict, project: dict) -> tuple[float, float]:
+    """The room x past which the country is another level's: the side of a
+    dressed level that is the same room as `level` (one `activeArea`) and goes
+    on from its edge. The view goes on across that edge, so a card past it
+    would stand before the other level's own."""
+    lo, hi = -math.inf, math.inf
+    area = _area(level)
+    if not area:
+        return lo, hi
+    dressed = {row["room"] for row in load_table()}
+    for other in project["levels"]:
+        if other["identifier"] not in dressed or _area(other) != area or other is level:
+            continue
+        if other["worldY"] >= level["worldY"] + level["pxHei"] or level["worldY"] >= other["worldY"] + other["pxHei"]:
+            continue
+        if other["worldX"] + other["pxWid"] == level["worldX"]:
+            lo = 0.0
+        if other["worldX"] == level["worldX"] + level["pxWid"]:
+            hi = float(level["pxWid"])
+    return lo, hi
+
+
 def _compose(row: dict, project: dict, art: dict, level: dict, *, joins: bool, scenes: Path) -> tuple[dict, list[dict], list[tuple[str, str]]]:
     """`compose` in `level`: the room, or a part of it (`cut_level`)."""
     size = (level["pxWid"], level["pxHei"])
@@ -1633,6 +1659,10 @@ def _compose(row: dict, project: dict, art: dict, level: dict, *, joins: bool, s
             raise SystemExit(f"{row['room']}: carry_on names no cut: {', '.join(missing)}")
     if row.get("crown", True):
         crown_the_cut(entities, size, art["heads"], feet)
+    lo, hi = country_ends(level, project)
+    left_out += [(e["fields"]["id"], "the next level of the room has its own country there") for e in entities
+                 if e["px"][0] + e["size"][0] <= lo or e["px"][0] >= hi]
+    entities[:] = [e for e in entities if e["px"][0] + e["size"][0] > lo and e["px"][0] < hi]
     # A card in front that covers a feature is left out, as one that hides
     # the play is (`front_over_play`).
     for cid, why in dict(front_over_play(entities, level, crowns)).items():
@@ -1762,6 +1792,10 @@ def apply(row: dict, entities: list[dict], project: dict) -> str:
     project["nextUid"] = next_uid
     if row.get("backdrop"):
         _set_level_field(project, level, "backdrop", backdrop_name(row))
+    elif any(f.get("__identifier") == "backdrop" and f.get("__value") == backdrop_name(row) for f in level.get("fieldInstances") or []):
+        # A row that names a backdrop no more: one level of an area states the
+        # look of the room, and the others must not.
+        _set_level_field(project, level, "backdrop", None)
     light = ""
     if row.get("light_from_composition"):
         # The composition authors the room's light as a multiply

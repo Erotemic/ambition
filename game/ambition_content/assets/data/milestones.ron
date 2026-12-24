@@ -279,7 +279,7 @@
             id: "west.bear_over_the_horizon",
             after: ["west.bear_in_custody"],
             when: "world.flag_set west_bear_over_the_horizon",
-            replaced_by: ["west.at_the_whistle"],
+            replaced_by: ["west.at_the_whistle", "west.on_the_line"],
             lead: Some((from: "npc_oiler", says: "I'm going back to the shop. Come by when you've finished looking at the sky.")),
             start: (
                 room: "frontier_capital_workshop",
@@ -312,6 +312,40 @@
                 room: "frontier_main_street",
                 facts: ["west_date_talked", "west_date_dealt", "west_whistle_fight", "west_whistle_quiet", "west_sharks_gone"],
                 cast: [
+                    ("npc_fia", "frontier_capital_workshop", "shop_fia"),
+                    ("npc_galwah", "frontier_capital_workshop", "shop_window"),
+                ],
+            ),
+        ),
+        // Or Scout goes out on the line with Oiler, and the two go without them.
+        (
+            id: "west.on_the_line",
+            after: ["west.bear_over_the_horizon"],
+            when: "world.flag_set west_ride_agreed",
+            replaced_by: ["west.after_the_ride"],
+            lead: Some((from: "npc_oiler", says: "She leaves from the terminus. I'll be down on the platform.")),
+            start: (
+                room: "frontier_belt",
+                facts: ["west_date_asked", "west_left_for_the_mary", "west_oiler_on_the_platform"],
+                cast: [
+                    ("npc_oiler", "frontier_belt", "mary_oiler"),
+                    ("npc_fia", "frontier_wet_whistle", "whistle_fia"),
+                    ("npc_galwah", "frontier_wet_whistle", "whistle_galwah"),
+                ],
+            ),
+        ),
+        (
+            id: "west.after_the_ride",
+            after: ["west.on_the_line"],
+            when: "world.flag_set west_ride_over",
+            start: (
+                room: "frontier_capital_terminus",
+                facts: [
+                    "west_ride_began", "west_on_the_mary", "west_wagon_looked_for", "west_hum_found", "west_mary_at_copper", "west_copper_fight",
+                    "west_copper_quiet", "west_bandits_went_home", "west_wagon_shown", "west_wagon_mended", "west_ride_home", "west_ride_morning",
+                ],
+                cast: [
+                    ("npc_oiler", "frontier_capital_workshop", "shop_oiler"),
                     ("npc_fia", "frontier_capital_workshop", "shop_fia"),
                     ("npc_galwah", "frontier_capital_workshop", "shop_window"),
                 ],

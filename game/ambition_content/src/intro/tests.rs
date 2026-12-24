@@ -118,12 +118,11 @@ fn each_intro_room_says_its_cutscene_in_data_and_the_library_has_it() {
         "the workshop has no volume that starts `creator_final_fragment`"
     );
     assert!(lib.get("creator_final_fragment").is_some_and(|script| script.seen_flag.is_some()));
-    // And Oiler speaks when the player comes up to him, not at the door.
-    let alley = rooms.iter().find(|spec| spec.id == "drain_alley").expect("the alley is a shipped room");
-    assert!(
-        alley.cutscene_triggers.iter().any(|trigger| trigger.cutscene == "oiler_notices"),
-        "the alley has no volume that starts `oiler_notices`"
-    );
+    // And Oiler speaks when the player comes up to him, and only while he is
+    // there: the scene asks for him, not for a volume.
+    let notices = lib.get("oiler_notices").expect("the library has `oiler_notices`");
+    assert_eq!(notices.starts_in, ["drain_alley"]);
+    assert!(notices.starts_when.as_deref().is_some_and(|line| line.contains("actor.within @scout @oiler")), "{:?}", notices.starts_when);
 }
 
 #[test]

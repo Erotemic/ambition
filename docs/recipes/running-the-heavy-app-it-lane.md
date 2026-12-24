@@ -24,6 +24,11 @@ See [cheapest sufficient check](cheapest-sufficient-check.md).
   [sprite publication](../tools/sprite-publication.md) or
   [asset mirroring](adding-an-asset.md). Verify the missing product before
   diagnosing the simulation.
+- A running test watches the content files on disk. When a person or an agent
+  saves one, its session starts again from its first room, and a story test
+  fails in the hub or at the start of its room. Set
+  `AMBITION_NO_CONTENT_WATCH=1` for a run beside others who edit content. Do
+  not set it for the reload tests.
 - Local GGRS SyncTest proves local resimulation properties. The peer tests in
   `game/ambition_app/tests/two_peers.rs` use an in-process link; neither is a
   real network-transport acceptance test.

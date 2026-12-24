@@ -37,8 +37,9 @@ impl TrainsSeen {
             let seen = self.0.get(&car.name).map(|(phase, at)| (*phase, (seconds - at).max(0.0)));
             match seen {
                 Some((phase, unseen)) if limit > 0.0 => {
-                    // One that stood at the start has left with the timetable.
-                    if car.stands_at_the_start_in(phase) {
+                    // One that stood at the start, or has come to it since,
+                    // has left with the timetable.
+                    if car.stands_at_the_start_in(phase) || car.seconds_to_the_start(phase) <= unseen * limit {
                         car.keep_timetable(seconds);
                     } else {
                         car.go_on_from(phase, unseen * limit);
@@ -60,6 +61,16 @@ impl TrainsSeen {
         for car in cars.iter_mut().filter(|car| self.0.contains_key(&car.name)) {
             car.rejoin_timetable(seconds);
         }
+    }
+
+    /// Every car of `rooms` is due to take its place from the timetable again,
+    /// late or not: time has passed in a cut. A platform with no timetable
+    /// stays where it is.
+    pub fn take_new_places<'a>(&mut self, rooms: impl Iterator<Item = &'a mut MovingPlatformState>) {
+        for car in rooms.filter(|car| self.0.contains_key(&car.name)) {
+            car.timetable_due = true;
+        }
+        self.0.clear();
     }
 
     /// Record where the live cars are at `seconds`.

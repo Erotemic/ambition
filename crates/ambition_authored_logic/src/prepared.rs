@@ -494,11 +494,14 @@ fn prepare_one(id: &str, param: &ParamSpec, text: &str) -> Result<AuthoredArg, S
             )),
         },
         ParamKind::Reference => prepare_reference(id, param, text),
-        // `@role` is an occurrence the invocation binds; anything else is a
-        // character id the domain selects by.
+        // `@role` is an occurrence the invocation binds, `placement:<id>` is
+        // that one body, and anything else is a character id the domain
+        // selects by. A scene holds the bodies of its roles still, so it
+        // names a body that must fight by its placement.
         ParamKind::Individual => match text.strip_prefix('@') {
             Some("") => Err(format!("`{id}` argument `{}`: `@` names no role", param.name)),
             Some(role) => Ok(AuthoredArg::Role(role.to_string())),
+            None if text.starts_with("placement:") => prepare_reference(id, param, text),
             None => Ok(AuthoredArg::Name(text.to_string())),
         },
     }

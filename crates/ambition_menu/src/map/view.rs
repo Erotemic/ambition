@@ -108,11 +108,17 @@ fn find(rooms: &[MapRoomNode], id: &str) -> Option<usize> {
     rooms.iter().position(|room| room.id == id || room.area == id)
 }
 
+/// Two pieces of one room: levels that share an active area.
+fn one_room(a: &MapRoomNode, b: &MapRoomNode) -> bool {
+    a.world == b.world && !a.area.is_empty() && a.area == b.area
+}
+
 pub(super) fn open_edge(from: &MapRoomNode, to: &MapRoomNode) -> bool {
     from.edge_exits.iter().any(|exit| !exit.secret && (exit.target_room == to.id || exit.target_room == to.area))
 }
 
-/// The rooms joined to `start` by edge exits, `start` first. An exit joins
+/// The rooms joined to `start` by edge exits, and the other pieces of each,
+/// `start` first. An exit joins
 /// both ways, whichever side names it.
 pub fn region(rooms: &[MapRoomNode], start: usize) -> Vec<usize> {
     let mut seen = BTreeSet::from([start]);
@@ -125,7 +131,8 @@ pub fn region(rooms: &[MapRoomNode], start: usize) -> Vec<usize> {
         let backward = rooms.iter().enumerate().filter(|(_, other)| {
             other.world == room.world && other.edge_exits.iter().any(|exit| exit.target_room == room.id || exit.target_room == room.area)
         });
-        for next in forward.chain(backward.map(|(i, _)| i)).collect::<Vec<_>>() {
+        let pieces = rooms.iter().enumerate().filter(|(_, other)| one_room(room, other));
+        for next in forward.chain(backward.chain(pieces).map(|(i, _)| i)).collect::<Vec<_>>() {
             if rooms[next].world == room.world && rooms[next].group_path == room.group_path && seen.insert(next) {
                 queue.push_back(next);
             }
@@ -180,7 +187,9 @@ pub fn map_view(state: &MapMenuState, current: &str, aspect: f32) -> Option<MapV
     let explored = drawing == super::MapDrawing::Explored;
     let visited = |i: usize| {
         reveal_all
+            || one_room(&rooms[i], &rooms[here])
             || i == here
+            || one_room(&rooms[i], &rooms[anchor])
             || i == anchor
             || (explored && (state.visited.contains(&rooms[i].id) || state.visited.contains(&rooms[i].area)))
     };
@@ -265,7 +274,7 @@ pub fn map_view(state: &MapMenuState, current: &str, aspect: f32) -> Option<MapV
                 min,
                 size: max - min,
                 visited: visited(i),
-                here: i == anchor,
+                here: i == anchor || one_room(room, &rooms[anchor]),
             }
         })
         .collect();

@@ -644,7 +644,14 @@ pub fn compute_music_intent(
         }
         let zone_choice = listener_in(&facts, rooms, room)
             .and_then(|at| ambition_platformer2d_world::rooms::zone_music(&spec.look_zones, at))
-            .and_then(|id| track_choice(id, library, &intent.authority));
+            .and_then(|id| {
+                track_choice(id, library, &intent.authority).or_else(|| {
+                    let (cue, state) = ambition_platformer2d_world::rooms::cue_state(id)?;
+                    catalog?.cue(cue)?.state(state)?;
+                    let choice = MusicChoice::Cue { id: cue.into(), state: state.into(), entry: None };
+                    Some((choice, catalogs.generation(provider)))
+                })
+            });
         let room_choice = zone_choice.or_else(|| catalog
             .and_then(|c| c.binding_for_room(&spec.id))
             .map(|binding| {

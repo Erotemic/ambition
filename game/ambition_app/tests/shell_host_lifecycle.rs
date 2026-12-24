@@ -126,7 +126,7 @@ fn sanic_stays_above_the_floor_after_a_hosted_pit_death() {
     use ambition_platformer2d::session::sole_live_room_component;
     let mut app = shell_host_app_hosted_by(ambition_platformer2d::runtime::SimulationHost::Rollback);
     settle(&mut app);
-    launch_sanic_default(&mut app);
+    launch_labeled(&mut app, "Sanic");
     for _ in 0..120 { app.update(); }
     let room = sole_live_room_component::<ae::RoomGeometry>(app.world()).unwrap().0.clone();
     for rolled in [false, true] {
@@ -331,7 +331,8 @@ fn launch_entry(app: &mut App, index: usize) {
     settle(app);
 }
 
-/// Launch the row with this LABEL.
+/// Launch the row with this LABEL, to its game: Sanic's row opens the choice of
+/// a speedster, and this takes the first one.
 ///
 /// A label is what the walk actually means, it survives reordering, and it makes
 /// the panic name the game somebody was looking for.
@@ -353,16 +354,16 @@ fn launch_labeled(app: &mut App, label: &str) {
             panic!("the launcher offers no `{label}` row; it offers {offered:?}")
         });
     launch_entry(app, index);
+    if active_route(app).as_deref() == Some(ambition_demo_sanic::SANIC_SELECT_ROUTE) {
+        press_menu(app, ambition_platformer2d::input::MenuControlFrame { select: true, ..default() });
+    }
 }
 
-fn launch_sanic_default(app: &mut App) {
-    use ambition_platformer2d::input::MenuControlFrame;
-
-    launch_labeled(app, "Sanic");
-    assert_eq!(active_route(app).as_deref(), Some(ambition_demo_sanic::SANIC_SELECT_ROUTE));
-    app.world_mut().insert_resource(MenuControlFrame { select: true, ..default() });
+/// Press the menu controls of one frame.
+fn press_menu(app: &mut App, press: ambition_platformer2d::input::MenuControlFrame) {
+    app.world_mut().insert_resource(press);
     app.update();
-    app.world_mut().remove_resource::<MenuControlFrame>();
+    app.world_mut().remove_resource::<ambition_platformer2d::input::MenuControlFrame>();
     settle(app);
 }
 
@@ -656,7 +657,7 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     };
 
     // ── Sanic ──────────────────────────────────────────────────────────
-    launch_sanic_default(&mut app);
+    launch_labeled(&mut app, "Sanic");
     let scope = assert_in_game(
         &mut app,
         "sanic_gameplay",
@@ -805,7 +806,7 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     assert_home(&mut app, "after ambition");
 
     // ── Sanic again: a FRESH session, not a resurrection ───────────────
-    launch_sanic_default(&mut app);
+    launch_labeled(&mut app, "Sanic");
     let scope = assert_in_game(
         &mut app,
         "sanic_gameplay",
@@ -2946,17 +2947,6 @@ fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() 
         app
     }
 
-    fn route_labeled(app: &App, label: &str) -> ambition_platformer2d::game_shell::ShellRouteId {
-        app.world()
-            .resource::<ambition_platformer2d::game_shell::ShellExperienceRegistry>()
-            .launch_entries()
-            .iter()
-            .find(|entry| entry.label == label)
-            .unwrap_or_else(|| panic!("the launcher offers no `{label}` row"))
-            .route_id
-            .clone()
-    }
-
     fn bombs_in_the_bag(app: &App) -> u32 {
         app.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("bomb"))
     }
@@ -3100,7 +3090,7 @@ fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() 
     // ── Another experience. ──
     {
         let (mut veteran, first, _) = veteran_with_a_changed_bag();
-        let sanic = route_labeled(&veteran, "Sanic");
+        let sanic = ambition_platformer2d::game_shell::ShellRouteId::from(ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE);
         veteran.world_mut().write_message(ShellCommand::ReplaceWith {
             route: sanic.clone(),
             request: None,
@@ -3306,17 +3296,6 @@ fn each_experience_begins_with_its_own_bag() {
             .map(|item| item.count)
             .sum()
     }
-    fn route_labeled(app: &App, label: &str) -> ambition_platformer2d::game_shell::ShellRouteId {
-        app.world()
-            .resource::<ambition_platformer2d::game_shell::ShellExperienceRegistry>()
-            .launch_entries()
-            .iter()
-            .find(|entry| entry.label == label)
-            .unwrap_or_else(|| panic!("the launcher offers no `{label}` row"))
-            .route_id
-            .clone()
-    }
-
     let mut wrong: Vec<String> = Vec::new();
     for walk in [
         &["Ambition"][..],
@@ -3329,7 +3308,8 @@ fn each_experience_begins_with_its_own_bag() {
         settle(&mut app);
         let mut scope = None;
         for (step, label) in walk.iter().enumerate() {
-            let route = route_labeled(&app, label);
+            // Sanic's row opens the choice of a speedster, which is no session.
+            let route = if *label == "Sanic" { ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE.into() } else { ambition_route(&app) };
             app.world_mut().write_message(if step == 0 {
                 ShellCommand::GoTo(route)
             } else {
@@ -3510,7 +3490,7 @@ fn a_session_prepared_while_another_experience_plays_is_built_from_its_own_save(
     fn in_sanic(save: &AmbitionGameSaveData) -> (App, SessionScopeId, String) {
         let mut app = host(save);
         let ambition = owner(&app);
-        launch_sanic_default(&mut app);
+        launch_labeled(&mut app, "Sanic");
         let sanic = live_scope(&app).expect("Sanic is live");
         assert_ne!(owner(&app), ambition, "the premise: Sanic has the live save");
         assert!(
@@ -4199,15 +4179,8 @@ fn each_game_of_the_launcher_names_its_own_look() {
 fn the_cards_row_offers_each_game_and_comes_back_to_the_choice() {
     use ambition_cards::choice::GameChoice;
     use ambition_cards::{CardGame, CardSession, TableCommand, TableGame};
-    fn press(app: &mut App, key: bevy::input::keyboard::KeyCode) {
-        app.world_mut().resource_mut::<ButtonInput<bevy::input::keyboard::KeyCode>>().press(key);
-        app.update();
-        app.world_mut().resource_mut::<ButtonInput<bevy::input::keyboard::KeyCode>>().release(key);
-        for _ in 0..4 {
-            app.update();
-        }
-    }
-    use bevy::input::keyboard::KeyCode::{ArrowDown, ArrowRight, Enter};
+    use ambition_platformer2d::input::MenuControlFrame;
+    let take = MenuControlFrame { select: true, ..default() };
     let mut app = shell_host_app();
     settle(&mut app);
     launch_labeled(&mut app, "Cards");
@@ -4216,7 +4189,7 @@ fn the_cards_row_offers_each_game_and_comes_back_to_the_choice() {
     assert!(app.world().get_resource::<CardSession>().is_none(), "no game is open before the player takes one");
     for (place, game) in CardGame::ALL.into_iter().enumerate() {
         assert_eq!(app.world().resource::<GameChoice>().place, place, "{game:?} is marked");
-        press(&mut app, Enter);
+        press_menu(&mut app, take);
         settle(&mut app);
         assert!(app.world().get_resource::<GameChoice>().is_none(), "the table is in place of the choice");
         let session = app.world().resource::<CardSession>();
@@ -4234,10 +4207,10 @@ fn the_cards_row_offers_each_game_and_comes_back_to_the_choice() {
         settle(&mut app);
         assert!(app.world().get_resource::<CardSession>().is_none());
         assert_eq!(app.world().resource::<GameChoice>().place, place, "a closed table goes back to its tile");
-        press(&mut app, ArrowRight);
+        press_menu(&mut app, MenuControlFrame { right: true, ..default() });
     }
-    press(&mut app, ArrowDown);
-    press(&mut app, Enter);
+    press_menu(&mut app, MenuControlFrame { down: true, ..default() });
+    press_menu(&mut app, take);
     settle(&mut app);
     assert_home(&mut app, "the way out of the card games");
     assert!(app.world().get_resource::<GameChoice>().is_none());

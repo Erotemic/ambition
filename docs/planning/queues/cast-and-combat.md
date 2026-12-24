@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 1, the shared aura (part 2 of [its page](../game/wolfenstein-fight-and-aura.md)) and the films of the fight.
+**In hand:** nothing.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -12,16 +12,13 @@ and modules.
 
 ## Items
 
-Item 1 is the only item left here. The session that built the fight landed its
-work on 2026-12-23.
-
-1. **Finish the Wolfenstein work in progress.** Do not start a new boss while
-   it is open.
+None. Each item met its result by 2026-12-24.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.
 
-Roster-wide polish waits until item 1 is done.
+Roster-wide polish can start now. It is not an item here yet: its open work is
+in [combat quality](../game/character-combat-quality.md).
 
 ## Acceptance
 

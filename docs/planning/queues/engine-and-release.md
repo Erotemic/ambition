@@ -1,6 +1,9 @@
 # Agent 5: engine and release
 
-**In hand:** nothing.
+**In hand:** item 3, for Act Zero: Bob's rescue that can be lost, and the night
+raid test that is red (2026-12-24, a worktree). The Hobford polish that Jon asked
+for lands first. Files: `fantasy.ldtk` and its `intro` generator,
+`dialogue/sandbox/intro.yarn`, `npc_lives.ron`. Then item 1.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -69,6 +72,11 @@ owner page. None has a new failing test yet.
   Bob's rescue can be lost, a provoked NPC is not a foe to player targeting,
   crawlers leave the room, and a provoked flyer toggles flight on each tick.
   Owner: [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
+- **Defects from the static code review, 2026-12-24.** Nobody has reproduced them:
+  confirm one before you fix it. Three are high: a second player never dies from a
+  fall, a rewind of one hosted room ends the table games in the others, and a
+  replayed room loses messages.
+  Owner: [static review findings](../static-code-review-2026-12-24.md#3-findings).
 - **Tests that are red without a queue's change** (agent 3, 2026-12-24; the
   first two failed on `f8483579b5` too).
   - The same command with `holding_right_climbs_floor_after_floor`: the player

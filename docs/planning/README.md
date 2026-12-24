@@ -72,6 +72,8 @@ links to.
 
 - [`remaining-items-and-review-from-untracked-todo.md`](remaining-items-and-review-from-untracked-todo.md)
   — what is left of Jon's private list, and the defects that its review found.
+- [`static-code-review-2026-12-24.md`](static-code-review-2026-12-24.md) — defects
+  found by reading two months of code, each with a confidence and a confirm step.
 - [`engine_rename_campaign.md`](engine_rename_campaign.md) — engine
   restructuring candidates and their triggers.
 - [`moveset-inspector.md`](moveset-inspector.md) — combat inspection and the
@@ -111,6 +113,8 @@ links to.
 - [`game/systemic-progression.md`](game/systemic-progression.md) —
   capability-first progression.
 - [`game/reactive-characters-and-dialogue.md`](game/reactive-characters-and-dialogue.md)
+- [`game/seamless-railway.md`](game/seamless-railway.md) — the Western belt as one
+  long stage, and a train that is a room of its own.
 - [`game/property-and-witnesses.md`](game/property-and-witnesses.md)
   — character reactions to world state.
 - [`game/inhabited-world-dialogue-pass.md`](game/inhabited-world-dialogue-pass.md) —

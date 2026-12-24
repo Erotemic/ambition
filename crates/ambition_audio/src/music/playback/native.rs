@@ -55,14 +55,14 @@ impl NativeMusicGroups {
         id: MusicPlaybackOccurrence,
         handle: &Handle<AudioInstance>,
         source: &KiraAudioSource,
-        looped: bool,
+        looping: bool,
     ) -> Option<AudioInstance> {
         let group = self.groups.get_mut(&id)?;
         let shape = MusicSourceShape::decoded(source);
         let mut sound = source.sound.clone();
         sound.settings.volume = Decibels::SILENCE.into();
         sound.settings.playback_rate = 0.0.into();
-        sound.settings.loop_region = looped.then(Default::default);
+        sound.settings.loop_region = looping.then(Default::default);
         let mut voice = group.track.play(sound).ok()?;
         voice.pause(Tween {
             duration: std::time::Duration::ZERO,

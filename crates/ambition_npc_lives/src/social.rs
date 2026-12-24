@@ -156,6 +156,7 @@ pub(crate) fn retract_room_witnesses(world: &mut World, room: LiveRoomInstance, 
         witnesses
             .recent
             .retain(|(written, _)| !written.retracted_by(room, saved_at));
+        witnesses.bills.retract(room, saved_at);
     }
 }
 
@@ -185,10 +186,8 @@ pub(crate) fn restore(
         SectionRead::Read(facts) => facts,
         _ => BTreeSet::new(),
     };
-    *witnesses = ResidentWitnesses {
-        settled,
-        recent: Vec::new(),
-    };
+    witnesses.settled = settled;
+    witnesses.recent = Vec::new();
 }
 
 pub(crate) fn publish_conditions(app: &mut App) {

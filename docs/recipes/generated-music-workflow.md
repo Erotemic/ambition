@@ -47,7 +47,7 @@ a cue file can declare this loop:
     cues: [(
         id: "ambient",
         media: Assets(sections: [(
-            id: "song", looped: true,
+            id: "song", looping: true,
             sources: [(layer_id: "full", path: "audio/ambient.ogg")],
         )]),
         relative_volume: 1.0,
@@ -57,7 +57,7 @@ a cue file can declare this loop:
 )
 ```
 
-Set `looped: false` for a one-shot. An intro state can name a loop state
+Set `looping: false` for a one-shot. An intro state can name a loop state
 through `next_state`. An ending uses `outro_state` and the existing scoped
 completion binding. Layered states can name the same section with different
 gains. All these forms use the same bounded playback owner.

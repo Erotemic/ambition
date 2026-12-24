@@ -15,6 +15,10 @@
             barks: (
                 idle: ["Water's two. Coffee's three.", "The blue one is coolant. Put it down."],
                 hall: ["The water came eleven hundred miles on a tanker. I charge two credits and I'm still the cheapest thing on the street.", "The Marshal tips in somebody else's money."],
+                occasions: {
+                    "property.broken": ["I saw that.", "That's coming out of somebody's pocket. Yours."],
+                    "property.enough": ["That's enough! You're on the bill.", "Put it down. All of it."],
+                },
             ),
             hall_dialogue_id: Some("hall_npc_frontier_barkeep"),
         ),

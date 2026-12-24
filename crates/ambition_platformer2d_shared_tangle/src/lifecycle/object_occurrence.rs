@@ -53,8 +53,17 @@ pub struct ObjectPublished {
 /// A breakable object was spent on this tick: struck to nothing, or consumed
 /// by its owner's exchange. Its address and live room are captured at the
 /// commit, so a method subscribed to it hears it after the prop is gone.
-#[derive(Message, Clone, Debug, PartialEq, Eq)]
-pub struct BrokenCommitted { pub object: ambition_extension_sdk::ObjectRef, pub room: LiveRoomInstance }
+#[derive(Message, Clone, Debug, PartialEq)]
+pub struct BrokenCommitted {
+    pub object: ambition_extension_sdk::ObjectRef,
+    pub room: LiveRoomInstance,
+    /// The feature id of the prop, and where it stood.
+    pub thing: String,
+    pub at: ambition_platformer2d_core::Vec2,
+    /// The body whose blow spent it, for this tick's readers. A fall, a
+    /// trap and an exchange have none.
+    pub by: Option<Entity>,
+}
 
 /// A pickup was taken on this tick, by the body that collected it. Captured
 /// at the take, so a method subscribed to it hears it after the pickup is gone.

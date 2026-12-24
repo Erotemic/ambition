@@ -16,6 +16,7 @@ pub mod gathering;
 pub mod knowledge;
 pub mod life;
 pub mod performance;
+pub mod property;
 mod rollback_registration;
 pub mod seating;
 pub mod social;
@@ -58,6 +59,19 @@ impl Plugin for NpcLivesPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
         );
         crate::social::publish_conditions(app);
+        // An owner sees a player break their things, once the hits have landed.
+        app.init_resource::<crate::property::PropertyBook>();
+        app.add_systems(
+            sim,
+            crate::property::see_what_broke
+                .after(ambition_platformer2d_shared_tangle::schedule::ObjectHitSlot)
+                .after(crate::social::observe_harm)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
+        );
+        crate::property::publish(app);
+        ambition_durable_sections::DurableSectionApp::durable_section::<
+            crate::property::BillsSection, _, _,
+        >(app, crate::property::mirror, crate::property::restore);
         // Residents who stand together pass on the news they learned.
         app.add_systems(
             sim,

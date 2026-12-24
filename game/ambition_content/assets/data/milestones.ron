@@ -279,9 +279,42 @@
             id: "west.bear_over_the_horizon",
             after: ["west.bear_in_custody"],
             when: "world.flag_set west_bear_over_the_horizon",
+            replaced_by: ["west.at_the_whistle"],
+            lead: Some((from: "npc_oiler", says: "I'm going back to the shop. Come by when you've finished looking at the sky.")),
             start: (
                 room: "frontier_capital_workshop",
-                facts: ["west_rode_the_mary", "west_bear_acquitted", "west_oiler_went_home"],
+                facts: ["west_rode_the_mary", "west_bear_acquitted", "west_oiler_went_home", "west_galwah_at_the_window"],
+                cast: [("npc_galwah", "frontier_capital_workshop", "shop_window")],
+            ),
+        ),
+        // Fia and Galwah go out together, and Scout goes with them.
+        (
+            id: "west.at_the_whistle",
+            after: ["west.bear_over_the_horizon"],
+            when: "world.flag_set west_date_agreed",
+            replaced_by: ["west.after_the_whistle"],
+            lead: Some((from: "npc_fia", says: "Come with us. You can sit down the whole time.")),
+            start: (
+                room: "frontier_main_street",
+                facts: ["west_date_asked", "west_left_for_the_whistle", "west_date_at_the_whistle"],
+                cast: [
+                    ("npc_fia", "frontier_wet_whistle", "whistle_fia"),
+                    ("npc_galwah", "frontier_wet_whistle", "whistle_galwah"),
+                ],
+            ),
+        ),
+        // The sharks have gone, and so has some of the glass.
+        (
+            id: "west.after_the_whistle",
+            after: ["west.at_the_whistle"],
+            when: "world.flag_set west_date_over",
+            start: (
+                room: "frontier_main_street",
+                facts: ["west_date_talked", "west_date_dealt", "west_whistle_fight", "west_whistle_quiet", "west_sharks_gone"],
+                cast: [
+                    ("npc_fia", "frontier_capital_workshop", "shop_fia"),
+                    ("npc_galwah", "frontier_capital_workshop", "shop_window"),
+                ],
             ),
         ),
     ],

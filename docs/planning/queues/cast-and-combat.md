@@ -12,17 +12,13 @@ and modules.
 
 ## Items
 
-Another session has item 1 now
-([sessions without a number](README.md#sessions-without-a-number)). It is the
-only item left here.
-
-1. **Finish the Wolfenstein work in progress.** Do not start a new boss while
-   it is open.
+None. Each item met its result by 2026-12-24.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.
 
-Roster-wide polish waits until item 1 is done.
+Roster-wide polish can start now. It is not an item here yet: its open work is
+in [combat quality](../game/character-combat-quality.md).
 
 ## Acceptance
 

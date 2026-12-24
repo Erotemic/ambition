@@ -10,6 +10,7 @@ use ambition_platformer2d_items::{inventory::{self, ExchangeApplied, InventoryEx
     pickups::{ConsumedSinceCheckpoint, ConsumedWrite}};
 use ambition_platformer2d_shared_tangle::{construction::SpawnOrigin, lifecycle::*, sim_id::SimId};
 use ambition_platformer2d_world::governing_rules::RulesOf;
+use ae::AabbExt as _;
 use bevy::{ecs::system::SystemState, prelude::*};
 
 pub struct ConsumptionReceipt {
@@ -132,7 +133,10 @@ fn commit(world: &mut World, caller: Entity, target: ConsumptionTarget,
     } else { None };
     let mut effects = Effects::new(world);
     drop(effects.get_mut(world).map_err(|_| "breakable_effects_unavailable")?);
-    let notice = object_reference(world, target).map(|object| BrokenCommitted { object, room });
+    let notice = object_reference(world, target).map(|object| BrokenCommitted {
+        object, room, by: None, at: bounds.center(),
+        thing: world.get::<FeatureId>(target).map(|id| id.as_str().to_owned()).unwrap_or_default(),
+    });
 
     let applied = inventory::apply(world, caller, exchange)?;
     // Inventory changes cannot remove this feature or change its prepared state.

@@ -9,7 +9,9 @@
             standing_height: Some(65.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "bare_hands",
+            default_action_set: "galwah_pistol",
+            provoked_profile: Some("galwah_defender"),
+            max_health: Some(5),
             tags: ["hub", "peaceful"],
             cast: (importance: Primary),
         barks: (

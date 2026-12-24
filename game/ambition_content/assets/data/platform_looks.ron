@@ -4,8 +4,8 @@
 // `frame_px` is the frame, `span_px` the part of its width the platform's
 // width covers (left, right), and `top_px` the row of its top surface.
 // `row` is the row the sheet loops; `front_row` a row drawn in front of each
-// body; `sheet` the sheet when it is not the kind's own; `faces_right`
-// (default true) the way the art faces. The compiler refuses a span or a top
+// body; `sheet` the sheet when it is not the kind's own; `authored_faces_left`
+// (default false) says that the art faces left. The compiler refuses a span or a top
 // outside the frame. An edit here is drawn after a content reload, with no
 // Rust build.
 {

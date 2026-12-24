@@ -264,7 +264,7 @@ fn package_inputs_are_the_paths_the_schemas_resolved() {
                     asset_root: "audio/music/generated/siege",
                     bpm: 120.0,
                     beats_per_bar: 4.0,
-                    sections: [(id: "loop", duration_beats: 16.0, looped: true,
+                    sections: [(id: "loop", duration_beats: 16.0, looping: true,
                         sources: [(layer_id: "full", path: "adaptive/loop/loop.full.ogg")])],
                 ),
                 relative_volume: 1.0,

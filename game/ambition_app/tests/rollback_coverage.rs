@@ -1068,6 +1068,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the authored NPC relationships (who knows, helps or protects whom, from `npc_lives.ron`): prepared content, published beside `LifeBook` at build and by a content reload's publication, which stops and rebases the local timeline, so no rewind crosses a change; the simulation only reads it.",
     ),
     (
+        "ambition_platformer2d_actor::body::property::PropertyBook",
+        "whose the things of each room are and what they are worth (from `npc_lives.ron`): prepared content, published beside `SocialBook` at build and by a content reload's publication; the simulation only reads it, and what is owed is in `ResidentWitnesses`.",
+    ),
+    (
         "ambition_platformer2d_runtime::milestones::Milestones",
         "the authored milestones of the story: prepared content, published beside `SocialBook` at build and by a content reload's publication; the simulation only reads it, and records what it reached in the save's flags.",
     ),

@@ -12,11 +12,12 @@
 | [`knowledge`](src/knowledge.rs) | What each resident learns in play, and the news that passes between residents who meet: the per-character knowledge of the story mechanics plan (SM5, `docs/planning/game/story-mechanics.md`). |
 | [`life`](src/life.rs) | A life: a body that follows an authored plan (RADIANT-NPC-HTN). |
 | [`performance`](src/performance.rs) | Instrument activities use the body's furniture contacts and item custody. |
+| [`property`](src/property.rs) | What a player breaks that belongs to somebody who sees it. |
 | [`rollback_registration`](src/rollback_registration.rs) | The rollback state of residents' daily lives. |
 | [`seating`](src/seating.rs) | Furniture use for a driven body or a body that follows a routine. |
 | [`social`](src/social.rs) | Authored relationships and the harm a resident witnessed. |
 
-_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

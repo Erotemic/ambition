@@ -125,6 +125,9 @@ struct SceneCaptureConfig {
     /// (`--save-flag NAME`): a placement with a `present_when` is answered
     /// when its room is prepared, before any `--flag` tick.
     save_flags: Vec<String>,
+    /// The story milestone whose save the game boots with (`--milestone ID`):
+    /// its facts, and where its people are. The room is still the one named.
+    milestone: Option<String>,
     /// Switches to turn on, each on its sim tick (`--switch NAME[@TICK]`), so
     /// what a switch commands (a gate's boot sequence) can be filmed without
     /// a press. A switch is saved state, not a world flag.
@@ -414,6 +417,15 @@ struct SceneCaptureRuntime {
 mod usage;
 use usage::USAGE;
 
+/// The save of a run that begins at the story milestone `id`.
+fn milestone_save(id: &str) -> Result<ambition_platformer2d::session::AmbitionGameSaveData, String> {
+    let manifest = ambition_content::worlds::world_manifest();
+    let (rooms, _) = ambition_platformer2d::ldtk_map::LdtkProject::load_default_for_dev(&manifest)?
+        .to_room_parts(&manifest, &ambition_platformer2d::ldtk_map::LdtkVocabulary::engine())
+        .map_err(|errors| errors.join("; "))?;
+    ambition_content::start_profile::milestone_save(ambition_content::pack::shipped(), &rooms, id).map(|(save, _)| save)
+}
+
 fn main() {
     if std::env::args().any(|a| a == "--help" || a == "-h") {
         print!("{USAGE}");
@@ -453,13 +465,16 @@ fn main() {
     }
 
     let mut app = build_capture_app(&config);
-    if !config.save_flags.is_empty() {
+    if !config.save_flags.is_empty() || config.milestone.is_some() {
         // Before the first update, where the shipped game loads its save.
         let mut data = app
             .world()
             .get_resource::<ambition_platformer2d::session::AmbitionGameSave>()
             .map(|save| save.0.clone())
             .unwrap_or_default();
+        if let Some(id) = &config.milestone {
+            data = milestone_save(id).unwrap_or_else(|why| panic!("--milestone {id}: {why}"));
+        }
         for flag in &config.save_flags {
             data.set_flag(flag.clone(), true);
         }
@@ -2113,6 +2128,7 @@ impl SceneCaptureConfig {
         let mut open_menu = None;
         let mut flags: Vec<(String, u64)> = Vec::new();
         let mut save_flags: Vec<String> = Vec::new();
+        let mut milestone = None;
         let mut switches: Vec<(String, u64)> = Vec::new();
         let mut gate_dials = Vec::new();
         let mut hotel_express: Option<String> = None;
@@ -2390,6 +2406,10 @@ impl SceneCaptureConfig {
                 "--hotel-express" => {
                     let value = args.get(i + 1).ok_or("--hotel-express requires DIGITS")?;
                     hotel_express = Some(value.clone());
+                    2
+                }
+                "--milestone" => {
+                    milestone = Some(args.get(i + 1).ok_or("--milestone requires a milestone's id")?.clone());
                     2
                 }
                 "--save-flag" => {
@@ -2989,6 +3009,7 @@ impl SceneCaptureConfig {
                 open_menu: None,
                 flags: Vec::new(),
                 save_flags: Vec::new(),
+                milestone: None,
                 switches: Vec::new(),
                 gate_dials: Vec::new(),
                 hotel_express: None,
@@ -3122,6 +3143,7 @@ impl SceneCaptureConfig {
             open_menu,
             flags,
             save_flags,
+            milestone,
             switches,
             gate_dials,
             hotel_express,

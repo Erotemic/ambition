@@ -5,9 +5,10 @@
 //! take damage. Both use the body's provoked policy and a grudge against
 //! that attacker. A rally keeps `RetaliatesWhenHit`; direct provocation sets
 //! `Hostile`. The game's room metadata and faction relations control
-//! eligibility.
+//! eligibility. A follower (`actor.follow`) helps its leader in any room
+//! (`body/companion.rs`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::prelude::*;
 
@@ -91,6 +92,7 @@ pub(crate) fn rally_allies_to_the_fight(
     mut hits: ReplayMessageReader<BodyHitResolved>,
     mut brain_commands: MessageWriter<BrainCommand>,
     mut sources: Local<Vec<Entity>>,
+    followers: Query<(Entity, &super::journey::Journey)>,
     // Every body that can be a foe or a foe's quarry, players included.
     bodies: Query<(
         Entity,
@@ -161,18 +163,29 @@ pub(crate) fn rally_allies_to_the_fight(
                 .is_some_and(|definition| specs.rooms().spec(definition).metadata.dangerous)
         })
     };
+    // Each follower that is with its leader now, and that leader.
+    let company: BTreeMap<Entity, Entity> = followers
+        .iter()
+        .filter_map(|(follower, journey)| {
+            let leader = super::companion::leader_of(journey)?;
+            let (leader, ..) = bodies.iter().find(|(.., (id, ..))| id.is_some_and(|id| id.as_str() == leader))?;
+            (rooms.of(leader).is_some() && rooms.of(leader) == rooms.of(follower)).then_some((follower, leader))
+        })
+        .collect();
+    let leads = |body: Entity| company.values().any(|leader| *leader == body);
     let mut struck = BTreeSet::new();
     let witnessed: Vec<_> = hits.read().filter_map(|hit| {
         if extent.is_none() || Some(hit.observed_at) != now || hit.resolution.damage_applied() <= 0 {
             return None;
         }
         struck.insert(hit.body);
-        if !matches!(hit.source, HitSource::Melee | HitSource::Contact) {
+        let led = leads(hit.body);
+        if !led && !matches!(hit.source, HitSource::Melee | HitSource::Contact) {
             return None;
         }
         let attacker = hit.attacker.filter(|attacker| *attacker != hit.body)?;
         let room = hit.identity.room?;
-        if rooms.of(attacker) != Some(room) || rooms.of(hit.body) != Some(room) || !dangerous(room) {
+        if rooms.of(attacker) != Some(room) || rooms.of(hit.body) != Some(room) || !(led || dangerous(room)) {
             return None;
         }
         let (_, _, _, Some(attacker_kin), (Some(attacker_id), health, out_of_play, plane)) = bodies.get(attacker).ok()? else {
@@ -256,7 +269,7 @@ pub(crate) fn rally_allies_to_the_fight(
         .filter(|candidate| candidate.blows.is_some())
         .filter_map(|candidate| candidate.room)
         .chain(witnessed.iter().map(|attack| attack.room))
-        .filter(|room| dangerous(*room))
+        .filter(|room| dangerous(*room) || company.keys().any(|follower| rooms.of(*follower) == Some(*room)))
         .chain(personal_rooms)
         .collect();
     if recruit_rooms.is_empty() && !rallied {
@@ -300,6 +313,9 @@ pub(crate) fn rally_allies_to_the_fight(
             continue;
         }
         let rallied = binding.is_some_and(BrainBinding::is_provoked);
+        let leader = company.get(&entity).copied();
+        let hurt = |limit: fn(&BodyHealth) -> bool| receiver.as_ref().is_some_and(|(_, health, ..)| limit(health));
+        let withdraws = leader.is_some() && hurt(super::companion::spent);
         if !rallied && witnessed_threat.is_some() {
             commands.entity(entity).remove::<WitnessedThreat>();
         }
@@ -327,7 +343,7 @@ pub(crate) fn rally_allies_to_the_fight(
                     })
             })
         });
-        if rallied && (disposition.is_peaceful() || (!recent_attack && !foe_still_fights())) {
+        if rallied && (withdraws || disposition.is_peaceful() || (!recent_attack && !foe_still_fights())) {
             aggression.grudge = None;
             aggression.target = None;
             commands.entity(entity).remove::<WitnessedThreat>();
@@ -346,7 +362,7 @@ pub(crate) fn rally_allies_to_the_fight(
             }
             continue;
         }
-        if !disposition.is_peaceful() || recruit_rooms.is_empty() {
+        if !disposition.is_peaceful() || recruit_rooms.is_empty() || (leader.is_some() && !hurt(super::companion::fit)) {
             continue;
         }
         // A journey keeps its destination while the body fights. Other
@@ -397,13 +413,13 @@ pub(crate) fn rally_allies_to_the_fight(
                     && view.contains(at) && distance <= reach_sq).then_some((distance, id, foe))
             }).min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(b.1))).map(|(_, _, foe)| foe)
         });
-        if personal_foe.is_none() && (busy || !dangerous(self_room)) {
+        if personal_foe.is_none() && (busy || !(leader.is_some() || dangerous(self_room))) {
             continue;
         }
         let seen_foe = personal_foe.or_else(|| can_help.and_then(|extent| {
                 let view = Viewport::around(aabb.center, extent);
                 witnessed.iter().filter(|attack| {
-                    attack.room == self_room && attack.attacker != entity && attack.victim != entity
+                    attack.room == self_room && (Some(attack.victim) == leader || dangerous(self_room)) && attack.attacker != entity && attack.victim != entity
                         && relations.is_allied(self_faction, attack.victim_faction)
                         && view.contains(attack.attacker_at) && view.contains(attack.victim_at)
                         && aabb.center.distance_squared(attack.attacker_at) <= reach_sq
@@ -415,8 +431,9 @@ pub(crate) fn rally_allies_to_the_fight(
             }));
 
         // The nearest foe of its side, in its room and in its notice range,
-        // that is fighting its side now.
-        let mut best: Option<(Entity, f32)> = None;
+        // that is fighting its side now. A follower takes the foe of its
+        // leader first.
+        let mut best: Option<(Entity, (bool, f32))> = None;
         for candidate in candidates.iter().filter(|_| seen_foe.is_none()) {
             if candidate.entity == entity || candidate.room != Some(self_room) {
                 continue;
@@ -427,14 +444,15 @@ pub(crate) fn rally_allies_to_the_fight(
             // A FIGHT, not a foe in sight: the foe and the side have come to
             // blows. A foe that only watches the player leaves the ally
             // talkable at its post.
-            if candidate.blows.and_then(faction_of) != Some(side) {
+            let elsewhere = leader.is_none() || candidate.blows != leader;
+            if elsewhere && (candidate.blows.and_then(faction_of) != Some(side) || !dangerous(self_room)) {
                 continue;
             }
             let d = candidate.center.distance_squared(aabb.center);
-            if d > reach_sq || best.is_some_and(|(_, best_d)| d >= best_d) {
+            if d > reach_sq || best.is_some_and(|(_, best)| (elsewhere, d) >= best) {
                 continue;
             }
-            best = Some((candidate.entity, d));
+            best = Some((candidate.entity, (elsewhere, d)));
         }
         let Some(foe) = seen_foe.or_else(|| best.map(|(foe, _)| foe)) else {
             continue;

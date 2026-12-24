@@ -4,7 +4,7 @@
 [Western queue](../queues/western.md).
 **First place:** the Wet Whistle in Dry Dock, with Mae Calloway behind the bar.
 **Owners of the parts:** [breakable
-props](../engine/breakable-feel-and-severing.md) say what broke,
+props](../../systems/collision-geometry-and-secondary-physics.md#breakable-props-and-severing) say what broke,
 [world facts, observations and
 memory](../engine/world-facts-observations-and-memory.md) say who saw it, and
 [reactive characters](reactive-characters-and-dialogue.md) say how a person

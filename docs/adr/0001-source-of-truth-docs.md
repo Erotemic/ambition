@@ -17,7 +17,7 @@ Use this hierarchy:
 3. `docs/planning/status.md` records active state (amended 2026-12-23); `docs/planning/` records proposals, experiments, execution selection, and open questions.
 4. `docs/concepts/` records durable terms, invariants, edit protocols, and validation anchors.
 5. `docs/systems/`, `docs/recipes/`, `docs/tools/`, and `docs/mechanics/` contain current focused docs.
-6. Design idea incubation lives in the separate private story repository, not in this repo; do not assume that repository is cloned or accessible.
+6. Design idea incubation lives in the separate private story repository, not in this repo. Most agents have it as a sibling checkout; builds, tests and scripts must not depend on it.
 7. `dev/` stores engineering memory: postmortems and benchmark traps.
 8. `.agent/` stores generated indexes.
 9. Git history stores historical evidence (amended 2026-12-23).
@@ -41,7 +41,7 @@ New proposals [ADR 0035](0035-distributed-multiplayer-without-required-services.
 
 ## 2026-12-16 amendment: design incubation moved to the story repository
 
-`docs/brainstorms/` was removed from this repo (commit `b0e6929d35`). Design idea incubation now lives in the maintainer's separate private story repository. This repo does not assume that repository is cloned or accessible; references to it are descriptive, never path links or load steps. Decision item 6 is amended in place per the in-place amendment rule above.
+`docs/brainstorms/` was removed from this repo (commit `b0e6929d35`). Design idea incubation now lives in the maintainer's separate private story repository. Most agents have it as a sibling checkout, but some machines do not, so references to it are descriptive, never path links or build steps. Decision item 6 is amended in place per the in-place amendment rule above.
 
 ## 2026-12-23 amendment: retired directories
 

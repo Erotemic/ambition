@@ -228,16 +228,21 @@ pub(crate) fn run_motions(
     mut commands: Commands,
     mut clock: ResMut<PresentationClock>,
     mut moving: Query<(Entity, &mut Motion, &mut Transform), Without<Flip>>,
-    mut flipping: Query<(Entity, &mut Motion, &mut Transform, &Flip)>,
+    mut flipping: Query<(Entity, &mut Motion, &mut Transform, &mut Flip)>,
 ) {
     let delta = if clock.finish_all { f32::INFINITY } else { clock.delta };
-    let mut step = |entity: Entity, motion: &mut Motion, transform: &mut Transform, flip: Option<&Flip>| {
+    let mut step = |entity: Entity, motion: &mut Motion, transform: &mut Transform, flip: Option<&mut Flip>| {
         motion.elapsed = (motion.elapsed + delta).min(motion.delay + motion.duration + 1.0);
         if motion.elapsed < motion.delay {
             return;
         }
         let mut pose = motion.sample();
         if let Some(flip) = flip {
+            // A flip may outlast the travel: it goes on from the full width,
+            // not from the narrowed one drawn on arrival.
+            if motion.done() {
+                flip.base_x = Some(pose.scale.x);
+            }
             pose.scale.x *= flip.width();
         }
         *transform = pose;
@@ -254,7 +259,7 @@ pub(crate) fn run_motions(
         step(entity, &mut motion, &mut transform, None);
     }
     for (entity, mut motion, mut transform, flip) in &mut flipping {
-        step(entity, &mut motion, &mut transform, Some(flip));
+        step(entity, &mut motion, &mut transform, Some(flip.into_inner()));
     }
     clock.finish_all = false;
 }

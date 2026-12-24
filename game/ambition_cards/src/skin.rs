@@ -278,6 +278,8 @@ pub(crate) fn open_pending_table(
                 view.presentation = presentation(renderer.as_deref());
             }
         }
+        // The pause menu has the way out (`crate::pause`).
+        spec.way_out = bevy_cards::WayOut::HostMenu;
         start.write(StartCardSession(spec));
     }
 }

@@ -1,0 +1,36 @@
+(
+    characters: {
+        // Silver (Ag): a silverback. Only its back is polished, and it tarnishes
+        // into a statue when it falls.
+        "silver_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Silver Elemental",
+            manifest: "sprites/full/silver_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(86.0),
+            composition: None,
+            default_action_set: "silver_elemental_slam",
+            death_traits: Some((corpse: Some(Stay))),
+            locomotion: Some((run_speed: 82.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 400.0,
+                attack_range: 70.0,
+                patrol_effort: 0.32,
+                chase_effort: 0.85,
+                attack_cooldown_s: 1.15,
+                shares_sightings: false,
+                tactics: (notice_s: 0.45),
+            )),
+            mass: Some(8.0),
+            max_health: Some(10),
+            tags: ["enemy", "science", "elemental", "chemical_element", "silver", "precious_metal", "ape"],
+            barks: (
+                hall: ["*it turns, so that you see the good side*"],
+                on_hit: ["*it grunts and looks at its back*"],
+            ),
+        ),
+    },
+)

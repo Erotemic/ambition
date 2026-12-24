@@ -16,7 +16,7 @@
 // scarf: it reaches far for a grab and a miss is long.
 //
 // His specials. Neutral: a partition (the noodle goes out with a sigma on its
-// end). Side: 1729 (he goes forward; two blows). Up: a divergent series (each
+// end). Side: 1729 (he drives the cab of that number). Up: a divergent series (each
 // term is a step up; a save, not a flight). Down: -1/12 (a counter). Down in
 // the air: convergence (he comes down on the seal).
 //
@@ -1368,117 +1368,37 @@
                             equips: None,
                             flow: None,
                         ),
-                        // Side special. 1729, the taxicab number: he goes forward, and it is the sum of two cubes two ways. Two blows; the first takes you with him (an autolink) and the second sends you away.
-                        // A short step, taken before the blows, and each blow is wide about his own body: he goes through you, and at a longer step (measured in moveset_render at 520 and at 330) both blows were past a body he had gone through.
+                        // Side special. 1729: he hails a cab, and the cab of that number comes. He drives it across a gap; he can jump out and leave it to run on.
                         (
                             id: "taxicab",
-                            display_name: None,
-                            clip: (
-                                clip: "special_side",
-                                fallbacks: [
-                                    "attack_side",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.6,
+                            display_name: Some("Taxicab No. 1729"),
+                            clip: (clip: "special_side", fallbacks: ["attack_side", "idle"]),
+                            duration_s: 0.90,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.225,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.225,
-                                    end_s: 0.336,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (21.0, -13.0),
-                                                half_extents: (25.0, 16.25),
-                                            ),
-                                            damage: 4,
-                                            knockback: 170.0,
-                                            knockback_growth: Some(0.0),
-                                            launch_dir: Some((1.0, -0.15)),
-                                            reaction: Some(Autolink((
-                                                anchor: (26.0, -4.0),
-                                                carry: 1.0,
-                                                pull: 20.0,
-                                                max_speed: 900.0,
-                                            ))),
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.384,
-                                    end_s: 0.516,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (24.0, -13.0),
-                                                half_extents: (27.0, 16.25),
-                                            ),
-                                            damage: 8,
-                                            knockback: 104.0,
-                                            knockback_growth: Some(2.2),
-                                            launch_dir: Some((0.9, -0.45)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.516,
-                                    end_s: 0.6,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.12,
-                                    kind: Impulse(
-                                        local: (260.0, 0.0),
-                                        mode: Set,
-                                    ),
-                                ),
+                                (start_s: 0.0, end_s: 0.15, tag: Startup),
+                                (start_s: 0.15, end_s: 0.85, tag: Active),
+                                (start_s: 0.85, end_s: 0.90, tag: Recovery),
                             ],
                             gates: (
-                                stance: Either,
-                                recovery: r#None,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
+                                recovery: SpendWithoutFreefall,
+                                while_held: Refused,
+                                recovery_route: Some(SustainedAuthority(seconds: 0.75, reach: 262.0)),
                             ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            events: [
+                                // Stop the fall while the cab arrives.
+                                (at_s: 0.0, kind: Impulse(local: (160.0, 0.0), mode: Set)),
+                                (at_s: 0.12, kind: Vfx(effect: "skid_puff", at: (-32.0, 28.0), scale: 0.85, sfx: None)),
+                                (at_s: 0.12, kind: Sfx(cue: "ramen_nujan.taxi_horn")),
+                                (at_s: 0.12, kind: Effect((
+                                    key: "smash.summon_ride",
+                                    params: ({
+                                        "character_id": "london_taxicab", "half_extents": [57.0, 23.0],
+                                        "seconds": 0.75, "reach": 262.0, "health": 22,
+                                        "board_radius": 90.0, "board_deadline_s": 0.25,
+                                        "depart_up": false,
+                                    }),
+                                ))),
+                            ],
                         ),
                         // Up special. A series that does not converge: each term is a step up. A save, not a flight.
                         (

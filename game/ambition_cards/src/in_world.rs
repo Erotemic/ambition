@@ -139,6 +139,7 @@ fn spec(game: &PokerGame, showing: &Showing, peek: impl Fn(PlayerSlot) -> bool, 
     spec.followed = true;
     spec.speed = game.pace as f32 / 4.0;
     spec.limits = config.limits.clone();
+    spec.rules = crate::rules::poker(&spec);
     spec.viewers = showing
         .players
         .iter()
@@ -169,7 +170,9 @@ pub(crate) fn war_table(game: &WarGame, watched: &[Seat], catalog: &CharacterCat
         let kind = if watched.contains(&seat) { SeatKind::Human } else { SeatKind::Computer(bevy_cards::core::Personality::loose()) };
         seat_of_a_character(&holder.character, catalog, kind, *count as u32)
     });
-    CardSessionSpec::piles(seats.collect(), "Turn a card", 1)
+    let mut spec = CardSessionSpec::piles(seats.collect(), "Turn a card", 1);
+    spec.rules = crate::rules::war(game);
+    spec
 }
 
 /// The table that shows `game` to the players of this machine.

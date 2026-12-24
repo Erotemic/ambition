@@ -61,10 +61,11 @@ pub(crate) fn play_cues(mut cues: MessageReader<TableAudioCue>, mut sfx: SfxWrit
 fn interface_sound(control: Control) -> Option<SfxId> {
     use ambition_platformer2d::sfx::ids;
     match control {
-        Control::Less | Control::More | Control::Preset(_) => Some(ids::UI_MENU_MOVE),
-        Control::Peek => None,
+        Control::Less | Control::More | Control::Preset(_) | Control::PageBack | Control::PageOn => Some(ids::UI_MENU_MOVE),
+        // The menu that opens has a sound of its own.
+        Control::Peek | Control::Menu => None,
         Control::Speed | Control::Skip | Control::Face => Some(ids::UI_MENU_ACCEPT),
-        Control::Leave | Control::Close => Some(ids::UI_MENU_BACK),
+        Control::Leave | Control::Close | Control::CloseRules => Some(ids::UI_MENU_BACK),
         Control::Fold | Control::CheckCall | Control::Raise | Control::AllIn | Control::TurnUp => None,
     }
 }

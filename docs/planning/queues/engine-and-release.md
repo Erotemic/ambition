@@ -1,9 +1,8 @@
 # Agent 5: engine and release
 
-**In hand:** the look and layout of the valley rooms, one room at a time
-(2026-12-24, the main checkout). Done: Western Falls, the
-Eastern Pass, the High Pass and the bothy. A door in rock needs a mountain behind it (Jon).
-The other doors were checked. Then item 3, the pictures.
+**In hand:** nothing. Done on 2026-12-24: the look of Western Falls, the Eastern
+Pass, the High Pass and the bothy. A door needs ground behind it (Jon): the doors
+of all the worlds were checked.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -21,8 +20,10 @@ story that we can trust.
 3. **Make the package smaller.** The Android APK set is 2,565 MiB (2026-12-24, a
    debug-signed arm64 build on the VM; 3,181 MiB on 2026-12-20): pictures 1,579,
    music 730, the native library 219. Nobody has run this set on a device. Lossless
-   WebP makes the pictures about 18% smaller, but the image loader and the
-   publication must learn it. The library is 895 MiB before compression, and the
+   WebP makes the full-size pictures 13% smaller and decodes at the same speed
+   (80 sampled, 2026-12-24): about 9% of the set. The loader must read a format
+   from the bytes, and the package check compares the hash of each file, so
+   convert before the contract is made. The library is 895 MiB before compression, and the
    sprite part tables are 391 MiB of it.
 4. **Make the dependency chain shorter.** The longest one is 21 packages. A join
    of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
@@ -70,7 +71,8 @@ and Hobford 362 MB in 2,017.
 - The Western room sends 1,402 triangles that are off the screen. It is the
   first place to cut draws.
 - Next: the start of the game. It takes about 65,000 M instructions, and the
-  compile of the Yarn files is the largest part in the profile.
+  compile of the Yarn files was the largest part in the profile. The files are now
+  parsed on 6 threads (2026-12-24); measure the start again.
 
 ## Limits
 

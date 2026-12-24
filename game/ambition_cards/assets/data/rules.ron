@@ -1,0 +1,54 @@
+// The rules of each card game, as a player reads them at the table (the
+// "Rules" row of the pause menu).
+//
+// Each game has pages, and each page a title and lines. A word in braces is a
+// fact of the table that is open: `{small_blind}`, `{big_blind}`, `{target}`
+// (chips that end the game) and `{hands}` (the most hands) at poker;
+// `{face_down}` and `{battles}` (the most battles) at War. A line that names a
+// fact which the table does not have is left out.
+(
+    poker: [
+        (
+            title: "Texas Hold'em",
+            lines: [
+                Words("Make the best five-card hand from your own two cards and the five on the table, or bet so that everyone else folds."),
+                Words("The two players after the dealer button put in the blinds, {small_blind} and {big_blind}. Then each player gets two cards, face down."),
+                Words("There are four rounds of betting: before any card is on the table, after the first three (the flop), after the fourth (the turn), and after the fifth (the river)."),
+                Words("At your turn: check when there is nothing to call, call to match the bet, raise to make it bigger, or fold to give up the hand."),
+                Words("A raise must be at least as big as the last one. With too few chips to call, you can go all in, and play for the part of the pot that you match."),
+                Words("After the river, the players still in show their cards. The best hand takes the pot, and equal hands share it."),
+                Words("The game is won at {target} chips."),
+                Words("The game ends after {hands} hands."),
+            ],
+        ),
+        (
+            title: "What beats what",
+            lines: [
+                Hand(name: "Royal flush", cards: "As Ks Qs Js Ts", about: "Ten to ace, one suit"),
+                Hand(name: "Straight flush", cards: "9h 8h 7h 6h 5h", about: "Five in a row, one suit"),
+                Hand(name: "Four of a kind", cards: "Qs Qh Qd Qc 4s", about: "Four of one rank"),
+                Hand(name: "Full house", cards: "Ks Kh Kd 7c 7s", about: "Three and a pair"),
+                Hand(name: "Flush", cards: "Ad Jd 8d 6d 2d", about: "Five of one suit"),
+                Hand(name: "Straight", cards: "Ts 9h 8d 7c 6s", about: "Five in a row"),
+                Hand(name: "Three of a kind", cards: "8s 8h 8d Kc 3s", about: "Three of one rank"),
+                Hand(name: "Two pair", cards: "Js Jh 5d 5c Ah", about: "Two pairs"),
+                Hand(name: "Pair", cards: "Ts Th Ad 7c 4s", about: "Two of one rank"),
+                Hand(name: "High card", cards: "As Jh 8d 5c 2s", about: "None of these"),
+            ],
+        ),
+    ],
+    war: [
+        (
+            title: "War",
+            lines: [
+                Words("The deck is dealt out evenly, face down. Nobody looks at their cards, and nobody has a choice to make."),
+                Words("In each battle, every player turns up their top card. The highest card takes them all. Aces are high, and suits do not count."),
+                Words("When players tie for the highest card, it is war! Each of them lays up to {face_down} cards face down and turns up one more. The highest of those takes every card on the table. Another tie is another war."),
+                Words("A player with no card left to turn up in a war has lost that war."),
+                Words("The cards you win go to the bottom of your pile. A player with no cards is out."),
+                Words("Win every card to win the game."),
+                Words("After {battles} battles, the player with the most cards wins. If the lead is shared, play goes on until it is not."),
+            ],
+        ),
+    ],
+)

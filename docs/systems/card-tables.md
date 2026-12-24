@@ -28,6 +28,7 @@ To add a game:
 2. Give it a `TableGame` in `bevy_cards`, if neither Hold'em nor piles fits.
 3. Add a row to `CardGame` (`game/ambition_cards/src/choice.rs`) and its table
    to `open_the_game`.
+4. Write its rules in `game/ambition_cards/assets/data/rules.ron`.
 
 ## Launch
 
@@ -67,7 +68,7 @@ The showcase plays the same every time:
 | Bet size | Arrows, wheel; 1, 2, 3 for min, ½ pot, pot | D-pad; bumpers for ½ pot, pot | − and + buttons, presets |
 | Skip the presentation | S, Enter (not your turn) | South (not your turn) | Skip |
 | Speed (1×, 2×, 4×) | Tab | Left trigger | 1× button |
-| Leave after this hand | L | Select | Leave table |
+| The pause menu, with the rules and the way out | Escape | Start | Menu button |
 | Poker face on or off | V | Right trigger | Poker face button |
 
 Each button shows the picture of its key or pad button, for the device
@@ -77,6 +78,20 @@ touch screen (`game/ambition_cards/src/controls.rs`). The table's
 `TableBindings` say which key or button presses what, so a prompt and a
 press always agree. `capture_scene --device playstation` photographs a pad's
 prompts.
+
+The pause menu of a player at a table has two more rows
+(`game/ambition_cards/src/pause.rs`): **Rules** and **Leave table**. The rows
+are the activity's own (`ambition_game_shell::PauseRows`): the shell's pause
+menu and Ambition's both show them, to the players at the table only, and send
+back the one that is chosen (`PauseRowChosen`). The table draws over the
+on-screen menu button, so it has a Menu button of its own.
+
+Rules closes the menu and opens the rules over that player's view
+(`bevy_cards::RulesView`). Left and right turn the pages. Escape, Enter, East or
+South closes them, and so does a click on the button. While they are open, no
+other press acts at that seat, but the table goes on. The words are in
+`game/ambition_cards/assets/data/rules.ron`, and the numbers in them come from
+the open table. A new `CardGame` needs pages there.
 
 A table in the world has the input of the players who sit at it, and of no
 other player (the `activity` input context; the launcher's table has the
@@ -360,7 +375,7 @@ view at one of these sizes is the same view as a part of a split screen.
 
 Under `--include-ui`, a room capture points the table's camera at the image.
 The table's buttons cannot then be clicked with `touch:`, so use their keys
-(`--press` knows `l`, `r` and `s`).
+(`--press` knows `r` and `s`).
 
 ## Known limitations
 

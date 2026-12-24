@@ -1535,6 +1535,10 @@ fn every_gameplay_message_channel_is_rewound_on_rollback_or_named() {
             "the SHELL's request to open its pause menu, written when the app goes to the background (Android, 2026-10-22) and read by the pause menus in Update. ⭐ STRUCTURAL, as `ShellCommand`: no simulation crate depends on `ambition_game_shell`, so no reader of it can exist inside the GGRS schedule",
         ),
         (
+            "ambition_game_shell::pause_rows::PauseRowChosen",
+            "a player chose an activity's row in a pause menu, written and read in Update. ⭐ STRUCTURAL, as `ShellCommand`: no simulation crate depends on `ambition_game_shell`, so no reader of it can exist inside the GGRS schedule",
+        ),
+        (
             "ambition_game_shell::pause_pages::ShellPauseOption",
             "the SHELL's pause menu asking a page's owner to apply a row, written and read in Update while the menu is open. ⭐ STRUCTURAL, as `ShellCommand`: no simulation crate depends on `ambition_game_shell`, so no reader of it can exist inside the GGRS schedule",
         ),

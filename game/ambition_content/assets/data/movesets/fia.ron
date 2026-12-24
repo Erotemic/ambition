@@ -1,5 +1,5 @@
 // Fia starts from the brawler's guard, throws, and directional normals.
-// Her palm strikes are short. She uses a low slide to enter that range.
+// Her palm strikes are short. Her Dragon Dash enters that range.
 (
     schema_version: 1,
     entities: [
@@ -11,7 +11,7 @@
                     prefixes: ["polygon_brawler", "pugnacious_polygon"],
                 )),
                 moveset: Some((
-                    verbs: {"special_air_forward": "npc_fia_dragon_dash"},
+                    verbs: {"special_forward": "npc_fia_dragon_dash"},
                     moves: [
                         (
                             id: "npc_fia_jab",
@@ -259,29 +259,11 @@
                                 (at_s: 0.2333, kind: Vfx(effect: "void_compression_burst", by_form: {"npc_fia": "fia_pressure_burst"}, at: (24.0, 5.0), scale: 1.1, sfx: Some("vfx.explosion.classic_burst"))),
                             ],
                         ),
-                        (
-                            id: "npc_fia_collar",
-                            display_name: Some("Work Slide"),
-                            clip: (clip: "fia_collar", fallbacks: ["attack_down"]),
-                            duration_s: 0.53,
-                            windows: [
-                                (start_s: 0.0, end_s: 0.1, tag: Startup, motion_scale: 0.25),
-                                (start_s: 0.1, end_s: 0.25, tag: Active, motion_scale: 0.15, volumes: [(
-                                    shape: Rect(offset: (24.0, 14.0), half_extents: (22.0, 15.0)),
-                                    damage: 6, knockback: 158.0, launch_dir: Some((0.7, -0.9)), vfx: Some("slash_fall"),
-                                )]),
-                                (start_s: 0.25, end_s: 0.53, tag: Recovery, motion_scale: 0.44),
-                            ],
-                            events: [
-                                (at_s: 0.1, kind: Impulse(local: (310.0, 0.0), mode: Add)),
-                                (at_s: 0.1, kind: Sfx(cue: "swing.light")),
-                            ],
-                            gates: (stance: Grounded, stops_at_ledge: true),
-                        ),
-                        // Her side special in the air, a horizontal recovery. She hangs and
-                        // gathers, then flies level: with no range, the dash bends to
-                        // no foe. It spends the airtime's one recovery, so she
-                        // cannot chain it.
+                        // Her side special, on the ground and in the air: a horizontal
+                        // recovery. She hangs and gathers, then flies level: with no
+                        // range, the dash bends to no foe. It spends the airtime's one
+                        // recovery, so she cannot chain it, and a dash along the floor
+                        // stops at the ledge, where she would have none left.
                         (
                             id: "npc_fia_dragon_dash",
                             display_name: Some("Dragon Dash"),
@@ -303,7 +285,7 @@
                                 (at_s: 0.2, kind: Vfx(effect: "void_compression_burst", by_form: {"npc_fia": "fia_pressure_burst"}, at: (-20.0, 0.0), scale: 1.0, sfx: Some("vfx.explosion.classic_burst"))),
                                 (at_s: 0.51, kind: Impulse(local: (170.0, 0.0), mode: Set)),
                             ],
-                            gates: (stance: Airborne, while_held: Refused, recovery: SpendWithoutFreefall),
+                            gates: (while_held: Refused, recovery: SpendWithoutFreefall, stops_at_ledge: true),
                             landing_lag_s: Some(0.2),
                         ),
                         (

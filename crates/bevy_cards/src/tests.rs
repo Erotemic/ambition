@@ -323,4 +323,12 @@ fn a_game_of_piles_plays_on_the_table() {
     let view = world.query::<&TableView>().single(world).unwrap();
     assert_eq!([view.seats[0].stack, view.seats[1].stack], [23, 29]);
     assert!(view.hero_turns_up);
+    // A slow frame can present a whole battle at once.
+    play(&mut app, vec![
+        PileBeat::Round,
+        PileBeat::TurnedUp { seat: 0, card: deck[3] },
+        PileBeat::TurnedUp { seat: 1, card: deck[17] },
+        PileBeat::Took { seat: 1, cards: 2 },
+    ]);
+    assert!(laid(&mut app).is_empty(), "no card stays on the table");
 }

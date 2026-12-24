@@ -1,0 +1,35 @@
+(
+    characters: {
+        // Rhodium (Rh): a chrome roadrunner. Its plating comes off when it falls.
+        "rhodium_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Rhodium Elemental",
+            manifest: "sprites/full/rhodium_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(58.0),
+            composition: None,
+            default_action_set: "rhodium_elemental_dash",
+            death_traits: Some((corpse: Some(Stay))),
+            locomotion: Some((run_speed: 236.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 400.0,
+                attack_range: 120.0,
+                patrol_effort: 0.32,
+                chase_effort: 0.85,
+                attack_cooldown_s: 0.8,
+                shares_sightings: false,
+                tactics: (notice_s: 0.28),
+            )),
+            mass: Some(1.6),
+            max_health: Some(4),
+            tags: ["enemy", "science", "elemental", "chemical_element", "rhodium", "precious_metal", "bird", "roadrunner"],
+            barks: (
+                hall: ["*you see the desert in its side. It has already gone*"],
+                on_hit: ["*a flake of chrome comes off*"],
+            ),
+        ),
+    },
+)

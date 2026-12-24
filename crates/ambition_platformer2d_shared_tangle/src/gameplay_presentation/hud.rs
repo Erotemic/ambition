@@ -220,6 +220,49 @@ pub enum HudFigure {
     /// drawn before it switches to a count, whether the panels are centred. This says only what is
     /// true.
     Standing(HudStanding),
+    /// How a match ended: who won, and a row for each fighter. The renderer
+    /// draws a card in place of the readout's text.
+    Results(HudResults),
+}
+
+/// One face: an image and the part of it to draw, as
+/// [`HudStanding::portrait`] and the two fields beside it state it.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct HudFace {
+    pub image: String,
+    pub frame: Option<Rect>,
+    /// See [`HudStanding::portrait_colors`].
+    pub colors: Option<bevy::math::Vec3>,
+}
+
+/// What a results card says. See [`HudFigure::Results`].
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct HudResults {
+    /// The line over the winner's name, or the whole ending when nobody won.
+    pub headline: String,
+    pub winner: Option<HudResultsWinner>,
+    /// The heading of each value of a row, in order.
+    pub columns: Vec<String>,
+    pub rows: Vec<HudResultsRow>,
+}
+
+/// The winner of a [`HudResults`]: a fighter, or a side that won together.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct HudResultsWinner {
+    pub name: String,
+    pub face: Option<HudFace>,
+    /// sRGB.
+    pub color: [f32; 3],
+}
+
+/// One fighter's row of a [`HudResults`].
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct HudResultsRow {
+    pub name: String,
+    pub face: Option<HudFace>,
+    /// sRGB.
+    pub color: [f32; 3],
+    pub values: Vec<String>,
 }
 
 /// What a fighter's standing IS — see [`HudFigure::Standing`].
@@ -315,7 +358,7 @@ impl HudReadout {
     pub fn fill(&self) -> Option<f32> {
         match &self.figure {
             Some(HudFigure::Gauge(fill)) => Some(*fill),
-            Some(HudFigure::Standing(_)) | None => None,
+            Some(HudFigure::Standing(_) | HudFigure::Results(_)) | None => None,
         }
     }
 
@@ -323,7 +366,24 @@ impl HudReadout {
     pub fn standing_of(&self) -> Option<&HudStanding> {
         match &self.figure {
             Some(HudFigure::Standing(standing)) => Some(standing),
-            Some(HudFigure::Gauge(_)) | None => None,
+            Some(HudFigure::Gauge(_) | HudFigure::Results(_)) | None => None,
+        }
+    }
+
+    /// This readout's results card, if it is one.
+    pub fn results_of(&self) -> Option<&HudResults> {
+        match &self.figure {
+            Some(HudFigure::Results(results)) => Some(results),
+            _ => None,
+        }
+    }
+
+    /// `text` says the same ending in one line, for a reader with no card.
+    pub fn results(text: impl Into<String>, results: HudResults) -> Self {
+        Self {
+            label: String::new(),
+            value: text.into(),
+            figure: Some(HudFigure::Results(results)),
         }
     }
 

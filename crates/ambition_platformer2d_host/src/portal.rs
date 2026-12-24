@@ -1005,6 +1005,30 @@ mod host_adapter {
                 }
                 let roll = composed_roll;
 
+                // A pair in two walls at the edges of one room maps the camera
+                // to a place outside it, and the opening shows only a part of
+                // the near side there: the rest of the picture is void until
+                // the body clears the aperture. Two cuts with the void between
+                // them read as a flash, so the view goes to its ordinary
+                // place at the far side at once. An opening as tall as the
+                // view fills that picture, and keeps the seam.
+                let opening = ev.transfer.enter.half_length * 2.0;
+                let across = enter_frame.normal.perp().abs().dot(host_visible_view);
+                if roll == 0.0
+                    && opening < across * 0.5
+                    && room_share_in_view(desired_camera_world, host_visible_view, world_frame.size) < 0.5
+                {
+                    camera_ease.previous_goal_world = None;
+                    if camera_ease.target_initialized {
+                        if let Ok(target) = ev.transfer.map.point(camera_ease.live_target_world) {
+                            camera_ease.live_target_world = target;
+                        }
+                    }
+                    state.clear();
+                    camera_world = desired_camera_world;
+                    continue;
+                }
+
                 // Debug the exact screen-space invariant.
                 let body_after = ev.transfer.exit_pos;
                 let body_before = ev.transfer.entry_pos;
@@ -1297,6 +1321,18 @@ mod host_adapter {
         right: f32,
         top: f32,
         bottom: f32,
+    }
+
+    /// How much of the room a view centred at `center_world` shows, of the
+    /// most a view of that size can show. 1 when the sizes are not known.
+    fn room_share_in_view(center_world: Vec2, visible_view: Vec2, world_size: Vec2) -> f32 {
+        let most = visible_view.min(world_size);
+        if most.x <= 0.0 || most.y <= 0.0 {
+            return 1.0;
+        }
+        let half = visible_view * 0.5;
+        let shown = ((center_world + half).min(world_size) - (center_world - half).max(Vec2::ZERO)).max(Vec2::ZERO);
+        (shown.x * shown.y) / (most.x * most.y)
     }
 
     fn camera_room_padding_needed(

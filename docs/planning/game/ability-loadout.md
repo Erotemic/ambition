@@ -99,6 +99,8 @@ bag holds all of them. A story starts with the sword and the ship.
 | Roll and spot dodge | Roll | Open |
 | Grab and throws | Grab | Open |
 
+- Where Scout learns the open ones is for later (Jon, 2026-12-24). Until then
+  god mode is how a story run gets them, and a new install has it on.
 - God mode opens every lock: All Abilities lifts the limit, and Every Item
   reads the bag as holding each item.
 - The limit is on the player's own body. A body that a player possesses or
@@ -118,9 +120,9 @@ platform fights.
   to throw. Shield and attack is not a grab here, and does nothing.
 - **Giants:** outside a declared ruleset, a grab holds nothing more than twice
   the height of its captor (`UNDECLARED_GRAB_HEIGHT_LIMIT`).
-- **Open:** Ambition's foes do not raise the fighter shield
-  (`BrainProfile::raises_guard`, ruling of 2026-12-22). A platform-fight boss
-  needs it on, or the grab has no guard to beat.
+- **No foe raises a shield:** the CPUs of Ambition do not raise the fighter
+  shield (`BrainProfile::raises_guard`), bosses included (Jon, 2026-12-24). The
+  player has the shield, and that advantage is accepted. Smash CPUs raise it.
 
 Witness: `the_story_locks_the_guard_kit` (`app_it`).
 

@@ -552,7 +552,9 @@ fn play_until(app: &mut App, seconds: usize, what: &str, done: impl Fn(&mut App)
         if frame % 6 == 0 { tap(app, KeyCode::Space) } else { app.update() }
     }
     let room = crate::common::world::live_room(app);
-    let here = residents(app);
+    let world = app.world_mut();
+    let here: Vec<_> = world.query::<(&CharacterForm, &ambition_platformer2d::engine_core::BodyKinematics)>().iter(world)
+        .map(|(form, body)| format!("{} at {:.0}", form.id(), body.pos)).collect();
     let active = app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
     let called: Vec<_> = STEPS.into_iter().filter(|flag| has(app, flag)).collect();
     panic!("{what}: in {room} with {here:?}, after {called:?}, talk {}, playing {:?}, failures {:?}", dialog_active(app),
@@ -571,7 +573,7 @@ fn papa_bear_answers_a_warrant_and_the_salt_line_opens() {
     const SHUT: &str = "region.rail_frontier_salt_line.closed";
 
     let mut shop = begin("frontier_capital_workshop", &["west_line_clear"]);
-    stand_primary_at(&mut shop, ae::Vec2::new(900.0, 520.0));
+    stand_primary_at(&mut shop, ae::Vec2::new(900.0, 1032.0));
     play_until(&mut shop, 60, "the sheriff asks for her witnesses", |app| has(app, "west_witnesses_wanted"));
     assert!(has(&shop, SHUT), "no train runs on the salt line");
     drop(shop);
@@ -647,7 +649,7 @@ fn papa_bear_is_acquitted_and_oiler_finds_his_jack() {
     use ambition_platformer2d::characters::control::PlayerSlot;
     use ambition_platformer2d::engine_core as ae;
     let mut home = begin("frontier_capital_workshop", &STEPS[..8]);
-    stand_primary_at(&mut home, ae::Vec2::new(900.0, 520.0));
+    stand_primary_at(&mut home, ae::Vec2::new(900.0, 1032.0));
     play_until(&mut home, 90, "the sheriff has the verdict", |app| has(app, "west_bear_acquitted"));
     play_until(&mut home, 20, "the talk ends", |app| !dialog_active(app));
     let body = primary_body(&mut home);
@@ -683,7 +685,7 @@ fn fia_and_galwah_go_to_the_whistle_and_scout_goes_too() {
     play_until(&mut app, 5, "Galwah climbs up", |app| has(app, "west_galwah_at_the_window"));
     go(&mut app, "frontier_capital_workshop");
     assert!(residents(&mut app).contains(&"npc_galwah".to_owned()), "{:?}", residents(&mut app));
-    stand_primary_at(&mut app, ae::Vec2::new(800.0, 520.0));
+    stand_primary_at(&mut app, ae::Vec2::new(800.0, 1032.0));
     play_until(&mut app, 60, "Fia takes Scout along", |app| has(app, "west_date_agreed"));
     play_until(&mut app, 10, "they go to Dry Dock", |app| live_room(app) == "frontier_main_street");
     play_until(&mut app, 5, "the two go in", |app| has(app, "west_date_at_the_whistle"));
@@ -717,7 +719,7 @@ fn fia_and_galwah_go_to_the_whistle_and_scout_goes_too() {
     go(&mut app, "frontier_main_street");
     play_until(&mut app, 5, "they go home", |app| has(app, "west_date_home"));
     go(&mut app, "frontier_capital_workshop");
-    stand_primary_at(&mut app, ae::Vec2::new(560.0, 520.0));
+    stand_primary_at(&mut app, ae::Vec2::new(560.0, 1032.0));
     play_until(&mut app, 30, "Oiler mentions the door", |app| has(app, "west_front_door"));
 }
 
@@ -848,6 +850,67 @@ fn oiler_takes_scout_out_on_the_line_and_tells_the_others_at_home() {
     go(&mut app, "frontier_capital_workshop");
     let here = residents(&mut app);
     assert!(["npc_fia", "npc_galwah", "npc_oiler"].iter().all(|who| here.contains(&(*who).to_owned())), "{here:?}");
-    stand_primary_at(&mut app, ae::Vec2::new(800.0, 520.0));
+    stand_primary_at(&mut app, ae::Vec2::new(800.0, 1032.0));
     play_until(&mut app, 60, "Oiler tells them of the hum", |app| has(app, "west_ride_told"));
+}
+
+/// After a while in town Oiler asks Scout up to supper, the four of them have
+/// it on the loft, Galwah goes home, and the household keeps its hours.
+#[test]
+fn oiler_asks_scout_up_to_supper_and_the_household_keeps_its_hours() {
+    use crate::alices_reading_reaches_bob::dialog_active;
+    use crate::common::world::{live_room, settle, stand_primary_at};
+    use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use ambition_platformer2d::engine_core::{self as ae, BodyKinematics};
+    use ambition_platformer2d::time::{DayClock, DayCycle};
+    const SHOP: &str = "frontier_capital_workshop";
+    const LOFT: f32 = 512.0;
+    let go = |app: &mut App, room: &str| {
+        let body = primary_body(app);
+        cross(app, body, PlayerSlot(0), room);
+        settle(app);
+    };
+    let feet = |app: &mut App, who: &str| {
+        let world = app.world_mut();
+        world.query::<(&CharacterForm, &BodyKinematics)>().iter(world).find(|(form, _)| form.id() == who)
+            .map(|(_, body)| body.pos.y + body.size().y / 2.0)
+    };
+    let hour = |app: &mut App, hour: f32| {
+        let cycle = *app.world().resource::<DayCycle>();
+        let day = app.world().resource::<DayClock>().day;
+        *app.world_mut().resource_mut::<DayClock>() = DayClock { day: day + 1, ..DayClock::at_hour(&cycle, hour) };
+    };
+    let mut app = begin("frontier_capital_market", &[&STEPS[..], &["west_bear_over_the_horizon", "west_oiler_went_home", "west_galwah_at_the_window",
+        "west_date_asked", "west_date_agreed", "west_left_for_the_whistle", "west_date_at_the_whistle", "west_date_talked", "west_date_dealt",
+        "west_whistle_fight", "west_whistle_quiet", "west_sharks_gone", "west_date_over", "west_date_home", "west_front_door",
+        "milestone.west.bear_over_the_horizon"]].concat());
+    play_until(&mut app, 5, "Scout is in town", |app| has(app, "west_day_in_town"));
+    go(&mut app, SHOP);
+    stand_primary_at(&mut app, ae::Vec2::new(520.0, 1032.0));
+    play_until(&mut app, 30, "Oiler asks Scout up", |app| has(app, "west_dinner_agreed"));
+    let from = app.world().resource::<ambition_platformer2d::time::SimTick>().0;
+    play_until(&mut app, 30, "they are at the table", |app| has(app, "west_went_up"));
+    eprintln!("SUPPER: the cut to the table takes {} ticks", app.world().resource::<ambition_platformer2d::time::SimTick>().0 - from);
+    play_until(&mut app, 60, "they have supper", |app| has(app, "west_supper_over") && !dialog_active(app));
+    play_until(&mut app, 20, "Galwah goes home", |app| has(app, "west_galwah_said_good_night") && !residents(app).contains(&"npc_galwah".to_owned()));
+    assert_eq!(live_room(&mut app), SHOP);
+    assert!(has(&app, "milestone.west.at_home"));
+    // By day at the benches, in the evening on the loft.
+    for (at, floor) in [(10.0, 1072.0), (19.0, LOFT)] {
+        go(&mut app, "frontier_capital_market");
+        hour(&mut app, at);
+        for _ in 0..120 { app.update() }
+        go(&mut app, SHOP);
+        // The clock jumped, so they can still be on the way.
+        play_until(&mut app, 90, &format!("the household is in its place at {at}"), |app| {
+            ["npc_oiler", "npc_fia"].iter().all(|who| feet(app, who).is_some_and(|y| (y - floor).abs() < 24.0))
+        });
+    }
+    // The neighbors go home too.
+    for (who, room) in [("npc_capital_vendor", "frontier_capital_lobby_arcade_grocer"), ("npc_capital_dispatcher", "frontier_capital_lobby_arcade_lodging"),
+        ("npc_capital_salvager", "frontier_capital_lobby_cliff_block_1_0")] {
+        go(&mut app, room);
+        play_until(&mut app, 60, &format!("{who} is at home"), |app| residents(app).contains(&who.to_owned()));
+    }
 }

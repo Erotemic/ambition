@@ -65,3 +65,7 @@ owner page. None has a new failing test yet.
   [remaining gameplay work](../engine/remaining-gameplay-and-authoring-work.md).
 - **The colorblind setting does nothing.** No renderer reads it. Owner:
   [UI and accessibility](../engine/ui-localization-and-accessibility.md).
+- **Defects from the review of Jon's private list, 2026-12-24.** Four are high:
+  Bob's rescue can be lost, a provoked NPC is not a foe to player targeting,
+  crawlers leave the room, and a provoked flyer toggles flight on each tick.
+  Owner: [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).

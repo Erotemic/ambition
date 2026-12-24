@@ -207,6 +207,7 @@ landed 2026-12-14).
 | Ground-bounce / wall-splat feedback | ✔ | — | — | |
 | Launch beat distinct from tumble | ✔ | — | E1 | `LaunchedBodyFact::launch_beat_secs`. |
 | HUD percent punch | ✔ | S | — | `HudStanding::emphasis`. |
+| Fighter panels | ✔ 2026-12-24 | S | — | A plate for each fighter: the face, and beside it the percent, stocks and Limit meter, in the colour of its lobby slot or its team (`side_color`). The plate scales with the screen. A fighter that is out keeps its plate, dimmed. |
 | Up smashes kill in band | ✔ | S | — | RE-MEASURED 2026-10-18 after the movement calibration (`ko_envelope feel` vs Robot v3, centre stage). A launch now slows at Ultimate's rate and fighters fall slower, so the old medians (fsmash 100, dsmash 120, usmash 160) moved to 120 / 140 / 140 over all 23 fighters at percent scale 1.0. Smash's `victim_percent_knockback_scale` went to 1.25 (the ring-out sweep's smallest converting value), which moved a 9-fighter subset 20% earlier on all three: projected fsmash ≈96, dsmash ≈110, usmash ≈111 (Ultimate Mario 88-104, 124-152, 119). Up smashes are in band; down smashes run a little early. Emmy's and Oiler's are weak by design (80dfbda49). |
 
 ## 4. Ground movement and neutral

@@ -482,6 +482,7 @@ pub(super) fn sync_hit_flash_overlays(
 pub fn sample_hit_flashes(
     mut commands: Commands,
     tick: Res<ambition_time::SimTick>,
+    clock: Option<Res<ambition_time::ClockState>>,
     defense_policy: Res<
         ambition_platformer2d_shared_tangle::gameplay_presentation::ActiveDefensePresentationPolicy,
     >,
@@ -503,12 +504,16 @@ pub fn sample_hit_flashes(
     >,
     mut demand: ResMut<ambition_sprite_sheet::character::rigged::ComposedBodyDemand>,
 ) {
+    let stopped = clock.is_some_and(|clock| clock.time_scale == 0.0);
     for (source, feature, player, visibility, published) in &mut sources {
         let occurrence = feature.map(|feature| (feature.id.as_str(), rooms.of(source)));
         let actor_frame = occurrence.and_then(|(id, room)| anim_frames.get_in(id, room));
         let view = occurrence.and_then(|(id, room)| feature_views.get_in(id, room));
         let mut facts = overlay_facts_for_source(source, player, view, actor_frame, &poses, defense_policy.0);
         facts.transit = transit_fact(source, actor_frame, &passage_looks, quality.as_deref());
+        // The tick counts on while the clock is stopped, but i-frames do not run
+        // out: the winner of a match would blink until the next one.
+        facts.iframe_blink &= !stopped;
         let (intensity, tint) = overlay_look(facts, tick.0, visibility.copied());
         let transit = if tint == TRANSIT_TINT { facts.transit } else { 0.0 };
         // The gate effect uses the full body UVs.

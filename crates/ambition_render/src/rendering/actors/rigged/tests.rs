@@ -3590,7 +3590,7 @@ fn a_cart_drawn_from_parts_keeps_its_rider_between_its_panels() {
         frame_px: [100.0, 60.0],
         span_px: [2.0, 98.0],
         top_px: 40.0,
-        faces_right: true,
+        authored_faces_left: false,
         front_row: Some("rail".into()),
         rim_px: Some(12.0),
     })])))

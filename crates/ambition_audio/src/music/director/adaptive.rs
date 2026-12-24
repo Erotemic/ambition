@@ -401,7 +401,7 @@ pub(super) fn drive_adaptive_cue_state(
         });
     let Some(plan) = pending.as_mut() else { return };
     // The file cursor can wrap before the selected marker in the next pass.
-    if section.looped && position < plan.observed_seconds {
+    if section.looping && position < plan.observed_seconds {
         if let Some(period) = asset_seconds.or(section.musical_duration_seconds) {
             plan.exit_seconds -= period;
         }
@@ -446,7 +446,7 @@ fn schedule_continuation(
         .current_section_id
         .as_deref()
         .and_then(|id| cue.section(id))
-        .filter(|section| !section.looped)
+        .filter(|section| !section.looping)
     else {
         return false;
     };
@@ -559,7 +559,7 @@ fn start_adaptive_state(
     director.transport_completed = false;
     director.mode = if is_outro_target(cue, target_state) {
         MusicDirectorMode::AdaptiveOutro
-    } else if section.looped {
+    } else if section.looping {
         MusicDirectorMode::AdaptiveLoop
     } else {
         MusicDirectorMode::AdaptiveIntro

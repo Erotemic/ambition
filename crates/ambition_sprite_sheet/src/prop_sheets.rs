@@ -427,9 +427,9 @@ pub struct PlatformLook {
     pub frame_px: [f32; 2],
     pub span_px: [f32; 2],
     pub top_px: f32,
-    /// The sheet is drawn facing right (it is flipped to fly left).
-    #[serde(default = "yes")]
-    pub faces_right: bool,
+    /// The sheet is drawn facing left (it is flipped to fly right).
+    #[serde(default)]
+    pub authored_faces_left: bool,
     /// A second row of the same frame, drawn in front of each body: the near
     /// side of a thing a body stands IN. The cart of the intro: its near rail
     /// is this row, so a body on its bed is in the cart and not on it.
@@ -444,9 +444,6 @@ pub struct PlatformLook {
     pub rim_px: Option<f32>,
 }
 
-fn yes() -> bool {
-    true
-}
 
 /// A game's platform looks, by the platform's `visual` kind.
 pub type PlatformLookRows = BTreeMap<String, PlatformLook>;
@@ -530,7 +527,7 @@ mod tests {
             frame_px: [192.0, 72.0],
             span_px,
             top_px,
-            faces_right: true,
+            authored_faces_left: false,
             front_row: None,
             rim_px: None,
         };

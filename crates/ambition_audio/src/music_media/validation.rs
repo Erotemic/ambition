@@ -79,7 +79,7 @@ impl MusicMediaSection {
         };
         let global_frame =
             |seconds: f64| (seconds * f64::from(frame.sample_rate)).round_ties_even();
-        let file_end = if self.looped {
+        let file_end = if self.looping {
             self.end_seconds
         } else {
             self.tail_end_seconds.unwrap_or(self.end_seconds)
@@ -113,8 +113,8 @@ impl MusicMediaSection {
         {
             return Err("invalid encoded frame origin, body, or file span".into());
         }
-        if frame.loop_frames != self.looped.then_some(frame.musical_end_frame)
-            || (self.looped && frame.file_frames != frame.musical_end_frame)
+        if frame.loop_frames != self.looping.then_some(frame.musical_end_frame)
+            || (self.looping && frame.file_frames != frame.musical_end_frame)
         {
             return Err("loop period does not match its encoded body".into());
         }
@@ -125,7 +125,7 @@ impl MusicMediaSection {
         }
         let tail = if self.tail.is_none() {
             MusicTailConstruction::None
-        } else if self.looped {
+        } else if self.looping {
             MusicTailConstruction::Folded
         } else {
             MusicTailConstruction::Appended
@@ -171,7 +171,7 @@ impl MusicMediaSection {
                 return Err("source-material frame span differs from its clock".into());
             }
         }
-        if !self.looped && frame.file_frames != frame.musical_end_frame + frame.tail_source_frames {
+        if !self.looping && frame.file_frames != frame.musical_end_frame + frame.tail_source_frames {
             return Err("one-shot file span does not include its declared tail".into());
         }
         if frame

@@ -269,7 +269,7 @@ pub(super) fn validation_errors(
                 .flat_map(|linked| &linked.sections)
                 .find(|section| section.id == state.section_id)
             {
-                if section.looped && state.next_state.is_some() {
+                if section.looping && state.next_state.is_some() {
                     errors.push(format!("{label}: a loop cannot reach next_state"));
                 }
                 let full = linked.expect("linked section").mastered_full;

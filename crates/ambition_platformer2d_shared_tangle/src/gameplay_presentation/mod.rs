@@ -50,6 +50,7 @@ pub use control_regions::{
 pub use hud::{
     ActiveHudDeclaration, HudDeclaration, HudDeclarationCatalog, HudFace, HudFigure, HudReadout,
     HudReadouts, HudResults, HudResultsRow, HudResultsWinner, HudSlotId, HudSlotSpec, HudStanding,
+    NameplateTints,
 };
 pub use presets::profiles;
 pub use resolve::{resolve_gameplay_presentation, GameplayPresentationInput};

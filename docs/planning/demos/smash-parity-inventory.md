@@ -341,7 +341,7 @@ eventually will, but not right now."*). The machinery is built and tested.
 | Short-hop aerial macro | ✔ 2026-12-23 | S/M | E1 | An attack pressed with the jump, or in its three-frame squat, is an aerial on a short hop (`AxisManeuverState::jump_squat_attack`; the posture in `resolve_attack_gestures`). It used to start the standing jab, which rode a full hop up. An up smash or a grab in the squat cancels the leap and stays on the floor (`MotionModel::cancel_jump_squat`), as in Melee. Measure with `whiff_drill --with-jump LEAD`. Not playtested yet. |
 | Alternate costume per seat | ▢ | M | — | Presentation variant; identity unchanged. |
 | Player tags | ▢ | S/M | — | Not simulation identity. |
-| Ready/start polish | ◐ | S/M | — | |
+| Ready/start polish | ✔ | S/M | — | The count, GO and their sounds ship. The count runs at ten times its speed (Q91), so nothing more is planned on it. |
 
 ## 10. Stages
 

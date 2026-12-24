@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_PLAYER};
 use ambition_platformer2d_core::{self as ae, AabbExt};
+use ambition_platformer2d_shared_tangle::gameplay_presentation::NameplateTints;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, InRoomInstance, LiveRoomInstance, LiveRooms, SessionSpawnScope, SpawnSessionScopedExt,
 };
@@ -119,6 +120,7 @@ impl Plugin for ActorNameplatePresentationPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(super::label_layout::WorldLabelLayoutPlugin);
         app.init_resource::<ActorNameplateSettings>()
+            .init_resource::<NameplateTints>()
             .configure_sets(
                 Update,
                 ActorNameplateSet
@@ -212,6 +214,7 @@ pub fn sync_actor_nameplates(
     >,
     live: LiveRooms,
     settings: Res<ActorNameplateSettings>,
+    tints: Option<Res<NameplateTints>>,
     active_session: Option<Res<ActiveSessionScope>>,
     room_specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     // A draw system draws every view, so it iterates them.
@@ -305,7 +308,11 @@ pub fn sync_actor_nameplates(
     // This system publishes each plate's wanted anchor and opacity. The shared
     // placement pass (`label_layout`) owns transform, visibility, and colour,
     // because plates are ranked against signage and door plates too (AC12).
-    let style = WorldLabelStyle::outlined(settings.text_color, settings.outline_color, settings.outline_offset_px);
+    let style_of = |owner_id: &str| {
+        let tint = tints.as_deref().and_then(|tints| tints.0.get(owner_id));
+        let text = tint.map_or(settings.text_color, |[r, g, b]| Color::srgb(*r, *g, *b));
+        WorldLabelStyle::outlined(text, settings.outline_color, settings.outline_offset_px)
+    };
     let mut existing_visible: HashSet<(Entity, &str)> = HashSet::new();
     for (entity, plate, key, stamp, mut label) in &mut plates {
         let Some(view) = wanted.get(&key.0).filter(|view| view.room == stamp.0) else {
@@ -319,6 +326,7 @@ pub fn sync_actor_nameplates(
             }
             existing_visible.insert((key.0, candidate.owner_id));
             let anchor = world_to_bevy(view.world, candidate.anchor_world, settings.z);
+            let style = style_of(candidate.owner_id);
             if label.family != candidate.family
                 || label.anchor != anchor
                 || label.owner_opacity != candidate.opacity
@@ -349,6 +357,7 @@ pub fn sync_actor_nameplates(
                 session_scope.in_room(Some(view.room)),
                 view.world,
                 &settings,
+                style_of(candidate.owner_id),
                 &font,
                 candidate,
                 *view_entity,
@@ -494,13 +503,13 @@ fn spawn_actor_nameplate(
     session_scope: SessionSpawnScope,
     world: &ae::World,
     settings: &ActorNameplateSettings,
+    style: WorldLabelStyle,
     font: &TextFont,
     candidate: &NameplateCandidate,
     view: Entity,
 ) {
     let text = candidate.label.to_string();
-    let style = WorldLabelStyle::outlined(settings.text_color, settings.outline_color, settings.outline_offset_px);
-    let text_color = with_opacity(settings.text_color, candidate.opacity);
+    let text_color = with_opacity(style.text, candidate.opacity);
     let anchor = world_to_bevy(world, candidate.anchor_world, settings.z);
     commands
         .spawn_session_scoped(

@@ -412,11 +412,14 @@ flight between planets, and the maintainer can put another in its place.
 - **The thanks for it is the Warp Drive,** so the first voyage is flown without
   one. A new story game still needs a way to get the ship: see
   [the ship](#the-ship).
-- **Checked:** `three_guests_come_to_dinner_on_a_comet` plays each conversation.
+- **A guest is in one place.** From the time that all three are asked until
+  dinner is over, Elias, the Patent Clerk, the mechanic and Carl are not at home
+  (`present_when` on each home placement).
+- **Checked:** `three_guests_come_to_dinner_on_a_comet` plays each conversation
+  and looks for each guest at home, at dinner and at home again.
 
 | Not done | Now |
 |---|---|
-| A guest is in two places | Until dinner is over, each guest also stands at home. Each home placement needs a `present_when` |
 | The ship in a new story game | Carl teaches it midway through the Society's arc, which is not authored |
 
 **The engine part of this plan ends here.** The story page states no number of

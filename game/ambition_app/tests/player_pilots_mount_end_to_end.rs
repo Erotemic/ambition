@@ -364,7 +364,7 @@ fn the_protagonist_boards_a_cave_bear() {
 #[test]
 fn a_scene_boards_and_dismounts_a_rider() {
     fn run_line(sim: &mut Platformer2dSimHarness, line: &str) {
-        use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
+        use ambition_platformer2d::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
         let prepared = sim
             .world()
             .resource::<CommandCatalog>()

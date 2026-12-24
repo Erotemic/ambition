@@ -1,0 +1,26 @@
+(
+    characters: {
+        // ===== Residents of the gate network's districts (2026-10-24): ordinary
+        // people made by the character generator (`targets/characters/townsfolk.py`
+        // in the sprite tools). The Pirate Port (SAILING) and the Ninja Village
+        // (SILENT) place them; their talk is `pirate_port.yarn` and `ninja_village.yarn`.
+        "npc_port_ines": (
+            display_name: "Ines",
+            // The dock clerk who logs the ring's freight.
+            manifest: "sprites/full/port_ines_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "pirate_port", "peaceful"],
+            barks: (
+                idle: ["Lot forty-one: one goat. Calm. Origin unknown.", "Sign here, here, and where the salt ate the paper."],
+                hall: ["Everything that comes through the ring gets a line in my book. Everything.", "The ring does not care what it carries. I do. That is the job."],
+            ),
+            hall_dialogue_id: Some("hall_npc_port_ines"),
+        ),
+    },
+)

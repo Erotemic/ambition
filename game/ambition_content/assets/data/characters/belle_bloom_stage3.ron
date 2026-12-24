@@ -1,0 +1,19 @@
+(
+    characters: {
+        "belle_bloom_stage3": (
+            display_name: "Great Belle Bloom",
+            manifest: "sprites/full/belle_bloom_stage3_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(83.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["grotesque", "magical", "stage_3", "flower_canopy", "bells"],
+            authoring_description: "Great Belle Bloom: a many-tiered coral blossom, golden bell canopy, flowering vines and heavy leaf-clad body.",
+            form_of: Some("belle_bloom"),
+        ),
+    },
+)

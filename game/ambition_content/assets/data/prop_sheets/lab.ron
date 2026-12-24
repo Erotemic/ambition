@@ -1,0 +1,8 @@
+// The `lab_*` prop sheets. The fields are in `README.md` here.
+{
+    "lab_genesis_vat": (sheet: Some("genesis_vat"), frame_sample_inset: 2),
+    "lab_neural_console": (sheet: Some("neural_console"), frame_sample_inset: 2),
+    "lab_power_core": (sheet: Some("power_core"), frame_sample_inset: 2),
+    "lab_repair_cradle": (sheet: Some("repair_cradle"), frame_sample_inset: 2),
+    "lab_resonance_coil": (sheet: Some("resonance_coil"), frame_sample_inset: 2),
+}

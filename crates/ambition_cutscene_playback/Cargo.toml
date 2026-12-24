@@ -15,6 +15,7 @@ dialogue = ["dep:ambition_dialog"]
 
 [dependencies]
 ambition_cutscene = { path = "../ambition_cutscene" }
+ambition_authored_logic = { path = "../ambition_authored_logic" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }

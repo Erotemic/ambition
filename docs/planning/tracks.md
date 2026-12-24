@@ -8,7 +8,7 @@ A track row should state only the enduring claim, the trigger for promotion and
 its owner. Revalidate all three against HEAD before moving a row to a queue page.
 Do not copy campaign history, volatile counts or closed-work receipts here.
 
-Closed rows that another page needs have a receipt in [`queue.md`](queue.md#receipts).
+Old closed rows are in the Git history of `queue.md`.
 **ARCHITECTURE-COMPOSITION and PORTAL-SIMILARITY:** text below that says a packet
 is "selected" under one of these rows means that its owner has bounded it. No
 queue selects new work from these rows. Agent 5 closes PORTAL-SIMILARITY.
@@ -172,7 +172,7 @@ to 2027. Actual performance ranking still needs measurements.
 ### Capability, package and SDK boundaries
 
 The 2026-11-21 review selected bounded work under
-[ARCHITECTURE-COMPOSITION](queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
+[ARCHITECTURE-COMPOSITION](engine/actor-effects-and-modifier-composition.md).
 Its [linking owner](engine/capability-linking-and-prepared-facets.md) joins
 prepared facts, native interpretation and dependency inversion. Further facet
 moves follow a demonstrated repeated interpretation or independent consumer;
@@ -221,7 +221,7 @@ there is no all-crates extraction program.
 
 ### Conditional GGRS-island rollback
 
-- ✓ **Done 2026-12-15.** Rollback is per live room, with hosted authority around it. Receipt: [SIMULATION-ISLANDS](queue.md#simulation-islands--room-level-rollback-inside-a-hybrid-world); this heading stays for inbound links. Owner: [island rollback and compact input](../systems/hosted-multiplayer.md).
+- ✓ **Done 2026-12-15.** Rollback is per live room, with hosted authority around it. Receipt: [SIMULATION-ISLANDS](../systems/hosted-multiplayer.md); this heading stays for inbound links. Owner: [island rollback and compact input](../systems/hosted-multiplayer.md).
 
 ### World facts, orchestration and agentic characters
 
@@ -261,7 +261,7 @@ there is no all-crates extraction program.
   [`engine/runtime-equipment-and-character-composition.md`](engine/runtime-equipment-and-character-composition.md).
 - ▢ **Inspection/diagnostics/workbench.** Build read-only discoverability from
   domain-contributed descriptors rather than a new simulation authority. Owner:
-  [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md). Completed effective-geometry/F1 coverage is recorded in [`GEOMETRY-OBSERVABILITY`](queue.md#geometry-observability--render-the-effective-geometry-behind-gameplay---done-2026-11-17), not as another independent backlog program.
+  [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md). Completed effective-geometry/F1 coverage is recorded in [`GEOMETRY-OBSERVABILITY`](../systems/developer-tools.md), not as another independent backlog program.
 - ✓ **Art inventory and coverage.** The shared CLI and offline page report
   missing or stale bundles, identities, lineage, and animation coverage.
   Owner: [asset inspector](../tools/asset-inspector.md).
@@ -449,7 +449,7 @@ These are opportunities, not migration work.
   passage replacement at equal ripple count. Preserve room isolation, exact
   loop retirement, voice limits and the existing begin-passage cue.
 - ▢ **Further musical transition capabilities.** The completed
-  [MUS1–MUS4 work](queue.md#music-playback--owned-handoffs-and-prepared-entrances)
+  [MUS1–MUS4 work](engine/music-programs-and-playback.md#a-continuation-use-is-distinct-from-its-scheduling-deadline)
   supplies handoff ownership, candidate arbitration, prepared entrances,
   and common recipes. MUS7's finite appended intro ring uses existing media.
   Phase-preserving cross-product entry, independent loop
@@ -606,7 +606,7 @@ before promotion.
   motion with retained history, conservative candidate propagation and
   complete observer charts with demand/ready capture sources. The
   [open-work page](engine/portal-parts-similarity-and-chirality.md) owns the remainder;
-  [the queue](queue.md#portal-similarity--canonical-parts-and-scaled-mirror-portals)
+  [the portal page](engine/portal-parts-similarity-and-chirality.md)
   selects work. Do not revive a one-pair host workaround or the old claim
   that retained portal rendering pools are missing.
 - **Scale-relative gameplay (selected via SCALE-FEEL).** Keep ordinary
@@ -703,7 +703,7 @@ Before promoting a card:
 
 ## Open planning pages outside the queue (triaged 2026-11-27)
 
-Of 106 planning pages that neither [`queue.md`](queue.md) nor this page
+Of 106 planning pages that neither [the work queues](queues/README.md) nor this page
 links, most are references, contracts or finished plans that their owner
 pages link. These state open work that nothing selected. Each stays with
 its owner page; select it with the trigger named here.
@@ -753,7 +753,7 @@ its owner page; select it with the trigger named here.
 
 ## Moved from the queue (2026-11-27)
 
-These rows left [`queue.md`](queue.md) in the 2026-11-27 cleanup: each waits on a selection or a customer, not on engineering. Their text is unchanged.
+These rows left [the work queues](queues/README.md) in the 2026-11-27 cleanup: each waits on a selection or a customer, not on engineering. Their text is unchanged.
 
 ### SMALL-VIEWPORT-UI — screens fit a phone in landscape
 

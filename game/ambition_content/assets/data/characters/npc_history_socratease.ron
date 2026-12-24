@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_history_socratease": (
+            display_name: "Socratease",
+            // Asks the question at the stoa gate; a parody of Socrates.
+            manifest: "sprites/full/history_socratease_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 165 cm.
+            standing_height: Some(63.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "classical", "peaceful"],
+            barks: (
+                on_hit: ["Why would you do that? No, truly: why?"],
+                idle: ["What is a door, really?", "You wish to pass. But what is passing?", "Is that a question, or an answer that has not made up its mind?"],
+                hall: ["The oracle at Delphi said that nobody is wiser than I am. So I asked it what it meant. Would you believe it did not like that?", "I never wrote a word down. Why would I? Is a book not a question that cannot answer back?"],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_socratease"),
+        ),
+    },
+)

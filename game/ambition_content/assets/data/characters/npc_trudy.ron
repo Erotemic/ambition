@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_trudy": (
+            display_name: "Trudy",
+            manifest: "sprites/full/trudy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 157 cm.
+            standing_height: Some(60.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["hub", "peaceful"],
+        barks: (
+            on_hit: ["Trudy did NOT invite this.", "Absolutely not.", "Excuse me!"],
+            provoked: ["Trudy has had enough!"],
+            idle: ["Trudy is managing.", "One thing at a time. Trudy has many things.", "It's fine. Trudy is fine."],
+            hall: ["I don't pick the lock. I walk through the assumption.", "Show me a wall everyone trusts and I'll show you my front door."],
+        ),
+        hall_dialogue_id: Some("hall_npc_trudy"),
+        ),
+    },
+)

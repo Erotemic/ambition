@@ -1985,7 +1985,7 @@ fn without_the_retraction_the_held_quest_event_settles() {
 /// What the life ledger has booked of the lab's bench, summed over hours.
 fn bench_hours(world: &World) -> f32 {
     world
-        .resource::<ambition_platformer2d::actors::body::life::LifeLedger>()
+        .resource::<ambition_platformer2d::lives::life::LifeLedger>()
         .bookings
         .iter()
         .filter(|((_, thing, _), _)| thing == "workbench")
@@ -1999,7 +1999,7 @@ fn bench_hours(world: &World) -> f32 {
 /// the save and replays the same hold. Returns the bench's booked hours at
 /// N, after the window, and after the replay.
 fn a_hold_booked_in_a_rewound_window(retract: bool) -> [f32; 3] {
-    use ambition_platformer2d::actors::body::life::Life;
+    use ambition_platformer2d::lives::life::Life;
     use ambition_platformer2d::time::DayCycle;
     let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("eureka_coil_lab")).expect("the lab boots");
     sim.step(crate::common::base());

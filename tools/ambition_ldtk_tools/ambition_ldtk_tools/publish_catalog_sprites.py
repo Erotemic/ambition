@@ -57,7 +57,7 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
-from .ldtk import default_character_catalog, default_sprite_assets_dir
+from .ldtk import catalog_text, default_character_catalog, default_sprite_assets_dir
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CATALOG_PATH = default_character_catalog()
@@ -178,7 +178,7 @@ def load_catalog_targets(catalog_path: Path) -> Iterable[tuple[str, str, bool]]:
     """
     from .ron_parse import load as ron_load
 
-    data = ron_load(catalog_path.read_text())
+    data = ron_load(catalog_text(catalog_path))
     for cid, entry in data["characters"].items():
         # The sheet image is the manifest path with `.png` in place of `.ron`.
         sheet = entry["manifest"].removesuffix(".ron") + ".png"

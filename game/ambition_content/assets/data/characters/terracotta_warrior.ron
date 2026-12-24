@@ -1,0 +1,39 @@
+(
+    characters: {
+        // The terracotta warrior: a clay soldier of the first emperor's army,
+        // cracked and slow. He lifts his halberd over his head (its windup
+        // row) and chops it into the ground in front of him; he falls apart
+        // into shards at his death.
+        "terracotta_warrior": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Terracotta Warrior",
+            manifest: "sprites/full/terracotta_warrior_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(72.0),
+            composition: None,
+            default_action_set: "terracotta_chop",
+            locomotion: Some((run_speed: 70.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 480.0,
+                attack_range: 80.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.7,
+                // Slow to turn, slow to lift, and slow to lift again: the gap is the opening.
+                attack_cooldown_s: 1.4,
+                tactics: (notice_s: 0.9),
+            )),
+            max_health: Some(14),
+            mass: Some(10.0),
+            tags: ["enemy", "history", "silk", "clay"],
+        barks: (
+            on_hit: ["*a chip of clay falls*", "Careful. I have been fired once already."],
+            provoked: ["*the clay head turns, slowly*"],
+            idle: ["...", "*a little dust falls*", "I was painted once. Red, green, violet. It flaked."],
+            hall: ["Eight thousand of us, buried with the first emperor, so that he would have an army after he died. He never once inspected us.", "Every one of us has a different face. Mine has a very good moustache. It was modelled from life."],
+        ),
+        hall_dialogue_id: Some("hall_terracotta_warrior"),
+        ),
+    },
+)

@@ -27,6 +27,10 @@ ROOT = Path(__file__).resolve().parents[2]
 # ⚠ SEEDED FROM WHAT JON NAMED, then reconciled against the code the same day.
 # The counts are the floor found on 2026-09-05, not a target: raising one is a
 # decision, watching one fall silently is the failure.
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from content_tables import CATALOG, catalog_text  # noqa: E402
+
 FLOOR: dict[str, int] = {
     # The move tables are content: the design prose moved with the moves into
     # the RON file that is now their only source (AP45, 2026-09-26).
@@ -51,7 +55,8 @@ ATTRIBUTION = re.compile(r"JON'S DESIGN|Jon, \d{4}-\d{2}-\d{2}|Jon:|Jon, verbati
 
 
 def _count(path: Path) -> int:
-    return len(ATTRIBUTION.findall(path.read_text(encoding="utf-8", errors="replace")))
+    text = catalog_text(path) if path.name == CATALOG else path.read_text(encoding="utf-8", errors="replace")
+    return len(ATTRIBUTION.findall(text))
 
 
 def test_maintainer_authored_moves_keep_their_attribution() -> None:

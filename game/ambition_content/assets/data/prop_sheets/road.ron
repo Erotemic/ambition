@@ -1,0 +1,8 @@
+// The `road_*` prop sheets. The fields are in `README.md` here.
+{
+    "road_dunes": (),
+    "road_spring_crates": (),
+    "road_dune_far": (),
+    "road_cart": (),
+    "road_lamp": (),
+}

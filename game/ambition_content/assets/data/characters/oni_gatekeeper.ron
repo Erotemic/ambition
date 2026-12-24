@@ -1,0 +1,19 @@
+(
+    characters: {
+        "oni_gatekeeper": (
+            display_name: "Oni Gatekeeper",
+            manifest: "sprites/full/oni_gatekeeper_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(112.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            provoked_profile: Some("oni_defender"),
+            locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
+            tags: ["fantasy", "oni", "ogre", "npc", "heavy"],
+            hall_dialogue_id: Some("hall_oni_gatekeeper"),
+            max_health: Some(10),
+            barks: (hall: ["A gate stands longer when its keeper knows everyone who passes."]),
+        ),
+    },
+)

@@ -60,7 +60,7 @@ A `MeleeBrute` can go to a foe on another surface by the same routes. Set
 catalog), which is the road a hostile or provoked body's brain is built by.
 A `MeleeBrute` catalog preset also accepts `navigates`. A character can enable
 it in its inline `autonomous_profile` or use a named profile that enables it.
-To find these profiles, search `character_catalog.ron` for `navigates: true`.
+To find these profiles, search `character_catalog.ron` and `characters/` for `navigates: true`.
 The named preset `pirate_boarder_heavy` does **not** enable it; add the field
 there if that preset should navigate.
 

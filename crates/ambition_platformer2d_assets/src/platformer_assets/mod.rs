@@ -31,10 +31,11 @@ pub fn asset_source_for_profile(
 /// suitable for headless / RL / test fixtures. The caller supplies the authored
 /// music registry explicitly (from its App-local `AudioCatalogRegistry` or a
 /// content fixture) — this seam consults no process-global audio state.
-pub fn desktop_dev_default_catalog(
+pub fn desktop_dev_default_catalog<'a>(
     libraries: &LibrarySnapshot,
     character_catalog: &CharacterCatalog,
-    boss_catalog: &ambition_boss_encounter::BossCatalog,
+    // Each boss's name and its sheet's file name (`BossCatalog::sprite_filenames`).
+    boss_sprites: impl IntoIterator<Item = (&'a str, &'a str)>,
     music: &ambition_audio::spec::MusicRegistry,
     worlds: &ambition_platformer2d_world::world_manifest::WorldManifest,
 ) -> Platformer2dAssetCatalog {
@@ -42,7 +43,7 @@ pub fn desktop_dev_default_catalog(
         asset_profile: AssetProfile::DesktopDevLoose,
         ..Default::default()
     };
-    build_platformer2d_asset_catalog(libraries, &config, character_catalog, boss_catalog, music, worlds)
+    build_platformer2d_asset_catalog(libraries, &config, character_catalog, boss_sprites, music, worlds)
 }
 
 /// Build the shared sprite/parallax/audio/world catalog.
@@ -54,11 +55,12 @@ pub fn desktop_dev_default_catalog(
 /// entry still lands. That replaces the old `_without_worlds` twin — with the
 /// manifest an explicit argument, "no worlds" is just a value, not a second
 /// function.
-pub fn build_platformer2d_asset_catalog(
+pub fn build_platformer2d_asset_catalog<'a>(
     libraries: &LibrarySnapshot,
     config: &GameAssetConfig,
     character_catalog: &CharacterCatalog,
-    boss_catalog: &ambition_boss_encounter::BossCatalog,
+    // Each boss's name and its sheet's file name (`BossCatalog::sprite_filenames`).
+    boss_sprites: impl IntoIterator<Item = (&'a str, &'a str)>,
     music: &ambition_audio::spec::MusicRegistry,
     worlds: &ambition_platformer2d_world::world_manifest::WorldManifest,
 ) -> Platformer2dAssetCatalog {
@@ -66,18 +68,19 @@ pub fn build_platformer2d_asset_catalog(
         libraries,
         config,
         character_catalog,
-        boss_catalog,
+        boss_sprites,
         music,
         worlds,
         |_| {},
     )
 }
 
-pub fn build_sandbox_catalog_with(
+pub fn build_sandbox_catalog_with<'a>(
     libraries: &LibrarySnapshot,
     config: &GameAssetConfig,
     character_catalog: &CharacterCatalog,
-    boss_catalog: &ambition_boss_encounter::BossCatalog,
+    // Each boss's name and its sheet's file name (`BossCatalog::sprite_filenames`).
+    boss_sprites: impl IntoIterator<Item = (&'a str, &'a str)>,
     music: &ambition_audio::spec::MusicRegistry,
     worlds: &ambition_platformer2d_world::world_manifest::WorldManifest,
     extend: impl FnOnce(&mut AssetManifest),
@@ -87,20 +90,21 @@ pub fn build_sandbox_catalog_with(
         asset_profile: config.asset_profile,
     };
     let image_manifest = libraries.libraries.asset_manifest().unwrap_or_else(|error| panic!("{error}"));
-    let inputs = sandbox_catalog_inputs(character_catalog, boss_catalog, music, worlds);
+    let inputs = sandbox_catalog_inputs(character_catalog, boss_sprites, music, worlds);
     core::build_sandbox_catalog_with(&core_config, image_manifest, &inputs, |manifest| {
         extend(manifest);
         libraries.bind_catalog(manifest);
     }).with_snapshot(libraries)
 }
 
-pub fn sandbox_catalog_inputs(
+pub fn sandbox_catalog_inputs<'a>(
     character_catalog: &CharacterCatalog,
-    boss_catalog: &ambition_boss_encounter::BossCatalog,
+    // Each boss's name and its sheet's file name (`BossCatalog::sprite_filenames`).
+    boss_sprites: impl IntoIterator<Item = (&'a str, &'a str)>,
     music: &ambition_audio::spec::MusicRegistry,
     worlds: &ambition_platformer2d_world::world_manifest::WorldManifest,
 ) -> Platformer2dAssetCatalogInputs {
-    let mut inputs = sandbox_catalog_inputs_without_worlds(character_catalog, boss_catalog, music);
+    let mut inputs = sandbox_catalog_inputs_without_worlds(character_catalog, boss_sprites, music);
     inputs.worlds = worlds
         .worlds
         .iter()
@@ -115,9 +119,10 @@ pub fn sandbox_catalog_inputs(
     inputs
 }
 
-fn sandbox_catalog_inputs_without_worlds(
+fn sandbox_catalog_inputs_without_worlds<'a>(
     character_catalog: &CharacterCatalog,
-    boss_catalog: &ambition_boss_encounter::BossCatalog,
+    // Each boss's name and its sheet's file name (`BossCatalog::sprite_filenames`).
+    boss_sprites: impl IntoIterator<Item = (&'a str, &'a str)>,
     music: &ambition_audio::spec::MusicRegistry,
 ) -> Platformer2dAssetCatalogInputs {
     Platformer2dAssetCatalogInputs {
@@ -132,8 +137,8 @@ fn sandbox_catalog_inputs_without_worlds(
             qualified,
         })
         .collect(),
-        boss_sprites: boss_catalog
-            .sprite_filenames()
+        boss_sprites: boss_sprites
+            .into_iter()
             .map(|(name, filename)| BossSpriteCatalogRow {
                 name: name.to_string(),
                 filename: filename.to_string(),

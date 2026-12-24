@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_robot_sift": (
+            display_name: "Sift",
+            manifest: "sprites/full/robot_sift_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            standing_height: Some(42.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "civic_robot_tool_shove",
+            locomotion: Some((run_speed: 75.0, move_style: Walk, baseline_free_flight: Some(false))),
+            abilities: Some([Walk, Attack]),
+            max_health: Some(5),
+            tags: ["machine", "civilian_robot", "peaceful", "multiarm_robot", "bin"],
+            cast: (importance: Background),
+            authoring_description: "Materials sorter. Proposed objective: Separate discarded materials into their assigned recovery streams.",
+        ),
+    },
+)

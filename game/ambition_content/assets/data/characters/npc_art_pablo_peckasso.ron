@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_art_pablo_peckasso": (
+            display_name: "Pablo Peckasso",
+            // Paints the robot from the front and the side at once; a parody of Picasso.
+            manifest: "sprites/full/art_pablo_peckasso_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 163 cm.
+            standing_height: Some(63.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "art", "peaceful"],
+            barks: (
+                idle: ["Coo. Turn your head. No, both ways.", "One eye. Now the other eye."],
+                hall: ["I see the front of you with this eye and the side with that one. The canvas must have both. It is only fair.", "Good artists copy. Great artists peck."],
+            ),
+            hall_dialogue_id: Some("hall_npc_art_pablo_peckasso"),
+        ),
+    },
+)

@@ -1855,7 +1855,7 @@ fn install_room_capture(app: &mut App) {
     let preview_fractures = !capture.fractures.is_empty();
     let measure_fractures = preview_fractures || capture.rigid_fracture || capture.measure_from.is_some();
     if asks_commands {
-        use ambition_platformer2d::platformer::{authored_logic::AuthoredCommandSet, schedule::SimScheduleExt as _};
+        use ambition_platformer2d::{authored_logic::AuthoredCommandSet, platformer::schedule::SimScheduleExt as _};
         let sim = app.sim_schedule();
         app.add_systems(sim, scene_commands::ask_for_scene_commands.before(AuthoredCommandSet));
     }

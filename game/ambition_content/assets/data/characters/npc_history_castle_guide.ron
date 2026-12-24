@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_castle_guide": (
+            display_name: "Castle Guide",
+            // An original guide of today at a trading castle on the Gold Coast; her family has fished from the beach outside for generations.
+            manifest: "sprites/full/history_castle_guide_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "door_of_no_return", "peaceful"],
+            barks: (
+                idle: ["Please walk slowly here.", "*she waits at the door until you are ready*", "Every number on these papers was a person."],
+                hall: ["From 1501 to 1866, about twelve and a half million people were forced onto ships for the Americas. About ten point seven million lived to land.", "The door goes one way. Today its sea side has a second sign: the Door of Return. The descendants come back through it as guests."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_castle_guide"),
+        ),
+    },
+)

@@ -839,6 +839,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_milestones,
     },
     PackDerivedFamily {
+        domain: ambition_content_schemas::start_profiles::START_PROFILES_SCHEMA,
+        publish: publish_start_profile,
+    },
+    PackDerivedFamily {
         domain: ambition_content_schemas::npc_lives::NPC_LIVES_SCHEMA,
         publish: crate::npc_lives::publish,
     },
@@ -1494,6 +1498,25 @@ pub(crate) fn publish_flag_chains(
 ) {
     let chains = ambition_content_schemas::flag_chains::lowered_flag_chains(pack).cloned().unwrap_or_default();
     world.insert_resource(crate::intro::route_state::FlagChains(chains));
+}
+
+/// The run keeps the profile that it began with, as the candidate now states
+/// it, and the gate directory reads it again. The start room and the starting
+/// bag are the inputs of a new process: a run that has begun does not get them
+/// again. A profile that the candidate does not state stays as it was.
+pub(crate) fn publish_start_profile(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    use crate::start_profile::AppliedStartProfile;
+    let Some(name) = world.get_resource::<AppliedStartProfile>().map(|applied| applied.name.clone()) else { return };
+    let Some(profile) = ambition_content_schemas::start_profiles::lowered_start_profiles(pack)
+        .and_then(|profiles| profiles.select(Some(&name)).cloned())
+    else {
+        return;
+    };
+    world.insert_resource(AppliedStartProfile { name, profile });
+    publish_gate_directory(world, pack);
 }
 
 /// Absent in the candidate means a story with no milestones, as at startup.

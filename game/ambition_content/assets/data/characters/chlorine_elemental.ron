@@ -1,0 +1,23 @@
+(
+    characters: {
+        "chlorine_elemental": (
+            hall_dialogue_id: Some("hall_chlorine_elemental"),
+            display_name: "Chlorine Elemental",
+            manifest: "sprites/full/chlorine_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            cast: (importance: Background),
+            tags: ["elemental"],
+            max_health: Some(4),
+            barks: (
+                hall: ["*a yellow-green fog hugs the floor; it is heavier than the air and knows it*", "*element seventeen, sitting low and smelling of a swimming pool*"],
+                on_hit: ["*the cloud thins, then gathers again*"],
+                idle: ["*it pools in the low places*"],
+            ),
+        ),
+    },
+)

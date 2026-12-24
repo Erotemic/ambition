@@ -847,7 +847,6 @@ pub fn update_speech_bubbles(
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     owners: Query<&ambition_sim_view::presented_pose::PresentedPose>,
-    bodies: Query<&ambition_platformer2d_core::BodyKinematics>,
     mounts: ambition_sim_view::TallMounts,
     mut query: Query<(
         Entity,
@@ -887,7 +886,7 @@ pub fn update_speech_bubbles(
             // The side is taken once: a speaker that crosses the middle of the
             // room does not throw the line over to the other side.
             if label.aside == 0.0 {
-                if let Some(body) = bubble.speaker.and_then(|speaker| bodies.get(speaker).ok()) {
+                if let Some(body) = bubble.speaker.and_then(|speaker| owners.get(speaker).ok()) {
                     let outward = bubble.speaker.and_then(|speaker| mounts.side_of(speaker));
                     label.beside = outward.is_some();
                     let side = outward.unwrap_or(if bubble.pos.x > world.0.size.x * 0.5 { -1.0 } else { 1.0 });

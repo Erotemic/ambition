@@ -11,7 +11,7 @@
 //! stand open in a level that has no axe at all. That distinction is the whole
 //! reason the outcome is not a `bool`.
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec,
 };
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
@@ -66,7 +66,7 @@ pub fn is_held(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         .map(|(_, custody)| *custody);
     match found {
         Some(custody) => ConditionOutcome::from_bool(!custody.in_world(), || {
-            ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+            ambition_authored_logic::WhyNot::new(
                 "item.is_held",
                 wanted.as_str(),
                 "the occurrence is lying in the world, in nobody's custody",
@@ -107,7 +107,7 @@ pub fn held_by_a_player(world: &World, args: &[AuthoredArg]) -> ConditionOutcome
         _ => false,
     };
     ConditionOutcome::from_bool(driven, || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+        ambition_authored_logic::WhyNot::new(
             "custody.held_by_a_player",
             wanted.as_str(),
             "no player's body holds the occurrence",

@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_evil_prentice": (
+            display_name: "Silas Prentice",
+            // Prints the Lower Godwin Gazette behind the bakery's flour.
+            manifest: "sprites/full/evil_prentice_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 175 cm.
+            standing_height: Some(67.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "castle_godwin", "peaceful"],
+            barks: (
+                idle: ["You're not an inspector. Good.", "One sheet, both sides, every night."],
+                hall: ["The castle's decrees on the front. What they mean on the back.", "The castle's inspectors can't find a press in a bakery. They've looked. They found bread."],
+            ),
+            hall_dialogue_id: Some("hall_npc_evil_prentice"),
+        ),
+    },
+)

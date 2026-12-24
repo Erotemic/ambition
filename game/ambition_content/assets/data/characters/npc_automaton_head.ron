@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_automaton_head": (
+            display_name: "The Head",
+            // The read/write head of the Busy Beaver's machine: a carriage with a lens, a stamp and five state lamps.
+            manifest: "sprites/full/automaton_head_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // Knee high: a carriage on a rail.
+            standing_height: Some(32.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "automaton", "peaceful", "machine"],
+            barks: (
+                idle: ["Read. Write. Move. Again.", "State B. No, C."],
+                hall: ["Read. Write. Move. Change state. Five states can keep me busy for 47,176,870 steps.", "For five states, someone finally proved the maximum running time. For six, ask me later. Much later."],
+            ),
+            hall_dialogue_id: Some("hall_npc_automaton_head"),
+        ),
+    },
+)

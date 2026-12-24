@@ -1,0 +1,27 @@
+(
+    characters: {
+        "kappa": (
+            hall_dialogue_id: Some("hall_kappa"),
+            display_name: "Kappa",
+            tumbles: true,
+            manifest: "sprites/full/kappa_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(60.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            provoked_profile: Some("kappa_defender"),
+            locomotion_preset: Some("hall_walk"),
+            abilities: Some([Walk, Jump, Swim, Attack]),
+            cast: (importance: Background),
+            tags: ["fantasy"],
+            max_health: Some(4),
+            barks: (
+                hall: ["Mind the bow. If you bow, I bow, and the water in my head spills.", "Do you have a cucumber? I ask everyone. Nobody ever does."],
+                on_hit: ["My dish!"],
+                provoked: ["Back off."],
+                idle: ["*it tips its head, very carefully, to keep the water level*"],
+            ),
+        ),
+    },
+)

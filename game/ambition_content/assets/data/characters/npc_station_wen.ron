@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_station_wen": (
+            display_name: "Wen Liang",
+            manifest: "sprites/full/station_wen_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 156 cm.
+            standing_height: Some(60.4),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["station", "retired", "peaceful"],
+            barks: (
+                idle: ["Forty years, and it still looks new.", "The first link held three seconds."],
+                hall: ["I tuned this station's first stable ring. Now people commute through it.", "Cheap power made gates common. It did not make them cheap.", "Look down. That is why anyone comes up here."],
+            ),
+            hall_dialogue_id: Some("hall_npc_station_wen"),
+        ),
+    },
+)

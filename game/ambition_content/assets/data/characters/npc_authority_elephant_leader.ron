@@ -1,0 +1,19 @@
+(
+    characters: {
+        // Candidates for the Gate Authority's highest office, drawn as alternatives
+        // (the renderer's chargen files say so); none is cast yet.
+        "npc_authority_elephant_leader": (
+            display_name: "Gate Administration Chancellor",
+            manifest: "sprites/full/authority_elephant_leader_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 200 cm.
+            standing_height: Some(77.5),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "faction_leader", "ga_duty_civilian_command", "elephant"],
+            hall_dialogue_id: Some("hall_npc_authority_elephant_leader"),
+        ),
+    },
+)

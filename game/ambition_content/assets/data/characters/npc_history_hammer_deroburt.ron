@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_hammer_deroburt": (
+            display_name: "Hammer DeRoburt",
+            // Hammer DeRoburt (1922-1992), head chief of Nauru, who led it to independence in 1968.
+            manifest: "sprites/full/history_hammer_deroburt_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "nauru", "peaceful"],
+            barks: (
+                idle: ["I have a court date.", "*he straightens a folder of papers*", "Nauruans decide for Nauru."],
+                hall: ["In 1943 Japan sent 1,200 of us to Chuuk. Hundreds died. When we came home, I decided Nauru would be ours.", "Independence in 1968, the phosphate company in 1970, and in 1989 the International Court. Money does not grow coral back."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_hammer_deroburt"),
+        ),
+    },
+)

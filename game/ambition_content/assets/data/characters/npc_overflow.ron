@@ -1,0 +1,20 @@
+(
+    characters: {
+        "npc_overflow": (
+            display_name: "Overflow",
+            hall_dialogue_id: Some("hall_npc_overflow"),
+            manifest: "sprites/full/gradient_sentinel_boss_spritesheet.ron",
+            attack_vfx: Some("overflow_strike_fx"),
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(203.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "aerial"],
+        barks: (
+            hall: ["Bounds are a suggestion I have stopped taking.", "Add one more. Go on. See what happens."],
+        ),
+        ),
+    },
+)

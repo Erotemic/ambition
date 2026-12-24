@@ -1,0 +1,37 @@
+(
+    characters: {
+        "compsognathus": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "CompSci-gnathus",
+            tumbles: true,
+            manifest: "sprites/full/compsognathus_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(26.0),
+            composition: None,
+            default_action_set: "compsognathus_bite",
+            locomotion: Some((run_speed: 265.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 460.0,
+                attack_range: 22.0,
+                patrol_effort: 0.6,
+                chase_effort: 1.0,
+                // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): A pack that darts: each takes its turn, bites and skips back out.
+                retreat_after_swing_s: 0.4,
+                attack_cooldown_s: 0.3,
+                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.6)), flinch_back_s: 0.3, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(1),
+            tags: ["enemy", "dinosaur"],
+            cues: (notice: Some("enemy.compsognathus.notice"), tell: Some("enemy.compsognathus.tell"), swing: Some("enemy.compsognathus.swing")),
+        barks: (
+            on_hit: ["Chrrp!", "Segfault!"],
+            provoked: ["Chrrp chrrp chrrp!"],
+            idle: ["Chrrp.", "It compiles.", "It compiles on MY machine."],
+            hall: ["It compiles. I did not say it works. Chrrp.", "There are three of us in every room. That is called redundancy."],
+        ),
+        hall_dialogue_id: Some("hall_compsognathus"),
+        ),
+    },
+)

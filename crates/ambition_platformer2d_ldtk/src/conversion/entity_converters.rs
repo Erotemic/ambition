@@ -1628,6 +1628,8 @@ pub(super) fn convert_switch(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, St
             |line| ambition_platformer2d_world::rooms::SwitchCommandSpec {
                 switch_id: id_for_command,
                 line,
+                requires: field_text(entity, "requires"),
+                otherwise: field_text(entity, "otherwise"),
             },
         )
         .into_iter()

@@ -158,7 +158,7 @@ def _without_superseded(rid, entities):
 
 
 def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zoom=None, extra="", dangerous=False,
-         parallax_theme=None, paint=(), area=None, camera=None):
+         parallax_theme=None, paint=(), area=None, camera=None, view_lift=0):
     """The spec text of a room: its camera and title are added here.
 
     `area`: the room that this level is a part of, when several levels make
@@ -172,6 +172,9 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
     `dangerous`: the room is out of town, where an NPC on the player's side
     joins the player's fights (`RoomMetadata::dangerous`).
 
+    `view_lift`: how far over the body the camera looks (world px), so a
+    street shows less of the ground under it.
+
     Set `parallax_theme` when the room uses a different terrain theme from
     its biome.
     """
@@ -179,6 +182,8 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
     w, h = size
     entities = _without_superseded(rid, entities)
     cam = {**({"zoom": zoom} if zoom else {}), **(camera or {})}
+    if view_lift:
+        cam["target_offset_y"] = -view_lift
     looks = "".join(f'\n    {key}: "{value}",' for key, value in (
         ("biome", biome), ("parallax_theme", parallax_theme or biome), ("music_track", music)) if value)
     danger = "\n    dangerous: true," if dangerous else ""

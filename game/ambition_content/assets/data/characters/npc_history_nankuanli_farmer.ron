@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_nankuanli_farmer": (
+            display_name: "Farmer of Nankuanli",
+            // An original farmer of Nankuanli in southern Taiwan, about 2500 BCE, with a sheaf of millet and a stone knife.
+            manifest: "sprites/full/history_nankuanli_farmer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 164 cm.
+            standing_height: Some(63.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "taiwan", "peaceful"],
+            barks: (
+                idle: ["Mind the dog. She minds you.", "*he tests a millet head between his teeth*", "Millet on the slope, rice in the wet."],
+                hall: ["At Nankuanli we buried our dogs with care, as we buried people. Your diggers found them nearly five thousand years later.", "Every generation a few of us sailed south over the channel to the Batanes and Luzon. Their grandchildren reached half the world."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_nankuanli_farmer"),
+        ),
+    },
+)

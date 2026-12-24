@@ -1157,6 +1157,8 @@ pub use ambition_menu as menu;
 pub use ambition_mount as mount;
 pub use ambition_persistence as persistence;
 pub use ambition_platformer2d_actor as actors;
+/// Residents' daily lives.
+pub use ambition_npc_lives as lives;
 /// Actor construction planning: a room's placements and staged actors lowered
 /// into one checked plan.
 pub use ambition_platformer2d_construction as construction;
@@ -1223,6 +1225,7 @@ pub mod extension {
     };
 }
 pub use ambition_platformer2d_shared_tangle as platformer;
+pub use ambition_authored_logic as authored_logic;
 /// The camera's live presentation state; its requests and tunings are `platformer::camera_ease`.
 pub use ambition_camera_presentation as camera_presentation;
 #[cfg(feature = "ambition_portal2d")]

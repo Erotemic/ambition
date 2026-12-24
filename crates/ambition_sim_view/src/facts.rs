@@ -374,14 +374,14 @@ pub fn drawn_in_the_hand(
 }
 
 #[cfg(feature = "simulation")]
-type Instrument = Option<&'static ambition_platformer2d_actor::body::performance::PlayingItem>;
+type Instrument = Option<&'static ambition_npc_lives::performance::PlayingItem>;
 #[cfg(not(feature = "simulation"))]
 type Instrument = ();
 
 /// The instrument playing row draws the item on the rig. A performer who
 /// carries the item to its station has it in the hand, like any other item.
 #[cfg(feature = "simulation")]
-fn drawn_by_the_playing_row(item: Option<&ambition_platformer2d_actor::body::performance::PlayingItem>) -> bool {
+fn drawn_by_the_playing_row(item: Option<&ambition_npc_lives::performance::PlayingItem>) -> bool {
     item.is_some_and(|item| item.playing_at().is_some())
 }
 #[cfg(not(feature = "simulation"))]

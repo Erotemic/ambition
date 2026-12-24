@@ -1,0 +1,23 @@
+(
+    characters: {
+        // Budj Bim (wave L1). The farmer and the weaver are original.
+        "npc_history_kooyang_farmer": (
+            display_name: "Kooyang Farmer",
+            // An original Gunditjmara man of Budj Bim, who sets woven traps in the stone weirs for kooyang (eels).
+            manifest: "sprites/full/history_kooyang_farmer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 172 cm.
+            standing_height: Some(66.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "budj_bim", "peaceful"],
+            barks: (
+                idle: ["The water is rising.", "*he settles the trap in the gap of the weir*", "Step on the stones, not in the channels."],
+                hall: ["Our old people cut these channels in the lava for at least 6,600 years. Some hold eels in ponds for months. That is farming.", "Budj Bim erupted about 37,000 years ago. People were here to see it. We are still here."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_kooyang_farmer"),
+        ),
+    },
+)

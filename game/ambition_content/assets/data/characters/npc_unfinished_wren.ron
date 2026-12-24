@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_unfinished_wren": (
+            display_name: "Wren (Fixer)",
+            // A small instance of Wren, with a wrench. It reuses the published
+            // Wren sheet until the small-instance look is settled.
+            manifest: "sprites/full/wren_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // About a metre tall.
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "unfinished", "agent", "peaceful"],
+            barks: (
+                idle: ["It works. I tested it.", "Bounded task. Boundless enthusiasm."],
+                hall: ["I have never failed to finish a job. Sometimes I finish the wrong one, beautifully.", "Give me a job with edges and I'll finish it twice."],
+            ),
+            hall_dialogue_id: Some("hall_npc_unfinished_wren"),
+        ),
+    },
+)

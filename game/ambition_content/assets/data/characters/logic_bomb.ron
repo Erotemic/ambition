@@ -1,0 +1,37 @@
+(
+    characters: {
+        // Logic Bomb: a volatile Automaton beetle that detonates after its fuse.
+        "logic_bomb": (
+            hall_dialogue_id: Some("hall_logic_bomb"),
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Logic Bomb",
+            manifest: "sprites/full/logic_bomb_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(50.0),
+            composition: None,
+            default_action_set: "logic_bomb_detonate",
+            death_traits: Some((explodes_on_death: true, death_sound: Some("enemy.robot.death_spark"), corpse: Some(Gone))),
+            locomotion: Some((run_speed: 155.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 420.0,
+                attack_range: 40.0,
+                patrol_effort: 0.40,
+                chase_effort: 0.9,
+                shares_sightings: false,
+                tactics: (notice_s: 0.45),
+            )),
+            max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "automaton", "bug", "beetle", "volatile"],
+            cues: (tell: Some("enemy.exploding_mite.tell")),
+            barks: (
+                on_hit: ["*the fuse brightens*"],
+                provoked: ["Condition met."],
+                idle: ["*click*"],
+                hall: ["If and only if."],
+            ),
+        ),
+    },
+)

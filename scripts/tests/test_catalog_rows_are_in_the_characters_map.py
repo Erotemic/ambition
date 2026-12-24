@@ -10,6 +10,9 @@ import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from content_tables import catalog_text, files  # noqa: E402
 CATALOG = REPO / "game/ambition_content/assets/data/character_catalog.ron"
 
 #: Maps at the top level of the catalog, in the order they appear.
@@ -84,7 +87,7 @@ def _misplaced_rows(text: str) -> tuple[list[str], int]:
 
 
 def test_every_character_shaped_row_lives_in_the_characters_map():
-    text = CATALOG.read_text(encoding="utf8")
+    text = catalog_text(CATALOG)
     assert any(name == "characters" for name, _, _ in _map_spans(text)), (
         "the catalog has no `characters:` map — this scan is reading the wrong "
         "file and is about to pass over nothing"
@@ -101,9 +104,19 @@ def test_every_character_shaped_row_lives_in_the_characters_map():
     )
 
 
+def test_every_split_file_is_in_the_pack_and_holds_its_own_character():
+    """A file that `pack.ron` does not name is content the game never reads."""
+    declared = set(re.findall(r'\(path: "([^"]+)"', (CATALOG.parents[1] / "pack.ron").read_text(encoding="utf8")))
+    split = files(CATALOG)[1:] + files(CATALOG.with_name("prop_sheets.ron"))
+    unread = [path.name for path in split if path.relative_to(CATALOG.parents[1]).as_posix() not in declared]
+    assert not unread, f"`pack.ron` does not name: {unread}"
+    strays = [path.name for path in files(CATALOG)[1:] if _ROW.findall(path.read_text(encoding="utf8")) != [path.stem]]
+    assert not strays, f"a file in `characters/` states one row, with the id of its name: {strays}"
+
+
 def test_the_scan_would_notice_a_row_in_the_wrong_map():
     """The poison: the same row, planted in a preset map, has to be reported."""
-    text = CATALOG.read_text(encoding="utf8")
+    text = catalog_text(CATALOG)
     spans = _map_spans(text)
     presets = next((name for name, _, _ in spans if name != "characters"), None)
     assert presets, "the catalog has only one map, so misplacement is unsayable"

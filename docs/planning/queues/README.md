@@ -1,7 +1,7 @@
 # Work queues
 
 **State:** LIVE since 2026-12-23. These five pages select the work.
-[`queue.md`](../queue.md) keeps old rows for their detail and selects nothing.
+[`queue.md`](../queue.md) is empty; its old rows are in Git.
 
 **Target:** a player can play the first act from start to end. The act ends
 with Western independence. Story and world work go together. The place comes
@@ -125,7 +125,7 @@ problem, it is a new item.
 | Scene, quest and fact schemas | Agent 2 | Ask for a field. Do not add a second format. |
 | Encounter in a room | Agent 1 | Agent 3 supplies the fight. |
 | Song and table activities | Agent 4 | A story calls a command and reads the result. |
-| `character_catalog.ron`, `prop_sheets.ron` | Agent 5 | Keep edits small until the split lands. |
+| `data/characters/`, `data/prop_sheets/` | The agent whose character or prop it is | Use one file for each character, and one for each prop family. `pack.ron` lists each file. The shared presets stay in `character_catalog.ron`. |
 
 ## Work that no queue selects
 

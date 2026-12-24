@@ -46,7 +46,7 @@ slice is below ("The first slice"). It is also the foundation
 [`agentic-character-runtime.md`](agentic-character-runtime.md) needed.
 
 **Explanation vocabulary.** For "why is this route shut", reuse `WhyNot { term,
-subject, observed }` (`shared_tangle/src/authored_logic/mod.rs`), which
+subject, observed }` (`ambition_authored_logic/src/lib.rs`), which
 `GatedLockWallVerdicts` publishes per authored wall. It explains policy gates
 only, not physical reachability. It has no production reader yet. So:
 

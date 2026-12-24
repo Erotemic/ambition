@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_basket_weaver": (
+            display_name: "Basket Weaver",
+            // An original Gunditjmara woman of Budj Bim, who plaits eel traps of sedge.
+            manifest: "sprites/full/history_basket_weaver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 162 cm.
+            standing_height: Some(62.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "budj_bim", "peaceful"],
+            barks: (
+                idle: ["Over, under, over, under.", "*she pulls the sedge tight*", "Hold this end for me."],
+                hall: ["An eel trap has a neck the eel swims into and not out of. A good one lasts many seasons.", "The lake was drained for farms. In 2010 our people brought the water back. In 2019 the world listed it as heritage."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_basket_weaver"),
+        ),
+    },
+)

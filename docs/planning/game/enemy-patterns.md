@@ -2830,7 +2830,7 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   The admiral needs no beat: every room that places it stands it still, and
   provoked it fights as `Smash`. The other skirmisher profiles have no
   notice art or cue yet and keep fighting on first sight.
-  [ENEMY-NOTICE](../queue.md#enemy-notice--complete-first-sight-beats-on-the-existing-brain-paths---done-2026-11-18).
+  ENEMY-NOTICE.
 - **Running attacks need an approach.** Holding in a band slows the
   body. The Enforcer can use its running kick after it leaves that
   band and closes the distance.

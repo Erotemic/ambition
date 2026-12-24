@@ -1,0 +1,28 @@
+(
+    characters: {
+        "npc_eve": (
+            display_name: "Eve",
+            cast: (importance: Primary),
+            manifest: "sprites/full/eve_sculpted_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            // A body: Smash seats it and the adventure builds it (the row was
+            // unbuildable without one, so neither did).
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
+            tags: ["hub", "peaceful"],
+        barks: (
+            on_hit: ["Really?", "Was that necessary?", "I was having a nice day."],
+            provoked: ["Don't make me regret this!"],
+            idle: ["Same sender. Different length.", "I wonder where that one went.", "Another encrypted message."],
+            hall: ["Oh, another message.", "They've encrypted this one as well."],
+        ),
+        hall_dialogue_id: Some("hall_npc_eve"),
+        ),
+    },
+)

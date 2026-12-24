@@ -1,7 +1,7 @@
 # Smash Siblings: foundational fighter poses and expressive motion
 
 **Status:** Base pose art and wiring are complete. Remaining visual work is selected in
-[POSE-CONTINUITY](../queue.md#pose-continuity--one-visual-transition-path-after-the-completed-base-poses) (2026-10-31).
+POSE-CONTINUITY (2026-10-31).
 **Current shared customers:** Scout and campaign bodies in Ambition; fighters in Smash.
 The original base-pose pass used Smash first. CLIP1–CLIP3 below are shared work.
 **Scope:** Character art, presentation selection and prepared source-time
@@ -53,7 +53,7 @@ A rough fighter with clear reactions should come before a fluid fighter that reu
 
 The goal is a reusable visual vocabulary. A small set of authored base poses can support more visual states than Melee's explicit motion-state enumeration through facing, phase, direction, severity, pose composition, and character-specific art. Do not create a separate gameplay state for each possible visual combination.
 
-This is a focused design document, not a second execution queue. Keep the live work in `docs/planning/queue.md` and the Smash feature inventory in `docs/planning/demos/smash-parity-inventory.md`.
+This is a focused design document, not a second execution queue. Keep the live work in `docs/planning/queues/` and the Smash feature inventory in `docs/planning/demos/smash-parity-inventory.md`.
 
 ## Evidence from Melee
 

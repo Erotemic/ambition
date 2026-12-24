@@ -412,14 +412,14 @@ pub fn lock_walls(world: &World, scope: Entity) -> LockWalls {
     }).collect()}
 }
 
-const KEY: ambition_platformer2d_shared_tangle::authored_logic::ParamSpec = ambition_platformer2d_shared_tangle::authored_logic::ParamSpec {
-    name: "key", kind: ambition_platformer2d_shared_tangle::authored_logic::ParamKind::Name,
+const KEY: ambition_authored_logic::ParamSpec = ambition_authored_logic::ParamSpec {
+    name: "key", kind: ambition_authored_logic::ParamKind::Name,
     summary: "the world value's key, as `set_world_value` writes it",
 };
 
 /// `world.value_is(key, value)`: the world value `key` is `value`.
-pub fn value_is_descriptor() -> ambition_platformer2d_shared_tangle::authored_logic::ConditionDescriptor {
-    use ambition_platformer2d_shared_tangle::authored_logic::*;
+pub fn value_is_descriptor() -> ambition_authored_logic::ConditionDescriptor {
+    use ambition_authored_logic::*;
     ConditionDescriptor {
         id: ConditionId::new("world", "value_is"),
         summary: "true while the named world value is the given text, whole number or truth",
@@ -429,9 +429,9 @@ pub fn value_is_descriptor() -> ambition_platformer2d_shared_tangle::authored_lo
 }
 
 /// `world.value_is`: an absent value is no value, so not satisfied.
-pub fn value_is(world: &World, args: &[ambition_platformer2d_shared_tangle::authored_logic::AuthoredArg])
-    -> ambition_platformer2d_shared_tangle::authored_logic::ConditionOutcome {
-    use ambition_platformer2d_shared_tangle::authored_logic::{ConditionOutcome, WhyNot};
+pub fn value_is(world: &World, args: &[ambition_authored_logic::AuthoredArg])
+    -> ambition_authored_logic::ConditionOutcome {
+    use ambition_authored_logic::{ConditionOutcome, WhyNot};
     let (Some(key), Some(wanted)) = (args[0].as_name(), args[1].as_name()) else {
         return ConditionOutcome::unanswerable("`key` and `value` must be names");
     };
@@ -448,8 +448,8 @@ pub fn value_is(world: &World, args: &[ambition_platformer2d_shared_tangle::auth
 }
 
 /// `world.count_at_least(key, at_least)`: the world count `key` has reached `at_least`.
-pub fn count_at_least_descriptor() -> ambition_platformer2d_shared_tangle::authored_logic::ConditionDescriptor {
-    use ambition_platformer2d_shared_tangle::authored_logic::*;
+pub fn count_at_least_descriptor() -> ambition_authored_logic::ConditionDescriptor {
+    use ambition_authored_logic::*;
     ConditionDescriptor {
         id: ConditionId::new("world", "count_at_least"),
         summary: "true once the named world count is at least the given number (an absent count is 0)",
@@ -458,9 +458,9 @@ pub fn count_at_least_descriptor() -> ambition_platformer2d_shared_tangle::autho
 }
 
 /// `world.count_at_least`: a value that is not a count never reaches it.
-pub fn count_at_least(world: &World, args: &[ambition_platformer2d_shared_tangle::authored_logic::AuthoredArg])
-    -> ambition_platformer2d_shared_tangle::authored_logic::ConditionOutcome {
-    use ambition_platformer2d_shared_tangle::authored_logic::{ConditionOutcome, WhyNot};
+pub fn count_at_least(world: &World, args: &[ambition_authored_logic::AuthoredArg])
+    -> ambition_authored_logic::ConditionOutcome {
+    use ambition_authored_logic::{ConditionOutcome, WhyNot};
     let (Some(key), Some(threshold)) = (args[0].as_name(), args[1].as_number()) else {
         return ConditionOutcome::unanswerable("`key` must be a name and `at_least` a number");
     };

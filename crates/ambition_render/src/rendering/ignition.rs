@@ -60,10 +60,11 @@ pub(super) fn install(app: &mut App) {
     }
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     bevy::asset::embedded_asset!(app, "ignition.wgsl");
-    let tongues = fire_sheet(app, FLAME_TONGUES);
-    let auras = AURA_SHEETS.map(|(style, path)| (style, fire_sheet(app, path)));
+    let server = app.world().get_resource::<AssetServer>().cloned();
+    let empty = app.world_mut().resource_mut::<Assets<Image>>().add(Image::transparent());
+    let auras = AURA_SHEETS.map(|(style, path)| (style, FireSheet::new(path)));
     let solid = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
-    app.insert_resource(FlameAtlas { tongues, auras, solid });
+    app.insert_resource(FlameAtlas { server, empty, tongues: FireSheet::new(FLAME_TONGUES), auras, solid });
     app.add_plugins(Material2dPlugin::<IgnitionMaterial>::default());
     install_planar_mesh_2d::<IgnitionMaterial>(app);
     #[cfg(feature = "card_view")]
@@ -109,8 +110,11 @@ pub(super) fn install(app: &mut App) {
 
 #[derive(Resource)]
 struct FlameAtlas {
-    tongues: Handle<Image>,
-    auras: [(AuraStyle, Handle<Image>); AURA_SHEETS.len()],
+    server: Option<AssetServer>,
+    /// The texture of an app with no asset server.
+    empty: Handle<Image>,
+    tongues: FireSheet,
+    auras: [(AuraStyle, FireSheet); AURA_SHEETS.len()],
     /// One opaque texel: the body a fire bed burns on.
     solid: Handle<Image>,
 }
@@ -135,23 +139,39 @@ const AURA_SHEETS: [(AuraStyle, &str); 7] = [
     (AuraStyle::Null, "sprites/full/entities/aura_null.png"),
 ];
 
-impl FlameAtlas {
-    fn aura(&self, style: AuraStyle) -> Handle<Image> {
-        self.auras.iter().find(|(named, _)| *named == style).map_or_else(Handle::default, |(_, sheet)| sheet.clone())
+/// A sheet that loads when a fire first draws it, and then stays. Together the
+/// sheets are 8 million pixels, and most rooms burn with none of them.
+struct FireSheet {
+    path: &'static str,
+    image: std::sync::OnceLock<Handle<Image>>,
+}
+
+impl FireSheet {
+    fn new(path: &'static str) -> Self {
+        Self { path, image: Default::default() }
     }
 }
 
-fn fire_sheet(app: &mut App, path: &'static str) -> Handle<Image> {
-    use bevy::image::{ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
-    match app.world().get_resource::<AssetServer>() {
-        Some(server) => server
-            .load_builder()
-            .with_settings(|settings: &mut ImageLoaderSettings| {
-                settings.is_srgb = false;
-                settings.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor::linear());
+impl FlameAtlas {
+    fn aura(&self, style: AuraStyle) -> Handle<Image> {
+        self.auras.iter().find(|(named, _)| *named == style).map_or_else(Handle::default, |(_, sheet)| self.sheet(sheet))
+    }
+
+    fn sheet(&self, sheet: &FireSheet) -> Handle<Image> {
+        use bevy::image::{ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
+        let Some(server) = &self.server else { return self.empty.clone() };
+        sheet
+            .image
+            .get_or_init(|| {
+                server
+                    .load_builder()
+                    .with_settings(|settings: &mut ImageLoaderSettings| {
+                        settings.is_srgb = false;
+                        settings.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor::linear());
+                    })
+                    .load(sheet.path)
             })
-            .load(path),
-        None => app.world_mut().resource_mut::<Assets<Image>>().add(Image::transparent()),
+            .clone()
     }
 }
 
@@ -656,7 +676,7 @@ fn sample_sprite(
             sampling: Vec4::new(f32::from(steps), source.mask_opacity.max(0.01), sense, embers * flames.look.embers),
             flame_sprites: match flames.look.form {
                 FlameForm::Aura(style) => atlas.aura(style),
-                FlameForm::Fire | FlameForm::Candle => atlas.tongues.clone(),
+                FlameForm::Fire | FlameForm::Candle => atlas.sheet(&atlas.tongues),
             },
             shape: [
                 Vec4::new(

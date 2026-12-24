@@ -1,0 +1,24 @@
+(
+    characters: {
+        "lich": (
+            display_name: "Lich",
+            tumbles: true,
+            manifest: "sprites/full/lich_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(72.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "lich_bolt",
+            provoked_profile: Some("lich_defender"),
+            locomotion: Some((run_speed: 140.0, move_style: Float)),
+            tags: ["fantasy", "undead", "skeleton", "lich", "magic"],
+            hall_dialogue_id: Some("hall_lich"),
+            max_health: Some(12),
+            barks: (
+                hall: ["The crown has outlasted two kingdoms. The robe needed more work."],
+                on_hit: ["Leave me."],
+                provoked: ["So be it."],
+            ),
+        ),
+    },
+)

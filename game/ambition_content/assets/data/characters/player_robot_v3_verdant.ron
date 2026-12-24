@@ -1,0 +1,14 @@
+(
+    characters: {
+        "player_robot_v3_verdant": (
+            display_name: "Scout (Verdant)",
+            manifest: "sprites/full/player_robot_v3_spritesheet.ron",
+            color_shift: Some((hue_degrees: 210.0, saturation: 0.9)),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("player_robot_v3"),
+            generation: Some((lineage: "player_robot_v3", era: "recolor_verdant")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

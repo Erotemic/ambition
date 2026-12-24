@@ -37,7 +37,7 @@ use crate::body::BrainCommand;
 const WITNESSED_THREAT_TICKS: u64 = 180;
 
 #[derive(Component, Clone)]
-pub(crate) struct WitnessedThreat {
+pub struct WitnessedThreat {
     until: u64,
 }
 
@@ -69,7 +69,7 @@ struct FightParticipant {
     blows: Option<Entity>,
 }
 
-pub(super) fn has_fighting_move(
+pub fn has_fighting_move(
     repertoire: Option<&ambition_characters::brain::ActionSet>,
     moveset: Option<&ambition_combat::moveset::ActorMoveset>,
 ) -> bool {
@@ -86,7 +86,7 @@ pub(super) fn has_fighting_move(
 /// neither stays out of the fight, as it does when struck. It notices a foe
 /// only inside its fighting mind's `aggro_radius`.
 #[allow(clippy::type_complexity)]
-pub(crate) fn rally_allies_to_the_fight(
+pub fn rally_allies_to_the_fight(
     mut commands: Commands,
     prepared: ambition_characters::prepared::SessionCast,
     relations: Option<Res<FactionRelations>>,

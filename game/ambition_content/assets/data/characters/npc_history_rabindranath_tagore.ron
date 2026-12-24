@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_rabindranath_tagore": (
+            display_name: "Rabindranath Tagore",
+            // Rabindranath Tagore (1861-1941), poet, composer and painter of Bengal, the first Nobel laureate from outside Europe, with a book and a pen.
+            manifest: "sprites/full/history_rabindranath_tagore_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "bengal", "peaceful"],
+            barks: (
+                idle: ["Where the mind is without fear...", "*he hums a tune he has just written*", "Let me finish this song. I have written two thousand."],
+                hall: ["In 1913 I was given the Nobel Prize for Gitanjali, the first to anyone outside Europe. Two countries sing my songs as their anthems: Bangladesh and India.", "In 1919, after the massacre at Amritsar, I gave my knighthood back. Some honours are heavier than others."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_rabindranath_tagore"),
+        ),
+    },
+)

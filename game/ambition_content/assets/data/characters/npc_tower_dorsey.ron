@@ -1,0 +1,25 @@
+(
+    characters: {
+        "npc_tower_dorsey": (
+            display_name: "Private Dorsey",
+            // The sentry by the hub door.
+            tumbles: true,
+            manifest: "sprites/full/tower_dorsey_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.7),
+            composition: None,
+            default_brain: "stand_still",
+            // A fighter: a soldier. Its kit is the body's, so it fights back when
+            // struck, and joins the player's fight in a dangerous room.
+            default_action_set: "striker_swipe",
+            tags: ["townsfolk", "military_tower", "soldier", "sentry", "peaceful"],
+            barks: (
+                idle: ["Halt!", "*stands very still*"],
+                hall: ["Two years on this door. It has never once tried anything.", "Military clearance, please."],
+            ),
+            hall_dialogue_id: Some("hall_npc_tower_dorsey"),
+        ),
+    },
+)

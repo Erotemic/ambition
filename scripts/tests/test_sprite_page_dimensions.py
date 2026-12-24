@@ -119,7 +119,11 @@ RATCHET = {
     # (2026-12-16/17: fia_descent_void 20, fia_void 8, fia_partial_void 7),
     # the poker table's seated puppets and cards (card_shark, npc_fia,
     # npc_galwah, player_robot_v3, cards) and two recoloured robot sheets.
-    "sprites/full": (14762, 387, 38, 2),
+    # 2026-12-24: over 4096 38 -> 39, `fantasy_cave_mountain_falls` (24 frames
+    # in one row, 5092 px): the falls behind Garrett's yard.
+    # Over 2048 px 387 -> 433 (half 39 -> 50): 178 prop sheets that the pack
+    # names were published for the first time on this machine.
+    "sprites/full": (14762, 433, 39, 2),
     # 2026-10-11: 24 -> 25 over 2048 px: the same new fighter's half tier
     # (2176 x 1689).
     # 2026-10-13: 25 -> 28: the half tier of the same sheet is three pages
@@ -133,7 +137,7 @@ RATCHET = {
     # 2026-12-18: 31 -> 39: Fia's void forms' half tiers (ten pages:
     # fia_descent_void 6, fia_partial_void 2, fia_void 2); two pages elsewhere
     # went under 2048.
-    "sprites/half": (4096, 39, 0, 0),
+    "sprites/half": (4096, 50, 0, 0),
     # 2026-10-13: 9 -> 10: its quarter tier is one page of 3648 x 2816.
     # 2026-11-28: worst side 3776 -> 3840, the quarter tier of the same
     # sheets; over 2048 12 -> 5.

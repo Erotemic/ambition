@@ -1,0 +1,28 @@
+(
+    characters: {
+        "anchoring_bias": (
+            display_name: "Anchoring Bias",
+            hall_dialogue_id: Some("hall_anchoring_bias"),
+            manifest: "sprites/full/anchoring_bias_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(84.0),
+            default_action_set: "anchoring_bias_slam",
+            locomotion: Some((run_speed: 70.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 260.0,
+                attack_range: 80.0,
+                patrol_effort: 0.25,
+                chase_effort: 0.75,
+                attack_cooldown_s: 1.05,
+                tactics: (notice_s: 0.6),
+            )),
+            max_health: Some(8),
+            mass: Some(4.0),
+            tags: ["enemy", "neural", "cognitive_bias", "heavy"],
+            barks: (hall: ["My first answer stands."], idle: ["My first answer stands."], provoked: ["I said right here."]),
+        ),
+    },
+)

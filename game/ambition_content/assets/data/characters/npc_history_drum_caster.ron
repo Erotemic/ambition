@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_drum_caster": (
+            display_name: "The Drum Caster",
+            // An original bronze-smith of the Dong Son culture, about 100 BCE, with a bronze drum and tongs.
+            manifest: "sprites/full/history_drum_caster_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 164 cm.
+            standing_height: Some(63.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "dong_son", "peaceful"],
+            barks: (
+                idle: ["Wax, clay, fire, bronze. And a little luck.", "*he taps the drum: the frogs on its rim seem to jump*", "A star in the middle, for the sun. Always."],
+                hall: ["Our drums are cast by the lost wax: carve the pictures in wax, cover it in clay, pour out the wax and pour in the bronze. They have been dug up from southern China to the far islands of Indonesia.", "The frogs on the rim are for the rain. Frogs sing when it comes. A drum with frogs asks for rain, very loudly."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_drum_caster"),
+        ),
+    },
+)

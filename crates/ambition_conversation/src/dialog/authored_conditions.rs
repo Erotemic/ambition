@@ -12,7 +12,7 @@
 use bevy::prelude::*;
 use bevy_yarnspinner::prelude::{DialogueRunner, YarnValue};
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     prepare_authored_arg, AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome, ParamKind,
     RoleBindings,
 };
@@ -159,7 +159,7 @@ fn ask_outcome<const N: usize>(raw_id: &str, raw_args: [YarnValue; N], world: &m
     // is not a source an author can find in a script. ⚠ A Yarn function
     // running with no live conversation is a fixture, not a shipped road; it
     // gets a subject that SAYS so instead of a plausible-looking blank.
-    let asked_by = ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new(
+    let asked_by = ambition_authored_logic::AuthoredAsk::new(
         "dialogue",
         // The runner asked, so it is the presented conversation's node.
         world
@@ -226,7 +226,7 @@ fn prepare_arguments<const N: usize>(
     roles.bind_args(&args).map_err(ConditionOutcome::unanswerable)
 }
 
-fn prepare_argument(id: &ConditionId, param: &ambition_platformer2d_shared_tangle::authored_logic::ParamSpec, value: YarnValue) -> Result<AuthoredArg, ConditionOutcome> {
+fn prepare_argument(id: &ConditionId, param: &ambition_authored_logic::ParamSpec, value: YarnValue) -> Result<AuthoredArg, ConditionOutcome> {
     let arg = match (param.kind, value) {
         (ParamKind::Name, YarnValue::String(name)) => AuthoredArg::Name(name),
         (ParamKind::Number, YarnValue::Number(number)) => AuthoredArg::Number(number as f64),

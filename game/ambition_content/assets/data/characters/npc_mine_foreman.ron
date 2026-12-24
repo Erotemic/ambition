@@ -1,0 +1,17 @@
+(
+    characters: {
+        "npc_mine_foreman": (
+            display_name: "Inez",
+            hall_dialogue_id: Some("hall_npc_mine_foreman"),
+            manifest: "sprites/full/mine_foreman_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(66.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["developed", "townsfolk", "science", "mine", "peaceful"],
+            barks: (hall: ["Count the crew first."]),
+        ),
+    },
+)

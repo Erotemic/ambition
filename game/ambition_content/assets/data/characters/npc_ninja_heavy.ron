@@ -1,0 +1,35 @@
+(
+    characters: {
+        "npc_ninja_heavy": (
+            display_name: "Ninja Heavy",
+            tumbles: true,
+            manifest: "sprites/full/ninja_heavy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            // Its MEASURED height under the ONE spawn box every level places it
+            // with, authored 2026-08-28 (D129). This row had no default, so its
+            // size came out of `ldtk_box x collision_scale / FRAME_H` — a level
+            // rectangle and the sheet's publishing padding, neither of which is a
+            // claim about how tall anybody is. Same output today; the point is
+            // that changing it is now one number.
+            // 198 cm, at the scale of the cast (the header of this file). It was
+            // 55.3 when a person stood 48: one of the heavy crew is taller than the crew.
+            standing_height: Some(76.6),
+            composition: None,
+            default_brain: "",
+            default_action_set: "brute_lunge",
+            // The brute preset's chase speed, so he closes at the pace he
+            // always did.
+            locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
+            named_autonomous_profile: Some("ninja_heavy"),
+            tags: ["enemy", "heavy"],
+            cues: (notice: Some("enemy.ninja_heavy.notice")),
+        barks: (
+            on_hit: ["Silence.", "The heavy shadow falls.", "You have chosen poorly."],
+            provoked: ["The dojo's patience has limits."],
+            hall: ["Others vanish. I arrive. The harder of the two.", "Heavy is not slow. Heavy is what slow pretends to be."],
+        ),
+        hall_dialogue_id: Some("hall_npc_ninja_heavy"),
+        ),
+    },
+)

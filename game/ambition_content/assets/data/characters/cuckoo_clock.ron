@@ -1,0 +1,37 @@
+(
+    characters: {
+        // A walking clock from the Works, with an articulated cuckoo.
+        "cuckoo_clock": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Cuckoo Clock",
+            tumbles: true,
+            manifest: "sprites/full/cuckoo_clock_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(88.0),
+            composition: None,
+            default_action_set: "cuckoo_clock_peck",
+            locomotion: Some((run_speed: 92.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 300.0,
+                attack_range: 78.0,
+                patrol_effort: 0.30,
+                chase_effort: 0.80,
+                attack_cooldown_s: 0.9,
+                tactics: (notice_s: 0.4),
+            )),
+            max_health: Some(6),
+            mass: Some(2.5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "automaton", "machine", "clockwork"],
+            barks: (
+                on_hit: ["*the gears skip*", "You're early."],
+                provoked: ["Right on time!"],
+                idle: ["Tick.", "Tock."],
+                hall: ["The bird does the announcing. I handle scheduling.", "He gets out once an hour. I never get out."],
+            ),
+            hall_dialogue_id: Some("hall_cuckoo_clock"),
+        ),
+    },
+)

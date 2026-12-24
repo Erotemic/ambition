@@ -8,6 +8,3 @@ description = "A rhythm game's rules without Bevy: charts, the state of a run th
 
 [dependencies]
 serde = { workspace = true }
-
-[dev-dependencies]
-ron = { workspace = true }

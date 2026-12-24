@@ -44,6 +44,12 @@ def load():
     return module
 
 
+def _checkout(root: Path) -> None:
+    """What `ldtk.paths` knows a checkout by."""
+    for name in ("crates", "tools"):
+        (root / name).mkdir(parents=True, exist_ok=True)
+
+
 def _world(path: Path, *levels: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"levels": [{"identifier": n} for n in levels]}))
@@ -53,7 +59,8 @@ def test_a_repo_rooted_under_dot_worktrees_still_sees_its_levels(tmp_path, monke
     """⭐ THE REGRESSION, REPRODUCED BY PATH SHAPE ALONE."""
     module = load()
     root = tmp_path / ".worktrees" / "agent-worktree1"
-    _world(root / "game" / "worlds" / "intro.ldtk", "start", "hub")
+    _checkout(root)
+    _world(root / "game" / "g" / "assets" / "worlds" / "intro.ldtk", "start", "hub")
     monkeypatch.setattr(module, "REPO", root)
 
     found = module.worlds()
@@ -70,8 +77,9 @@ def test_a_nested_worktrees_directory_is_still_skipped(tmp_path, monkeypatch):
     one wrong answer for another."""
     module = load()
     root = tmp_path / "main"
-    _world(root / "game" / "worlds" / "intro.ldtk", "start")
-    _world(root / ".worktrees" / "slot" / "game" / "worlds" / "intro.ldtk", "start", "extra")
+    _checkout(root)
+    _world(root / "game" / "g" / "assets" / "worlds" / "intro.ldtk", "start")
+    _world(root / ".worktrees" / "slot" / "game" / "g" / "assets" / "worlds" / "intro.ldtk", "start", "extra")
     _world(root / "target" / "copy" / "intro.ldtk", "junk")
     monkeypatch.setattr(module, "REPO", root)
 
@@ -84,6 +92,7 @@ def test_a_nested_worktrees_directory_is_still_skipped(tmp_path, monkeypatch):
 def test_the_guard_still_refuses_an_empty_sweep(tmp_path, monkeypatch, capsys):
     """The refusal is the property that made this findable; keep it."""
     module = load()
+    _checkout(tmp_path)
     monkeypatch.setattr(module, "REPO", tmp_path)
     # `main` parses sys.argv, which pytest owns — give it its own.
     monkeypatch.setattr(sys, "argv", ["checks/check_authored_levels_survive.py"])

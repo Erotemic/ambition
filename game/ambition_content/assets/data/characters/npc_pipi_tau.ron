@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_pipi_tau": (
+            display_name: "Pipi Tau",
+            manifest: "sprites/full/pipi_tau_spritesheet.ron",
+            portrait: None,
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["mathematician", "problem_runner", "collaborative", "peaceful"],
+        barks: (
+            idle: ["I reduced the impossible problem to six merely rude ones.", "Someone else may already know the lemma I am missing."],
+            hall: ["One full turn is tau. The circle has filed a correction.", "Break the impossible problem into smaller problems with worse attitudes.", "A proof is a multiplayer level with unusually strict collision.", "I do not know the answer yet. Excellent."],
+        ),
+        hall_dialogue_id: Some("hall_npc_pipi_tau"),
+        ),
+    },
+)

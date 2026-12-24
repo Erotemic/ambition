@@ -8,6 +8,7 @@
         "sky/western": (9000.0, 25000.0),
         "sky/science": (53000.0, 24000.0),
         "sky/alien_moon": (31000.0, 42000.0),
+        "sky/comet": (54000.0, 7500.0),
     },
     // The gas giant that the Western and the little moon go round: a picture
     // behind everything, with no pull. Its middle, and the side of its art.

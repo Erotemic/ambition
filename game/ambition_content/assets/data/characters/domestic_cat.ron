@@ -1,0 +1,19 @@
+(
+    characters: {
+        "domestic_cat": (
+            display_name: "Domestic Cat",
+            manifest: "sprites/full/domestic_cat_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(24.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "cat", "felid", "quadruped", "no_hands"],
+            cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
+            barks: (idle: ["*knocks something off a shelf, on purpose*"], hall: ["*knocks something off a shelf, on purpose*"]),
+            hall_dialogue_id: Some("hall_domestic_cat"),
+            max_health: Some(2),
+        ),
+    },
+)

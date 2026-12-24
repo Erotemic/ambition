@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_village_tsuru": (
+            display_name: "Tsuru",
+            // A travelling medicine seller who stays at Ume's tea house each autumn.
+            manifest: "sprites/full/village_tsuru_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 157 cm.
+            standing_height: Some(60.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "ninja_village", "peaceful"],
+            barks: (
+                idle: ["The kettle's on.", "Forty-one villages, and every one has a dog."],
+                hall: ["I leave a box of medicines with every house and come back next autumn. They pay for what they used.", "Nobody pays for what they didn't need. It is the most honest trade in the mountains."],
+            ),
+            hall_dialogue_id: Some("hall_npc_village_tsuru"),
+        ),
+    },
+)

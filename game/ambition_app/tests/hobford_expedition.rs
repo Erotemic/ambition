@@ -1,13 +1,11 @@
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::Platformer2dSimHarness;
+use ambition_platformer2d::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
 use ambition_platformer2d::{
     actors::body::journey::Journeys,
     characters::actor::{BodyHealth, CharacterForm},
     platformer::{
-        authored_logic::{
-            AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome,
-        },
         lifecycle::{AuthoredOccurrences, OccurrenceWhereabouts},
     },
     runtime::journey_dormancy::DormantJourneyPace,
@@ -292,7 +290,7 @@ fn the_mine_opens_at_the_cliff_and_lets_out_in_the_forest() {
 fn a_guard_weighs_the_request_and_returns_to_the_inn() {
     use crate::alices_reading_reaches_bob::npc;
     use crate::common::scenario::Scenario;
-    use ambition_platformer2d::actors::body::life::Life;
+    use ambition_platformer2d::lives::life::Life;
 
     let mut scene = Scenario::in_room(INN);
     let ask = "expedition.ask_guard mine_escort npc_hobford_cricket";

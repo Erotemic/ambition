@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_weird_hermit": (
+            display_name: "Weird Hermit",
+            manifest: "sprites/full/weird_hermit_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["hub", "peaceful"],
+        barks: (
+            on_hit: ["THE SIGNS WARNED OF THIS!", "As predicted by the seventh moon!", "Contact! Brief! Noted!"],
+            provoked: ["The hermitage was not enough!"],
+            idle: ["The patterns are visible if you don't look directly at them.", "I've been alone for so long the silence has opinions.", "They all thought I was wrong. They still do. But they don't know what I know."],
+            hall: ["Look just past the pattern. It confesses when you don't stare.", "The silence developed opinions. I went along with it."],
+        ),
+        hall_dialogue_id: Some("hall_npc_weird_hermit"),
+        ),
+    },
+)

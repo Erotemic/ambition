@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The triceratops is the heavy of the trail: slow, a lot of health, and
+        // its horns hit hard. It is on four legs (the `quadruped` anatomy).
+        "triceratops": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Try-ceratops",
+            manifest: "sprites/full/triceratops_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(92.0),
+            composition: None,
+            default_action_set: "triceratops_gore",
+            locomotion: Some((run_speed: 150.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 640.0,
+                attack_range: 62.0,
+                patrol_effort: 0.3,
+                chase_effort: 1.0,
+                // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): Slow between gores: the gap is the opening.
+                attack_cooldown_s: 1.0,
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(12),
+            mass: Some(8.0),
+            tags: ["enemy", "dinosaur"],
+            cues: (notice: Some("enemy.triceratops.notice"), tell: Some("enemy.triceratops.tell"), swing: Some("enemy.triceratops.swing"), hit: Some("enemy.triceratops.hit")),
+        barks: (
+            on_hit: ["Hrrrmph.", "Caught."],
+            provoked: ["Try me."],
+            idle: ["Hrrrmph.", "Try. Catch. Finally.", "*it paws the ground*"],
+            hall: ["Try. Catch. Finally. Three horns, in that order.", "You may throw what you like. I catch everything."],
+        ),
+        hall_dialogue_id: Some("hall_triceratops"),
+        ),
+    },
+)

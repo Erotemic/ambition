@@ -42,6 +42,7 @@
       "character_catalogs": [
         "game/ambition_app/assets/data/character_catalog.ron",
         "game/ambition_content/assets/data/character_catalog.ron",
+        "game/ambition_content/assets/data/characters",
         "game/ambition_demo_mary_o/assets/data/character_catalog.ron",
         "game/ambition_demo_pocket/assets/data/character_catalog.ron",
         "game/ambition_demo_sanic/assets/data/character_catalog.ron",

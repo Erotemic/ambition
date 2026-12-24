@@ -1,4 +1,4 @@
-//! Ambition's prop sheets (the pack's `data/prop_sheets.ron`) and its
+//! Ambition's prop sheets (the pack's `data/prop_sheets/`) and its
 //! platform looks (`data/platform_looks.ron`).
 //!
 //! A row is keyed by the `kind` a room's prop names (the Noodly Temple's keys
@@ -94,7 +94,7 @@ mod tests {
         let row = r#""temple_key_pesto": (scale: 1.4),"#;
         let with = |replacement: &'static str| {
             crate::pack::compile_pack_with(move |path, text| {
-                if path != "data/prop_sheets.ron" {
+                if path != "data/prop_sheets/temple.ron" {
                     return text;
                 }
                 assert_eq!(text.matches(row).count(), 1, "the probe edits one row");
@@ -114,7 +114,7 @@ mod tests {
         register(&mut app);
         app.register_prop_sheet(
             "super_mary_o_lift",
-            PropSheetSource { world_provider: None, target: "super_mary_o_lift".into(), tuning: Default::default(), packed: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None },
+            PropSheetSource { world_provider: None, target: "super_mary_o_lift".into(), tuning: Default::default(), packed: false, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None },
         );
         let mut next = lowered_prop_sheets(crate::pack::shipped()).cloned().unwrap();
         next.remove("coconut_palm");
@@ -122,7 +122,7 @@ mod tests {
         let dropped = sheets.state(crate::AMBITION_CONTENT_PROVIDER, &next).expect("Ambition's own kinds");
         assert_eq!(dropped, ["coconut_palm"]);
         assert!(tuning_of(&sheets, "coconut_palm").is_none() && sheets.iter().any(|(kind, _)| kind == "super_mary_o_lift"));
-        next.insert("super_mary_o_lift".into(), ambition_sprite_sheet::prop_sheets::AuthoredPropSheet { scale: 1.0, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
+        next.insert("super_mary_o_lift".into(), ambition_sprite_sheet::prop_sheets::AuthoredPropSheet { scale: 1.0, frame_sample_inset: 0, sheet: None, packed: false, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
         assert!(sheets.state(crate::AMBITION_CONTENT_PROVIDER, &next).is_err(), "another provider's kind");
     }
 

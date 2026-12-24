@@ -44,6 +44,9 @@
 # A plain run renders missing, stale and damaged cues and refreshes the
 # registry; --include-shared adds the shared ones.
 #
+# A render also makes the smaller encodings that library.json names (Android).
+# fill_music_profiles.py adds them to a cue that was published before them.
+#
 # Useful environment overrides:
 #   AMBITION_MUSIC_BACKEND=pretty-midi|fluidsynth-cli|fallback|auto
 #                                   # forwarded to the cue renderer

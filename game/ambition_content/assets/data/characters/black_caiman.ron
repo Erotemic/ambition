@@ -1,0 +1,36 @@
+(
+    characters: {
+        // The black caiman: the largest predator of the Amazon, nearly black,
+        // with pale bands on its jaw.
+        "black_caiman": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Black Caiman",
+            manifest: "sprites/full/black_caiman_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(28.0),
+            composition: None,
+            default_action_set: "black_caiman_lunge",
+            locomotion: Some((run_speed: 120.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 440.0,
+                attack_range: 90.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.6,
+                attack_cooldown_s: 1.2,
+                tactics: (notice_s: 0.8, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(5),
+            mass: Some(5.0),
+            tags: ["enemy", "history", "amazonia", "beast"],
+        barks: (
+            on_hit: ["*a deep, wet hiss*", "*the water churns*"],
+            provoked: ["*two eyes, just above the water*"],
+            idle: ["*it is a log. It is not a log.*", "*a slow blink*"],
+            hall: ["I am the largest predator in the Amazon. The jaguar disagrees. We do not discuss it.", "In the last century we were hunted for our skins until few of us were left. We are coming back. Mind the water."],
+        ),
+        hall_dialogue_id: Some("hall_black_caiman"),
+        ),
+    },
+)

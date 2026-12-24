@@ -1,0 +1,23 @@
+(
+    characters: {
+        "barrow_refrigerator": (
+            display_name: "Haunted Refrigerator",
+            hall_dialogue_id: Some("hall_barrow_refrigerator"),
+            tumbles: true,
+            manifest: "sprites/full/barrow_refrigerator_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(106.0),
+            default_action_set: "barrow_refrigerator_cold_blast",
+            locomotion: Some((run_speed: 40.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((template: MeleeBrute, aggro_radius: 315.0, attack_range: 64.0,
+                patrol_effort: 0.28, chase_effort: 0.62, attack_cooldown_s: 1.25,
+                shares_sightings: false, tactics: (notice_s: 0.5, waits_its_turn: true))),
+            max_health: Some(9),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "undead", "barrow", "construct"],
+            fallback_dialogue: ["Cold air leaks around the door."],
+        ),
+    },
+)

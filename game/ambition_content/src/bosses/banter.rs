@@ -4,7 +4,7 @@
 //! (Phase1/2/Enrage), so it reads as a present character even when it is not
 //! under attack. The lines are the `idle` barks of the character row its
 //! encounter names as `voice` (`BossConfig::bark`); GNU-ton's are Newton's, in
-//! the `npc_gnu_ton_boss` row of `character_catalog.ron`.
+//! `data/characters/npc_gnu_ton_boss.ron`.
 
 use std::collections::HashMap;
 

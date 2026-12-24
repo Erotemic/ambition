@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_leif_errandson": (
+            display_name: "Leif Errandson",
+            // Got to America first and went home; a parody of Leif Erikson.
+            manifest: "sprites/full/history_leif_errandson_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 185 cm.
+            standing_height: Some(71.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "viking", "peaceful"],
+            barks: (
+                idle: ["Vinland! Grapes! Well, berries. Grape-ish.", "Got there first. Came home. Told almost nobody.", "*he turns the map the right way up*"],
+                hall: ["I reached America five hundred years before Columbus. Then I went home for dinner. That is the trouble with being first: you have to tell people.", "My father found Greenland and called it green so that people would come. I called Vinland after the grapes. Naming things is the family business."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_leif_errandson"),
+        ),
+    },
+)

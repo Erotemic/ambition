@@ -10,7 +10,7 @@ use bevy::prelude::*;
 
 use ambition_characters::control::DrivingParticipant;
 use ambition_combat::moveset::MovePlayback;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, PublishCondition, WhyNot,
 };
 

@@ -1,0 +1,9 @@
+// The `pass_*` prop sheets. The fields are in `README.md` here.
+{
+    // The Bamboo Pass (PvN, out of the Ninja Village).
+    "pass_bamboo": (),
+    "pass_bridge": (),
+    "pass_lookout": (),
+    "pass_falls": (),
+    "pass_scoreboard": (),
+}

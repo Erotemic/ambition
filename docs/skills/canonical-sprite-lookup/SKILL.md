@@ -23,7 +23,7 @@ tier.
    `npc_frog_fred`, display name "Fredrick Frog".
 2. The script greps the catalog for name parts on its own when the first
    search finds nothing. Manual fallback:
-   `grep -n -i -E '<parts>' game/ambition_content/assets/data/character_catalog.ron`.
+   `grep -rn -i -E '<parts>' game/ambition_content/assets/data/characters`.
 3. The "Selected art" line names the tier and the renderer target:
    `sprites/<tier>/<target>_spritesheet.ron [selected; made by target:<target>]`.
 4. The canonical tier is `full`.

@@ -33,7 +33,7 @@
 //! A passenger is an NPC whose placement `rides` a car: the first tick that
 //! has the body puts it on the car, wherever the timetable has it.
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor,
     ConditionId, ConditionOutcome, ParamKind, ParamSpec,
 };
@@ -130,7 +130,7 @@ pub fn train_stopped(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::unanswerable(format!("no live room has a car of train `{train}`"));
     }
     ConditionOutcome::from_bool(moving == 0, || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+        ambition_authored_logic::WhyNot::new(
             "world.train_stopped",
             train,
             "a car of the train moves",
@@ -272,7 +272,7 @@ pub fn on_platform(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         .filter(|(.., kin, ground)| car.is_supporting_body(kin.aabb(), ground.on_ground, ae::Vec2::Y))
         .map(|(.., kin, _)| f64::from((kin.pos.x - car.pos.x) / car.size.x.max(1.0) + 0.5));
     ConditionOutcome::from_bool(along.is_some_and(|along| (*from..=*to).contains(&along)), || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new("actor.on_platform", platform.clone(), format!("the body is at {along:?} of it"))
+        ambition_authored_logic::WhyNot::new("actor.on_platform", platform.clone(), format!("the body is at {along:?} of it"))
     })
 }
 
@@ -299,7 +299,7 @@ pub fn train_stands(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::unanswerable(format!("no live room has a car of train `{train}`"));
     }
     ConditionOutcome::from_bool(cars.all(|car| car.last_delta() == ae::Vec2::ZERO), || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new("world.train_stands", train, "a car of the train moves")
+        ambition_authored_logic::WhyNot::new("world.train_stands", train, "a car of the train moves")
     })
 }
 
@@ -422,7 +422,9 @@ pub fn start_placed_bodies(
             .find_map(|(_, set)| set.0.iter().find(|platform| platform.id == ride.platform));
         if let Some(platform) = platform {
             let top = platform.pos.y - platform.size.y * 0.5;
-            kin.pos = ae::Vec2::new(platform.pos.x + ride.along, top - kin.size().y * 0.5);
+            let seat = ae::Vec2::new(platform.pos.x + ride.along, top - kin.size().y * 0.5);
+            let from_its_marker = seat - kin.pos;
+            ae::movement::carry_body(&mut kin, None, from_its_marker);
             // A talk that came over the edge reads the box on this tick.
             if let Some(mut bounds) = bounds {
                 bounds.center = kin.pos;

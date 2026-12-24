@@ -391,7 +391,7 @@ Static only. Confidence 88%. Checked.
 `advance_move_playback`).
 
 **Scenario:** Tap attack to start a move with a `repeat` (the smash duelist A flurry in
-`smash_duelist_a.ron:544`, loop 0.06 to 0.20 s, finisher strike 0.20 to 0.27 s; also
+`game/ambition_demo_smash/assets/data/movesets/smash_duelist_a.ron:544`, loop 0.06 to 0.20 s, finisher strike 0.20 to 0.27 s; also
 `player_robot.ron:2492`). Release: the clock passes `to_s` and the finisher hits. Press
 and hold attack again in the finisher or its recovery. The test is `playback.t >=
 spec.to_s` on EVERY tick after the loop, not on the crossing, and `gesture.held` is set
@@ -774,7 +774,7 @@ system. Disproved if slot 1 is cleared and slot 0 is kept.
 
 Static only. Confidence 90%. Checked.
 
-`tools/ambition_editor/asset_index/build.py:392`, `server.py:696`
+`tools/ambition_editor/asset_index/build.py:392`, `tools/ambition_editor/asset_index/server.py:696`
 
 **Scenario:** `asset_inspector.py serve` binds `0.0.0.0` unless `--host localhost` is
 given. The write routes change content files and start tools, and a request with no

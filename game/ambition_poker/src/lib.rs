@@ -103,7 +103,7 @@ impl Plugin for AmbitionPokerPlugin {
             )
                 .before(bevy_poker::PokerSystems::Input),
         );
-        app.add_systems(Update, in_world::press.after(bevy_poker::PokerSystems::Input));
+        app.add_systems(Update, in_world::press_at_the_table.after(bevy_poker::PokerSystems::Input));
         app.add_systems(
             Update,
             (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues, sounds::click_controls, music::follow_the_table)

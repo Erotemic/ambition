@@ -1,0 +1,32 @@
+(
+    characters: {
+        // A ground monster with a long neck, bat wings, and a snake tail.
+        "cockatrice": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Cockatrice",
+            hall_dialogue_id: Some("hall_cockatrice"),
+            tumbles: true,
+            manifest: "sprites/full/cockatrice_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(58.0),
+            composition: None,
+            default_action_set: "cockatrice_snap",
+            locomotion: Some((run_speed: 145.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 340.0,
+                attack_range: 40.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.8,
+                attack_cooldown_s: 0.8,
+                shares_sightings: false,
+                tactics: (notice_s: 0.4, waits_its_turn: true, backs_out_of_melee_gap: true, footsies: Some((hold_px: 65.0, wait_s: 0.75))),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "fantasy", "monster", "cockatrice", "beast"],
+            barks: (hall: ["*it clacks its beak*"], idle: ["*a low hiss*"], provoked: ["*it clacks its beak*"], on_hit: ["*a sharp squawk*"]),
+        ),
+    },
+)

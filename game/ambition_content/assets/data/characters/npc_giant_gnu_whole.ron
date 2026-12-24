@@ -1,0 +1,51 @@
+(
+    characters: {
+        // ===== Giant GNU, whole (the Hall's stand). The identity of the
+        // giant: the same sheet as the body of the fight, at rest in the row
+        // that has its arms on it. Jon, 2026-10-13: "the giant also needs his
+        // full version with arms and we remove the hands as standalone
+        // characters from the hall ... It should have one stand per 'semantic
+        // identity' of a character." It is not a mount and has no fists of
+        // its own: the fight uses the two parts above. A body stands on it
+        // where it stands on the giant of the fight.
+        "npc_giant_gnu_whole": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Giant GNU",
+            manifest: "sprites/full/gnu_ton_boss/giant_gnu_spritesheet.ron",
+            tier: Giant,
+            body_kind: Wide,
+            composition: None,
+            default_action_set: "peaceful",
+            posed_body: Some(SameAs("npc_giant_gnu")),
+            unmirrored: true,
+            rest_row: Some("armed_rest"),
+            locomotion: Some((run_speed: 0.0, move_style: WalkHeavy, balance: Some(()))),
+            // Not a mount (no class), but the same body: where its trim is, a
+            // body stands on it as on the giant of the fight. The numbers are
+            // `npc_giant_gnu`'s (the same sheet, at the same scale): change
+            // the two together.
+            mount: Some((
+                back: Some((left: -14.0, right: 311.0, top: -232.05, thickness: 14.0)),
+                ledges: [
+                    (left: 28.3, right: 76.3, top: -417.4, thickness: 12.0),
+                    (left: 221.4, right: 269.4, top: -417.4, thickness: 12.0),
+                ],
+                drawn_ledges: ["shoulder_left", "shoulder_right"],
+                slope_follows: Some("hump"),
+                slope: [
+                    (-294.4, -25.7), (-263.8, -50.6), (-233.1, -74.4), (-202.4, -95.8),
+                    (-171.7, -113.9), (-141.1, -127.8), (-110.4, -136.8), (-79.7, -140.5),
+                    (-49.0, -140.4), (-18.3, -139.3), (12.3, -137.4),
+                ],
+            )),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            max_health: Some(42),
+            mass: Some(8.0),
+            tags: ["giant"],
+            barks: (
+                hall: ["Gnu Ton brought a quotation. I asked for a saddle.", "GNU's not Unix. I am not the rider. Please keep up.", "Talk to the hand. Appointment required for the giant."],
+            ),
+            hall_dialogue_id: Some("hall_npc_giant_gnu"),
+        ),
+    },
+)

@@ -42,11 +42,7 @@ fn every_intro_npc_spawn_names_a_character_the_catalog_knows() {
         // read. Skipping is correct — the feature-on build is where this holds.
         return;
     };
-    let catalog = ambition_characters::actor::character_catalog::CharacterCatalog::from_data(
-        ambition_characters::actor::character_catalog::parse_catalog(
-            &crate::character_catalog::character_catalog_ron(),
-        ),
-    );
+    let catalog = crate::character_catalog::shipped_catalog();
     let doc: serde_json::Value =
         serde_json::from_str(world).expect("fantasy.ldtk is a JSON document");
     let mut checked = 0usize;

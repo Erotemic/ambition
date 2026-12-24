@@ -35,7 +35,7 @@ use ambition_dialog::YarnStateMirror;
 
 use ambition_conversation::NarrativeInputWriter;
 use ambition_conversation::dialog::authored_conditions::decided;
-use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome};
+use ambition_authored_logic::{AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome};
 
 /// The host installer: registers Ambition's generic Yarn vocabulary
 /// (commands + functions) on the runner. Pushed into
@@ -516,8 +516,8 @@ pub fn cmd_camera_zoom(In(factor): In<f32>) {
 /// live conversation (a fixture), the subject says so.
 fn asking_node(
     world: &bevy::prelude::World,
-) -> ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk {
-    ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new(
+) -> ambition_authored_logic::AuthoredAsk {
+    ambition_authored_logic::AuthoredAsk::new(
         "dialogue",
         // The runner asked, so it is the presented conversation's node.
         world
@@ -695,7 +695,7 @@ fn ask_can_sell(In((id, price)): In<(String, f32)>, world: &mut World) -> bool {
 fn ask_owed_to(In(resident): In<String>, world: &mut World) -> f32 {
     conversation_payer(world)
         .and_then(|payer| world.get::<ambition_platformer2d::platformer::sim_id::SimId>(payer))
-        .map_or(0.0, |payer| ambition_platformer2d::actors::body::property::owed(world, &resident, payer) as f32)
+        .map_or(0.0, |payer| ambition_platformer2d::lives::property::owed(world, &resident, payer) as f32)
 }
 
 fn ask_wallet_balance(In(()): In<()>, world: &mut World) -> f32 {

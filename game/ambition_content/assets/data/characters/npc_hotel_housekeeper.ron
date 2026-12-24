@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_hotel_housekeeper": (
+            display_name: "The Housekeeper",
+            // A housekeeper of Hylbert's Hotel, who makes up a floor's rooms and then the next floor's. (renderer `data/townsfolk/hotel_housekeeper.chargen.yaml`.)
+            manifest: "sprites/full/hotel_housekeeper_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 164 cm.
+            standing_height: Some(63.5),
+            composition: None,
+            default_brain: "townsfolk_roam",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_staff", "peaceful"],
+            barks: (
+                idle: ["*folds a towel*", "Mind the cart, love."],
+                hall: ["Six rooms a floor, and always another floor. I never finish. I never run out of work, either.", "Fresh towels in every room. Every room. Do the sums on that and don't tell Hylbert."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_housekeeper"),
+        ),
+    },
+)

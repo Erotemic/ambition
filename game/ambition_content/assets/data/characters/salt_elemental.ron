@@ -1,0 +1,31 @@
+(
+    characters: {
+        "salt_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Salt Elemental",
+            manifest: "sprites/full/salt_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "salt_elemental_strike",
+            death_traits: Some((corpse: Some(Stay))),
+            locomotion: Some((run_speed: 104.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 380.0,
+                attack_range: 48.0,
+                patrol_effort: 0.32,
+                chase_effort: 0.83,
+                attack_cooldown_s: 0.90,
+                shares_sightings: false,
+                tactics: (notice_s: 0.40),
+            )),
+            max_health: Some(5),
+            mass: Some(2.2),
+            tags: ["enemy", "science", "noodle", "elemental", "mineral", "salt", "halite", "crystal"],
+            barks: (hall: ["A pinch goes a long way."]),
+        ),
+    },
+)

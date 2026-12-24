@@ -1,0 +1,18 @@
+(
+    characters: {
+        "elephant": (
+            display_name: "Elephant",
+            manifest: "sprites/full/elephant_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(128.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
+            tags: ["enemy", "history", "africa"],
+            hall_dialogue_id: Some("hall_elephant"),
+            max_health: Some(12),
+            barks: (hall: ["*it sweeps its trunk off the ground and fans its ears*"]),
+        ),
+    },
+)

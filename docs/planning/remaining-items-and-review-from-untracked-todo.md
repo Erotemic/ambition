@@ -32,16 +32,6 @@ that a step is not confirmed. None was reproduced in a running game.
 
 ### High
 
-- **R1. Bob can become impossible to rescue.** (T465, checked)
-  `game/ambition_content/assets/data/cutscenes/intro.ron`, scene
-  `bob_comes_to_the_bars`. A volume in the gaol starts the scene. Its only
-  beats are in a branch for "Bob is held", but the scene sets its seen flag in
-  every case. If Scout enters the gaol with the crown key on the first day and
-  leaves the King alive, the scene is used up. After the raid Bob stays on his
-  cot, out of talk reach, and only his dialogue opens the cell. The main route
-  stops. A quick look after the raid can also lose it, because the scene ends
-  before Bob arrives (suspected). Direction: start it from a condition, or
-  better, do not count a triggered scene as seen when its condition is not met.
 - **R2. A provoked NPC is not a foe to the player's targeting.** (T750, checked)
   `crates/ambition_combat/src/extension/targets.rs:78`. `foe_bodies_of` gives
   `combat_relation` a grudge of `None`. A provoked NPC keeps the `Npc` faction
@@ -148,8 +138,8 @@ that a step is not confirmed. None was reproduced in a running game.
 - **R23.** The lever `hobford_barrier_lever` is public and opens both outpost
   barriers, so Bob's pass matters only for the lift. It can be a choice. (T577)
 - **R24.** The bear's music stop and impact picture depend on one scene id and one
-  sound name. A rename loses them with no error. `npc_lives.rs:211`,
-  `gate_terminal.rs:186`. (T584, T630)
+  sound name. A rename loses them with no error. `game/ambition_content/src/npc_lives.rs:211`,
+  `game/ambition_content/src/presentation/gate_terminal.rs:186`. (T584, T630)
 - **R25.** If the bear misses the dial, the next try starts with the bear already
   in the room. (T593, suspected)
 - **R26.** Coulomba can speak in a joint talk between 8 and 10, when her hours
@@ -290,7 +280,7 @@ that a step is not confirmed. None was reproduced in a running game.
 ### Rooms, art and interface
 
 - **White overlay on characters in water.** (T448, T496, open) The water tint is
-  drawn over bodies (`world.rs:819`) and is the main suspect. Hide it in a
+  drawn over bodies (`crates/ambition_render/src/rendering/world.rs:819`) and is the main suspect. Hide it in a
   running game to confirm. Owner: WATER-HIT-LOOK in
   [render, animation and VFX](engine/render-animation-and-vfx.md).
 - **Squeezed background in the gorge.** (T397, partly) The spectral wing is fixed.

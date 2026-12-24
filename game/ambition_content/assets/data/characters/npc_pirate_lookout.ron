@@ -1,0 +1,33 @@
+(
+    characters: {
+        "npc_pirate_lookout": (
+            sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
+            display_name: "Pirate Lookout",
+            tumbles: true,
+            manifest: "sprites/full/pirate_lookout_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "",
+            default_action_set: "pirate_flintlock",
+            provoked_profile: Some("pirate_boarder"),
+            // THE BODY. The crew is one crew in three shapes (strikers, brutes, rangers),
+            // and each shape's policy is a shared `autonomous_profiles` entry. The run
+            // speed is the old preset's chase speed, so a pirate closes at the pace it
+            // always did. Health is tuning: ordinary 4, heavy 6.
+            locomotion: Some((run_speed: 85.0, move_style: Walk)),
+            named_autonomous_profile: Some("pirate_ranger"),
+            max_health: Some(4),
+            tags: ["pirate", "enemy"],
+            cues: (notice: Some("enemy.pirate.notice"), tell: Some("enemy.pirate_lookout.tell")),
+        barks: (
+            on_hit: ["Ah! Close aboard!", "Watch it!", "There you are!"],
+            provoked: ["Sound the alarm — all hands!"],
+            hall: ["Land ho. Trouble ho. Same heading, usually.", "I called it early and I called it loud. You're welcome."],
+        ),
+        hall_dialogue_id: Some("hall_npc_pirate_lookout"),
+        ),
+    },
+)

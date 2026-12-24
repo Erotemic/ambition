@@ -19,12 +19,12 @@ field, and the page's headline split is three numbers this check derives.
 HOLD in structured form, and `check_discharged_holds_are_rewritten` -- which
 exists precisely to find a hold that outlived what it waited for -- scans bold
 markers in markdown and cannot see a JSON list. MEASURED 2026-09-17: **15 of the
-19 `blocked_by` entries named A10**, which `queue.md` marked ✅ DONE on
+19 `blocked_by` entries named A10**, which `campaigns.json` marked ✅ DONE on
 2026-09-16, and three more named a "peer-stable identity" campaign no page
 defines by that name. Fourteen ledger items described themselves as held by a
 door that was already open.
 
-⇒ `blocked_by` means a LIVE gate and must name something resolvable: a `queue.md`
+⇒ `blocked_by` means a LIVE gate and must name something resolvable: a `campaigns.json`
 row id, or a `Q<number>` in `awaiting-maintainer-decision.md`. A discharged gate
 moves to `was_blocked_by` as a receipt carrying its discharge and its date.
 
@@ -65,7 +65,7 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parents[2]
 LEDGER = REPO / "docs/planning/consolidation/consolidation-ledger.json"
 CENSUS = REPO / "docs/planning/consolidation/architecture-census.md"
-QUEUE = REPO / "docs/planning/queue.md"
+QUEUE = REPO / "docs/planning/consolidation/campaigns.json"
 QUESTIONS = REPO / "docs/planning/awaiting-maintainer-decision.md"
 
 FAMILY = "duplicate_truth_family"
@@ -296,12 +296,12 @@ def check(ledger: dict, census: str, done: set[str], rows: set[str], questions: 
                     )
             elif hold not in rows:
                 bad.append(
-                    f"{ident}: held on {hold!r}, which is neither a `queue.md` row id nor "
+                    f"{ident}: held on {hold!r}, which is neither a `campaigns.json` row id nor "
                     "a `Q<number>` — a hold that names nothing cannot be discharged"
                 )
             elif hold in done:
                 bad.append(
-                    f"{ident}: held on {hold}, which `queue.md` marks done. A discharged "
+                    f"{ident}: held on {hold}, which `campaigns.json` marks done. A discharged "
                     "gate belongs in `was_blocked_by` with what discharged it"
                 )
         for receipt in item.get("was_blocked_by", []):
@@ -441,21 +441,16 @@ def main() -> int:
 
     ledger = json.loads(LEDGER.read_text(encoding="utf-8"))
     census = CENSUS.read_text(encoding="utf-8")
-    # ⚠ IMPORTED, NOT RESPELLED. `queue.md`'s row headers are the authority on
+    # ⚠ IMPORTED, NOT RESPELLED. `campaigns.json` is the authority on
     # which campaigns are finished, and that predicate has been respelled once
     # per guard before now; widening it there widens it here.
-    done = holds.rows_marked_done(QUEUE)
-    rows = {
-        m.group(1)
-        for m in (holds.QUEUE_ROW.match(l) for l in QUEUE.read_text(encoding="utf-8").split("\n"))
-        if m
-    }
+    rows, done = holds.campaigns(QUEUE)
     question_lines = QUESTIONS.read_text(encoding="utf-8").split("\n")
     questions = {m.group(1) for m in (QUESTION_ID.match(l) for l in question_lines) if m}
     # ⛔ ANTI-VACUITY, BECAUSE EVERY RULE BELOW REPORTS BY SAYING NOTHING.
     if not done or done == rows:
         raise SystemExit(
-            f"⛔⛔ `queue.md` parsed as {len(rows)} rows of which {len(done)} are done; "
+            f"⛔⛔ `campaigns.json` parsed as {len(rows)} rows of which {len(done)} are done; "
             "with no finished rows, or with every row finished, the hold rule cannot fire."
         )
     # The number of open questions falls as rulings land, so a fixed floor

@@ -97,32 +97,11 @@ def clip_of_move() -> dict[str, str]:
     A borrower's file holds only the moves it changes (`borrows: Some((archetype:
     …, prefixes: [...]))`), so its other moves are the archetype's, rebuilt by
     the one Python copy of the engine's rule
-    (`measure_authored_strike_extents.borrowed`).
+    (`measure_authored_strike_extents.read_tables`).
     """
     extents = _sibling("measure_authored_strike_extents")
-    clips: dict[tuple[str, str], str] = {}
-    verbs_of: dict[str, dict[str, str]] = {}
-    borrowers = []
-    for path in sorted(TABLES.glob("*.ron")):
-        text = path.read_text()
-        verbs, _volumes, _clocks, borrow = extents.read(path)
-        entity = re.search(r'^            id: "([a-z_0-9]+)",', text, re.M)
-        owner = entity.group(1) if entity else path.stem
-        verbs_of.setdefault(owner, verbs)
-        own = {
-            (owner, match.group(1)): match.group(2)
-            for match in re.finditer(
-                r'id: "([^"]+)",\n\s+display_name: [^\n]*\n\s+clip: \(\n\s+clip: "([^"]+)"', text
-            )
-        }
-        if borrow is None:
-            clips.update(own)
-        else:
-            borrowers.append((path.stem, owner, borrow, verbs, own))
-    for stem, owner, borrow, verbs, own in borrowers:
-        _, whole = extents.borrowed(stem, owner, borrow, verbs_of.get(borrow[0], {}), verbs, clips, own)
-        clips.update(whole)
-    return {move: clip for (_entity, move), clip in clips.items()}
+    tables = extents.read_tables(sorted(TABLES.glob("*.ron")), lambda move: move["clip"]["clip"])
+    return {move: clip for _v, clips, _b in tables.values() for (_e, move), clip in clips.items()}
 
 
 def _sibling(name: str):

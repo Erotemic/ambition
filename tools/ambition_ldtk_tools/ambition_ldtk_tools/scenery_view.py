@@ -175,8 +175,10 @@ def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_
             frame = read(card["fields"]["kind"], 0)
             if frame is None:
                 continue
-            fit = min(w / frame.width, h / frame.height)
-            x, y = x + (w - frame.width * fit) / 2, y + h - frame.height * fit
+            # The art lands on the box, not the frame's empty margin.
+            bx0, by0, bx1, by1 = frame.getchannel("A").point(lambda a: 255 if a > 16 else 0).getbbox() or (0, 0, *frame.size)
+            fit = min(w / (bx1 - bx0), h / (by1 - by0))
+            x, y = x + (w - (bx1 - bx0) * fit) / 2 - bx0 * fit, y + h - by1 * fit
             w, h = frame.width * fit, frame.height * fit
         sx, sy = at[0] + (x - at[0]) * scale, at[1] + (y - at[1]) * scale
         drawn = _card_patch(card, read, ((sx - left) * pixels, (sy - top) * pixels, w * scale * pixels, h * scale * pixels),

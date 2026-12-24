@@ -1,0 +1,17 @@
+(
+    characters: {
+        "npc_mine_sampler": (
+            display_name: "Tamsin",
+            hall_dialogue_id: Some("hall_npc_mine_sampler"),
+            manifest: "sprites/full/mine_sampler_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(63.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "science", "mine", "peaceful"],
+            barks: (hall: ["Sample and ticket. Same number."]),
+        ),
+    },
+)

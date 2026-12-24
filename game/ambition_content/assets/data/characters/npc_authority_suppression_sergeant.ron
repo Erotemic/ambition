@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_authority_suppression_sergeant": (
+            display_name: "GA Suppression Sergeant",
+            manifest: "sprites/full/authority_suppression_sergeant_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 187 cm.
+            standing_height: Some(72.5),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "military", "humanoid", "ga_rank_sergeant", "ga_duty_suppression"],
+            barks: (
+                idle: ["Disperse. Politely, in single file.", "The shield is for your protection. Mostly mine."],
+                hall: ["Suppression Sergeant. I lead the heavies, from slightly behind.", "A crowd is just a queue that forgot itself."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_suppression_sergeant"),
+        ),
+    },
+)

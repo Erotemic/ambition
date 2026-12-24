@@ -1,0 +1,40 @@
+(
+    characters: {
+        "npc_oiler": (
+            display_name: "Oiler",
+            cast: (importance: Primary),
+            tumbles: true,
+            manifest: "sprites/full/oiler_spritesheet.ron",
+            portrait: None,
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            // Scaled up a little beside Scout (Jon, 2026-12-15).
+            standing_height: Some(71.7),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            //  2026-08-16: he authors a sixteen-move smash repertoire
+            // (`oiler_moveset`), and an ability and a repertoire are different
+            // questions — *may this body attack* versus *what the attack is*. A
+            // `peaceful` row answered the first one NO, so the table could never
+            // reach a fighter. His brain stays `patrol_peaceful`: what he does in
+            // the Hall is a policy, not a capability, and his own bark already
+            // says "Maintenance mode: hostile!" when somebody starts it.
+            default_action_set: "striker_swipe",
+            // Its strikes draw its own sheet (`oiler_strike_fx`), not the stand-in wedge.
+            attack_vfx: Some("oiler_strike_fx"),
+            // THE BODY: the hall walk, and the humanoid four. A mechanic with a wrench
+            // is not a bigger body.
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
+            tags: ["intro", "mechanic"],
+        barks: (
+            on_hit: ["Easy!", "Mind the tools.", "Give me some room."],
+            provoked: ["Right. Spanner down."],
+            idle: ["Check the bearing before you order a new motor.", "A little grease should do it.", "Let me see how it moves under load."],
+            hall: ["Have a seat. I'll be with you in a minute.", "I keep the old parts in the bottom drawer."],
+        ),
+        hall_dialogue_id: Some("hall_npc_oiler"),
+        ),
+    },
+)

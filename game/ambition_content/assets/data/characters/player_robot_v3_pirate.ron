@@ -1,0 +1,12 @@
+(
+    characters: {
+        "player_robot_v3_pirate": (
+            display_name: "Scout (Pirate)",
+            manifest: "sprites/full/player_robot_v3_pirate_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("player_robot_v3"),
+            generation: Some((lineage: "player_robot_v3", era: "costume_pirate")),
+        ),
+    },
+)

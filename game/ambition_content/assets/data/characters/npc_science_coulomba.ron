@@ -1,0 +1,25 @@
+(
+    characters: {
+        // Coulomba Tezla, Nicholas's wife: a white pigeon (renderer
+        // `data/townsfolk/science_coulomba.chargen.yaml`, drawn with the
+        // hand-made overlay `data/overlays/coulomba_tezla.overlay.svg`).
+        "npc_science_coulomba": (
+            display_name: "Coulomba Tezla",
+            cast: (importance: Secondary, roles: {"story": ["collaborator"]}),
+            manifest: "sprites/full/science_coulomba_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 165 cm.
+            standing_height: Some(63.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["developed", "science", "pigeon", "peaceful"],
+            barks: (
+                idle: ["*coo* ...pardon me.", "He counted the stairs again. Three times."],
+                hall: ["Nicholas lit our kitchen with no wire. I still keep candles in the drawer.", "The pigeons on our roof are not my relatives. Probably not.", "People from the other gate come asking about his lightning. I send them home with seed cake."],
+            ),
+            hall_dialogue_id: Some("hall_npc_science_coulomba"),
+        ),
+    },
+)

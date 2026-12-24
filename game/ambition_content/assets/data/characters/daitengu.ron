@@ -1,0 +1,25 @@
+(
+    characters: {
+        "daitengu": (
+            hall_dialogue_id: Some("hall_daitengu"),
+            display_name: "Daitengu",
+            manifest: "sprites/full/daitengu_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(80.0),
+            default_brain: "stand_still",
+            default_action_set: "daitengu_gust",
+            provoked_profile: Some("tengu_master"),
+            locomotion_preset: Some("hall_walk"),
+            cast: (importance: Background),
+            tags: ["fantasy"],
+            max_health: Some(7),
+            barks: (
+                hall: ["Bow, or at least stand up straight. The mountain is watching.", "I have taught swordsmen who are now legends. You will not be one of them today."],
+                on_hit: ["Insolence."],
+                provoked: ["Brace yourself."],
+                idle: ["*a feather fan sweeps the air once*"],
+            ),
+        ),
+    },
+)

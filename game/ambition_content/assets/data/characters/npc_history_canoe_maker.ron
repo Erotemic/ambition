@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_canoe_maker": (
+            display_name: "The Canoe Maker",
+            // An original Taino canoe maker with a stone axe, a paddle, a cotton loincloth and red bixa paint.
+            manifest: "sprites/full/history_canoe_maker_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "taino_islands", "peaceful"],
+            barks: (
+                idle: ["Burn a little, chip a little, burn a little more. A canoe is one tree and a great deal of patience.", "This one seats forty. The cacica's seats a hundred, and it does not leak.", "*he runs his thumb along the edge of the stone axe, and nods*"],
+                hall: ["Our canoes carry a hundred paddlers from island to island, with cotton, cassava and gold to trade. Columbus wrote that they went marvellously fast. He was right about that.", "Canoa is our word. English took it, and hammock, and hurricane. That is all right. We have more."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_canoe_maker"),
+        ),
+    },
+)

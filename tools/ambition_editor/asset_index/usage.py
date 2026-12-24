@@ -90,7 +90,7 @@ def content_uses(repo: Path, index: Index) -> tuple[list[dict[str, Any]], dict[s
                 aid = index.sheet(key)
                 if aid:
                     found.append((aid, f"target {key}"))
-            if name == "prop_sheets.ron" and m:
+            if (name == "prop_sheets.ron" or path.parent.name == "prop_sheets") and m:
                 sheet = re.search(r'sheet:\s*Some\("([^"]+)"\)', stripped)
                 aid = index.sheet(sheet.group(1) if sheet else m.group(1))
                 if aid:
@@ -98,7 +98,7 @@ def content_uses(repo: Path, index: Index) -> tuple[list[dict[str, Any]], dict[s
                     tables["prop"][m.group(1)] = aid
             for aid, ref in found:
                 uses.append({"asset": aid, "path": rel, "line": number, "row": row, "ref": ref, "kind": "content"})
-                if name == "character_catalog.ron" and row:
+                if (name == "character_catalog.ron" or path.parent.name == "characters") and row:
                     tables["character"].setdefault(row, aid)
                 if name == "boss_art_keys.ron" and row is None:
                     key = re.match(r'\s*"([^"]+)"\s*:', stripped)

@@ -1,0 +1,34 @@
+(
+    characters: {
+        "sunk_cost_fallacy": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Sunk Cost Fallacy",
+            manifest: "sprites/full/sunk_cost_fallacy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(72.0),
+            composition: None,
+            default_action_set: "sunk_cost_chest_slam",
+            locomotion: Some((run_speed: 66.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 360.0,
+                attack_range: 68.0,
+                patrol_effort: 0.4,
+                chase_effort: 0.85,
+                attack_cooldown_s: 0.9,
+                tactics: (notice_s: 0.6),
+            )),
+            max_health: Some(8),
+            mass: Some(3.5),
+            tags: ["enemy", "neural", "cognitive_bias", "diver"],
+            barks: (
+                on_hit: ["I paid for that!", "*the chain rattles*"],
+                provoked: ["I've come too far!"],
+                idle: ["Almost paid off.", "Just a little farther."],
+                hall: ["I have a very good feeling about the next expedition."],
+            ),
+            hall_dialogue_id: Some("hall_sunk_cost_fallacy"),
+        ),
+    },
+)

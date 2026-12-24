@@ -1,0 +1,12 @@
+// The `circular_*` prop sheets. The fields are in `README.md` here.
+{
+    // Axle-centered circular saw hazards; the idle row spins in place.
+    "circular_saw_steel": (),
+    "circular_saw_fantasy": (),
+    "circular_saw_western": (),
+    "circular_saw_authority": (),
+    "circular_saw_automaton": (),
+    "circular_saw_science": (),
+    "circular_saw_math": (),
+    "circular_saw_void": (),
+}

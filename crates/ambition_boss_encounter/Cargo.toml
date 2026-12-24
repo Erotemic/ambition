@@ -65,6 +65,7 @@ ambition_sim_view = { path = "../ambition_sim_view", default-features = false }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 # `BodyKinematics`, `FeatureSimEntity`, and `MountDied` — the body facts this
 # domain reads from below rather than from the monolith it left.
+ambition_authored_logic = { path = "../ambition_authored_logic" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_sfx = { path = "../ambition_sfx" }
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }

@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_peggy": (
+            display_name: "Peggy",
+            manifest: "sprites/full/peggy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(61.9),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["hub", "peaceful"],
+        barks: (
+            on_hit: ["OW!", "WHY?!", "Rude!"],
+            provoked: ["Oh it is ON."],
+            idle: ["I'm just walking around. That's all.", "Good enough is sometimes good enough.", "I have strong feelings about exits."],
+            hall: ["Watch closely: I prove I'm me, and you leave knowing nothing new.", "A secret you reveal to spend, you spend once. I never spend."],
+        ),
+        hall_dialogue_id: Some("hall_npc_peggy"),
+        ),
+    },
+)

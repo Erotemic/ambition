@@ -13,7 +13,7 @@
 //! accessors.
 
 use ambition_persistence::save_data::PersistedEncounterState;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, WhyNot,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::{HeldSaveWrites, LiveRoomInstance, SaveBit};
@@ -283,7 +283,7 @@ pub struct BossConditionsPlugin;
 
 impl bevy::prelude::Plugin for BossConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
-        use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+        use ambition_authored_logic::PublishCondition;
         app.publish_room_condition(cleared_descriptor(), cleared, cleared_in);
         app.publish_room_condition(encounter_won_descriptor(), encounter_won, encounter_won_in);
         app.publish_condition(engaged_descriptor(), engaged);

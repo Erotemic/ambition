@@ -1,0 +1,37 @@
+(
+    characters: {
+        // The llama: the pack animal of the Andes, with yarn tassels on its
+        // ears, and it is not impressed. It keeps its distance and spits (the
+        // `shoot` of a skirmisher): it pulls its head back and fills its cheeks
+        // first. It sends one shot from its muzzle.
+        "llama": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Llama",
+            manifest: "sprites/full/llama_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "llama_spit",
+            locomotion: Some((run_speed: 110.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 540.0,
+                attack_range: 168.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.6,
+                tactics: (notice_s: 0.28),
+                ranged_volley: Some((windup_s: 0.55, firing_s: 0.0, recovery_s: 1.02)),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "history", "first_maize", "llama"],
+        barks: (
+            on_hit: ["*an offended hum*", "Rude."],
+            provoked: ["*it looks at you down its whole long nose*"],
+            idle: ["*chew* *chew* *chew*", "Hmmmm.", "*it stares at nothing, unimpressed*"],
+            hall: ["The Inca road ran for forty thousand kilometres through the Andes, and we carried most of it. Nobody built us a road.", "I carry thirty kilos and not one gram more. Put a thirty-first on me and I lie down. That is not stubborn. That is a union."],
+        ),
+        hall_dialogue_id: Some("hall_llama"),
+        ),
+    },
+)

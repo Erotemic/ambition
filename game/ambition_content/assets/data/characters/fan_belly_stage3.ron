@@ -1,0 +1,19 @@
+(
+    characters: {
+        "fan_belly_stage3": (
+            display_name: "Great Fan Belly",
+            manifest: "sprites/full/fan_belly_stage3_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(90.3),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["grotesque", "magical", "stage_3", "radial_frill", "great_frill"],
+            authoring_description: "Great Fan Belly: massive layered scarlet crown, cascading shoulder membranes and heavy clawed forelimbs.",
+            form_of: Some("fan_belly"),
+        ),
+    },
+)

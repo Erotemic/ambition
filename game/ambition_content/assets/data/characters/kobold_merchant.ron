@@ -1,0 +1,18 @@
+(
+    characters: {
+        "kobold_merchant": (
+            display_name: "Kobold Merchant",
+            manifest: "sprites/full/kobold_merchant_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(42.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["fantasy", "kobold", "draconic", "humanoid", "merchant"],
+            hall_dialogue_id: Some("hall_kobold_merchant"),
+            max_health: Some(3),
+            barks: (hall: ["I trade salt by weight and stories by the evening."]),
+        ),
+    },
+)

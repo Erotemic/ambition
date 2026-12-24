@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_dandara": (
+            display_name: "Dandara",
+            // Dandara of Palmares (died 1694), remembered in tradition as a farmer and fighter, with a hoe on her shoulder.
+            manifest: "sprites/full/history_dandara_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 165 cm.
+            standing_height: Some(63.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "palmares", "peaceful"],
+            barks: (
+                idle: ["Plant, then defend what you planted.", "*she shifts the hoe on her shoulder*", "Ask me about capoeira. Or don't."],
+                hall: ["Little was written about me by the people who wrote things down. Palmares remembers me: I farmed, I fought, and with Zumbi I said no to the peace of 1678.", "The story goes that in 1694, when Palmares fell, I chose death over slavery. Remember the story, and ask who kept it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_dandara"),
+        ),
+    },
+)

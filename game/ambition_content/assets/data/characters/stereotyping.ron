@@ -1,0 +1,28 @@
+(
+    characters: {
+        "stereotyping": (
+            display_name: "Stereotyping",
+            hall_dialogue_id: Some("hall_stereotyping"),
+            manifest: "sprites/full/stereotyping_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(74.0),
+            default_action_set: "stereotyping_labels",
+            locomotion: Some((run_speed: 85.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 390.0,
+                attack_range: 252.0,
+                patrol_effort: 0.2,
+                chase_effort: 0.65,
+                ranged_volley: Some((windup_s: 0.65, firing_s: 0.15, recovery_s: 1.45)),
+                tactics: (notice_s: 0.45),
+            )),
+            max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "neural", "cognitive_bias", "machine"],
+            barks: (hall: ["SORTING..."], idle: ["SORTING…"], provoked: ["I know your type."], on_hit: ["MISFILED!"]),
+        ),
+    },
+)

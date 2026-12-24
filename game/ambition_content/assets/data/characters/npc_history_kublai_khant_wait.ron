@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_history_kublai_khant_wait": (
+            display_name: "Kublai Khan't-Wait",
+            // Runs the Great Ger, the empire's portable office; a parody of Kublai Khan.
+            manifest: "sprites/full/history_kublai_khant_wait_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "peaceful"],
+            barks: (
+                on_hit: ["Ow! Do you know who my grandfather is? He CAN.", "That will cost you. In paper. I will print it now."],
+                provoked: ["I conquered China in a single lifetime. You are taking up an afternoon."],
+                idle: ["Is it ready yet? Is it ready yet?", "Paper money: you get your gold later. Probably.", "Hurry up and build Xanadu."],
+                hall: ["Grandfather took the world on horseback. I want to run it from a chair, with forms, and I want the forms today.", "A Venetian came to my court, stayed seventeen years and wrote a book. Nobody back home believed a word. I believe every word. It was about me.", "Twice I sent a fleet to Japan. Twice a wind came. I am not a patient man, and the wind is a very patient wind.", "Paper money is simple. You give me gold, I give you a piece of paper that says gold. Everybody is happy. Mostly me."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_kublai_khant_wait"),
+        ),
+    },
+)

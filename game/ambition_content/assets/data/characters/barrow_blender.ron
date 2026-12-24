@@ -1,0 +1,22 @@
+(
+    characters: {
+        "barrow_blender": (
+            display_name: "Haunted Blender",
+            hall_dialogue_id: Some("hall_barrow_blender"),
+            tumbles: true,
+            manifest: "sprites/full/barrow_blender_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(60.0),
+            default_action_set: "barrow_blender_whirl",
+            locomotion: Some((run_speed: 76.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((template: MeleeBrute, aggro_radius: 280.0, attack_range: 34.0,
+                patrol_effort: 0.35, chase_effort: 0.72, attack_cooldown_s: 0.9,
+                shares_sightings: false, tactics: (notice_s: 0.4, waits_its_turn: true))),
+            max_health: Some(4),
+            tags: ["enemy", "undead", "barrow", "construct"],
+            fallback_dialogue: ["The dial clicks from off to pulse."],
+        ),
+    },
+)

@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_math_ken_sparrow": (
+            display_name: "Ken Sparrow",
+            manifest: "sprites/full/math_ken_sparrow_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            locomotion: Some((run_speed: 80.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            max_health: Some(4),
+            tags: ["townsfolk", "peaceful"],
+            cast: (importance: Tertiary),
+            authoring_description: "Sparrow economist and mathematician in Math Town; a parody of Kenneth Arrow.",
+        ),
+    },
+)

@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_evil_bellows": (
+            display_name: "Barnaby Bellows",
+            // The town crier of Lower Godwin, who reads the castle's decrees to the well.
+            manifest: "sprites/full/evil_bellows_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "castle_godwin", "peaceful"],
+            barks: (
+                idle: ["HEAR YE, HEAR YE!", "Tuesday is compulsory."],
+                hall: ["A decree isn't law until it's been read aloud, so I read them to the well. It's the best-informed well in the dimension.", "Decree Forty-Seven: smiling is compulsory on Tuesdays."],
+            ),
+            hall_dialogue_id: Some("hall_npc_evil_bellows"),
+        ),
+    },
+)

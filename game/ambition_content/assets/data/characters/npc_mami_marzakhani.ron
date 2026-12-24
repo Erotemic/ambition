@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_mami_marzakhani": (
+            display_name: "Mami Marzakhani",
+            manifest: "sprites/full/mami_marzakhani_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(61.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["story", "mathematician", "geometer", "boundary_walker", "peaceful"],
+        barks: (
+            idle: ["A shortest path is a question about which surface you are standing on.", "Give me floor space and a very large sheet of paper."],
+            hall: ["A curve is not a shortest path until you say which surface it lives on.", "I count the closed geodesics. There are more than you would like and fewer than you fear.", "I do my best work lying on the floor around a very large sheet of paper.", "The surface is not the obstacle. The surface is the argument."],
+        ),
+        hall_dialogue_id: Some("hall_npc_mami_marzakhani"),
+        ),
+    },
+)

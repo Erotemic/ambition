@@ -62,7 +62,7 @@ PYTHONPATH=tools/ambition_ldtk_tools:tools/ambition_sprite2d_renderer \\
 python -m ambition_ldtk_tools.character_notes --target marie_curry
 ```
 
-Prints a RON fragment for `character_catalog.ron`. Supply `--display-name`
+Prints a RON row for the character catalog. Supply `--display-name`
 when you draft or insert a new row. The catalog owns that name.
 """
 
@@ -75,9 +75,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from ambition_ldtk_tools.ldtk.paths import catalog_text
+
 DEFAULT_CATALOG = "game/ambition_content/assets/data/character_catalog.ron"
-# An existing, stable id keeps the insert deterministic without needing to parse RON.
-SPLICE_ANCHOR = '        "npc_carl_stargan": ('
 # The safest posture for a character that has art but no authored kit yet:
 # a draft infers no combat (choose a kit with --action-set when there is one).
 DEFAULT_BRAIN = "patrol_peaceful"
@@ -333,23 +333,30 @@ def discover_targets() -> list[str]:
 
 
 def splice_rows(catalog_path: Path, rows: Mapping[str, str]) -> list[str]:
-    """Insert each row whose character_id is absent, before `SPLICE_ANCHOR`.
+    """Write each row whose character_id is absent to its own file, and name
+    the file in the pack's manifest.
 
-    Idempotent by character id: re-running adds nothing and never rewrites a row
-    a human has since edited. That matters more than it sounds — this catalog is
-    hand-curated and gets restored from snapshots, so a tool that rewrites rows
-    it did not author would quietly undo real authoring.
+    The file is `characters/<id>.ron` beside the catalog. Idempotent by
+    character id: re-running adds nothing and never rewrites a row that a
+    person has since edited.
     """
-    text = catalog_path.read_text()
-    pending = [row for cid, row in rows.items() if f'"{cid}": (' not in text]
+    text = catalog_text(catalog_path)
+    pending = {cid: row for cid, row in rows.items() if f'"{cid}": (' not in text}
     if not pending:
         return []
-    if text.count(SPLICE_ANCHOR) != 1:
-        raise ValueError(
-            f"cannot locate a unique splice anchor {SPLICE_ANCHOR!r} in {catalog_path}"
-        )
-    catalog_path.write_text(text.replace(SPLICE_ANCHOR, "".join(pending) + SPLICE_ANCHOR, 1))
-    return [cid for cid, row in rows.items() if row in pending]
+    manifest = catalog_path.parents[1] / "pack.ron"
+    lines = manifest.read_text().splitlines(keepends=True)
+    folder = f"{catalog_path.parent.name}/characters/"
+    listed = [n for n, line in enumerate(lines) if f'(path: "{folder}' in line]
+    if not listed:
+        raise ValueError(f"{manifest} names no file of `{folder}`")
+    for cid, row in pending.items():
+        (catalog_path.parent / "characters" / f"{cid}.ron").write_text("(\n    characters: {\n" + row + "    },\n)\n")
+        line = f'        (path: "{folder}{cid}.ron", schema: "character_catalog", version: 2),\n'
+        lines[listed[0]:listed[-1] + 1] = sorted([*lines[listed[0]:listed[-1] + 1], line])
+        listed.append(listed[-1] + 1)
+    manifest.write_text("".join(lines))
+    return list(pending)
 
 
 def main(argv: Iterable[str] | None = None) -> int:
@@ -379,7 +386,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         parser.error("name the target for a catalog row")
     if args.display_name is not None and (len(args.target) != 1 or not args.display_name.strip()):
         parser.error("--display-name requires one target and a nonempty name")
-    catalog = args.catalog.read_text() if args.splice else ""
+    catalog = catalog_text(args.catalog) if args.splice else ""
     targets = args.target or discover_targets()
     status = 0
     rows: dict[str, str] = {}
@@ -421,7 +428,7 @@ def main(argv: Iterable[str] | None = None) -> int:
 
     added = splice_rows(args.catalog, rows)
     if added:
-        print(f"added {len(added)} row(s) to {args.catalog}: {', '.join(added)}")
+        print(f"added {len(added)} row(s) beside {args.catalog}: {', '.join(added)}")
         print("next: regenerate the hall so they get pedestals ->")
         print(
             "  PYTHONPATH=tools/ambition_ldtk_tools "

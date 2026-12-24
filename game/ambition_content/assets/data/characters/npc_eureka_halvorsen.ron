@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_eureka_halvorsen": (
+            display_name: "Professor Halvorsen",
+            // A visiting professor with a grievance about the reviewers of his paper.
+            manifest: "sprites/full/eureka_halvorsen_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "eureka", "professor", "peaceful"],
+            barks: (
+                idle: ["Reviewer two again. I know it is him.", "'Minor revisions.' Minor!"],
+                hall: ["I came up the gate to give one lecture. I am still here, revising.", "Peer review is a contact sport played by people who never touch anything."],
+            ),
+            hall_dialogue_id: Some("hall_npc_eureka_halvorsen"),
+        ),
+    },
+)

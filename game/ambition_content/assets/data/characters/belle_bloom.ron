@@ -1,0 +1,24 @@
+(
+    characters: {
+        // The grotesques of the Magic dimension (Jon, 2026-12-14: "The
+        // grotesques go in the magic dimension"). Odd, harmless residents in the
+        // spirit of Squelch (ambition_story worlds/magic.md). The stage II and
+        // great forms are forms of each, shown on its body in the Hall.
+        "belle_bloom": (
+            display_name: "Belle Bloom",
+            manifest: "sprites/full/belle_bloom_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(38.9),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["grotesque", "magical", "civilian", "flower_canopy", "bells"],
+            authoring_description: "A small, brown, golden-eyed grotesque with a drooping, freckled coral flower canopy, a curling green stem, and seven hanging golden bells.",
+            barks: (hall: ["*ding*", "Every bell is a different note. I can't play any of them on purpose."]),
+            hall_dialogue_id: Some("hall_belle_bloom"),
+        ),
+    },
+)

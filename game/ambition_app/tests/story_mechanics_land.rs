@@ -13,7 +13,7 @@ fn hub() -> Platformer2dSimHarness {
 }
 
 pub(crate) fn run_line(sim: &mut Platformer2dSimHarness, line: &str) {
-    use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
+    use ambition_platformer2d::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
     let prepared = sim
         .world()
         .resource::<CommandCatalog>()
@@ -313,7 +313,7 @@ fn authored_logic_stops_and_starts_the_freight() {
             .collect()
     }
     fn stopped(sim: &Platformer2dSimHarness) -> bool {
-        use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
+        use ambition_platformer2d::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
         let catalog = sim.world().resource::<ConditionCatalog>();
         let id = ConditionId::new("world", "train_stopped");
         let args = [AuthoredArg::Name(TRAIN.into())];
@@ -360,7 +360,7 @@ fn authored_logic_stops_and_starts_the_freight() {
 #[test]
 fn a_watcher_that_sees_the_player_is_alarmed() {
     use ambition_platformer2d::characters::actor::{ActorFaction, CharacterForm};
-    use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
+    use ambition_platformer2d::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
     use bevy::prelude::Entity;
     fn ask(sim: &Platformer2dSimHarness, domain: &str, verb: &str, args: &[&str]) -> bool {
         let args: Vec<AuthoredArg> = args.iter().map(|arg| AuthoredArg::Name((*arg).into())).collect();
@@ -851,7 +851,7 @@ fn the_ocarina_answers_the_rhythm_encounter() {
         sim.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data().flag(id)
     }
     fn playing(sim: &Platformer2dSimHarness, id: &str) -> bool {
-        use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
+        use ambition_platformer2d::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
         let catalog = sim.world().resource::<ConditionCatalog>();
         matches!(
             catalog.evaluate(sim.world(), &ConditionId::new("actor", "playing_move"), &[AuthoredArg::Name(id.into())], &AuthoredAsk::new("test", "playing_move")),

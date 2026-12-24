@@ -40,7 +40,7 @@ options, written `* **(a) …`. Derive gates from the field, not from row prose.
 
 Q171–Q178, Q180–Q183 and Q185–Q187 were ruled on 2026-11-26 and are
 recorded in [`maintainer-decisions.md`](maintainer-decisions.md); their
-implementation work is in [`queue.md`](queue.md). Q179 and Q188 were ruled on 2026-11-27 and are recorded there too. Q190 was ruled on 2026-12-15 and is recorded there. Q199–Q202 were ruled on 2026-12-17 and are recorded there.
+implementation work is in [the work queues](queues/README.md). Q179 and Q188 were ruled on 2026-11-27 and are recorded in the [decisions](maintainer-decisions.md). Q190 was ruled on 2026-12-15 and is recorded there. Q199–Q202 were ruled on 2026-12-17 and are recorded there.
 
 ## Q189 — After a reflecting portal pair, does the camera show the mirrored world or cut back to an unmirrored one?
 

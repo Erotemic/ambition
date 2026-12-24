@@ -1,0 +1,55 @@
+(
+    characters: {
+        // The Barrow King guards the grave goods in the royal tomb.
+        "barrow_king": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "The Barrow King",
+            hall_dialogue_id: Some("hall_barrow_king"),
+            manifest: "sprites/full/barrow_king_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(184.0),
+            composition: None,
+            default_action_set: "barrow_king_slash",
+            // A jab (1 or 2) does not stagger him; a heavier blow does. The
+            // player's three-hit chain kept him in hitstun and he never swung.
+            poise: Some(3),
+            locomotion: Some((run_speed: 95.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 520.0,
+                attack_range: 58.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.9,
+                retreat_after_swing_s: 0.48,
+                attack_cooldown_s: 0.85,
+                tactics: (notice_s: 0.4),
+            )),
+            max_health: Some(14),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "undead", "hobford", "barrow"],
+            cues: (notice: Some("enemy.decomposing_specter.notice"), tell: Some("enemy.decomposing_specter.tell"), swing: Some("enemy.decomposing_specter.swing"), hit: Some("enemy.decomposing_specter.hit")),
+            barks: (
+                on_hit: ["My crown!", "You little pest!", "Confound it!", "Stand still!", "Watch where you're swinging that!", "Ow!"],
+                provoked: ["Right, that's enough!"],
+                idle: [
+                    "My generals never could agree on anything.",
+                    "A toaster with six settings. Six!",
+                    "I wonder what the little red button does.",
+                    "We used to lay siege for months at a time.",
+                    "That little blue kettle. Splendid fellow.",
+                    "Now, does that take batteries?",
+                    "I'll have that sword when you're finished with it.",
+                    "Where did I put that other cord?",
+                ],
+                hall: [
+                    "The tribute's been very good lately.",
+                    "I've got a clock that keeps flashing twelve.",
+                    "My generals were forever asking for more horses.",
+                    "Some of the things they bring me still work!",
+                ],
+                conversation_cut: ["I hadn't finished!", "Now, where was I?"],
+            ),
+        ),
+    },
+)

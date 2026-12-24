@@ -7,7 +7,7 @@ S2 and S3 are built: turn on flight in any outdoor room of
 the Western, go up into space, and come down on the Western, on Eureka (the
 science dimension's planet) or on the little moon, where the aliens live. S4
 (space from a chart, with rocks to break) and the warp of S5 are built too.
-The voyages of S5 are content, and are not built. An agent judges each step
+The first voyage of S5 is built; the others are content. An agent judges each step
 from traces and captured frames; no step waits for a person to fly it.
 **Jon, 2026-12-23:** a room change at the space boundary is acceptable for
 now, if the parts that can make it seamless later stay in place. A first set of
@@ -172,7 +172,7 @@ work is in steps that each give the game something and can each be the last:
 | **S2. The band of sky** | Flight over a whole world, and dropping in anywhere | **[Built](#s2-the-sky-over-the-whole-ring)** |
 | **S3. Space and a second planet** | Sky to space to another sky | **[Built](#s3-space-and-a-second-planet)** |
 | **S4. Space from a chart** | A large place to fly in | **[Built](#s4-space-from-a-chart)** |
-| **S5. Warp and voyages** | The Society's expeditions | **[Warp is built](#s5-warp-and-voyages);** the voyages are content |
+| **S5. Warp and voyages** | The Society's expeditions | **[Warp](#s5-warp-and-voyages) and [the first voyage](#the-first-voyage) are built** |
 
 ### The first slice
 
@@ -393,7 +393,33 @@ that flew toward a planet went faster by itself, and nobody could tell how to
 travel fast. Warp is a timed effect on the ship (`NumericAttribute::Flight`),
 so it rewinds. Between the planets nothing pulls, so a body whose flight is
 off drifts. It keeps its last down there (`KeptDown`), and the next planet turns it
-only when the stick is let go: a held stick goes one way all the way across. Where the story gives the drive is not authored.
+only when the stick is let go: a held stick goes one way all the way across.
+The story gives the drive at the end of [the first voyage](#the-first-voyage).
 
-**Not built: the voyages.** They are the Society's expeditions, which are
-content, and they need the ship ([above](#the-ship)).
+### The first voyage
+
+**The Man Who Lives on a Comet** is the first of the Society's voyages, from the
+story repo's `arcs/stargan-voyages.md`. That page lists it as a pitch that is
+not selected. An agent picked it on 2026-12-24 as the smallest one that uses the
+flight between planets, and the maintainer can put another in its place.
+
+- **The comet** is a fourth planet of the chart, with a tail. Its two rooms are
+  in `comet.ldtk`, from `generators/comet/make_specs.py`.
+- **The story** is in `dialogue/sandbox/comet.yarn` and the quest is
+  `comet_dinner`. Carl tells of a house on a comet. Its owner wants three
+  guests: one from the Western, one from Eureka and one from the little moon.
+  They come when all three have said yes.
+- **The thanks for it is the Warp Drive,** so the first voyage is flown without
+  one. A new story game still needs a way to get the ship: see
+  [the ship](#the-ship).
+- **Checked:** `three_guests_come_to_dinner_on_a_comet` plays each conversation.
+
+| Not done | Now |
+|---|---|
+| A guest is in two places | Until dinner is over, each guest also stands at home. Each home placement needs a `present_when` |
+| The ship in a new story game | Carl teaches it midway through the Society's arc, which is not authored |
+
+**The engine part of this plan ends here.** The story page states no number of
+voyages and selects none, so each later one is a story choice of the maintainer,
+and then content of the same parts: a planet of the chart, its rooms, a
+dialogue file and a quest.

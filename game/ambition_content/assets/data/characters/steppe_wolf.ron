@@ -1,0 +1,39 @@
+(
+    characters: {
+        // The steppe wolf: the blue-grey wolf of the founding story. Fast and
+        // low: it crouches with its hackles up (its windup row), lunges with its
+        // jaws open, and lopes away to come again.
+        "steppe_wolf": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Steppe Wolf",
+            manifest: "sprites/full/steppe_wolf_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(36.0),
+            composition: None,
+            default_action_set: "steppe_wolf_lunge",
+            locomotion: Some((run_speed: 280.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 560.0,
+                attack_range: 90.0,
+                patrol_effort: 0.6,
+                chase_effort: 1.0,
+                // In with the lunge, and out again before you turn.
+                retreat_after_swing_s: 0.4,
+                attack_cooldown_s: 0.6,
+                tactics: (notice_s: 0.3, backs_out_of_melee_gap: true, waits_its_turn: true,
+                    footsies: Some((hold_px: 110.0, wait_s: 0.45)), flinch_back_s: 0.3),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "history", "steppe", "beast"],
+        barks: (
+            on_hit: ["Yip!", "Grrr. Noted."],
+            provoked: ["*a low growl*"],
+            idle: ["*it sniffs the wind*", "*its ears turn*", "Owoooo."],
+            hall: ["The old story says the first Mongol was born of a blue-grey wolf and a fallow doe. I am the wolf. You may bow.", "A whole people with a wolf for an ancestor, and still they keep sheep. I take it personally."],
+        ),
+        hall_dialogue_id: Some("hall_steppe_wolf"),
+        ),
+    },
+)

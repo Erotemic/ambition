@@ -13,7 +13,7 @@ tuning, placement and dialogue are game content in `ambition_content`.
 This is the **content/design owner**, not a second execution queue. Built systems
 and moves are described below so the intended encounters remain recoverable;
 remaining acceptance work is recorded here until it is selected in
-[`../queue.md`](../queue.md). Unselected work is indexed in
+[the work queues](../queues/README.md). Unselected work is indexed in
 [`../tracks.md`](../tracks.md). Dated measurements describe their recorded
 build, not necessarily current HEAD; revalidate before reopening a fix.
 

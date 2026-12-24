@@ -132,6 +132,11 @@ RESOURCE_STRUCT = re.compile(
 # was still a fixture. A reason that is true is not evidence that its subject
 # exists.
 CROSSING_IS_HARMLESS: dict[str, str] = {
+    "RecentDialogue": (
+        "the pause menu's log of recent speech. Nothing in the simulation reads "
+        "it, and a scene's line carries its occurrence, so a replayed tick does "
+        "not log it twice (`RecentDialogue::push`, read 2026-12-24)"
+    ),
     # Presentation and developer instruments: the sim writes, something outside
     # draws or records. Nothing reads them back as authority.
     # ✅ `ActiveUiCues` left 2026-11-13 because it stopped crossing: its only

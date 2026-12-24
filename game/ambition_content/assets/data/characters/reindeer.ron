@@ -1,0 +1,19 @@
+(
+    characters: {
+        "reindeer": (
+            display_name: "Reindeer",
+            manifest: "sprites/full/reindeer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(74.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "cervid", "antlered", "quadruped", "no_hands"],
+            cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
+            barks: (idle: ["*its ankles click as it walks*"], hall: ["*its ankles click as it walks*"]),
+            hall_dialogue_id: Some("hall_reindeer"),
+            max_health: Some(5),
+        ),
+    },
+)

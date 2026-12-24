@@ -63,10 +63,10 @@ that changes live room forgets it. It is in no save family. Do not extend it to
 hold durable knowledge: decay is right for sight and wrong for a grudge.
 
 Durable knowledge of a resident is a world flag, `knows.<resident>.<fact>`
-([knowledge.rs](../../../crates/ambition_platformer2d_actor/src/body/knowledge.rs)).
+([knowledge.rs](../../../crates/ambition_npc_lives/src/knowledge.rs)).
 A fact with the `news.` prefix passes between related residents who meet.
 Relationships are in
-[social.rs](../../../crates/ambition_platformer2d_actor/src/body/social.rs).
+[social.rs](../../../crates/ambition_npc_lives/src/social.rs).
 
 ## Evidence, estimates and policy have different meanings
 

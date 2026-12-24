@@ -1,0 +1,26 @@
+(
+    characters: {
+        // Will Force, the Science Horse: QED-TV's anchor (renderer
+        // `data/townsfolk/eureka_will_force.chargen.yaml`; his hair, his
+        // moustache and his bow tie are the overlay
+        // `data/overlays/will_force.overlay.svg`).
+        "npc_will_force": (
+            display_name: "Will Force",
+            cast: (importance: Primary),
+            manifest: "sprites/full/eureka_will_force_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 190 cm.
+            standing_height: Some(73.5),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["story", "eureka", "science_communicator", "news_anchor", "horse", "peaceful"],
+            barks: (
+                idle: ["Good evening, Eureka. The news, straight from the horse's mouth.", "Stay curious, Eureka."],
+                hall: ["One horsepower is seven hundred and forty-six watts. I am the unit, and I am the anchor.", "I take the science seriously. I take the hair more seriously.", "People recognise me in four dimensions. In the fifth, they recognise the bow tie.", "Science rules. Tonight, so do the ratings."],
+            ),
+            hall_dialogue_id: Some("hall_npc_will_force"),
+        ),
+    },
+)

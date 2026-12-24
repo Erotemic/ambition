@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The tiger: a Bengal tiger, orange with black stripes. It stalks low,
+        // crouches with its tail lashing (its windup row), pounces a long way
+        // with its forepaws out, and needs a moment to gather itself again.
+        "tiger": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Tiger",
+            manifest: "sprites/full/tiger_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(48.0),
+            composition: None,
+            default_action_set: "tiger_pounce",
+            locomotion: Some((run_speed: 180.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 600.0,
+                attack_range: 120.0,
+                patrol_effort: 0.4,
+                chase_effort: 0.9,
+                // It keeps a pounce away, crouches, and leaps.
+                attack_cooldown_s: 1.0,
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true, footsies: Some((hold_px: 160.0, wait_s: 0.7))),
+            )),
+            max_health: Some(6),
+            mass: Some(4.0),
+            tags: ["enemy", "history", "south_asia", "cat"],
+        barks: (
+            on_hit: ["RRRAOWR!", "*a flat-eared snarl*"],
+            provoked: ["*the tail stops moving*"],
+            idle: ["*a low chuff*", "*it licks a paw, and watches you over it*", "*the stripes vanish into the reeds*"],
+            hall: ["My stripes are on my skin too. Shave me and you would still see them. Please do not try.", "Every stripe is different. I counted mine once. I lost count at the tail."],
+        ),
+        hall_dialogue_id: Some("hall_tiger"),
+        ),
+    },
+)

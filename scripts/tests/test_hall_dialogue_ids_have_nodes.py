@@ -10,10 +10,10 @@ import re
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from content_tables import catalog_text, tables  # noqa: E402
 from repo_walk import files_under  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
-CATALOG = REPO / "game/ambition_content/assets/data/character_catalog.ron"
 DIALOGUE = REPO / "game/ambition_content/assets/dialogue"
 
 #: `hall_dialogue_id: Some("hall_npc_whoever"),`
@@ -28,14 +28,11 @@ def _declared_ids() -> set[str]:
     """Return pedestal dialogue IDs from every provider that stages hall characters.
 
     Hall rows may be declared in Ambition's catalog, in a demo pack's catalog
-    (`game/*/assets/data/character_catalog.ron`) or in Rust. The same ID
+    (`game/*/assets/data`) or in Rust. The same ID
     pattern matches all three, so widening the scan is a wider glob, not a
     second parser.
     """
-    text = [CATALOG.read_text(encoding="utf8")]
-    for path in sorted(REPO.glob("game/*/assets/data/character_catalog.ron")):
-        if path != CATALOG:
-            text.append(path.read_text(encoding="utf8"))
+    text = [catalog_text(table) for table in tables(REPO, "character_catalog.ron")]
     for path in sorted(REPO.glob("game/*/src/**/*.rs")):
         text.append(path.read_text(encoding="utf8"))
     return set(_DECLARED.findall("\n".join(text)))

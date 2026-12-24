@@ -1,0 +1,18 @@
+(
+    characters: {
+        "npc_lacuna_alien": (
+            display_name: "Lacuna",
+            manifest: "sprites/full/lacuna_alien_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(62.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["alien", "lacuna"],
+            hall_dialogue_id: Some("hall_npc_lacuna_alien"),
+            max_health: Some(4),
+            barks: (hall: ["The space inside me is not empty. It is reserved."]),
+        ),
+    },
+)

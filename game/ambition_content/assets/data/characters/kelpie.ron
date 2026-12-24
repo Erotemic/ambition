@@ -1,0 +1,34 @@
+(
+    characters: {
+        "kelpie": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            hall_dialogue_id: Some("hall_kelpie"),
+            display_name: "Kelpie",
+            manifest: "sprites/full/kelpie_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(86.0),
+            default_brain: "",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 152.0, move_style: Walk)),
+            abilities: Some([Walk, Jump, Swim, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 310.0,
+                attack_range: 70.0,
+                chase_effort: 0.91,
+                attack_cooldown_s: 0.62,
+                shares_sightings: false,
+                tactics: (notice_s: 0.42, backs_out_of_melee_gap: true),
+            )),
+            cast: (importance: Background),
+            tags: ["equine", "fantasy"],
+            max_health: Some(6),
+            barks: (
+                hall: ["*a wet horse on a dry floor, and it would like you to climb on*", "*water runs off its mane and never pools*"],
+                on_hit: ["*a shriek like a flooded river*"],
+                idle: ["*it paws at a puddle that is not there*"],
+            ),
+        ),
+    },
+)

@@ -39,7 +39,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     let mut planar_mesh_sources = Vec::new();
     let mut apertures = Vec::new();
     let mut ignition_draws = Vec::new();
-    let life_book = world.get_resource::<engine::actors::body::life::LifeBook>();
+    let life_book = world.get_resource::<engine::lives::life::LifeBook>();
     for entity in world.iter_entities() {
         if let Some(camera) = entity.get::<Camera>() {
             let renderer = if entity.contains::<CardViewCamera>() {
@@ -299,7 +299,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         if let Some(worn) = entity.get::<CharacterForm>() {
             bodies.push(json!({"character_id": worn.id(),
                 "stable_id": entity.get::<engine::observation::SimId>().map(|id| id.as_str()),
-                "routine": entity.get::<engine::actors::body::life::Life>().map(|life| json!({
+                "routine": entity.get::<engine::lives::life::Life>().map(|life| json!({
                     "domain": life.domain,
                     "planned_in": life.planned_in,
                     "doing": life.doing,

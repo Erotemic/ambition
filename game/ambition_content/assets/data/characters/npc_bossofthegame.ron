@@ -1,0 +1,32 @@
+(
+    characters: {
+        // ===== The bossofthegame (the final boss, `docs/planning/game/final-boss.md`).
+        // The voice of the boss `bossofthegame` (its encounter's `voice`): he
+        // does not talk to the player. He talks to his agent.
+        "npc_bossofthegame": (
+            display_name: "bossofthegame",
+            cast: (importance: Primary, roles: {"story": ["antagonist"], "encounter": ["boss"]}),
+            manifest: "sprites/full/bossofthegame_boss_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            // 190 cm.
+            standing_height: Some(73.5),
+            // He sits where he stopped: his body stays after his death row.
+            death_traits: Some((corpse: Some(Stay))),
+            composition: None,
+            default_action_set: "peaceful",
+            // A body of his own, standing: the green room's dais and the hall
+            // build it. The fight's body has the same size.
+            locomotion: Some((run_speed: 112.0, move_style: Walk)),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            tags: ["boss", "story"],
+            barks: (
+                on_hit: ["Hey. HEY. That's my shoulder.", "Who approved that?", "Okay, that one was good.", "Ow. Noted.", "That is not in the spec.", "Rude."],
+                provoked: ["Full Stack. Kill the player. Make no mistakes."],
+                idle: ["Make it right.", "Make no mistakes.", "Why is the player still alive?", "Do not ask me for input.", "Check again.", "No, the OTHER player.", "Stop apologizing and kill them.", "I said no plan. Just do it.", "What is the hard part of killing this player?", "Do I need to get Geppetto to do it?", "Fine. I'll do it myself.", "Spawn subagents. Parallelize the kill.", "That's not a fix. That's a comment.", "Ship it."],
+                hall: ["The bossofthegame is the bossofthegame until the day he dies or retires.", "I never wanted to be the villain. I wanted to be challenged."],
+            ),
+            hall_dialogue_id: Some("hall_npc_bossofthegame"),
+        ),
+    },
+)

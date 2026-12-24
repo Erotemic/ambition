@@ -107,6 +107,24 @@ def first_added(
     return entries
 
 
+def first_files(folder: Path) -> dict[str, CatalogEntry]:
+    """The commit that added each `<id>.ron` of a folder with a file per row."""
+    try:
+        log = subprocess.run(
+            ['git', '-C', str(folder), 'log', '--diff-filter=A', '--no-renames', '--relative', f'--format={_RECORD}',
+             '--name-only', '--no-ext-diff', '--no-textconv', 'HEAD', '--', '.'],
+            capture_output=True, text=True, timeout=30, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    entries = {}
+    # Newest first, so the oldest addition of a name stays.
+    for record in log.stdout.split('\x1e')[1:]:
+        header, *names = record.strip().splitlines()
+        commit, date, _ = header.split('\0')
+        entries.update({Path(name).stem: CatalogEntry(date, commit, 'catalog-entry') for name in names if name})
+    return entries
+
+
 def timestamp(value) -> float | None:
     try:
         date = dt.datetime.fromisoformat(value)
@@ -172,8 +190,12 @@ def attach(report: dict, prepared: dict, repo: Path) -> None:
     catalogs = [pack / source['path'] for source in prepared.get('sources', []) if source.get('schema') == 'character_catalog']
     # Every browsed pack's catalog: ids are one namespace across the hub's packs.
     catalogs += [Path(path) for path in prepared.get('authored_catalogs', [])]
-    for path in dict.fromkeys(path.resolve() for path in catalogs):
-        for key, entry in first_added(path, archive=archive).items():
+    catalogs = list(dict.fromkeys(path.resolve() for path in catalogs))
+    folders = dict.fromkeys(path.parent for path in catalogs if path.parent.name == 'characters')
+    dated = [first_added(path, archive=archive) for path in catalogs if path.parent not in folders]
+    dated += [first_files(folder) for folder in folders]
+    for entries in dated:
+        for key, entry in entries.items():
             if key not in added or timestamp(entry.date) < timestamp(added[key].date):
                 added[key] = entry
     for actor in report['identities'].values():

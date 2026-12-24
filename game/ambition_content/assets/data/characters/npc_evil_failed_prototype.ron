@@ -1,0 +1,42 @@
+(
+    characters: {
+        // A Failed Prototype: what the castle's lab made on the way to
+        // Wolfenstein. Small stitched wolf-men that come in packs; one is weak,
+        // three are not.
+        "npc_evil_failed_prototype": (
+            display_name: "Failed Prototype",
+            tumbles: true,
+            manifest: "sprites/full/evil_failed_prototype_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // About 102 cm as it crouches (130 cm if it stood up).
+            standing_height: Some(39.5),
+            composition: None,
+            default_action_set: "striker_swipe",
+            locomotion: Some((run_speed: 330.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 720.0,
+                attack_range: 40.0,
+                patrol_effort: 0.6,
+                chase_effort: 1.0,
+                shares_sightings: true,
+                // A swipe, a skitter back: the pack takes turns.
+                retreat_after_swing_s: 0.35,
+                // A skittering pack: it hops after you onto a platform, bites and
+                // darts off, scatters when hit, and the pack takes turns.
+                navigates: true,
+                tactics: (notice_s: 0.5, lurk_px: 90.0, waits_its_turn: true, flinch_back_s: 0.3, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "evil", "monster", "minion"],
+            cues: (notice: Some("enemy.failed_prototype.notice"), tell: Some("enemy.failed_prototype.tell"), swing: Some("enemy.failed_prototype.swing")),
+        barks: (
+            on_hit: ["Yip!", "*a wet whimper*"],
+            idle: ["*it scratches the stitches*", "Seven. Seven. Number seven."],
+            hall: ["They said I was number seven. Number eight never came out.", "AWOO. No. Wrong. Again: awoo."],
+        ),
+        hall_dialogue_id: Some("hall_npc_evil_failed_prototype"),
+        ),
+    },
+)

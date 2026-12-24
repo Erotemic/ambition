@@ -173,6 +173,13 @@ title: frontier_prospector
     -> Where's the lead?
         Elias: In the creek, if you believe me, and nobody does. Lead in the gravel, grey as a bad tooth.
         Elias: The refinery pays by the pound. Gallus has been taking his cut before I get to the weigh station.
+    -> A man on a comet wants dinner guests. <<if verdict("world.flag_set", "comet_dinner_on") == "satisfied" and verdict("world.flag_set", "comet_elias_coming") == "not_satisfied">>
+        Elias: Has he heard about the lead?
+        Elias: None of it? (He is already up.) Where's my hat? Never mind, I'm wearing it. Tell him I'm coming.
+        <<command "world.set_flag" "comet_elias_coming" true>>
+        <<if verdict("world.flag_set", "comet_clerk_coming") == "satisfied" and verdict("world.flag_set", "comet_mechanic_coming") == "satisfied">>
+            <<command "world.set_flag" "comet_guests_ready" true>>
+        <<endif>>
     -> How did the Marshal end up with all those mechanical parts?
         Elias: Accident at the cracking tower, back when he was a plain rooster on a plain farm. So they say.
         Elias: Then the company built him back up out of the parts they had. I'd have asked for fewer guns.

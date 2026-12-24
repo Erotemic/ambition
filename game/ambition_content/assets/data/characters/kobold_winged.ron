@@ -1,0 +1,26 @@
+(
+    characters: {
+        "kobold_winged": (
+            display_name: "Winged Kobold",
+            manifest: "sprites/full/kobold_winged_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(42.0),
+            default_brain: "",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 155.0, move_style: Float, baseline_free_flight: Some(true))),
+            abilities: Some([Walk, Jump, Flight, Attack]),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 340.0,
+                attack_range: 40.0,
+                shares_sightings: false,
+                tactics: (notice_s: 0.32, dive_tell_s: 0.50),
+            )),
+            tags: ["fantasy", "kobold", "draconic", "humanoid", "winged"],
+            hall_dialogue_id: Some("hall_kobold_winged"),
+            max_health: Some(6),
+            barks: (hall: ["I fold my wings before I enter the burrow. The corners are narrow."]),
+        ),
+    },
+)

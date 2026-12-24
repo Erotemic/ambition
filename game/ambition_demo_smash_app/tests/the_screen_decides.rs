@@ -1008,6 +1008,38 @@ fn each_card_s_team_button_sets_its_seat_s_side() {
     assert_eq!(on_stage, Some(true), "the stage does not play with team attack");
 }
 
+/// The hazards button takes the saw out of the sawmill stage.
+#[test]
+fn the_hazards_button_decides_whether_the_stage_has_its_hazards() {
+    use ambition_demo_smash::{SmashStageChoice, SmashStageOffer};
+    let hazards_in_the_match = |clicks: usize| {
+        let mut app = build_demo_app();
+        install_press_port(&mut app);
+        plug_in(&mut app, 0);
+        app.update();
+        let layout = layout(&app);
+        for slot in 0..2 {
+            click(&mut app, 0, layout.role_button(slot));
+        }
+        let saw = SmashStageChoice::of(&ambition_demo_smash::smash_pack::PACK.prepared(), "smash_saw_stage");
+        app.world_mut().insert_resource(SmashStageOffer::Stage(saw));
+        for _ in 0..clicks {
+            click(&mut app, 0, layout.hazards_button().expect("a desktop strip has the hazards button"));
+        }
+        click(&mut app, 0, layout.start_button());
+        for _ in 0..600 {
+            app.update();
+            let world = app.world_mut();
+            if world.query::<&ambition_platformer2d::actor::MatchSeat>().iter(world).count() == 2 {
+                return world.query::<&ambition_platformer2d::combat::hazard_runtime::HazardFeature>().iter(world).count();
+            }
+        }
+        panic!("the match never seated its fighters");
+    };
+    assert_eq!(hazards_in_the_match(0), 1, "the stage has its saw");
+    assert_eq!(hazards_in_the_match(1), 0, "the saw is off");
+}
+
 /// A CPU card's level button sets the policy level its seat plays at; a
 /// person's card has no level.
 #[test]

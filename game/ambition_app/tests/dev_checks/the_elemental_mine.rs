@@ -210,22 +210,21 @@ fn mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight()
         if marks.is_empty() {
             crystal_lanes.clear();
         }
-        if marks.len() == 3 && marks.iter().all(|mark| mark.2.y > mark.2.x) {
-            if crystal_lanes.is_empty() && marks.iter().all(|mark| !mark.3) {
+        if !marks.is_empty() && marks.iter().all(|mark| mark.2.y > mark.2.x) {
+            if crystal_lanes.is_empty() && marks.len() == 3 {
                 crystal_lanes = marks.iter().map(|mark| (mark.0, mark.1, mark.2)).collect();
             }
             if phase == Some(BossEncounterPhase::Phase2) {
                 for &(slot, center, half, _) in &marks {
                     assert!(crystal_lanes.contains(&(slot, center, half)), "the lanes must stay fixed");
                 }
-                if crystals == 1 && marks.iter().filter(|mark| mark.3).map(|mark| mark.0).eq([1]) {
-                    center_fell_first = true;
-                }
-                if crystals >= 2 && marks.iter().all(|mark| mark.3) {
-                    saw_flanking_crystals = true;
-                }
+                // The light over a lane goes when its crystal falls.
+                let mut lit: Vec<_> = marks.iter().map(|mark| mark.0).collect();
+                lit.sort_unstable();
+                center_fell_first |= crystals == 1 && lit == [0, 2];
             }
         }
+        saw_flanking_crystals |= center_fell_first && crystals >= 2;
 
         if !crossed_split && (!is_split || marks.is_empty()) {
             split = None;

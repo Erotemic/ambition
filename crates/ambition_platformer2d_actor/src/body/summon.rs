@@ -141,17 +141,14 @@ pub fn apply_summon_effects(
         let taken = reservation.next;
         reservation.next += 1;
         // A fight's summon is named by its emitter, stably across the encounter.
-        // A companion has no encounter: `id` names its kind, and the body is
-        // named under the identity derived here, so each one is distinct and
-        // its name rewinds with its summoner's counter.
-        let feature_id = match s.calling {
-            ambition_characters::summon::SummonCalling::Fight
-            | ambition_characters::summon::SummonCalling::Offspring => s.id.clone(),
-            ambition_characters::summon::SummonCalling::Companion => format!(
-                "{}:{}",
-                s.id,
-                ambition_platformer2d_shared_tangle::sim_id::SimId::spawned(summoner, taken).as_str()
-            ),
+        // For a companion and for a ride `id` names the kind: two can be out at
+        // once, and what is drawn is keyed by the name, so each is named under
+        // the identity derived here. The name rewinds with the summoner's counter.
+        let own_name = s.ridden_by_summoner.is_some() || s.calling == ambition_characters::summon::SummonCalling::Companion;
+        let feature_id = if own_name {
+            format!("{}:{}", s.id, ambition_platformer2d_shared_tangle::sim_id::SimId::spawned(summoner, taken).as_str())
+        } else {
+            s.id.clone()
         };
         let request = ambition_platformer2d_construction::summoned_minion_request(
             summoner,

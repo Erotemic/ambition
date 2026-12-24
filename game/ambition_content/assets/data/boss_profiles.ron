@@ -44,15 +44,17 @@
         // World-anchored hitboxes shouldn't drift mid-strike.
         strike_speed_scale: 0.20,
         macro_tuning: (
-            too_close_distance: 110.0,
-            too_far_distance: 480.0,
-            engage_distance: 220.0,
+            // Close enough for his sweep, his slam and his column to reach:
+            // held at 220, he swung at air for as long as you stood there.
+            too_close_distance: 60.0,
+            too_far_distance: 200.0,
+            engage_distance: 110.0,
             approach_duration_s: 3.2,
-            retreat_duration_s: 2.4,
+            retreat_duration_s: 1.6,
             engage_max_duration_s: 9.0,
             approach_speed_scale: 1.50,
             retreat_speed_scale: 0.80,
-            retreat_distance: 280.0,
+            retreat_distance: 190.0,
         ),
         // Scripted timing ignores `attacks`; the list remains the profile's diagnostic vocabulary.
         attacks: [
@@ -3311,7 +3313,9 @@
         telegraph_speed_scale: Some(0.06),
         macro_tuning: (
             too_close_distance: 44.0,
-            too_far_distance: 190.0,
+            // Inside what his scythe and his sceptre reach (about 150 past his
+            // middle): between that and a wider stop he stood and swung at air.
+            too_far_distance: 140.0,
             engage_distance: 126.0,
             approach_duration_s: 1.9,
             retreat_duration_s: 0.70,

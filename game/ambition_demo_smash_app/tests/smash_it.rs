@@ -15,6 +15,7 @@ mod the_repertoire_gets_used;
 mod the_screen_decides;
 mod the_ladder_the_demo_runs;
 mod the_stage_kills;
+mod a_stage_hazard_hits_as_an_attack_does;
 mod the_limit_fills_at_the_rate_it_authors;
 mod a_match_cleans_up_what_it_created;
 mod the_tether_catches_a_ledge;

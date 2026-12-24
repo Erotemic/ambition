@@ -4,6 +4,7 @@
         // (the renderer's chargen files say so); none is cast yet.
         "npc_authority_elephant_leader": (
             display_name: "Gate Administration Chancellor",
+            ground_ring: Triangle,
             manifest: "sprites/full/authority_elephant_leader_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

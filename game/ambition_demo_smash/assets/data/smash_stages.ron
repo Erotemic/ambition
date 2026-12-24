@@ -44,7 +44,7 @@
     respawn: (rise: 200.0, protection_seconds: 2.0, seat_spacing: 64.0, platform: (96.0, 12.0)),
     // The stages the select screen offers, in the order its stage button walks
     // them. The first is the default: the stage recorded measurements used.
-    offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "smash_drift_stage"],
+    offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "smash_drift_stage", "smash_saw_stage"],
     stages: {
         // A platform surrounded by nothing. A fighter stage is a place you can
         // be knocked off; the empty space is the mechanic. The platform is
@@ -91,6 +91,41 @@
             ],
             moving: [
                 (name: "smash_drift", at: (48.0, 236.0), size: (128.0, 16.0), travel: 416.0, speed: 64.0, visual: Some("smash_drift_platform")),
+            ],
+        ),
+        // A saw comes up through the middle of the floor, spins there, and
+        // goes down again. It waits under the floor for 6 s, takes about 1.5 s
+        // to come up, which is the warning, and cuts for 2.5 s. Up, it stands
+        // 44 over the floor, which a short hop clears, and it splits the
+        // stage in two: the fight is over who stands beside it. Down, it hangs
+        // 56 under the floor, where it is a danger to a low recovery. The two
+        // platforms are out of its reach, 64 up as every low tier.
+        //
+        // It launches up and out, a little harder than a tilt, and it can hit
+        // a fighter once a second. A shield stops it.
+        "smash_saw_stage": (
+            name: "Smash Stage (sawmill)",
+            label: "Sawmill",
+            blocks: [
+                (name: "smash_platform", kind: Solid, at: (80.0, 300.0), size: (480.0, 32.0)),
+                (name: "smash_soft_left", kind: OneWay, at: (104.0, 236.0), size: (128.0, 16.0)),
+                (name: "smash_soft_right", kind: OneWay, at: (408.0, 236.0), size: (128.0, 16.0)),
+            ],
+            hazards: [
+                (
+                    name: "smash_saw",
+                    size: (72.0, 72.0),
+                    path: (
+                        points: [(320.0, 352.0), (320.0, 292.0)],
+                        speed: 48.0,
+                        mode: PingPong,
+                        start_offset_seconds: 0.0,
+                        stops: [(point: 0, seconds: 6.0), (point: 1, seconds: 2.5)],
+                    ),
+                    damage: 9,
+                    strike: (knockback: 300.0, launch_dir: (0.6, -1.0), rehit_seconds: 1.0, round: true),
+                    look: "smash_saw",
+                ),
             ],
         ),
         // The main surface plus three drop-through tiers (the engine's one-way

@@ -584,6 +584,7 @@ mod tests {
                 respawn: HazardRespawn::Never,
                 path_id: None,
                 look: None,
+                strike: None,
             }),
             ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::splat(4.0)),
         )

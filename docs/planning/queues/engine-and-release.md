@@ -1,9 +1,6 @@
 # Agent 5: engine and release
 
-**In hand:** the look and layout of the valley rooms, one room at a time
-(2026-12-24, the main checkout). Done: Western Falls, the
-Eastern Pass, the High Pass and the bothy. A door in rock needs a mountain behind it (Jon).
-The other doors were checked. Then item 3, the pictures.
+**In hand:** the frame cost of the belt (Jon, 2026-12-24, below).
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -21,8 +18,10 @@ story that we can trust.
 3. **Make the package smaller.** The Android APK set is 2,565 MiB (2026-12-24, a
    debug-signed arm64 build on the VM; 3,181 MiB on 2026-12-20): pictures 1,579,
    music 730, the native library 219. Nobody has run this set on a device. Lossless
-   WebP makes the pictures about 18% smaller, but the image loader and the
-   publication must learn it. The library is 895 MiB before compression, and the
+   WebP makes the full-size pictures 13% smaller and decodes at the same speed
+   (80 sampled, 2026-12-24): about 9% of the set. The loader must read a format
+   from the bytes, and the package check compares the hash of each file, so
+   convert before the contract is made. The library is 895 MiB before compression, and the
    sprite part tables are 391 MiB of it.
 4. **Make the dependency chain shorter.** The longest one is 21 packages. A join
    of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
@@ -70,7 +69,28 @@ and Hobford 362 MB in 2,017.
 - The Western room sends 1,402 triangles that are off the screen. It is the
   first place to cut draws.
 - Next: the start of the game. It takes about 65,000 M instructions, and the
-  compile of the Yarn files is the largest part in the profile.
+  compile of the Yarn files was the largest part in the profile. The files are now
+  parsed on 6 threads (2026-12-24); measure the start again.
+
+## The frame cost of the belt
+
+Jon's capture of 2026-12-24 (RTX 3090, VSync off, VM under load): 10.3 ms a frame
+in small rooms, 14.1 ms in `frontier_belt`, 42 ms for 40 s after another agent
+published art. Two causes of the 42 ms are fixed: the watch parsed every sprite
+again, and it used every core.
+
+- **A slow machine is slowed more than it should be.** The simulation runs 60
+  ticks a second whatever the frame rate. So a frame costs `R / (1 - 60 T)`: `R` is
+  the work of a frame, `T` the seconds of a tick. The formula gives the
+  capture to 7%. In the belt `T` is 5.5 ms and `R` 9.7 ms. A load that makes all
+  code 1.9 times slower makes a frame 3 times slower. Less `T` is worth more than
+  less `R`.
+- **`T` is a fixed cost.** 666 systems run in each tick, in any room. The first
+  ones to cut asked the same questions each tick: whole-world scenes and
+  `present_when`. The door locks no longer make a map each tick.
+- **`R` grows with the room.** The belt has 6,572 transforms and 2,455 meshes; a
+  small room has 989 and 722. `Update` is 5.6 ms there against 3.1 ms. Which systems
+  grow is not known: it needs a Tracy capture in the belt.
 
 ## Limits
 
@@ -95,3 +115,8 @@ owner page. None has a new failing test yet.
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
   `past_the_rise_line`, and the sky edge of `detect_room_transition_system`.
+- **Run the Mother Lode check again.** (2026-12-24) It failed with "the lanes must
+  stay fixed". The script aims the lanes at the player at each warning, and the
+  test compared a second attack with the first one. The test now compares within
+  one attack. Not run since that change:
+  `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`.

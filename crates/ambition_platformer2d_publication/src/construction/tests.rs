@@ -130,6 +130,7 @@ fn room_features_lower_through_the_caller_supplied_registry() {
             respawn: HazardRespawn::Never,
             path_id: None,
             look: None,
+            strike: None,
         }),
         ae::Aabb::new(Vec2::ZERO, Vec2::splat(4.0)),
     ));

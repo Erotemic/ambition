@@ -178,7 +178,8 @@ impl PartTables {
         let old = &previous.parsed;
         let mut parsed = std::collections::HashMap::new();
         let mut failed = Vec::new();
-        let mut all_kept = true;
+        // The full-resolution tables that are not those of `previous`.
+        let mut changed = std::collections::BTreeSet::new();
         // Each table decodes on its own (2026-12-08: 17.2% of a launch's main
         // thread), so the decodes run in parallel and merge in key order.
         let unchanged = |(key, table, _): &PartFlipbookRow, seen: Option<std::time::SystemTime>| {
@@ -201,7 +202,7 @@ impl PartTables {
                     parsed.insert((*key).to_owned(), old[*key].clone());
                 }
                 Some(decoded) => {
-                    if crate::quality_variant_marker(key).is_none() { all_kept = false; }
+                    if crate::quality_variant_marker(key).is_none() { changed.insert(*key); }
                     match decoded {
                         Ok((asset, base)) => {
                             parsed.insert((*key).to_owned(), Decoded { asset, seen, base });
@@ -221,12 +222,9 @@ impl PartTables {
         if !failed.is_empty() {
             return Err(failed);
         }
-        let full_count = |rows: &[PartFlipbookRow]| rows.iter()
-            .filter(|(key, ..)| crate::quality_variant_marker(key).is_none()).count();
-        let same_files = all_kept && full_count(&previous.rows) == full_count(&tables.rows);
         let landmarks = match previous.landmarks.get() {
-            Some(landmarks) if same_files => landmarks.clone(),
-            _ => crate::baked_landmarks::project_rows(&tables.rows),
+            Some(landmarks) => crate::baked_landmarks::project_changed(&tables.rows, &changed, landmarks),
+            None => crate::baked_landmarks::project_rows(&tables.rows),
         };
         let _ = tables.landmarks.set(landmarks);
         tables.parsed = parsed;
@@ -315,6 +313,26 @@ mod tests {
         assert_eq!(second.decoded(KEYS[1]).unwrap().frame("idle", 0).unwrap()[0].at.x, 3.0);
         assert_eq!(second.landmarks().0[0].1, second.landmarks().0[1].1);
         assert_ne!(second.landmarks().0[1].1, first.landmarks().0[1].1);
+    }
+
+    /// A generation that changes one table projects that one. The tables are
+    /// those of a whole projection, and a row that left is not kept.
+    #[test]
+    fn a_changed_table_gives_the_landmarks_of_a_whole_projection() {
+        let other = (KEYS[0].replace("bird", "cat"), BODY.replace("bird", "cat"));
+        let three = |body: &str| {
+            let mut three = rows(body);
+            three.push((crate::published_tree::kept(other.0.clone()), BakedPartFlipbook::Ron(other.1.as_str().into()), "cat"));
+            three
+        };
+        let first = PartTables::prepared(three(BODY), &PartTables::new(Vec::new())).unwrap();
+        let edited = BODY.replace("(0.0, -6.0)", "(3.0, -6.0)");
+        let next = PartTables::prepared(three(&edited), &first).unwrap();
+        assert_ne!(next.landmarks(), first.landmarks());
+        assert_eq!(*next.landmarks(), crate::baked_landmarks::project_rows(&next.rows));
+        let without = PartTables::prepared(rows(&edited), &next).unwrap();
+        assert_eq!(*without.landmarks(), crate::baked_landmarks::project_rows(&without.rows));
+        assert_eq!(without.landmarks().0.len(), 2);
     }
 
     #[test]

@@ -32,7 +32,7 @@ use ambition_platformer2d::persistence::settings::{ToggleState, UserSettings, Vi
 use ambition_platformer2d::settings_menu::settings::{SettingsOption, SettingsOptionId, SettingsOptionKind};
 use ambition_platformer2d::settings_menu::system::{
     LayoutPage,
-    DevSnapshot, RadioSnapshot, SystemMenuAction, SystemMenuEntryId, SystemMenuModel,
+    DevSnapshot, RadioSnapshot, SystemMenuAction, SystemMenuEntry, SystemMenuEntryId, SystemMenuModel,
     SystemMenuTarget, SystemOptionId,
 };
 
@@ -1238,8 +1238,10 @@ fn system_option_description(opt: SystemOptionId) -> String {
 /// immediate Action entry; Back shows `< Back`.
 fn system_row_label(model: &SystemMenuModel, row: SystemRow) -> String {
     match row {
-        SystemRow::Entry(id) => match model.entry(id).map(|e| &e.target) {
-            Some(SystemMenuTarget::Action(_)) => id.label().to_string(),
+        // An action's own words: an attached row (a seat's departure, an
+        // activity's) has words that its id does not know.
+        SystemRow::Entry(id) => match model.entry(id) {
+            Some(SystemMenuEntry { target: SystemMenuTarget::Action(_), label, .. }) => label.clone(),
             _ => format!("{} >", id.label()),
         },
         SystemRow::Back => line("menu.system.back"),
@@ -1259,7 +1261,7 @@ fn system_row_label(model: &SystemMenuModel, row: SystemRow) -> String {
 /// The detail-panel description for a row.
 fn system_row_description(model: &SystemMenuModel, row: SystemRow) -> String {
     match row {
-        SystemRow::Entry(id) => id.description().to_string(),
+        SystemRow::Entry(id) => model.entry(id).map_or_else(|| id.description().to_string(), |entry| entry.description.clone()),
         SystemRow::Back => line("menu.system.back_detail"),
         SystemRow::QualityApply(profile) => {
             host().fill("menu.system.quality_apply_detail", &[("profile", &profile.label())])

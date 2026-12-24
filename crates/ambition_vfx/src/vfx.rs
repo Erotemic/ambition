@@ -16,6 +16,7 @@ use bevy::prelude::*;
 use crate::fx::FxId;
 use crate::fracture_material::FragmentTuning;
 pub use ambition_entity_catalog::placements::FractureStyle;
+pub use ambition_entity_catalog::ground_ring::RingShape;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, SessionScopeId};
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
@@ -517,6 +518,30 @@ pub enum VfxMessage {
     Dust {
         pos: ae::Vec2,
         facing: f32,
+    },
+    /// Flat rings of light that open outward from a point on a floor, real or
+    /// not, one after another: a push off the air, or the pulse of an aura.
+    GroundRings {
+        /// Their centre: the feet.
+        pos: ae::Vec2,
+        /// Their outline: the character's own.
+        shape: RingShape,
+        /// How wide each is when it is fully open.
+        width: f32,
+        /// How many, a moment apart.
+        count: u32,
+        /// How long each takes to open and fade.
+        seconds: f32,
+        color: [f32; 4],
+    },
+    /// A flash of splinters of light that shoot up and out from a point: a
+    /// kick off the air.
+    KickFlash {
+        /// Where they shoot from: the feet.
+        pos: ae::Vec2,
+        /// How long the longest is.
+        reach: f32,
+        color: [f32; 4],
     },
     /// A connect's spark, at the contact point. The blow says how hard it
     /// reads and which way it threw the victim; the presentation picks the

@@ -6,4 +6,6 @@
     "smash_respawn_platform": (),
     // The platform that goes back and forth over the drift stage.
     "smash_drift_platform": (),
+    // The saw of the sawmill stage.
+    "smash_saw": (),
 }

@@ -1,0 +1,26 @@
+(
+    characters: {
+        // The motor cab of London in the 1910s, number 1729. Ramen Nujan's side
+        // special calls it. Its solid is the wheels and the panels; the cabin and
+        // the canopy stand above that.
+        "london_taxicab": (
+            display_name: "London Taxicab",
+            nameplate: false,
+            manifest: "sprites/full/london_taxicab_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            standing_height: Some(46.0),
+            composition: None,
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 450.0, move_style: Walk)),
+            // The saddle is where the driver's feet are: the boards before his seat.
+            mount: Some((class: Some("taxicab"), saddle: Some((6.5, 7.5)),
+                         jump_off_speed: Some(501.0),
+                         drive: Some((launch: (450.0, 365.0), impact_speed: 290.0,
+                                      damage: 12, knockback: 250.0, break_sfx: "boss.new_car.crash")))),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            max_health: Some(22),
+            tags: ["mount"],
+        ),
+    },
+)

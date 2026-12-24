@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_high_registrar": (
             display_name: "High Registrar",
+            ground_ring: Triangle,
             cast: (importance: Primary),
             manifest: "sprites/full/authority_high_registrar_spritesheet.ron",
             tier: MainHall,

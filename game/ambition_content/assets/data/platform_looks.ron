@@ -24,6 +24,8 @@
     // The glass cutters' hoist: the pane that hangs from the cable
     // (`targets/props/frontier_glass_flats.py`: `HOIST`).
     "frontier_glass_hoist": (row: "idle", frame_px: (320.0, 224.0), span_px: (32.0, 288.0), top_px: 180.0),
+    // The trolley of the high country's flume (`targets/props/frontier_high_country.py`: `TROLLEY`, `DECK`).
+    "frontier_flume_trolley": (row: "idle", frame_px: (320.0, 352.0), span_px: (32.0, 288.0), top_px: 304.0),
     // The East Dunes: the floor of the hotel's lift, and the deck of the sand
     // yacht (`targets/props/frontier_dunes.py`: `LIFT`, `YACHT`, `DECK`).
     "frontier_dunes_lift": (row: "idle", frame_px: (256.0, 256.0), span_px: (32.0, 224.0), top_px: 224.0),

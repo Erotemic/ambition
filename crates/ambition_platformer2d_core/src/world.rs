@@ -363,7 +363,8 @@ pub struct WaterVolumeSpec {
     pub max_fall_speed: f32,
     /// Per-press upward impulse applied when jump is pressed while
     /// submerged AND the player has the `swim` ability. Mario-style:
-    /// each press is one stroke; repeated presses rise. Default 240.
+    /// each press is one stroke; repeated presses rise. Default 240. With the
+    /// head out of the water a press is a jump, if that is more.
     pub swim_up_impulse: f32,
 }
 

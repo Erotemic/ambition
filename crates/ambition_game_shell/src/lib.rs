@@ -39,6 +39,8 @@ mod pause_menu;
 
 mod abandon;
 pub use abandon::{ShellAbandonOffer, ShellAbandonRequested};
+mod pause_rows;
+pub use pause_rows::{PauseRow, PauseRowChosen, PauseRows};
 
 pub use experience::{
     restate_launcher_words, ExperienceAvailability, ExperienceRegistration, ShellExperienceAppExt,

@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** nothing.
+**In hand:** item 1, the static review (S42 to S46).
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -12,7 +12,9 @@ and modules.
 
 ## Items
 
-None is open.
+1. **Settle each finding of the [static review](../static-code-review-2026-12-24.md)**
+   (Jon, 2026-12-24). Reproduce it, then fix it, or disprove it and say how.
+   Delete it from that page. The leads come after the findings.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.

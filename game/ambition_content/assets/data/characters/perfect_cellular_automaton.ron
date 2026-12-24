@@ -6,6 +6,7 @@
         "perfect_cellular_automaton": (
             sprite_tuning: Some((collision_scale: 1.12, frame_sample_inset: 1)),
             display_name: "Perfect Cellular Automaton",
+            ground_ring: Hexagon,
             tumbles: true,
             cast: (importance: Primary),
             manifest: "sprites/full/perfect_cellular_automaton_spritesheet.ron",

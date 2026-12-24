@@ -13,6 +13,8 @@
 //!   in the line, and a flat box top beside it is the same rule.
 //! - A line is one-way. A body lands on it from above and passes it from
 //!   below and from the side; a drop through passes it from above.
+//! - A line that is the top of the earth ([`SurfaceChain::filled`]) is not
+//!   passed: a body that rises, flies or drops into the hill slides along it.
 //! - A body that stood and did not jump is held on the line where the line
 //!   falls away under it within its slope limit, so it walks down a ramp, a
 //!   stair or over a crest with no tick in the air and no landing. Walking
@@ -417,6 +419,9 @@ pub enum LineStep {
     /// The body stood on the line and is still on it (it walked down it, or
     /// over a crest).
     Held(LineSupport),
+    /// The body rose into the earth of a hill and is put on the face of it. It
+    /// is still in the air, with the speed that it had.
+    Slid(LineSupport),
     /// The body followed a block support after it left its line.
     OntoBlock(crate::collision_semantics::Contact),
 }
@@ -450,11 +455,14 @@ pub fn settle_on_line(world: &World, kinematics: &crate::BodyKinematics, down: V
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
 ) -> Result<Option<(Vec2, LineStep)>, crate::frame::thread::Refusal> {
     let body = kinematics.aabb();
-    if step.drop_through || world.chains.is_empty() {
+    if world.chains.is_empty() {
         return Ok(None);
     }
-    // Rising: a line is passed from below.
-    if step.velocity.dot(down) < 0.0 {
+    // Rising or dropping: a line is passed, but the earth of a hill is not.
+    let rising = step.velocity.dot(down) < 0.0;
+    let passes = rising || step.drop_through;
+    let earth = |chain: usize| world.chains[chain].filled && !world.chains[chain].closed;
+    if passes && !world.chains.iter().any(|chain| chain.filled) {
         return Ok(None);
     }
     let feet = body.feet_coord(down);
@@ -466,10 +474,13 @@ pub fn settle_on_line(world: &World, kinematics: &crate::BodyKinematics, down: V
     // line by more than the allowance at the start of the step.
     let above = (feet - step.prev_feet).max(0.0) + allowance;
     // Below the feet: only a body that stood is held down onto it.
-    let held = step.was_grounded && !step.supported_by_block;
+    let held = step.was_grounded && !step.supported_by_block && !rising;
     let below = if held { allowance } else { 0.0 };
     let [_, end] = crate::frame::thread::step_window(admission);
-    let candidates = material_lines(world, kinematics, down, above, below, end, admission)?;
+    let mut candidates = material_lines(world, kinematics, down, above, below, end, admission)?;
+    if passes {
+        candidates.retain(|line| earth(line.chain));
+    }
     let highest = |lines: &mut dyn Iterator<Item = LineSupport>| lines.min_by(|a, b| a.feet_coord.total_cmp(&b.feet_coord));
     // A line ahead: under the span it does not fall toward the way the body
     // goes (a ramp rising ahead, or flat), so the body walks onto it rather
@@ -512,7 +523,7 @@ pub fn settle_on_line(world: &World, kinematics: &crate::BodyKinematics, down: V
         }
     };
     let Some(line) = chosen else {
-        if step.entry_line.is_some() && step.was_grounded && !step.supported_by_block {
+        if !passes && step.entry_line.is_some() && step.was_grounded && !step.supported_by_block {
             return Ok(material_block_support(world, kinematics, down, allowance, false, end, admission)?
                 .map(|(delta, contact)| (delta, LineStep::OntoBlock(contact))));
         }
@@ -538,7 +549,7 @@ pub fn settle_on_line(world: &World, kinematics: &crate::BodyKinematics, down: V
     }))?;
     if obstruction.is_some_and(|hit| hit.contact.toi < 1.0) { return Ok(None); }
     cells.admit_payloads(kinematics.vel, &[])?;
-    let outcome = if step.was_grounded { LineStep::Held(line) } else { LineStep::Landed(line) };
+    let outcome = if rising { LineStep::Slid(line) } else if step.was_grounded { LineStep::Held(line) } else { LineStep::Landed(line) };
     Ok(Some((delta, outcome)))
 }
 

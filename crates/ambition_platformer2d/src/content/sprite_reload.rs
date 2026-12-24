@@ -284,6 +284,9 @@ impl SpriteSheetWatch {
         let found = Arc::downgrade(&self.found);
         let roots = self.roots.clone();
         let spawned = std::thread::Builder::new().name("sprite-sheet-watch".into()).spawn(move || {
+            // A game runs beside this thread: another agent can publish a
+            // thousand sheets while a person plays.
+            ambition_sprite_sheet::limit_parallel_work_of_this_thread(2);
             // The operating system can scan the asset tree when it starts a watch.
             let mut reports = ChangeReports::of(&roots);
             // The first look takes the baseline: it costs a full look once.

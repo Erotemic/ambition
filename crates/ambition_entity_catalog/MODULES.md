@@ -11,6 +11,7 @@
 | [`beats`](src/beats.rs) | The notes of a move that its player can press on ([`MoveSpec::beats`]). |
 | [`brain_profile_ref`](src/brain_profile_ref.rs) | Naming a shared autonomous-controller policy, in the two forms an authored reference and a resolved identity need to be. |
 | [`detonate`](src/detonate.rs) | The authored key of a move that ends its own mover in a detonation. |
+| [`ground_ring`](src/ground_ring.rs) | The outline of the rings that open on the floor under a character. |
 | [`hazard`](src/hazard.rs) | What an authored technique puts in the world that can hurt somebody, and the laws by which it gets there. |
 | [`launch`](src/launch.rs) | The launch law. |
 | [`mana`](src/mana.rs) | The main game's Mana, as authored data: its identity, its pool and its refill rate. |
@@ -46,7 +47,7 @@
 | [`verbs`](src/verbs.rs) | The verb ids of a moveset, and how an aim direction picks one of them. |
 | [`wind_and_hold`](src/wind_and_hold.rs) | The volumes that move a victim and do not launch it: a gust and a hold. |
 
-_39 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_40 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

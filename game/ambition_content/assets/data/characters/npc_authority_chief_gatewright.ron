@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_chief_gatewright": (
             display_name: "Chief Gatewright",
+            ground_ring: Triangle,
             cast: (importance: Primary),
             manifest: "sprites/full/authority_chief_gatewright_spritesheet.ron",
             tier: MainHall,

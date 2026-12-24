@@ -271,6 +271,10 @@ A door that a key opens is two entities and no code.
   `look` it is the lock wall tile. A `LockWall` needs an `id`. A wall that
   opens while the player is in the room slides up into its lintel, so put
   solid wall over each door.
+- The way into a boss's room: a `LockWall` over the `EdgeExit` zone, in the
+  same column, with `gated_by: "boss.at_rest <placement>"`. It is open while
+  the boss sleeps and after the boss falls. While a gate stands in an exit,
+  no body goes through that exit.
 - Do not put a door where it holds water back: water does not flow, so the
   door would open on water that stays where it is. Put a pool in a pit.
 

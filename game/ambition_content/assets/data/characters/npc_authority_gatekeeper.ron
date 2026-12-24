@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_gatekeeper": (
             display_name: "Gatekeeper Imre",
+            ground_ring: Triangle,
             // On duty in Authority Plaza, in the navy and gold of the Gate Authority.
             manifest: "sprites/full/authority_gatekeeper_spritesheet.ron",
             tier: MainHall,

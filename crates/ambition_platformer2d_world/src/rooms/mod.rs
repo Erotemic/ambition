@@ -43,6 +43,6 @@ pub use loading_zone::*;
 pub use metadata::*;
 pub use room_graph::*;
 pub use instantiation::{implementation_digest, ENGINE_GENERATION_DIGEST};
-pub use spawn::{arrival_across_a_side, arrival_carried_on, arrival_feet, arrives_where_the_scene_goes_on, body_fits, edge_crossing_arrival, edge_seam, spawn_near_body, validated_spawn};
+pub use spawn::{arrival_across_a_side, arrival_carried_on, arrival_feet, arrives_where_the_scene_goes_on, body_fits, edge_crossing_arrival, edge_seam, open_beside_gates, spawn_near_body, validated_spawn};
 pub use specs::*;
 pub use zone_routes::{ZoneRoute, ZoneRouteConflict, ZoneRouteRefused, ZoneRouteSet, ZoneRoutes, NO_ZONE_ROUTES};

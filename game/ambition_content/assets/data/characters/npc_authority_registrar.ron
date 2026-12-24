@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_registrar": (
             display_name: "the Registrar",
+            ground_ring: Triangle,
             // The keeper of the Manifest Office, who has never deleted a record, only corrected one.
             manifest: "sprites/full/authority_registrar_spritesheet.ron",
             tier: MainHall,

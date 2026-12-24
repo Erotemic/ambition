@@ -1269,6 +1269,8 @@ pub struct PreparedCharacterDefinition {
     /// The hand the art of [`Self::sheet`] makes a gesture with: the catalog
     /// row's, and the near hand for a character with no row.
     pub gesture_hand: crate::actor::GestureHand,
+    /// The outline of this character's ground rings: the catalog row's.
+    pub ground_ring: ambition_entity_catalog::ground_ring::RingShape,
     /// The character's sounds from the catalog generation prepared with this cast.
     pub cues: crate::actor::character_catalog::CharacterCues,
     /// Whether this character carries a nameplate.
@@ -2358,6 +2360,7 @@ fn finalize_character(
         sheet,
         sheet_sizing,
         gesture_hand: catalog_row.map(|row| row.gesture_hand).unwrap_or_default(),
+        ground_ring: catalog_row.map(|row| row.ground_ring).unwrap_or_default(),
         cues: catalog_row.map(|row| row.cues.clone()).unwrap_or_default(),
         nameplate: catalog_row.is_none_or(|row| row.nameplate),
         petting: catalog_row.and_then(|row| row.petting.clone()),

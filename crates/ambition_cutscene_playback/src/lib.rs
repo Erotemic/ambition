@@ -988,6 +988,9 @@ impl ConditionalScripts {
     }
 }
 
+/// How many ticks go by before a whole-world script is asked about again.
+const WORLD_SCRIPT_ASK_TICKS: u64 = 6;
+
 /// Queue each unseen script whose `starts_when` condition holds this tick
 /// (SS4: a scene that follows an event, not a volume).
 ///
@@ -998,6 +1001,11 @@ impl ConditionalScripts {
 /// that room and the condition is asked about them, so `actor.beaten @brute`
 /// asks about this room's brute. It plays for the first room, in room order,
 /// where the condition holds.
+///
+/// A whole-world script is asked about on one tick in
+/// [`WORLD_SCRIPT_ASK_TICKS`], each on its own: there are hundreds, the answer
+/// changes a few times in an hour, and the tick was paying for all of them.
+/// The tick number is simulation state, so a rewind asks the same questions.
 pub fn trigger_cutscenes_on_conditions(
     world: &mut World,
     state: &mut bevy::ecs::system::SystemState<TriggerReads>,
@@ -1006,6 +1014,7 @@ pub fn trigger_cutscenes_on_conditions(
     use ambition_authored_logic::{AuthoredAsk, ConditionCatalog};
     conditional.refresh(world);
     let scripts = &conditional.scripts;
+    let tick = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0);
     let flag = |world: &World, flag: &str| {
         world.get_resource::<ambition_persistence::save::AmbitionGameSave>().is_some_and(|save| save.data().flag(flag))
     };
@@ -1025,6 +1034,9 @@ pub fn trigger_cutscenes_on_conditions(
         });
         live.sort();
         for (index, (script, _)) in scripts.iter().enumerate() {
+            if script.starts_in.is_empty() && tick.is_some_and(|tick| tick % WORLD_SCRIPT_ASK_TICKS != index as u64 % WORLD_SCRIPT_ASK_TICKS) {
+                continue;
+            }
             if script.seen_flag.as_deref().is_some_and(|seen| flag(world, seen)) {
                 continue;
             }

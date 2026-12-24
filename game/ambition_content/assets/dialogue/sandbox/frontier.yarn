@@ -61,6 +61,23 @@ title: frontier_liveryman
 title: frontier_barkeep
 ---
 <<present_speaker "npc_frontier_barkeep">>
+<<if condition_pair("resident.is_owed", "npc_frontier_barkeep", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_frontier_barkeep", "@initiator")>>
+        Mae: That's {owed_to("npc_frontier_barkeep")} coins of mine on the floor. I'm not pouring for you until it's paid.
+    <<else>>
+        Mae: {owed_to("npc_frontier_barkeep")} for the breakage. I count them when I sweep up.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_frontier_barkeep", "@initiator")>>
+        <<command "resident.settle" "npc_frontier_barkeep" "@initiator">>
+        Mae: Thank you. Mind your feet, there's always one piece left.
+    -> I could sweep up.
+        <<command "world.wait" 3>>
+        <<command "resident.forgive" "npc_frontier_barkeep" "@initiator">>
+        Mae: Three hours. You're thorough, I'll give you that. We're even.
+    -> Later.
+        Mae: It'll be the same number later.
+    <<stop>>
+<<endif>>
 <<if verdict("encounter.cleared", "frontier.marshal_gallus") == "satisfied">>
     Mae: First glass of water's on the house. Three of the night crew came in together, and for once nobody got up to listen for the whistle.
     -> How are they doing?

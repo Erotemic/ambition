@@ -2,8 +2,8 @@
 
 **In hand:** the saloon outing (2026-12-24, the main checkout). The stage and
 its trio are in, and the date plays from the invitation to the walk home
-(milestones `west.at_the_whistle`, `west.after_the_whistle`). Item 15 is next,
-then Oiler's ride. Files:
+(milestones `west.at_the_whistle`, `west.after_the_whistle`). The belt is one
+stage ([the railway](../game/seamless-railway.md)), and Oiler's ride is next. Files:
 `generators/frontier/`, `frontier.ldtk`, `cutscenes/west.ron`, `frontier.yarn`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
@@ -88,8 +88,9 @@ sword) passes the main way. Better abilities find more.
    parkour course, and a shortcut that opens from the far side.
 10. **The capital as a climb.** Join its wards so that a player can go from the
     rails to the top by more than one way.
-14. **[People see what you break](../game/property-and-witnesses.md).** Mae and
-    the Wet Whistle first. The brawl of the saloon outing can use it.
+14. **[People see what you break](../game/property-and-witnesses.md).** **The Wet
+    Whistle has it (2026-12-24):** Mae keeps a bill for what a player breaks.
+    Next are her angry step and the next rooms.
 
 ## Story, on top of the place
 
@@ -153,3 +154,7 @@ Alternate: one railway or place item, one story part.
   `train_fight_won`, `train_fight_held_out`, `train_fight_fell`. Keep the train
   at 140 px/s: a body in the air does not keep the speed of its car, and Scout
   has 270 px/s there. Keep the gaps at 72 px.
+- **Give an outing a companion.** `actor.follow <who> player goes_on_its_way`
+  is enough: the companion fights for Scout, leaves when it is hurt badly, and
+  mends ([a companion](../../systems/character-journeys.md#a-companion)). Bob
+  does this on the freight in `scout_and_a_companion_on_the_freight.rs`.

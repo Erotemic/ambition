@@ -38,7 +38,7 @@
       "tool": "ambition_sprite2d_renderer",
       "collection": "runtime",
       "policy": "authored/sprites.yaml",
-      "encounter_heights": {"bossofthegame_boss": 112.0},
+      "encounter_heights": {"bossofthegame_boss": 112.0, "full_stack_giant": 480.0},
       "character_catalogs": [
         "game/ambition_app/assets/data/character_catalog.ron",
         "game/ambition_content/assets/data/character_catalog.ron",

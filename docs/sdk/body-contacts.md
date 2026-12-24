@@ -161,7 +161,7 @@ world contacts. All limits must be positive. Content reload replaces or removes 
 These limits bound returned facts, not all collection work. Dense overlaps,
 large material pieces and refused geometry can retain many candidates. The
 collector builds its derived index again on each step, including replay. See
-[observer cost](../../dev/benchmark-candidates/scripted-contact-observer-scaling.md)
+[observer cost](../../dev/measurement-logs/scripted-contact-observer-scaling.md)
 for a local sample and its limits.
 Removing it restores the defaults. Returned facts and native response indices
 use the same bounded selection.
@@ -185,7 +185,7 @@ for status activation, bounded samples, retained references, native bounce,
 empty samples, controlled bodies, NPCs, world contacts that start native
 actor creation, and replay.
 
-The [local cost measurement](../../dev/benchmark-candidates/scripted-world-contact-reaction-cost.md)
+The [local cost measurement](../../dev/measurement-logs/scripted-world-contact-reaction-cost.md)
 separates loaded invocation cost from native physics and construction.
 
 For a destructible prop, [contact consumption](contact-consumption.md) commits

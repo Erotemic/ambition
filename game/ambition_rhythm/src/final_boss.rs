@@ -36,6 +36,12 @@ const SHOW: SchemaKey = SchemaKey::new("ambition", "bossofthegame.show", 1);
 /// The layers that stop when he misses: his keytar, and Full Stack's guitar,
 /// which plays the tune with it (the slots of the cue in `music_cues.ron`).
 const HIS_LAYERS: [usize; 2] = [3, 4];
+/// The rhythm guitar. The missed note is a guitar's too, so this one steps
+/// back to [`RHYTHM_UNDER`] while it sounds.
+const RHYTHM_LAYER: usize = 2;
+const RHYTHM_UNDER: f32 = 0.3;
+/// How long the missed note sounds.
+const FLUB_SOUNDS_S: f64 = 0.4;
 
 /// World units of one lane.
 const LANE: f32 = 84.0;
@@ -136,7 +142,8 @@ fn build(app: &mut App) {
 }
 
 /// A mistake of his, and the hand on the record, over everything else.
-const MISSED_NOTE: &str = "show.missed_note";
+/// Two takes of a missed note, in turn.
+const MISSED_NOTES: [&str; 2] = ["show.missed_note", "show.missed_note.02"];
 const RECORD_STOP: &str = "show.record_stop";
 const RECORD_START: &str = "show.record_start";
 
@@ -323,7 +330,7 @@ fn follow_the_fight(
     // note, and then a hole where his part was.
     let mistakes = fight.map_or(0, |(_, show, _)| show.mistakes);
     if mistakes > *heard_mistakes {
-        play(&mut sfx, MISSED_NOTE);
+        play(&mut sfx, MISSED_NOTES[mistakes as usize % MISSED_NOTES.len()]);
         *spoiled_until = time.elapsed_secs_f64() + MISTAKE_S;
     }
     *heard_mistakes = mistakes;
@@ -334,6 +341,9 @@ fn follow_the_fight(
         let mut next = MusicLayerDuck::default();
         for slot in HIS_LAYERS.into_iter().filter(|_| out) {
             next.0[slot] = 0.0;
+        }
+        if fight.is_some() && time.elapsed_secs_f64() < *spoiled_until - MISTAKE_S + FLUB_SOUNDS_S {
+            next.0[RHYTHM_LAYER] = RHYTHM_UNDER;
         }
         duck.set_if_neq(next);
     }

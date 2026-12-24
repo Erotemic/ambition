@@ -223,6 +223,24 @@ pub struct NpcLives {
     pub instruments: BTreeMap<String, Instrument>,
     #[serde(default)]
     pub performance_scores: Vec<PerformanceScore>,
+    /// Whose the breakable things of a room are, by room id.
+    #[serde(default)]
+    pub property: BTreeMap<String, RoomProperty>,
+}
+
+/// An owned room: a player who breaks its things in the owner's sight owes
+/// for them.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoomProperty {
+    pub owner: String,
+    /// Coins, by the start of a prop's name; the longest one that fits.
+    pub worth: BTreeMap<String, u32>,
+    /// The debt at which the owner has had enough.
+    pub limit: u32,
+    /// From the first flag until the second, nothing goes on the bill.
+    #[serde(default)]
+    pub excused: Option<(String, String)>,
 }
 
 impl NpcLives {

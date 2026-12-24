@@ -291,7 +291,7 @@ screen up and down mean."
 Hobford was a low-magic fantasy place before the gate: a farming valley
 with a smith, an inn, a hedge-wise woman who knows three charms, and
 adventurers who mostly cleared rats out of cellars and walked the barrow on
-the moor for a dare. It is still rural. The gate came a year ago, and now
+the moor for a dare. It is still rural. The gate came about six years ago, and now
 the gate goods shop sells batteries next to horseshoes. The joke is the
 mix, told straight: the people of the valley use the imports as if they
 were always there, and use them wrong with confidence. Plate armour with a

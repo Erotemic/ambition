@@ -7,6 +7,10 @@
 //! `Hostile`. The game's room metadata and faction relations control
 //! eligibility. A follower (`actor.follow`) helps its leader in any room
 //! (`body/companion.rs`).
+//!
+//! A town defends itself: when a foe of its side strikes a resident, each
+//! resident who sees it and can fight joins, in any room. A blow of the
+//! player's side is not such an attack.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -21,7 +25,7 @@ use ambition_combat::components::{
 use ambition_combat::death_rules::OutOfPlay;
 use ambition_combat::events::HitSource;
 use ambition_combat::targeting::{effective_faction, FactionRelations};
-use ambition_damage::BodyHitResolved;
+use ambition_damage::{BodyHitResolution, BodyHitResolved};
 use ambition_platformer2d_core::{BodyKinematics, DepthPlane, Vec2, replay_messages::ReplayMessageReader};
 use ambition_platformer2d_shared_tangle::lifecycle::{
     live_room_of, FeatureSimEntity, InRoomInstance, LiveBodyId, LiveRoomInstance,
@@ -51,6 +55,8 @@ struct WitnessedAttack {
     victim_faction: ActorFaction,
     victim_at: Vec2,
     room: LiveRoomInstance,
+    /// A foe of the residents' side struck a resident.
+    on_the_town: bool,
 }
 
 struct FightParticipant {
@@ -175,20 +181,27 @@ pub(crate) fn rally_allies_to_the_fight(
     let leads = |body: Entity| company.values().any(|leader| *leader == body);
     let mut struck = BTreeSet::new();
     let witnessed: Vec<_> = hits.read().filter_map(|hit| {
-        if extent.is_none() || Some(hit.observed_at) != now || hit.resolution.damage_applied() <= 0 {
+        if extent.is_none() || Some(hit.observed_at) != now || hit.raw_damage <= 0 {
             return None;
         }
-        struck.insert(hit.body);
+        let hurt = hit.resolution.damage_applied() > 0;
+        // A peaceful body takes no damage, and a blow on it is still a blow.
+        if !hurt && !matches!(hit.resolution, BodyHitResolution::Protected) {
+            return None;
+        }
+        if hurt {
+            struck.insert(hit.body);
+        }
         let led = leads(hit.body);
         if !led && !matches!(hit.source, HitSource::Melee | HitSource::Contact) {
             return None;
         }
         let attacker = hit.attacker.filter(|attacker| *attacker != hit.body)?;
         let room = hit.identity.room?;
-        if rooms.of(attacker) != Some(room) || rooms.of(hit.body) != Some(room) || !(led || dangerous(room)) {
+        if rooms.of(attacker) != Some(room) || rooms.of(hit.body) != Some(room) {
             return None;
         }
-        let (_, _, _, Some(attacker_kin), (Some(attacker_id), health, out_of_play, plane)) = bodies.get(attacker).ok()? else {
+        let (_, attacker_faction, attacker_driver, Some(attacker_kin), (Some(attacker_id), health, out_of_play, plane)) = bodies.get(attacker).ok()? else {
             return None;
         };
         if ambition_combat::util::body_is_untouchable(health, out_of_play, plane) {
@@ -197,14 +210,21 @@ pub(crate) fn rally_allies_to_the_fight(
         let (_, faction, driver, Some(victim_kin), _) = bodies.get(hit.body).ok()? else {
             return None;
         };
+        let victim_faction = effective_faction(*faction, driver);
+        let on_the_town = victim_faction == ActorFaction::Npc
+            && relations.fights_beside(victim_faction, effective_faction(*attacker_faction, attacker_driver)).is_some();
+        if !(on_the_town || (hurt && (led || dangerous(room)))) {
+            return None;
+        }
         Some(WitnessedAttack {
             attacker,
             attacker_id: attacker_id.clone(),
             attacker_at: attacker_kin.pos,
             victim: hit.body,
-            victim_faction: effective_faction(*faction, driver),
+            victim_faction,
             victim_at: victim_kin.pos,
             room,
+            on_the_town,
         })
     }).collect();
     // A rally can start with a target or grudge. A prior rally can end after both clear.
@@ -269,7 +289,7 @@ pub(crate) fn rally_allies_to_the_fight(
         .filter(|candidate| candidate.blows.is_some())
         .filter_map(|candidate| candidate.room)
         .chain(witnessed.iter().map(|attack| attack.room))
-        .filter(|room| dangerous(*room) || company.keys().any(|follower| rooms.of(*follower) == Some(*room)))
+        .filter(|room| dangerous(*room) || witnessed.iter().any(|attack| attack.on_the_town && attack.room == *room) || company.keys().any(|follower| rooms.of(*follower) == Some(*room)))
         .chain(personal_rooms)
         .collect();
     if recruit_rooms.is_empty() && !rallied {
@@ -337,6 +357,7 @@ pub(crate) fn rally_allies_to_the_fight(
                 candidate.entity == foe
                     && candidate.engaged.is_some_and(|quarry| {
                         quarry == entity
+                            || (self_faction.is_some() && faction_of(quarry) == self_faction)
                             || self_faction
                                 .and_then(|me| relations.fights_beside(me, candidate.faction))
                                 .is_some_and(|side| faction_of(quarry) == Some(side))
@@ -367,8 +388,11 @@ pub(crate) fn rally_allies_to_the_fight(
         }
         // A journey keeps its destination while the body fights. Other
         // visits and errands have no such resume point.
+        // A resident leaves its own day's plan for a town under attack.
+        let town_attacked = rooms.of(entity).is_some_and(|room| witnessed.iter().any(|attack| attack.on_the_town && attack.room == room));
         let busy = visit.is_some_and(|visit| {
             visit.owner != super::visit::VisitOwner::Journey
+                && !(town_attacked && matches!(visit.owner, super::visit::VisitOwner::Life { .. }))
                 && visit.outcome == super::visit::VisitOutcome::Pending
         }) || errand.is_some_and(|errand| errand.outcome == super::errand::ErrandOutcome::Pending);
         let Some(self_room) = rooms.of(entity).filter(|room| recruit_rooms.contains(room)) else {
@@ -413,13 +437,13 @@ pub(crate) fn rally_allies_to_the_fight(
                     && view.contains(at) && distance <= reach_sq).then_some((distance, id, foe))
             }).min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(b.1))).map(|(_, _, foe)| foe)
         });
-        if personal_foe.is_none() && (busy || !(leader.is_some() || dangerous(self_room))) {
+        if personal_foe.is_none() && (busy || !(leader.is_some() || town_attacked || dangerous(self_room))) {
             continue;
         }
         let seen_foe = personal_foe.or_else(|| can_help.and_then(|extent| {
                 let view = Viewport::around(aabb.center, extent);
                 witnessed.iter().filter(|attack| {
-                    attack.room == self_room && (Some(attack.victim) == leader || dangerous(self_room)) && attack.attacker != entity && attack.victim != entity
+                    attack.room == self_room && (Some(attack.victim) == leader || attack.on_the_town || dangerous(self_room)) && attack.attacker != entity && attack.victim != entity
                         && relations.is_allied(self_faction, attack.victim_faction)
                         && view.contains(attack.attacker_at) && view.contains(attack.victim_at)
                         && aabb.center.distance_squared(attack.attacker_at) <= reach_sq

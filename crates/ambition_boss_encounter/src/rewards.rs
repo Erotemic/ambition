@@ -30,6 +30,11 @@ pub struct BossRewardAnchor {
     pub reward: BossRewardProfile,
 }
 
+/// Seconds of a boss's fall before its chest drops. Made on the killing blow,
+/// the chest stood on the boss's face through the slow finish. In the fight's
+/// time: with the slow motion, about 2.8 s of the player's.
+pub(crate) const CHEST_AFTER_THE_FALL_S: f32 = 1.2;
+
 /// Where the chest of a boss that fell at `at` falls from: `at`, so the reward
 /// lands by the body the camera holds on. The boss's own `spawn` when a chest
 /// at `at` stands in a wall or has no floor under it (a boss that died over a

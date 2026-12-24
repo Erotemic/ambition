@@ -290,7 +290,9 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                         return self.reply(400, {"error": str(error)})
                 if path == "/api/dress":
                     try:
-                        with dress_lock:
+                        # A dress edit and a music edit write one world file, so
+                        # each also holds the edit lock.
+                        with dress_lock, lock:
                             return self.reply(200, dress(repo, data))
                     except (ValueError, OSError, subprocess.TimeoutExpired) as error:
                         return self.reply(400, {"error": str(error)})

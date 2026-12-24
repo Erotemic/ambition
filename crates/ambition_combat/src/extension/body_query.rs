@@ -155,7 +155,8 @@ fn lower<L: LowersIn>(world: &mut World, mut rules: Local<Option<QueryRules>>) {
                 );
             }
             Ok((targets, truncated)) => {
-                let ticket = dispatch.reply.as_ref().unwrap().ticket.clone();
+                // A query with no ticket has nobody to read its answer.
+                let Some(ticket) = dispatch.reply.as_ref().map(|reply| reply.ticket.clone()) else { continue };
                 let result = BodyQueryResult {
                     room: scope_room(world, submitted.scope).unwrap().ordinal(),
                     ticket,

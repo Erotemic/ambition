@@ -252,7 +252,9 @@ fn admit(world: &mut World, scope: Entity, key: &str, op: Write,
     }
     match simulation_island(world, scope) {
         Some(SimulationIsland::Room(_, room)) => {
-            if world.resource::<HeldWorldWrites>().held.len() >= MAX_HELD_WORLD_WRITES { return Err(&outcomes::QUEUE_FULL); }
+            // Of this room: a replay of the room retracts its own writes and no
+            // others, so it must not meet a count that other rooms moved.
+            if world.resource::<HeldWorldWrites>().held.iter().filter(|held| held.write.room == room).count() >= MAX_HELD_WORLD_WRITES { return Err(&outcomes::QUEUE_FULL); }
             let tick = world.resource::<ambition_time::SimTick>().0;
             world.resource_mut::<HeldWorldWrites>().held.push(Held {write: RoomWrite {room, tick}, key: key.to_owned(), op,
                 reply: reply.cloned()});

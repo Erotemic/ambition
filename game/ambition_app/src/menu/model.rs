@@ -1926,16 +1926,18 @@ pub fn build_quest_page(owned: &Inventory<'_>, items: &ItemCatalog, leads: &[(St
             colour(menu_look().placeholder_body),
         );
     }
-    for (row, &item) in carried.iter().enumerate() {
-        let y = top + 7.0 + row as f32 * QUEST_ROW_PITCH;
+    let layout = QuestRows::fit(carried.len(), QUEST_FOOT - (top + 7.0));
+    for (index, &item) in carried.iter().enumerate() {
+        let (x, row) = layout.place(index);
+        let y = top + 7.0 + row as f32 * layout.pitch;
         let name = items.display_name(item).unwrap_or(crate::menu::effects::UNNAMED_SLOT);
         let name = match owned.count(item) {
             1 => name.to_string(),
             count => format!("{name} x{count}"),
         };
-        model.text(50.0, y, 2.2, name, MenuTextAlign::Center, colour(menu_look().heading));
+        model.text(x, y, 2.2, name, MenuTextAlign::Center, colour(menu_look().heading));
         let mut description = wrap_text(items.description(item).unwrap_or(""), QUEST_WRAP_COLS);
-        description.truncate(QUEST_DESCRIPTION_LINES);
+        description.truncate(layout.lines);
         for (i, text) in description.into_iter().enumerate() {
             model.text(50.0, y + 3.6 + i as f32 * 2.6, 1.55, text, MenuTextAlign::Center, colour(menu_look().body));
         }
@@ -1947,6 +1949,41 @@ pub fn build_quest_page(owned: &Inventory<'_>, items: &ItemCatalog, leads: &[(St
 /// The QUEST page's layout: the distance between two carried items, and how
 /// a description wraps.
 const QUEST_ROW_PITCH: f32 = 11.0;
+/// Where the carried list ends: above the page's hint line.
+const QUEST_FOOT: f32 = 86.0;
+/// The least distance between two items that show a name only.
+const QUEST_NAME_PITCH: f32 = 3.2;
+
+/// How the carried items share the space the page has for them. A list that
+/// does not fit gives up description lines first, then stands in two columns.
+struct QuestRows {
+    pitch: f32,
+    /// Description lines under each name.
+    lines: usize,
+    columns: usize,
+}
+
+impl QuestRows {
+    fn fit(items: usize, height: f32) -> Self {
+        let pitch_of = |rows: usize| height / rows.max(1) as f32;
+        // The height of a name with 2 description lines, with 1, and alone.
+        for (lines, needs) in [(QUEST_DESCRIPTION_LINES, 8.4), (1, 5.8), (0, QUEST_NAME_PITCH)] {
+            if pitch_of(items) >= needs {
+                return Self { pitch: pitch_of(items).min(QUEST_ROW_PITCH), lines, columns: 1 };
+            }
+        }
+        Self { pitch: pitch_of(items.div_ceil(2)).min(QUEST_NAME_PITCH), lines: 0, columns: 2 }
+    }
+
+    /// The middle of item `index`, and its row.
+    fn place(&self, index: usize) -> (f32, usize) {
+        match self.columns {
+            1 => (50.0, index),
+            _ => ([32.0, 68.0][index % 2], index / 2),
+        }
+    }
+}
+
 /// The most leads the page shows.
 const QUEST_LEADS: usize = 2;
 const QUEST_WRAP_COLS: usize = 52;

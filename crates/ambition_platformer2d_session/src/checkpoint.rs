@@ -389,13 +389,15 @@ fn end_a_resume_that_names_no_subject(
 /// is this operation, the room is rebuilt on the confirmed-frame commit and not
 /// on a speculative frame, which a rewind cannot undo.
 pub fn resume_at_checkpoint_on_reset(
-    mut resets: bevy::prelude::MessageReader<
+    mut resets: ambition_platformer2d_core::replay_messages::ReplayMessageReader<
         ambition_platformer2d_shared_tangle::lifecycle::ResetToCheckpoint,
     >,
     // A New Game, and one participant's recovery.
-    (mut new_games, mut recoveries): (
-        bevy::prelude::MessageReader<crate::reset::NewGameRequested>,
-        bevy::prelude::MessageReader<RecoverAtCheckpoint>,
+    // `members`: who is in the session; absent in a narrow fixture.
+    (mut new_games, mut recoveries, members): (
+        ambition_platformer2d_core::replay_messages::ReplayMessageReader<crate::reset::NewGameRequested>,
+        ambition_platformer2d_core::replay_messages::ReplayMessageReader<RecoverAtCheckpoint>,
+        Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<crate::participants::SessionParticipants>>,
     ),
     mut outstanding: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldMut<OutstandingCheckpointRequest,
     >,
@@ -489,8 +491,12 @@ pub fn resume_at_checkpoint_on_reset(
     // moves, and a session whose avatar has not been built cannot describe one.
     let seat = match restore_to {
         RestoreTo::Recover(slot) => {
-            // Not built yet, or gone: owed until the body is there.
+            // Not built yet: owed until the body is there. A participant that
+            // left has nothing to recover, and must not hold the others back.
             let Some((body, id, stamp, root, driver)) = seat_subjects.iter().find(|(.., driver)| driver.0 == slot) else {
+                if members.is_some_and(|members| !members.contains(slot)) {
+                    outstanding.spend();
+                }
                 return;
             };
             Some((body, id, stamp, root, Some(driver)))
@@ -517,7 +523,7 @@ pub fn resume_at_checkpoint_on_reset(
                 );
                 return;
             };
-            outstanding.0.take();
+            outstanding.spend();
             outcomes.publish(CheckpointRestoreOutcome::Cancelled {
                 key,
                 reason: RestoreCancellation::AmbiguousSubject,
@@ -615,7 +621,7 @@ pub fn resume_at_checkpoint_on_reset(
     ) else {
         return;
     };
-    outstanding.0.take();
+    outstanding.spend();
     let (occurrences, custody, minted, facts_baseline) = baselines;
     let fresh = restore_to == RestoreTo::NewGame;
     // ⭐ A DEATH IS LOCAL TO ITS PARTICIPANT AND ROOM (Q151). The rooms other
@@ -1250,20 +1256,49 @@ pub struct RecoverAtCheckpoint(pub ambition_characters::control::PlayerSlot);
 /// ⭐ ONE VALUE, AND IT IS ENOUGH. It says whether the session is still owed a
 /// restore, which destination it is owed, and, for one participant's
 /// recovery, whose. Repeated requests coalesce into it: a New Game outranks a
-/// checkpoint, and a checkpoint (a wipe) outranks a recovery. A second
-/// participant's recovery does not replace the first's; a session with only
-/// two participants cannot owe two, since both fallen is a wipe.
+/// checkpoint, and a checkpoint (a wipe) outranks a recovery and answers every
+/// one that waits. A second participant's recovery waits for the first's: with
+/// three or four participants, two can fall alone while another plays.
 ///
 /// ⛔⛔ IT IS ROLLBACK STATE. It outlives its frame by construction — that is its
 /// whole job — so a rewind past the frame the request arrived on must take the
 /// request with it, or one timeline restores a checkpoint the other never asked
 /// for.
 #[derive(bevy::prelude::Component, Default, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct OutstandingCheckpointRequest(pub Option<RestoreTo>);
+pub struct OutstandingCheckpointRequest(pub Option<RestoreTo>, WaitingRecoveries);
+
+/// The seats whose recovery waits behind the one that is owed now, a bit for
+/// each.
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+struct WaitingRecoveries(u32);
+
+impl WaitingRecoveries {
+    fn add(&mut self, slot: ambition_characters::control::PlayerSlot) {
+        self.0 |= 1u32.checked_shl(u32::from(slot.0)).unwrap_or(0);
+    }
+
+    fn take_next(&mut self) -> Option<ambition_characters::control::PlayerSlot> {
+        let next = (self.0 != 0).then(|| self.0.trailing_zeros() as u8)?;
+        self.0 &= self.0 - 1;
+        Some(ambition_characters::control::PlayerSlot(next))
+    }
+}
 
 impl OutstandingCheckpointRequest {
+    /// The owed request was admitted, or cannot be served: the next recovery
+    /// that waits is owed.
+    pub fn spend(&mut self) {
+        self.0 = self.1.take_next().map(RestoreTo::Recover);
+    }
+
     /// Record a request. A New Game outranks a checkpoint.
     pub fn ask(&mut self, to: RestoreTo) {
+        if let (Some(RestoreTo::Recover(owed)), RestoreTo::Recover(slot)) = (self.0, to) {
+            if owed != slot {
+                self.1.add(slot);
+            }
+            return;
+        }
         let rank = |to: Option<RestoreTo>| match to {
             None => 0,
             Some(RestoreTo::Recover(_)) => 1,
@@ -1272,6 +1307,10 @@ impl OutstandingCheckpointRequest {
         };
         if rank(Some(to)) > rank(self.0) {
             self.0 = Some(to);
+            // A wipe or a New Game brings every participant back.
+            if !matches!(to, RestoreTo::Recover(_)) {
+                self.1 = WaitingRecoveries::default();
+            }
         }
     }
 
@@ -1279,12 +1318,13 @@ impl OutstandingCheckpointRequest {
     /// presence probe would report a constant and see nothing of the value
     /// that decides whether a rewound timeline is still owed a restore.
     pub fn checksum(&self) -> u64 {
-        match self.0 {
+        let owed = match self.0 {
             None => 0,
             Some(RestoreTo::LastCheckpoint) => 1,
             Some(RestoreTo::NewGame) => 2,
             Some(RestoreTo::Recover(slot)) => 3 | (u64::from(slot.0) << 8),
-        }
+        };
+        owed | (u64::from(self.1.0) << 32)
     }
 }
 
@@ -1375,6 +1415,15 @@ pub fn apply_committed_checkpoint_restore(
                 ambition_platformer2d_shared_tangle::schedule::GameMode,
             >>() {
                 mode.set(ambition_platformer2d_shared_tangle::schedule::GameMode::Paused);
+            }
+            // A pause that nobody asked for says why, and says the way out.
+            if let Some(mut banners) = world.get_resource_mut::<
+                bevy::prelude::Messages<ambition_combat::events::GameplayBannerRequested>,
+            >() {
+                banners.write(ambition_combat::events::GameplayBannerRequested::new(
+                    "The checkpoint did not load correctly. Open the menu to try again or to quit.",
+                    30.0,
+                ));
             }
             CheckpointRestoreOutcome::Failed {
                 key: accepted.key,
@@ -2048,6 +2097,14 @@ impl SessionCheckpointOutcomes {
     /// The most recent terminal outcome, whichever operation it belongs to.
     pub fn latest(&self) -> Option<&CheckpointRestoreOutcome> {
         self.0.as_ref()
+    }
+
+    /// Whether the last restore did not come back whole, so nobody may play in
+    /// this world. Each owner of the game mode asks this before it lets play go
+    /// on after a room transition. The way out is the pause menu: another
+    /// restore, or the title.
+    pub fn blocks_play(&self) -> bool {
+        matches!(self.0, Some(CheckpointRestoreOutcome::Failed { .. }))
     }
 
     /// Record the terminal outcome, refusing a second answer for the operation

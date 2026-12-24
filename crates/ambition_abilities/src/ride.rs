@@ -287,8 +287,8 @@ mod tests;
 /// A separate attack that the rider started in the saddle can continue.
 fn end_ride_move(
     mut commands: Commands,
-    mut left: MessageReader<ambition_mount::RiderDismounted>,
-    mut lost: MessageReader<MountDied>,
+    mut left: ambition_platformer2d_core::replay_messages::ReplayMessageReader<ambition_mount::RiderDismounted>,
+    mut lost: ambition_platformer2d_core::replay_messages::ReplayMessageReader<MountDied>,
     mut moves: Query<&mut ambition_combat::moveset::MovePlayback, Without<ambition_mount::Mounted>>,
 ) {
     use ambition_combat::moveset::{cancel_move_playback, MoveEnd};

@@ -24,6 +24,48 @@ impl DomainRestoreInputs for ItemCheckpointRestoreInputs {
     }
 }
 
+/// Take each custody row of a player who is not in this session out of the
+/// restore: a seat that left after the checkpoint, or a co-op save that one
+/// player loads. No restore can fill that hand, so the row could only fail the
+/// verification, at each death, and the object would be nowhere.
+///
+/// The object goes where the seat put it down, when the live ledger says so,
+/// and else back to its record. The rows are corrected here, so the rebuild,
+/// the custody restore and the verification read one value.
+fn release_hands_of_absent_players(
+    inputs: &mut ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs,
+    present: impl Fn(&ambition_platformer2d_shared_tangle::sim_id::SimId) -> bool,
+    live: Option<&ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>,
+) {
+    use ambition_platformer2d_shared_tangle::lifecycle::OccurrenceWhereabouts;
+    let (kept, released): (std::collections::BTreeMap<_, _>, std::collections::BTreeMap<_, _>) = inputs
+        .custody
+        .addressed_rows()
+        .map(|(id, holder)| (id.clone(), holder.clone()))
+        .partition(|(_, holder)| holder.sim_id.as_player_slot().is_none() || present(&holder.sim_id));
+    if released.is_empty() {
+        return;
+    }
+    let released: std::collections::BTreeSet<_> = released.into_keys().collect();
+    let mut ledger = inputs.occurrences.remembered().with_custody_released(&released);
+    let marks: Vec<_> = ledger
+        .mints()
+        .cloned()
+        .chain(released.iter().filter(|id| live.is_some_and(|live| live.is_mint(id))).cloned())
+        .collect();
+    let mut rows: std::collections::BTreeMap<_, _> =
+        ledger.rows().map(|(id, row)| (id.clone(), row.clone())).collect();
+    for id in &released {
+        if let Some(placed @ OccurrenceWhereabouts::Placed { .. }) = live.and_then(|live| live.whereabouts(id)) {
+            rows.insert(id.clone(), placed.clone());
+        }
+    }
+    ledger.adopt_rows(rows);
+    ledger.adopt_mints(marks);
+    inputs.occurrences.adopt(ledger);
+    inputs.custody.adopt_addressed(kept);
+}
+
 /// Pin the item domain's half of the restore being accepted.
 ///
 /// - A New Game pins the bag this composition begins with (`StartingBag`)
@@ -82,9 +124,16 @@ pub fn pin_item_restore_inputs(
                 grants: Default::default(),
                 spends: Default::default(),
                 changes: Default::default(),
+                kept: Default::default(),
             });
         }
         return;
+    }
+    if let Some(inputs) = pin.lifecycle.as_mut() {
+        let present = |id: &ambition_platformer2d_shared_tangle::sim_id::SimId| {
+            holders.iter().any(|(held_by, ..)| held_by == Some(id))
+        };
+        release_hands_of_absent_players(inputs, present, live_ledger.as_deref());
     }
     let subject = replay.as_ref().and_then(|replay| replay.0.subject.as_ref().map(|subject| (&replay.0, subject)));
     let Some((replay, subject)) = subject else {
@@ -94,6 +143,7 @@ pub fn pin_item_restore_inputs(
                 grants: Default::default(),
                 spends: Default::default(),
                 changes: Default::default(),
+                kept: Default::default(),
             });
         }
         return;
@@ -298,6 +348,10 @@ pub fn pin_item_restore_inputs(
             grants: kept_grants,
             spends: kept_spends,
             changes: kept_conversations,
+            kept: super::minted_horizon::KeptRetentions {
+                spared: spared_participants.to_vec(),
+                facts: !spared_participants_are_none,
+            },
         }
     });
     if let Some(item) = item {

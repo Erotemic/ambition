@@ -30,7 +30,7 @@ pub fn install(app: &mut App, schedule: impl bevy::ecs::schedule::ScheduleLabel)
 /// builds nothing and is reported.
 pub fn construct_spawn_actor_requests(
     world: &mut World,
-    reader: &mut SystemState<MessageReader<SpawnActorRequest>>,
+    reader: &mut SystemState<ambition_platformer2d_core::replay_messages::ReplayMessageReader<SpawnActorRequest>>,
 ) {
     let Ok(mut pending) = reader.get_mut(world) else {
         return;

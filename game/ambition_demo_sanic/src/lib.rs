@@ -1070,20 +1070,19 @@ pub fn scatter_rings_on_hit(
     active_session: Option<
         bevy::prelude::Res<ambition_platformer2d::platformer::lifecycle::ActiveSessionScope>,
     >,
-    mut spent: bevy::prelude::MessageReader<ambition_platformer2d::damage::WalletShieldSpent>,
+    mut spent: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<ambition_platformer2d::damage::WalletShieldSpent>,
     mut vfx: ambition_platformer2d::vfx::VfxWriter,
     // The scatter is drawn in the live room of the struck body.
     rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
     mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
-    mut bodies: bevy::prelude::Query<
-        (
+    // Any body: the message names the one that was hit, and the wallet shield
+    // is on every body with a ring character, a second player's too.
+    mut bodies: bevy::prelude::Query<(
             &ambition_platformer2d::platformer::sim_id::SimId,
             &mut ambition_platformer2d::platformer::sim_id::SimIdCounter,
             // The window the resolver already armed, which this game lengthens.
             Option<&mut ambition_platformer2d::characters::actor::BodyCombat>,
-        ),
-        ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
-    >,
+    )>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let Some(scope) =
@@ -1096,7 +1095,7 @@ pub fn scatter_rings_on_hit(
 
     for event in spent.read() {
         let Ok((player_id, mut counter, combat)) = bodies.get_mut(event.victim) else {
-            // Should be unreachable (`ensure_sim_id` stamps the primary player
+            // Should be unreachable (`ensure_sim_id` stamps each player
             // early). Report it: otherwise the currency vanishes silently.
             bevy::log::error_once!(
                 "wallet shield spent {} on {:?}, but the victim has no \

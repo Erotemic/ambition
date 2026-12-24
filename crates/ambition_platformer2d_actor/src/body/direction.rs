@@ -2167,6 +2167,9 @@ fn direct_fight(
             cancel_fight(world, body);
         } else {
             cancel_replaced(world, body);
+            // The walk, the leave and the errand that were answered above end
+            // here: a body that fights at a door must not go out by it.
+            world.entity_mut(body).remove::<(Errand, Visit, Leaving)>();
         }
         if role != FightRole::Ordinary || context.reply.is_some() {
             let Some(foe) = world.get::<SimId>(foe).cloned() else {

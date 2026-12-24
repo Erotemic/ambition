@@ -29,7 +29,7 @@ impl PickupToss {
 
     pub(crate) fn probe(&self) -> u64 {
         use std::hash::{Hash, Hasher};
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
         self.remaining.to_bits().hash(&mut hasher);
         self.velocity.map(|velocity| [velocity.x.to_bits(), velocity.y.to_bits()]).hash(&mut hasher);
         self.side.to_bits().hash(&mut hasher);

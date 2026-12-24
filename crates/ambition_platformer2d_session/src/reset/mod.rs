@@ -39,7 +39,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::ContentRoomReplayResetSet;
 /// state as it was (Q151).
 pub trait AttemptScoped: Resource<Mutability = bevy::ecs::component::Mutable> {
     /// What one attempt holds.
-    type Attempt;
+    type Attempt: Clone + Send + Sync + 'static;
 
     /// The state of each live room. An implementor has no way to hold state
     /// that is not keyed by a room, which was the whole defect while two rooms
@@ -92,6 +92,22 @@ impl<T> PerLiveRoom<T> {
         self.0.iter().map(|(room, attempt)| (*room, attempt))
     }
 
+    /// Put `room`'s state to what `from` holds for it: none when `from` has
+    /// none.
+    pub fn copy_room(&mut self, room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, from: &Self)
+    where
+        T: Clone,
+    {
+        match from.0.get(&room) {
+            Some(state) => {
+                self.0.insert(room, state.clone());
+            }
+            None => {
+                self.0.remove(&room);
+            }
+        }
+    }
+
     /// Drop the state of each room that `live` does not hold. `true` when one
     /// was dropped.
     pub fn retain_live(
@@ -118,7 +134,11 @@ impl<T> PerLiveRoom<T> {
 pub fn rearm_attempt_scoped<T: AttemptScoped>(
     live: Query<
         &ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
-        With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
+        (
+            With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
+            // A room that a replay hides is live.
+            bevy::ecs::query::Allow<bevy::ecs::entity_disabling::Disabled>,
+        ),
     >,
     mut state: ResMut<T>,
 ) {
@@ -179,6 +199,21 @@ pub fn install_attempt_scoped<T: AttemptScoped + FromWorld, M>(
     when: impl bevy::ecs::schedule::SystemCondition<M>,
 ) {
     app.init_resource::<T>();
+    // The state is not on an entity of the room, so a room that rewinds alone
+    // would keep it: a block spent in ticks that did not happen stays spent.
+    ambition_platformer2d_shared_tangle::lifecycle::register_room_store(
+        app,
+        std::any::type_name::<T>(),
+        |world| world.get_resource::<T>().map(|state| std::sync::Arc::new(state.attempts().clone()) as _),
+        |world, room, saved| {
+            let (Some(saved), Some(mut state)) =
+                (saved.downcast_ref::<PerLiveRoom<T::Attempt>>(), world.get_resource_mut::<T>())
+            else {
+                return;
+            };
+            state.attempts_mut().copy_room(room, saved);
+        },
+    );
     app.add_systems(
         schedule,
         rearm_attempt_scoped::<T>

@@ -12,7 +12,7 @@ use ambition_platformer2d::world::rooms::{
     GateAddressLearned, GateNetworkCatalog, GateRing, GateRingPositions, RingPosition,
 };
 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
-use bevy::prelude::{App, Commands, DetectChanges, IntoScheduleConfigs, MessageReader, PreUpdate, Res, ResMut};
+use bevy::prelude::{App, Commands, DetectChanges, IntoScheduleConfigs, PreUpdate, Res, ResMut};
 
 /// The save flag that records that the player knows `address` (its word). A
 /// dial that answers sets it (the engine reports [`GateAddressLearned`]); a
@@ -47,7 +47,7 @@ pub struct GateWordsResource(pub GateWords);
 /// Record each address the network taught this tick as its known flag.
 fn remember_learned_addresses(
     (catalog, words): (Option<Res<GateNetworkCatalog>>, Option<Res<GateWordsResource>>),
-    mut learned: MessageReader<GateAddressLearned>,
+    mut learned: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<GateAddressLearned>,
     mut save: ResMut<ambition_platformer2d::persistence::save::AmbitionGameSave>,
 ) {
     let (Some(catalog), Some(words)) = (catalog, words) else {

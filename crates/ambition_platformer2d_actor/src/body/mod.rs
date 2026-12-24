@@ -392,6 +392,16 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         // after the crossing; a body a room built again gets its journey back
         // first (`body/journey.rs`).
         app.init_resource::<crate::body::journey::Journeys>();
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_store(
+            app,
+            "resource.journeys",
+            |world| world.get_resource::<crate::body::journey::Journeys>().map(|journeys| std::sync::Arc::new(journeys.clone()) as _),
+            |world, room, saved| {
+                if let Some(saved) = saved.downcast_ref::<crate::body::journey::Journeys>() {
+                    crate::body::journey::restore_room_journeys(world, room, saved);
+                }
+            },
+        );
         app.add_systems(
             sim,
             (

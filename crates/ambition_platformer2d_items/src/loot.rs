@@ -180,7 +180,7 @@ pub fn id_drops_health(id: &str) -> bool {
 /// resolution that wrote the facts, so the drops are made in the tick of the
 /// defeat, in the order of the defeats.
 pub fn drop_defeat_spoils(
-    mut spoils: bevy::prelude::MessageReader<ambition_combat::loot::DefeatSpoils>,
+    mut spoils: ambition_platformer2d_core::replay_messages::ReplayMessageReader<ambition_combat::loot::DefeatSpoils>,
     items: ambition_items::ItemCatalogRead,
     // Custody of every world object. A body's custody changes only at the
     // next tick's release (`return_released_items`), so this reads it as the

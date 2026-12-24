@@ -109,6 +109,10 @@ pub fn settle_held_room_writes(
         held.note_replaced(now, written, bit.clone(), save_bit(save.data(), &bit));
         match bit {
             SaveBit::Flag(id) => ambition_persistence::quest::write_flag_caused_by(&mut save, &mut quests, id, on, None),
+            SaveBit::CheckpointFlag(id) => {
+                ambition_persistence::quest::write_flag_caused_by(&mut save, &mut quests, id, on, None);
+                held.owe_checkpoint();
+            }
             SaveBit::Switch(id) => save.data_mut().set_switch(id, on),
             SaveBit::BossCleared { placement, defeat_quest } => {
                 set_boss_cleared(save.data_mut(), &placement, on);
@@ -150,7 +154,7 @@ fn save_bit(
 ) -> bool {
     use ambition_platformer2d_shared_tangle::lifecycle::SaveBit;
     match bit {
-        SaveBit::Flag(id) => data.flag(id),
+        SaveBit::Flag(id) | SaveBit::CheckpointFlag(id) => data.flag(id),
         SaveBit::Switch(id) => data.switch(id),
         SaveBit::BossCleared { placement, .. } => data.boss_is_cleared(placement),
     }
@@ -202,7 +206,7 @@ pub fn present_save_for_replay(world: &mut bevy::prelude::World, tick: Option<u6
                 continue;
             }
             match bit {
-                SaveBit::Flag(id) => save.data_mut().set_flag(id, on),
+                SaveBit::Flag(id) | SaveBit::CheckpointFlag(id) => save.data_mut().set_flag(id, on),
                 SaveBit::Switch(id) => save.data_mut().set_switch(id, on),
                 SaveBit::BossCleared { placement, .. } => set_boss_cleared(save.data_mut(), &placement, on),
             }

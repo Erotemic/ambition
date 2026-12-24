@@ -384,6 +384,7 @@ pub fn interact_ecs_actors_and_switches(
     if subjects.is_empty() {
         subjects.extend(primary.iter().next());
     }
+    let mut talk_opened = false;
     for subject in subjects {
         if !acting.buffered_interact(subject) {
             continue;
@@ -429,7 +430,7 @@ pub fn interact_ecs_actors_and_switches(
         // body: a body's press is selected for one operation, so nothing else
         // of this body's is to be tried.
         if let Some((actor_entity, aabb, disposition, identity, interaction_payload, worn, health, (out_of_play, plane, requires_facing, aggression),
-        )) = selected_target(InteractOperation::Talk).and_then(|entity| actors.get(entity).ok())
+        )) = selected_target(InteractOperation::Talk).filter(|_| !talk_opened).and_then(|entity| actors.get(entity).ok())
         {
             // A hostile actor gates dialogue off (an ally fighting beside the
             // player still talks); a dead one is an intangible corpse and
@@ -546,11 +547,10 @@ pub fn interact_ecs_actors_and_switches(
                 color: [0.84, 0.95, 1.0, 0.82],
                 kind: ParticleKind::Spark,
             });
-            // ⭐ Dialogue is a GLOBAL mode flip, so this `return` ends the SYSTEM and
-            // not just this body's turn — two bodies cannot both open a conversation
-            // on one tick, and the second would be flipping a mode the first already
-            // flipped. Unlike the switch loop below, that is the right scope.
-            return;
+            // One conversation is open at a time, so no other body can open one
+            // on this tick; another seat's switch press is still served.
+            talk_opened = true;
+            continue;
         }
         if let Some(switch_entity) = selected_target(InteractOperation::Activate) {
             let Ok((switch_entity, name, aabb, switch, mut activation_state, requires_facing)) = switches.get_mut(switch_entity) else { continue; };

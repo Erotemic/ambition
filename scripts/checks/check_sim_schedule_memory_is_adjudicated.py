@@ -531,7 +531,9 @@ _MESSAGE_READER = re.compile(r"\b(?:Replay)?MessageReader\s*<")
 
 #: Readers whose `Local` is a message cursor and nothing else. Their memory is
 #: the cursor's, so they are counted with `MessageReader` and adjudicated by the
-#: same rule (Q136's ingress census reads them as readers).
+#: same rule (Q136's ingress census reads them as readers). The two are equal
+#: only for this check: a plain reader of a channel that a room replay writes
+#: misses those messages (`test_replayed_channels_have_replay_readers.py`).
 CURSOR_BUNDLES: dict[str, str] = {
     "ReplayMessageReader": (
         "`ambition_platformer2d_core::replay_messages`: `cursors` is a live and a "

@@ -33,7 +33,7 @@ pub(super) fn register(app: &mut App) {
 
 /// Play the sound on the press. Loading the saved position is silent.
 pub(crate) fn sound_controls(
-    mut presses: bevy::prelude::MessageReader<ambition_platformer2d_interaction::switches::SwitchActivated>,
+    mut presses: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<ambition_platformer2d_interaction::switches::SwitchActivated>,
     rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
     sheets: bevy::prelude::Res<ambition_sprite_sheet::prop_sheets::PropSheets>,
     mut sound: Option<ambition_sfx::SfxWriter>,

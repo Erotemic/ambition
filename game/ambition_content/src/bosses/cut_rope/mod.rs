@@ -137,6 +137,9 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for CutRopeDomain {
     fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
         session
             .reset_with_each_session::<CutRopeHeavyObjectCycle>()
+            // Keyed by live room, and each session counts its rooms from the
+            // start.
+            .reset_with_each_session::<CutRopeBossArenaState>()
             .reset_with_each_session::<PendingCutRopeRoomReplay>();
     }
 }

@@ -23,6 +23,12 @@ pub(crate) const ARRIVAL_SLACK: i64 = 1;
 /// The sent samples whose lead the clock remembers, to read a report against.
 const REMEMBERED: usize = 512;
 
+/// Whether the host tick `host` is of another session than `seen`: a session
+/// counts its ticks from the start, and within one they do not go back.
+pub(crate) fn host_began_again(seen: u64, host: u64) -> bool {
+    host.saturating_add(MAX_INPUT_LEAD + MAX_RUN_AHEAD) < seen
+}
+
 #[derive(Resource, Default)]
 pub(crate) struct GuestInputClock {
     seen: Option<u64>,
@@ -68,6 +74,13 @@ impl GuestInputClock {
     /// The host tick as this guest estimates it: the last one it saw, plus
     /// the steps since, at most [`MAX_INPUT_LEAD`].
     fn estimate(&mut self, host: u64, elapsed: Duration, step: Duration) -> u64 {
+        if self.seen.is_some_and(|seen| host_began_again(seen, host)) {
+            // The stamps of the last session would name ticks this one
+            // reaches only when it is as old. The lead is the link's, and the
+            // sequence is the connection's: both go on.
+            self.last_tick = 0;
+            self.last_stamp = 0;
+        }
         if self.seen != Some(host) {
             self.seen = Some(host);
             self.base_tick = host.max(self.last_tick);
@@ -150,6 +163,21 @@ mod tests {
                 last = Some(sample.tick);
             }
             if fast { assert!(shared_ticks, "fast renders share simulation ticks"); }
+        }
+    }
+
+    /// Static review 2026-12-24, S17: the host's ticks start again with each
+    /// session, and the stamps of the guest go back with them.
+    #[test]
+    fn a_guest_stamps_the_ticks_of_the_hosts_new_session() {
+        let step = Duration::from_secs_f64(1.0 / 60.0);
+        let mut clock = GuestInputClock::default();
+        let mut last = 0;
+        for host in (35_000..36_000).chain(0..200) {
+            let (sequence, tick) = clock.sample(host, step, step);
+            assert!(sequence > last, "one connection has one sequence");
+            last = sequence;
+            assert!(tick <= host + MAX_INPUT_LEAD + MAX_RUN_AHEAD, "the host at {host} would drop an input for {tick}");
         }
     }
 

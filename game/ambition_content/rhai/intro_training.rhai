@@ -169,6 +169,15 @@ fn lesson() {
         state.settled += this.dt;
         if state.settled >= global::HIT_SETTLE_SECONDS && learner.on_ground && can_speak {
             state.phase = 4;
+            state.settled = 0.0;
+            this.scene("intro_training_finished");
+        }
+    } else if state.phase == 4 {
+        // The scene ends the lesson. The room is not busy and the lesson is
+        // still on: the scene did not start, so ask for it again.
+        state.settled += this.dt;
+        if state.settled >= global::HIT_SETTLE_SECONDS {
+            state.settled = 0.0;
             this.scene("intro_training_finished");
         }
     }

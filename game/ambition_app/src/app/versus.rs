@@ -360,7 +360,7 @@ fn versus_match_checksum(state: &super::versus_rules::VersusMatch) -> u64 {
         } => 4 ^ ((remaining_s.to_bits() as u64) << 8) ^ hash_team(winner).rotate_left(37),
     };
     let wins = state.rounds_won.iter().fold(0u64, |acc, (team, won)| {
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
         team.hash(&mut hasher);
         won.hash(&mut hasher);
         acc ^ hasher.finish()
@@ -370,7 +370,7 @@ fn versus_match_checksum(state: &super::versus_rules::VersusMatch) -> u64 {
 
 fn hash_team(team: &str) -> u64 {
     use std::hash::{Hash, Hasher};
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
     team.hash(&mut hasher);
     hasher.finish()
 }

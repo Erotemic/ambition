@@ -56,7 +56,7 @@ impl ModeVisit {
     /// A value-complete checksum of the visit, for its rollback probe.
     pub fn checksum(&self) -> u64 {
         use std::hash::{Hash, Hasher};
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
         self.room.hash(&mut hasher);
         self.arrival.hash(&mut hasher);
         hasher.finish()

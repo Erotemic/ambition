@@ -825,7 +825,7 @@ pub(crate) fn hear_crew(
 ///
 /// [`WorldMemory::struck_by`]: ambition_characters::perception::WorldMemory::struck_by
 pub fn remember_who_struck_it(
-    mut hits: bevy::prelude::MessageReader<ambition_combat::hitbox::ResolvedBodyHit>,
+    mut hits: ambition_platformer2d_core::replay_messages::ReplayMessageReader<ambition_combat::hitbox::ResolvedBodyHit>,
     perceived: PerceivedWorld,
     sim_clock: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_time::GameplayElapsed>,
     mut memories: bevy::prelude::Query<&mut ambition_characters::perception::PerceptionMemory>,

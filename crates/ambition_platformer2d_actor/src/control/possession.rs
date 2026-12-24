@@ -104,7 +104,7 @@ impl PossessionState {
     /// Seat keys and scalar facts complement the ordered entity-reference probe.
     pub(crate) fn facts_checksum(&self) -> u64 {
         use std::hash::{Hash, Hasher};
-        let mut hash = std::collections::hash_map::DefaultHasher::new();
+        let mut hash = ambition_platformer2d_core::snapshot::PortableHasher::new();
         for (slot, record) in self.iter() {
             slot.hash(&mut hash);
             record.possessed.is_some().hash(&mut hash);

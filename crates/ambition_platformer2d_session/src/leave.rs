@@ -41,6 +41,8 @@ pub fn retire_leaving_participants(
     active: Option<Res<ActiveSessionScope>>,
     roots: Query<(Entity, &SessionRoot, &SessionParticipants)>,
     bodies: Query<(Entity, &DrivingParticipant, Option<&SessionScopedEntity>), With<PlayerEntity>>,
+    possession: Option<Res<ambition_platformer2d_actor::control::possession::PossessionState>>,
+    homes: Query<Option<&SessionScopedEntity>, With<PlayerEntity>>,
 ) {
     let leaving: Vec<PlayerSlot> = requests.read().map(|request| request.participant).collect();
     if leaving.is_empty() {
@@ -62,6 +64,12 @@ pub fn retire_leaving_participants(
             .filter(|(_, driver, scope)| driver.0 == seat && scope.is_some_and(|scope| scope.0 == session))
             .map(|(body, ..)| body)
             .collect();
+        // A seat that possesses another body drives that one, and its home
+        // body has no driver. The home body is the one that leaves.
+        let home = possession.as_deref().and_then(|state| state.get(seat).home).filter(|home| {
+            homes.get(*home).is_ok_and(|scope| scope.is_some_and(|scope| scope.0 == session))
+        });
+        let retiring: Vec<Entity> = retiring.into_iter().chain(home).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
         commands.queue(move |world: &mut World| {
             let staged = match ambition_platformer2d_shared_tangle::lifecycle::prepare_participant_leave(world, retiring.clone()) {
                 Ok(staged) => staged,
@@ -69,6 +77,10 @@ pub fn retire_leaving_participants(
             };
             for effect in staged {
                 effect(world);
+            }
+            // The possessed body gets its own brain back before its driver goes.
+            if let Some(home) = home {
+                ambition_platformer2d_actor::control::authority::admit_possession(world, seat, home, None);
             }
             if let Some(mut members) = world.get_mut::<SessionParticipants>(root) {
                 members.remove(seat);

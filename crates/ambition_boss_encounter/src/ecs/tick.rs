@@ -191,7 +191,7 @@ pub fn project_boss_attack_state_from_move(
 /// projection ran in the combat phase, before the phase changed.
 pub fn interrupt_boss_windups_on_phase_change(
     mut commands: Commands,
-    mut changes: bevy::prelude::MessageReader<crate::BossPhaseChanged>,
+    mut changes: ambition_platformer2d_core::replay_messages::ReplayMessageReader<crate::BossPhaseChanged>,
     mut bosses: Query<
         (
             &mut ambition_combat::moveset::MovePlayback,

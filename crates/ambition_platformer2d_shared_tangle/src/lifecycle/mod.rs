@@ -43,10 +43,11 @@ pub use room_pace::{
     rooms_keep_their_own_clocks,
 };
 mod held_save_writes;
-pub use held_save_writes::{HeldSaveView, HeldSaveWrites, SaveBit, SaveWriteHold};
+pub use held_save_writes::{hold_flag_write, HeldSaveView, HeldSaveWrites, SaveBit, SaveWriteHold};
 mod room_writes;
 pub use room_writes::{
-    ROOM_REWIND_HORIZON_TICKS, RoomWrite, RoomWriteRetractors, register_room_write_log, register_room_write_retractor,
+    ROOM_REWIND_HORIZON_TICKS, RoomWrite, RoomWriteRetractors, SavedRoomStores, SavedStore, register_room_store,
+    register_room_write_log, restore_room_stores, save_room_stores, register_room_write_retractor,
     retract_room_writes, take_beyond_the_horizon, take_rewound, take_rewound_superseded,
 };
 mod round;

@@ -10,7 +10,7 @@ use ambition_authored_logic::{
     AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId,
     ConditionOutcome, ParamKind, ParamSpec,
 };
-use bevy::prelude::World;
+use bevy::prelude::{Resource, World};
 
 /// The domain segment every condition in this file is published under.
 pub const DOMAIN: &str = "world";
@@ -223,6 +223,69 @@ const PHASE: ParamSpec = ParamSpec {
     summary: "the day phase to go on to: morning, day, evening or night",
 };
 
+/// The jumps that rooms made in the shared day clock, in sim seconds.
+///
+/// A room that rewinds alone puts the clock back to its save, and its replay
+/// runs its own jumps again. A jump that another room made in those ticks is
+/// not run again, so the replay takes it from here on its tick.
+#[derive(Resource, Clone, Debug, Default, PartialEq)]
+pub struct ClockJumpsInRooms(Vec<(ambition_platformer2d_shared_tangle::lifecycle::RoomWrite, f32)>);
+
+impl ClockJumpsInRooms {
+    pub fn checksum(&self) -> u64 {
+        use ambition_platformer2d_core::snapshot::{checksum_bytes, put_u64};
+        let mut bytes = Vec::new();
+        for (written, seconds) in &self.0 {
+            put_u64(&mut bytes, u64::from(written.room.ordinal()));
+            put_u64(&mut bytes, written.tick);
+            put_u64(&mut bytes, u64::from(seconds.to_bits()));
+        }
+        checksum_bytes(&bytes)
+    }
+
+    /// `room` rewinds to `saved_at`: its replay jumps again.
+    pub fn retract_room(world: &mut World, room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, saved_at: u64) {
+        if let Some(mut jumps) = world.get_resource_mut::<Self>() {
+            jumps.0.retain(|(written, _)| !written.retracted_by(room, saved_at));
+        }
+    }
+
+    /// Before the replayed tick `tick`: the clock takes what the other rooms
+    /// jumped on it.
+    pub fn present_for_replay(world: &mut World, tick: Option<u64>) {
+        let (Some(tick), Some(replay)) =
+            (tick, world.get_resource::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>().cloned())
+        else {
+            return;
+        };
+        let seconds: f32 = world.get_resource::<Self>().map_or(0.0, |jumps| {
+            jumps.0.iter().filter(|(written, _)| written.tick == tick && !replay.allows(Some(written.room))).map(|(_, seconds)| seconds).sum()
+        });
+        let Some(cycle) = world.get_resource::<ambition_time::DayCycle>().copied().filter(|_| seconds > 0.0) else { return };
+        let clock = waited(*world.resource::<ambition_time::DayClock>(), &cycle, seconds / cycle.day_length_s.max(f32::EPSILON) * 24.0);
+        world.insert_resource(clock);
+    }
+}
+
+/// Put the day clock at `next`, a jump that `room` makes on this tick.
+fn jump_clock(
+    world: &mut World,
+    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    next: ambition_time::DayClock,
+    cycle: &ambition_time::DayCycle,
+) {
+    let was = *world.resource::<ambition_time::DayClock>();
+    world.insert_resource(next);
+    let tick = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0);
+    let written = room.zip(tick).filter(|_| world.contains_resource::<ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands>());
+    if let (Some((room, tick)), Some(mut jumps)) = (written, world.get_resource_mut::<ClockJumpsInRooms>()) {
+        let days = f64::from(next.day) - f64::from(was.day.max(1));
+        let seconds = days * f64::from(cycle.day_length_s) + f64::from(next.seconds) - f64::from(was.seconds);
+        jumps.0.retain(|(written, _)| !written.beyond_the_horizon(tick));
+        jumps.0.push((ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick }, seconds as f32));
+    }
+}
+
 /// `world.advance_clock(phase)`: go on to the next start of a day phase.
 pub fn advance_clock_descriptor() -> CommandDescriptor {
     CommandDescriptor {
@@ -236,7 +299,7 @@ pub fn advance_clock_descriptor() -> CommandDescriptor {
 /// morning comes). The clock goes forward to the phase's start hour today, or
 /// tomorrow when that hour has passed; it never goes back. A composition with
 /// no day cycle refuses it.
-pub fn advance_clock(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+pub fn advance_clock(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_time::{DayClock, DayCycle, DayPhase};
     let Some(cycle) = world.get_resource::<DayCycle>().copied() else {
         return CommandOutcome::refused("the world has no day cycle");
@@ -256,7 +319,7 @@ pub fn advance_clock(world: &mut World, args: &[AuthoredArg], _: &ambition_autho
     if clock.seconds > next.seconds {
         next.day = next.day.saturating_add(1);
     }
-    world.insert_resource(next);
+    jump_clock(world, context.room, next, &cycle);
     CommandOutcome::Done
 }
 
@@ -280,7 +343,7 @@ pub fn wait_descriptor() -> CommandDescriptor {
 /// `world.wait`: the clock goes forward by `hours` (and past midnight into
 /// the next day). It never goes back. A composition with no day cycle
 /// refuses it.
-pub fn wait(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+pub fn wait(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_time::{DayClock, DayCycle};
     let Some(cycle) = world.get_resource::<DayCycle>().copied() else {
         return CommandOutcome::refused("the world has no day cycle");
@@ -290,7 +353,7 @@ pub fn wait(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic
     };
     let mut clock = *world.resource::<DayClock>();
     clock = waited(clock, &cycle, hours as f32);
-    world.insert_resource(clock);
+    jump_clock(world, context.room, clock, &cycle);
     CommandOutcome::Done
 }
 
@@ -469,26 +532,28 @@ pub fn set_region_descriptor() -> CommandDescriptor {
 }
 
 /// `world.set_region`: see [`set_region_descriptor`].
-pub fn set_region(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+pub fn set_region(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(region), Some(state)) = (args[0].as_name(), args[1].as_name()) else {
         return CommandOutcome::refused("`world.set_region` takes a region and a state");
     };
-    let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
+    use ambition_platformer2d_shared_tangle::lifecycle::{hold_flag_write, HeldSaveWrites};
+    let Some(save) = world.get_resource::<ambition_persistence::save::AmbitionGameSave>() else {
         return CommandOutcome::refused("no save layer is installed");
     };
     let prefix = format!("region.{region}.");
-    let old: Vec<String> = save
-        .data()
-        .flags()
-        .iter()
-        .filter(|flag| flag.on && flag.id.starts_with(&prefix))
-        .map(|flag| flag.id.clone())
-        .collect();
-    let data = save.data_mut();
-    for flag in old {
-        data.set_flag(flag, false);
+    let new = region_state_flag(region, state);
+    let mut old: std::collections::BTreeSet<String> =
+        save.data().flags().iter().filter(|flag| flag.on).map(|flag| flag.id.clone()).collect();
+    if let Some(held) = world.get_resource::<HeldSaveWrites>() {
+        old.extend(held.held_flags().map(str::to_owned));
     }
-    data.set_flag(region_state_flag(region, state), true);
+    old.retain(|id| id.starts_with(&prefix) && *id != new);
+    // Held where the asking room rewinds alone, as each flag of a room is.
+    for (flag, on) in old.into_iter().map(|flag| (flag, false)).chain([(new, true)]) {
+        if !hold_flag_write(world, context.room, &flag, on) {
+            world.resource_mut::<ambition_persistence::save::AmbitionGameSave>().data_mut().set_flag(flag, on);
+        }
+    }
     CommandOutcome::Done
 }
 

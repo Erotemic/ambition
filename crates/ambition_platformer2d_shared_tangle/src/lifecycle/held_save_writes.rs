@@ -27,6 +27,10 @@ use super::{LiveRoomInstance, RoomWrite, SimulationIslands};
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SaveBit {
     Flag(String),
+    /// A flag that is also a checkpoint: when it settles, the session
+    /// establishes one ([`HeldSaveWrites::take_checkpoint_due`]). A checkpoint
+    /// asked for on the tick of a held write would bank the save without it.
+    CheckpointFlag(String),
     Switch(String),
     /// A boss placement's cleared row. `defeat_quest` is the archetype whose
     /// `BossDefeated` quest advance the defeat moves when it settles, caused
@@ -43,7 +47,7 @@ impl SaveBit {
     /// A flag is read by conditions that ask no room, so every room reads
     /// the save.
     pub fn writer_reads_own(&self) -> bool {
-        !matches!(self, Self::Flag(_))
+        !matches!(self, Self::Flag(_) | Self::CheckpointFlag(_))
     }
 
     /// Whether `other` names the same save value (a boss row by its
@@ -51,6 +55,7 @@ impl SaveBit {
     pub fn same_value(&self, other: &SaveBit) -> bool {
         match (self, other) {
             (Self::BossCleared { placement, .. }, Self::BossCleared { placement: other, .. }) => placement == other,
+            (Self::Flag(id) | Self::CheckpointFlag(id), Self::Flag(other) | Self::CheckpointFlag(other)) => id == other,
             _ => self == other,
         }
     }
@@ -66,6 +71,8 @@ pub struct HeldSaveWrites {
     /// The live values of the replaced bits while a room replay presents
     /// older ones.
     live: Option<Vec<(SaveBit, bool)>>,
+    /// A [`SaveBit::CheckpointFlag`] settled, and no checkpoint answered it yet.
+    checkpoint_due: bool,
 }
 
 impl HeldSaveWrites {
@@ -95,6 +102,34 @@ impl HeldSaveWrites {
             return None;
         }
         self.held.iter().rev().find(|(written, held, _)| written.room == room && held.same_value(bit)).map(|(.., on)| *on)
+    }
+
+    /// The value last written to `bit` by any room and still held.
+    pub fn latest(&self, bit: &SaveBit) -> Option<bool> {
+        self.held.iter().rev().find(|(_, held, _)| held.same_value(bit)).map(|(.., on)| *on)
+    }
+
+    /// The flags with a held write.
+    pub fn held_flags(&self) -> impl Iterator<Item = &str> + '_ {
+        self.held.iter().filter_map(|(_, bit, _)| match bit {
+            SaveBit::Flag(id) | SaveBit::CheckpointFlag(id) => Some(id.as_str()),
+            _ => None,
+        })
+    }
+
+    /// A [`SaveBit::CheckpointFlag`] settled: the next live tick owes a
+    /// checkpoint.
+    pub fn owe_checkpoint(&mut self) {
+        self.checkpoint_due = true;
+    }
+
+    /// Whether a checkpoint is owed, once.
+    pub fn take_checkpoint_due(&mut self) -> bool {
+        std::mem::take(&mut self.checkpoint_due)
+    }
+
+    pub fn checkpoint_is_due(&self) -> bool {
+        self.checkpoint_due
     }
 
     /// `room` rewinds to `saved_at`: drop what it held after that tick.
@@ -200,6 +235,20 @@ impl SaveWriteHold<'_> {
     pub fn read_in(&self, room: Option<LiveRoomInstance>, bit: &SaveBit, saved: bool) -> bool {
         room.zip(self.held.as_deref()).and_then(|(room, held)| held.own(room, bit)).unwrap_or(saved)
     }
+}
+
+/// Hold a write of the flag `id` to `on` from `room`, for a writer with the
+/// whole World ([`SaveWriteHold::hold_or_apply`] for a system). `false`: the
+/// caller writes the save now.
+#[must_use]
+pub fn hold_flag_write(world: &mut World, room: Option<LiveRoomInstance>, id: &str, on: bool) -> bool {
+    let tick = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0);
+    let Some((room, tick)) = room.zip(tick).filter(|_| world.contains_resource::<SimulationIslands>()) else {
+        return false;
+    };
+    let Some(mut held) = world.get_resource_mut::<HeldSaveWrites>() else { return false };
+    held.hold(RoomWrite { room, tick }, SaveBit::Flag(id.to_owned()), on);
+    true
 }
 
 /// A save bit as a room reads it, for a reader that writes nothing: its own

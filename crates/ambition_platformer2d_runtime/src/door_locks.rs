@@ -12,24 +12,42 @@ use bevy::prelude::*;
 
 /// Answer each press on a locked door: unlock it with a held key, or rattle.
 pub fn answer_door_lock_presses(
-    mut presses: MessageReader<DoorLockPressed>,
+    mut presses: ambition_platformer2d_core::replay_messages::ReplayMessageReader<DoorLockPressed>,
     locks: Res<DoorLockRegistry>,
     catalog: ambition_items::ItemCatalogRead,
     mut owned: Option<ResMut<ambition_items::OwnedItems>>,
     mut flags: Option<ResMut<Messages<ambition_combat::events::SetFlagsRequested>>>,
     mut sfx: ambition_sfx::SfxWriter,
+    // Where rooms rewind alone, the unlock is its room's act on its tick: the
+    // flag is held until that tick is confirmed, and a rewind gives the key
+    // back.
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    tick: Option<Res<ambition_time::SimTick>>,
+    held: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::HeldSaveWrites>>,
+    islands: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands>>,
+    mut uses: Option<ResMut<ambition_platformer2d_items::narrative::BagUsesInRooms>>,
 ) {
+    use ambition_platformer2d_shared_tangle::lifecycle::{RoomWrite, SaveBit};
     for press in presses.read() {
+        let open_flag = SaveBit::Flag(key_lock_open_flag(&press.zone));
+        if held.as_ref().is_some_and(|held| held.latest(&open_flag) == Some(true)) {
+            // The key turned, and the lock opens when the world takes it.
+            continue;
+        }
+        let written = rooms.of(press.body).zip(tick.as_deref()).map(|(room, tick)| RoomWrite { room, tick: tick.0 });
         let unlocked = match locks.lock(&press.zone) {
             Some(DoorLockKind::Key { key }) => {
                 let item = catalog.get().item_by_dialog_id(key);
                 match (item, owned.as_deref_mut(), flags.as_deref_mut()) {
                     (Some(item), Some(owned), Some(flags)) if owned.count(item) > 0 => {
                         owned.take(item, 1);
+                        if let (Some(written), Some(uses), Some(_)) = (written, uses.as_deref_mut(), islands.as_ref()) {
+                            uses.record(written, item);
+                        }
                         flags.write(ambition_combat::events::SetFlagsRequested {
                             reply: None,
                             changes: vec![(key_lock_open_flag(&press.zone), true)],
-                            written: None,
+                            written,
                         });
                         true
                     }

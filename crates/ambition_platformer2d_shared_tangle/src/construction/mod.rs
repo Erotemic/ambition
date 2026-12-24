@@ -1280,6 +1280,21 @@ pub struct RelationRequest<D: ConstructionDomain> {
     pub relation: D::Relation,
 }
 
+// Written by hand: a derive would ask `D: Clone` of the domain marker.
+impl<D: ConstructionDomain> Clone for ConstructionRequest<D>
+where
+    D::Parameters: Clone,
+{
+    fn clone(&self) -> Self {
+        Self {
+            sim_id: self.sim_id.clone(),
+            origin: self.origin.clone(),
+            parameters: self.parameters.clone(),
+            relations: self.relations.clone(),
+        }
+    }
+}
+
 impl<D: ConstructionDomain> Clone for RelationRequest<D> {
     fn clone(&self) -> Self {
         Self {

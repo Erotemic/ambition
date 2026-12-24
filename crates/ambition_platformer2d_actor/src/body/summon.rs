@@ -47,7 +47,7 @@ impl SummonerSequenceReservation {
 
 pub fn apply_summon_effects(
     mut commands: bevy::prelude::Commands,
-    mut requests: bevy::prelude::MessageReader<ambition_characters::summon::SummonRequest>,
+    mut requests: ambition_platformer2d_core::replay_messages::ReplayMessageReader<ambition_characters::summon::SummonRequest>,
     character_catalog: bevy::prelude::Res<CharacterCatalog>,
     // `Option` like every other reader of it: a composition with no registered characters is
     // ordinary, not degraded.
@@ -111,12 +111,12 @@ pub fn apply_summon_effects(
         ambition_platformer2d_shared_tangle::sim_id::SimId,
     )> = Vec::new();
     // Requests refused before planning: their summoner has no identity.
-    let mut unidentified: Vec<ambition_characters::summon::SummonReply> = Vec::new();
+    let mut unbuildable: Vec<ambition_characters::summon::SummonReply> = Vec::new();
     for req in requests.read() {
         let s = &req.spec;
         let (Ok(summoner), Ok(counter)) = (identities.get(req.owner), counters.get(req.owner))
         else {
-            unidentified.extend(req.reply.clone());
+            unbuildable.extend(req.reply.clone());
             // Loud, not silent: every body carrying a `FeatureId` is identified
             // at the head of the tick, so reaching this means the emitter is
             // outside the identity migration and its summons would have no
@@ -140,6 +140,46 @@ pub fn apply_summon_effects(
                 });
         let taken = reservation.next;
         reservation.next += 1;
+        // A fight's summon is named by its emitter, stably across the encounter.
+        // A companion has no encounter: `id` names its kind, and the body is
+        // named under the identity derived here, so each one is distinct and
+        // its name rewinds with its summoner's counter.
+        let feature_id = match s.calling {
+            ambition_characters::summon::SummonCalling::Fight
+            | ambition_characters::summon::SummonCalling::Offspring => s.id.clone(),
+            ambition_characters::summon::SummonCalling::Companion => format!(
+                "{}:{}",
+                s.id,
+                ambition_platformer2d_shared_tangle::sim_id::SimId::spawned(summoner, taken).as_str()
+            ),
+        };
+        let request = ambition_platformer2d_construction::summoned_minion_request(
+            summoner,
+            taken,
+            ambition_platformer2d_construction::SummonedMinionParams {
+                health: s.health,
+                keeps_contact_damage: s.keeps_contact_damage,
+                feature_id,
+                pos: s.pos,
+                half_size: s.half_size,
+                character_id: s.character_id.clone(),
+                encounter_id: s.encounter_id.clone(),
+                faction: s.faction,
+                calling: s.calling,
+            },
+        );
+        // One that names no buildable character refuses itself, not the other
+        // summons of the tick.
+        if let Err(error) = ambition_platformer2d_construction::preflight_planned_bodies(
+            std::slice::from_ref(&request),
+            prepared_characters.get(),
+            &character_catalog,
+        ) {
+            unbuildable.extend(req.reply.clone());
+            bevy::log::error!(target: "ambition_platformer2d::construction", "summon `{}` refused: {error}", s.id);
+            continue;
+        }
+        planned.push(request);
         if let Some(room) = rooms.of(req.owner) {
             room_stamps.push((ambition_platformer2d_shared_tangle::sim_id::SimId::spawned(summoner, taken), room));
         }
@@ -166,37 +206,9 @@ pub fn apply_summon_effects(
                 ride,
             ));
         }
-        // A fight's summon is named by its emitter, stably across the encounter.
-        // A companion has no encounter: `id` names its kind, and the body is
-        // named under the identity derived here, so each one is distinct and
-        // its name rewinds with its summoner's counter.
-        let feature_id = match s.calling {
-            ambition_characters::summon::SummonCalling::Fight
-            | ambition_characters::summon::SummonCalling::Offspring => s.id.clone(),
-            ambition_characters::summon::SummonCalling::Companion => format!(
-                "{}:{}",
-                s.id,
-                ambition_platformer2d_shared_tangle::sim_id::SimId::spawned(summoner, taken).as_str()
-            ),
-        };
-        planned.push(ambition_platformer2d_construction::summoned_minion_request(
-            summoner,
-            taken,
-            ambition_platformer2d_construction::SummonedMinionParams {
-                health: s.health,
-                keeps_contact_damage: s.keeps_contact_damage,
-                feature_id,
-                pos: s.pos,
-                half_size: s.half_size,
-                character_id: s.character_id.clone(),
-                encounter_id: s.encounter_id.clone(),
-                faction: s.faction,
-                calling: s.calling,
-            },
-        ));
     }
-    if !unidentified.is_empty() {
-        commands.queue(move |world: &mut bevy::prelude::World| refuse_summons(world, unidentified));
+    if !unbuildable.is_empty() {
+        commands.queue(move |world: &mut bevy::prelude::World| refuse_summons(world, unbuildable));
     }
     if planned.is_empty() {
         return;
@@ -231,24 +243,6 @@ pub fn apply_summon_effects(
     // only outcome, because there is no generic body left to settle for. It
     // belongs here rather than inside the recipe: a rejected batch has spent
     // nothing, where a recipe-time refusal is a panic with rows already built.
-    if let Err(error) =
-        ambition_platformer2d_construction::preflight_planned_bodies(
-            &planned,
-            prepared_characters.get(),
-            &character_catalog,
-        )
-    {
-        bevy::log::error!(
-            target: "ambition_platformer2d::construction",
-            "summon batch rejected before mutation: {error}"
-        );
-        // The whole batch is refused, so every request in it is answered so.
-        let refused = replies.into_iter().map(|(reply, _)| reply).collect();
-        commands.queue(move |world: &mut bevy::prelude::World| refuse_summons(world, refused));
-        return;
-    }
-    // Planning stays out here, against the App's own registry, and stays pure:
-    // a rejected batch has spent nothing and built nothing.
     let live: std::collections::BTreeSet<_> = identities.iter().cloned().collect();
     let plan = match ConstructionPlan::prepare(scope.clone(), planned, &live, &recipes) {
         Ok(plan) => plan,

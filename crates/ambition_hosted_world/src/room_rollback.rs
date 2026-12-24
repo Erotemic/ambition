@@ -80,7 +80,8 @@ pub struct RoomRollbackStats {
 /// while one room is live: a connect the replay takes back must take its
 /// freeze back with it. Possession is each seat's too (the body it drives, the
 /// hold that takes another), and `rewind_room` keeps it live for the seats
-/// outside the room, as it keeps their gestures.
+/// outside the room, as it keeps their gestures. Last, the resources that keep
+/// a value for each live room: a rewind puts back the value of its own room.
 #[derive(Clone)]
 pub(crate) struct Clock(
     SimTick,
@@ -92,6 +93,7 @@ pub(crate) struct Clock(
     RequestedClockScale,
     SlotInteractionState,
     ambition_platformer2d_actor::control::possession::PossessionState,
+    ambition_platformer2d_shared_tangle::lifecycle::SavedRoomStores,
 );
 
 pub(crate) fn clock(world: &World) -> Option<Clock> {
@@ -105,6 +107,7 @@ pub(crate) fn clock(world: &World) -> Option<Clock> {
         world.get_resource::<RequestedClockScale>().copied().unwrap_or_default(),
         world.get_resource::<SlotInteractionState>().copied().unwrap_or_default(),
         world.get_resource::<ambition_platformer2d_actor::control::possession::PossessionState>().cloned().unwrap_or_default(),
+        ambition_platformer2d_shared_tangle::lifecycle::save_room_stores(world),
     ))
 }
 
@@ -128,6 +131,29 @@ fn set_clock(world: &mut World, clock: Clock) {
     {
         *elapsed = clock.4;
     }
+}
+
+/// What a rewind of `room` puts back and replays: its population, and the mode
+/// owners when the first player is in it.
+///
+/// A mode owner (a level's clock, its lives) is in no room, and it is the first
+/// player's run. Where that player's room replays, the owner goes back with it
+/// and steps again. In a replay of another room it is hidden with the rooms
+/// that do not step, so its clock does not run twice.
+pub(crate) fn room_members(world: &mut World, room: LiveRoomInstance) -> Vec<Entity> {
+    let mut members = ambition_platformer2d_shared_tangle::lifecycle::room_scope_members(world, room);
+    let first_player_is_here = world
+        .query_filtered::<&InRoomInstance, With<ambition_platformer2d_shared_tangle::markers::PrimaryPlayer>>()
+        .iter(world)
+        .any(|at| at.0 == room);
+    if first_player_is_here {
+        members.extend(mode_owners(world));
+    }
+    members
+}
+
+fn mode_owners(world: &mut World) -> Vec<Entity> {
+    world.query_filtered::<Entity, With<ambition_platformer2d_shared_tangle::lifecycle::ModeVisit>>().iter(world).collect()
 }
 
 /// The host's record of each guest seat's inputs and each guest room's saves.
@@ -242,6 +268,16 @@ impl GuestInputs {
     pub(crate) fn begin_ownership(&mut self, seat: PlayerSlot, tick: u64) {
         self.forget_seat(seat);
         self.owned_since.insert(seat, tick);
+    }
+
+    /// A session began: its ticks count from the start, so each record names
+    /// a tick of the last one. The sequence numbers are the connections' and
+    /// stay.
+    pub(crate) fn begin_session(&mut self, seats: impl IntoIterator<Item = PlayerSlot>, tick: u64) {
+        let last_sequence = std::mem::take(&mut self.last_sequence);
+        let commits = std::mem::take(&mut self.commits);
+        *self = Self { last_sequence, commits, ..Default::default() };
+        self.owned_since.extend(seats.into_iter().map(|seat| (seat, tick)));
     }
 
     pub(crate) fn forget_seat(&mut self, seat: PlayerSlot) {
@@ -396,7 +432,7 @@ pub(crate) fn drive_guests_and_save_rooms(world: &mut World) {
         guest_rooms.sort();
         guest_rooms.dedup();
         for room in guest_rooms {
-            let entities = ambition_platformer2d_shared_tangle::lifecycle::room_scope_members(world, room);
+            let entities = room_members(world, room);
             let snapshot = rows.save(world, &entities);
             inputs.saved.entry(room).or_default().insert(tick, (snapshot, now.clone()));
         }
@@ -746,7 +782,7 @@ pub(crate) fn replay_room(
     correct: impl FnOnce(&mut World),
 ) -> u32 {
     let rows = world.remove_resource::<RoomSnapshotRows>().expect("the caller checked the room rows");
-    let members = ambition_platformer2d_shared_tangle::lifecycle::room_scope_members(world, room);
+    let members = room_members(world, room);
     // On a guest, a body built from the host's word after the save (its
     // spawn row or its recipe) is not in the guest's history, and no replayed
     // tick makes it again. The restore leaves it as it stands, and the
@@ -755,7 +791,13 @@ pub(crate) fn replay_room(
     let arrived: Vec<Entity> = members
         .iter()
         .copied()
-        .filter(|body| !snapshot.entities().contains(body) && crate::built_from_the_hosts_word(world, *body))
+        .filter(|body| {
+            // A mode owner is of the session, not of the room: one the save
+            // does not hold stands as it is.
+            !snapshot.entities().contains(body)
+                && (crate::built_from_the_hosts_word(world, *body)
+                    || world.get::<ambition_platformer2d_shared_tangle::lifecycle::ModeVisit>(*body).is_some())
+        })
         .collect();
     let imported: Vec<Entity> = imports.iter().flat_map(|(_, cohort)| cohort.entities().iter().copied()).collect();
     let entities: Vec<Entity> = members.into_iter().filter(|body| !arrived.contains(body) && !imported.contains(body)).collect();
@@ -795,6 +837,7 @@ fn replay_room_ticks(
     let live_gestures = world.get_resource::<SlotInteractionState>().copied();
     let live_possession = world.get_resource::<ambition_platformer2d_actor::control::possession::PossessionState>().cloned();
     let saved_at = at.0 .0;
+    ambition_platformer2d_shared_tangle::lifecycle::restore_room_stores(world, room, &at.9);
     set_clock(world, at);
     correct(world);
     ambition_platformer2d_shared_tangle::lifecycle::retract_room_writes(world, room, saved_at);
@@ -808,6 +851,8 @@ fn replay_room_ticks(
     for other in others {
         hidden.extend(ambition_platformer2d_shared_tangle::lifecycle::room_scope_members(world, other));
     }
+    let members = room_members(world, room);
+    hidden.extend(mode_owners(world).into_iter().filter(|owner| !members.contains(owner)));
     for entity in &hidden {
         world.entity_mut(*entity).insert(Disabled);
     }
@@ -844,6 +889,11 @@ fn replay_room_ticks(
         ambition_platformer2d_shared_tangle::lifecycle::present_room_replay_views(world, Some(next));
         run_one_tick(world);
         ticks += 1;
+        if world.resource::<SimTick>().0 < next {
+            // The step ran no simulation, so another one would not either.
+            bevy::log::error!("a replay of room {room:?} stopped at tick {}, before {now}: the simulation did not step", next - 1);
+            break;
+        }
     }
     ambition_platformer2d_shared_tangle::lifecycle::present_room_replay_views(world, None);
     replaying(world, false);

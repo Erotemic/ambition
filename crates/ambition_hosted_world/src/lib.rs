@@ -332,7 +332,8 @@ impl Plugin for HostedWorldPlugin {
                 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
                 app.add_visibility_filter::<RoomOf>();
                 app.world_mut().spawn((HostTick::default(), Replicated));
-                app.init_resource::<room_rollback::GuestInputs>()
+                app.add_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>()
+                    .init_resource::<room_rollback::GuestInputs>()
                     .init_resource::<room_rollback::RoomRollbackStats>()
                     .init_resource::<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>();
                 ambition_platformer2d_runtime::external_effects::quarantine_room_encounter_releases(app);
@@ -357,7 +358,9 @@ impl Plugin for HostedWorldPlugin {
                 );
                 app.add_systems(
                     PreUpdate,
-                    (retire_departed_guests, apply_guest_inputs, note_guest_rooms).chain().after(ServerSystems::Receive),
+                    (begin_guest_inputs_with_the_session, retire_departed_guests, apply_guest_inputs, note_guest_rooms)
+                        .chain()
+                        .after(ServerSystems::Receive),
                 );
                 app.add_systems(Update, (mark_hosted_bodies, write_spawn_rows));
                 app.add_systems(
@@ -808,13 +811,34 @@ fn build_spawned_bodies(
         }
     }
     let scope = c::ConstructionScope::in_generation(c::ContentBinding::RuntimeDynamic, None);
-    let built = ambition_platformer2d_construction::ActorConstructionPlan::prepare_in_lane(
-        scope.clone(),
-        c::ConstructionLane::named("hosted-guest"),
-        rows,
-        &std::collections::BTreeSet::new(),
-        &registry,
-    )
+    let prepare = |rows: Vec<_>| {
+        ambition_platformer2d_construction::ActorConstructionPlan::prepare_in_lane(
+            scope.clone(),
+            c::ConstructionLane::named("hosted-guest"),
+            rows,
+            &std::collections::BTreeSet::new(),
+            &registry,
+        )
+    };
+    // One row that cannot be planned refuses the whole batch, and each row is
+    // tried once: it is left out, and the others are built.
+    let whole = prepare(rows.clone());
+    let plan = if whole.is_err() {
+        let sound = rows
+            .into_iter()
+            .filter(|row: &ambition_platformer2d_construction::ActorConstructionRequest| match prepare(vec![row.clone()]) {
+                Ok(_) => true,
+                Err(error) => {
+                    bevy::log::error!("a guest could not build the host's spawn row `{}`: {error}", row.sim_id.as_str());
+                    false
+                }
+            })
+            .collect();
+        prepare(sound)
+    } else {
+        whole
+    };
+    let built = plan
     .and_then(|plan| {
         plan.commit_replicated(
             &roots,
@@ -1000,9 +1024,14 @@ fn take_input_margins(mut reports: MessageReader<InputMargin>, mut clock: ResMut
 fn tell_world_write_decisions(
     held: Option<Res<ambition_platformer2d_runtime::world_values::HeldWorldWrites>>,
     mut told_through: Local<u64>,
+    tick: Option<Res<ambition_time::SimTick>>,
     mut told: MessageWriter<ToClients<WorldWriteDecided>>,
 ) {
     let Some(held) = held else { return };
+    // A new session counts from the start: nothing of it is told yet.
+    if tick.is_some_and(|tick| tick.0 < *told_through) {
+        *told_through = 0;
+    }
     let mut newest = *told_through;
     for (tick, decision) in held.decided_after(*told_through) {
         newest = newest.max(tick);
@@ -1035,6 +1064,20 @@ fn take_assigned_seat(mut commands: Commands, mut assigned: MessageReader<SeatAs
     if let Some(seat) = assigned.read().last() {
         commands.insert_resource(LocalSeat(PlayerSlot(seat.0)));
         *clock = Default::default();
+    }
+}
+
+/// A new session on the host counts its ticks from the start. The inputs and
+/// saves of the last one name ticks far ahead, and would hold each guest's
+/// input back until this session is as old.
+fn begin_guest_inputs_with_the_session(
+    mut activated: MessageReader<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>,
+    guests: Query<&GuestSeat>,
+    mut inputs: ResMut<room_rollback::GuestInputs>,
+    tick: Res<ambition_time::SimTick>,
+) {
+    if activated.read().count() > 0 {
+        inputs.begin_session(guests.iter().map(|seat| seat.0), tick.0.saturating_add(1));
     }
 }
 
@@ -1094,6 +1137,10 @@ fn report_own_room(
     let Some(seat) = seat else {
         return;
     };
+    // A seat assigned again is a new connection, which was told nothing.
+    if seat.is_changed() {
+        *said = None;
+    }
     let Some((body, room)) = watched(bodies.iter().map(|(body, driver, room)| ((body, room.0), driver.0)), seat.0) else {
         return;
     };
@@ -1134,7 +1181,12 @@ fn follow_own_crossing(world: &mut World, mut asked: Local<Option<String>>) {
         };
         rooms.spec_of(body).map(|spec| spec.id.clone())
     };
-    if here.as_ref() == Some(&named) || asked.as_ref() == Some(&named) {
+    if here.as_ref() == Some(&named) {
+        // Arrived: a later crossing into this room is asked for again.
+        *asked = None;
+        return;
+    }
+    if asked.as_ref() == Some(&named) {
         return;
     }
     let Some(subject) = ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId::of_entity(world, body) else {

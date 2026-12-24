@@ -933,6 +933,7 @@ fn the_commit_applies_the_operation_it_was_opened_for_and_always_removes_its_inp
                     grants: Default::default(),
                     spends: Default::default(),
                     changes: Default::default(),
+                    kept: Default::default(),
                 },
             ),
             facts: None,
@@ -1278,6 +1279,7 @@ fn the_accepted_restores_checksum_separates_every_field_that_changes_what_it_bui
                     grants: Default::default(),
                     spends: Default::default(),
                     changes: Default::default(),
+                    kept: Default::default(),
                 },
             ),
             facts: None,
@@ -2292,6 +2294,34 @@ fn two_reset_requests_in_one_tick_become_one_operation() {
         Some(accepted.key),
         "a later tick replaced the accepted operation without a new request"
     );
+}
+
+/// Static review 2026-12-24, S34: with three or four participants two can fall
+/// alone. Each recovery is owed, one after the other, and a wipe answers all.
+#[test]
+fn a_second_recovery_waits_for_the_first() {
+    use super::{OutstandingCheckpointRequest, RestoreTo};
+    use ambition_characters::control::PlayerSlot;
+    let recover = |slot| RestoreTo::Recover(PlayerSlot(slot));
+    let mut owed = OutstandingCheckpointRequest::default();
+    for slot in [2, 1, 2, 3, 1] {
+        owed.ask(recover(slot));
+    }
+    let one_waits = owed.checksum();
+    let mut served = Vec::new();
+    while let Some(next) = owed.0 {
+        served.push(next);
+        owed.spend();
+    }
+    assert_eq!(served, [recover(2), recover(1), recover(3)]);
+    let mut alone = OutstandingCheckpointRequest::default();
+    alone.ask(recover(2));
+    assert_ne!(alone.checksum(), one_waits, "a waiting recovery is state that a rewind compares");
+    alone.ask(recover(1));
+    alone.ask(RestoreTo::LastCheckpoint);
+    assert_eq!(alone.0, Some(RestoreTo::LastCheckpoint));
+    alone.spend();
+    assert_eq!(alone.0, None, "a wipe brings everyone back");
 }
 
 /// ⭐⭐ **AN ADMITTED OPERATION IS NOT RETARGETED BY ANYTHING THAT HAPPENS WHILE

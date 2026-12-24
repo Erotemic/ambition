@@ -394,6 +394,37 @@ pub(crate) fn seat_one_goes_through_the_door(sim: &mut Platformer2dSimHarness, b
     crossed
 }
 
+/// Static review 2026-12-24, S29: the safe place of a second player that
+/// crossed is its place in the new room, before it stands on its ground.
+#[test]
+fn a_second_seat_that_crosses_has_its_safe_place_in_the_new_room() {
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    use ambition_platformer2d::platformer::safe_position::PlayerSafetyState;
+    const HUB: &str = "central_hub_complex";
+    let mut sim = booted_in(HUB);
+    let body = seat_one_joins(&mut sim);
+    let before = room_of(&sim, body);
+    let door = crate::two_players_two_live_rooms::door_of(&mut sim, HUB, "duel_arena").aabb.center();
+    put_body_at(&mut sim, body, door);
+    let far = ambition_platformer2d::engine_core::Vec2::new(-9000.0, -9000.0);
+    for _ in 0..180 {
+        // A place no room has, so a crossing that leaves it is seen.
+        sim.world_mut().get_mut::<PlayerSafetyState>(body).expect("a player has a safe place").last_safe_pos = far;
+        sim.drive_seat(SEAT, ControlFrame {
+            buttons: ControlButtons::NONE.press(ControlButton::INTERACT).hold(ControlButton::INTERACT),
+            ..Default::default()
+        });
+        sim.step(AgentAction::default());
+        if room_of(&sim, body) != before {
+            let safe = sim.world().get::<PlayerSafetyState>(body).unwrap().last_safe_pos;
+            let at = sim.world().get::<BodyKinematics>(body).unwrap().pos;
+            assert!(safe.distance(at) < 64.0, "its safe place is {safe:?}, and it arrived at {at:?}");
+            return;
+        }
+    }
+    panic!("seat 1 did not cross");
+}
+
 /// COOP-RECOVERY: A PARTICIPANT WHOSE ROOM A PARTNER HOLDS COMES BACK ALONE.
 /// The primary falls beside seat 1: after Ambition's declared wait it comes
 /// back in play in its own room, with no checkpoint restore, and seat 1 plays

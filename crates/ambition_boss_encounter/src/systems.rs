@@ -169,10 +169,9 @@ pub fn update_boss_encounters(
         crate::SessionBosses,
         Query<
             (Entity, &ae::BodyKinematics),
-            (
-                With<ambition_characters::control::DrivingParticipant>,
-                Without<ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity>,
-            ),
+            // Also a possessed actor: its player is in it.
+            // Not a possessed boss: `bosses` writes its body.
+            (With<ambition_characters::control::DrivingParticipant>, Without<crate::BossConfig>),
         >,
         ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
         ambition_characters::prepared::SessionCast,
@@ -589,8 +588,16 @@ pub fn update_boss_encounters(
             if !save.data().flag(&reached) {
                 // Its predecessor's defeat goes with it: the commit makes both
                 // part of the baseline a death goes back to.
-                save.data_mut().set_flag(reached, true);
-                checkpoints.write(ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablishRequested::default());
+                // Where rooms rewind alone, the flag waits until no rewind can
+                // take the transition back, and the checkpoint with it.
+                let written = boss_room.zip(sim_tick.as_deref()).map(|(room, tick)| {
+                    ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }
+                });
+                let bit = ambition_platformer2d_shared_tangle::lifecycle::SaveBit::CheckpointFlag(reached.clone());
+                if hold.hold_or_apply(bit, true, written).is_some() {
+                    save.data_mut().set_flag(reached, true);
+                    checkpoints.write(ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablishRequested::default());
+                }
             }
         }
 

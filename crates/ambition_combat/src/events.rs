@@ -219,7 +219,7 @@ pub enum RestoreConsequenceSet {
 /// already answered by the simulation's copy.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct AdmittedReplays<'w, 's> {
-    messages: bevy::ecs::message::MessageReader<'w, 's, RoomReplayAdmitted>,
+    messages: ambition_platformer2d_core::replay_messages::ReplayMessageReader<'w, 's, RoomReplayAdmitted>,
     committed: Option<Res<'w, CommittedRestoreReplay>>,
 }
 
@@ -283,7 +283,7 @@ impl AdmittedReplays<'_, '_> {
 /// union; a system that wants one of them should still say so.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct FreshAttempt<'w, 's> {
-    loads: bevy::ecs::message::MessageReader<
+    loads: ambition_platformer2d_core::replay_messages::ReplayMessageReader<
         'w,
         's,
         ambition_platformer2d_world::rooms::RoomLoaded,

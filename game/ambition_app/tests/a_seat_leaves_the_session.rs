@@ -192,6 +192,72 @@ fn a_seat_that_leaves_another_room_closes_its_view() {
     assert_eq!(whereabouts(&sim), "Placed", "it is recorded as put down next door");
 }
 
+/// Static review 2026-12-24, S13: a seat that leaves while it drives another
+/// body takes its own body with it, and gives the other one back.
+#[test]
+fn a_seat_that_leaves_while_it_possesses_leaves_no_body_behind() {
+    use ambition_platformer2d::characters::control::DrivingParticipant;
+    use ambition_platformer2d::actors::control::possession::PossessionState;
+    // Each body that seat 1 drives; `bodies_of_the_seat` reads player bodies only.
+    fn drivers(sim: &mut Platformer2dSimHarness) -> Vec<Entity> {
+        let world = sim.world_mut();
+        world.query::<(Entity, &DrivingParticipant)>().iter(world).filter(|(_, driver)| driver.0 == PlayerSlot(1)).map(|(body, _)| body).collect()
+    }
+    let mut sim = booted();
+    let (home, _) = join(&mut sim, 4).expect("seat 1 joins");
+    sim.drive_seat(1, ControlFrame::default());
+    sim.step_n(AgentAction::default(), 15);
+    let room = room_of(&sim, home);
+    let someone = {
+        let world = sim.world_mut();
+        world
+            .query_filtered::<(Entity, &SimId), (With<ambition_platformer2d::characters::control::ActorControl>, Without<DrivingParticipant>)>()
+            .iter(world)
+            .map(|(body, id)| (id.clone(), body))
+            .collect::<std::collections::BTreeMap<_, _>>()
+            .into_values()
+            .find(|body| room_of(&sim, *body) == room)
+            .expect("a person in the hub")
+    };
+    ambition_platformer2d::actors::control::authority::admit_possession(sim.world_mut(), PlayerSlot(1), home, Some(someone));
+    sim.step_n(AgentAction::default(), 3);
+    assert_eq!(drivers(&mut sim), vec![someone], "premise: seat 1 drives the other body");
+
+    leave(&mut sim, 1);
+    assert_eq!(members(&mut sim), vec![0]);
+    assert!(drivers(&mut sim).is_empty(), "nobody drives as seat 1");
+    assert!(sim.world().get_entity(home).is_err(), "its own body stayed in the room");
+    assert!(sim.world().get_entity(someone).is_ok(), "the other body is not seat 1's to take away");
+    let record = *sim.world().resource::<PossessionState>().get(PlayerSlot(1));
+    assert_eq!((record.home, record.possessed), (None, None), "the possession ended");
+}
+
+/// Static review 2026-12-24, S18: seat 1 holds the object at the checkpoint and
+/// then leaves. A restore finds no hand to give it to: it puts the object
+/// where the seat put it down, and says that it came back whole.
+#[test]
+fn a_checkpoint_survives_the_seat_that_held_an_item_at_it() {
+    use ambition_platformer2d::platformer::lifecycle::{session_world_component, CheckpointCommitted, ResetToCheckpoint};
+    use ambition_platformer2d::session::checkpoint::{CheckpointRestoreOutcome, SessionCheckpointOutcomes};
+    let mut sim = booted();
+    seat_one_holds_the_object(&mut sim);
+    sim.world_mut().write_message(CheckpointCommitted);
+    sim.step_n(AgentAction::default(), 3);
+    leave(&mut sim, 1);
+    let put_down = the_object(&mut sim);
+    assert!(put_down.len() == 1 && put_down[0].0.in_world(), "premise: the object lies in the world: {put_down:?}");
+
+    // A second restore too: the row must not come back with the next death.
+    for _ in 0..2 {
+        sim.world_mut().write_message(ResetToCheckpoint);
+        sim.step_n(AgentAction::default(), 120);
+        let outcome = session_world_component::<SessionCheckpointOutcomes>(sim.world()).unwrap().latest().cloned();
+        assert!(matches!(outcome, Some(CheckpointRestoreOutcome::Committed { .. })), "{outcome:?}");
+        let object = the_object(&mut sim);
+        assert!(object.len() == 1 && object[0].0.in_world(), "one object in the world: {object:?}");
+    }
+}
+
 /// A join, a leave and a second join, each rewound and resimulated by a
 /// two-seat sync test: every pass of the leave's tick retires the same seat.
 #[test]
@@ -216,4 +282,40 @@ fn a_leave_and_a_second_join_replay_under_the_sync_test() {
     seat_one_body(&mut sim);
     assert_eq!(members(&mut sim), vec![0, 1], "seat 1 is a member again");
     assert_eq!(sim.rollback_health(), Ok(()), "the second join resimulated to the same state");
+}
+
+/// Static review 2026-12-24, S31: a restore that does not come back whole
+/// pauses the game, and the end of its room transition does not undo that.
+#[test]
+fn a_restore_that_did_not_verify_stays_paused() {
+    use ambition_platformer2d::platformer::lifecycle::{session_world_component, CheckpointDomainApply, ResetToCheckpoint};
+    use ambition_platformer2d::platformer::schedule::{GameMode, SimScheduleExt as _};
+    use ambition_platformer2d::session::checkpoint::SessionCheckpointOutcomes;
+    // The ledger that the restore put back gets a row more, so the check of the
+    // applied world finds another ledger than the promised one.
+    fn spoil(world: &mut World) {
+        world.resource_mut::<AuthoredOccurrences>().consume([SimId::placement("spoiled")]);
+    }
+    for spoiled in [false, true] {
+        // A host that rolls back: its confirmed commit retires the transition.
+        let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(ROOM).with_sync_test_rollback_settings(4, 10))
+            .expect("the hub boots under a sync test");
+        sim.step_n(AgentAction::default(), 10);
+        if spoiled {
+            sim.app_mut().add_systems(CheckpointDomainApply, spoil.after(ambition_platformer2d::item_runtime::pickup::minted_horizon::keep_the_bag_records_the_restore_keeps));
+        }
+        // Asked in the simulation, on one tick: each run of that tick asks.
+        let at = sim.world().resource::<ambition_platformer2d::time::SimTick>().0 + 3;
+        let schedule = sim.app_mut().sim_schedule();
+        sim.app_mut().add_systems(schedule, move |tick: Res<ambition_platformer2d::time::SimTick>, mut asks: MessageWriter<ResetToCheckpoint>| {
+            if tick.0 == at {
+                asks.write(ResetToCheckpoint);
+            }
+        });
+        sim.step_n(AgentAction::default(), 120);
+        let outcomes = session_world_component::<SessionCheckpointOutcomes>(sim.world()).expect("the session answers");
+        assert_eq!(outcomes.latest().and_then(|outcome| outcome.failure()).is_some(), spoiled, "{:?}", outcomes.latest());
+        let mode = *sim.world().resource::<State<GameMode>>().get();
+        assert_eq!(mode == GameMode::Paused, spoiled, "the mode is {mode:?}");
+    }
 }

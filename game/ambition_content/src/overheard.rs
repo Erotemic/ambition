@@ -15,6 +15,9 @@
 //! starts only while the player stands in front of one of its speakers
 //! ([`stands_in_front`]; Jon, 2026-12-21).
 //!
+//! The listener is the body that this machine's first view looks at, so a
+//! guest hears the people in its own room ([`listener`]).
+//!
 //! The scenes are authored in `assets/data/overheard.ron`. Presentation only:
 //! nothing here is simulation state, holds a body, or writes a flag.
 
@@ -23,6 +26,7 @@ use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, InRoomInstance, SessionScopeId};
 use ambition_platformer2d_interaction::{InteractOperation, InteractSelection};
 use ambition_persistence::save::AmbitionGameSave;
+use ambition_sim_view::local_view::{LocalView, LocalViewId, ResolvedViewSubject};
 use bevy::prelude::*;
 use serde::Deserialize;
 
@@ -140,10 +144,11 @@ pub(crate) fn play_overheard_scenes(
     sound: Option<ambition_sfx::SfxWriter>,
     mut playback: ResMut<OverheardPlayback>,
     mut view: ResMut<OverheardView>,
-    player: Query<
-        (Entity, &ae::BodyKinematics, Option<&InRoomInstance>),
-        ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly,
-    >,
+    (views, primary, placed): (
+        Query<(&LocalViewId, &ResolvedViewSubject), With<LocalView>>,
+        Query<Entity, ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
+        Query<(Entity, &ae::BodyKinematics, Option<&InRoomInstance>)>,
+    ),
     bodies: Query<(&CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>)>,
     conversation: Option<Res<ambition_conversation::ActiveConversation>>,
     cast: ambition_platformer2d::characters::prepared::SessionCast,
@@ -151,16 +156,15 @@ pub(crate) fn play_overheard_scenes(
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
 ) {
     let session = session.and_then(|scope| scope.current());
-    let gallery = player
-        .iter()
-        .next()
+    let listener = listener(&views, &primary).and_then(|body| placed.get(body).ok());
+    let gallery = listener
         .and_then(|(entity, _, _)| rooms.spec_of(entity))
         .is_some_and(|room| room.metadata.gallery);
     if playback.session != session {
         *playback = OverheardPlayback { session, ..default() };
     }
     let shown = show_overheard_line(
-        &time, &scenes, &mut playback, &player, &bodies, conversation.as_deref(), &cast, &settings, gallery,
+        &time, &scenes, &mut playback, listener, &bodies, conversation.as_deref(), &cast, &settings, gallery,
         save.as_deref(), selection.as_deref(), history, voice_catalog.as_deref(), sound,
     );
     let shown = shown.unwrap_or_default();
@@ -169,16 +173,26 @@ pub(crate) fn play_overheard_scenes(
     }
 }
 
+/// The body that hears: the one the first local view looks at, or the first
+/// player's where no view names one.
+fn listener(
+    views: &Query<(&LocalViewId, &ResolvedViewSubject), With<LocalView>>,
+    primary: &Query<Entity, ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
+) -> Option<Entity> {
+    views
+        .iter()
+        .min_by_key(|(id, _)| **id)
+        .and_then(|(_, subject)| subject.0)
+        .or_else(|| primary.iter().next())
+}
+
 /// Advance the scene playing, and the line it shows now.
 #[allow(clippy::too_many_arguments)]
 fn show_overheard_line(
     time: &Time,
     scenes: &OverheardScenes,
     playback: &mut OverheardPlayback,
-    player: &Query<
-        (Entity, &ae::BodyKinematics, Option<&InRoomInstance>),
-        ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly,
-    >,
+    listener: Option<(Entity, &ae::BodyKinematics, Option<&InRoomInstance>)>,
     bodies: &Query<(&CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>)>,
     conversation: Option<&ambition_conversation::ActiveConversation>,
     cast: &ambition_platformer2d::characters::prepared::SessionCast,
@@ -190,7 +204,7 @@ fn show_overheard_line(
     voice_catalog: Option<&ambition_sfx::voice::DialogueVoiceCatalog>,
     sound: Option<ambition_sfx::SfxWriter>,
 ) -> Option<OverheardView> {
-    let (player_entity, me, my_room) = player.iter().next()?;
+    let (player_entity, me, my_room) = listener?;
     let room = my_room.map(|room| room.0);
     // A conversation the player is in has the floor, and its box the top of
     // the screen.

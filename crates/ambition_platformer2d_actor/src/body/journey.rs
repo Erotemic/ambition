@@ -244,6 +244,41 @@ impl Journeys {
     }
 }
 
+/// Put the journeys of the travelers in `room` back to what `saved` holds: a
+/// room that rewinds alone walks their legs again, and the travelers of the
+/// other rooms keep theirs.
+pub(crate) fn restore_room_journeys(
+    world: &mut bevy::prelude::World,
+    room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+    saved: &Journeys,
+) {
+    use ambition_platformer2d_shared_tangle::lifecycle::object_scope_room;
+    let travelers: Vec<(Entity, SimId)> = world
+        .query_filtered::<(Entity, &SimId), bevy::prelude::Or<(
+            bevy::prelude::With<Journey>,
+            bevy::prelude::With<ambition_characters::actor::BodyHealth>,
+        )>>()
+        .iter(world)
+        .map(|(entity, id)| (entity, id.clone()))
+        .collect();
+    let here: Vec<SimId> = travelers
+        .into_iter()
+        .filter(|(entity, _)| object_scope_room(world, *entity) == Some(room))
+        .map(|(_, id)| id)
+        .collect();
+    let Some(mut journeys) = world.get_resource_mut::<Journeys>() else { return };
+    for id in here {
+        match saved.records.get(&id) {
+            Some(record) => {
+                journeys.records.insert(id, record.clone());
+            }
+            None => {
+                journeys.records.remove(&id);
+            }
+        }
+    }
+}
+
 /// Where an occurrence is, as the ledger and its authored record say.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Whereabouts {
@@ -313,6 +348,10 @@ pub fn drive_journeys(
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     admission: ambition_platformer2d_world::rooms::JourneyRouting,
     mut save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
+    (mut hold, tick): (
+        ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
+        Option<bevy::prelude::Res<ambition_time::SimTick>>,
+    ),
     mut bodies: Query<(
         Entity,
         &SimId,
@@ -442,7 +481,15 @@ pub fn drive_journeys(
                         journey.outcome = JourneyOutcome::Arrived;
                         commands.entity(body).remove::<Visit>();
                         if let (Some(fact), Some(save)) = (journey.arrival_fact.as_ref(), save.as_mut()) {
-                            save.data_mut().set_flag(fact, true);
+                            // Held where rooms rewind alone, until no rewind
+                            // can take the arrival back.
+                            let written = tick.as_deref().map(|tick| {
+                                ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }
+                            });
+                            let bit = ambition_platformer2d_shared_tangle::lifecycle::SaveBit::Flag(fact.clone());
+                            if hold.hold_or_apply(bit, true, written).is_some() {
+                                save.data_mut().set_flag(fact, true);
+                            }
                         }
                     }
                 }

@@ -354,3 +354,4 @@ village_dojo_practice converted
 war_room_galleries converted
 fantasy_cave_deep_wall scenery
 fantasy_cave_water_great_cascade scenery
+fantasy_forest_crag scenery

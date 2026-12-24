@@ -1,6 +1,7 @@
 (
     characters: {
-        // Lead (Pb): a four-point beast of dense cast metal.
+        // Lead (Pb): a pig of lead, which is the foundry's word for an ingot.
+        // It melts when it falls.
         "lead_elemental": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Lead Elemental",

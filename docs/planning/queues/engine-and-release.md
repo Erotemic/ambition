@@ -69,3 +69,13 @@ owner page. None has a new failing test yet.
   Bob's rescue can be lost, a provoked NPC is not a foe to player targeting,
   crawlers leave the room, and a provoked flyer toggles flight on each tick.
   Owner: [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
+- **Tests that are red without a queue's change** (agent 3, 2026-12-24; the
+  first two failed on `f8483579b5` too).
+  - `cargo test -p ambition_app --test app_it one_update_one_tick`: "the match
+    never staged".
+  - The same command with `scout_defends_the_workshop_at_night -- --ignored`:
+    "the raid was not called".
+  - `cargo test -p ambition_workspace_policy`: 8 findings in `engine_policies`.
+  - In the sprite renderer, `tests/test_goblin_fighter.py` (three chair rows
+    with no pose) and `tests/test_goblin_locomotion.py` (the forest spear's
+    grip).

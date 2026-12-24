@@ -150,3 +150,7 @@ Alternate: one railway or place item, one story part.
   `train_fight_won`, `train_fight_held_out`, `train_fight_fell`. Keep the train
   at 140 px/s: a body in the air does not keep the speed of its car, and Scout
   has 270 px/s there. Keep the gaps at 72 px.
+- **Give an outing a companion.** `actor.follow <who> player goes_on_its_way`
+  is enough: the companion fights for Scout, leaves when it is hurt badly, and
+  mends ([a companion](../../systems/character-journeys.md#a-companion)). Bob
+  does this on the freight in `scout_and_a_companion_on_the_freight.rs`.

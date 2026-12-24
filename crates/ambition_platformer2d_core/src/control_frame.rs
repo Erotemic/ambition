@@ -43,6 +43,10 @@ pub enum AttackStrengthHint {
     Tilt,
     /// This press is a SMASH even with no flick behind it.
     Smash,
+    /// This press is never a smash. It is not a `Tilt`: from a run it is still
+    /// a dash attack. An attack button asks for this when the player turned
+    /// the flick off.
+    NoSmash,
 }
 
 impl AttackStrengthHint {
@@ -54,7 +58,7 @@ impl AttackStrengthHint {
     /// chooses a whole press; see `ControlFrame::qualified_press`.
     pub fn rank(self) -> u8 {
         match self {
-            Self::Auto => 0,
+            Self::Auto | Self::NoSmash => 0,
             Self::Tilt => 1,
             Self::Smash => 2,
         }

@@ -122,7 +122,8 @@ impl CaptureTargets<'_, '_> {
         // into (OW1). Two live rooms share one local frame, so a body at the
         // same place in another room is not in reach.
         let captor_room = self.tuning.room_of(attempt.captor);
-        let friendly_fire = self.tuning.in_room(captor_room).unwrap_or_default().damage_policy();
+        let rules = self.tuning.in_room(captor_room).unwrap_or_default();
+        let (friendly_fire, height_limit) = (rules.damage_policy(), rules.grab_height_limit);
         if crate::util::body_is_untouchable(Some(captor.body.health), captor.body.out_of_play, captor.body.plane) {
             return None;
         }
@@ -180,6 +181,12 @@ impl CaptureTargets<'_, '_> {
                 continue;
             };
             if !victim_body.ground.on_ground {
+                continue;
+            }
+            // Too tall to hold (`grab_height_limit`).
+            if height_limit > 0.0
+                && victim_body.kin.canonical_size.y > captor.body.kin.canonical_size.y * height_limit
+            {
                 continue;
             }
             if victim_body.combat.is_knocked() && (!attempt.replaces_reaction || !struck_by_captor_alone(victim.entity, attempt.captor)) {
@@ -1035,6 +1042,25 @@ mod tests {
             target: None,
             replaces_reaction: false,
         }
+    }
+
+    /// In a world with no ruleset a grab holds a body up to twice its captor's
+    /// height, and nothing taller.
+    #[test]
+    fn a_giant_is_too_tall_to_hold() {
+        let holds = |times: f32| {
+            let mut app = capture_app();
+            let captor = grounded_body(&mut app, "captor", ae::Vec2::ZERO);
+            let foe = grounded_body(&mut app, "foe", ae::Vec2::new(16.0, 0.0));
+            *app.world_mut().get_mut::<ambition_characters::actor::ActorFaction>(captor).unwrap() =
+                ambition_characters::actor::ActorFaction::Player;
+            app.world_mut().get_mut::<ae::BodyKinematics>(foe).unwrap().canonical_size.y *= times;
+            app.world_mut().write_message(attempt(captor));
+            app.update();
+            app.world().get::<CapturedBy>(foe).is_some()
+        };
+        assert!(holds(1.0) && holds(1.9), "a person, and a large one");
+        assert!(!holds(2.1), "a giant");
     }
 
     #[test]

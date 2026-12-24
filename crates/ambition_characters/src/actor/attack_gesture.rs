@@ -462,6 +462,7 @@ pub fn resolve_attack_gesture(
             strength: match hint {
                 ae::AttackStrengthHint::Tilt => AttackStrength::Tilt,
                 ae::AttackStrengthHint::Smash => AttackStrength::Smash,
+                ae::AttackStrengthHint::NoSmash => AttackStrength::Normal,
                 ae::AttackStrengthHint::Auto => {
                     if recent_matches {
                         AttackStrength::Smash

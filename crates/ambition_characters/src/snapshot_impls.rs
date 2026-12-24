@@ -885,6 +885,7 @@ impl SnapshotState for crate::control::ActorControl {
                 ae::AttackStrengthHint::Auto => 0,
                 ae::AttackStrengthHint::Tilt => 1,
                 ae::AttackStrengthHint::Smash => 2,
+                ae::AttackStrengthHint::NoSmash => 3,
             },
         );
         put_bool(out, f.ranged_aim_held);
@@ -964,6 +965,7 @@ impl SnapshotState for crate::control::ActorControl {
             0 => ae::AttackStrengthHint::Auto,
             1 => ae::AttackStrengthHint::Tilt,
             2 => ae::AttackStrengthHint::Smash,
+            3 => ae::AttackStrengthHint::NoSmash,
             // ⛔ REFUSE rather than default. A byte this codec did not write is
             // a stream from another schema, and silently reading it as `Auto`
             // would desync one peer's tilt into another's smash.

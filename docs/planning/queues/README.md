@@ -11,8 +11,12 @@ first: it must be good to play with no story in it.
 every ability and the Ship of the Imagination. Work on worlds, platforms and
 levels that look very good and feel good, on enemies that feel good, and on the
 general layout. It is correct that a player can fly past a challenge with the
-jet shoes. Do not look for places where a missing ability blocks the way, and
-do not add ability gates: which abilities go together is not decided.
+jet shoes. Do not look for places where a missing ability blocks the way.
+
+A **story** start has fewer abilities: flight, the shot, the shield, the roll
+and the grab are locked until Scout has their items (Jon, 2026-12-24; see
+[ability loadout](../game/ability-loadout.md#the-locks-of-a-story-start)). The
+development start and god mode have them all. Do not add other ability gates.
 
 | Agent | Queue | Result |
 |---|---|---|

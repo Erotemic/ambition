@@ -126,6 +126,8 @@ fn an_authored_switch_verb_is_found_with_its_switch_id() {
         vec![AuthoredSwitchCommand {
             switch_id: SWITCH.to_string(),
             line: LINE.to_string(),
+            requires: None,
+            otherwise: None,
         }]
     );
 }
@@ -410,12 +412,16 @@ fn each_live_rooms_switch_asks_for_its_own_rooms_verb() {
 #[test]
 fn a_panel_runs_the_verb_its_condition_selects() {
     use ambition_platformer2d_shared_tangle::authored_logic::{
-        AuthoredAsk, ConditionDescriptor, ConditionId, ConditionOutcome, PublishCondition as _,
+        ConditionDescriptor, ConditionId, ConditionOutcome, PublishCondition as _, WhyNot,
     };
     #[derive(Resource)]
     struct Badge(bool);
-    fn holds(world: &World, _args: &[AuthoredArg], _ask: &AuthoredAsk) -> ConditionOutcome {
-        if world.resource::<Badge>().0 { ConditionOutcome::Satisfied } else { ConditionOutcome::NotSatisfied }
+    fn holds(world: &World, _args: &[AuthoredArg]) -> ConditionOutcome {
+        if world.resource::<Badge>().0 {
+            ConditionOutcome::Satisfied
+        } else {
+            ConditionOutcome::NotSatisfied(WhyNot::new("bystander.badge", "badge", "it is not held".to_owned()))
+        }
     }
     let panel = |requires: &str| {
         let mut app = world_with_one_authored_switch(Some(LINE));

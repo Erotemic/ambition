@@ -28,7 +28,7 @@ exactly like a parser bug rather than like a second character.
 `performer` and `medic` borrow a polygon archetype's table, so a raw read of
 their files counts only their overrides (347 moves read as 293 until this was
 fixed). `rows` rebuilds each borrower's whole table with the one Python copy of
-the engine's rule, `measure_authored_strike_extents.borrowed`.
+the engine's rule, `measure_authored_strike_extents.read_tables`.
 
 Usage:
     scripts/measure/measure_authored_move_clock.py            # distribution + the longest-live
@@ -48,12 +48,8 @@ import pathlib
 import re
 import sys
 
-from scripts.measure.measure_authored_strike_extents import borrowed
-from scripts.measure.measure_authored_strike_extents import read as read_verbs_and_borrow
+from scripts.measure.measure_authored_strike_extents import active_windows, read_tables
 
-ENTITY = re.compile(r'^            id: "([a-z_0-9]+)",', re.M)
-MOVE_ID = re.compile(r'id:\s*"([a-z_0-9]+)"')
-WINDOW = re.compile(r"start_s:\s*([0-9.]+),\s*\n\s*end_s:\s*([0-9.]+),\s*\n\s*tag:\s*(\w+)")
 MOVESETS = "game/ambition_content/assets/data/movesets/*.ron"
 FPS = 60.0
 # Ultimate's usual ACTIVE window, the comparison item 5 names.
@@ -74,45 +70,26 @@ def union(spans: list[tuple[float, float]]) -> float:
     return total + (cur_e - cur_s if cur_e is not None else 0.0)
 
 
+def frames(move: dict) -> tuple[float, float, float] | None:
+    """`(startup, active, total)` in frames, or `None` for a move that strikes nothing."""
+    active = [(w["start_s"], w["end_s"]) for w in active_windows(move)]
+    if not active:
+        return None
+    return (
+        min(a for a, _ in active) * FPS,
+        union(active) * FPS,
+        max(w["end_s"] for w in move["windows"]) * FPS,
+    )
+
+
 def rows() -> list[tuple[str, str, float, float, float]]:
-    found: dict[tuple[str, str], tuple[float, float, float]] = {}
-    borrowers: list[tuple[str, str, tuple[str, list[str]], dict[str, str], dict]] = []
-    verbs_of: dict[str, dict[str, str]] = {}
-    for path in sorted(glob.glob(MOVESETS)):
-        text = open(path, errors="ignore").read()
-        verbs, _volumes, _clocks, borrow = read_verbs_and_borrow(pathlib.Path(path))
-        own: dict[tuple[str, str], tuple[float, float, float]] = {}
-        entities = [(m.group(1), m.start()) for m in ENTITY.finditer(text)]
-        for k, (entity, start) in enumerate(entities):
-            verbs_of.setdefault(entity, verbs)
-            end = entities[k + 1][1] if k + 1 < len(entities) else len(text)
-            parts = MOVE_ID.split(text[start:end])
-            for i in range(1, len(parts) - 1, 2):
-                move, body = parts[i], parts[i + 1]
-                windows = [(float(a), float(b), tag) for a, b, tag in WINDOW.findall(body)]
-                active = [(a, b) for a, b, tag in windows if tag == "Active"]
-                if not active:
-                    continue
-                key = (entity, move)
-                # ⛔ THE PREMISE, ASSERTED. See the module doc.
-                assert key not in own and key not in found, f"key is not 1:1: {key} appears twice"
-                own[key] = (
-                    min(a for a, _ in active) * FPS,
-                    union(active) * FPS,
-                    max(b for _, b, _ in windows) * FPS,
-                )
-        if borrow is None:
-            found.update(own)
-        else:
-            owner = entities[0][0] if entities else pathlib.Path(path).stem
-            borrowers.append((pathlib.Path(path).stem, owner, borrow, verbs, own))
-    for stem, owner, borrow, verbs, own in borrowers:
-        archetype = borrow[0]
-        if archetype not in verbs_of:
-            raise SystemExit(f"{stem}.ron borrows `{archetype}`, whose table no file authors")
-        _, whole = borrowed(stem, owner, borrow, verbs_of[archetype], verbs, found, own)
-        found.update(whole)
-    return [(entity, move, *clock) for (entity, move), clock in found.items()]
+    tables = read_tables(map(pathlib.Path, sorted(glob.glob(MOVESETS))), frames)
+    return [
+        (entity, move, *clock)
+        for _verbs, clocks, _borrow in tables.values()
+        for (entity, move), clock in clocks.items()
+        if clock
+    ]
 
 
 def dist(values: list[float], label: str, ultimate: str) -> None:

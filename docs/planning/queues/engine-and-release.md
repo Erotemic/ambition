@@ -87,7 +87,7 @@ again, and it used every core.
   less `R`.
 - **`T` is a fixed cost.** 666 systems run in each tick, in any room. The first
   ones to cut asked the same questions each tick: whole-world scenes and
-  `present_when`. Next: `ask_door_lock_conditions`.
+  `present_when`. The door locks no longer make a map each tick.
 - **`R` grows with the room.** The belt has 6,572 transforms and 2,455 meshes; a
   small room has 989 and 722. `Update` is 5.6 ms there against 3.1 ms. Which systems
   grow is not known: it needs a Tracy capture in the belt.
@@ -111,6 +111,8 @@ owner page. None has a new failing test yet.
   fall, a rewind of one hosted room ends the table games in the others, and a
   replayed room loses messages.
   Owner: [static review findings](../static-code-review-2026-12-24.md#3-findings).
-- **The Mother Lode's crystal lanes move in its second phase.** (2026-12-24)
-  `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`
-  fails with "the lanes must stay fixed". Nobody has found the commit.
+- **Run the Mother Lode check again.** (2026-12-24) It failed with "the lanes must
+  stay fixed". The script aims the lanes at the player at each warning, and the
+  test compared a second attack with the first one. The test now compares within
+  one attack. Not run since that change:
+  `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`.

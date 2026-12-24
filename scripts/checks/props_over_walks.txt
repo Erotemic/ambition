@@ -61,6 +61,7 @@ eureka_tether_hall scenery
 evil_forest_roadside scenery
 evil_thorn_bush scenery
 fantasy_strata scenery
+farm_hay_barn scenery
 first_lab_room scenery
 forest_fallen_cedar scenery
 fossil_beds scenery

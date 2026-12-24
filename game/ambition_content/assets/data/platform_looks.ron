@@ -18,6 +18,9 @@
     "art_palette_lift": (row: "idle", frame_px: (192.0, 64.0), span_px: (16.0, 176.0), top_px: 20.0),
     "art_tuning_lift": (row: "idle", frame_px: (256.0, 80.0), span_px: (16.0, 240.0), top_px: 20.0),
     "neural_cathedral_memory_lift": (row: "idle", frame_px: (256.0, 80.0), span_px: (16.0, 240.0), top_px: 20.0),
+    // Burdock's hay sling over the farm's pond: the top of the bales is the
+    // platform (`targets/props/hobford_farm_props.py`: `SLING_*`).
+    "farm_hay_sling": (row: "idle", frame_px: (512.0, 496.0), span_px: (64.0, 448.0), top_px: 336.0),
     // The glass cutters' hoist: the pane that hangs from the cable
     // (`targets/props/frontier_glass_flats.py`: `HOIST`).
     "frontier_glass_hoist": (row: "idle", frame_px: (320.0, 224.0), span_px: (32.0, 288.0), top_px: 180.0),

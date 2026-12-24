@@ -158,10 +158,10 @@ to downtown. A road west from downtown reaches the mill.
 | `intro_high_meadow`, `intro_gate_clearing` | The uphill path, Authority barrier, gate terminal, and bear arena. |
 | `intro_hobford`, `hobford_plough` | Upper street, smithy, and the Drover's Rest. Alice and Bob use the inn as their meeting place. |
 | `hobford_downtown`, `intro_millstream` | Purl's mending stall, town stairs, and riverside mill road. |
-| `hobford_east_farm`, `intro_fell` | Farm and fishing pond, bridge, and river shelves. |
+| `hobford_east_farm`, `intro_fell` | Farm and fishing pond, bridge, and river shelves. The farm has two roads: under the hay barn and over the pond bridge, or from the hay wagon through the loft and on the hay sling to the wind pump. |
 | `intro_moor`, `intro_barrow` | Moor and the first entrance to the Barrows. |
 | `intro_barrow_tally_vault`, `intro_barrow_gaol`, `intro_barrow_royal_tomb` | The seals, Bob's cell, and the king's arena and key. |
-| `intro_freight_yard`, `hobford_eastern_pass` | The optional eastern raider camp and the closed pass beyond it. |
+| `intro_freight_yard`, `hobford_eastern_pass` | The optional eastern raider camp (tents, fire and stakes under the gantry, a lookout with a stash on the crag over it) and the closed pass beyond it. |
 | `intro_salt_adit`, `intro_salt_run` | The salt mine: a shaft down from the gallery, then the workings. The crew examines the seam above the brine cavern. |
 | `hobford_iron_mine` | The old iron mine under the meadow's low road, by a grate: a rat's spur, and a flooded stope crossed to a pay box. Optional, one jump. |
 

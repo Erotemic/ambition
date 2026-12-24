@@ -1168,8 +1168,8 @@ pub fn lay_room_skin(
 
 /// The distance between two places in the ground that can have something
 /// buried, and how many of them have it.
-const BURIED_PITCH: Vec2 = Vec2::new(104.0, 84.0);
-const BURIED_SHARE: f32 = 0.6;
+const BURIED_PITCH: Vec2 = Vec2::new(100.0, 78.0);
+const BURIED_SHARE: f32 = 0.8;
 /// How much ground there is on each side of a buried thing. The top has more:
 /// the line that a player walks stays clear.
 const BURIED_CLEARANCE: Vec2 = Vec2::new(6.0, 6.0);

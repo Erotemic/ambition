@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** nothing.
+**In hand:** item 1, the shared aura (part 2 of [its page](../game/wolfenstein-fight-and-aura.md)) and the films of the fight.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -12,9 +12,8 @@ and modules.
 
 ## Items
 
-Another session has item 1 now
-([sessions without a number](README.md#sessions-without-a-number)). It is the
-only item left here.
+Item 1 is the only item left here. The session that built the fight landed its
+work on 2026-12-23.
 
 1. **Finish the Wolfenstein work in progress.** Do not start a new boss while
    it is open.

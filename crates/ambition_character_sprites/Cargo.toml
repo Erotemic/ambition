@@ -32,4 +32,5 @@ ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }
 bevy = { version = "0.19.1", default-features = false }
 
 [dev-dependencies]
+ambition_characters = { path = "../ambition_characters", features = ["test-support"] }
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet", features = ["test-support"] }

@@ -1,14 +1,11 @@
 //! A boss's voice: the barks of the character it is an instance of.
 
 use super::*;
-use ambition_characters::actor::character_catalog::{BarkSituation, CharacterCatalog, CharacterCatalogData};
+use ambition_characters::actor::character_catalog::{BarkSituation, shipped_catalog_for_test, CharacterCatalog};
 
 fn shipped_characters() -> CharacterCatalog {
     CharacterCatalog::from_data(
-        ron::from_str::<CharacterCatalogData>(include_str!(
-            "../../../../game/ambition_content/assets/data/character_catalog.ron"
-        ))
-        .expect("the shipped character catalog parses"),
+        shipped_catalog_for_test(),
     )
 }
 

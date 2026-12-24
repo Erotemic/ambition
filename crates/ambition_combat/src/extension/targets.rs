@@ -46,6 +46,10 @@ pub struct FoeBody<'w> {
 
 /// The foes [`foes_of`] answers, with the entity and identity of each, in the
 /// same order. `None` for a scope that is not a body.
+///
+/// A grudge counts at both ends: a body that the scope opposes, and a body
+/// that opposes the scope. A provoked NPC keeps its faction and says that it
+/// fights by its grudge alone.
 pub fn foe_bodies_of(world: &World, scope: Entity) -> Option<Vec<FoeBody<'_>>> {
     world.get::<ae::BodyKinematics>(scope)?;
     let mut roots = world
@@ -59,6 +63,10 @@ pub fn foe_bodies_of(world: &World, scope: Entity) -> Option<Vec<FoeBody<'_>>> {
     let room = room_of(world, scope, sole);
     let faction = world.get::<ambition_characters::actor::ActorFaction>(scope).copied().unwrap_or_default();
     let team = world.get::<crate::targeting::MatchTeam>(scope);
+    let driver = world.get::<ambition_characters::control::DrivingParticipant>(scope);
+    let grudge_of = |body: Entity| world.get::<crate::components::ActorAggression>(body).and_then(|a| a.grudge);
+    let grudge = grudge_of(scope);
+    let standing = crate::targeting::effective_faction(faction, driver);
     let relations = world.get_resource::<crate::targeting::FactionRelations>();
     let mut foes: Vec<(Option<&SimId>, Entity, ae::Vec2, ae::Vec2)> = world
         .iter_entities()
@@ -73,14 +81,15 @@ pub fn foe_bodies_of(world: &World, scope: Entity) -> Option<Vec<FoeBody<'_>>> {
         })
         .filter(|(other, _)| room_of(world, other.id(), sole) == room)
         .filter(|(other, _)| {
-            crate::targeting::combat_relation(
+            grudge_of(other.id()).is_some_and(|theirs| theirs.names(scope, standing))
+                || crate::targeting::combat_relation(
                 relations,
                 crate::targeting::Combatant {
                     faction,
-                    driver: world.get::<ambition_characters::control::DrivingParticipant>(scope),
+                    driver,
                     team,
                 },
-                None,
+                grudge,
                 other.id(),
                 crate::targeting::Combatant {
                     faction: other.get::<ambition_characters::actor::ActorFaction>().copied().unwrap_or_default(),

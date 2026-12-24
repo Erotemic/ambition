@@ -46,6 +46,8 @@ pub use entry::{
     reason = "CHARACTER_CATALOG_ASSET used by tooling that loads off disk"
 )]
 pub use loader::{parse_catalog, try_parse_catalog};
+#[cfg(any(test, feature = "test-support"))]
+pub use loader::shipped_catalog_for_test;
 pub use registry::{
     AssembledCharacterCatalog, BrainProfileRegistry,
     CharacterCatalogAssemblyError, CharacterCatalogDefaults, CharacterCatalogFragment,

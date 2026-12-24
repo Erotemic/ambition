@@ -15,7 +15,7 @@ crate-type = ["rlib"]
 # and the monolith's boss-adjacent tests (damage routing, mount dissolution,
 # construction, spawn) build the same shapes. Enabled only from a
 # A dev-dependency enables these fixtures for tests.
-test-support = []
+test-support = ["ambition_characters/test-support"]
 # A boss names its intro scene by the cutscene library's schema.
 content_pack = ["dep:ambition_content_pack", "ambition_cutscene/content_pack"]
 
@@ -82,4 +82,5 @@ ambition_mount = { path = "../ambition_mount" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 
 [dev-dependencies]
+ambition_characters = { path = "../ambition_characters", features = ["test-support"] }
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet", features = ["test-support"] }

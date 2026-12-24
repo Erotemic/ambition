@@ -32,10 +32,8 @@ const SANIC_MOMENTUM_FIXTURE: &str = r#"(
 )"#;
 
 fn test_catalog() -> ambition_characters::actor::character_catalog::CharacterCatalog {
-    use ambition_characters::actor::character_catalog::parse_catalog;
-    let mut data = parse_catalog(include_str!(
-        "../../../../../game/ambition_content/assets/data/character_catalog.ron"
-    ));
+    use ambition_characters::actor::character_catalog::{parse_catalog, shipped_catalog_for_test};
+    let mut data = shipped_catalog_for_test();
     let fixture = parse_catalog(SANIC_MOMENTUM_FIXTURE);
     if let Some(sanic) = fixture.characters.get("sanic") {
         data.characters.insert("sanic".to_string(), sanic.clone());

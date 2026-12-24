@@ -164,6 +164,7 @@ mod breakable_tests {
         app.world_mut()
             .spawn((
                 FeatureSimEntity,
+                FeatureId::new("brk"),
                 FeatureName::new("Crate"),
                 CenteredAabb::from_center_size(center, ae::Vec2::new(24.0, 24.0)),
                 BreakableFeature::new(b),

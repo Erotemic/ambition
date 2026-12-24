@@ -772,10 +772,39 @@ fn zone_wall(prefix: &str, zone: &ambition_platformer2d_world::rooms::LoadingZon
     block
 }
 
+/// The four sides of a room of `size`, as barrier blocks outside it.
+pub(super) fn border_walls(size: ae::Vec2) -> [ae::Block; 4] {
+    let t = ZONE_WALL_REACH;
+    let across = ae::Vec2::new(size.x + 2.0 * t, t);
+    let along = ae::Vec2::new(t, size.y + 2.0 * t);
+    [
+        ("left", ae::Vec2::splat(-t), along),
+        ("right", ae::Vec2::new(size.x, -t), along),
+        ("top", ae::Vec2::splat(-t), across),
+        ("bottom", ae::Vec2::new(-t, size.y), across),
+    ]
+    .map(|(side, at, extent)| {
+        let name = format!("room-border:{side}");
+        let mut block = ae::Block::solid(&name, at, extent);
+        block.kind = ae::BlockKind::Barrier;
+        block.id = ae::GeoId::placement(ae::PlacementId::new(name), 0);
+        block
+    })
+}
+
 /// How near a zone a body must be for the zone to be a wall for it this tick.
 /// Larger than any body moves in one tick; a body farther away does not need
 /// the wall, and does not pay for a world of its own.
 const ZONE_WALL_REACH: f32 = 96.0;
+
+/// Which bodies near it a wall stops.
+#[derive(Clone, Copy)]
+enum WallFor {
+    Everyone,
+    NonTravellers,
+    /// A non-traveller that clings to a surface.
+    Crawlers,
+}
 
 /// A loading zone is a wall for every body that cannot travel through it.
 ///
@@ -798,36 +827,46 @@ const ZONE_WALL_REACH: f32 = 96.0;
 /// walks up against them rather than into a crossing that is refused each
 /// tick. A locked door that is pressed refuses at the press instead.
 ///
+/// The border of the room is a wall too for a crawler that clings to a surface
+/// and does not travel. An opening need not have a zone, and the last tile
+/// before one has an outer face that the crawler would turn onto. A crawler
+/// that falls is not held: it falls out of a pit as other bodies do.
+///
 /// [`BodyBarrier`]: ambition_platformer2d_shared_tangle::feature_overlay::BodyBarrier
 pub fn contribute_loading_zone_walls(
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     drivers: Query<Entity, bevy::prelude::With<ambition_characters::control::DrivingParticipant>>,
     carried: Query<(Entity, &ambition_platformer2d_shared_tangle::lifecycle::InCustodyOf)>,
-    bodies: Query<(Entity, &ae::BodyKinematics)>,
+    bodies: Query<(Entity, &ae::BodyKinematics, Option<&ae::MotionModel>)>,
     mut overlays: ambition_platformer2d_shared_tangle::feature_overlay::RoomOverlays,
     admission: ambition_platformer2d_world::rooms::CrossingAdmission,
 ) {
     let edges: Vec<(Entity, Entity)> = carried.iter().map(|(entity, custody)| (entity, custody.custodian)).collect();
     let travellers = ambition_platformer2d_shared_tangle::lifecycle::custody_closure(drivers.iter(), &edges);
     // Each live room's zones, whether each is locked, and the bodies near each.
-    let mut walls: Vec<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, ae::Block, bool, Vec<Entity>)> = Vec::new();
+    let mut walls: Vec<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, ae::Block, WallFor, Vec<Entity>)> = Vec::new();
     for (room, spec) in rooms.live_specs() {
         for zone in &spec.loading_zones {
             let locked = zone.activation != LoadingZoneActivation::Door && admission.is_locked(&zone.id);
             if zone.activation == LoadingZoneActivation::EdgeExit || locked {
-                walls.push((room, zone_wall("zone-wall", zone), locked, Vec::new()));
+                let stops = if locked { WallFor::Everyone } else { WallFor::NonTravellers };
+                walls.push((room, zone_wall("zone-wall", zone), stops, Vec::new()));
             }
         }
+        walls.extend(border_walls(spec.world.size).map(|wall| (room, wall, WallFor::Crawlers, Vec::new())));
     }
-    if walls.is_empty() {
-        return;
-    }
-    for (entity, kin) in &bodies {
+    for (entity, kin, model) in &bodies {
+        let clings = matches!(model, Some(ae::MotionModel::AdhesiveCrawler(crawler)) if crawler.state.is_attached());
         let travels = travellers.contains(&entity);
         let Some(room) = rooms.live().of(entity) else { continue };
         let body = kin.aabb();
-        for (wall_room, wall, locked, near) in &mut walls {
-            if travels && !*locked {
+        for (wall_room, wall, stops, near) in &mut walls {
+            let stopped = match stops {
+                WallFor::Everyone => true,
+                WallFor::NonTravellers => !travels,
+                WallFor::Crawlers => clings && !travels,
+            };
+            if !stopped {
                 continue;
             }
             let reach = wall.aabb;

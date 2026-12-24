@@ -12,6 +12,7 @@ use ambition_platformer2d::world::collision::MovingPlatformSet;
 const SIDING: &str = "frontier_belt_siding_platform";
 const CINDER: &str = "frontier_belt_cinder_reach";
 const DRY_DOCK: &str = "frontier_belt_dry_dock_platform";
+const DUNES: &str = "frontier_belt_east_dunes";
 const PLATFORM: f32 = 620.0;
 const ROAD: f32 = 1408.0;
 
@@ -311,4 +312,66 @@ fn the_base_kit_runs_over_the_glass_and_climbs_out_from_under_it() {
     walk_to(&mut pad, ae::Vec2::new(3700.0, ROAD)).expect("out of the east pit");
     walk_to(&mut pad, ae::Vec2::new(1800.0, ROAD)).expect("back over the east pit");
     walk_to(&mut pad, ae::Vec2::new(200.0, ROAD)).expect("back to the west end");
+}
+
+/// The dunes: over the hotel by its roof, through it by its floors, and under
+/// it by its cellar.
+#[test]
+fn the_base_kit_goes_over_through_and_under_the_buried_hotel() {
+    the_base_kit_walks(DUNES, &[
+        ((2300.0, 896.0), "down to the road, and up the dune to the roof"),
+        ((2540.0, 768.0), "up the water tank"),
+        ((2900.0, 720.0), "onto the rails"),
+        ((1800.0, 896.0), "back to the roof"),
+        ((2100.0, 1040.0), "in by the cupola"),
+        ((2000.0, 1216.0), "down to the guests' floor"),
+        ((2340.0, 1408.0), "down to the lobby"),
+        ((2700.0, 1408.0), "out by the street door"),
+        ((2400.0, 1568.0), "down the coal chute to the cellar"),
+        ((2000.0, 1408.0), "up behind the desk"),
+        ((2150.0, 1216.0), "up to the guests' floor"),
+        ((2150.0, 1040.0), "up to the attic"),
+        ((2300.0, 896.0), "out at the cupola"),
+        ((2900.0, 1408.0), "down the fire escape"),
+        ((4000.0, 1408.0), "over the far dune"),
+        ((2300.0, 896.0), "back up the fire escape"),
+        ((200.0, 1408.0), "back to the west end"),
+    ]);
+}
+
+/// The deck is one jump from the road, and the backbone is one jump from the
+/// deck. Neither is in reach from the sand.
+#[test]
+fn the_sand_yacht_takes_a_traveler_to_the_sea_beast() {
+    let mut sim = fixed_60hz_room_sim(DUNES);
+    {
+        let mut pad = Pad::new(&mut sim);
+        the_base_kit(&mut pad);
+        walk_to(&mut pad, ae::Vec2::new(2944.0, ROAD)).expect("to the yacht's west end");
+    }
+    let yacht = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        let mut rooms = world.query::<&MovingPlatformSet>();
+        let at = rooms.iter(world).find_map(|set| set.0.iter().find(|platform| platform.id == "sand_yacht")).expect("the yacht").pos;
+        at
+    };
+    for _ in 0..60 * 20 {
+        if yacht(&mut sim).x < 2950.0 {
+            break;
+        }
+        sim.step(base());
+    }
+    for frame in 0..60 * 4 {
+        if sim.observation().on_ground && feet(&mut sim) < ROAD - 40.0 {
+            break;
+        }
+        let ahead = yacht(&mut sim).x - sim.observation().player_pos.0;
+        sim.step(AgentAction { jump: frame % 60 == 0, jump_held: frame % 60 < 30, move_x: (ahead / 40.0).clamp(-1.0, 1.0), ..base() });
+    }
+    assert!(feet(&mut sim) < ROAD - 40.0, "she did not board: {:?}", sim.observation().player_pos);
+    hold(&mut sim, 0.0, 60 * 10, "it takes her over the dune", |sim| sim.observation().player_pos.0 > 3330.0);
+    for frame in 0..60 {
+        sim.step(AgentAction { jump: frame == 0, jump_held: frame < 30, ..base() });
+    }
+    assert!((feet(&mut sim) - 1120.0).abs() < 4.0, "she is on the backbone: feet {}", feet(&mut sim));
 }

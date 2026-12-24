@@ -69,3 +69,8 @@ owner page. None has a new failing test yet.
   Bob's rescue can be lost, a provoked NPC is not a foe to player targeting,
   crawlers leave the room, and a provoked flyer toggles flight on each tick.
   Owner: [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
+- **Defects from the static code review, 2026-12-24.** Nobody has reproduced them:
+  confirm one before you fix it. Three are high: a second player never dies from a
+  fall, a rewind of one hosted room ends the table games in the others, and a
+  replayed room loses messages.
+  Owner: [static review findings](../static-code-review-2026-12-24.md#3-findings).

@@ -123,6 +123,11 @@ pub struct WorldLabel {
     /// Where the owner wants the label, in Bevy world space, including Z. The
     /// pass always places from here, never from the current transform.
     pub anchor: Vec3,
+    /// The place beside the speaker of a line, from the anchor: half the
+    /// speaker's width, and its sign is the side with room. A line that the
+    /// top of the picture pushes down goes there, off the speaker's face.
+    /// `0.0` for a label that nobody says.
+    pub aside: f32,
     /// Keep the text inside these room bounds when they are set.
     pub(super) bounds: Option<Rect>,
     /// The opacity the owner asked for (a nameplate's rank fade; 1.0 for
@@ -142,6 +147,7 @@ impl WorldLabel {
             owner_id: owner_id.into(),
             family,
             anchor,
+            aside: 0.0,
             bounds: None,
             owner_opacity: 1.0,
             style: WorldLabelStyle::plain(Color::WHITE),
@@ -656,7 +662,17 @@ pub fn layout_world_labels(
                 // Someone at the edge of the picture is still read whole. A tall
                 // speaker under the top of it has their line over the top.
                 let heard = |picture: &Rect| Rect { max: picture.max + Vec2::Y * SPEECH_OVER_TOP, ..*picture }.contains(said_at);
-                anchor = bounded_anchor(anchor, size, picture.filter(heard));
+                let picture = picture.filter(heard);
+                let free = anchor;
+                anchor = bounded_anchor(anchor, size, picture);
+                // Pushed down on the speaker: aside by as much as it is down,
+                // so a speaker that bobs at the top does not make it hop.
+                let down = ((free.y - anchor.y) / (one_line * 1.5)).clamp(0.0, 1.0);
+                if down > 0.0 && label.aside != 0.0 {
+                    let step = label.aside + label.aside.signum() * (size.x * 0.5 + settings.padding_px);
+                    anchor.x = free.x + step * down;
+                    anchor = bounded_anchor(anchor, size, picture);
+                }
             }
             placements.push(LabelPlacement {
                 owner_id: label.owner_id.clone(),

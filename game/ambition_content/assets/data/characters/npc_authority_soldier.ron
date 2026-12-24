@@ -3,6 +3,7 @@
         // Reusable Gate Authority uniform archetypes. Equipment is placed separately.
         "npc_authority_soldier": (
             display_name: "GA Enforcement Trooper A",
+            ground_ring: Triangle,
             tumbles: true,
             manifest: "sprites/full/authority_soldier_spritesheet.ron",
             tier: MainHall,

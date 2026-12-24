@@ -294,6 +294,8 @@ pub fn emit_movement_fx(
     // jumped. `None` = the session provider, which is the honest answer for a body
     // wearing no character.
     source: Option<&ambition_sfx::PresentationSourceId>,
+    // The outline of this character's ground rings.
+    ring: ambition_vfx::vfx::RingShape,
 ) {
     // Heard in the room it is seen in.
     let space = vfx.sfx_space();
@@ -306,13 +308,11 @@ pub fn emit_movement_fx(
             }
             ae::MovementOp::DoubleJump => {
                 sfx.write_for_body(source, SfxMessage::DoubleJump { pos });
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 14,
-                    speed: 210.0,
-                    color: [0.70, 1.0, 0.86, 0.82],
-                    kind: ParticleKind::Dust,
-                });
+                // A kick off the air, not dust: there is no ground to raise it.
+                let feet = pos + ae::Vec2::new(0.0, size.y * 0.5);
+                let color = [0.72, 1.0, 0.90, 0.95];
+                vfx.write(VfxMessage::KickFlash { pos: feet, reach: size.y * 0.75, color });
+                vfx.write(VfxMessage::GroundRings { pos: feet, shape: ring, width: size.y * 1.9, count: 2, seconds: 0.26, color });
             }
             // The dash's purple (its smear and afterimages): a ring of streaks
             // thrown off where it set out.
@@ -658,6 +658,7 @@ mod tests {
             1.0,
             ae::Vec2::new(20.0, 40.0),
             None,
+            Default::default(),
         );
     }
 

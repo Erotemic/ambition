@@ -1,7 +1,8 @@
 # Agent 1: Western
 
-**In hand:** item 8, ways between the levels (2026-12-24, the main checkout).
-Files: `generators/frontier/*.py`, `frontier.ldtk`.
+**In hand:** the story part "The research" (2026-12-24, the main checkout).
+Files: `generators/frontier/high_country.py`, `frontier.ldtk`,
+`cutscenes/west.ron`, `milestones.ron`, `frontier.yarn`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -56,6 +57,20 @@ resident lives, `KinematicPath` and the train code.
   up to 40 px off the street; the generator moves the walked line onto it
   (`capital_wards.meet`). The route finder joins a stair and a floor only
   where they meet.
+- **The high country joins Dry Dock to the capital on foot** (2026-12-24,
+  `generators/frontier/high_country.py`). It is one room from the lookout over
+  the Leaden Saddle to the terminus. The rock over a cave breathes out through
+  holes, and each breath throws a traveler from one stack of a canyon to the
+  next. The cave goes under the table; jets of the same air blow along its
+  floor. A chimney goes from the table, through the cave, down to the top of
+  Red Mesa, so the mesa's scaffolds join the road and the rails to it. East of
+  the table a flume with a trolley over a gap goes to the capital, over the bed
+  of a stream. At the still end of the cave is an outcrop, the field site. The
+  base kit passes all of it (`the_high_country.rs`). A walker with no swimming
+  can go from the capital to the field site.
+- **A swimmer jumps out of water** (2026-12-24): with the head out, a stroke is
+  a jump. The route finder still has no way out of water, so a pool on a
+  companion's way needs stones or planks.
 - **The salt plains have scenery of their own** (`frontier_salt_plain_study`),
   and the capital stands on arched walls that go down to the road.
 - **The bridge, the freight and the repair play** (`cutscenes/west.ron`,
@@ -122,8 +137,9 @@ obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
 
 8. **Ways between the levels.** Mesas, bridges, caves and mines join the road,
-   the rails and the towns. Today four station stairs do most of this work.
-   Travel on the ground stays on a flat map.
+   the rails and the towns. West of the capital the high country does this now.
+   **Next is the east:** from Copper Ward to Halfway Siding nothing is over the
+   rails but the station stairs. Travel on the ground stays on a flat map.
 9. **Reasons to look:** enemies that belong here, hidden places, finds, a
    parkour course, and a shortcut that opens from the far side.
 14. **[People see what you break](../game/property-and-witnesses.md).** **The Wet
@@ -137,7 +153,7 @@ waits only for the items named here.
 
 | Part | Needs | Leaves behind |
 |---|---|---|
-| The research and the trip for help | 8 | A field site, and Math Town as a real visit |
+| The research and the trip for help | nothing: the field site is there | Math Town as a real visit |
 | The gate operation and its result | the parts above | Two gate towns that stay changed |
 
 Rocq robs the freight, and Peyote Lean rides with him. Marshal Gallus of Dry

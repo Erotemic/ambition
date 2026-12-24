@@ -252,6 +252,9 @@ pub fn spawn_room_visuals(
         }
     }
     for block in &world.blocks {
+        if the_room_draws_the_pad(spec, block) {
+            continue;
+        }
         let ground = matches!(block.kind, ae::BlockKind::Solid | ae::BlockKind::OneWay);
         if theme.is_none() || !ground || spec.look_zones.is_empty() {
             spawn_block(commands, session_scope, world, block, assets, theme);
@@ -949,6 +952,21 @@ fn the_room_draws_the_ladder(spec: &ambition_platformer2d_world::rooms::RoomSpec
         .iter()
         .any(|card| card.plane == SceneryPlane::Xy && card.depth.abs() < 1.0 && is_the_ladder(card.min + card.size * 0.5, card.size))
         || spec.props.iter().any(|prop| is_the_ladder(prop.pos, prop.size))
+}
+
+/// If the room's own art draws this rebound pad: a prop that holds all of the
+/// pad's box and is at most five times as wide. The engine then draws no pad
+/// over it.
+fn the_room_draws_the_pad(spec: &ambition_platformer2d_world::rooms::RoomSpec, block: &ae::Block) -> bool {
+    if !matches!(block.kind, ae::BlockKind::Rebound { .. }) {
+        return false;
+    }
+    let (centre, half) = (block.aabb.center(), block.aabb.half_size());
+    spec.props.iter().any(|prop| {
+        let reach = prop.size * 0.5 - half;
+        let off = (prop.pos - centre).abs();
+        prop.size.x <= half.x * 10.0 && off.x <= reach.x + 0.5 && off.y <= reach.y + 0.5
+    })
 }
 
 /// Render a single `ClimbableRegion` as a tinted overlay quad with rung

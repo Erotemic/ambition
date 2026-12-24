@@ -216,6 +216,9 @@ pub struct DamageVolume {
     /// one path definition.
     pub motion: Option<KinematicPath>,
     pub enabled: bool,
+    /// Set: it hits as an attack does (`hazards::strike_with_hazards`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strike: Option<ambition_entity_catalog::placements::HazardStrike>,
 }
 
 impl DamageVolume {
@@ -228,6 +231,7 @@ impl DamageVolume {
             path_id: None,
             motion: None,
             enabled: true,
+            strike: None,
         }
     }
 }

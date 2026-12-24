@@ -103,6 +103,7 @@ frontier_flat_car_1 scenery
 frontier_flat_car_1_end scenery
 frontier_flat_car_2 scenery
 frontier_flat_car_2_end scenery
+frontier_flume_span structure
 frontier_furnace_house scenery
 frontier_glass_cable scenery
 frontier_glass_cave_1 scenery
@@ -111,6 +112,13 @@ frontier_glass_pit_east scenery
 frontier_glass_pit_west scenery
 frontier_glass_store scenery
 frontier_hettie_garage scenery
+frontier_high_canyon_1 scenery
+frontier_high_canyon_2 scenery
+frontier_high_chamber scenery
+frontier_high_chimney scenery
+frontier_high_frame_400 structure
+frontier_high_frame_528 structure
+frontier_high_hole scenery
 frontier_lie_down_inn_front scenery
 frontier_lie_down_inn_room scenery
 frontier_life_ladder_282 structure

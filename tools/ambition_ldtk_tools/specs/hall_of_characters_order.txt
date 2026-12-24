@@ -650,6 +650,7 @@ npc_genghis_cant
 director
 officer
 patrol_car
+london_taxicab
 medic
 performer
 

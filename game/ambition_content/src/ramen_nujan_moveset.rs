@@ -57,15 +57,23 @@ mod tests {
         }
     }
 
-    /// 1729 is two blows. A second blow of one move strikes a body the first
-    /// struck only when there is a gap between their windows.
+    /// 1729 is a cab he drives, and a way back to the stage.
     #[test]
-    fn the_taxicab_is_two_blows_with_a_gap_between_them() {
+    fn his_side_special_calls_the_cab_and_spends_his_recovery() {
+        use ambition_entity_catalog::{smash_ride, MoveEventKind};
         let table = crate::authored_movesets::shipped(FIGHTER);
-        let spec = table.move_by_id("taxicab").expect("his side special");
-        let live = blows(spec);
-        assert_eq!(live.len(), 2, "1729 is the sum of two cubes two ways: {live:?}");
-        assert!(live[1].0 > live[0].1, "no gap between the two blows: the second can not strike what the first struck ({live:?})");
+        let spec = table.move_by_id(&table.verbs["special_forward"]).expect("his side special");
+        let called: Vec<String> = spec
+            .events
+            .iter()
+            .filter_map(|event| match &event.kind {
+                MoveEventKind::Effect(effect) if effect.key == smash_ride::SUMMON_RIDE => Some(smash_ride::summon_ride_character_refs(effect)),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        assert_eq!(called, ["london_taxicab"]);
+        assert!(spec.gates.recovery.spends(), "a ride across a gap is his one recovery of the airtime");
     }
 
     /// Each blow is over before its move is: a volume that is live after the

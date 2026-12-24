@@ -28,9 +28,9 @@ use ambition_extension_sdk::{Port, PortKey, PortRole};
 ///   `SummonRequest` → character construction, the summon executor's one road.
 /// * **Scope** — the asker, who must have a simulation identity: the mount's
 ///   identity descends from it.
-/// * **Identity** — `label` is the mount's id, and its save key: a summon
-///   declines persisted liveness, so one label serves every mount a move
-///   makes. An empty label is refused.
+/// * **Identity** — `label` names the kind of mount. The executor adds the
+///   mount's own identity to it, so two mounts of one label are two names. A
+///   summon declines persisted liveness. An empty label is refused.
 /// * **Time** — `technique_execution`. The executor makes the mount this
 ///   tick; its status is first ticked on the next.
 /// * **Result** (v2) — with a `reply`, the owner answers in the domain

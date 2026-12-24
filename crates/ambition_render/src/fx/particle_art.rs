@@ -11,6 +11,7 @@ use bevy::math::Vec2 as BVec2;
 use bevy::prelude::*;
 
 use crate::rendering::sprite_frame::WorldSpriteRasterItem;
+use ambition_vfx::vfx::RingShape;
 
 use super::{ParticleKind, ParticleVisual, STREAK_SECONDS};
 
@@ -26,6 +27,16 @@ const STREAK: usize = SPARK + 1;
 const COIN: usize = STREAK + 1;
 /// An expanding ring with a soft inner wash: a blow with no authored mark.
 pub(super) const FLASH: usize = COIN + 1;
+
+/// A splinter of light: a long faceted sliver along `x`, sharp at both ends.
+pub(super) const SPLINTER: usize = FLASH + 1;
+
+/// A flat ring, seen across a floor, once for each [`RINGS`]. Its own image: it is drawn
+/// far wider than high, and its line must stay thin.
+const RING_WIDTH: usize = 256;
+const RING_HEIGHT: usize = 72;
+/// The outlines, in the order of the image's rows.
+const RINGS: [RingShape; 3] = [RingShape::Round, RingShape::Triangle, RingShape::Hexagon];
 
 /// The column of light, one row for each age of it.
 const BLAST_LENGTH: usize = 256;
@@ -45,6 +56,8 @@ pub struct ParticleArt {
     layout: Handle<TextureAtlasLayout>,
     blast: Handle<Image>,
     blast_layout: Handle<TextureAtlasLayout>,
+    ring: Handle<Image>,
+    ring_layout: Handle<TextureAtlasLayout>,
 }
 
 /// The size, turn, colour and cell of one particle on one frame.
@@ -74,7 +87,20 @@ impl ParticleArt {
                 None,
                 None,
             )),
+            ring: images.add(ring_image()),
+            ring_layout: layouts.add(TextureAtlasLayout::from_grid(
+                UVec2::new(RING_WIDTH as u32, RING_HEIGHT as u32),
+                1,
+                RINGS.len() as u32,
+                None,
+                None,
+            )),
         }
+    }
+
+    /// Draw a ring that lies on the floor.
+    pub(super) fn draw_ring(&self, art: &mut WorldSpriteRasterItem, outline: RingShape, size: BVec2, color: Color) {
+        draw_cell(art, &self.ring, &self.ring_layout, RINGS.iter().position(|ring| *ring == outline).unwrap_or(0), size, lit(color));
     }
 
     /// Draw a column of light at age fraction `t`, its base at `-x`.
@@ -310,6 +336,53 @@ fn flash(x: f32, y: f32) -> (f32, f32) {
     (1.0, (ring + 0.22 * d * (1.0 - smoothstep(0.7, 0.8, d))).min(1.0) * (1.0 - smoothstep(0.92, 1.0, d)))
 }
 
+/// A sliver with straight edges, widest a third of the way along, with one
+/// face brighter than the other.
+fn splinter(x: f32, y: f32) -> (f32, f32) {
+    let half = if x < -0.35 { (x + 1.0) / 0.65 } else { (1.0 - x) / 1.35 };
+    let edge = 0.85 * half.clamp(0.0, 1.0) - y.abs();
+    let core = 1.0 - smoothstep(0.0, 0.7, y.abs() / (0.85 * half.max(0.05)));
+    let face = if y > 0.0 { 1.0 } else { 0.72 };
+    (HALO + (1.0 - HALO) * core * face, smoothstep(0.0, 0.10, edge))
+}
+
+/// Brightness and coverage of the ring at `(u, v)` in texels from its middle:
+/// a thin bright line with a soft glow inside it, dimmer on the far side.
+fn floor_ring(outline: RingShape, u: f32, v: f32) -> (f32, f32) {
+    let (half_w, half_h) = (RING_WIDTH as f32 * 0.5 - 5.0, RING_HEIGHT as f32 * 0.5 - 5.0);
+    // 1 on the line of the outline, laid flat, and 0 at its middle.
+    let across = |u: f32, v: f32| {
+        let (x, y) = ((u / half_w).abs(), v / half_h);
+        match outline {
+            RingShape::Round => x.hypot(y),
+            RingShape::Triangle => (1.5 * x - y).max(2.0 * y),
+            // A corner at each end.
+            RingShape::Hexagon => (x + y.abs() * 0.5).max(y.abs()),
+        }
+    };
+    let d = across(u, v);
+    // How many texels off the line, whichever way the line runs there.
+    let slope = (across(u + 0.5, v) - across(u - 0.5, v)).hypot(across(u, v + 0.5) - across(u, v - 0.5)).max(1e-4);
+    let off = (d - 1.0) / slope;
+    let line = (-(off / 1.7).powi(2)).exp();
+    let glow = if off < 0.0 { 0.30 * (off / 11.0).exp() } else { 0.30 * (-off / 2.0).exp() };
+    // `v` runs down the image, so the near side is the positive one.
+    let near = 0.62 + 0.38 * smoothstep(-0.6, 0.6, v / half_h);
+    (HALO + (1.0 - HALO) * line, ((line + glow) * near).min(1.0))
+}
+
+fn ring_image() -> Image {
+    let mut data = Vec::with_capacity(RING_WIDTH * RING_HEIGHT * RINGS.len() * 4);
+    for (outline, row) in RINGS.into_iter().flat_map(|outline| (0..RING_HEIGHT).map(move |row| (outline, row))) {
+        for column in 0..RING_WIDTH {
+            let (shade, cover) = floor_ring(outline, column as f32 + 0.5 - RING_WIDTH as f32 * 0.5, row as f32 + 0.5 - RING_HEIGHT as f32 * 0.5);
+            let grey = (shade * 255.0) as u8;
+            data.extend_from_slice(&[grey, grey, grey, (cover * 255.0) as u8]);
+        }
+    }
+    white_art(RING_WIDTH, RING_HEIGHT * RINGS.len(), data)
+}
+
 /// A hot core in a coloured halo. A streak is the same light drawn out, with
 /// its head at `+x`.
 fn light(x: f32, y: f32, streak: bool) -> (f32, f32) {
@@ -351,6 +424,8 @@ fn atlas_image() -> Image {
                     coin(x, y)
                 } else if cell == FLASH {
                     flash(x, y)
+                } else if cell == SPLINTER {
+                    splinter(x, y)
                 } else {
                     (0.0, 0.0)
                 };

@@ -199,7 +199,11 @@ pub fn handle_jump_buffer_clusters(
 
     if let Some(contact) = env_contact.water {
         if abilities.abilities.swim {
-            let impulse = contact.spec.swim_up_impulse;
+            // With the head out of the water the stroke is a jump. A stroke
+            // alone lifts a body a few pixels over the surface, and it could
+            // not get out on a bank.
+            let stroke = contact.spec.swim_up_impulse;
+            let impulse = if contact.submersion < 1.0 { stroke.max(tuning.locomotion.jump_speed) } else { stroke };
             let ascend_target = -impulse;
             let descend = kinematics.vel.dot(basis.down);
             if descend > ascend_target {

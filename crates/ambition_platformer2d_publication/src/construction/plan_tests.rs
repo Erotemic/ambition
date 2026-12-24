@@ -816,6 +816,39 @@ fn a_companion_summon_is_built_passive_marked_and_named_under_its_identity() {
     assert_ne!(built[0].0, built[1].0, "each companion has its own name");
 }
 
+/// Two fighters can each call a ride of one kind. What is drawn is keyed by the
+/// name, so two rides of one name were drawn as one.
+#[test]
+fn each_summoned_ride_has_a_name_of_its_own() {
+    use ambition_platformer2d_shared_tangle::sim_id::SimIdCounter;
+
+    let mut world = summon_world();
+    for driver in ["driver_1", "driver_2"] {
+        let summoner = world.spawn((SimId::placement(driver), SimIdCounter::default())).id();
+        run_summon(
+            &mut world,
+            summoner,
+            ambition_characters::summon::SummonSpec {
+                ridden_by_summoner: Some(ambition_characters::summon::SummonedRide {
+                    seconds: 1.0,
+                    board_within: 90.0,
+                    board_deadline_s: 0.25,
+                    entry_speed: None,
+                }),
+                ..summon_spec("cab")
+            },
+        );
+    }
+    let mut names: Vec<String> = world
+        .query::<&ambition_combat::components::FeatureId>()
+        .iter(&world)
+        .map(|id| id.as_str().to_string())
+        .filter(|id| id.starts_with("cab"))
+        .collect();
+    names.sort();
+    assert_eq!(names, ["cab:placement:driver_1/0", "cab:placement:driver_2/0"]);
+}
+
 // ── Recipe descriptor and execution cannot drift ─────────────────────────────
 
 /// ⭐⭐ A WORLD MAY AUTHOR AN AXE ON THE GROUND, which it could not before

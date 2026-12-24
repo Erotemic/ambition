@@ -722,13 +722,22 @@ fn a_saddled_body_advances_its_clocks_and_none_of_its_displacement() {
 /// The short side of the stage is behind the car when the driver jumps.
 #[test]
 fn a_patrol_car_keeps_its_course_and_lands_after_the_driver_jumps() {
+    a_car_keeps_its_course_and_lands_after_the_driver_jumps("officer");
+}
+
+#[test]
+fn a_taxicab_keeps_its_course_and_lands_after_the_driver_jumps() {
+    a_car_keeps_its_course_and_lands_after_the_driver_jumps("npc_ramen_nujan");
+}
+
+fn a_car_keeps_its_course_and_lands_after_the_driver_jumps(driver: &str) {
     use ambition_platformer2d::actor::BodyKinematics;
     use ambition_platformer2d::engine_core::{BodyGroundState, ControlFrame};
     use ambition_platformer2d::mount::RidingOn;
     use crate::common::smash::{live_round, seat, stand_down_rivals};
 
     let pack = ambition_demo_smash::smash_pack::PACK.prepared();
-    let mut app = live_round(ambition_demo_smash::smash_roster(&pack, ["officer", "director"]));
+    let mut app = live_round(ambition_demo_smash::smash_roster(&pack, [driver, "director"]));
     stand_down_rivals(&mut app, 0);
     let rider = seat(&mut app, 0);
     let rival = seat(&mut app, 1);

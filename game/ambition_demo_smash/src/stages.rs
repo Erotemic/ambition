@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 
 use ambition_platformer2d::content::{lowered_rules, rules_schema, SchemaRegistration};
 use ambition_platformer2d::engine_core::{AuthoredBlock, BlockKind};
+use ambition_platformer2d::entity_catalog::placements::HazardStrike;
 use serde::Deserialize;
 
 /// The authored FILE kind: Smash's stages.
@@ -70,6 +71,79 @@ pub struct StageRoom {
     /// The platforms that travel over it.
     #[serde(default)]
     pub moving: Vec<MovingStagePlatform>,
+    /// What hurts whoever touches it.
+    #[serde(default)]
+    pub hazards: Vec<StageHazard>,
+}
+
+/// A thing that hurts a fighter on touch and goes along a path.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StageHazard {
+    pub name: String,
+    pub size: (f32, f32),
+    /// Where its centre goes, how fast, and where it waits.
+    pub path: ambition_platformer2d::engine_core::KinematicPath,
+    pub damage: i32,
+    /// How it launches a fighter.
+    pub strike: HazardStrike,
+    /// The sheet it is drawn as (a row of `prop_sheets.ron`).
+    pub look: String,
+}
+
+impl StageHazard {
+    /// Add it and its path to `room`.
+    pub fn place(&self, room: &mut ambition_platformer2d::world::rooms::RoomSpec) {
+        use ambition_platformer2d::engine_core::{Aabb, Vec2};
+        use ambition_platformer2d::entity_catalog::placements::{DamageKind, DamageTeam, HazardRespawn, HazardSpec, PlacementSchema};
+        let aabb = Aabb::new(self.path.points[0], Vec2::new(self.size.0, self.size.1) * 0.5);
+        let path = format!("{}_path", self.name);
+        room.kinematic_paths.push(ambition_platformer2d::world::rooms::KinematicPathSpec::new(
+            path.clone(),
+            path.clone(),
+            aabb,
+            self.path.clone(),
+        ));
+        let mut record = ambition_platformer2d::world::placements::PlacementRecord::new(
+            self.name.clone(),
+            PlacementSchema::Hazard(HazardSpec {
+                damage: self.damage,
+                knockback: [0.0, 0.0],
+                kind: DamageKind::Hazard,
+                team: DamageTeam::Environment,
+                hitstop_seconds: 0.0,
+                respawn: HazardRespawn::Never,
+                path_id: Some(path),
+                look: Some(self.look.clone()),
+                strike: Some(self.strike),
+            }),
+            aabb,
+        );
+        record.name = self.name.clone();
+        room.placements.push(record);
+    }
+
+    /// Each value it cannot be built from.
+    fn problems(&self) -> Vec<String> {
+        let mut problems = self.strike.problems();
+        for (field, text) in [("name", &self.name), ("look", &self.look)] {
+            if text.is_empty() {
+                problems.push(format!("has no `{field}`"));
+            }
+        }
+        for (field, value) in [("size.0", self.size.0), ("size.1", self.size.1)] {
+            if !(value.is_finite() && value > 0.0) {
+                problems.push(format!("has a `{field}` that must be finite and positive, not {value}"));
+            }
+        }
+        if self.damage < 0 {
+            problems.push(format!("has a `damage` that must not be negative, not {}", self.damage));
+        }
+        if let Err(fault) = ambition_platformer2d::engine_core::PreparedPath::prepare(&self.path) {
+            problems.push(format!("has a `path` that cannot be followed ({fault})"));
+        }
+        problems
+    }
 }
 
 /// A platform that goes back and forth over a stage. It is drop-through, as
@@ -204,6 +278,15 @@ impl SmashStages {
                     problems.push(format!("`stages.{id}.moving[{index}]` (`{}`) {problem}", moving.name));
                 }
             }
+            for (index, hazard) in stage.hazards.iter().enumerate() {
+                for problem in hazard.problems() {
+                    problems.push(format!("`stages.{id}.hazards[{index}]` (`{}`) {problem}", hazard.name));
+                }
+                // The name is the hazard's id in the room.
+                if stage.hazards[..index].iter().any(|other| other.name == hazard.name) {
+                    problems.push(format!("`stages.{id}.hazards[{index}]` repeats the name `{}`", hazard.name));
+                }
+            }
         }
         problems
     }
@@ -297,7 +380,7 @@ mod tests {
 
         // A new stage is a row and its id in `offered`: it is in the select
         // screen's cycle with its own label, and no Rust names it.
-        let offered = r#"offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "smash_drift_stage"],"#;
+        let offered = r#"offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "smash_drift_stage", "smash_saw_stage"],"#;
         assert_eq!(authored.matches(offered).count(), 1, "the probe edits the offered list");
         // One literal on each line: the repository's line scanners strip a
         // literal only when it closes on its own line.
@@ -309,7 +392,7 @@ mod tests {
         ]
         .join("\n");
         let fourth = authored
-            .replace(offered, r#"offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "smash_drift_stage", "probe_stage"],"#)
+            .replace(offered, r#"offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "smash_drift_stage", "smash_saw_stage", "probe_stage"],"#)
             .replacen("    stages: {", &probe, 1);
         let more = stages_of(&fourth);
         assert_eq!(more.offered.last().map(String::as_str), Some("probe_stage"));

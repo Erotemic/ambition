@@ -255,6 +255,7 @@
         (path: "data/characters/loan_shark.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/locust_swarm.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/logic_bomb.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/london_taxicab.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/loom_spider.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/manticore.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/mantis_shrimp.ron", schema: "character_catalog", version: 2),

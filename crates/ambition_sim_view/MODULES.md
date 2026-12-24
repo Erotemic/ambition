@@ -24,15 +24,15 @@
 | [`live_room_rows`](src/live_room_rows.rs) | One view row per authored ID and live room. |
 | [`local_view`](src/local_view.rs) | Per-observer presentation state for one local simulation view. |
 | [`passage_view`](src/passage_view.rs) | What the passages through doors and gates look like this tick (`rooms::passage`): presentation reads these, never the passage. |
-| [`tall_mount`](src/tall_mount.rs) | The side of a tall mount that a body on it is on: a line that body says is drawn on that side, off the face of the mount. |
 | [`pose_view`](src/pose_view.rs) | Per-body presentation POSE read-model for player-bodied entities (E4). |
 | [`presented_pose`](src/presented_pose.rs) | Presentation-time body poses sampled from tick read-models. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_sim_view`. |
 | [`squash_view`](src/squash_view.rs) | Which bodies a pinch has squashed, and how flat (crushing C4/C6): the read model presentation draws a flattened body from, keyed by the body (a player's picture is its body) and by its feature id (an actor's picture is a visual of that id). |
+| [`tall_mount`](src/tall_mount.rs) | The big body under another one, for what is drawn beside the upper one. |
 | [`trail_snapshot`](src/trail_snapshot.rs) | Trail geometry captured on the presentation clock. |
 | [`view_index`](src/view_index.rs) | `FeatureViewIndex` resource and the per-frame rebuild pass. |
 
-_24 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_25 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

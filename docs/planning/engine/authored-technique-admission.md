@@ -3,8 +3,8 @@
 **Scope:** move-scoped technique admission and execution: installed support, the
 effect-reference traversal, `TechniqueFlow` version 1 and revision activation. It does not
 define an encounter or dialogue sequencer.
-**State:** built (packets A11 and A12). One item is open: A11c, which waits for the first
-authored technique that a game ships through the reload road.
+**State:** built (packets A11 and A12). One item is open: A11c, the first authored
+technique that a game ships through the reload road.
 **Related:** [authoring and tools](authoring-and-tools.md), [extension model](extension-model.md).
 Move-contact attribution (`landed_hit`) is a different subject, in
 [`queue.md`'s A12 row](../queue.md#a12--finish-move-contact-attribution-and-reflection-identity---done-2026-09-19).

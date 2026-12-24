@@ -42,8 +42,9 @@
 | [`smash_time_dilation`](src/smash_time_dilation.rs) | Authored payload for temporarily slowing a body. |
 | [`smash_trapdoor`](src/smash_trapdoor.rs) | Authored payload for entering and leaving the submerged body mode. |
 | [`smash_vitality`](src/smash_vitality.rs) | Authored payload for changing the mover's own health. |
+| [`verbs`](src/verbs.rs) | The verb ids of a moveset, and how an aim direction picks one of them. |
 
-_36 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_37 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

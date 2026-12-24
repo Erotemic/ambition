@@ -884,6 +884,8 @@ pub struct HazardVolumeSpec {
     pub path_id: Option<String>,
     pub motion: Option<ae::KinematicPath>,
     pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strike: Option<ambition_entity_catalog::placements::HazardStrike>,
 }
 
 impl HazardVolumeSpec {
@@ -898,6 +900,7 @@ impl HazardVolumeSpec {
             path_id: None,
             motion: None,
             enabled: true,
+            strike: None,
         }
     }
 }

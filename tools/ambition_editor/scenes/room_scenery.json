@@ -1145,6 +1145,22 @@
    ]
   },
   {
+   "room": "frontier_high_country",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_mesa_traverse_study",
+   "fit": true,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
+  },
+  {
    "room": "frontier_refinery",
    "carry_on": {"distant-basin-floor": {"left": 1}},
    "world": "frontier.ldtk",

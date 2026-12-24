@@ -25,7 +25,7 @@
 | [`regrowth`](src/regrowth.rs) | Regrow collected pickups and keep their admitted return times. |
 | [`rollback_registration`](src/rollback_registration.rs) | Register domain state for rollback. |
 | [`starting_bag`](src/starting_bag.rs) | The bag that a session begins with. |
-| [`unlocks`](src/unlocks.rs) | Verbs that a controlled body has only while the bag holds an item ([`ambition_items::ItemMeta::unlocks`]). |
+| [`unlocks`](src/unlocks.rs) | Verbs that a player's body has only while the bag holds an item ([`ambition_items::ItemMeta::unlocks`]). |
 | [`view_rows`](src/view_rows.rs) | The pickups', chests' and world items' rows in the core's feature read models: the feature view index, the dynamic feature facts and the world items view. |
 | [`wallet_conditions`](src/wallet_conditions.rs) | Authored WALLET conditions — "can the player pay for this?" |
 

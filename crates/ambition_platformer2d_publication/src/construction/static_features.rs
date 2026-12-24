@@ -36,6 +36,7 @@ fn damage_volume_from_authored(
         path_id: authored.payload.path_id.clone(),
         motion: authored.payload.motion.clone(),
         enabled: authored.payload.enabled,
+        strike: authored.payload.strike,
     }
 }
 
@@ -183,6 +184,7 @@ pub(crate) fn lower_hazard_placement(
             path_id: spec.path_id.clone(),
             motion: None,
             enabled: true,
+            strike: spec.strike,
         },
     };
     spawn_hazard_into(&mut ctx.scope.reborrow(), &authored, ctx.paths);

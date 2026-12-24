@@ -207,6 +207,7 @@ pub(super) fn convert_damage_volume(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmiss
             look: field_string(entity, "look")
                 .map(|value| value.trim().to_string())
                 .filter(|value| !value.is_empty()),
+            strike: None,
         }),
         aabb,
     );

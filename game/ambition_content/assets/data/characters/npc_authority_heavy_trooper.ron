@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_heavy_trooper": (
             display_name: "GA Heavy Suppression Trooper",
+            ground_ring: Triangle,
             manifest: "sprites/full/authority_heavy_trooper_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

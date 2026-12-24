@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_tortoise_leader": (
             display_name: "Gate Administration Elder",
+            ground_ring: Triangle,
             manifest: "sprites/full/authority_tortoise_leader_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

@@ -108,7 +108,8 @@ pub fn apply_hazard_contacts(
 ) {
     for feature in &hazards {
         let hazard = &feature.hazard;
-        if !hazard.active() {
+        // One that strikes hits through its strike volume (`strike_with_hazards`).
+        if !hazard.active() || hazard.volume.strike.is_some() {
             continue;
         }
         // Iterate every player so each overlapping player takes damage
@@ -204,6 +205,48 @@ pub fn apply_hazard_contacts(
                 knockback: None,
                 ignored_targets: Vec::new(),
                             attacker_move_instance: None,
+            });
+        }
+    }
+}
+
+/// Hold a strike volume on each hazard that hits as an attack does
+/// ([`HazardStrike`](ambition_entity_catalog::placements::HazardStrike)).
+///
+/// The volume remembers whom it hit, as a move's does. When its time is over
+/// a new one takes its place, and that is when the hazard can hit the same
+/// body again. The hazard owns it, so nothing else counts what is in play.
+pub fn strike_with_hazards(
+    hazards: Query<(Entity, &HazardFeature), With<FeatureSimEntity>>,
+    mut volumes: Query<&mut crate::strike::Hitbox>,
+    mut strikes: crate::damage_box::DamageBoxSpawner,
+) {
+    use crate::strike::{DamageBox, DepictedByOwner, Hitbox, HitboxAnchor, HitboxKnockback, HitboxLaunch};
+    for (entity, feature) in &hazards {
+        let hazard = &feature.hazard;
+        let Some(strike) = hazard.volume.strike.filter(|_| hazard.active()) else {
+            continue;
+        };
+        if let Some(mut volume) = volumes.iter_mut().find(|volume| volume.owner == entity) {
+            volume.anchor = HitboxAnchor::World { center: hazard.pos };
+            continue;
+        }
+        let damage_box = DamageBox {
+            cause: HitSource::Hazard,
+            move_instance: None,
+            half_extent: hazard.size * 0.5,
+            shape: strike.round.then(|| ae::VolumeShape::Circle { radius: hazard.size.min_element() * 0.5 }),
+            damage: hazard.volume.damage.amount.max(0),
+            knockback: HitboxKnockback::LaunchSpeed { base: strike.knockback, growth: strike.knockback_growth },
+            lifetime_s: strike.rehit_seconds,
+            name: Some("hazard strike"),
+        };
+        let sound = hazard_sfx_id(&hazard.name);
+        let launch = ae::Vec2::new(strike.launch_dir.0, strike.launch_dir.1);
+        if let Some(mut volume) = strikes.spawn(entity, entity, ambition_vfx::HitSide::Environment, hazard.pos, damage_box) {
+            volume.insert(DepictedByOwner).entry::<Hitbox>().and_modify(move |mut hitbox| {
+                hitbox.launch_dir = Some(HitboxLaunch::AwayFromSource(launch));
+                hitbox.strike_sfx = Some(sound);
             });
         }
     }

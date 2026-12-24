@@ -96,7 +96,7 @@ fn a_run_begins_at_each_milestone_of_act_zero() {
     // The scenes that can begin in the first second at each point.
     for (id, own) in [
         ("day", &[][..]),
-        ("night", &["intro_close_the_workshop", "intro_survey_meeting_ends"]),
+        ("night", &["intro_close_the_workshop", "intro_nightfall", "intro_survey_meeting_ends"]),
         ("raid", &["intro_raid_at_the_door", "intro_brute_takes_the_case"]),
         ("bob_is_held", &[]),
         ("bob_is_out", &["intro_bob_freed"]),

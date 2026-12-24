@@ -177,6 +177,18 @@
             shares_sightings: false,
             tactics: (notice_s: 0.32, backs_out_of_melee_gap: true),
         ),
+        "galwah_defender": (
+            template: Skirmisher,
+            aggro_radius: 520.0,
+            attack_range: 320.0,
+            chase_effort: 0.7,
+            shares_sightings: false,
+            tactics: (notice_s: 0.30, backs_out_of_melee_gap: true),
+            ranged_volley: Some((
+                windup_s: 0.0, firing_s: 0.0, recovery_s: 1.5,
+                aim: Level(height_tolerance_px: 30.0),
+            )),
+        ),
         "card_shark_defender": (
             template: Skirmisher,
             aggro_radius: 335.0,
@@ -2064,6 +2076,21 @@
                 refire_s: 0.42,
                 aim_assist: Some((max_angle_rad: 1.2, max_range: 560.0)),
                 discharge: Some((muzzle: Hand(ahead: 22.0))),
+            ))),
+        ),
+        // Galwah's pistol, which he wears on his belt and does not want to use
+        // (`movesets/galwah.ron`: the sheet's `duel` row draws, fires, and puts
+        // it back). Close in, he hits.
+        "galwah_pistol": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.36, damage: 1, reach_px: 30.0)),
+            ranged: Some(Weapon((
+                style: Pistol,
+                speed: 600.0,
+                damage: 2,
+                visual: Some("pistol_round"),
+                discharge: Some((muzzle: Offset(x: 0.52, y: -0.24),
+                    fire_sfx: Some("enemy.pirate.pistol_shoot"))),
             ))),
         ),
         "officer_sidearm": (
@@ -6728,7 +6755,9 @@
             standing_height: Some(65.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "bare_hands",
+            default_action_set: "galwah_pistol",
+            provoked_profile: Some("galwah_defender"),
+            max_health: Some(5),
             tags: ["hub", "peaceful"],
             cast: (importance: Primary),
         barks: (

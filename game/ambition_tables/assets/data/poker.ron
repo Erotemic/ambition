@@ -13,6 +13,9 @@
 // `activity.ended poker.<id>` for `won`, `lost` or `left`, and
 // `activity.ended poker.<id>.last_hand` for who won the last hand: `player`,
 // or a character id.
+// `last_hand_among`, with `max_hands`: the last hand goes to the player or to
+// one of these characters, and nobody runs out of chips before it. The earlier
+// hands are as they fall. For a story that needs one of them to win.
 [
     (
         id: "wet_whistle",
@@ -35,5 +38,17 @@
         turn_seconds: Some(60),
         max_hands: Some(8),
         target: None,
+    ),
+    (
+        id: "wet_whistle_date",
+        name: "The back table at the Wet Whistle",
+        characters: ["npc_fia", "npc_galwah", "card_shark", "loan_shark"],
+        stakes: (10, 20),
+        stack: 1000,
+        hold_to_peek: true,
+        turn_seconds: Some(60),
+        max_hands: Some(4),
+        target: None,
+        last_hand_among: ["npc_fia", "npc_galwah"],
     ),
 ]

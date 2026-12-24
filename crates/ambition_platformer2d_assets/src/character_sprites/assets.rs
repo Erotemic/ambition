@@ -428,7 +428,9 @@ fn resolve_variant_pair(sprite_content: &ambition_sprite_sheet::SpriteContent,
 pub fn character_sprite_tier(quality: Option<&VisualQualityBudget>) -> TextureResolutionScale {
     quality
         .map(|q| q.sprites.effective_scale())
-        .unwrap_or(TextureResolutionScale::Full)
+        // The Android package has no full-size page of a sheet with smaller tiers
+        // (`package_asset_guard.py`, `android_replaced_images`).
+        .unwrap_or(if cfg!(target_os = "android") { TextureResolutionScale::Half } else { TextureResolutionScale::Full })
 }
 
 fn build_optional_via_catalog(sprite_content: &ambition_sprite_sheet::SpriteContent,

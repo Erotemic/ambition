@@ -32,27 +32,8 @@ that a step is not confirmed. None was reproduced in a running game.
 
 ### High
 
-- **R2. A provoked NPC is not a foe to the player's targeting.** (T750, checked)
-  `crates/ambition_combat/src/extension/targets.rs:78`. `foe_bodies_of` gives
-  `combat_relation` a grudge of `None`. A provoked NPC keeps the `Npc` faction
-  and holds a grudge, so Contextual Blink, the lightning jump and the seekers
-  skip it. Direction: use the grudges in `foe_bodies_of`, not in each move.
-- **R3. A crawler goes round the edge of a room and under the map.** (T207,
-  T872, code checked) `crates/ambition_platformer2d_core/src/movement/adhesive_crawler.rs:323`.
-  At an open room edge the last floor tile ends, and the convex corner step
-  seats the body on its outer face. The crawler law reads no room size and no
-  loading zone, and its brain is told of no walls. Rooms with a slug and an
-  open edge: `intro_woods`, `math_fibonacci_meadow`, `math_fractal_woods`,
-  `math_fractal_roots`. Direction: the room border and a loading zone are walls
-  for a crawler that no player drives.
-- **R4. A provoked flyer toggles flight on every tick.** (T906, checked)
-  `crates/ambition_combat/src/brain/smash/mod.rs:332`. This is the winged kobold
-  that sprays blue particles. A body that is born flying always reads as in the
-  air, so near its foe the brain asks to land on each tick, and each toggle
-  throws 12 particles. By their data, `surprise_elemental`, `danger_elemental`,
-  `npc_robot_parcel`, `npc_robot_tonic` and `npc_robot_glyph` have the same
-  fault. Direction: do not offer the toggle to a body whose own form is free
-  flight, and let a character with its own combat profile use it when provoked.
+None open. One part of R4 stays: a character with its own combat profile does
+not use it when it is provoked; it gets the default provoked policy.
 
 ### Medium
 

@@ -238,8 +238,9 @@ published.json
 
 The bundle manifest lists every member, its hash, the recipe, and parent bundle
 identities. `published.json` maps logical asset paths to accepted immutable files.
-One atomic replacement selects a complete request. A changed publication base
-refuses the request. Previously selected bundles remain readable.
+One atomic replacement selects a complete request. If another
+publication moved the base, the request merges onto the newer selection. Only a
+layout migration refuses a changed base. Previously selected bundles remain readable.
 
 Runtime readers, static embedding, packaging, and the inspector use this
 selection. Logical asset names remain independent of bundle storage paths.
@@ -279,7 +280,9 @@ For an existing checkout, `--adopt-existing PATH` can import old runtime files.
 Imported bundles have unknown source evidence. Only a real build establishes a
 current recipe. The import does not claim that current source produced old pixels.
 
-Generation and Cargo builds can run at the same time.
+Generation and Cargo builds can run at the same time. The exception is a
+`static_content` build; see the
+[regen guide](../../scripts/regen/README.md).
 
 ## Offline publication cleanup
 

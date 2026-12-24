@@ -21,6 +21,7 @@ mod loading;
 mod menu;
 pub mod songs;
 mod stage;
+pub mod tavern;
 
 use std::sync::Arc;
 

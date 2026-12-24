@@ -154,7 +154,24 @@ impl BodyFrameGeometryItem<'_, '_> {
         Some((sprite.custom_size?, anchor.map_or(Vec2::ZERO, |anchor| anchor.0)))
     }
 
-    pub(super) fn mirrors_x(&self) -> bool {
+    /// The standing body in the root's own frame (y up, before the root's
+    /// scale): its middle, and its height.
+    pub fn standing_body(&self) -> Option<(Vec2, f32)> {
+        let (size, anchor) = self.standing_quad()?;
+        let Some((animator, basis)) = self.animator.and_then(|animator| Some((animator, animator.render_basis?))) else {
+            return Some((-anchor * size, size.y));
+        };
+        let Some(body) = animator.spec.posed_body_geometry(ambition_sprite_sheet::character::CharacterAnim::Idle, 1.0) else {
+            return Some((-basis.feet_anchor * basis.render_size, basis.render_size.y));
+        };
+        let scale = basis.render_size / body.render;
+        let offset = Vec2::new(-body.sprite_offset.x, body.sprite_offset.y) * scale;
+        let mut middle = -basis.feet_anchor * basis.render_size + offset;
+        middle.x *= if self.mirrors_x() { -1.0 } else { 1.0 };
+        Some((middle, body.collision.y * scale.y))
+    }
+
+    pub fn mirrors_x(&self) -> bool {
         self.boss.and_then(|boss| boss.quad).map(|quad| quad.flips[0])
             .or_else(|| self.animator.and_then(CharacterAnimator::mirrors_authored_facing))
             .unwrap_or_else(|| self.raster.select().is_some_and(|(sprite, _)| sprite.flip_x))

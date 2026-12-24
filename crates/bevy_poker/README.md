@@ -64,8 +64,8 @@ fn on_finished(mut done: MessageReader<PokerSessionFinished>) { /* outcome, log 
 | `SeatKind` | Who plays |
 |---|---|
 | `Human` | A person, through commands that name the seat (the plugin's own controls give them for the view's seat). Its seat has a character like the others. A table can have several. |
-| `Computer(strategy)` | A built-in personality, or your own `Strategy`. |
-| `Custom(factory)` | A strategy made by a factory. Use this for a `Scripted` seat that plays authored steps, then a personality. |
+| `Computer(personality)` | A built-in or custom `Personality`. |
+| `Custom(factory)` | Your own `Strategy`, made by a factory. Use this for a `Scripted` seat that plays authored steps, then a personality. |
 | `Autopilot(factory)` | A hero's seat played by the computer. A view drawn from it shows its cards; it never gets a turn. Showcases and recordings use it. |
 
 Four personalities ship: `conservative` (tight and passive), `aggressive`

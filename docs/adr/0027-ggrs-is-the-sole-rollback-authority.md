@@ -43,9 +43,19 @@ A GGRS session is bound to the exact `PreparedContentIdentity` and deterministic
 rollback-registration fingerprint present when it starts — specifically, the
 identity carried by the canonical `SessionRoot` of the gameplay session that
 owns the timeline. A changed content epoch or registration schema invalidates
-and removes the active session before another GGRS frame can run. LDtk hot
-reload therefore cannot commit while a rollback session is active; a coordinated
-session restart is required.
+and removes the active session before another GGRS frame can run. Prior frame
+history is never reused.
+
+LDtk hot reload (corrected 2026-12-23) depends on who owns the session:
+
+- **Local session:** the reload commits. It then stops the old timeline, and the
+  local-session owner starts a new one.
+- **External or peer session:** the reload is refused. Peers need a coordinated
+  content barrier, which does not exist.
+
+The owner is `game/ambition_app/src/app/dev_runtime.rs`. Content packs use
+`rebase_local_timeline_onto_published_content` in
+`crates/ambition_platformer2d/src/rollback.rs`.
 
 ⚠ **The contract resolved its content with a global first match until
 2026-08-30**, which made "the prepared identity" whichever one the archetype
@@ -120,12 +130,11 @@ is which.
 | `session_ownership_tests::a_rebase_without_retiring_the_scope_keeps_its_poison` | AC23 survives: same scope, new timeline, the diagnosis still refuses. |
 | `session_ownership_tests::retiring_a_scope_is_teardown_not_corruption` | Retirement with the timeline still installed records no failure. |
 | `session_ownership_tests::a_contract_resolves_only_the_root_its_own_scope_owns` | Two roots present; B binds B's, and content vanishing from B's own root is still caught. |
-| `teardown::tests::activating_a_session_clears_what_a_skipped_teardown_left_behind` | The same guarantee for the eleven session-scoped process globals. |
 
 ## Session-scoped process globals
 
 The same class of bug lives wherever a resource mirrors one live session. The
-eleven in `ambition_platformer2d_actor::session::teardown` were reset
+eleven in the former `ambition_platformer2d_actor::session::teardown` were reset
 **only** at retirement, and nine of them change the next session's behaviour if
 that reset is delayed, misordered, or skipped: a dangling possessed-body handle,
 a `specs_loaded` latch that suppresses the next session's repopulation, a
@@ -136,6 +145,17 @@ They are now re-established on `SessionScopeActivated`, in
 them. That is ownership without an accessor check at any of the several hundred
 read sites: **the value a session reads is one its own activation wrote.**
 Retirement reset stays, and is documented as hygiene.
+
+**2026-12-23 note:** the central list is gone. Each domain declares its own
+resources in `DomainDeclaration::session`, through one of these
+`SessionRegistrar` methods:
+
+- `reset_with_each_session::<T>()` resets `T` at activation and again when the
+  live session retires.
+- `absent_outside_a_session::<T>()` removes `T` when the live session retires.
+
+`declare_session` installs the declaration. The owner is
+`crates/ambition_platformer2d_shared_tangle/src/lifecycle/session_mirror.rs`.
 
 ## Registration policy
 
@@ -149,8 +169,9 @@ Authoritative mutable components/resources use one of:
 Allocator-local relationships use `MapEntities`. Frame-derived values are
 registered as derived and rebuilt by their ordinary maintenance systems. Sim
 message buffers are cleared on `LoadWorld`; replayed inputs regenerate the
-accepted future. Presentation/external side effects must later be released only
-from confirmed frames.
+accepted future. Presentation/external side effects are released only
+from confirmed frames, through `ExternalEffectQuarantinePlugin`
+(`crates/ambition_platformer2d_runtime/src/external_effects.rs`).
 
 Registration names, kinds, type identities, and policy details form an
 order-independent, versioned schema fingerprint. Conflicting duplicate names
@@ -172,9 +193,14 @@ sound.
 
 The simulation harness uses `SyncTestSession` first: real game inputs drive the
 real `GgrsSchedule`, and GGRS repeatedly saves, loads, resimulates, and compares
-checksums. Future native/Matchbox P2P hosts construct another GGRS `Session` and
+checksums. P2P hosts construct another GGRS `Session` and
 install it through the same exact-content/schema seam; transport does not alter
 simulation ownership.
+
+**2026-12-23 note:** `start_peer_session` and the `PeerTransport` trait are in
+`crates/ambition_platformer2d_rollback_ggrs/src/peer.rs`. The only transport
+implementation is the in-memory `LoopbackTransport`, which the two-peer tests
+use. No network transport for GGRS peers exists, and none is selected.
 
 `GgrsSchedule` uses Bevy's single-threaded executor. Ambition's explicit phase
 sets define the semantic ordering; systems intentionally unordered inside one
@@ -191,9 +217,10 @@ checksums.
   entity reconciliation, compatibility preflight, and restore tests are deleted.
 - Ordinary construction/transition/reset remain canonical game architecture, but
   no longer masquerade as rollback implementation.
-- The next rollback-networking slice is confirmed-frame side-effect quarantine
-  plus a Matchbox-backed two-peer handshake. The independent construction-plan
-  track remains the next world-construction milestone.
+- Confirmed-frame side-effect quarantine and the two-peer session are built (see
+  the 2026-12-23 note above). A network transport for GGRS peers remains open.
+  The construction-plan track is complete
+  ([ADR 0030](0030-spawn-provenance-is-data.md)).
 
 
 ## Current implications for agents
@@ -201,8 +228,8 @@ checksums.
 - For GGRS-backed compositions, run registered authoritative gameplay in the rollback schedule; for other hosts, use the same deterministic gameplay laws through their supported fixed-step execution path. Do not add a second competing GGRS frame-history store.
 - When a domain participates in a GGRS timeline, register its rewindable authoritative state through `AmbitionRollbackApp`, including entity remapping where needed; this is not a requirement to snapshot every offline-only or independently hosted game.
 - Use `SyncTestSession` to verify the GGRS backend; use deterministic replay and state equivalence fixtures for non-rollback compositions.
-- Keep presentation and irreversible host effects outside speculative execution until the confirmed-frame effect boundary is implemented.
+- Keep presentation and irreversible host effects outside speculative execution. Send such an effect message through `ExternalEffectQuarantinePlugin`, which holds it until its frame is confirmed.
 - Keep `SimId` as semantic identity and let `bevy_ggrs::RollbackId` remain an internal frame-history identity.
 - Read rollback confirmation through `SessionRollbackConfirmation`, never a bare resource. If you find yourself adding "…and check it belongs to this session" at a call site, the authority is the thing to fix.
 - Never clear rollback health as a step in going home, launching a game, or restarting GGRS. `ActiveRollbackAuthority::installed` is the only place that decides, and `acknowledge_and_clear` is the only deliberate escape.
-- A process-global resource that mirrors one live session belongs in `SessionScopedResources`, which re-establishes it at activation. Do not rely on retirement having run.
+- Declare a process-global resource that mirrors one live session in its domain's `DomainDeclaration::session`, with `reset_with_each_session`. Do not rely on retirement having run.

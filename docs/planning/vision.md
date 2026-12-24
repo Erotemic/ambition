@@ -135,8 +135,7 @@ Bevy game can consume them through ordinary plugin/system composition.
 
 ## Execution
 
-[`queue.md`](queue.md) remains intentionally
-self-replenishing. [`tracks.md`](tracks.md) is the standing reservoir. Focused
+The pages in [`queues/`](queues/README.md) select the work. [`tracks.md`](tracks.md) is the standing reservoir. Focused
 plans own design and explicitly record ambiguities rather than making future
 agents guess which details were settled.
 

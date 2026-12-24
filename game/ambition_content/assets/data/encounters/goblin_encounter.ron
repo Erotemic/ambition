@@ -8,8 +8,8 @@
 //
 // A mob answers three questions with three fields, and until 2026-08-09 it had
 // only two: `character` is WHO it is (a `character_catalog.ron` id, resolved to
-// sheet / body geometry / barks), `kind` is HOW IT THINKS (a
-// `character_archetypes.ron` size-and-role row), and the wave director mints
+// sheet / body geometry / barks), `kind` is HOW IT THINKS (the
+// `CharacterBrain::Custom` key), and the wave director mints
 // WHICH instance at spawn. Without `character` the spawner had nowhere to put
 // the first, so every mob here wore its own instance id as a costume, no sheet
 // resolved, and the whole encounter drew unclaimed-body placeholders.

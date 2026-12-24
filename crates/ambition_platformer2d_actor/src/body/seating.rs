@@ -1,6 +1,7 @@
 //! Furniture use for a driven body or a body that follows a routine.
 
 use super::life::{Life, LifeBook, place_named};
+use super::performance::{PlayingItem, SitInSlots, SittingIn, floor_of};
 use super::prop_contacts::{PlacedContacts, PropContacts, face_point, in_reach};
 use ambition_characters::actor::{BodyCombat, BodyHealth, CharacterForm};
 use ambition_characters::control::{ActingParticipant, DrivingParticipant};
@@ -128,6 +129,16 @@ struct SeatedGesture {
 impl FurnitureUse {
     pub(crate) fn complete(&self) -> bool {
         self.remaining.is_some_and(|left| left <= 0.0)
+    }
+
+    /// The body gets up from the seat, which its player left.
+    pub(crate) fn rise(&mut self) {
+        self.elapsed = self.elapsed.max(self.posture.start().1);
+        self.remaining = Some(self.posture.end().1);
+    }
+
+    pub(crate) fn rises(&self) -> bool {
+        self.remaining.is_some()
     }
 
     pub(crate) fn pose<'a>(&self, row: &'a str) -> (&'a str, f32, bool) {
@@ -280,7 +291,7 @@ pub(crate) fn advance(
 
 #[derive(bevy::ecs::system::SystemParam)]
 /// Seat candidates for the same cut that selects the other Interact uses
-/// (published as [`SeatOffers`] by [`offer_seats`]).
+/// (published as [`SeatOffers`] by `offer_seats`).
 pub struct SeatOptions<'w, 's> {
     book: Option<Res<'w, LifeBook>>,
     /// `Option`: the selection that holds this param runs where no session
@@ -291,6 +302,9 @@ pub struct SeatOptions<'w, 's> {
     lives: Query<'w, 's, (Entity, &'static Life)>,
     contacts: PropContacts<'w>,
     landmarks: Option<ambition_combat::body_landmarks::BodyLandmarks<'w, 's>>,
+    stages: Option<Res<'w, SitInSlots>>,
+    playing: Query<'w, 's, &'static PlayingItem>,
+    sitters: Query<'w, 's, &'static SittingIn>,
 }
 
 impl SeatOptions<'_, '_> {
@@ -337,7 +351,31 @@ impl SeatOptions<'_, '_> {
         }
     }
 
+    /// The instrument in reach on a stage where a band plays. A player can
+    /// have one that another body has: a resident gives it up, and two
+    /// players double it.
+    fn instrument(&self, body: Entity) -> Option<InteractSelected> {
+        let stages = self.stages.as_deref().filter(|stages| !stages.0.is_empty())?;
+        let (room, live, feet, _) = self.on_offer(body)?;
+        let book = self.book.as_deref()?;
+        let a_band_plays = self.chairs.iter().any(|(_, chair)| chair.room == live && chair.performance_row.is_some())
+            || self.playing.iter().any(|item| item.room == live)
+            || self.sitters.iter().any(|sitter| sitter.room == live);
+        if !a_band_plays {
+            return None;
+        }
+        let index = book.instruments.keys().position(|slot| {
+            stages.0.contains(slot)
+                && floor_of(&self.contacts, book, room, slot, feet).is_some_and(|floor| in_reach(feet, floor))
+        })?;
+        Some(InteractSelected { operation: InteractOperation::Play(index), target: None })
+    }
+
     pub(crate) fn nearest(&self, body: Entity) -> Option<InteractSelected> {
+        self.instrument(body).or_else(|| self.nearest_seat(body))
+    }
+
+    fn nearest_seat(&self, body: Entity) -> Option<InteractSelected> {
         let (room, live, feet, character) = self.on_offer(body)?;
         let book = self.book.as_deref()?;
         let landmarks = self.landmarks.as_ref()?;
@@ -439,6 +477,16 @@ pub(crate) fn press(
                     continue;
                 }
                 begin(&mut commands, body, live, slot, posture, points, None, None);
+            }
+            Some(operation @ InteractOperation::Play(index)) => {
+                let options = queries.p0();
+                if options.seated(body) || options.sitters.contains(body) || options.instrument(body).map(|now| now.operation) != Some(operation) {
+                    continue;
+                }
+                let Some((_, room, ..)) = options.on_offer(body) else { continue };
+                let slot = options.book.as_deref().and_then(|book| book.instruments.keys().nth(index));
+                let Some(slot) = slot.cloned() else { continue };
+                commands.entity(body).insert(SittingIn { room, slot });
             }
             _ => continue,
         }

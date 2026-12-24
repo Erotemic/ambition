@@ -52,17 +52,11 @@ side", `is_hostile_side()` for "participates in the combat loop"
 (Enemy or Boss).
 
 Today the spawn paths tag every actor entity (player, encounter
-mob, NPC, boss). No system reads the component yet — it's a
-read-model / identity tag the projectile-faction merge
-(OVERNIGHT-TODO #17.7) and multiplayer-aware targeting (#17.8) will
-dispatch on instead of pattern-matching on per-family components.
+mob, NPC, boss). Targeting, perception and abilities read the component
+(corrected 2026-12-23; at the time of this update no system read it).
 
-The mirroring `ProjectileFaction` enum in
-`crates/ambition_platformer2d_shared_tangle/src/projectile/body.rs` agrees on the
-combat-side semantics — `ProjectileFaction::Player` and
-`ActorFaction::Player` describe the same side — so a future "is this
-projectile hostile to this actor?" predicate can compose the two
-without translation.
+The mirroring `ProjectileFaction` enum is deleted. A projectile takes its
+faction from its owner.
 
 ## Universal-brain (2026-05-24 update)
 

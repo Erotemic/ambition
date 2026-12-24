@@ -515,6 +515,11 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 crate::body::life::attach_lives.run_if(|book: Res<crate::body::life::LifeBook>| !book.lives.is_empty()),
                 crate::body::life::live_lives.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::performance::release.run_if(any_with_component::<crate::body::performance::PlayingItem>),
+                crate::body::performance::attend_sitters.run_if(
+                    any_with_component::<crate::body::performance::SittingIn>
+                        .or_else(any_with_component::<crate::body::performance::BorrowedInstrument>)
+                        .or_else(any_with_component::<crate::body::seating::FurnitureUse>),
+                ),
                 crate::body::life::put_returning_lives.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::life::keep_life_ledger.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::gathering::advance
@@ -529,6 +534,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         // What the seats offer each body, for the Interact selection, which
         // reads the offers and names none of this group.
         app.init_resource::<ambition_platformer2d_interaction::SeatOffers>();
+        app.init_resource::<crate::body::performance::SitInSlots>();
         app.add_systems(
             sim,
             crate::body::seating::offer_seats

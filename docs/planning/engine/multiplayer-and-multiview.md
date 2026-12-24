@@ -341,10 +341,9 @@ chains, the defects found on 2026-10-24 and the acceptance matrix — is
 
 Built for the simulation and the view (OW1, V1-V5 in
 [`open-world-runtime-and-residency.md`](open-world-runtime-and-residency.md)).
-A second seat joins with a Jump press at the primary's room
-(`session/join.rs::seat_a_joining_participant`), and a fallen second seat comes
-back beside the primary; both were built before the Q153 ruling of 2026-10-19
-(an explicit join in an opt-in mode, queue row LOCAL-PLAY-MODES). A
+In an opt-in mode (Q153), a second seat joins with a Start press at the
+primary's room (`session/join.rs::seat_a_joining_participant`) and leaves from
+a menu (`session/leave.rs`). A
 participant's death is local to it and its room, and only a full-party wipe
 rolls the session back (Q151, amended 2026-10-19).
 

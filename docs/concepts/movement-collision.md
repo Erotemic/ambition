@@ -55,15 +55,16 @@ per-feature collision derivations:
 - `cast::aabb_path_contacts` is the shared body-vs-static-volume swept trigger
   primitive. Loading zones already use it.
 - water and climb volumes are state regions rather than first-TOI triggers;
-  `World::thin_region_warnings` rejects authoring thin enough to be tunnelled.
+  `World::thin_region_warnings` reports regions thin enough to be tunnelled. It
+  does not reject them.
 - `GeoId` / `GeoFaceRef` identify authored/composed geometry without relying on
   iteration position.
 - `PortalFrame` / `PortalAperture` and explicit map conventions own portal frame
   geometry and velocity mapping.
 
-The remaining source-confirmed CCD gap is tracked in
-`docs/planning/engine/collision-and-ccd.md`: the common hazard gate still uses
-endpoint overlap instead of the canonical sweep sample.
+The common hazard gate tests the endpoint and the path in the sweep sample. A
+body with no sample gets the endpoint test only. Remaining work is in
+`docs/planning/engine/collision-and-ccd.md`.
 
 ## Edit protocol
 

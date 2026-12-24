@@ -321,9 +321,12 @@ and point doors at it. The Hall of Bosses' practice arenas were made this way
 
 ```bash
 PYTHONPATH=tools/ambition_ldtk_tools python3 -m ambition_ldtk_tools level clone \
-  mockingbird_arena hall_mockingbird_arena --world-x 1984 --world-y 1424 \
-  --ldtk game/ambition_map_assets/ambition_content/worlds/sandbox.ldtk --in-place
+  mockingbird_arena mockingbird_practice --world-x 1984 --world-y 1424 \
+  --ldtk game/ambition_map_assets/ambition_content/worlds/pirates_and_ninjas.ldtk --in-place
 ```
+
+The source room must be in the `--ldtk` file, and the copy goes into the same
+file.
 
 ## Room music
 

@@ -26,16 +26,19 @@ resident lives, `KinematicPath` and the train code.
   roof takes (`rail_line.TRACKSIDE`). Two passengers sit in the first coach of
   each train, talk to each other, and answer a traveler. A talk goes on while
   the train crosses into the next room.
-- **Five stretches have their own land:** Cinder Reach (a burnt cut, a hill
+- **Six stretches have their own land:** Cinder Reach (a burnt cut, a hill
   with a crater, a lava tube), Red Mesa (a mine through a mountain, a halt in
   the rail tunnel, a climb to its top), the Capital Rail Cut (the wreckers'
   yard: a stack of carriages that the road goes up through, a sorting pit with
   a magnet crane, a drain below), Sage Basin (thorns that a traveler crosses
   on the backs of three walking tortoises, or goes under by a burrow; a tower
-  up to the viaduct; an outlaws' camp behind brush in the cliff) and Glass Flats
+  up to the viaduct; an outlaws' camp behind brush in the cliff), Glass Flats
   (panes of glass over two pits, which hold a traveler who keeps going; a cave
-  between the pits; the glass cutters' hoist up to the rails). The base kit
-  goes each way through all five (`the_western_line.rs`).
+  between the pits; the glass cutters' hoist up to the rails) and the East Dunes
+  (a hotel buried to its eaves, whose roof is its front door: three floors with
+  a lift, a fire escape, a cellar with a coal chute, a tank up to the rails; a
+  sand yacht over a second dune to the bones of a sea beast). The base kit goes
+  each way through all six (`the_western_line.rs`).
 - **The bridge, the freight and the repair play** (`cutscenes/west.ron`,
   milestones `west.at_the_inn` to `west.repaired`). Bob waits at the trestle and
   walks across with Scout; the crew of a seized engine stops them, and Scout
@@ -48,7 +51,7 @@ resident lives, `KinematicPath` and the train code.
   the Siding line, so Scout comes home from the capital by the road. The coal is
   in three heaps; when they are broken, Abel wires the Siding and the train
   comes, on time.
-- **Nine belt rooms are still one flat road** under an empty viaduct, and three
+- **Eight belt rooms are still one flat road** under an empty viaduct, and three
   more hold the freight. A stretch gets its land from a module in
   `generators/frontier/` that `rail_belt.LANDS` lists.
 - **The sheriff's case plays** (`cutscenes/west.ron`, milestones
@@ -73,9 +76,8 @@ obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
 
 7. **The other stretches,** one at a time, to the standard of Cinder Reach,
-   Red Mesa and the wreckers' yard: the dunes, the salt plains, the freight
-   yard. No two share
-   their collision. Quiet stretches are good when they are a choice.
+   Red Mesa and the wreckers' yard: the salt plains and the freight yard. No two
+   share their collision. Quiet stretches are good when they are a choice.
 8. **Ways between the levels.** Mesas, bridges, caves and mines join the road,
    the rails and the towns. Today four station stairs do most of this work.
    Travel on the ground stays on a flat map.

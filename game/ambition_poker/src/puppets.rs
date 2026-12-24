@@ -9,9 +9,12 @@
 
 /// Each character's sheet, by presenter key, and its scale (canvas units per
 /// sheet pixel).
-pub(crate) const SHEETS: [(&str, f32); 4] = [
+pub(crate) const SHEETS: [(&str, f32); 7] = [
     ("npc_galwah", 0.99),
     ("npc_fia", 0.97),
     ("player_robot_v3", 1.12),
     ("card_shark", 1.0),
+    ("npc_fantasy_knight", 0.97),
+    ("npc_hobford_cricket", 0.95),
+    ("npc_hobford_duckworth", 1.0),
 ];

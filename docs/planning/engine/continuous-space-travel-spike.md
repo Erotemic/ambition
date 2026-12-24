@@ -272,6 +272,7 @@ Western, flight on, go up. Directly: `--start-room sky/western`.
   puts it (`RoomMetadata::map_origin`). New land needs no edit for the sky. A
   room with another right over it has no opening there: the way up is through
   the upper one. An interior has none.
+- **Only flight goes up.** A jump from a high ledge does not leave the sky.
 - **You land where you are over.** The way down at each place leads to the
   highest open room there. From a lower room you can go up, and you come down
   on the higher one.

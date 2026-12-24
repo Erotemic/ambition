@@ -1,8 +1,8 @@
 # Agent 4: tables and bands
 
-**In hand:** items 4 and 5, the band (2026-12-23, the main checkout).
-Files: `game/ambition_tables`, `game/ambition_rhythm`, `bevy_note_highway*`,
-and `body/{seating,performance,life}.rs` in the actor crate.
+**In hand:** item 5, the card games (2026-12-24, the main checkout). Files:
+`crates/bevy_poker*`, `crates/bevy_war_core` and `game/ambition_poker`, which
+change their names.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
@@ -16,17 +16,20 @@ player can join. The world goes on around them.
 **Now (source, 2026-12-23):** a player sits at a card table in the world, with
 one claim on one seat, and the world goes on. Poker takes coins, two local
 players can share a table, and War is at the Hobford inn. Two peers agree on
-both. The rhythm game is a separate game on the launcher with one player. The
-inn band plays, with real instruments and a mix that follows who plays, but
-its players are NPCs.
+both. War is drawn on the poker table's scene (`TableGame`). At the Hobford inn
+a player can take an instrument while the band plays: the musician gives it up,
+and a second local player can double it. The track is drawn only in a build
+with the 2.5D view; another build offers no instrument.
 
 ## Items
 
-4. **Scout sits in with the band.** Use an instrument on a stage where a band
-   plays. The player takes that part, the NPC gives it up or waits, and the
-   highway opens for that player. First stage: the Hobford inn. Second: the
-   Western saloon, where agent 1 places the stage.
-5. **A second player joins the song.** See the rules below.
+4. **The Western saloon's stage.** Agent 1 places the stage and its band. Then
+   add a row to `game/ambition_tables/assets/data/bands.ron` and draft a chart
+   for each instrument (`game/ambition_rhythm/tools/draft_chart.py`).
+5. **Card games, with poker as one of them** (Jon, 2026-12-24). The drawing
+   crates and the launcher say "cards", and a player selects the game. The
+   cards themselves move out of the poker rules. Each game keeps a rules crate
+   of its own. Rummy comes later.
 6. **A table in the hosted world** (the rest of MG5), and a human session
    online. Two peers of one session agree already.
 
@@ -50,6 +53,7 @@ the main player leaves, the song continues for the other.
   that the rules give.
 - A War game and a poker night each change something that a character later
   speaks about, and the change survives a save.
+- The launcher offers poker and War.
 
 ## Requests
 

@@ -23,6 +23,7 @@ const FACT_FAMILIES: &[&str] = &[
     "knows.",          // `body::knowledge::learned_flag`: what a resident has learned
     "poker.",          // `ambition_tables::poker`: how a card table ended
     "war.",            // `ambition_tables::war`: how a game of War ended
+    "song.",           // `ambition_tables::band`: how a band's song ended
     "region.",         // `world_facts::region_state_flag`: the state a region is in
 ];
 

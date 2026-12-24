@@ -153,7 +153,6 @@ pub struct LifeSpec {
     pub wears: Option<String>,
 }
 
-impl LifeBook {
     /// The row and elapsed time for the current activity.
     pub(crate) fn activity_pose<'a>(
         &'a self,
@@ -505,7 +504,7 @@ struct RoomFacts<'a> {
     claims: BTreeMap<(Option<LiveRoomInstance>, String), Entity>,
     present: &'a dyn Fn(Option<LiveRoomInstance>, &str) -> bool,
     /// Lines spoken this tick: the room, where the bubble goes, the line.
-    said: Vec<(Option<LiveRoomInstance>, ae::Vec2, String)>,
+    said: Vec<(Option<LiveRoomInstance>, Entity, ae::Vec2, String)>,
     /// The hours an hour away (day * 24 + hour) already has each thing held,
     /// by the bodies that caught up before this one, on this tick or an
     /// earlier one ([`LifeLedger::bookings`]), by the room's definition id.
@@ -779,7 +778,7 @@ pub(crate) fn live_lives(
         Option<FurnitureBody>,
         (Option<&FurnitureUse>, Option<&super::performance::PlayingItem>),
     )>,
-    chairs: Query<(Entity, &FurnitureUse)>,
+    (chairs, sitters): (Query<(Entity, &FurnitureUse)>, Query<(Entity, &super::performance::SittingIn)>),
     journeys: Option<Res<super::journey::Journeys>>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     mut ledger: ResMut<LifeLedger>,
@@ -830,6 +829,8 @@ pub(crate) fn live_lives(
     let mut facts = RoomFacts {
         claims: chairs.iter().map(|(body, chair)| ((Some(chair.room), chair.slot.clone()), body))
             .chain(bodies.iter().filter_map(|(body, life, ..)| life.claim.clone().map(|thing| ((rooms.of(body), thing), body))))
+            // A player's part is before that of a resident.
+            .chain(sitters.iter().map(|(body, part)| ((Some(part.room), part.slot.clone()), body)))
             .collect(),
         present: &present,
         said: Vec::new(),
@@ -906,6 +907,19 @@ pub(crate) fn live_lives(
         if conversation.as_ref().is_some_and(|conversation| conversation.holds(body)) {
             continue;
         }
+        // A player sits in at the instrument this body has: the body gives it
+        // up, and plans again from what is free.
+        let gives_up = life.claim.as_ref().is_some_and(|slot| {
+            sitters.iter().any(|(_, part)| Some(part.room) == look.room && part.slot == *slot)
+        });
+        if gives_up {
+            let slot = life.claim.clone().unwrap_or_default();
+            facts.release(body, look.room, &mut life);
+            if visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
+                commands.entity(body).remove::<Visit>();
+            }
+            stop(&mut life, LifeStop::Taken(slot));
+        }
         let domain_changed = look.spec.is_some_and(|spec| spec.domain != life.domain);
         let new_hour = (life.planned_in != Some((clock.day, hour)) || domain_changed) && life.doing != Doing::Sitting && playing.is_none();
         let seen_change = life.doing == Doing::Idle
@@ -924,7 +938,7 @@ pub(crate) fn live_lives(
                     && why.replans()
                     && (matches!(why, LifeStop::Interrupted(_)) || life.because.as_ref() != Some(why))
             });
-        if new_hour || seen_change {
+        if new_hour || seen_change || gives_up {
             if new_hour {
                 let hour_start = hold_seconds(hour as f32, &cycle)
                     + f64::from(clock.day) * f64::from(cycle.day_length_s);
@@ -949,7 +963,9 @@ pub(crate) fn live_lives(
             }
             life.because = None;
             replan(&mut commands, &mut life, &book, &mut facts, &look, clock.day.into(), hour);
-            life.planned_in = Some((clock.day, hour));
+            if !gives_up || new_hour {
+                life.planned_in = Some((clock.day, hour));
+            }
         } else if let Some(why) = failed {
             if let Some(fact) = why.fact() {
                 life.facts.insert(fact, Value::Bool(true));
@@ -990,8 +1006,8 @@ pub(crate) fn live_lives(
         }
     }
     // What was said: a speech bubble over the speaker, in its room.
-    for (room, at, line) in facts.said {
-        vfx.write_in(room, ambition_vfx::vfx::VfxMessage::SpeechBubble { pos: at, text: line });
+    for (room, speaker, at, line) in facts.said {
+        vfx.write_in(room, ambition_vfx::vfx::VfxMessage::SpeechBubble { speaker: Some(speaker), pos: at, text: line });
     }
 }
 
@@ -1439,7 +1455,7 @@ fn carry_out(
                     stop(life, LifeStop::NothingToSay(target));
                     return Carried::Waits;
                 };
-                facts.said.push((look.room, look.speaks_at, line.clone()));
+                facts.said.push((look.room, look.body, look.speaks_at, line.clone()));
                 if hold(life, book, cycle, now, SAY) {
                     return Carried::Waits;
                 }
@@ -1473,14 +1489,43 @@ fn carry_out(
                             .is_some()
                     });
                     let length = activity_length(book, cycle, now, look, &step.task, PLAY);
-                    if let Some((room, length)) = look.room.zip(length).filter(|_| supported && look.playing.is_none()) {
-                        if let Some(item) = instruments.take(commands, body, kin, room, item) {
+                    if let Some((room, length)) = look.room.zip(length).filter(|_| supported) {
+                        let carried = look.playing.filter(|play| play.started.is_none() && instruments.has(body, &play.item));
+                        let item = match (carried, look.playing) {
+                            (Some(play), _) => Some(play.item.clone()),
+                            (None, None) => instruments.take(commands, body, kin, room, item),
+                            (None, Some(_)) => None,
+                        };
+                        if let Some(item) = item {
                             commands.entity(body).insert(super::performance::PlayingItem {
-                                item, room, slot: target, row: row.clone(), started: now,
+                                item, room, slot: target, row: row.clone(), started: Some(now),
                             });
                             life.doing = Doing::Holding { until: now + length };
                             return Carried::Waits;
                         }
+                    }
+                }
+                // The item can lie away from its station: a player dropped it,
+                // or a blow moved the performer. Its place there is saved, so
+                // the performer walks to it and carries it back.
+                if let Some((room, floor)) = look.room.zip(floor)
+                    .filter(|_| life.doing == Doing::Starting && life.uses_slot(PLAY, &target))
+                {
+                    let walk = match look.playing {
+                        Some(play) => (play.started.is_none() && instruments.has(body, &play.item)
+                            && !in_reach(ae::Vec2::new(kin.pos.x, kin.aabb().max.y), floor)).then_some(floor),
+                        None => instruments.lies_away(kin, Some(room), item).or_else(|| {
+                            let item = instruments.take(commands, body, kin, room, item)?;
+                            commands.entity(body).insert(super::performance::PlayingItem {
+                                item, room, slot: target.clone(), row: row.clone(), started: None,
+                            });
+                            Some(floor)
+                        }),
+                    };
+                    if let Some(place) = walk {
+                        commands.entity(body).insert(Visit::owned(place, VisitOwner::Life { revision: life.revision }));
+                        life.doing = Doing::GoingTo(place);
+                        return Carried::Waits;
                     }
                 }
                 facts.release(body, look.room, life);
@@ -1581,6 +1626,11 @@ fn carry_out(
                 match look.visit.filter(|visit| visit.place == place && visit.owner == mine).map(|visit| visit.outcome) {
                     Some(VisitOutcome::Arrived) => {
                         commands.entity(body).remove::<Visit>();
+                        if step.action.verb == PLAY {
+                            // A walk for the instrument, or back with it.
+                            life.doing = Doing::Starting;
+                            return Carried::Waits;
+                        }
                         finish_step(life, book);
                         // The rest of the plan starts on the next tick, when
                         // the removal has landed.

@@ -962,7 +962,7 @@ pub fn show_speech_bubbles(
     for submitted in requests {
         let bubble = submitted.value;
         vfx.for_room(rooms.of(submitted.scope))
-            .write(ambition_vfx::vfx::VfxMessage::SpeechBubble { pos: ae::Vec2::from(bubble.at), text: bubble.text });
+            .write(ambition_vfx::vfx::VfxMessage::SpeechBubble { speaker: None, pos: ae::Vec2::from(bubble.at), text: bubble.text });
     }
 }
 
@@ -1955,7 +1955,7 @@ mod launch_and_bubble_tests {
         assert_eq!(written.len(), 1);
         assert_eq!(written[0].room, Some(LiveRoomInstance::ACTIVATION));
         match &written[0].vfx {
-            ambition_vfx::vfx::VfxMessage::SpeechBubble { pos, text } => {
+            ambition_vfx::vfx::VfxMessage::SpeechBubble { pos, text, .. } => {
                 assert_eq!((*pos, text.as_str()), (ae::Vec2::new(900.0, 700.0), "Eureka!"));
             }
             other => panic!("not a speech bubble: {other:?}"),

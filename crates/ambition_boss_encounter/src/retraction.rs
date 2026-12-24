@@ -137,7 +137,8 @@ pub fn defeats_a_restore_retracts(
 /// the live rooms it spares: those another participant holds, because a death
 /// is local to its participant and room (Q151). It also keeps a defeat that
 /// another participant won in a room that is no longer live
-/// ([`BossDefeatSinceCheckpoint::present`]), except in the dying
+/// ([`present`](ambition_combat::defeats_since_checkpoint::BossDefeatSinceCheckpoint::present)),
+/// except in the dying
 /// participant's own room, which the restore rebuilds. A New Game spares
 /// nothing.
 ///

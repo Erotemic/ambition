@@ -21,7 +21,7 @@ closure, state ownership and public API as independent acceptance gates.
 engine capabilities. **Doctrine:** [engine architecture](architecture.md).
 **Profiles and closure work:** A9 in the
 [packet catalog](actor-monolith-work-frontier.md). **Priority:**
-[the queue](../queue.md). Readiness is assessed per authority; a claim that one
+the [work queues](../queues/README.md). Readiness is assessed per authority; a claim that one
 boundary is ready does not certify another.
 
 ## Measurements

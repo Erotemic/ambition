@@ -101,6 +101,12 @@ from the surface toward the body. `impact_speed` is the body's closing speed
 before collision resolution, in pixels per second. `surface_velocity` carries
 the native surface displacement for this step. Do not treat it as a speed.
 
+`met` is present only when the body met the surface through a room aperture. It
+gives the surface where it physically is: `hops` (the number of apertures
+crossed), `point`, `normal` and `surface_velocity`, in the chart of the room that
+contains the surface. The contact's own `point` and `normal` are then a place
+behind the near wall.
+
 Exactly one source is present:
 
 - `block`: the block material and `geometry` identity. `blink_tier` and
@@ -171,7 +177,7 @@ combat consequences are required. A request cannot defeat another body by
 passing its identity to this port.
 
 The portable contracts are in `ambition_platformer2d::extension::combat`.
-`BodyContactPort` is version 3. Rebuild portable modules that declare version 2.
+`BodyContactPort` is version 4. Rebuild portable modules that declare an older version.
 World geometry values are in `ambition_platformer2d::extension::world::geometry`. Native and loaded modules use the same records,
 read cut, and responses. See the
 [loaded host fixture](../../game/ambition_app/tests/scripted_body_contacts.rs)

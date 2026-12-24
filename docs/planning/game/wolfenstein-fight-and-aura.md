@@ -230,8 +230,9 @@ does not carry it.
   bolts and the spirits as layers of their own, and no combined row.
 
 **Part 2 is done when** he looks at least as good as today, on film beside
-the old look, with shaders on and off. No other character starts before
-that. Next after him: Wolfenstein the man, whose lightning crawls on a box
+the old look, with shaders on and off. No other outline-hugging aura starts
+before that ([Mallory's field](../engine/actor-power-presentation.md) stands
+about her, and does not hug her). Next after him: Wolfenstein the man, whose lightning crawls on a box
 round him today (`aura_of` in `wolfenstein.rs`), and Eternal Cosmic Mary-O,
 whose wings must stay clear.
 

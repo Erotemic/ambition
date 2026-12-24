@@ -3,7 +3,7 @@
 **State:** I1 landed 2026-11-22 (below, "I1 landed"); I2's first slice
 landed the same day (below, "I2 first slice").
 Source reviewed at `b91b29d35935`; planning follows `f73c2d67ade5`.
-[The queue](../queue.md) selects the bounded work.
+[The work queues](../queues/README.md) select the bounded work.
 
 ## Shared operation
 

@@ -57,6 +57,5 @@ hard-coded player capsule.
 python scripts/agent_query.py "transition spawn validation arrival"
 python scripts/agent_query.py tests "loading zone safe arrival"
 ./run_tests.sh -k transition
-./run_tests.sh -k spawn_validation
 ./run_tests.sh -k room_spatial_integrity
 ```

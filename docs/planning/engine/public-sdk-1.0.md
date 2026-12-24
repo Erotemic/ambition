@@ -19,7 +19,7 @@ reassessment](architecture-reassessment-and-composable-multiplayer.md).
 agent-native authoring and an explicit build/package path. Internal crate names
 are not the public capability model.
 
-[The queue](../queue.md) chooses execution. The concrete profile packet is A9 in
+[The work queues](../queues/README.md) choose execution. The concrete profile packet is A9 in
 [the frontier](actor-monolith-work-frontier.md).
 
 ## Current implementation and remaining gap

@@ -12,11 +12,13 @@ capture. It uses no physical audio device. See the
 ## Compare published sprite parts
 
 Paint a reference for a sprite that ships only parts. Run the audit with
-the sprite renderer's Python interpreter.
+the sprite renderer's Python interpreter. The path below is the default one;
+see [the environment rule](../../tools/README.md#conventions).
 
 ```sh
 scripts/regen/sprites.sh --reference --target manticore
-tools/ambition_sprite2d_renderer/.venv/bin/python scripts/measure/measure_published_flipbooks.py --target manticore
+~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python \
+  scripts/measure/measure_published_flipbooks.py --target manticore
 ```
 
 The audit reads Full sprite products from the selected content library.

@@ -29,12 +29,10 @@ refuse the reload without replacing live content. Check the reload log and the
 result in gameplay. Editing content while no route can prepare it may leave a
 pending change for the next available route.
 
-**Library-backed files need special care.** The pack compiler resolves a
-source's declared `library`, but the current watcher's timestamp checks use
-`root.join(path)` for each declaration. That is not the resolved path in an
-external content library. Do not rely on edits to, for example, the shared
-music/SFX registry being detected automatically. Restart or explicitly
-reprepare the content through a supported route, and verify the changed result.
+**The watcher also follows library-backed files.** It watches the resolved
+path of each source that declares a `library`, such as the shared music and SFX
+registries, and the `published.json` of each selected library. It does not
+watch a library that is embedded in the executable.
 
 A standalone demo has its own authored pack and composition; don't assume
 Ambition's watcher automatically watches every other game's source tree.

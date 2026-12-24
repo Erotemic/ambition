@@ -39,6 +39,8 @@ pub enum ParticleKind {
     Spark,
     Dust,
     Shard,
+    /// One coin, thrown up and falling back ([`VfxMessage::CoinPop`]).
+    Coin,
     /// A heart that drifts up and fades: affection, not force.
     Heart,
     /// A bright line drawn stretched along its own velocity: the jet of a
@@ -620,7 +622,11 @@ pub enum VfxMessage {
         from: ae::Vec2,
         to: ae::Vec2,
     },
+    /// A line of speech, opened at `pos`. With a `speaker` it keeps its
+    /// offset from where that body is drawn, and replaces the line that body
+    /// said before. With `None` it stays at `pos`.
     SpeechBubble {
+        speaker: Option<Entity>,
         pos: ae::Vec2,
         text: String,
     },

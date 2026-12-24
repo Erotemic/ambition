@@ -4,7 +4,7 @@
 their owners. Each packet names a responsibility, not an SCC score.
 **Doctrine:** [engine architecture](architecture.md) and
 [actor residual-kernel decomposition](actor-monolith-decomposition.md).
-**Priority is owned only by [the queue](../queue.md).** This file is a catalog,
+**Priority is owned only by [the work queues](../queues/README.md).** This file is a catalog,
 not a second queue. Proposed file and API names below are design targets.
 
 When a hold is discharged, rewrite the hold sentence in place to name what
@@ -228,7 +228,7 @@ The 2026-11-29 [mount/control review](control-authority-and-ai-policy.md#mount-a
 preserves this table. Its new A4 composition is
 [foreign possession during local replay](control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay):
 scope native record and component writes before treating a hidden endpoint
-as removed. The mount owner separately completes
+as removed. Both parts have landed; the mount owner holds the receipt for
 [REL7 rearm grants](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant).
 Neither finding calls for another actor extraction or a second control gate.
 *Disposition 2026-12-11:* the regrouping is a behaviour-preserving move of

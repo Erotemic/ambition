@@ -2,13 +2,19 @@
 
 ## Status
 
-Accepted direction; current implementation is partial.
+Accepted direction.
+
+2026-12-23 note: Yarn is the shipped dialogue source. The `.yarn` files are in
+`game/ambition_content/assets/dialogue/`, and `crates/ambition_dialog/src/bridge.rs`
+connects the runner to the game. Shop transactions exist
+(`ShopTransactionRequested` in `crates/ambition_items/src/shop.rs`). This note does
+not claim that each merchant field in the Decision is built.
 
 ## Decision
 
 Dialogue, merchants, tutorials, doors/locks, save terminals, and common interaction shells should be authored as interactable actor-like data and projected into Bevy ECS. They should not become a pile of unrelated UI special cases.
 
-`bevy_yarnspinner` remains the likely authored-dialogue direction, but the current runtime may use lightweight code-owned registries or simple dialogue data while the UI/event contract settles.
+`bevy_yarnspinner` is the authored-dialogue runtime. (When this ADR was accepted it was only the likely direction.)
 
 Merchant rows are treated as dialogue choices with transaction data: price, requirement, preview text, reward/effect, persistence policy, and consequence text.
 
@@ -20,10 +26,10 @@ The sandbox already has authored interactables and NPC hooks. The durable idea i
 
 - Dialogue and commerce should compose with `GameMode::Dialogue` / pause behavior.
 - Merchants should reuse dialogue-capable interactables instead of becoming a separate UI path.
-- Content can later migrate to Yarn source files without changing core gameplay semantics.
+- Yarn source files hold authored dialogue; core gameplay semantics do not depend on them.
 
 ## Current implications for agents
 
-- Treat this ADR as architecture direction, not proof that a full Yarn/merchant pipeline is complete.
+- Treat this ADR as architecture direction, not proof that the full merchant pipeline is complete. Author dialogue in Yarn.
 - Before adding a one-off interaction UI, check actor/interactable vocabulary and game-mode pause docs.
-- Update `docs/systems/input-control-and-ui.md`, `docs/systems/input-control-and-ui.md`, or concept docs if interaction flow changes durably.
+- Update `docs/systems/input-control-and-ui.md` or concept docs if interaction flow changes durably.

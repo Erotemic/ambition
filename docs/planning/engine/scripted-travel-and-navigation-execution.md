@@ -4,7 +4,7 @@
 source: `fd607443742ce6550e8cdd2370e3260e85831802`. The review includes the
 recovered world-object, capture and mount plans. It read production code
 and existing test source. It ran no native simulation, replay or performance
-witness. The [queue](../queue.md) keeps its product order.
+witness. The [work queues](../queues/README.md) keep the product order.
 
 ## Assessment
 

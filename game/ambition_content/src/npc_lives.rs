@@ -182,7 +182,7 @@ fn publish_performance_music(
 
     let mut slots: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
     for (body, seated, handheld) in &playing {
-        let slot = seated.and_then(|seat| seat.performance().map(|(slot, _)| slot)).or_else(|| handheld.map(|held| held.slot()));
+        let slot = seated.and_then(|seat| seat.performance().map(|(slot, _)| slot)).or_else(|| handheld.and_then(|held| held.playing_at()));
         if let Some((room, slot)) = rooms.of(body).zip(slot) {
             slots.entry(room.ordinal()).or_default().insert(slot);
         }

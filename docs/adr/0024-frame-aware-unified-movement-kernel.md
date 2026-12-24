@@ -338,9 +338,9 @@ below the resolver, and integrated pose writers outside the kernel.
 
 ## Current implications for agents
 
-- `docs/planning/engine/unified-movement-kernel.md` documents the shipped
-  invariants + ownership map; this ADR is the source of truth for the
-  architecture.
+- This ADR is the source of truth for the architecture.
+  `docs/planning/engine/unified-movement-kernel.md` now holds only the remaining
+  work; Git history has the migration record.
 - Preserve the App-local character catalog. Movement policy authored by a
   character is resolved from the active experience's catalog, never a
   process-global Ambition roster.

@@ -43,10 +43,10 @@ pub use puppet::{Puppet, PuppetFaceDef, PuppetLibrary, PuppetPose, PuppetSheet, 
 pub use scene::{SeatPresenter, TableCamera};
 pub use session::{TablePresentation, 
     PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PokerView, PresenterSpec, SeatKind, SeatSpec,
-    StartPokerSession,
+    StartPokerSession, TableGame,
 };
 pub use skin::PokerSkin;
-pub use view::{Beat, TableView};
+pub use view::{Beat, PileBeat, TableView};
 pub use viewer::{InView, LayoutFit, TableCameraOrder, TableDisplayInsets, TableViewer, ViewArea};
 
 /// Everything the plugin spawns for a table; removed when it closes.
@@ -76,6 +76,8 @@ pub enum PokerAudioCue {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ReactionKind {
     ReceivedCards,
+    /// It turned up or laid down a card of its own pile.
+    PlayedCard,
     /// It is thinking about its action; `deliberation` 0 (obvious) to 1 (close).
     Considering { deliberation: f32 },
     Checked,
@@ -181,7 +183,7 @@ impl Plugin for PokerPlugin {
                         motion::run_motions,
                         (peek::turn_the_hand, scene::run_flips).chain(),
                         scene::land_chips,
-                        scene::draw_piles,
+                        (scene::draw_piles, scene::draw_card_piles).chain(),
                         motion::run_pulses,
                         scene::run_fades,
                         scene::show_card_faces,

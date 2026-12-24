@@ -7,9 +7,9 @@
 //! only the entities they are given; a room snapshot visits only the rows its
 //! entities carry. Both registrars record the rows (the schema one on a hosted
 //! world, the `bevy_ggrs` one on a rollback host): a hosted world rewinds a
-//! room too. It is the candidate for room-level rollback, not yet a rollback
-//! host: it holds no resources (nor maps the entity references a resource
-//! holds), and it carries no checksum. See
+//! room too (`ambition_hosted_world::room_rollback`). It is a mechanism, not a
+//! rollback host: it holds no resources (nor maps the entity references a
+//! resource holds), and it carries no checksum. See
 //! `docs/planning/engine/island-rollback-and-compact-peer-input.md`.
 
 use std::any::Any;

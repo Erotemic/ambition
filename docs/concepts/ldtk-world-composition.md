@@ -56,7 +56,7 @@ superseded transition must not leak partial target entities.
 ## Validation
 
 ```bash
-python -m ambition_ldtk_tools validate game/ambition_content/assets/worlds/sandbox.ldtk
+PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools validate game/ambition_content/assets/worlds/sandbox.ldtk
 ./run_tests.sh -p ambition_platformer2d_ldtk
 ./run_tests.sh -p ambition_platformer2d_world
 ./run_tests.sh -k room_transition

@@ -127,10 +127,12 @@ Use the same quality setting and camera for comparison.
 Divide the viewport height in pixels by the visible height in world
 units. This gives the sample density for a one-to-one display.
 Use the camera values from the scene capture. For example, check
-the Medium tier in the cistern with this command.
+the Medium tier in the cistern with this command. It needs the sprite
+renderer's interpreter; the path below is the default one.
 
 ```bash
-python3 scripts/prop_density.py --room noodly_cistern --tier half \
+~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python \
+    scripts/prop_density.py --room noodly_cistern --tier half \
     --screen-height 720 --view-height 368 --csv /tmp/cistern.csv
 ```
 
@@ -297,7 +299,8 @@ select maintained sources or gate rendering.
   and trims), `decor.py` (things on the ground, and their light), `doors.py`,
   `fixtures.py` (ladders, water, blink walls, hazard spikes), `water_backdrops.py`
   (opaque scenes behind authored water volumes), `motes.py`
-  (motes and ground shadows). Published to `assets/room_dressing/`. A look
+  (motes and ground shadows). The publication serves
+  them as `room_dressing/...`. A look
   without the game: `python -m ambition_sprite2d_renderer.terrain preview OUT.png lab cave`.
 
 `./scripts/regen/backgrounds.sh` publishes generated profile backgrounds,
@@ -381,7 +384,7 @@ LDtk work, and unrelated postconditions. Use `--product portraits` or
 For an existing profile directory:
 
 ```bash
-tools/ambition_sprite2d_renderer/.venv/bin/python \
+~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python \
     scripts/measure/render_line_profiles.py \
     tools/ambition_sprite2d_renderer/.profiles/<profile-directory>
 ```

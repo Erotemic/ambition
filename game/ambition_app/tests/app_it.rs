@@ -235,6 +235,7 @@ mod nikobolt_lives_his_day;
 mod tallow_runs_the_inn;
 mod hobford_table_gathering;
 mod hobford_band;
+mod a_player_sits_in_with_the_band;
 mod the_inugami_chase;
 mod the_wolfs_leaps;
 mod hobford_goose_visit;

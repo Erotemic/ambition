@@ -398,7 +398,7 @@ pub fn rebuild_feature_view_index(
                 pos: aabb.center,
                 size: aabb.size(),
                 kind: FeatureVisualKind::Switch,
-                visible: action.draws_a_switch(),
+                visible: switch.draws_a_lever(),
                 submerged: false,
                 wire_anchor: None,
                 grab_reach: None,

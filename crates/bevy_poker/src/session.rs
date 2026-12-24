@@ -148,6 +148,17 @@ impl Default for PokerView {
     }
 }
 
+/// What is played at the table.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum TableGame {
+    #[default]
+    Holdem,
+    /// Each seat has a pile of cards and turns its top card up. The host runs
+    /// the game and sends [`crate::view::PileBeat`]s. `turn_up` is the word on
+    /// the one button.
+    Piles { turn_up: String },
+}
+
 /// Everything needed to sit down at a table.
 #[derive(Clone, Debug)]
 pub struct PokerSessionSpec {
@@ -168,6 +179,7 @@ pub struct PokerSessionSpec {
     /// ([`PokerSession::follow`]). The host reads the [`PokerCommand`]s, and
     /// closes the table.
     pub followed: bool,
+    pub game: TableGame,
 }
 
 impl PokerSessionSpec {
@@ -187,6 +199,7 @@ impl PokerSessionSpec {
             speed: 1.0,
             auto_deal: true,
             followed: false,
+            game: TableGame::Holdem,
         };
         let heroes = spec.heroes();
         let seats: Vec<Option<Seat>> = if heroes.is_empty() { vec![None] } else { heroes.into_iter().map(Some).collect() };
@@ -212,9 +225,18 @@ impl PokerSessionSpec {
         (0..self.seats.len()).filter(|&s| matches!(self.seats[s].kind, SeatKind::Human | SeatKind::Autopilot(_))).collect()
     }
 
+    /// A table for a game of piles, which the host runs: a view for each of
+    /// `heroes`. Each seat's `stack` is the cards in its pile.
+    pub fn piles(seats: Vec<SeatSpec>, turn_up: impl Into<String>, seed: u64) -> Self {
+        let mut spec = Self::new(seats, Stakes { small_blind: 1, big_blind: 2 }, seed);
+        spec.followed = true;
+        spec.game = TableGame::Piles { turn_up: turn_up.into() };
+        spec
+    }
+
     pub fn table_config(&self) -> TableConfig {
         TableConfig {
-            seats: self.seats.iter().map(|s| SeatConfig { name: s.name.clone(), stack: s.stack }).collect(),
+            seats: self.seats.iter().map(|s| SeatConfig { name: s.name.clone(), stack: s.stack.max(1) }).collect(),
             stakes: self.stakes,
             seed: self.seed,
             first_button: self.first_button,
@@ -238,6 +260,8 @@ pub enum PokerCommand {
     /// The seat gets up: it folds at its next turn, and the session ends
     /// after this hand.
     Leave { seat: Seat },
+    /// The seat turns up its next card, in a game of piles.
+    TurnUp { seat: Seat },
     /// Present everything up to the next human turn at once.
     Skip,
     SetSpeed(f32),
@@ -384,7 +408,7 @@ pub(crate) fn drive(
             PokerCommand::SetSpeed(speed) => clock.speed = speed.clamp(0.1, 16.0),
             PokerCommand::DealNext => session.deal_asked = true,
             PokerCommand::Close => commands.queue(close_table),
-            PokerCommand::ToggleFace { .. } => {}
+            PokerCommand::ToggleFace { .. } | PokerCommand::TurnUp { .. } => {}
         }
     }
     // Computer seats act at once: their thinking is a beat, not a delay. A

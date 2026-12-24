@@ -116,6 +116,10 @@ pub struct InteractableSpec {
     /// interact road reads.
     #[serde(default)]
     pub requires_facing: bool,
+    /// The name of the prop in the same area that this works. The prop is its
+    /// art, so the interactable draws nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prop: Option<String>,
 }
 
 impl InteractableSpec {
@@ -124,7 +128,13 @@ impl InteractableSpec {
             prompt: prompt.into(),
             kind,
             requires_facing: false,
+            prop: None,
         }
+    }
+
+    /// The same spec, worked through the prop of this name.
+    pub fn on_prop(self, prop: Option<String>) -> Self {
+        Self { prop, ..self }
     }
 
     /// The same spec, with the facing gate set to `requires_facing`.
@@ -617,11 +627,14 @@ impl SpawnDisposition {
 
 /// Authored rule for when a defeated actor reappears.
 ///
-/// `DeadStaysDead` is the default; respawning must be selected explicitly per archetype/placement.
+/// `DeadStaysDead` is the default of this enum. An enemy placement that states no
+/// policy does not use it: it respawns on room re-entry
+/// (`ambition_platformer2d_actor_spawn`'s `UNDESCRIBED_BODY_RESPAWN`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub enum RespawnPolicy {
     /// Dead stays dead, forever (only an explicit save reset brings it back).
-    /// The default: named and unique actors get it implicitly.
+    /// The enum default. NPC placements always get it; state it explicitly on a
+    /// unique enemy.
     #[default]
     DeadStaysDead,
     /// Stays dead until the player rests at a save point

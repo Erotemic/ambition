@@ -7,6 +7,8 @@ authors.workspace = true
 description = "Ambition's rhythm game: its songs, their charts, the stage and the launcher route, on bevy_note_highway."
 
 [dependencies]
+# The band songs that a player joins in the world: this crate draws them.
+ambition_tables = { path = "../ambition_tables" }
 bevy_note_highway = { path = "../../crates/bevy_note_highway" }
 bevy = { version = "0.19.1", default-features = false, features = ["ui_api", "ui_bevy_render", "bevy_pbr", "png"] }
 # Sample-exact stems and the record scratch need a sound of our own on the

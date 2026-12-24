@@ -12,7 +12,7 @@ engine has converged on, the decomposition doctrine, the target logical
 authorities and the rules that workspace policies cite.
 **Implementation reference:** [the durable engine architecture](../../architecture/engine-architecture.md)
 and [package and capability boundaries](../../architecture/package-and-capability-boundaries.md).
-**Priority:** [the queue](../queue.md) alone selects work.
+**Priority:** [the work queues](../queues/README.md) alone select work.
 **Packets:** [ownership migration packets](actor-monolith-work-frontier.md) (A1-A12)
 and [actor residual-kernel decomposition](actor-monolith-decomposition.md).
 
@@ -24,7 +24,7 @@ rows in the same commit.
 
 **State:** planned changes, reviewed against source
 `6895e516863872eb6d38093a27225ed8e2973d70`. No new runtime or compile-time
-result is claimed. [The queue](../queue.md) selects implementation.
+result is claimed. Each owner records which parts have landed.
 
 The next work removes repeated interpretations of the same facts. Three
 distinctions guide it:

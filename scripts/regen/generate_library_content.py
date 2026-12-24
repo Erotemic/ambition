@@ -724,7 +724,9 @@ def take_jobs(arguments: list[str]) -> list[str]:
 
 def accepted_scenery_status(store, selected, hashes):
     from ambition_sprite2d_renderer import publication, scenery_publication
-    units = [unit for unit in selected["bundles"] if unit.split(":", 1)[0] in scenery_publication.SCENERY_KINDS]
+    # A published product that has no source now is not one to build.
+    known = scenery_publication.every_unit(scenery_publication.describe({})[0])
+    units = [unit for unit in known if unit in selected["bundles"]]
     if not units:
         return {}
     _, states = scenery_publication.selection(units, store, selected, publication.source_files(),

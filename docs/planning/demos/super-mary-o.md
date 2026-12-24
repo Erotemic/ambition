@@ -81,7 +81,7 @@ Built: `game/ambition_demo_mary_o` (content) and `game/ambition_demo_mary_o_app`
   The shared provider has keyboard, touch, music and SFX. After `5de79ab7f`,
   code is 15.84 MiB with Brotli; the cold visit fetched 29.22 MiB. The working
   budget is 32 MiB. Browser captures and focused Python checks passed. See the
-  [measurement](../../../dev/benchmark-candidates/mary-o-web-startup.md) and
+  [measurement](../../../dev/measurement-logs/mary-o-web-startup.md) and
   [web recipe](../../recipes/web-build.md#standalone-mary-o).
 - Web startup and movement audio (`5de79ab7f`): the standalone host could start
   before its art and music were ready, and it lacked movement feedback. The

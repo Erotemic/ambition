@@ -417,4 +417,9 @@ flight between planets, and the maintainer can put another in its place.
 | Not done | Now |
 |---|---|
 | A guest is in two places | Until dinner is over, each guest also stands at home. Each home placement needs a `present_when` |
-| The other voyages | The two other pitches and the premise bank of the story page |
+| The ship in a new story game | Carl teaches it midway through the Society's arc, which is not authored |
+
+**The engine part of this plan ends here.** The story page states no number of
+voyages and selects none, so each later one is a story choice of the maintainer,
+and then content of the same parts: a planet of the chart, its rooms, a
+dialogue file and a quest.

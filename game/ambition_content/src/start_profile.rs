@@ -96,6 +96,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_reload_restates_the_profile_the_run_began_with() {
+        let pack = crate::pack::shipped();
+        let profiles = lowered_start_profiles(pack).expect("the pack states start profiles");
+        let (name, stated) = profiles.profiles.iter().next().expect("there is one");
+        let mut world = bevy::prelude::World::new();
+        crate::reload::publish_start_profile(&mut world, pack);
+        assert!(!world.contains_resource::<AppliedStartProfile>(), "a run with no profile gets none");
+        let old = StartProfile { gates_known: Some(Default::default()), ..Default::default() };
+        world.insert_resource(AppliedStartProfile { name: name.clone(), profile: old.clone() });
+        crate::reload::publish_start_profile(&mut world, pack);
+        assert_eq!(&world.resource::<AppliedStartProfile>().profile, stated);
+        let gone = AppliedStartProfile { name: "no such profile".into(), profile: old };
+        world.insert_resource(gone.clone());
+        crate::reload::publish_start_profile(&mut world, pack);
+        assert_eq!(world.resource::<AppliedStartProfile>(), &gone);
+    }
+
+    #[test]
     fn the_shipped_story_profile_starts_weak_in_the_workshop() {
         let profiles = lowered_start_profiles(crate::pack::shipped()).expect("the pack states start profiles");
         let story = profiles.select(Some("story")).expect("a story profile");

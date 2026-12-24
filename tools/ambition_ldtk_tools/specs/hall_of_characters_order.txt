@@ -219,6 +219,9 @@ npc_frontier_coal_heaver
 npc_frontier_sheriff
 npc_frontier_salt_raker
 npc_frontier_telegraphist
+npc_frontier_pianist
+npc_frontier_bassist
+npc_frontier_drummer
 
 [Halfway Siding and Clinker Flats, west of Dry Dock]
 npc_frontier_station_agent

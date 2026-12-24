@@ -1,8 +1,8 @@
 # Agent 1: Western
 
-**In hand:** item 7, the next stretch: the dunes (2026-12-23, the main
-checkout). Files: `generators/frontier/`, `frontier.ldtk`,
-`cutscenes/west.ron`, `frontier.yarn`.
+**In hand:** the saloon outing (2026-12-24, the main checkout). The stage and
+its trio are in; the date at the saloon is next, then the ride. Files:
+`generators/frontier/`, `frontier.ldtk`, `cutscenes/west.ron`, `frontier.yarn`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,

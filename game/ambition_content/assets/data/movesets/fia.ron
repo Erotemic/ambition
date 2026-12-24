@@ -249,6 +249,8 @@
                                 (start_s: 0.2333, end_s: 0.3, tag: Active, motion_scale: 0.1, volumes: [(
                                     shape: Circle(offset: (24.0, 5.0), radius: 28.0),
                                     damage: 10, knockback: 235.0, launch_dir: Some((1.0, -0.64)),
+                                    // The burst below draws it.
+                                    depicted_by_owner: true,
                                 )]),
                                 (start_s: 0.3, end_s: 0.66, tag: Recovery, motion_scale: 0.45),
                             ],
@@ -314,6 +316,8 @@
                                 (start_s: 0.2, end_s: 0.2833, tag: Active, motion_scale: 0.0, volumes: [(
                                     shape: Rect(offset: (0.0, 21.0), half_extents: (36.0, 12.0)),
                                     damage: 9, knockback: 215.0, launch_dir: Some((0.2, -1.0)),
+                                    // The ring below draws it.
+                                    depicted_by_owner: true,
                                 )]),
                                 (start_s: 0.2833, end_s: 0.65, tag: Recovery, motion_scale: 0.38),
                             ],

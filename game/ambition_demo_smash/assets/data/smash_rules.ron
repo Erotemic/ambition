@@ -87,7 +87,7 @@
     // The sounds of the match, by their ids in the sound bank.
     cues: (
         count: "ui.toggle.on",
-        go: "boss.new_car.horn",
+        go: "match.go",
         sudden_death: "show.reveal_crash",
         winner: "show.crowd_cheer",
         draw: "show.crowd_aww",

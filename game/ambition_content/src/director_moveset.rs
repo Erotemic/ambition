@@ -119,23 +119,19 @@ mod tests {
         assert_eq!((solo.duration_s, &solo.clip.clip), (played.duration_s, &played.clip.clip));
     }
 
-    /// The down swap took the grounded half and left the aerial one. His
-    /// borrowed down-special is `DownSpecial::ByPosture` (two moves on two
-    /// verbs), so replacing `special_down` must keep his air-down.
+    /// The solo is his down special on the ground and in the air. His borrowed
+    /// table has a move of its own on each of the two verbs, and with only the
+    /// ground one replaced, the press in the air was a sword dive.
     #[test]
-    fn the_solo_displaced_the_ground_low_arc_and_spared_the_falling_edge() {
+    fn the_solo_is_his_down_special_on_the_ground_and_in_the_air() {
         let set = crate::authored_movesets::shipped("director");
-        // Name the id the borrowed table currently provides, not a historical one;
-        // a renamed id would make this check pass without testing anything.
-        assert!(
-            !set.moves.iter().any(|m| m.id == "director_riposte"),
-            "the displaced grounded down-B is still in the table, where every \
-             census that walks `moves` reports it as part of his kit"
-        );
-        assert!(
-            set.moves.iter().any(|m| m.id == "director_falling_edge"),
-            "his AERIAL down-special went with it — that verb was never replaced"
-        );
+        for grounded in [true, false] {
+            let down = set.move_for_directional_verb("special", ambition_entity_catalog::AttackDir::Down, grounded);
+            assert_eq!(down.map(|spec| spec.id.as_str()), Some("director_guitar_solo"), "grounded: {grounded}");
+        }
+        for displaced in ["director_riposte", "director_falling_edge"] {
+            assert!(!set.moves.iter().any(|m| m.id == displaced), "`{displaced}` is still in the table, and no verb plays it");
+        }
     }
 
     /// It is still a recovery. `UpSpecial::Standard` sets `gates.recovery` on

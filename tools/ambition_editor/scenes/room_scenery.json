@@ -1499,7 +1499,7 @@
    "recipe": "frontier_western_capital_lower_wards_study",
    "origin": [
     3660,
-    -697.1
+    -267
    ],
    "plane_z": 0,
    "exclude_bands": [
@@ -1512,13 +1512,34 @@
     },
     "sky_at_infinity": true
    },
-   "max_magnification": 8.0,
-   "exclude_ids": [
-    "arcade-desert-ladder"
-   ]
+   "max_magnification": 8.0
   },
   {
    "room": "frontier_capital_lobby_arcade_grocer",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_western_capital_generic_lobby_study",
+   "origin": [
+    544,
+    448
+   ],
+   "backdrop": {
+    "base": "frontier_interior"
+   }
+  },
+  {
+   "room": "frontier_capital_lobby_cliff_block_2_2",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_western_capital_generic_lobby_study",
+   "origin": [
+    544,
+    448
+   ],
+   "backdrop": {
+    "base": "frontier_interior"
+   }
+  },
+  {
+   "room": "frontier_capital_lobby_cliff_block_2_0",
    "world": "frontier.ldtk",
    "recipe": "frontier_western_capital_generic_lobby_study",
    "origin": [
@@ -1630,8 +1651,8 @@
    "world": "frontier.ldtk",
    "recipe": "frontier_western_capital_lower_wards_study",
    "origin": [
-    -369.5,
-    -605.0
+    -260,
+    -267
    ],
    "plane_z": 0.0,
    "exclude_bands": [
@@ -1645,6 +1666,30 @@
     "sky_at_infinity": true
    },
    "max_magnification": 8.0
+  },
+  {
+   "room": "frontier_capital_south_ward",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_western_capital_lower_wards_study",
+   "origin": [
+    -3076,
+    -267
+   ],
+   "plane_z": 0.0,
+   "exclude_bands": [
+    "sky"
+   ],
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "max_magnification": 8.0,
+   "exclude_ids": [
+    "public-lift-car"
+   ]
   },
   {
    "room": "frontier_capital_lobby_cliff_block_1_0",
@@ -1711,8 +1756,8 @@
    "world": "frontier.ldtk",
    "recipe": "frontier_western_capital_lower_wards_study",
    "origin": [
-    -7540,
-    -260.0
+    -7188,
+    -267
    ],
    "plane_z": -540.0,
    "exclude_bands": [

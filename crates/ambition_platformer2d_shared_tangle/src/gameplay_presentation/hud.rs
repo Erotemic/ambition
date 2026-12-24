@@ -406,6 +406,12 @@ impl HudReadout {
     }
 }
 
+/// The colour of a body's name over its head, by the body's feature id, sRGB.
+/// Written by a game that gives each player a colour. A body with no entry has
+/// the plate's own colour.
+#[derive(Resource, Clone, Debug, Default, PartialEq)]
+pub struct NameplateTints(pub BTreeMap<String, [f32; 3]>);
+
 /// Live readout values, written by the GAME every frame.
 ///
 /// The renderer only mirrors what it finds here into the slots the active

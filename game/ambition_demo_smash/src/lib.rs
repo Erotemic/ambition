@@ -726,10 +726,25 @@ pub fn publish_smash_hud(
     active: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::ActiveMatch>>,
     prepared: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::PreparedMatch>>,
     tally: Option<bevy::prelude::Res<ambition_platformer2d::versus_match::MatchTally>>,
+    name_tints: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::NameplateTints>>,
     mut readouts: bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadouts>,
 ) {
     let selected_generation = packs.of(&crate::smash_pack::PACK);
     let rules = crate::rules::smash_rules_in(&selected_generation);
+    // Two fighters of one character have one name, so the name has the colour of
+    // its panel.
+    if let Some((mut name_tints, prepared)) = name_tints.zip(prepared.as_deref()) {
+        bevy::prelude::DetectChangesMut::set_if_neq(&mut name_tints, ambition_platformer2d_shared_tangle::gameplay_presentation::NameplateTints(
+            prepared
+                .seats()
+                .iter()
+                .map(|seat| {
+                    let side = seat.team.as_ref().map(|team| team.as_str());
+                    (seat.feature_id.clone(), side_color(rules, side, seat.seat))
+                })
+                .collect(),
+        ));
+    }
     // A panel says whose it is, so a fighter who changes form as the match goes
     // keeps the face it was picked by.
     let picked = |form: &str| {

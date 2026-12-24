@@ -1,7 +1,8 @@
 # Agent 1: Western
 
-**In hand:** item 10, the capital as a climb (2026-12-24, the main checkout).
-Files: `generators/frontier/`, `frontier.ldtk`.
+**In hand:** the story part "A home in the capital" (2026-12-24, the main
+checkout). Files: `generators/frontier/capital*.py`, `frontier.ldtk`,
+`npc_lives.ron`, `cutscenes/west.ron`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -45,6 +46,17 @@ resident lives, `KinematicPath` and the train code.
   that is a stair to the rails; under the bins the Dead Letter Office, with a
   pneumatic tube up). The base kit goes each way through all nine
   (`the_western_line.rs`).
+- **The capital is a climb** (`capital_wards.py`). Its four wards are one city
+  with no cut between them: great stairs join the streets, and the city railway
+  crosses all of them on a trestle that a traveler can walk. The ways up are
+  the roof ladders, the public lift, and a service way beside the lift; past
+  the engine house is a door to the Civic Heights, and a ladder goes down from
+  the arcade to the desert road. The base kit goes up and down
+  (`the_capital_is_a_climb.rs`). The South Ward has a house lot for sale.
+- **A stair of a ward meets its floors.** The end of the drawn stair can stop
+  up to 40 px off the street; the generator moves the walked line onto it
+  (`capital_wards.meet`). The route finder joins a stair and a floor only
+  where they meet.
 - **The salt plains have scenery of their own** (`frontier_salt_plain_study`),
   and the capital stands on arched walls that go down to the road.
 - **The bridge, the freight and the repair play** (`cutscenes/west.ron`,
@@ -108,8 +120,6 @@ sword) passes the main way. Better abilities find more.
    Travel on the ground stays on a flat map.
 9. **Reasons to look:** enemies that belong here, hidden places, finds, a
    parkour course, and a shortcut that opens from the far side.
-10. **The capital as a climb.** Join its wards so that a player can go from the
-    rails to the top by more than one way.
 14. **[People see what you break](../game/property-and-witnesses.md).** **The Wet
     Whistle has it (2026-12-24):** Mae keeps a bill for what a player breaks.
     Next are her angry step and the next rooms.
@@ -121,7 +131,7 @@ waits only for the items named here.
 
 | Part | Needs | Leaves behind |
 |---|---|---|
-| A home in the capital | 10 | Neighbors who keep hours |
+| A home in the capital | nothing | Neighbors who keep hours |
 | The research and the trip for help | 8 | A field site, and Math Town as a real visit |
 | The gate operation and its result | the parts above | Two gate towns that stay changed |
 
@@ -179,3 +189,5 @@ Alternate: one railway or place item, one story part.
   is enough: the companion fights for Scout, leaves when it is hurt badly, and
   mends ([a companion](../../systems/character-journeys.md#a-companion)). Bob
   does this on the freight in `scout_and_a_companion_on_the_freight.rs`.
+  A companion does not climb ladders: the route finder has no leg for one
+  (`navigation/graph.rs`). In the capital it needs the stairs or the lift.

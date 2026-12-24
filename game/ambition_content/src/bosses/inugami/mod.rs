@@ -68,9 +68,17 @@ pub fn conductor_record(world: &World, head: Entity) -> Option<Conductor> {
     Conductor::from_record(records.get(&Conductor::KEY)?).ok()
 }
 
+/// Past the length of the final hall, wall to wall.
+const FINAL_HALL_REACH: f32 = 1800.0;
+
 /// Frame the warded head while it is near its target, but not on its run:
 /// there the room's camera zones show the way ahead, and a view that also held
 /// a head this size took that away.
+///
+/// In the final hall it is framed to the end of the fight, across the whole
+/// hall and for every view there. Morinu binds it at the end it came in by, and
+/// it turns on her while she does: a view that framed what its target sees let
+/// the runner's go, and the spell landed past the edge of the picture.
 pub fn frame_the_pursuit(
     mut commands: Commands,
     heads: Query<(
@@ -90,9 +98,13 @@ pub fn frame_the_pursuit(
         }
         let follows = records.get(&Conductor::KEY)
             .and_then(|record| Conductor::from_record(record).ok())
-            .filter(|state| health.alive() && state.warded() && !state.running())
-            .and(target.entity)
-            .map(|subject| FrameAlongside::body(Some(subject), 1000.0));
+            .filter(|state| health.alive() && !state.running())
+            .and_then(|state| {
+                if state.arrived {
+                    return Some(FrameAlongside::body(None, FINAL_HALL_REACH));
+                }
+                target.entity.filter(|_| state.warded()).map(|subject| FrameAlongside::body(Some(subject), 1000.0))
+            });
         match (follows, framed) {
             (Some(want), Some(have)) if want == *have => {}
             (Some(want), _) => { commands.entity(entity).insert(want); }

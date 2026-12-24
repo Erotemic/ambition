@@ -111,7 +111,7 @@ fn bare_move(id: &str, stance: MoveStance) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         id: id.to_string(),
         clip: ClipBinding {
             clip: id.to_string(),
@@ -1263,7 +1263,7 @@ fn timed_move(id: &str, duration_s: f32, events: Vec<MoveEvent>) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     }
@@ -1507,7 +1507,7 @@ fn a_smash_charge_policy_is_derived_from_the_moves_own_windup() {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         source_motion: None,
     };

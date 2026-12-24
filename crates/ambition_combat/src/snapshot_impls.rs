@@ -255,6 +255,7 @@ impl SnapshotResolve for crate::moveset::MovePlayback {
         // the world shows it.
         put_u32(out, self.flow_node as u32);
         put_f32(out, self.flow_wait_s);
+        put_u32(out, u32::from(self.beats_played) << 16 | u32::from(self.beats_judged));
         put_f32(out, self.looped_s);
         match self.charge {
             Some(charge) => {

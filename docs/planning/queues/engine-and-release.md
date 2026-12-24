@@ -1,6 +1,9 @@
 # Agent 5: engine and release
 
-**In hand:** nothing.
+**In hand:** item 3, for Act Zero: Bob's rescue that can be lost, and the night
+raid test that is red (2026-12-24, a worktree). The Hobford polish that Jon asked
+for lands first. Files: `fantasy.ldtk` and its `intro` generator,
+`dialogue/sandbox/intro.yarn`, `npc_lives.ron`. Then item 1.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.

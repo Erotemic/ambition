@@ -9,7 +9,7 @@ project's pattern of past mistakes, and take fewer of them.
 
 The search entry point is [`SEARCH.md`](SEARCH.md). It gives grep patterns and routing rules so agents search this memory instead of reading it all.
 
-The subtrees today:
+The main subtrees:
 
 ```text
 dev/
@@ -17,9 +17,13 @@ dev/
   benchmark-candidates/      # Distilled hard questions from real refactor mistakes
   journals/                  # >1hr-debug-time bug postmortems
   ambition_dev_measurements/ # SUBMODULE — the append-only cost ledgers (below)
+  bevy_ceiling/              # Baseline: the frame cost of an empty Bevy window
+  bevy_idle_systems/         # Baseline: the frame cost of idle systems
+  experiments/  measurements/  reviews/                # Dated evidence
+  migration-scripts/  patches/  prompts/  staging/     # Kept one-off work
 ```
 
-`dev/` is **not** a TODO list (use `TODO.md`), **not** a feature log
+`dev/` is **not** a TODO list (use [`docs/planning/queues/`](../docs/planning/queues/README.md)), **not** a feature log
 (use current system/concept docs or archive notes), **not** a code documentation tree
 (use `docs/`), and **not** a place to dump WIP scratch (those go in
 the working directory and get gitignored / cleaned up).
@@ -55,7 +59,9 @@ better.
 ```text
 benchmark-candidates/
   README.md                          # Workflow, quality bar, prompt levels (Levels A/B/C)
-  rust-questions.md                  # Main Rust corpus (most entries land here)
+  index.md                           # Router by invariant and failure class
+  <topic>.md                         # One question per file (most entries)
+  rust-questions.md                  # Collected Rust questions
   compositions.md                    # Multi-invariant questions that compose single-issue Qs
   sprite-generator-schema-questions.md
   ui-nav-refactor-questions.md
@@ -63,11 +69,8 @@ benchmark-candidates/
   warning-cleanup-questions.md
 ```
 
-The smaller topic-scoped files exist because parallel agents have
-been editing the main `rust-questions.md` and we want to avoid
-merge-conflict ping-pong. When in doubt, add to `rust-questions.md`;
-spin off a topic file only when you know another agent is touching
-the same section concurrently.
+Put a new question in its own topic file and add it to `index.md`. Separate
+files prevent merge conflicts between parallel agents.
 
 `compositions.md` is special — it catalogues *combinations* of
 single-issue questions that test capabilities (enumeration,
@@ -119,8 +122,7 @@ Standalone per-incident files are preferred when a lesson has a focused symptom.
 
 ```text
 docs/planning/     -> what's in flight
-docs/current/      -> active architecture and implementation state
-docs/              -> how things work today
+docs/              -> how things work today (`docs/systems/`, `docs/architecture/`)
 crates/            -> the game itself
 tools/             -> authoring + build tooling
 dev/               -> long-running engineering memory (you are here)

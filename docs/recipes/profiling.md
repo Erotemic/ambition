@@ -76,7 +76,7 @@ It is opt-in. A bare setup installs none of this, because `hotspot` pulls the
 KDE Frameworks stack and every cargo tool above is a source build. Nothing here
 is needed to run or test the game (`run_tests.py` falls back to plain
 `cargo test` when nextest is absent). Pass `--profile` when you intend to
-profile, or `--full` to add the sampled instrument libraries as well.
+profile. `--full` is an alias of `--profile`.
 
 The installer builds Tracy from source. It selects the version from the locked
 `tracy-client-sys` dependency.
@@ -362,9 +362,7 @@ about the scene. `scene_archetypes` is the archetypes that hold scene entities
 now (74-113), and `empty_archetypes` the ones scene entities have left. Every
 query state matches all of `archetypes` once when it is made, so the cost of
 the count is paid by query states that are made again and again (a
-`world.query` in a system that runs each frame), not by play. For the shape of
-one game's archetypes (which components split them), run the ignored test
-`mary_o_archetype_shape`.
+`world.query` in a system that runs each frame), not by play.
 
 **`[census] render_ecs` is the same split for the render world**, which has its
 own archetypes, systems and query states (Mary-O, 2026-10-14: 571, flat in
@@ -553,11 +551,8 @@ info, not stripped). Cargo reads profiles only from the workspace root
 # Build first so capture only times the run, not compilation.
 cargo build --profile profiling -p ambition_app --bin ambition_game_bin
 
-# BEVY_ASSET_ROOT is required: cargo-flamegraph runs the binary
-# directly (not via `cargo run`), so Bevy looks for assets relative
-# to the binary path instead of the package's
-# `game/ambition_content_library/generated/runtime/`.
-BEVY_ASSET_ROOT=$PWD/crates/ambition_platformer2d_actor \
+# Do not set BEVY_ASSET_ROOT. The game then finds the content crate's assets
+# itself. With the variable set, it looks for worlds in that root's `assets/`.
 cargo flamegraph -p ambition_app --bin ambition_game_bin \
     --profile profiling \
     --output flamegraph_startup.svg \

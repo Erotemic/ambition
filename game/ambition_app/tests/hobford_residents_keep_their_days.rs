@@ -211,7 +211,11 @@ fn sleeps(from: &str, home: &str, character: &str) {
             last = format!("at {:?}, doing {:?}, claim {:?}, steps {:?}, row {:?}", kin.pos, life.doing, life.claim, life.steps, row.map(|row| &row.rows));
         }
     }
-    panic!("{character} did not go to bed in {home}: {last}");
+    let id = ambition_platformer2d::actors::body::journey::canonical_occurrence(app.world_mut(), character);
+    let world = app.world();
+    let whereabouts = id.as_ref().ok().and_then(|id| world.resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>().whereabouts(id).cloned());
+    let journey = id.as_ref().ok().and_then(|id| world.resource::<Journeys>().records.get(id).cloned());
+    panic!("{character} did not go to bed in {home}: {last}; placed {whereabouts:?}; journey {journey:?}; clock {:?}", world.resource::<DayClock>());
 }
 
 #[test]

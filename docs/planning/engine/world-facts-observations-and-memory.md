@@ -45,7 +45,7 @@ its own conditions beside the systems that write the fact:
 
 | Condition | Reads | Published by |
 | --- | --- | --- |
-| `world.flag_set`, `world.switch_on` | the save | `actor_monolith/world_facts.rs` |
+| `world.flag_set`, `world.switch_on` | the save | `ambition_platformer2d_runtime/src/world_facts.rs` |
 | `boss.cleared` | the save (keyed by authored encounter id) | `ambition_boss_encounter` |
 | `encounter.cleared` | the save | `ambition_encounter_features` |
 | `quest.active` | the save | `game/ambition_content` (the game publishes it) |

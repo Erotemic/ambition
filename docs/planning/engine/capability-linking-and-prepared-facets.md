@@ -5,7 +5,7 @@
 from source; the planned sections are design proposals, not implemented
 capability or compile-time claims.
 **Baseline:** `6895e516863872eb6d38093a27225ed8e2973d70`.
-**Execution:** [the queue](../queue.md) selects bounded work from this owner.
+**Execution:** [the work queues](../queues/README.md) select bounded work from this owner.
 **Related owners:** [composition](capability-and-runtime-composition.md),
 [content generations](content-generation-and-reload.md),
 [actor effects](actor-effects-and-modifier-composition.md),
@@ -270,7 +270,7 @@ obtain defaults or validation.
 
 ## Bounded implementation slices
 
-These slices are options for [the queue](../queue.md), not a second execution
+These slices are options for [the work queues](../queues/README.md), not a second execution
 ledger. The first semantic slice does not wait for package extraction.
 
 ### L1 — One owner compiles the equipped action repertoire

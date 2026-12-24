@@ -10,10 +10,9 @@ remote world replication remain research, not shipped capabilities.
 **State:** OPEN for remaining residency and remote-peer obligations. A session
 can hold more than one live room, and the shipped app simulates and draws each
 one. Two rooms are live when two seats' driven bodies are in different rooms.
-Q153's local second-seat join road is built; menu leave and recovery policy
-work remain in the queue. The customers are the maintainer's persistent
+Q153's local join, menu leave and recovery policies are built. The customers are the maintainer's persistent
 systemic platformer and separated multiplayer (Alice and Bob in different rooms). [The
-queue](../queue.md) selects execution. This page owns residency and activity
+work queues](../queues/README.md) select execution. This page owns residency and activity
 semantics. Construction, custody, spatial facts and rollback keep their owners.
 
 ## World-object lifecycle and consumption review
@@ -148,8 +147,7 @@ budget is stored, because a budget with no consumer is not a policy.
 - An occurrence that a row places in a live room, and that no entity is any
   longer, ended there (a bomb exploded): its row becomes `Consumed`
   (`AuthoredOccurrences::end`), so its room does not build it again, and
-  the participants in the room own the ending (Q151, BAG-RECORD-HORIZON in
-  [`../queue.md`](../queue.md)).
+  the participants in the room own the ending (Q151).
 - A persistent (`DeadStaysDead`) authored body released in another room gets a
   `Placed { room, at }` row (`record_placed_bodies`). Its home room does not
   build it. The room it lies in builds it there.
@@ -496,7 +494,7 @@ histories are not a shipped part of this plan; see the
 
 This is the **residency owner checklist**, not an additional execution queue.
 The October implementation table previously mixed completed witness logs with
-future work. Active selections remain in [`queue.md`](../queue.md), and
+future work. Active selections remain in the [work queues](../queues/README.md), and
 unselected follow-ups in [`tracks.md`](../tracks.md). A reader should validate
 an old finding against current source before promoting it.
 
@@ -505,7 +503,7 @@ an old finding against current source before promoting it.
 | **Native recipes and live continuity** | IR1 preserves a mint's physical recipe; IR2 moves native readers off the save codec; IR3 captures domain placement at accepted boundaries and removes motion-driven dormant work. Preserve room rewind, same-tick exit/checkpoint and item-center/body-feet conventions. | Selected in A7 and EXECUTION-COST; [owner](item-recipes-and-live-continuity.md) |
 | **Subject-scoped sole-room readers** | Revisit `restore_checkpoint_on_session_start` (normally one-room only), `rebuild_ldtk_runtime_spine_index` (currently one `active_area`; simulation state must not depend on which peer is primary), and the fixture-only `room: None` gravity fallback in `drive_wave_encounters` if a real two-room customer uses them. Preserve one-room behavior. | Conditional, not a generic `Single` removal campaign |
 | **Multi-instance identity** | `FeatureViewIndex` keys by bare `FeatureId`; maps of authored bodies likewise collapse two *simultaneous instances of the same definition*. Current crossings join an already-live destination and `DefinitionAlreadyLive` rejects duplicates. Before lifting that rule, key live occurrence and durable location consistently by instance and prove twin-body/view survival. | Deferred until instanced rooms are a supported product customer |
-| **Local join, leave and recovery** | The Q153 second-seat join path exists. Remaining menu leave, fallen-seat return-by-crossing sync witness, interact/button prompts that show only primary, and declared per-seat readouts must work without losing control, inventory or capabilities. | Follow `LOCAL-PLAY-MODES`, the UI owners and [local co-op](local-coop-integration.md) |
+| **Local join, leave and recovery** | Q153's join and menu leave are built. The fallen-seat return-by-crossing sync witness, interact/button prompts that show only primary, and declared per-seat readouts must work without losing control, inventory or capabilities. | The UI owners and [local co-op](local-coop-integration.md) |
 | **Per-seat HUD, readouts and remote locality** | View vitals and multi-seat P1/P2 labels work; `HudReadouts` for Mary-O coins/Sanic rings remain session-wide, and remote peers need client-local layout rather than treating every seat as local. Preserve completed vitals and heard-room music selection. | UI/network backlog |
 | **Death-horizon records** | Q151/Q161: when one participant dies, other participants' boss outcomes, rewards, placed pickups, breaks, and item custody in both live and dormant rooms must survive under one horizon rule. Named witnesses exist; remaining durability/accounting residuals belong to `BAG-RECORD-HORIZON`. | Selected elsewhere; no duplicate death-reset campaign |
 | **Pickup restock (future customer)** | `WorldTimeSchedule` already supports broken blocks and authored `AfterSeconds` pickups in dormant rooms; `Never` pickups remain consumed. Shops presently have no stock to run out of, so restocking has no customer. Q154 ruled `OnRoomReload` remains the default; `Never` must be authored. | Deferred until authored limited-stock shop exists |

@@ -1,5 +1,11 @@
 # First implementation task
 
+**State:** SUPERSEDED. Do not start this task. `./run_game.sh --reuse` starts an
+existing build, and a native development build no longer embeds Git state. The
+current owner is the
+[script-first capability program](../script-first-ambition-gameplay.md); the
+[execution plan](execution-plan.md) holds the receipts.
+
 This prompt is a bounded starting task. It does not authorize an automatic migration of every game mechanic.
 
 ```text

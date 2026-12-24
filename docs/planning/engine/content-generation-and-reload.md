@@ -5,7 +5,7 @@ generation, and the development reload that uses it.
 [Extension model](extension-model.md) owns the architecture.
 [Construction](construction-and-reconstitution.md) owns materialization.
 [Packets](fast-iteration-implementation.md) (I2, I3) select the implementation
-steps; [the queue](../queue.md) selects work.
+steps; [the work queues](../queues/README.md) select work.
 
 **Architecture revision, 2026-11-21:** the planned contribution and linking
 contract is in [capability linking and prepared facets](capability-linking-and-prepared-facets.md).

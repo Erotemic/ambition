@@ -181,10 +181,10 @@ These are product questions, not reasons to block the engine architecture:
   default is independent players in one persistent world, and each
   participant respawns by the single-player respawn-location policy, for
   itself; respawning beside a living partner is an optional, configurable
-  policy (queue rows COOP-RECOVERY, PARTNER-RECOVERY). Joining is ruled (Q153, 2026-10-19):
+  policy (built: the Gameplay setting "Respawn Beside Partner"). Joining is ruled (Q153, 2026-10-19):
   solo by default, with every device on Player 1; an opt-in setting accepts
   a second player through an explicit join gesture, and a menu action
-  removes them (queue row LOCAL-PLAY-MODES);
+  removes them (built);
 - inventory transfer/trading rules between controlled bodies;
 - save ownership and join/leave policy for remote participants;
 - how far shared quest/world causality extends when players explore separately.

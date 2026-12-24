@@ -13,15 +13,15 @@ and modules.
 
 ## Items
 
-Another session has items 1, 2 and 7 now
+Another session has item 1 now
 ([sessions without a number](README.md#sessions-without-a-number)). If you are
 not that session, start with item 5.
 
 1. **Finish the Wolfenstein work in progress.** Do not start a new boss while
    it is open.
-2. **One body for NPC fighters.** The air facing and the recovery of a roll
-   are done. A body still never tumbles, and its acceleration and fall are not
-   compared with the body that the brain is tuned on. Follow
+2. **A knockdown row for each NPC fighter sheet.** Only a catalog row with
+   `tumbles: true` can be floored. Give a sheet its `knockdown` row before you
+   set the flag. See
    [the owner](../game/smash-fighters-in-ambition.md#rules-that-differ-at-home).
 3. **The fight on the moving train.** Agent 1 finished the train that it needs (`rail_line.py`). The place
    moves, the edge is a danger, and a loss continues the story.
@@ -33,8 +33,6 @@ not that session, start with item 5.
    puts it in the world.
 6. **Local defenders.** Residents fight with their own moves when their town
    is attacked.
-7. **Training readouts:** a combo counter and frame advantage, when a tuning
-   task needs them.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.

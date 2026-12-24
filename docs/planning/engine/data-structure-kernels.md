@@ -6,7 +6,7 @@ adds the K3 completion below: choose setup from actual reader demand and
 resolve a threshold that conflicts with its receipt. That review ran no
 new timing probe. [Execution specialization](execution-specialization-and-work-selection.md)
 owns the semantic/reference/production distinction; this page applies it to
-reusable collection operations. [The queue](../queue.md) selects the work.
+reusable collection operations. [The work queues](../queues/README.md) select the work.
 
 ## Decision and package boundary
 

@@ -111,7 +111,7 @@ This was source/test-source review and authored span arithmetic, with no
 new native playback, encoded-product inspection or listening result.
 
 Use this page to choose a useful review question and find its existing owner.
-The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
+The [work queues](../queues/README.md) are the sole execution order. [Tracks](../tracks.md)
 retains unselected implementation work. A row here does not select a product,
 reopen a completed receipt or claim that an entire subsystem is correct.
 

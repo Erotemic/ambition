@@ -1,6 +1,6 @@
 # Script-first Ambition gameplay: SDK capability program
 
-**Direction:** Maintainer, 2026-11-17. **Scope:** new gameplay authoring, not migration of existing games. **Execution selection:** [`queue.md`](../queue.md), scripting priority 0b.
+**Direction:** Maintainer, 2026-11-17. **Scope:** new gameplay authoring, not migration of existing games. **Execution selection:** the [work queues](../queues/README.md).
 
 **Current status (2026-11-20):** the program's [completion gate](#completion-gate-and-handoff) is met: slices C1–C7 of the [completion plan](#completion-plan-2026-11-20) are done, and the [handoff](#completion-handoff-2026-11-20) gives each gate item its evidence, separating what was run from what is reasoned. The capstone is a playable project ([`examples/projects/bridge_warden`](../../../examples/projects/bridge_warden/README.md)). Later work extends the census rows; it does not reopen the gate.
 

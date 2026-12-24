@@ -9,7 +9,7 @@ This page records work found during the architecture, gameplay, music, and
 chargen reviews that was unfinished or absent from the engine plans. It also
 corrects two stale interpretations that would cause new work to break landed
 behavior. The existing owner pages keep their design and acceptance. The
-[queue](../queue.md) remains the execution order; this page is not another queue.
+[work queues](../queues/README.md) hold the execution order; this page is not another queue.
 
 The review used committed source, prior deliveries, their retained evidence,
 and small Python fixtures. It did not run Rust, a game, a new full character

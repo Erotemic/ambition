@@ -8,7 +8,10 @@ A track row should state only the enduring claim, the trigger for promotion and
 its owner. Revalidate all three against HEAD before moving a row to a queue page.
 Do not copy campaign history, volatile counts or closed-work receipts here.
 
-**Selected work moved out of the reservoir (2026-11-06):** the Radiant NPC planner, per-game network-authority experiment, boss cinematic census, GNU2 finale and GNU motion diagnosis now have explicit [`queue.md`](queue.md) entries and owner plans. Do not maintain parallel task checklists here. Room-level rollback (SIMULATION-ISLANDS) was selected on 2026-11-10 under the hybrid direction.
+Closed rows that another page needs have a receipt in [`queue.md`](queue.md#receipts).
+**ARCHITECTURE-COMPOSITION and PORTAL-SIMILARITY:** text below that says a packet
+is "selected" under one of these rows means that its owner has bounded it. No
+queue selects new work from these rows. Agent 5 closes PORTAL-SIMILARITY.
 
 ## Replenishment order
 
@@ -52,8 +55,8 @@ requirement.
 [`engine/architecture.md`](engine/architecture.md) supplies the current
 ownership model. The
 [actor-monolith frontier](engine/actor-monolith-work-frontier.md) owns active
-architecture packet gates. Work already selected in `queue.md` is not repeated
-here.
+architecture packet gates. Work that a page in `queues/` selects is not
+repeated here.
 
 The [audit frontier](engine/architectural-audit-frontier.md) records which
 boundaries have received a deep source review and ranks the next research
@@ -161,10 +164,8 @@ to 2027. Actual performance ranking still needs measurements.
 - ▢ **Platformer navigation/reachability.** Build the navigation program from a
   real route-planning customer. Do not treat fighter rollout vocabulary defects
   as evidence about navigation architecture. The
-  [travel audit](engine/scripted-travel-and-navigation-execution.md) adds
-  bounded continuation work: a conversation-held route must not spend
-  execution retries, and Life and authored directions need one admitted
-  Visit owner. Preserve E4, direct flat walks and existing ECP5 ownership.
+  [travel audit](engine/scripted-travel-and-navigation-execution.md) holds
+  the state of TR1–TR4; their first steps have landed. Preserve E4, direct flat walks and existing ECP5 ownership.
   Owner:
   [`engine/platformer-navigation-and-reachability.md`](engine/platformer-navigation-and-reachability.md).
 
@@ -215,17 +216,12 @@ there is no all-crates extraction program.
   body-relative control and held-direction semantics. Promote from the
   actual shared/split customer. Owner:
   [`engine/multiplayer-and-multiview.md`](engine/multiplayer-and-multiview.md).
-- ▢ **Minigames with friends.** Seats, per-seat input and glyph prompts,
-  one presentation for each viewer, a table that does not stop the world,
-  two local players at one table, and the table in rollback and the hosted
-  world (MG0–MG7). Poker is the first customer. Owner:
-  [`engine/minigame-activities.md`](engine/minigame-activities.md).
 - ▢ **Real network transport / Matchbox signaling.** Trigger only with an actual
   online Ambition or Smash customer. Owner: [`engine/netcode.md`](engine/netcode.md).
 
 ### Conditional GGRS-island rollback
 
-- ▶ **Selected 2026-11-10.** The maintainer chose a hybrid direction for the metroidvania: rollback kept inside a room while cheap, hosted authority around it. The work is the queue row [SIMULATION-ISLANDS](queue.md#simulation-islands--room-level-rollback-inside-a-hybrid-world); this heading stays for inbound links. Owner: [island rollback and compact input](engine/island-rollback-and-compact-peer-input.md#simulation-islands-independently-rewindable-active-areas).
+- ✓ **Done 2026-12-15.** Rollback is per live room, with hosted authority around it. Receipt: [SIMULATION-ISLANDS](queue.md#simulation-islands--room-level-rollback-inside-a-hybrid-world); this heading stays for inbound links. Owner: [island rollback and compact input](engine/island-rollback-and-compact-peer-input.md#simulation-islands-independently-rewindable-active-areas).
 
 ### World facts, orchestration and agentic characters
 
@@ -445,17 +441,11 @@ These are opportunities, not migration work.
   audio campaign as its execution authority. Use the
   [music program/lifecycle owner](engine/music-programs-and-playback.md)
   behind each selected frontend route.
-- ▢ **Gameplay music follow-through.** [MUS5–MUS7](engine/music-gameplay-review.md)
-  correct source lifetime, repeated missed admissions and two current boss
-  form bindings at the existing owners. Preserve completed MUS1–MUS4/MA1,
-  radio precedence and native captures. Source findings need actual native
-  acceptance; a prepared recipe alone is not an audible result.
-- ▢ **Authored music state selection.**
-  [MUS8](engine/music-gameplay-review.md#mus8--select-prepared-music-states-through-authored-gameplay)
-  replaces the reinforcement cue's hardcoded wave/time rule with a declared
-  native fact or authored timing condition. A typed script track or cue/state
-  request then uses the same scoped claim and prepared program. Prove an
-  edit on a prebuilt host, independent release and position-preserving mix.
+- ▢ **Authored music state selection.** The remainder of
+  [MUS8](engine/music-gameplay-review.md#mus8--select-prepared-music-states-through-authored-gameplay):
+  a typed script track or cue/state request that uses the same scoped claim
+  and prepared program. The owner names two questions to answer first. Prove
+  an edit on a prebuilt host, independent release and position-preserving mix.
 - ▢ **Listener environment and passage contact sound.** The
   [source findings](engine/remaining-gameplay-and-authoring-work.md#resolve-environmental-sound-from-the-listening-subject)
   select local listening subjects for acoustics and accepted passage edges
@@ -491,7 +481,8 @@ These are opportunities, not migration work.
 
 The [Act Zero production plan](game/act-zero.md) owns the opening through
 Halfway Siding. Use the [continuity review](game/act-zero-continuity.md)
-for the scene paths and gate handoff. It is [selected work](queue.md). Use the reservoir below
+for the scene paths and gate handoff. The
+[story spine queue](queues/story-spine.md) selects it. Use the reservoir below
 for the work beyond that first crossing.
 
 - ▢ **Ambition open-world production.** Primary product driver. Owners:
@@ -515,11 +506,6 @@ for the work beyond that first crossing.
   [`demos/sanic.md`](demos/sanic.md),
   [`demos/super-mary-o.md`](demos/super-mary-o.md) and
   [`demos/hollow-lite.md`](demos/hollow-lite.md).
-- ▢ **Card tables: poker stakes and War for Hobford.** Poker stakes need the
-  minimal purse (P0); War needs its own rules core; Hobford gets a card
-  culture while poker stays Western. Trigger: the P0 currency decision, or a
-  selected Act Zero social scene. Owner:
-  [`game/poker-stakes-and-hobford-war.md`](game/poker-stakes-and-hobford-war.md).
 - ▢ **Player-facing authored-art repairs.** Treat morph-ball, shrine/glider and
   similar fixes as product work unless a reproduced defect demonstrates a
   reusable renderer or authoring-system problem.

@@ -4,8 +4,8 @@
 source: `fd607443742ce6550e8cdd2370e3260e85831802`. Planning starts after
 the scripted-travel review.
 This pass read production code and test source. It ran no native simulation,
-replay or performance witness. The [queue](../queue.md) keeps its product
-order.
+replay or performance witness. The [work queues](../queues/README.md) keep the
+product order.
 
 ## Assessment
 

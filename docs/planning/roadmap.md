@@ -2,17 +2,16 @@
 
 ## Current architecture/product experiments (2026-11-06)
 
-The flagship is being evaluated as a **player-hosted authoritative persistent world**, with client-side prediction for controlled actors and independently simulated/replicated `activeArea` regions. This is **not a completed backend choice**: the [hosted-world vs GGRS experiment](engine/hosted-world-networking-experiment.md) owns the measurement and decision, and [NET-INPUT-WIDTH](queue.md#net-input-width--remove-idle-room-consensus-from-every-frame) records that the GGRS input was compacted (2026-11-10). Smash retains rollback. Do not prematurely build independent GGRS histories for every area while the flagship authority model is under evaluation.
+Ambition's multiplayer is a **player-hosted authoritative persistent world**: a host over `bevy_replicon` and renet, client-side prediction for controlled actors, and rollback for each live room on the host. Smash keeps GGRS. The [experiment](engine/hosted-world-networking-experiment.md#closed-2026-12-15) and the [simulation islands](engine/island-rollback-and-compact-peer-input.md#acceptance-closed-2026-12-15) closed on 2026-12-15.
 
-NPC life is a first-class customer: [Radiant-style authored HTN plans and smart-object/offscreen semantics](engine/radiant-npc-planning.md) must work without an engine rebuild, not as a giant Bevy entity hierarchy tied to always-resident bodies. Boss content has a separate selected [roster-wide cinematic intro and GNU2 finale/motion fidelity plan](game/boss-cinematics-gnu2-and-motion.md). These add executable queue tasks; they do not redefine the no-compile G0-G5 acceptance gates.
+NPC life is a first-class customer: [Radiant-style authored HTN plans and smart-object/offscreen semantics](engine/radiant-npc-planning.md) must work without an engine rebuild, not as a giant Bevy entity hierarchy tied to always-resident bodies. The first plans are built, and so are the [boss intros and the GNU2 finale](game/boss-cinematics-gnu2-and-motion.md).
 
 **2026-10-26 architecture revisit:** This roadmap's older priority and dependency ordering is
 reviewable, not a permanent maintainer constraint. The
 [reassessment](engine/architecture-reassessment-and-composable-multiplayer.md) connects
 no-required-server multiplayer, optional rollback, deterministic fixed-step base, general
 persistent objects, optional Avian/ragdolls and evidence-based crate boundaries. It recommends
-vertical experiments before selecting a wholesale backend, island, or crate migration. The queue
-still selects implementation.
+vertical experiments before selecting a wholesale backend, island, or crate migration.
 Current facts are in [`status.md`](status.md). Immediate execution is in
 [`queues/`](queues/README.md). [`tracks.md`](tracks.md) is the standing reservoir.
 
@@ -34,7 +33,7 @@ world edits, media and bounded procedural behavior without rebuilding the engine
 host. Changing fundamental engine services remains ordinary Rust/Bevy work.
 Static release builds *may* embed/recompile selected content. This is a
 completion path across existing owners, **not** a replacement execution queue.
-Selection and priority remain in [the queue](queue.md); unselected work remains
+Selection and priority remain in [the work queues](queues/README.md); unselected work remains
 in [tracks](tracks.md).
 
 ### Precisely which edits avoid compilation?
@@ -159,9 +158,9 @@ work.
 
 The [architecture review](engine/architecture.md#structural-direction-from-the-2026-11-21-review)
 changes the implementation path through the gates above. Its evidence comes
-from source at `6895e5168638`; the proposed changes are not implemented.
+from source at `6895e5168638`. Each owner records which parts have landed.
 [ARCHITECTURE-COMPOSITION](queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries)
-selects the bounded work.
+keeps the detail; no queue selects it now.
 
 | Architectural result | Revision to the existing roadmap |
 | --- | --- |
@@ -200,8 +199,8 @@ remains in force.
 
 ### Portal correctness and composition follow-through
 
-The deeper source review at `b91b29d35935` selects a bounded completion of
-existing spatial authority through
+The deeper source review at `b91b29d35935` proposes a bounded completion of
+existing spatial authority. The detail and state are in
 [PORTAL-SIMILARITY](queue.md#portal-similarity--canonical-parts-and-scaled-mirror-portals).
 Canonical material and moving-frame algebra exist. Their callers still need
 one accepted operation with scope, topology/time selection and retained path.
@@ -388,7 +387,7 @@ and the [bounded packets](engine/actor-monolith-work-frontier.md) for which
 packets have landed and which are open; this page does not copy that list. The
 packets are independent work streams, not sequential prerequisites for game
 development. The frontier's A12 (flow bounds) is not `queue.md`'s A12
-(move-contact attribution). The [queue](queue.md) selects current priority.
+(move-contact attribution). The [work queues](queues/README.md) select current priority.
 
 The outcome is a set of recognizable state/behavior/lifetime authorities and a
 public programmatic engine that can be used without accidental flagship
@@ -402,11 +401,10 @@ Apply the same participant, actor, lifetime, world-residency and presentation
 semantics to local, online and mixed participants and to shared/fixed/adaptive
 split presentation. Local different-room play exists in the engine: separated seats
 each keep a live room and each view draws its own room. A second seat joins by
-an explicit gesture in an opt-in mode (Q153, ruled 2026-10-19; LOCAL-PLAY-MODES). Online transport waits for a real
-customer. The peer input's idle 96-byte preparation verdict became an 8-byte
+an explicit gesture in an opt-in mode (Q153, ruled 2026-10-19). The hosted
+world connects a host and its guests over renet. The peer input's idle 96-byte preparation verdict became an 8-byte
 token on 2026-11-10 (168 to 80 bytes), which moved link traffic by 0.5–4%.
-Independent rollback histories per live `activeArea` instance wait on the
-authority experiment. See [compact peer input and simulation
+Each live room on the host has its own rollback history. See [compact peer input and simulation
 islands](engine/island-rollback-and-compact-peer-input.md).
 
 Owners: [`engine/multiplayer-and-multiview.md`](engine/multiplayer-and-multiview.md)

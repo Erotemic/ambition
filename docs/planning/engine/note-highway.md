@@ -5,7 +5,7 @@
 The board and flame pictures are plain ones that the crate makes. Authored art is open.
 **Execution:** [FINAL-BOSS](../queue.md#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant).
 **First customer:** [a standalone game](#the-standalone-game) on the selection screen.
-**Second customer:** the Boss's show in [the final boss](../game/final-boss.md#the-note-highway-planned-2026-12-22).
+**Second customer:** the Boss's show in [the final boss](../game/final-boss.md#the-note-highway-2026-12-23).
 **Third customer:** [a tavern minigame](#the-tavern-minigame).
 
 ## Direction

@@ -640,6 +640,7 @@ fn curated_options(id: SystemMenuEntryId) -> &'static [SettingsOptionId] {
             SettingsOptionId::DpadMenuNav,
             SettingsOptionId::InvertAimY,
             SettingsOptionId::TapJump,
+            SettingsOptionId::FlickSmash,
             SettingsOptionId::BurstInputMode,
             SettingsOptionId::RightStickMode,
             SettingsOptionId::TouchControls,

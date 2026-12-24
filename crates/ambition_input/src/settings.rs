@@ -384,6 +384,8 @@ pub struct ControlFilters {
     pub invert_aim_y: bool,
     /// See [`ControlSettings::tap_jump`].
     pub tap_jump: bool,
+    /// See [`ControlSettings::flick_smash`].
+    pub flick_smash: bool,
 }
 
 impl ControlFilters {
@@ -399,6 +401,7 @@ impl ControlFilters {
             right_stick_mode: settings.right_stick_mode,
             invert_aim_y: settings.invert_aim_y,
             tap_jump: settings.tap_jump,
+            flick_smash: settings.flick_smash,
         }
     }
 
@@ -535,6 +538,12 @@ pub struct ControlSettings {
     /// because older settings files do not have it.
     #[serde(default)]
     pub tap_jump: bool,
+    /// FLICK SMASH: a flick of the stick with the attack button is a smash
+    /// attack. Off, only the strong attack button and the right stick smash,
+    /// and direction with attack is a tilt. A key is always a full flick, so
+    /// on the keys the two together are a smash each time while this is on.
+    #[serde(default = "default_flick_smash")]
+    pub flick_smash: bool,
     /// Which control fires the shared dodge/dash burst press.
     ///
     /// The serde name is pinned to `dash_input_mode`. This field has no
@@ -618,6 +627,7 @@ pub const TOUCH_SCALE_MAX: f32 = 2.5;
 pub const TOUCH_SCALE_STEP: f32 = 0.1;
 
 fn default_touch_control_scale() -> f32 { 1.0 }
+fn default_flick_smash() -> bool { true }
 
 impl Default for ControlSettings {
     fn default() -> Self {
@@ -631,6 +641,7 @@ impl Default for ControlSettings {
             dpad_menu_navigation: true,
             invert_aim_y: false,
             tap_jump: false,
+            flick_smash: default_flick_smash(),
             burst_input_mode: BurstInputMode::default(),
             right_stick_mode: RightStickMode::default(),
             menu_repeat_initial_delay: 0.32,

@@ -215,7 +215,7 @@ landed 2026-12-14).
 | Feature | Status | Effort | Engine | Notes |
 |---|---:|---:|---:|---|
 | Fighter movement in Ultimate's band | ◐ | M | E1 | 2026-10-18. Before, 21 of 23 fighters moved on the wandering-enemy body (fall cap 2.6× Ultimate's, short hop half its smallest, run speed leaking in from NPC wander speeds, as low as 110 px/s). Now every fighter plays on Smash's default fighter (`base_body`, `match_rules.ron`), unless its `smash_fighter` facet states differences or its catalog row brings a whole feel (Mary-O). The jump squat decides the hop (`AxisJumpLaw::SquatDecided`); a launch slows at Ultimate's rate (`launch_decay`); an air dodge is weightless and its push runs down to nothing; the spot dodge owes recovery. Measure with `fighter_motion`, against `docs/related-work/smash-ultimate-fighter-reference.md`. Per-fighter shapes: 14 fighters' facets carry a body derived from an Ultimate archetype at 60% strength (`scripts/measure/smash_fighter_shape.py`; the anchor and command are in each facet's comment). Robot v3, George, Mary-O, Sanic and the easter eggs keep their own or the default. **Open:** the anchors are a first pass for Jon; directional vs neutral air dodge timing (one number serves both); air dodge landing lag. A short-hop button ships (`SHORT_HOP`). |
-| Walk distinct from run | ◐ | S | E1 | Analog continuum plus a keyboard `Walk` cap. A D-pad-only pad player still cannot walk. |
+| Walk distinct from run | ✔ 2026-12-24 | S | E1 | Analog continuum, and a walk cap (`InputAction::ShiftLayer`) held on Shift or on the click of the left stick, which lets the D-pad walk. A pad with no stick needs a remap. |
 | Initial dash, foxtrot, dash dance | ✔ | M | E1 | One direction-change edge. A dash may only speed a body up. |
 | Turnaround / pivot | ✔ | M | E1 | Arm on the request edge, not the condition. |
 | Pivot grab | ✔ | S | — | Aim resolves against the flipped facing. |
@@ -336,7 +336,7 @@ eventually will, but not right now."*). The machinery is built and tested.
 | Feature | Status | Effort | Engine | Notes |
 |---|---:|---:|---:|---|
 | Right-stick tilt/smash mode | ✔ | S | E1 | `ControlSettings::right_stick_mode`. |
-| Smash-input sensitivity options | ◐ | S | — | Expose `AttackGestureTuning` presets. |
+| Smash-input sensitivity options | ✔ 2026-12-24 | S | — | The "Flick Smash" control setting. Off, direction with attack is a tilt, or a dash attack from a run; the strong attack button and the right stick still smash (`AttackStrengthHint::NoSmash`). The flick's own thresholds stay the ruleset's, as they are in the match and not in the device. |
 | Tap-jump option | ✔ | S/M | E1 | Re-measured 2026-11-20: `controls.tap_jump` (settings menu `TapJump`) makes stick-up emit the ordinary Jump semantic (`ambition_input::control`). |
 | Short-hop aerial macro | ✔ 2026-12-23 | S/M | E1 | An attack pressed with the jump, or in its three-frame squat, is an aerial on a short hop (`AxisManeuverState::jump_squat_attack`; the posture in `resolve_attack_gestures`). It used to start the standing jab, which rode a full hop up. An up smash or a grab in the squat cancels the leap and stays on the floor (`MotionModel::cancel_jump_squat`), as in Melee. Measure with `whiff_drill --with-jump LEAD`. Not playtested yet. |
 | Alternate costume per seat | ▢ | M | — | Presentation variant; identity unchanged. |

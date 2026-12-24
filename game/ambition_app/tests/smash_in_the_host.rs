@@ -3819,6 +3819,25 @@ fn smash_inputs_survive_running_and_buffering_on_the_host() {
     pad_hold(&mut app, pad, GamepadButton::South, 1.0);
     expect_move(&mut app, alice, "attack_dash");
 
+    // With the flick off, the two together are a tilt, and a run is still a
+    // dash attack.
+    app.world_mut().resource_mut::<UserSettings>().controls.flick_smash = false;
+    for (x, y, run, verb) in [
+        (-1.0, 0.0, 0, "attack_forward"),
+        (0.0, 1.0, 0, "attack_up"),
+        (0.0, -1.0, 0, "attack_down"),
+        (-1.0, 0.0, 15, "attack_dash"),
+    ] {
+        reset(&mut app);
+        left_stick(&mut app, x, y);
+        for _ in 0..run {
+            app.update();
+        }
+        pad_hold(&mut app, pad, GamepadButton::South, 1.0);
+        expect_move(&mut app, alice, verb);
+    }
+    app.world_mut().resource_mut::<UserSettings>().controls.flick_smash = true;
+
     for (mode, verb) in [
         (RightStickMode::SmashAttack, "smash_forward"),
         (RightStickMode::TiltAttack, "attack_forward"),

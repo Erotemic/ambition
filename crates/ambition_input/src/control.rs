@@ -197,10 +197,13 @@ pub fn read_gameplay_control_frame_with_settings(
         // `Tilt` or `Smash`. The stick outranks the button on the same frame,
         // because its purpose is to force a strength. A `StrongAttack` press
         // without a flick means `Smash`. Otherwise `Auto`: the interpreter
-        // reads the stick, as an ordinary attack button asks.
+        // reads the stick, as an ordinary attack button asks, unless the
+        // player turned the flick off.
         attack_strength_hint: stick_attack.unwrap_or(
             if strong_pressed {
                 ambition_platformer2d_core::AttackStrengthHint::Smash
+            } else if !controls.flick_smash && actions.just_pressed(&verbs::ATTACK) {
+                ambition_platformer2d_core::AttackStrengthHint::NoSmash
             } else {
                 ambition_platformer2d_core::AttackStrengthHint::Auto
             },

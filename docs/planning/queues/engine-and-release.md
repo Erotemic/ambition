@@ -1,7 +1,7 @@
 # Agent 5: engine and release
 
-**In hand:** the requests at the end of this page, then item 4 (2026-12-24, the main
-checkout). The sprite publication there is in use: do not start a second one.
+**In hand:** the look and layout of the valley rooms, one room at a time
+(2026-12-24, the main checkout). Western Falls is done; the moor is next.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -22,8 +22,8 @@ story that we can trust.
    WebP makes the pictures about 18% smaller, but the image loader and the
    publication must learn it. The library is 895 MiB before compression, and the
    sprite part tables are 391 MiB of it.
-4. **Make the dependency chain shorter.** The longest one is 23 packages. A join
-   of `actor_spawn` with construction gives 22. Join two crates when that makes
+4. **Make the dependency chain shorter.** The longest one is 21 packages. A join
+   of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below.
 
@@ -81,9 +81,6 @@ and Hobford 362 MB in 2,017.
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.
 
-- **A guest builds spawn rows into the room that it leaves.** The notes say the
-  `inn-split` case of `scripts/checks/check_hosted_world_link.py` fails. Run it
-  first. Owner: [hosted prediction](../engine/hosted-prediction-contract.md).
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).

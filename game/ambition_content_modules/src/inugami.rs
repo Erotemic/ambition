@@ -1136,7 +1136,15 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // It flies the whole room: the floor is the one under it now (the
     // gallery has steps and rubble), and its bounds across are the room's
     // walls, or the final hall's once the chase is over.
-    let floor = inu.hall.map_or(c.hall_floor, |hall| hall.floor);
+    //
+    // Stone does not hold it, so its middle can be in a wall (the lintel over
+    // the drain's alcove, at the end of the final hall), and the floor found
+    // from there is the top of that stone: the roof of the castle, where it
+    // went and could not come back from. A floor over its middle is not under
+    // it: it keeps the last one it had.
+    let under = inu.hall.map(|hall| hall.floor).filter(|floor| *floor > inu.position[1]);
+    let floor = under.unwrap_or(c.hall_floor);
+    c.hall_floor = floor;
     let room_w = inu.room.map_or(c.hall_right + WALL, |room| room[0]);
     let at = Vec2::from(inu.position);
     let mut side = inu.side;

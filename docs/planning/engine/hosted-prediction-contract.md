@@ -7,19 +7,6 @@ Jon set the direction on 2026-11-10
 ([decision](../maintainer-decisions.md)): a player's game hosts the world, a room
 is the rollback unit, and no company server is required.
 
-## Defect: a guest builds a crossing's bodies in the wrong room
-
-The `inn-split` case of `scripts/checks/check_hosted_world_link.py` fails
-(2026-12-16). While a guest crosses, `build_spawned_bodies` builds the host's
-spawn rows into the room that the guest is leaving. The guest's room load then
-builds the same `SimId` again.
-
-- Build a row only into a live room of the definition that the row names
-  (`RoomNamed`).
-- If the room load later builds a body with a `SimId` that the host already
-  sent, keep the host's copy.
-- Done when `inn-split` passes and the other cases still pass.
-
 ## Limits by contract part
 
 Code comments use the labels HP1 to HP5.

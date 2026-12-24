@@ -317,6 +317,9 @@ pub fn stage_room(stages: &crate::stages::SmashStages, id: &str) -> RoomSpec {
 
     let mut room = RoomSpec::new(id, world);
     room.moving_platforms = stage.moving.iter().map(crate::stages::MovingStagePlatform::platform).collect();
+    for hazard in &stage.hazards {
+        hazard.place(&mut room);
+    }
     room.metadata.mode = Some(SMASH_MODE.to_string());
     // Label every fighter the same way. The presentation default hides the
     // plate on a driven body, which is right for exploration but singles out

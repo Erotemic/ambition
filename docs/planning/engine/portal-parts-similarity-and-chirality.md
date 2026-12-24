@@ -35,7 +35,6 @@ policy at the crossing, and the physical and input state do not change with it.
 
 | Item | Current source | Wanted |
 | --- | --- | --- |
-| Checksum of a held pair | `HeldPortalPairs::encode_cursor` omits `phase` and `closes_on_use`. A rewind restores both, but two peers that differ in them have equal checksums | Encode both, and raise the rollback schema version |
 | Lifetime of a generator's pair | `despawn_orphaned_portals` compares pair numbers over all rooms. A generator with the same number in another room keeps an orphaned pair open | State what owns the pair (an item, a body's capability or a shared network) and in which room, and compare that |
 | Channel as identity | `PortalTransit`, `PortalBackside` and the cooldown name a pair by its channel, which a later pair can reuse. The known roads clear them when a pair closes | A latch names the connection. `PortalConnection` already names the partner end |
 | Authored link names | `PortalSchema.link` is hashed as it is written. Two copies of one assembly in a room make one group of four ends, which is closed at run time | Preparation binds local names to the [assembly's occurrence](reusable-authored-world-composition.md) and refuses a malformed pair with its source |

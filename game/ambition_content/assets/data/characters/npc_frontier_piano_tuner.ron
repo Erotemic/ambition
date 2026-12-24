@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_piano_tuner": (
+            display_name: "Hester Lowe",
+            // A passenger on the railway: a tortoise, a piano tuner who rides from town to town with her forks and hammers in a case on her knees.
+            manifest: "sprites/full/frontier_piano_tuner_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 152 cm.
+            standing_height: Some(58.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Listen to that wheel. B flat.", "Mind the case, please."],
+                hall: ["Forty hammers, two forks and a felt knife. I weigh the case every morning.", "I can hear a flat piano from the platform."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_piano_tuner"),
+        ),
+    },
+)

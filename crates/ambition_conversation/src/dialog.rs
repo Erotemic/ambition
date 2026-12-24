@@ -113,7 +113,7 @@ pub mod authored_conditions;
 /// this surface: Yarn hands a parameter as quoted text or a typed scalar, and
 /// neither is an identity. A road that can mint references says something else.
 ///
-/// [`ParamKind::Reference`]: ambition_platformer2d_shared_tangle::authored_logic::ParamKind::Reference
+/// [`ParamKind::Reference`]: ambition_authored_logic::ParamKind::Reference
 pub(crate) fn reference_is_not_authorable_by_dialogue(id: &str, param_name: &str) -> String {
     format!(
         "`{id}` argument `{param_name}` is a prepared reference to an occurrence, \
@@ -131,8 +131,8 @@ pub(crate) fn reference_is_not_authorable_by_dialogue(id: &str, param_name: &str
 /// another live instance of the room is not asked or directed.
 pub(crate) fn conversation_roles(
     instance: Option<&crate::ConversationInstanceId>,
-) -> ambition_platformer2d_shared_tangle::authored_logic::RoleBindings {
-    let mut roles = ambition_platformer2d_shared_tangle::authored_logic::RoleBindings::default();
+) -> ambition_authored_logic::RoleBindings {
+    let mut roles = ambition_authored_logic::RoleBindings::default();
     if let Some(talker) = instance.and_then(|instance| instance.talker()) {
         roles = roles.bind("talker", talker.clone());
     }
@@ -191,7 +191,7 @@ fn sync_dialogue_game_mode(
 
 #[cfg(test)]
 mod role_room_tests {
-    use ambition_platformer2d_shared_tangle::authored_logic::AuthoredArg;
+    use ambition_authored_logic::AuthoredArg;
     use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
     use ambition_platformer2d_shared_tangle::sim_id::SimId;
 

@@ -1,0 +1,23 @@
+(
+    characters: {
+        "sea_anemone": (
+            hall_dialogue_id: Some("hall_sea_anemone"),
+            display_name: "Sea Anemone",
+            manifest: "sprites/full/sea_anemone_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            standing_height: Some(44.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            cast: (importance: Background),
+            tags: ["aquatic", "animal"],
+            max_health: Some(2),
+            barks: (
+                hall: ["*it waves at you, or at the current, or at nothing*", "*a garden that would very much like to eat*"],
+                on_hit: ["*all its tentacles pull in at once*"],
+                idle: ["*it sways*"],
+            ),
+        ),
+    },
+)

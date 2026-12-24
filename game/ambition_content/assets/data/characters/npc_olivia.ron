@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_olivia": (
+            display_name: "Olivia",
+            manifest: "sprites/full/olivia_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 165 cm.
+            standing_height: Some(63.9),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["hub", "peaceful"],
+        barks: (
+            on_hit: ["That was unnecessary.", "I'm filing a report.", "Not great."],
+            provoked: ["You've made an enemy today."],
+            idle: ["I have opinions about this situation.", "Things are proceeding as expected. Disappointingly.", "The system works. I've adapted to it."],
+            hall: ["Ask precisely. I answer the words, not the wish.", "Every answer's correct. Whether it helps is on you."],
+        ),
+        hall_dialogue_id: Some("hall_npc_olivia"),
+        ),
+    },
+)

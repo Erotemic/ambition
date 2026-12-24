@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_authority_gatekeeper": (
+            display_name: "Gatekeeper Imre",
+            // On duty in Authority Plaza, in the navy and gold of the Gate Authority.
+            manifest: "sprites/full/authority_gatekeeper_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 181 cm.
+            standing_height: Some(70.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "authority", "gatekeeper", "peaceful"],
+            barks: (
+                idle: ["Keep the passage clear.", "Mind the clock. It is never wrong. It is occasionally corrected."],
+                hall: ["Civilian crossings are this way.", "The armistice holds. We say holds a lot, round here."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_gatekeeper"),
+        ),
+    },
+)

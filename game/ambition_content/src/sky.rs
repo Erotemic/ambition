@@ -38,6 +38,8 @@ pub const WESTERN: &str = "sky/western";
 pub const SCIENCE: &str = "sky/science";
 /// The sky over the little moon, where the aliens live.
 pub const ALIEN_MOON: &str = "sky/alien_moon";
+/// The sky over the comet, where one man keeps a lawn.
+pub const COMET: &str = "sky/comet";
 /// The space that the planets are in.
 pub const SPACE: &str = "sky/space";
 
@@ -55,7 +57,7 @@ pub struct Planet {
 }
 
 /// The planets, in the order that [`Planet::index`] states.
-pub static PLANETS: [Planet; 3] = [
+pub static PLANETS: [Planet; 4] = [
     Planet {
         sky: WESTERN,
         title: "The Western",
@@ -87,6 +89,13 @@ pub static PLANETS: [Planet; 3] = [
         is_land: |id| id.starts_with("alien_moon_"),
         road: "alien_moon_flats",
         ring: 2048.0,
+    },
+    Planet {
+        sky: COMET,
+        title: "The Comet",
+        is_land: |id| id.starts_with("comet_"),
+        road: "comet_lawn",
+        ring: 1536.0,
     },
 ];
 

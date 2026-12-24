@@ -1,0 +1,25 @@
+(
+    characters: {
+        // Brazil and Amazonia (wave F). Zumbi, Dandara (as tradition remembers
+        // her), André Rebouças, Luís Gama and the Dragão do Mar are real; the
+        // potter, the gardener and the smith are original.
+        "npc_history_marajoara_potter": (
+            display_name: "Marajoara Potter",
+            // An original potter of Marajó island, about 1000 CE, with a bowl painted in red, black and white, and a fine brush.
+            manifest: "sprites/full/history_marajoara_potter_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 156 cm.
+            standing_height: Some(60.5),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "amazonia", "peaceful"],
+            barks: (
+                idle: ["Red, black, white. Always in that order? No.", "*she paints a fine band*", "The flood is coming. The pots are ready."],
+                hall: ["We build our houses on mounds above the flood. Some mounds are as long as a village; your diggers count hundreds of them on Marajó.", "Our painted jars lasted a thousand years in the mounds. Your museums keep them now. Look closely: no two bands are the same."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_marajoara_potter"),
+        ),
+    },
+)

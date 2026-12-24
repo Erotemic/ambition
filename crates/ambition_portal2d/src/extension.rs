@@ -289,6 +289,8 @@ impl ae::snapshot::SnapshotCursor for HeldPortalPairs {
         for record in &self.0 {
             ae::snapshot::put_str(out, &record.module);
             ae::snapshot::put_u32(out, record.slot);
+            ae::snapshot::put_str(out, &record.phase.0);
+            ae::snapshot::put_bool(out, record.closes_on_use);
             ae::snapshot::put_u32(out, record.outcome as u32);
             ae::snapshot::put_u32(out, record.room.map_or(u32::MAX, LiveRoomInstance::ordinal));
             ae::snapshot::put_u32(out, record.request as u32);

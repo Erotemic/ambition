@@ -11,7 +11,7 @@
 
 use crate::breakable_respawn_across_rooms::cross_to;
 use crate::common::{base, fixed_60hz_room_sim};
-use ambition_platformer2d::actors::body::life::{Life, Value};
+use ambition_platformer2d::lives::life::{Life, Value};
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::time::{DayClock, DayCycle};
@@ -135,7 +135,7 @@ fn a_saved_life_comes_back_in_a_session_started_from_the_save() {
     // And the clock goes on at the saved hour, the one his life planned in,
     // not at the cycle's start hour.
     let saved_clock = save
-        .section::<ambition_platformer2d::actors::body::life::DayClockSection>()
+        .section::<ambition_platformer2d::lives::life::DayClockSection>()
         .value()
         .expect("the save keeps the day clock");
     assert!(saved_clock.day == 1 && saved_clock.seconds > 0, "premise: a clock of day 1: {saved_clock:?}");

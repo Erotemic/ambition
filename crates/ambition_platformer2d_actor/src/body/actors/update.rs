@@ -2835,6 +2835,7 @@ fn build_enemy_brain_snapshot(
             guided_shot: pb.guided_shot(),
             spec: pb.spec.clone(),
             contact: pb.contact(),
+            next_note: pb.next_note(),
         }),
         crowding,
         terrain: None,

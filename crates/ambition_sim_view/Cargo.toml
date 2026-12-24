@@ -11,7 +11,7 @@ crate-type = ["rlib"]
 
 [features]
 default = ["simulation"]
-simulation = ["dep:ambition_platformer2d_actor", "dep:ambition_platformer2d_session"]
+simulation = ["dep:ambition_npc_lives", "dep:ambition_platformer2d_actor", "dep:ambition_platformer2d_session"]
 # The blink-preview fact reads device actions, so it exists only with the
 # input layer; forwarded so a mismatched combination is a compile error.
 input = ["ambition_input/input"]
@@ -22,7 +22,7 @@ input = ["ambition_input/input"]
 portal = ["ambition_platformer2d_actor?/portal"]
 # The dialogue read model (`DialogView`): what a dialogue box shows, from the
 # conversation and the dialogue runner. A game without dialogue links neither.
-dialogue = ["dep:ambition_dialog", "dep:ambition_conversation", "ambition_platformer2d_actor?/dialogue"]
+dialogue = ["dep:ambition_dialog", "dep:ambition_conversation", "ambition_npc_lives?/dialogue", "ambition_platformer2d_actor?/dialogue"]
 
 [dependencies]
 ambition_world_port = { path = "../ambition_world_port" }
@@ -32,6 +32,7 @@ ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interacti
 ambition_platformer2d_session = { path = "../ambition_platformer2d_session", optional = true }
 # The sim this crate observes (Tier 3 → Tier 4 arrow; render depends on THIS
 # crate for views instead of querying the sim heart).
+ambition_npc_lives = { path = "../ambition_npc_lives", optional = true }
 ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default-features = false, optional = true }
 # `ProjectedCharacterKit`, the kernel's record of which prepared character a
 # body's geometry was granted from — what `BodyPoseView::geometry` reads.

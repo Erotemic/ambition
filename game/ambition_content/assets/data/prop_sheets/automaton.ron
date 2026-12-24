@@ -1,0 +1,31 @@
+// The `automaton_*` prop sheets. The fields are in `README.md` here.
+{
+    // The Automaton dimension's scenery (`targets/props/automaton_props.py`):
+    // each piece drawn in its room's coordinates; and the glider lift's look.
+    "automaton_cafe": (),
+    "automaton_cafe_door": (),
+    "automaton_cafe_table": (),
+    "automaton_cafe_cup": (),
+    "automaton_cafe_chair_left": (),
+    "automaton_cafe_chair_right": (),
+    "automaton_waterwheel": (),
+    "automaton_block_stairs": (),
+    "automaton_clock_tower": (backdrop: true),
+    "automaton_tower_cable_hooks": (),
+    "automaton_still_life": (),
+    "automaton_sierpinski_panel": (),
+    "automaton_tape": (),
+    "automaton_tape_landings": (),
+    "automaton_tape_carriage": (),
+    "automaton_state_table": (),
+    "automaton_glider_lift": (),
+    "automaton_arena_ring": (),
+    "automaton_failure_log": (),
+    // Cellular fixtures. The fracture profile dissolves the displayed cells.
+    "automaton_cache_crate": (resident: true),
+    "automaton_register_stack": (resident: true),
+    "automaton_logic_console": (resident: true),
+    "automaton_tape_spool": (resident: true),
+    "automaton_latch_canister": (resident: true),
+    "automaton_lattice_lantern": (resident: true),
+}

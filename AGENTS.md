@@ -318,7 +318,7 @@ animated limbs and other possession-specific features optional. Functional
 hardware must make sense before possession (e.g. a vacuum hose connects to
 its intake and docks in a storage clip, a toaster has normal feet). Preserve
 physical chirality in the ordinary artwork too. Register ordinary scenery in
-`game/ambition_content/assets/data/prop_sheets.ron`, not as a hostile or
+`game/ambition_content/assets/data/prop_sheets/`, not as a hostile or
 peaceful copy of the enemy. A single baked idle frame is appropriate for
 static scenery; it does not replace the runtime part rig of the haunted actor.
 Review both forms together before publication. See the shared appliances in

@@ -1,0 +1,41 @@
+(
+    characters: {
+        // The African swallow is the one that carries a coconut. The coconut is
+        // NOT in its drawing (Jon, 2026-10-10): it is to be a prop of the room
+        // that the swallow picks up and drops on you, so the attack needs
+        // coconuts (a palm) in the room. Not built yet: until it is, this row
+        // is a swallow a little slower and a little tougher than the European
+        // one, with the same dart.
+        "african_swallow": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "African Swallow",
+            manifest: "sprites/full/african_swallow_spritesheet.ron",
+            tier: MainHall,
+            // Floating = no gravity, so the Aerial policy flies it.
+            body_kind: Floating,
+            standing_height: Some(20.0),
+            composition: None,
+            default_action_set: "swallow_dart",
+            // A bird states its own flight, as the parrot does.
+            locomotion: Some((run_speed: 290.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 620.0,
+                attack_range: 44.0,
+                shares_sightings: false,
+                // The tell before its dive (Jon 2026-10-30: "telegraph, attack"): a flick of a pause, then the dart.
+                tactics: (dive_tell_s: 0.25),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "bird", "minion", "swallow"],
+            cues: (tell: Some("enemy.swallow.tell"), swing: Some("enemy.flyer.attack_dive")),
+        barks: (
+            on_hit: ["Tswit. Oof.", "I was going to carry something!"],
+            provoked: ["I will find a coconut and put it down ON you."],
+            idle: ["It is a question of weight ratios.", "I do not migrate. I commute.", "Tswit."],
+            hall: ["Yes, I carry coconuts. No, I will not discuss the weight ratio again.", "I grip it by the husk. It is not hard. It is only heavy."],
+        ),
+        hall_dialogue_id: Some("hall_african_swallow"),
+        ),
+    },
+)

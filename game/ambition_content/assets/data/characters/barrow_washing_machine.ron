@@ -1,0 +1,23 @@
+(
+    characters: {
+        "barrow_washing_machine": (
+            display_name: "Haunted Washing Machine",
+            hall_dialogue_id: Some("hall_barrow_washing_machine"),
+            tumbles: true,
+            manifest: "sprites/full/barrow_washing_machine_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(76.0),
+            default_action_set: "barrow_washing_machine_slam",
+            locomotion: Some((run_speed: 52.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((template: MeleeBrute, aggro_radius: 300.0, attack_range: 48.0,
+                patrol_effort: 0.28, chase_effort: 0.62, attack_cooldown_s: 1.25,
+                shares_sightings: false, tactics: (notice_s: 0.5, waits_its_turn: true))),
+            max_health: Some(7),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "undead", "barrow", "construct"],
+            fallback_dialogue: ["The drum rattles inside the cabinet."],
+        ),
+    },
+)

@@ -1,0 +1,14 @@
+(
+    characters: {
+        // The numeric prefixes put the museum costumes in exhibit order in Smash.
+        "npc_alice_01_puppet": (
+            display_name: "Alice (Jointed Puppet)",
+            manifest: "sprites/full/alice_01_puppet_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_alice"),
+            generation: Some((lineage: "alice", era: "puppet")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

@@ -10,7 +10,7 @@ use ambition_combat::events::SetFlagsRequested;
 use ambition_persistence::save::AmbitionGameSave;
 use ambition_persistence::save_data::PersistedEncounterState;
 use ambition_persistence::story::{activity_ended, activity_fact};
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome,
     Deferred, DeferredCancel, ParamKind, ParamSpec, PublishCommand as _, PublishCondition as _, WhyNot,
 };
@@ -104,7 +104,7 @@ impl Plugin for ActivitiesPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, ConditionCatalog};
+    use ambition_authored_logic::{AuthoredAsk, ConditionCatalog};
 
     #[test]
     fn a_story_asks_one_question_of_a_song_a_table_and_a_fight() {

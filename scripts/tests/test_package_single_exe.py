@@ -154,7 +154,7 @@ def test_the_full_bundle_uses_published_tiers_and_scoped_pack_pages(tmp_path, mo
         "shared", name, f'content://shared/__art/{row["path"]}', store.root / row["path"],
     ) for name, row in selected.items()]
     files.append(guard.LibraryPackageFile("shared", "small.png", "content://shared/small.png", loose_half))
-    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_: guard.PackInputs(set(), {}, [manifest], files))
+    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_, **_options: guard.PackInputs(set(), {}, [manifest], files))
     monkeypatch.setattr(packager, "REPO", tmp_path)
 
     expected = {

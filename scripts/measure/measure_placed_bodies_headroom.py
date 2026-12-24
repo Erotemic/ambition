@@ -23,6 +23,9 @@ import re
 from collections import Counter
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(REPO, "scripts", "lib"))
+from content_tables import catalog_text  # noqa: E402
+
 CATALOG = os.path.join(REPO, "game/ambition_content/assets/data/character_catalog.ron")
 WORLDS = ["game/ambition_content/assets/worlds/*.ldtk", "game/ambition_map_assets/ambition_content/worlds/*.ldtk"]
 UNSTATED = 48.0
@@ -30,7 +33,7 @@ CHARACTER_FIELDS = ("character_id", "character", "archetype", "enemy_id")
 
 
 def stated_heights() -> dict[str, float]:
-    rows = re.split(r'\n        "([a-z0-9_]+)": \(\n', open(CATALOG).read())
+    rows = re.split(r'\n        "([a-z0-9_]+)": \(\n', catalog_text(CATALOG))
     out = {}
     for k in range(1, len(rows), 2):
         height = re.search(r"\n            standing_height: Some\(([\d.]+)\)", rows[k + 1])

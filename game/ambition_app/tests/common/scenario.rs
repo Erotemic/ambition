@@ -13,7 +13,7 @@
 //! failed.
 
 use ambition_app::{AmbitionSim, Platformer2dSimHarness};
-use ambition_platformer2d::platformer::authored_logic::{
+use ambition_platformer2d::authored_logic::{
     AuthoredAsk, AuthoredVerdict, AuthoredVerdictLog, CommandCatalog, ConditionCatalog, RunAuthoredCommand,
 };
 
@@ -215,7 +215,7 @@ impl Scenario {
         Err(format!("`{}` was not settled within {seconds} s (results: {seen:?}). {}", asked.line, self.refusals()))
     }
 
-    fn prepare(&self, line: &str) -> ambition_platformer2d::platformer::authored_logic::PreparedCommand {
+    fn prepare(&self, line: &str) -> ambition_platformer2d::authored_logic::PreparedCommand {
         self.sim
             .world()
             .resource::<CommandCatalog>()

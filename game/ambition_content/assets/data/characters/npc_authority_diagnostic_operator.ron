@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_authority_diagnostic_operator": (
+            display_name: "GA Diagnostic Operator",
+            manifest: "sprites/full/authority_diagnostic_operator_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 174 cm.
+            standing_height: Some(67.4),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "military", "humanoid", "ga_rank_senior_trooper", "ga_duty_diagnostics"],
+            barks: (
+                idle: ["Reading nominal. Mostly nominal.", "Hold still. The scanner is shy."],
+                hall: ["Diagnostic Operator. I ask the gates how they feel.", "The readings never lie. They do occasionally exaggerate."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_diagnostic_operator"),
+        ),
+    },
+)

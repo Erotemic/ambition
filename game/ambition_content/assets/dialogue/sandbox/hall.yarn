@@ -7020,6 +7020,13 @@ Little Green Man: I used to navigate by stars. The gates have made that a bit co
 title: hall_green_alien_mechanic
 ---
 Green Alien Mechanic: The saucer is perfectly safe. That noise is a separate matter.
+-> There is a dinner on a comet. <<if verdict("world.flag_set", "comet_dinner_on") == "satisfied" and verdict("world.flag_set", "comet_mechanic_coming") == "not_satisfied">>
+    Green Alien Mechanic: Is somebody else driving? (It looks at the saucer.) Then yes. Not that it matters who drives. The saucer is perfectly safe.
+    <<command "world.set_flag" "comet_mechanic_coming" true>>
+    <<if verdict("world.flag_set", "comet_elias_coming") == "satisfied" and verdict("world.flag_set", "comet_clerk_coming") == "satisfied">>
+        <<command "world.set_flag" "comet_guests_ready" true>>
+    <<endif>>
+-> Good luck with the noise.
 ===
 
 title: hall_green_alien_raygunner

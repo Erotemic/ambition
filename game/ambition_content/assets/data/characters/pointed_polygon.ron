@@ -1,0 +1,47 @@
+(
+    characters: {
+        "pointed_polygon": (
+            display_name: "Pointed Polygon",
+            tumbles: true,
+            manifest: "sprites/full/pointed_polygon_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 175 cm.
+            standing_height: Some(67.7),
+            composition: None,
+            //  this said `"combatant"`, which is not a brain preset and never
+            // was — it is a TRAIT name (see the `traits:` list in any
+            // `*_actor.ron`), and the pack validator refuses it by name:
+            // "names brain preset `combatant`, which this pack does not define".
+            // `melee_brute_striker` is what every other MainHall melee fighter
+            // takes (both vikings, both ninjas, the pirate admiral, Carl Runga,
+            // Martin Cutta — twelve rows), which is the conventional answer for a
+            // sword fighter's autonomous policy when nobody is driving it.
+            //  RESTORED 2026-08-20, third time: a working copy of this file cut
+            // before the fix reverts it, and `cargo check` cannot see a value
+            // parsed out of RON — only the pack validator says so, and when it
+            // does it takes 44 tests down with it.
+            default_brain: "melee_brute_striker",
+            default_action_set: "striker_swipe",
+            // Its strikes draw its own sheet (`pointed_polygon_strike_fx`), not the stand-in wedge.
+            attack_vfx: Some("pointed_polygon_strike_fx"),
+            // THE BODY of the sword archetype, which its easter eggs borrow.
+            locomotion: Some((run_speed: 220.0, move_style: Walk)),
+            max_health: Some(5),
+            tags: ["humanoid", "polygonal", "sword_fighter", "animation_reference", "playable_candidate", "svg_rigged"],
+            authoring_description: "A deliberately anonymous faceted humanoid inspired by the idea of a Fighting Polygon Team. This first archetype carries a simple polygon sword and exists both as a real Smash fighter and as a safe reference rig: new humanoid characters can begin from its conservative poses before adding bespoke anatomy, costume, or personality. The character is an original 2D polygon fighter rather than a copy of any specific Smash combatant.",
+            gameplay_description: "A medium-weight fundamentals sword fighter with conventional spacing, recovery, defense, grabs, pummels, and all four throws. Its move silhouettes are intentionally simple and legible so the same clips can serve as animation references for future humanoid rigs.",
+            fallback_dialogue: [
+                "Start with the silhouette.",
+                "Reference stance.",
+                "Every complicated fighter begins as a few good angles.",
+            ],
+            barks: (
+                idle: ["POSE ACCEPTED.", "EDGE ALIGNED."],
+                on_hit: ["FACET LOST.", "REBUILDING POSE."],
+                provoked: ["REFERENCE COMBAT."],
+            ),
+            hall_dialogue_id: Some("hall_pointed_polygon"),
+        ),
+    },
+)

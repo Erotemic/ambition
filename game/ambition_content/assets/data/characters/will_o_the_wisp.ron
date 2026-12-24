@@ -1,0 +1,33 @@
+(
+    characters: {
+        // Native to the Starless Hollow; not one of the monochrome Void Stars.
+        "will_o_the_wisp": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Will-o'-the-Wisp",
+            manifest: "sprites/full/will_o_the_wisp_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(27.0),
+            composition: None,
+            default_action_set: "will_o_the_wisp_dash",
+            death_traits: Some((corpse: Some(Vanish))),
+            locomotion: Some((run_speed: 122.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 390.0,
+                attack_range: 105.0,
+                shares_sightings: false,
+                tactics: (dive_tell_s: 0.38, notice_s: 0.4),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "magical", "spirit", "flame"],
+            barks: (
+                idle: ["This way!", "*a blue flame dances*"],
+                provoked: ["Wrong way!"],
+                on_hit: ["*flicker*"],
+                hall: ["I know a shortcut. It takes rather longer.", "I light the way. I don't say where it goes."],
+            ),
+            hall_dialogue_id: Some("hall_will_o_the_wisp"),
+        ),
+    },
+)

@@ -157,13 +157,16 @@ def _without_superseded(rid, entities):
 
 
 def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zoom=None, extra="", dangerous=False,
-         parallax_theme=None, paint=()):
+         parallax_theme=None, paint=(), view_lift=0):
     """The spec text of a room: its camera and title are added here.
 
     `paint`: the room's IntGrid cells, as `paint_text` takes them.
 
     `dangerous`: the room is out of town, where an NPC on the player's side
     joins the player's fights (`RoomMetadata::dangerous`).
+
+    `view_lift`: how far over the body the camera looks (world px), so a
+    street shows less of the ground under it.
 
     Set `parallax_theme` when the room uses a different terrain theme from
     its biome.
@@ -172,6 +175,8 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
     w, h = size
     entities = _without_superseded(rid, entities)
     cam = {"zoom": zoom} if zoom else {}
+    if view_lift:
+        cam["target_offset_y"] = -view_lift
     danger = "\n    dangerous: true," if dangerous else ""
     body = list(entities) + [entity("CameraZone", 0, 0, w, h, id=f"{rid}_camera", name=f"{rid}_camera", mode="Default", **cam)]
     if title:

@@ -1448,7 +1448,7 @@ fn a_replay_reports_the_durable_families_it_touches() {
 fn how_many_boss_families_retract_their_defeat_on_a_replay() {
     use ambition_platformer2d::boss_encounter::BossConfig;
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
-    use ambition_platformer2d::platformer::authored_logic::{
+    use ambition_platformer2d::authored_logic::{
         AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome,
     };
 
@@ -1484,7 +1484,7 @@ fn how_many_boss_families_retract_their_defeat_on_a_replay() {
             let after = {
                 let world = sim.world_mut();
                 world.resource_scope::<ConditionCatalog, _>(|world, catalog| {
-                    catalog.evaluate(world, &id, &[AuthoredArg::Name(placement.clone())], &ambition_platformer2d::platformer::authored_logic::AuthoredAsk::new("probe", "a test",
+                    catalog.evaluate(world, &id, &[AuthoredArg::Name(placement.clone())], &ambition_platformer2d::authored_logic::AuthoredAsk::new("probe", "a test",
                         ),
                     )
                 })
@@ -1516,7 +1516,7 @@ fn how_many_boss_families_retract_their_defeat_on_a_replay() {
 fn does_a_death_retract_a_boss_defeat_the_same_way_a_retry_does() {
     use ambition_platformer2d::boss_encounter::BossConfig;
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
-    use ambition_platformer2d::platformer::authored_logic::{
+    use ambition_platformer2d::authored_logic::{
         AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome,
     };
     use ambition_platformer2d::session::reset::RoomReplayRequested;
@@ -1558,7 +1558,7 @@ fn does_a_death_retract_a_boss_defeat_the_same_way_a_retry_does() {
             let after = {
                 let world = sim.world_mut();
                 world.resource_scope::<ConditionCatalog, _>(|world, catalog| {
-                    catalog.evaluate(world, &id, &[AuthoredArg::Name(placement.clone())], &ambition_platformer2d::platformer::authored_logic::AuthoredAsk::new("probe", "a test",
+                    catalog.evaluate(world, &id, &[AuthoredArg::Name(placement.clone())], &ambition_platformer2d::authored_logic::AuthoredAsk::new("probe", "a test",
                         ),
                     )
                 })

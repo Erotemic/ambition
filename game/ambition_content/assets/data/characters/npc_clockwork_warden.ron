@@ -1,0 +1,20 @@
+(
+    characters: {
+        "npc_clockwork_warden": (
+            display_name: "Clockwork Warden",
+            hall_dialogue_id: Some("hall_npc_clockwork_warden"),
+            manifest: "sprites/full/clockwork_warden_boss_spritesheet.ron",
+            attack_vfx: Some("clockwork_warden_strike_fx"),
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(248.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "machine", "mechanical"],
+        barks: (
+            hall: ["Tick. Tock. You are standing in my schedule.", "Every gear in me agrees about you."],
+        ),
+        ),
+    },
+)

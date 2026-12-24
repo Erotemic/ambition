@@ -1491,7 +1491,7 @@ mod room_source_tests {
     fn a_template_instantiated_at_two_addresses_names_its_identities_apart() {
         let mut template = room("template", &[("east", 360.0)]);
         template.mount_links.push(("rider".into(), "mount".into()));
-        template.switch_commands.push(crate::rooms::SwitchCommandSpec { switch_id: "lever".into(), line: "door.open".into() });
+        template.switch_commands.push(crate::rooms::SwitchCommandSpec { switch_id: "lever".into(), line: "door.open".into(), requires: None, otherwise: None });
         let (a, b) = (template.instantiated_at("gen/1"), template.instantiated_at("gen/2"));
         assert_eq!((a.id.as_str(), b.id.as_str()), ("gen/1", "gen/2"));
         assert_eq!(a.mount_links, vec![("gen/1#rider".to_string(), "gen/1#mount".to_string())]);

@@ -656,7 +656,7 @@ impl PluginGroup for PlatformerEnginePlugins {
             // authored verbs happen in, and the one system that performs them.
             // it publishes no command — a domain adds its verbs from its own
             // plugin, exactly as it adds its questions.
-            .add(ambition_platformer2d_shared_tangle::authored_logic::AuthoredCommandPlugin)
+            .add(ambition_authored_logic::AuthoredCommandPlugin)
             // The first authored-command CONSUMER: a `Switch` that names a verb
             // in the level instead of in a const table. it publishes nothing
             // and names no domain — it performs whatever the composed catalog

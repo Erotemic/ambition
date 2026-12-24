@@ -22,7 +22,7 @@
 // the fact has a writer.
 (
     milestones: [
-        // The first day, and the evening that ends it.
+        // The first day, and the rest that ends it.
         (
             id: "act0.day",
             when: "world.flag_set intro_wake_seen",
@@ -50,8 +50,7 @@
             start: (
                 room: "intro_wake_room",
                 facts: [
-                    "intro_workshop_closed_for_the_night", "alice_left_workshop", "alice_out_of_the_yard",
-                    "intro_alice_seen_out_of_the_yard", "intro_alice_seen_gone_from_the_grounds",
+                    "intro_workshop_closed_for_the_night", "alice_left_workshop",
                     "intro_nightfall_seen", "intro_door_barred", "alice_back_at_the_plough",
                     "hobford_survey_meeting_done", "intro_survey_meeting_ended",
                 ],

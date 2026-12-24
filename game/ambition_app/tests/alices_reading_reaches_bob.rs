@@ -115,7 +115,7 @@ pub(crate) fn wait_for_speaker(app: &mut App, id: &str) {
 /// (`actor.travel_to npc_alice ...`), and update once. A line that does not
 /// prepare is a broken test and panics.
 pub(crate) fn run_line(app: &mut App, line: &str) {
-    use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
+    use ambition_platformer2d::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
     let prepared = app
         .world()
         .resource::<CommandCatalog>()

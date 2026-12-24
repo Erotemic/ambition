@@ -1,0 +1,24 @@
+(
+    characters: {
+        // ===== THE ART DIMENSION'S PEOPLE (`docs/planning/game/art-dimension.md`).
+        // The Curator keeps the Painter's Plaza and its gate; the painters are
+        // parodies (as Kepplar and Fermette are), made by chargen.
+        "npc_art_curator": (
+            display_name: "The Curator",
+            manifest: "sprites/full/art_curator_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // A small person in a tall hat: the hat is half of it.
+            standing_height: Some(86.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "art", "peaceful"],
+            barks: (
+                idle: ["Look slowly.", "Every door is a frame. Some are open."],
+                hall: ["I keep the gate open because a shut door is also a statement, and I did not want to make that one.", "Nothing here is finished. That is not a complaint."],
+            ),
+            hall_dialogue_id: Some("hall_npc_art_curator"),
+        ),
+    },
+)

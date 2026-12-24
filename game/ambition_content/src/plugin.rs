@@ -53,7 +53,7 @@ impl Plugin for AmbitionContentPlugin {
         // Named motion techniques used by the player kit.
         super::input_techniques::register(app);
 
-        // The prop sheets its rooms name (`data/prop_sheets.ron`).
+        // The prop sheets its rooms name (`data/prop_sheets/`).
         super::prop_sheets::register(app);
         use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
         let sim = app.sim_schedule();

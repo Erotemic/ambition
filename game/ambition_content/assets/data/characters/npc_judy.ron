@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_judy": (
+            display_name: "Judy",
+            manifest: "sprites/full/judy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 163 cm.
+            standing_height: Some(63.1),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["hub", "peaceful"],
+        barks: (
+            on_hit: ["Excuse me!", "I beg your pardon!", "That was rude!"],
+            provoked: ["You leave me no choice!"],
+            idle: ["I've been meaning to reorganize my routes.", "Everything is fine. Fine.", "There's supposed to be a sign here. I've filed a request."],
+            hall: ["Two people, both certain. Someone has to rule. Hi.", "Stories crack along the seams. I know where yours are."],
+        ),
+        hall_dialogue_id: Some("hall_npc_judy"),
+        ),
+    },
+)

@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_genghis_can": (
+            display_name: "Genghis Can",
+            manifest: "sprites/full/genghis_can_v2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["story", "warlord", "nomad_parody", "paired_character"],
+        barks: (
+            idle: ["Yes. Next question.", "The horizon is a to-do list."],
+            hall: ["Can I take this hall? I can. That was never in question.", "My brother asks whether. I ask how many.", "Everything from here to that wall. Then a short rest. Then the wall.", "Doubt is just a slower way of arriving."],
+        ),
+        hall_dialogue_id: Some("hall_npc_genghis_can"),
+        ),
+    },
+)

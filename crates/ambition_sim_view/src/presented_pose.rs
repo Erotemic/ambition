@@ -266,6 +266,11 @@ impl PresentedPose {
         self.presented + self.jitter + self.posture
     }
 
+    /// The body's size at its last pushed pose.
+    pub fn size(self) -> Vec2 {
+        self.size
+    }
+
     /// The material to draw this body with, given its `current` one: the
     /// material of the crossing leg it is drawn on, so its position and its
     /// turn, scale and parity are of one sample (portal R6).

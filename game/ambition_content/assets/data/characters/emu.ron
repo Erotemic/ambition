@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The emu: an emulator on two legs. Fast, hard to pin down, and it
+        // kicks.
+        "emu": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Emu-lator",
+            tumbles: true,
+            manifest: "sprites/full/emu_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(84.0),
+            composition: None,
+            default_action_set: "emu_kick",
+            locomotion: Some((run_speed: 255.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 800.0,
+                attack_range: 42.0,
+                patrol_effort: 0.5,
+                chase_effort: 1.0,
+                // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): Kick and run.
+                retreat_after_swing_s: 0.5,
+                tactics: (notice_s: 0.4, flinch_back_s: 0.3, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "bird", "minion"],
+            cues: (notice: Some("enemy.emu.notice"), tell: Some("enemy.ostrich.tell"), swing: Some("enemy.ostrich.swing")),
+        barks: (
+            on_hit: ["Boom!", "That was not in the original hardware."],
+            provoked: ["Running you at full speed now."],
+            idle: ["Boom. Boom. Boom.", "I can run anything. Slowly.", "...boom."],
+            hall: ["I can run any bird you like. I am, at the moment, running an emu.", "We won that war, you know. Nobody patched us."],
+        ),
+        hall_dialogue_id: Some("hall_emu"),
+        ),
+    },
+)

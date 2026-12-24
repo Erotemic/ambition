@@ -1,0 +1,33 @@
+(
+    characters: {
+        "npc_pirate_navigator": (
+            sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
+            display_name: "Pirate Navigator",
+            tumbles: true,
+            manifest: "sprites/full/pirate_navigator_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            default_brain: "",
+            default_action_set: "pirate_flintlock",
+            provoked_profile: Some("pirate_boarder"),
+            // THE BODY. The crew is one crew in three shapes (strikers, brutes, rangers),
+            // and each shape's policy is a shared `autonomous_profiles` entry. The run
+            // speed is the old preset's chase speed, so a pirate closes at the pace it
+            // always did. Health is tuning: ordinary 4, heavy 6.
+            locomotion: Some((run_speed: 85.0, move_style: Walk)),
+            named_autonomous_profile: Some("pirate_ranger"),
+            max_health: Some(4),
+            tags: ["pirate", "enemy"],
+            cues: (notice: Some("enemy.pirate.notice")),
+        barks: (
+            on_hit: ["Mind the charts!", "Wrong way!", "Ow!"],
+            provoked: ["Keep clear of my table!"],
+            hall: ["We're not lost. The chart is. There's a difference.", "Need a clear sky tonight."],
+        ),
+        hall_dialogue_id: Some("hall_npc_pirate_navigator"),
+        ),
+    },
+)

@@ -1,0 +1,18 @@
+(
+    characters: {
+        "brain_alien": (
+            display_name: "Brain Alien",
+            manifest: "sprites/full/brain_alien_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(57.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["alien", "brain_alien", "humanoid"],
+            hall_dialogue_id: Some("hall_brain_alien"),
+            max_health: Some(3),
+            barks: (hall: ["The collar is load-bearing. Please do not ask me to nod."]),
+        ),
+    },
+)

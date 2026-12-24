@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_robot_tonic": (
+            display_name: "Tonic",
+            manifest: "sprites/full/robot_tonic_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(36.0),
+            default_brain: "stand_still",
+            default_action_set: "civic_robot_hover_clamp",
+            locomotion: Some((run_speed: 80.0, move_style: Float, baseline_free_flight: Some(true))),
+            abilities: Some([Flight, Attack]),
+            max_health: Some(3),
+            tags: ["machine", "civilian_robot", "peaceful", "hover_robot", "drop"],
+            cast: (importance: Background),
+            authoring_description: "Clinic aide. Proposed objective: Bring approved supplies and provide authorized first-line assistance.",
+        ),
+    },
+)

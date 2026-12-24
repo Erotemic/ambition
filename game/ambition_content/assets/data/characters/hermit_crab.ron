@@ -1,0 +1,23 @@
+(
+    characters: {
+        "hermit_crab": (
+            hall_dialogue_id: Some("hall_hermit_crab"),
+            display_name: "Hermit Crab",
+            manifest: "sprites/full/hermit_crab_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(56.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            cast: (importance: Background),
+            tags: ["aquatic", "animal"],
+            max_health: Some(2),
+            barks: (
+                hall: ["*it has borrowed a shell and is looking at yours*", "*one eye stalk out, then the other*"],
+                on_hit: ["*it slams back into its shell*"],
+                idle: ["*it taps the floor with a claw, testing it*"],
+            ),
+        ),
+    },
+)

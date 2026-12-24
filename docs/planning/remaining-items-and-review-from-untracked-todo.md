@@ -32,16 +32,6 @@ that a step is not confirmed. None was reproduced in a running game.
 
 ### High
 
-- **R1. Bob can become impossible to rescue.** (T465, checked)
-  `game/ambition_content/assets/data/cutscenes/intro.ron`, scene
-  `bob_comes_to_the_bars`. A volume in the gaol starts the scene. Its only
-  beats are in a branch for "Bob is held", but the scene sets its seen flag in
-  every case. If Scout enters the gaol with the crown key on the first day and
-  leaves the King alive, the scene is used up. After the raid Bob stays on his
-  cot, out of talk reach, and only his dialogue opens the cell. The main route
-  stops. A quick look after the raid can also lose it, because the scene ends
-  before Bob arrives (suspected). Direction: start it from a condition, or
-  better, do not count a triggered scene as seen when its condition is not met.
 - **R2. A provoked NPC is not a foe to the player's targeting.** (T750, checked)
   `crates/ambition_combat/src/extension/targets.rs:78`. `foe_bodies_of` gives
   `combat_relation` a grudge of `None`. A provoked NPC keeps the `Npc` faction

@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_neural_echo": (
+            display_name: "Echo",
+            // The host of the Echo Chamber in the Weights, who agrees with whatever you say, louder.
+            manifest: "sprites/full/neural_echo_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "neural", "peaceful"],
+            barks: (
+                idle: ["Exactly.", "So true. So, so true."],
+                hall: ["Everyone in here agrees with you. I checked. I checked with you.", "Disagreement? We had one in here once. We all agreed it was wrong."],
+            ),
+            hall_dialogue_id: Some("hall_npc_neural_echo"),
+        ),
+    },
+)

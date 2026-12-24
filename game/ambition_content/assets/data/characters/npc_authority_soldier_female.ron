@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_authority_soldier_female": (
+            display_name: "GA Enforcement Trooper B",
+            tumbles: true,
+            manifest: "sprites/full/authority_soldier_female_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(67.5),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "authority_guard_sidearm",
+            provoked_profile: Some("gate_guard_post"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            max_health: Some(9),
+            tags: ["authority", "military", "humanoid"],
+            barks: (
+                idle: ["Eyes front. Mine, I mean. Yours can wander.", "Nothing to see. That is the job, done well."],
+                hall: ["Trooper Class B. Same drills, later on the roster.", "The armistice is mostly people like me standing still on purpose."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_soldier_female"),
+        ),
+    },
+)

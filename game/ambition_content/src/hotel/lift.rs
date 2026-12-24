@@ -724,7 +724,7 @@ pub(crate) fn register(app: &mut App) {
     );
     // The lift's floor in the save: the declaration's mirror and restore
     // are the section's only writer and reader.
-    ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<HotelLiftSection, _, _>(
+    ambition_durable_sections::DurableSectionApp::durable_section::<HotelLiftSection, _, _>(
         app,
         mirror_lift,
         restore_lift,

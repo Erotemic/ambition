@@ -1,0 +1,19 @@
+(
+    characters: {
+        "squelch_stage2": (
+            display_name: "Squelch II",
+            manifest: "sprites/full/squelch_stage2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(69.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["magical", "grotesque", "squelch_family", "lace_membranes"],
+            authoring_description: "Middle-stage Squelch after the spotted head lobes molt away: darker brown body, larger wide-set eyes, a forward-weighted crouch with elongated arms, and a low ivory scalloped neck ruff. Role and transformation mechanics remain separate.",
+            form_of: Some("squelch"),
+        ),
+    },
+)

@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_history_captain_cookbook": (
+            display_name: "Captain Cookbook",
+            // Maps the Pacific and feeds his crew sauerkraut; a parody of Captain James Cook.
+            manifest: "sprites/full/history_captain_cookbook_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 183 cm.
+            standing_height: Some(70.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "peaceful"],
+            barks: (
+                on_hit: ["Steady! You will spill the sauerkraut.", "Belay that!"],
+                provoked: ["Mind the galley. The galley is the most important part of a ship."],
+                idle: ["Sauerkraut. Every day. No exceptions.", "Latitude, fine. Longitude, fine. Scurvy, none.", "*he writes a recipe in the margin of a chart*"],
+                hall: ["My men would not eat the sauerkraut. So I served it only to the officers. In a week the whole crew demanded it. Never tell a sailor that a thing is good for him.", "I charted New Zealand, the east coast of Australia and half of the Pacific. A map is half of a voyage. The other half is lunch."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_captain_cookbook"),
+        ),
+    },
+)

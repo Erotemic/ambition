@@ -1,0 +1,25 @@
+(
+    characters: {
+        // Hylbert's Hotel: its guests (a pool; each occupied guest room holds
+        // one, chosen by its number) and its staff. Unnamed: no named story
+        // character is copied into a procedural room.
+        "npc_hotel_guest_traveller": (
+            display_name: "The Commercial Traveller",
+            // A commercial traveller in a bowler: he sells encyclopaedias with one more volume than the last edition. (renderer `data/townsfolk/hotel_guest_traveller.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_traveller_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 174 cm.
+            standing_height: Some(67.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*checks his sample case*", "Volume aleph-null, sir? Very popular."],
+                hall: ["I sell door to door. In this hotel that is a career for life.", "Every edition has one more volume than the last. The shelf is the customer's problem."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_traveller"),
+        ),
+    },
+)

@@ -28,9 +28,14 @@ from __future__ import annotations
 
 import pathlib
 import re
+from pathlib import Path
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 ENCOUNTERS = REPO / "game/ambition_content/assets/data/encounters"
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from content_tables import catalog_text  # noqa: E402
+
 CATALOG = REPO / "game/ambition_content/assets/data/character_catalog.ron"
 
 _MOB = re.compile(r"^\s*\(kind:\s*\"(?P<kind>[^\"]+)\"(?P<rest>.*)$")
@@ -72,7 +77,7 @@ def test_every_encounter_mob_names_a_character():
 
 def test_every_named_character_is_a_catalog_row():
     """⚠ A typo'd id fails the same way as no id, one room further in."""
-    catalog = set(_CATALOG_ROW.findall(CATALOG.read_text(encoding="utf-8")))
+    catalog = set(_CATALOG_ROW.findall(catalog_text(CATALOG)))
     assert len(catalog) > 20, (
         f"only {len(catalog)} catalog rows parsed; the catalog's shape moved and "
         f"this guard would pass every id"

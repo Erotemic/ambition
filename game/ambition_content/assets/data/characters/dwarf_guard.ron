@@ -1,0 +1,20 @@
+(
+    characters: {
+        "dwarf_guard": (
+            display_name: "Dwarf Guard",
+            tumbles: true,
+            manifest: "sprites/full/dwarf_guard_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(50.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "dwarf_guard_defense",
+            provoked_profile: Some("dwarf_guard_defender"),
+            locomotion: Some((run_speed: 126.0, move_style: WalkHeavy)),
+            tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
+            hall_dialogue_id: Some("hall_dwarf_guard"),
+            max_health: Some(6),
+            barks: (hall: ["I check the hinges at dawn. A gate is only as sound as its hinge pins."]),
+        ),
+    },
+)

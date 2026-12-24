@@ -1,0 +1,25 @@
+(
+    characters: {
+        // Song China, Joseon and Heian Japan (wave D2). Li Qingzhao, King
+        // Sejong, Jang Yeong-sil, Murasaki Shikibu and Sei Shonagon are real;
+        // the money printer of Hangzhou is original.
+        "npc_history_li_qingzhao": (
+            display_name: "Li Qingzhao",
+            // Li Qingzhao (1084-about 1155), the great poet of the Song, with a folding fan and a scroll of her poems.
+            manifest: "sprites/full/history_li_qingzhao_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(62.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "song", "peaceful"],
+            barks: (
+                idle: ["Searching, seeking. Cold, clear.", "*she taps her closed fan against the scroll*", "A good line costs a sleepless night."],
+                hall: ["My husband and I collected old bronzes and inscriptions on stone. When the Jurchen took the north we fled south with fifteen carts of books. Most were lost on the road.", "After dinner we made tea and quizzed each other: which book, which chapter, which page holds this line? The winner drank first. Once I laughed so hard I spilled the tea down my front."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_li_qingzhao"),
+        ),
+    },
+)

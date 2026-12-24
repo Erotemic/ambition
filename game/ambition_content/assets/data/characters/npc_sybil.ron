@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_sybil": (
+            display_name: "Sybil",
+            manifest: "sprites/full/sybil_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["developed", "hub", "peaceful"],
+        barks: (
+            on_hit: ["I didn't foresee this.", "The vision was unclear.", "Recalibrating."],
+            provoked: ["I foresaw this outcome. I just hoped I was wrong."],
+            idle: ["The patterns shift when you're not watching.", "I've seen many possible futures. Fewer pleasant ones.", "Something is coming. Most things are."],
+            hall: ["Count me again. Still wrong. That's the trick.", "I am a crowd that fits inside one coat. Do the math. You can't."],
+        ),
+        hall_dialogue_id: Some("hall_npc_sybil"),
+        ),
+    },
+)

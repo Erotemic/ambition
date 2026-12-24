@@ -1,0 +1,18 @@
+(
+    characters: {
+        "zeus_noodle": (
+            display_name: "Zeus Noodle",
+            cast: (importance: Secondary, roles: {"story": ["deity"], "encounter": ["boss"]}),
+            manifest: "sprites/full/zeus_noodle_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(150.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "placeholder_brain", "noodle"],
+            barks: (idle: ["I have thunderbolts AND meatballs.", "Kneel, or be al dente."], hall: ["I have thunderbolts AND meatballs.", "Kneel, or be al dente."]),
+            hall_dialogue_id: Some("hall_zeus_noodle"),
+        ),
+    },
+)

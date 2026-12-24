@@ -49,7 +49,7 @@
       "requirement": "Badger. Only the species is approved by this entry.",
       "source": "maintainer human playtest, 2026-12-13",
       "locations": [
-        "game/ambition_content/assets/data/character_catalog.ron"
+        "game/ambition_content/assets/data/characters/npc_hobford_widdershins.ron"
       ]
     },
     {
@@ -59,7 +59,7 @@
       "requirement": "Add a top hat; exact style and asset authoring are delegated.",
       "source": "maintainer human playtest, 2026-12-13",
       "locations": [
-        "game/ambition_content/assets/data/character_catalog.ron"
+        "game/ambition_content/assets/data/characters/npc_hobford_widdershins.ron"
       ]
     },
     {
@@ -69,7 +69,7 @@
       "requirement": "Use a friendly goblin appearance; do not reuse the hostile raider look.",
       "source": "maintainer human playtest, 2026-12-13",
       "locations": [
-        "game/ambition_content/assets/data/character_catalog.ron"
+        "game/ambition_content/assets/data/characters/npc_hobford_gherkin.ron"
       ]
     },
     {
@@ -79,7 +79,7 @@
       "requirement": "Give Duckworth a distinct appearance, retaining his identity as a duck adventurer.",
       "source": "maintainer human playtest, 2026-12-13",
       "locations": [
-        "game/ambition_content/assets/data/character_catalog.ron"
+        "game/ambition_content/assets/data/characters/npc_hobford_duckworth.ron"
       ]
     },
     {
@@ -89,7 +89,7 @@
       "requirement": "Revisit the placeholder look. No approval to preserve it. No mandatory replacement style is specified.",
       "source": "maintainer human playtest, 2026-12-13",
       "locations": [
-        "game/ambition_content/assets/data/character_catalog.ron"
+        "game/ambition_content/assets/data/characters/npc_hobford_cricket.ron"
       ]
     },
     {
@@ -109,7 +109,7 @@
       "requirement": "Keep wild frogs. Placement and count can change with geography; preserve their presence in the brook habitat.",
       "source": "maintainer human playtest, 2026-12-13",
       "locations": [
-        "game/ambition_content/assets/data/character_catalog.ron",
+        "game/ambition_content/assets/data/characters",
         "game/ambition_map_assets"
       ]
     },
@@ -120,7 +120,7 @@
       "requirement": "Interact produces a short nonblocking Ribbit speech bubble; no modal menu or dialogue lock.",
       "source": "maintainer human playtest, 2026-12-13",
       "locations": [
-        "game/ambition_content/assets/data/character_catalog.ron"
+        "game/ambition_content/assets/data/characters"
       ]
     },
     {
@@ -160,7 +160,7 @@
       "requirement": "Use the actual Barrow Boy / small ghost look. Create or locate the correct asset instead of substituting a random merchant.",
       "source": "maintainer human playtest, 2026-12-13",
       "locations": [
-        "game/ambition_content/assets/data/character_catalog.ron"
+        "game/ambition_content/assets/data/characters"
       ]
     },
     {
@@ -242,7 +242,7 @@
       "requirement": "Unapproved placeholder sprite assignments may change; respect the more specific character identity and visual decisions.",
       "source": "maintainer human playtest, 2026-12-13",
       "locations": [
-        "game/ambition_content/assets/data/character_catalog.ron"
+        "game/ambition_content/assets/data/characters"
       ]
     }
   ]

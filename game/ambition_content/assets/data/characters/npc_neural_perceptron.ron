@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_neural_perceptron": (
+            display_name: "Percy the Perceptron",
+            // An old learning machine of one layer on the floor of the Weights. It answers yes or no, and it cannot do XOR.
+            manifest: "sprites/full/neural_perceptron_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // A cabinet of 56 by 96 world units; its sheet draws it 86 tall.
+            standing_height: Some(86.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "neural", "machine", "prop_like", "peaceful"],
+            barks: (
+                on_hit: ["NO.", "NO. NO."],
+                idle: ["YES.", "NO.", "Ask me something with a straight line through it."],
+                hall: ["I learned to tell a square from a circle in nineteen fifty-eight. They called it the future. Then they asked me XOR.", "One layer. One lamp. Green or red. I have never once said maybe."],
+            ),
+            hall_dialogue_id: Some("hall_npc_neural_perceptron"),
+        ),
+    },
+)

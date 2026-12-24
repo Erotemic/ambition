@@ -92,6 +92,9 @@ pub const RIFF_NOTES_S: [f32; 5] = [0.36, 0.58, 0.80, 1.02, 1.34];
 const RIFF_LANES: [u8; 5] = [1, 3, 2, 4, 0];
 const RIFF_NOTE_HIT_S: f32 = 0.06;
 
+/// The knockback whose hitstun is one second: a hit of 150 stuns for 0.24 s.
+const RIFF_HOLD_KNOCKBACK_PER_S: f32 = 625.0;
+
 /// A five-note riff on the instrument in the hand. The first four notes hold
 /// whoever stands before the player, and the last one sends them away. A press
 /// on a note is a second, smaller hit ([`ambition_entity_catalog::MoveBeats`]).
@@ -132,9 +135,11 @@ pub fn riff(spec: &crate::brain::action_set::RiffSpec) -> MoveSpec {
     for (index, at_s) in RIFF_NOTES_S.into_iter().enumerate() {
         let next = RIFF_NOTES_S.get(index + 1).copied();
         let mut hit = volume.clone();
-        if next.is_some() {
+        if let Some(next) = next {
             hit.damage = spec.damage.max(1);
-            hit.knockback = 1.0;
+            // A note that holds has no launch: this is its hitstun, which lasts
+            // until the next note.
+            hit.knockback = RIFF_HOLD_KNOCKBACK_PER_S * (next - at_s + 0.05);
             hit.knockback_growth = Some(0.0);
             hit.reaction = Some(VolumeReaction::Autolink(AutolinkVolume {
                 anchor: (ahead - 20.0, 0.0),
@@ -153,7 +158,8 @@ pub fn riff(spec: &crate::brain::action_set::RiffSpec) -> MoveSpec {
         built.events.push(MoveEvent { at_s, kind: MoveEventKind::Sfx { cue: format!("fighter.director.riff.{}", index + 1) } });
         let press = RiposteStrikeParams {
             damage: spec.press_damage.max(1),
-            knockback: if next.is_some() { 0.05 } else { 1.1 },
+            // Not used: a press hits as its note does.
+            knockback: 1.0,
             reach: ahead,
             half_extents: half,
             lifetime_s: 0.05,

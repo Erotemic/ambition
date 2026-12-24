@@ -554,7 +554,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // and a climb flag.
 // 612 -> 613: A move's playback keeps the notes of its riff (`beats_played`,
 // `beats_judged`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 613;
+// 613 -> 614: `HeldPortalPairs`' cursor encodes the phase that holds each pair
+// and whether the pair closes on use. Both change what the pair does next.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 614;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

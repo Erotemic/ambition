@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_unfinished_subclause_painter": (
+            display_name: "Subclause 4(c)",
+            // A small instance of Clause in a hard hat, painting the sky with a roller on a long pole.
+            manifest: "sprites/full/unfinished_subclause_painter_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // About a metre tall.
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "unfinished", "agent", "peaceful"],
+            barks: (
+                idle: ["Mind the wet sky.", "One coat of blue. Two of afternoon."],
+                hall: ["I paint the sky. The clouds go up after, on wires. Don't tell anyone about the wires.", "The east is still primer. Nobody looks east. Please don't look east."],
+            ),
+            hall_dialogue_id: Some("hall_npc_unfinished_subclause_painter"),
+        ),
+    },
+)

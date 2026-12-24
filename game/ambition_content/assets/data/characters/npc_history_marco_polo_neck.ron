@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_history_marco_polo_neck": (
+            display_name: "Marco Polo-neck",
+            // Tells of the court of the Khan, and nobody believes him; a parody of Marco Polo.
+            manifest: "sprites/full/history_marco_polo_neck_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "silk", "peaceful"],
+            barks: (
+                on_hit: ["Ow! That goes in the book. Nobody will believe it."],
+                idle: ["Money made of paper! Black stones that burn! Nobody in Venice believed a word.", "Seventeen years at the court of the Khan. The food was excellent."],
+                hall: ["I told them all of it, and they called my book the Million: a million lies. I have not told you half of what I saw.", "The polo-neck? Warm on the steppe, and very chic in Venice. Nobody believed that either."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_marco_polo_neck"),
+        ),
+    },
+)

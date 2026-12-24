@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_robot_usher": (
+            display_name: "Usher",
+            manifest: "sprites/full/robot_usher_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "civic_robot_punch",
+            locomotion: Some((run_speed: 75.0, move_style: Walk, baseline_free_flight: Some(false))),
+            abilities: Some([Walk, Attack]),
+            max_health: Some(5),
+            tags: ["machine", "civilian_robot", "peaceful", "concierge"],
+            cast: (importance: Background),
+            authoring_description: "Concierge robot. Proposed objective: Guide visitors to their requested destination and make authorized arrangements.",
+        ),
+    },
+)

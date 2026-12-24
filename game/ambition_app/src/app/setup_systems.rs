@@ -96,7 +96,7 @@ pub(crate) fn setup_host_presentation_system(sprite_content: bevy::prelude::Res<
                 .unwrap_or_else(|error| panic!("{error}")),
             &asset_config,
             &catalogs.characters,
-            &catalogs.bosses,
+            catalogs.bosses.sprite_filenames(),
             &music_registry,
             &world_manifest.as_deref().cloned().unwrap_or_default(),
         )
@@ -166,7 +166,7 @@ pub(crate) fn setup_host_presentation_system(
                 .unwrap_or_else(|error| panic!("{error}")),
             &asset_config,
             &catalogs.characters,
-            &catalogs.bosses,
+            catalogs.bosses.sprite_filenames(),
             &music_registry,
             &world_manifest.as_deref().cloned().unwrap_or_default(),
         )

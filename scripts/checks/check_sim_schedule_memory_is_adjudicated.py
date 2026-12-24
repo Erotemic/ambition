@@ -369,7 +369,7 @@ ADJUDICATED: dict[str, str] = {
         "A CHANGE GATE on authored data. `observed_characters` is rebuilt from "
         "`LifeBook` whenever the book changed, and the book is content a rewind "
         "does not touch, so the set always equals the book's observations "
-        "(`crates/ambition_platformer2d_actor/src/body/life.rs`, read 2026-11-28)"
+        "(`crates/ambition_npc_lives/src/life.rs`, read 2026-11-28)"
     ),
     "publish_body_presentation_sources": (
         "A CHANGE GATE. `previous_cast` is the session cast the sources were last "

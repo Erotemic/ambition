@@ -1,0 +1,39 @@
+(
+    characters: {
+        // The saltwater crocodile: the largest living reptile, at home in the
+        // rivers, swamps and seas from India to Australia. It swims between
+        // islands, as the people of the islands did.
+        "saltwater_crocodile": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Saltwater Crocodile",
+            manifest: "sprites/full/saltwater_crocodile_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(32.0),
+            composition: None,
+            default_action_set: "saltwater_crocodile_lunge",
+            locomotion: Some((run_speed: 110.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 420.0,
+                attack_range: 90.0,
+                patrol_effort: 0.2,
+                chase_effort: 0.7,
+                // It waits, then it lunges, then it waits a long time.
+                attack_cooldown_s: 1.4,
+                tactics: (notice_s: 0.9, backs_out_of_melee_gap: true,
+                    footsies: Some((hold_px: 112.0, wait_s: 0.6))),
+            )),
+            max_health: Some(10),
+            mass: Some(7.0),
+            tags: ["enemy", "history", "austronesian_islands", "dong_son", "beast"],
+        barks: (
+            on_hit: ["*a hiss like a kettle*", "*it does not blink. It never blinks.*"],
+            provoked: ["*two eyes and a nose come up out of the water*"],
+            idle: ["*it lies still, like a log with plans*", "*a long, slow breath*"],
+            hall: ["My family has looked like this for a very long time. We watched the islanders paddle by in their canoes. We swim between islands too; we just do not bring pots.", "I can go months without a meal. I am in no hurry. You will come down to the water eventually."],
+        ),
+        hall_dialogue_id: Some("hall_saltwater_crocodile"),
+        ),
+    },
+)

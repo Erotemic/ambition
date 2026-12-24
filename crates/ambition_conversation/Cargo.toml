@@ -44,6 +44,7 @@ ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 # the monolith, precisely so this crate could leave: a set enum in `features`
 # would have re-pinned this module by the SCHEDULE the moment it stopped
 # importing `features`.
+ambition_authored_logic = { path = "../ambition_authored_logic" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 # `SimTick` — the tick a narrative input applies from.
 ambition_time = { path = "../ambition_time" }

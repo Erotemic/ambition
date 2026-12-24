@@ -1425,7 +1425,7 @@ pub struct ActionSetPreset {
 
 /// Top-level RON shape: brain presets + action-set presets + the
 /// character map keyed by `character_id`.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CharacterCatalogData {
     /// A character could carry a [`crate::brain::BrainProfile`] by VALUE
@@ -1454,7 +1454,9 @@ pub struct CharacterCatalogData {
     /// reason as `axis_tuning_presets`. Namespaced per provider on assembly.
     #[serde(default)]
     pub locomotion_presets: BTreeMap<String, crate::actor::CharacterLocomotion>,
+    #[serde(default)]
     pub brain_presets: BTreeMap<String, BrainPreset>,
+    #[serde(default)]
     pub action_set_presets: BTreeMap<String, ActionSetPreset>,
     /// The hit tags this game's hits can carry beside the engine's own
     /// (`source.*`, `verb.<family>`): the damage types its sources declare,
@@ -1470,7 +1472,55 @@ pub struct CharacterCatalogData {
     /// Named parts of `death` trees that rows share with `Use("name")`.
     #[serde(default)]
     pub death_fragments: BTreeMap<String, crate::actor::mortality::DeathNode>,
+    #[serde(default)]
     pub characters: BTreeMap<String, CharacterCatalogEntry>,
+}
+
+impl CharacterCatalogData {
+    /// Add the rows and presets of `other`, another file of the same cast.
+    /// Returns each name that both files state, as `table.name`; the first
+    /// statement stays.
+    pub fn merge(&mut self, other: Self) -> Vec<String> {
+        fn table<T>(field: &str, into: &mut BTreeMap<String, T>, from: BTreeMap<String, T>, twice: &mut Vec<String>) {
+            for (name, value) in from {
+                match into.entry(name) {
+                    std::collections::btree_map::Entry::Vacant(slot) => {
+                        slot.insert(value);
+                    }
+                    std::collections::btree_map::Entry::Occupied(slot) => twice.push(format!("{field}.{}", slot.key())),
+                }
+            }
+        }
+        // Every field, so a new one is a compile error here until it merges.
+        let Self {
+            autonomous_profiles,
+            axis_tuning_presets,
+            locomotion_presets,
+            brain_presets,
+            action_set_presets,
+            hit_tags,
+            mortality_fragments,
+            death_fragments,
+            characters,
+        } = other;
+        let mut twice = Vec::new();
+        table("autonomous_profiles", &mut self.autonomous_profiles, autonomous_profiles, &mut twice);
+        table("axis_tuning_presets", &mut self.axis_tuning_presets, axis_tuning_presets, &mut twice);
+        table("locomotion_presets", &mut self.locomotion_presets, locomotion_presets, &mut twice);
+        table("brain_presets", &mut self.brain_presets, brain_presets, &mut twice);
+        table("action_set_presets", &mut self.action_set_presets, action_set_presets, &mut twice);
+        table("mortality_fragments", &mut self.mortality_fragments, mortality_fragments, &mut twice);
+        table("death_fragments", &mut self.death_fragments, death_fragments, &mut twice);
+        table("characters", &mut self.characters, characters, &mut twice);
+        for tag in hit_tags {
+            if self.hit_tags.contains(&tag) {
+                twice.push(format!("hit_tags.{tag}"));
+            } else {
+                self.hit_tags.push(tag);
+            }
+        }
+        twice
+    }
 }
 
 #[cfg(test)]

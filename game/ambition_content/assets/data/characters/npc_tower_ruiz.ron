@@ -1,0 +1,25 @@
+(
+    characters: {
+        "npc_tower_ruiz": (
+            display_name: "Corporal Ruiz",
+            // The signals corporal at the radio desk.
+            tumbles: true,
+            manifest: "sprites/full/tower_ruiz_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            // A fighter: a soldier. Its kit is the body's, so it fights back when
+            // struck, and joins the player's fight in a dangerous room.
+            default_action_set: "striker_swipe",
+            tags: ["townsfolk", "military_tower", "soldier", "signals", "peaceful"],
+            barks: (
+                idle: ["Copy that.", "*taps the tape printer*"],
+                hall: ["Every dial of the annex ring prints a line on my tape.", "Brandt wants a copy of the tape."],
+            ),
+            hall_dialogue_id: Some("hall_npc_tower_ruiz"),
+        ),
+    },
+)

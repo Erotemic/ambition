@@ -1,0 +1,19 @@
+(
+    characters: {
+        "charged_avecicicic": (
+            display_name: "Avecicicic (charged)",
+            manifest: "sprites/full/charged_avecicicic_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["grotesque", "magical", "speedster", "crude", "charged"],
+            authoring_description: "Avecicicic, charged and crackling.",
+            form_of: Some("avecicicic"),
+        ),
+    },
+)

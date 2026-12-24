@@ -18,7 +18,7 @@ use ambition_characters::control::{DrivingParticipant, PlayerSlot};
 use ambition_items::{Item, ItemEquipRequested, ItemStowRequested, OwnedItems, Stowed};
 use ambition_persistence::save_data::{DurableSection, SectionRead};
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId,
     ConditionOutcome, ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot,
 };
@@ -217,7 +217,7 @@ pub struct CostumesPlugin;
 impl Plugin for CostumesPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ParticipantCostumes>();
-        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<CostumesSection, _, _>(app, mirror, restore);
+        ambition_durable_sections::DurableSectionApp::durable_section::<CostumesSection, _, _>(app, mirror, restore);
         app.publish_command(
             CommandDescriptor {
                 id: CommandId::new(DOMAIN, "wear"),

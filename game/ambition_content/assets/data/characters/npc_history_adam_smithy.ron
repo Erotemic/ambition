@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_history_adam_smithy": (
+            display_name: "Adam Smithy",
+            // Divides the labour of the forge; a parody of Adam Smith.
+            manifest: "sprites/full/history_adam_smithy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 175 cm.
+            standing_height: Some(67.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "peaceful"],
+            barks: (
+                on_hit: ["Ow! The market will correct for that.", "A blow! An externality!"],
+                provoked: ["Do not mistake this hand for the invisible one. The invisible one hits harder."],
+                idle: ["One man draws the wire, one straightens it, a third cuts it...", "*his empty cuff waves at you*", "It is not from the benevolence of the blacksmith that you get your horseshoe."],
+                hall: ["Ten men in a pin factory, each doing one step, make forty-eight thousand pins a day. One man alone makes perhaps one. That is the division of labour. I am the division of the blacksmith.", "I wrote 'invisible hand' three times in my whole life, and nobody has stopped talking about it since. Has anyone read my book on moral sentiments? Nobody has read my book on moral sentiments."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_adam_smithy"),
+        ),
+    },
+)

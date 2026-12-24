@@ -306,10 +306,10 @@ title: creator_intro__rest
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
 <<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
-    Garrett: Alice will want to be back in {$village} before dark. I'll tell her we're done for the day.
+    Garrett: Alice will want to be back in {$village} before supper. I'll tell her we're done for the day.
 <<endif>>
-Garrett: The charger is on the left, past the sandbag. A quick charge is enough most days. Staying on it tonight will end our day.
--> Rest until night.
+Garrett: The charger is on the left, past the sandbag. Once you plug in for the day, we're done until morning.
+-> Rest until morning.
     Garrett: Goodnight, Scout.
     <<command "world.set_flag" "intro_rest_requested" true>>
 -> I'll stay up a bit longer.
@@ -437,10 +437,10 @@ title: alice_workshop__charge
         <<present_speaker "npc_creator">>
         <<command "actor.face" "npc_creator" "@initiator">>
         Garrett: Before I forget, Scout. The charger is at the far left, past the sandbag.
-        Garrett: A quick charge tops you up. Only use the night control when you're done for the day.
+        Garrett: Plug in when you're done for the day. It'll see you through to morning.
     <<else>>
         <<present_speaker "npc_alice">>
-        Alice: Garrett showed me the charger past the sandbag. The night control is for when you're done for the day.
+        Alice: Garrett showed me the charger past the sandbag. Plug in when you're done for the day, and it'll see you through to morning.
     <<endif>>
     <<command "world.set_flag" "intro_recharge_ready" true>>
     <<checkpoint>>
@@ -547,9 +547,10 @@ Bob: Alice found the ford! Let me connect to your map. There, I've added our sur
     <<present_speaker "npc_bob">>
     Bob: I'll try the old survey hatch next. I want to know where those lower passages come out.
 <<endif>>
-Bob: If you'd rather go back, I've put you on our survey pass. The lift in the meadow comes out by the freight gate.
-Bob: Both gates will open for you. Straight west past the ring to Garrett's. The pass won't let you dial.
+Bob: If you'd rather go back, there's a quicker road. I've asked the outpost to open its gates while we're surveying. That's them going up now.
+Bob: Take the lift there, or climb the hoist. Straight west past the ring to Garrett's. You're on our survey pass. It won't let you dial.
 <<command "world.set_flag" "hobford_ga_survey_pass" true>>
+<<command "world.set_flag" "hobford_barrier_lifted" true>>
 <<command "world.set_flag" "hobford_survey_meeting_done" true>>
 <<checkpoint>>
 ===
@@ -646,7 +647,7 @@ title: bob_crypt__dennis
 <<command "world.set_flag" "knows.npc_bob.dennis" true>>
 Bob: What?
 Bob: Garrett? What happened?
--> Raiders. In the night.
+-> Raiders. At first light.
     Bob: Oh, Garrett...
 -> ‹say nothing›
 <<if verdict("world.flag_set", "bob_freed") == "satisfied" or verdict("world.flag_set", "bob_avoided_capture") == "satisfied">>
@@ -876,6 +877,29 @@ Gherkin: Thirty-eight pounds! Go on, pick it up!
 -> ‹go›
 ===
 
+title: hobford_burdock
+---
+<<present_speaker "npc_hobford_burdock">>
+<<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    Burdock: I'm sorry about Garrett. He put the new gears in that pump. It hasn't squeaked since.
+<<else>>
+    Burdock: Mind the hens. They think they own the place.
+<<endif>>
+-> Is the mayor your brother?
+    Burdock: He is. He makes the speeches and I bring the lunch. It works out.
+-> What does the wind pump do?
+    Burdock: Brings the pond up to the barley. You get a good view from the top, if you don't mind heights.
+-> Does the scarecrow work?
+    Burdock: On people, yes. The crow comes every morning to keep it company.
+-> ‹go›
+===
+
+title: hobford_cow
+---
+The cow looks at you. It goes on chewing.
+-> ‹go›
+===
+
 title: hobford_widdershins
 ---
 <<present_speaker "npc_hobford_widdershins">>
@@ -1083,6 +1107,8 @@ title: hobford_duckworth
     Duckworth: Oil, bandages, things we all use. Gordon pays for too much of that out of his own pocket.
 -> What do you do in the party?
     Duckworth: Keep the accounts and keep things off the others. The shield's mostly for Gordon when we meet a spider.
+-> Is the outpost letting you through now? <<if verdict("world.flag_set", "hobford_barrier_lifted") == "satisfied">>
+    Duckworth: They are! In at the freight yard and out through the forest. No ford, no field wall, and nobody has to lift Gordon over anything.
 -> Will you go back to the Barrows?
     Duckworth: I don't think the last trip covered what we spent on repairs. But that's not why we're staying away. It was a close call.
 -> ‹go›
@@ -1507,7 +1533,7 @@ Ranger: Quiet. You're standing on the trail.
 -> What's that on your head?
     Ranger: A head torch. It came through the gate. I've covered the white lens with red cloth. It keeps slipping off. If you see a bit of red cloth on the trail, it's mine.
 -> Did goblins come through here? <<if condition("world.flag_set", "intro_case_in_transit")>>
-    Ranger: In the night, with a handcart. They kept to the road and they didn't stop. The wheel ruts go east, past the burial hills.
+    Ranger: At first light, with a handcart. They kept to the road and they didn't stop. The wheel ruts go east, past the burial hills.
 -> The goblins at the siding are beaten. <<if condition("encounter.cleared", "intro_freight_yard_fight")>>
     Ranger: Thank you. That's one less thing to listen for at night.
 -> ‹go›
@@ -1941,13 +1967,112 @@ title: salt_walk_jean_claude
 -> ‹go›
 ===
 
+title: gate_reader
+---
+// The gatekeeper answers a body that works the reader with no credential.
+<<present_speaker "npc_valley_gatekeeper">>
+<<if verdict("world.flag_set", "hobford_barrier_lifted") == "satisfied">>
+    Gatekeeper: It's green. You can walk through.
+<<else>>
+    Gatekeeper: That reader wants a clearance. You'd need something to show it.
+    -> Who can give me clearance?
+        <<if verdict("world.flag_set", "intro_raid_ready") == "satisfied">>
+            Gatekeeper: Bob, for the survey. He went out to the Barrows and he hasn't checked back in.
+        <<else>>
+            Gatekeeper: Bob, for the survey. He's on the meadow road below us, talking to the mayor.
+        <<endif>>
+    -> Is there another way to Hobford?
+        Gatekeeper: Go down through the grate by the old stones. The public road runs right underneath us.
+<<endif>>
+-> ‹go›
+===
+
+title: outpost_sergeant
+---
+<<present_speaker "npc_authority_sergeant">>
+<<if verdict("world.flag_set", "hobford_dial_smashed") == "satisfied">>
+    Sergeant: A bear. I have to write that down. From where? From up. They'll send it back to me.
+<<elseif verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    Sergeant: I heard about Garrett. He fixed our stove last winter and wouldn't take anything for it.
+    Sergeant: I've put a trooper on the public road. It should have been there already.
+<<elseif verdict("world.flag_set", "hobford_barrier_lifted") == "satisfied">>
+    Sergeant: Gates are open for the survey. Suits me. The town gets to see we don't bite.
+<<else>>
+    Sergeant: Morning. If you're here for the gate, see the gatekeeper. If you're here for breakfast, you've missed it.
+<<endif>>
+-> How many of you are there?
+    Sergeant: Six, counting the gatekeeper. Enough for the towers, the yard and the washing-up.
+-> How long have you been posted here?
+    Sergeant: Three years. The gate's been open for six. The first lot lived in tents. I got them a roof.
+-> What do you do here?
+    Sergeant: Watch the ring. Look after whoever falls out of it feeling ill. Move the freight. It's a small post. I like it.
+-> ‹go›
+===
+
+title: outpost_cadet
+---
+<<present_speaker "npc_authority_cadet">>
+<<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    Cadet: They came right past the valley and we never saw them. I keep going over it.
+<<elseif verdict("world.flag_set", "hobford_barrier_lifted") == "satisfied">>
+    Cadet: I opened the gates! Well, I watched them open. I was standing nearest.
+<<else>>
+    Cadet: Halt! Sorry. You're allowed to be here. It's only the barrier I'm meant to say it at.
+<<endif>>
+-> Is this your first post?
+    Cadet: First week. I asked for somewhere with a view.
+-> What's the town like?
+    Cadet: Agnes brought us a pie. Sergeant says it isn't a bribe if there's enough for everyone.
+-> ‹go›
+===
+
+title: outpost_lookout
+---
+<<present_speaker "npc_authority_soldier_female">>
+Lookout: You climbed up. Most people just wave.
+-> What can you see from here?
+    Lookout: Hobford's chimneys that way. The forest that way. In between, sheep.
+-> Is anything out there?
+    Lookout: East of the burial hills, sometimes there's smoke. It's outside our perimeter, so I write it down.
+-> ‹go›
+===
+
+title: outpost_road_guard
+---
+<<present_speaker "npc_authority_soldier_female">>
+Trooper: I saw their smoke for a week. I wrote it down every time.
+Trooper: I'm staying on the road until somebody tells me to stop.
+-> ‹go›
+===
+
+title: outpost_off_duty
+---
+<<present_speaker "npc_authority_soldier">>
+Trooper: I'm off until six. Take a stool, if you like.
+-> Do you like it here?
+    Trooper: I do. The bunks are short and the stew's from town. My last post was the other way round.
+-> Who has the top bunk?
+    Trooper: The cadet. Nobody told them about the stovepipe.
+-> ‹go›
+===
+
 title: viaduct_watch
 ---
 <<present_speaker "npc_authority_gatekeeper">>
 <<if verdict("world.flag_set", "hobford_ga_survey_pass") == "satisfied">>
-Watch officer: Bob sent word. Follow the ridge west to the workshop. Keep clear of the freight track.
+Imre: Bob sent word. Straight through, past the ring, and the ridge road takes you to the workshop.
+<<elseif verdict("world.flag_set", "hobford_barrier_lifted") == "satisfied">>
+Imre: The gates are open. Stay on the paving and mind the ring.
 <<else>>
-Watch officer: Freight goes east. The ring is to the west. You need clearance to cross the precinct. The forest road is open to anyone.
+Imre: This side's freight. You need clearance to go through to the ring.
+-> What about this device? <<if condition("inventory.holds", "gateauthorization")>>
+    Imre: That's one of ours. Where did you... No. It's live, and it's got clearance. That's the only question I'm paid to ask.
+    <<command "world.set_flag" "hobford_barrier_lifted" true>>
+    Imre: Gates are opening.
+-> Who gives clearance?
+    Imre: Bob does, while the survey's on. He's down on the meadow road with the mayor.
+-> How do I get to the other side?
+    Imre: The hoist, then the road under us. Everybody in Hobford uses it.
 <<endif>>
 -> ‹go›
 ===

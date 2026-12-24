@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_eureka_petra_dish": (
+            display_name: "Petra Dish",
+            // Keeps QED-TV's front desk.
+            manifest: "sprites/full/eureka_petra_dish_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "eureka", "peaceful"],
+            barks: (
+                idle: ["Sign in, please. Mr. Force does not sign in. He is announced.", "The dish is a culture. Please do not tidy it."],
+                hall: ["I keep the front desk of QED-TV, and a Petri dish of something hopeful.", "Every guest asks for the horse. The horse asks for a mirror."],
+            ),
+            hall_dialogue_id: Some("hall_npc_eureka_petra_dish"),
+        ),
+    },
+)

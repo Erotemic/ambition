@@ -1,0 +1,25 @@
+(
+    characters: {
+        "npc_general_hero": (
+            display_name: "General Hero",
+            // The knight who came back, redrawn 2026-10-23 (`general_hero_v2`);
+            // the old sheet is still published as `general_hero`.
+            manifest: "sprites/full/general_hero_v2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 185 cm.
+            standing_height: Some(71.6),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["hub", "peaceful"],
+        barks: (
+            on_hit: ["This changes nothing!", "I've bled for worse causes!", "Courage costs!"],
+            provoked: ["CHARGE!"],
+            idle: ["A hero's work is never done.", "Stand ready. Always.", "The enemy doesn't announce itself."],
+            hall: ["Standing ready looks a lot like standing around. It isn't.", "The medals weigh what they cost. Roughly."],
+        ),
+        hall_dialogue_id: Some("hall_npc_general_hero"),
+        ),
+    },
+)

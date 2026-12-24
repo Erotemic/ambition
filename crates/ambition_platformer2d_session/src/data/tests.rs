@@ -196,7 +196,7 @@ fn every_live_music_track_resolves_under_web_served_assets() {
         &ambition_asset_manager::content_library::LibrarySnapshot::default(),
         &config,
         &character_catalog,
-        &boss_catalog,
+        boss_catalog.sprite_filenames(),
         &music,
         &manifest,
     );

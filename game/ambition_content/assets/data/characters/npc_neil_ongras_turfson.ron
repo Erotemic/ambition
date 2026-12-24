@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_neil_ongras_turfson": (
+            display_name: "Neil onGras Turfson",
+            manifest: "sprites/full/neil_ongras_turfson_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 188 cm.
+            standing_height: Some(72.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["story", "scientist", "cosmic_naturalist", "touch_grass", "peaceful"],
+        barks: (
+            idle: ["Well, actually, that trajectory is wrong.", "The universe owes you no coyote time."],
+            hall: ["Actually, the physics of that jump is wrong, and I will be explaining why for the remainder of the room.", "The universe is under no obligation to make your platforming feel good.", "Have you considered going outside? I am contractually required to ask.", "Well, actually, the grass is also made of stars. Touch it anyway."],
+        ),
+        hall_dialogue_id: Some("hall_npc_neil_ongras_turfson"),
+        ),
+    },
+)

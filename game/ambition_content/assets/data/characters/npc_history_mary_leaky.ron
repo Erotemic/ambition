@@ -1,0 +1,26 @@
+(
+    characters: {
+        // Made by chargen with hand-drawn overlay art
+        // (`data/townsfolk/<target>.chargen.yaml`,
+        // `data/overlays/<target>.overlay.svg`). Prehistory has no famous names:
+        // its residents are original people, and the scientists are parodies.
+        "npc_history_mary_leaky": (
+            display_name: "Mary Leaky",
+            // A paleoanthropologist with a brush and a bucket that leaks; a parody of Mary Leakey, who found the Laetoli footprints.
+            manifest: "sprites/full/history_mary_leaky_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(62.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "cradle", "peaceful"],
+            barks: (
+                idle: ["Mind where you step. Someone stepped here 3.7 million years ago and we are still measuring it.", "Brush, brush, brush. Never a spade.", "Has anyone seen my water? It was in this bucket."],
+                hall: ["Two people walked through wet volcanic ash, side by side, and it set like plaster. Footprints are the only fossil of a moment.", "Forty years of digging. The bucket has leaked for thirty-nine of them. I have stopped mentioning it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_mary_leaky"),
+        ),
+    },
+)

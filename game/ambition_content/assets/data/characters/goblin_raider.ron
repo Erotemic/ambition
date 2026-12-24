@@ -1,0 +1,30 @@
+(
+    characters: {
+        // A LOOK of the goblin (Jon, 2026-10-18: "Keep all 3 variants of goblins
+        // ... They can be different skins for smash"): the fantasy raider: olive skin, a leather tunic, a hooked nose. Its own sheet
+        // on the goblin's skeleton and moves; `smash_skin` lets Smash offer it.
+        "goblin_raider": (
+            sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
+            display_name: "Goblin (Raider)",
+            tumbles: true,
+            manifest: "sprites/full/goblin_raider_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_action_set: "striker_swipe",
+            attack_vfx: Some("goblin_strike_fx"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            contact_damage: Some((strength: 0.70, amount: 1)),
+            named_autonomous_profile: Some("medium_striker"),
+            max_health: Some(5),
+            tags: ["enemy", "base", "smash_skin", "goblin"],
+            // A look of the goblin says what the goblin says.
+            barks: (
+                on_hit: ["Gah! Watch it!", "Dirty trick!", "I'll remember that!"],
+                provoked: ["Come on then!"],
+                hall: ["My cave is UNGUARDED right now. Do you understand?", "I bite ankles professionally. It's a craft."],
+            ),
+            form_of: Some("goblin"),
+        ),
+    },
+)

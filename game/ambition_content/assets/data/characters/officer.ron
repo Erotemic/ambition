@@ -1,0 +1,43 @@
+(
+    characters: {
+        "officer": (
+            mount: Some((pilotable_classes: ["patrol"])),
+            display_name: "The Officer",
+            tumbles: true,
+            manifest: "sprites/full/officer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.7),
+            composition: None,
+            // The brawler archetype's preset, for the reason the Pugnacious
+            // Polygon's row gives: an unarmed MainHall melee fighter is still a
+            // MainHall melee fighter.
+            default_brain: "melee_brute_striker",
+            // He carries a sidearm: his `shoot` clip puts it in his hand, and his
+            // neutral special asks the body for its ranged action. It is not a held
+            // item: the gun is on his own sheet, and an item would put two guns in
+            // one hand.
+            default_action_set: "officer_sidearm",
+            // Its strikes draw its own sheet (`officer_strike_fx`), not the stand-in wedge.
+            attack_vfx: Some("officer_strike_fx"),
+            // The brawler archetype's speed: he is that archetype.
+            locomotion: Some((run_speed: 230.0, move_style: Walk)),
+            max_health: Some(6),
+            tags: ["humanoid", "brawler", "easter_egg", "playable_candidate", "svg_rigged"],
+            authoring_description: "A broad, plainly drawn law officer in a dark t-shirt, work jeans, boots and a grey campaign hat -- out of uniform from the neck down and entirely in character from the neck up. He follows the Pugnacious Polygon brawler template for every normal: no held props, and swings read by what they do to the AIR rather than by a blade catching light. The one exception is his sidearm, which is drawn on his own sheet -- a duty holster on his back and a service pistol his shoot clip puts in his fist -- not a held prop.",
+            gameplay_description: "Fire the pistol with neutral special. Use side special to ride the patrol car across a gap. Jump off the car to keep your double jump, or dodge to drop. Use up special to jump and push rivals away. Use down special to tear off the shirt. The Officer moves more slowly and hits harder. Use down special again to get his speed back.",
+            fallback_dialogue: [
+                "I'm not here for you. Yet.",
+                "Everybody's a civilian until they aren't.",
+                "Do this the easy way. Please.",
+            ],
+            barks: (
+                idle: ["That's far enough.", "Hands where I can see them."],
+                on_hit: ["Cute.", "Last warning."],
+                provoked: ["You're going to want to sit down."],
+            ),
+            hall_dialogue_id: Some("hall_officer"),
+        ),
+    },
+)

@@ -1,0 +1,49 @@
+(
+    characters: {
+        // ===== Giant GNU Fist (the giant's two limb bodies, conducted by
+        // GNU-ton). A brainless actor body rendering the single-fist
+        // `giant_gnu_fist` sheet; its definition takes its body from that
+        // sheet at the giant's scale. Its Hall voice leans into the absurdity
+        // of a separately cataloged, boss-driven hand instead of explaining it
+        // away.
+        "npc_giant_gnu_hands": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Giant GNU Hand",
+            // A part of the giant: the giant carries the label.
+            nameplate: false,
+            manifest: "sprites/full/gnu_ton_boss/giant_gnu_fist_spritesheet.ron",
+            // Its face is the pair of hands the generator still draws for it.
+            portrait: Some((
+                image: "sprites/full/gnu_ton_boss/giant_gnu_hands_portraits.png",
+                manifest: "sprites/full/gnu_ton_boss/giant_gnu_hands_portraits.ron",
+                default_clip: "default",
+                still_clip: "",
+            )),
+            tier: Giant,
+            body_kind: Wide,
+            composition: None,
+            default_action_set: "peaceful",
+            // The fist sheet's authored body, at the giant's scale.
+            posed_body: Some(SameAs("npc_giant_gnu")),
+            // GNU-ton poses the fists each tick (`bosses::gnu_ton::conductor`), so
+            // this gait and policy are not used. The conductor makes the hit
+            // volumes; the fist only carries them.
+            locomotion: Some((run_speed: 0.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            guards: [(
+                faces: Around,
+                open_above: false,
+                lowered_in: ["none"],
+                deflect: (rebound_speed: 120.0, rebound_lift: 350.0, lockout_s: 0.1, hitstop_s: 0.05, push: 0.0),
+            )],
+            max_health: Some(42),
+            // Lighter than the giant, heavy enough to feel solid.
+            mass: Some(2.0),
+            tags: ["limb", "giant"],
+            barks: (
+                hall: ["Talk to the hand. Appointment required for the giant.", "I am right-handed on alternate Tuesdays.", "Pointing is free. Punching is billable."],
+            ),
+            part_of: Some("npc_giant_gnu_whole"),
+        ),
+    },
+)

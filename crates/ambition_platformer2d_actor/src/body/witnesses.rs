@@ -4,7 +4,7 @@
 //! resident's personal foe. The residents' social pass writes it
 //! (`social::observe_harm`), and their lives and conditions read it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomWrite};
 use bevy::prelude::Resource;
@@ -32,14 +32,67 @@ ambition_persistence::canonical_encoding!(HarmFact {
 /// strike with no injury is forgotten.
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct ResidentWitnesses {
-    pub(crate) settled: BTreeSet<HarmFact>,
-    pub(crate) recent: Vec<(RoomWrite, SeenAttack)>,
-    /// What is owed for broken things (`body/property.rs`).
-    pub(crate) bills: super::property::Bills,
+    pub settled: BTreeSet<HarmFact>,
+    pub recent: Vec<(RoomWrite, SeenAttack)>,
+    /// What is owed for broken things.
+    pub bills: Bills,
+}
+
+/// One row of a bill: a thing that broke, or a payment (worth below zero).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+pub struct BillRow {
+    pub owner: String,
+    /// The body that broke it, by its lasting identity.
+    pub source: String,
+    pub thing: String,
+    pub tick: u64,
+    pub worth: i32,
+}
+
+ambition_persistence::canonical_encoding!(BillRow { owner, source, thing, tick, worth });
+
+/// What is owed to whom. A row stays `recent` until no rewind can reach it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Bills {
+    pub settled: BTreeSet<BillRow>,
+    pub recent: Vec<(RoomWrite, BillRow)>,
+}
+
+impl Bills {
+    pub fn rows(&self) -> impl Iterator<Item = &BillRow> {
+        self.settled.iter().chain(self.recent.iter().map(|(_, row)| row))
+    }
+
+    pub fn owed(&self, owner: &str, source: &str) -> i32 {
+        self.rows().filter(|row| row.owner == owner && row.source == source).map(|row| row.worth).sum::<i32>().max(0)
+    }
+
+    pub fn write(&mut self, written: RoomWrite, row: BillRow) {
+        self.recent.push((written, row));
+    }
+
+    /// Rows past the rewind horizon settle, and a paid bill goes away.
+    pub fn settle(&mut self, now: u64) {
+        if !self.recent.iter().any(|(write, _)| write.beyond_the_horizon(now)) {
+            return;
+        }
+        let (old, recent): (Vec<_>, Vec<_>) = self.recent.drain(..).partition(|(write, _)| write.beyond_the_horizon(now));
+        self.recent = recent;
+        self.settled.extend(old.into_iter().map(|(_, row)| row));
+        let mut sums = BTreeMap::<(String, String), i32>::new();
+        for row in &self.settled {
+            *sums.entry((row.owner.clone(), row.source.clone())).or_default() += row.worth;
+        }
+        self.settled.retain(|row| sums[&(row.owner.clone(), row.source.clone())] != 0);
+    }
+
+    pub fn retract(&mut self, room: LiveRoomInstance, saved_at: u64) {
+        self.recent.retain(|(written, _)| !written.retracted_by(room, saved_at));
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum SeenAttack {
+pub enum SeenAttack {
     Harm(HarmFact),
     Strike { observer: String, source: String },
 }
@@ -67,13 +120,13 @@ impl ResidentWitnesses {
         ambition_platformer2d_core::snapshot::checksum_bytes(text.as_bytes())
     }
 
-    pub(crate) fn facts(&self) -> impl Iterator<Item = &HarmFact> {
+    pub fn facts(&self) -> impl Iterator<Item = &HarmFact> {
         self.settled
             .iter()
             .chain(self.recent.iter().filter_map(|(_, attack)| attack.harm()))
     }
 
-    pub(crate) fn sources<'a>(
+    pub fn sources<'a>(
         &'a self,
         observer: &'a str,
         room: LiveRoomInstance,
@@ -86,7 +139,7 @@ impl ResidentWitnesses {
         })
     }
 
-    pub(crate) fn active_rooms(
+    pub fn active_rooms(
         &self,
         now: u64,
     ) -> impl Iterator<Item = LiveRoomInstance> + Clone + '_ {
@@ -95,18 +148,18 @@ impl ResidentWitnesses {
         })
     }
 
-    pub(crate) fn witnessed(&self, observer: &str, victim: &str, fatal: bool) -> bool {
+    pub fn witnessed(&self, observer: &str, victim: &str, fatal: bool) -> bool {
         self.facts().any(|fact| {
             fact.observer == observer && fact.victim == victim && (!fatal || fact.fatal)
         })
     }
 
-    pub(crate) fn distrusts(&self, observer: &str, source: &str) -> bool {
+    pub fn distrusts(&self, observer: &str, source: &str) -> bool {
         self.facts()
             .any(|fact| fact.observer == observer && fact.source == source)
     }
 
-    pub(crate) fn settle(&mut self, now: u64) {
+    pub fn settle(&mut self, now: u64) {
         if self
             .recent
             .iter()
@@ -123,5 +176,25 @@ impl ResidentWitnesses {
                 }
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bill_adds_up_and_goes_away_when_it_is_paid() {
+        let written = |tick| RoomWrite { room: LiveRoomInstance::from_ordinal(1), tick };
+        let row = |thing: &str, tick, worth| BillRow { owner: "mae".into(), source: "slot:0".into(), thing: thing.into(), tick, worth };
+        let mut bills = Bills::default();
+        bills.write(written(10), row("whistle_mug_1", 10, 1));
+        bills.write(written(11), row("whistle_mirror", 11, 30));
+        assert_eq!((bills.owed("mae", "slot:0"), bills.owed("mae", "slot:1")), (31, 0));
+        bills.retract(LiveRoomInstance::from_ordinal(1), 10);
+        assert_eq!(bills.owed("mae", "slot:0"), 1, "a rewind takes back the mirror");
+        bills.write(written(20), row("paid", 20, -1));
+        bills.settle(1_000_000);
+        assert_eq!(bills, Bills::default());
     }
 }

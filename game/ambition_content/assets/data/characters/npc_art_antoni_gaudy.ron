@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_art_antoni_gaudy": (
+            display_name: "Antoni Gaudy",
+            // Builds a cathedral that is never finished; a parody of Antoni Gaudi.
+            manifest: "sprites/full/art_antoni_gaudy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "art", "peaceful"],
+            barks: (
+                on_hit: ["Careful! That tile was already broken. Properly.", "Not the model!"],
+                provoked: ["There is no straight line in nature, and there will be none in your face."],
+                idle: ["Straight lines belong to men. Curves belong to God.", "Another spire. It will be done soon. Soon."],
+                hall: ["My client is not in a hurry. That is lucky, because neither am I.", "Break the tile, then build with the pieces. It is the only way to make a thing that bends."],
+            ),
+            hall_dialogue_id: Some("hall_npc_art_antoni_gaudy"),
+        ),
+    },
+)

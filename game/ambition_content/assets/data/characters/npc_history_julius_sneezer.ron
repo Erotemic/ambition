@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_history_julius_sneezer": (
+            display_name: "Julius Sneezer",
+            // Has a cold and trusts nobody; a parody of Julius Caesar.
+            manifest: "sprites/full/history_julius_sneezer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "classical", "peaceful"],
+            barks: (
+                on_hit: ["Et tu? No, wait. I do not know you."],
+                idle: ["Veni, vidi... ACHOO.", "Et tu, tissue?", "Beware the Ides of March. And the pollen of April."],
+                hall: ["I came, I saw, I conquered. Then I sneezed on the Senate. They took it very personally.", "Dictator for life, they made me. It was not a long contract."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_julius_sneezer"),
+        ),
+    },
+)

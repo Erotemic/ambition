@@ -1,0 +1,39 @@
+(
+    characters: {
+        // A soldier of Leclerc's expedition (1802), which Napoleon sent to
+        // take Saint-Domingue back. A soldier, not a caricature: a bicorne, a
+        // blue coat, a musket with a bayonet.
+        "napoleonic_grenadier": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Grenadier of Leclerc's Army",
+            manifest: "sprites/full/napoleonic_grenadier_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "napoleonic_grenadier_thrust",
+            locomotion: Some((run_speed: 140.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 460.0,
+                attack_range: 52.0,
+                patrol_effort: 0.5,
+                chase_effort: 0.8,
+                // A drilled thrust, and a step back to guard.
+                retreat_after_swing_s: 0.4,
+                attack_cooldown_s: 0.9,
+                tactics: (notice_s: 0.4, waits_its_turn: true, footsies: Some((hold_px: 90.0, wait_s: 0.5)), flinch_back_s: 0.3),
+            )),
+            max_health: Some(4),
+            mass: Some(3.0),
+            tags: ["enemy", "history", "haitian_revolution", "soldier"],
+        barks: (
+            on_hit: ["Aagh!", "*he stumbles back and comes to guard again*"],
+            provoked: ["En garde!"],
+            idle: ["*he wipes his face; the heat never stops*", "These mountains go on for ever.", "*he looks up at the ridge, where something moved*"],
+            hall: ["They told us it would be a short campaign. Of the tens of thousands they sent, most never went home: the war took many, and yellow fever took more.", "We came to take an island back. The island had other plans."],
+        ),
+        hall_dialogue_id: Some("hall_napoleonic_grenadier"),
+        ),
+    },
+)

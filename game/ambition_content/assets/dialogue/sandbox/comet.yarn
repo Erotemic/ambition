@@ -1,0 +1,114 @@
+title: comet_hermit
+---
+// The Man Who Lives on a Comet: the first voyage of the Interplanetary Society.
+// Carl tells of it in `eureka.yarn`. The three guests are asked in their own
+// nodes: Elias (`frontier.yarn`), the Patent Clerk (`eureka.yarn`) and the
+// Green Alien Mechanic (`hall.yarn`). Quest: `comet_dinner`.
+<<present_speaker "npc_weird_hermit">>
+<<if verdict("world.flag_set", "comet_dinner_over") == "satisfied">>
+    Hermit: Good dinner. Loud. I've put the next one on the calendar.
+    -> When is it?
+        Hermit: When we come back round. Seventy-six years. Bring a salad.
+    -> Is it quieter now?
+        Hermit: Much. (He listens to it.) I might leave the lamp on.
+    -> Goodbye.
+<<elseif verdict("world.flag_set", "comet_guests_ready") == "satisfied">>
+    Hermit: They all came. (He counts the chairs, then the people.) I've only ever had the plates for it.
+    -> Let's eat.
+        <<jump comet_dinner>>
+    -> In a minute.
+        Hermit: Take your time. They're not going anywhere. Well. We all are. But together.
+<<elseif verdict("world.flag_set", "comet_dinner_on") == "satisfied">>
+    Hermit: I've washed the plates. Three guests, you said.
+    <<if verdict("world.flag_set", "comet_elias_coming") == "satisfied">>
+        Hermit: The prospector's coming. He sent word that he has stories. Plural.
+    <<else>>
+        Hermit: Somebody from the orange one. They're dry down there. They'd like the soup.
+    <<endif>>
+    <<if verdict("world.flag_set", "comet_clerk_coming") == "satisfied">>
+        Hermit: The clerk's coming. He wrote to ask what time it is here. I had to think.
+    <<else>>
+        Hermit: Somebody from the blue one. I see their lights go on at night, all at once, like they've agreed on it.
+    <<endif>>
+    <<if verdict("world.flag_set", "comet_mechanic_coming") == "satisfied">>
+        Hermit: The green one's coming. I've put the good spoons where I can see them.
+    <<else>>
+        Hermit: Somebody from the little moon. They wave. I've never known who at.
+    <<endif>>
+<<else>>
+    Hermit: You're standing on my lawn. (He looks at you for some time.) Nobody's ever stood on my lawn.
+    -> Why is there a house on a comet?
+        Hermit: Where else would I keep the lamp?
+    -> Who is the table for?
+        Hermit: Me. (There are six plates.) I like to set it properly.
+        -> I could bring somebody.
+            Hermit: To dinner? (He straightens a fork that was already straight.) I came out here for the quiet, you know.
+            Hermit: Three would do. One from each place I can see from the porch. The orange one, the blue one, and the little green one that waves.
+            <<command "world.set_flag" "comet_sighted" true>>
+            <<command "world.set_flag" "comet_dinner_on" true>>
+        -> It looks very nice.
+            Hermit: Thank you. Nobody's ever said.
+    -> Sorry about the lawn.
+        Hermit: It'll grow back. It's got nothing else to do.
+<<endif>>
+===
+
+title: comet_dinner
+---
+<<present_speaker "npc_weird_hermit">>
+Hermit: Everybody sit where there's a plate.
+<<present_speaker "npc_frontier_prospector">>
+Elias: So there I am, up to my knees in the creek, and I look down, and what do I see?
+<<present_speaker "special_patent_clerk">>
+Patent Clerk: At what time was this?
+<<present_speaker "npc_frontier_prospector">>
+Elias: (He puts down his spoon.) Forty years I've told that one. Nobody ever asked.
+<<present_speaker "green_alien_mechanic">>
+Green Alien Mechanic: What is this?
+<<present_speaker "npc_weird_hermit">>
+Hermit: Apple.
+<<present_speaker "green_alien_mechanic">>
+Green Alien Mechanic: And this?
+<<present_speaker "npc_weird_hermit">>
+Hermit: The other apple.
+<<present_speaker "npc_carl_stargan">>
+Carl Stargan: Look up. Every one of us can see home from this table. I have never been at a table like that.
+<<present_speaker "npc_anne_druid">>
+Anne Druid: Hush, all of you, one moment. (She holds up a microphone.) I came for the quiet.
+Anne Druid: ...
+Anne Druid: Nine seconds. That's the best nine seconds I have.
+<<present_speaker "npc_weird_hermit">>
+Hermit: That's what I moved out here for. (He passes the bread.) It's better with somebody else not talking.
+Hermit: Here. This came with the house. It goes very fast. I never had anywhere to be.
+<<command "world.set_flag" "comet_dinner_over" true>>
+===
+
+title: comet_elias
+---
+<<present_speaker "npc_frontier_prospector">>
+Elias: Six people here and not one has heard about the lead. I'm pacing myself.
+===
+
+title: comet_clerk
+---
+<<present_speaker "special_patent_clerk">>
+Patent Clerk: There is no clock here. I am neither early nor late. I keep checking.
+===
+
+title: comet_mechanic
+---
+<<present_speaker "green_alien_mechanic">>
+Green Alien Mechanic: Whoever built the engine on this did lovely work. There isn't one? Then I have some questions.
+===
+
+title: comet_anne
+---
+<<present_speaker "npc_anne_druid">>
+Anne Druid: Every place has its own quiet. This one has a lamp in it. I can hear it not being plugged in.
+===
+
+title: comet_carl
+---
+<<present_speaker "npc_carl_stargan">>
+Carl Stargan: I measured the house four times. It is a house. I brought a pie, in case that was the next question.
+===

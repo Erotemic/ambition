@@ -6,7 +6,7 @@
 //! persistence and combat-owned write vocabulary without adding a new dependency
 //! edge between those crates.
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId,
     ConditionOutcome, ParamKind, ParamSpec,
 };
@@ -48,7 +48,7 @@ pub fn flag_set(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         );
     };
     ConditionOutcome::from_bool(save.data().flag(flag), || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+        ambition_authored_logic::WhyNot::new(
             "world.flag_set",
             flag,
             "the save has no such flag set",
@@ -103,7 +103,7 @@ pub fn switch_on(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         );
     };
     ConditionOutcome::from_bool(save.data().switch(switch), || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+        ambition_authored_logic::WhyNot::new(
             "world.switch_on",
             switch,
             "the mechanism is not latched on",
@@ -151,7 +151,7 @@ pub fn set_flag_descriptor() -> CommandDescriptor {
 /// a different road than the same effect takes from a chest, a pickup or an
 /// interaction — which is the second-authority shape this contract exists to
 /// remove.
-pub fn set_flag(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+pub fn set_flag(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let Some(flag) = args[0].as_name() else {
         return CommandOutcome::refused("`flag` must be a name");
@@ -205,7 +205,7 @@ pub fn sound_descriptor() -> CommandDescriptor {
 /// story, a Yarn line or a scene's `Command` beat can sound a cue without
 /// holding the room. Only the listeners of the asking room hear it. A
 /// composition with no sound channel plays nothing; the line is not wrong.
-pub fn sound(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+pub fn sound(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(cue) = args[0].as_name() else {
         return CommandOutcome::refused("`cue` must be a name");
     };
@@ -236,7 +236,7 @@ pub fn advance_clock_descriptor() -> CommandDescriptor {
 /// morning comes). The clock goes forward to the phase's start hour today, or
 /// tomorrow when that hour has passed; it never goes back. A composition with
 /// no day cycle refuses it.
-pub fn advance_clock(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+pub fn advance_clock(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_time::{DayClock, DayCycle, DayPhase};
     let Some(cycle) = world.get_resource::<DayCycle>().copied() else {
         return CommandOutcome::refused("the world has no day cycle");
@@ -280,7 +280,7 @@ pub fn wait_descriptor() -> CommandDescriptor {
 /// `world.wait`: the clock goes forward by `hours` (and past midnight into
 /// the next day). It never goes back. A composition with no day cycle
 /// refuses it.
-pub fn wait(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+pub fn wait(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_time::{DayClock, DayCycle};
     let Some(cycle) = world.get_resource::<DayCycle>().copied() else {
         return CommandOutcome::refused("the world has no day cycle");
@@ -312,7 +312,7 @@ pub fn wait_until_descriptor() -> CommandDescriptor {
 }
 
 /// `world.wait_until`: see [`wait_until_descriptor`].
-pub fn wait_until(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+pub fn wait_until(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_time::{DayClock, DayCycle, DayPhase};
     let Some(phase) = args[0].as_name().and_then(DayPhase::from_key) else {
         return CommandOutcome::refused("`phase` must be morning, day, evening or night");
@@ -375,7 +375,7 @@ pub fn day_phase(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::unanswerable("the world has no day cycle");
     };
     ConditionOutcome::from_bool(clock.phase(cycle) == phase, || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+        ambition_authored_logic::WhyNot::new(
             "world.day_phase",
             args[0].as_name().unwrap_or_default(),
             "the day clock is in another phase",
@@ -411,7 +411,7 @@ pub fn travel_players_descriptor() -> CommandDescriptor {
 /// room-travel request for each controlled body; the room lifecycle admits
 /// or refuses each one as it does a door. A scene runs its commands after the
 /// tick's admission, so the request is kept for the next one.
-pub fn travel_players(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+pub fn travel_players(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(room), Some(zone)) = (args[0].as_name(), args[1].as_name()) else {
         return CommandOutcome::refused("`room` and `zone` must be names");
     };
@@ -469,7 +469,7 @@ pub fn set_region_descriptor() -> CommandDescriptor {
 }
 
 /// `world.set_region`: see [`set_region_descriptor`].
-pub fn set_region(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+pub fn set_region(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(region), Some(state)) = (args[0].as_name(), args[1].as_name()) else {
         return CommandOutcome::refused("`world.set_region` takes a region and a state");
     };
@@ -510,7 +510,7 @@ pub fn region_is(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::unanswerable("no save layer is installed");
     };
     ConditionOutcome::from_bool(save.data().flag(&region_state_flag(region, state)), || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new("world.region_is", region, "the region is in another state")
+        ambition_authored_logic::WhyNot::new("world.region_is", region, "the region is in another state")
     })
 }
 
@@ -529,17 +529,17 @@ pub struct WorldFactConditionsPlugin;
 
 impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
-        use ambition_platformer2d_shared_tangle::authored_logic::{
+        use ambition_authored_logic::{
             PublishCommand, PublishCondition,
         };
         app.publish_condition(flag_set_descriptor(), flag_set);
         app.publish_condition(switch_on_descriptor(), switch_on);
         app.publish_condition(crate::world_values::value_is_descriptor(), crate::world_values::value_is);
         app.publish_condition(crate::world_values::count_at_least_descriptor(), crate::world_values::count_at_least);
-        app.publish_deferred_command(set_flag_descriptor(), set_flag, ambition_platformer2d_shared_tangle::authored_logic::Deferred {
+        app.publish_deferred_command(set_flag_descriptor(), set_flag, ambition_authored_logic::Deferred {
             outcomes: FLAGS_WRITTEN,
             // The effect bus checks the ticket before it writes.
-            cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket,
+            cancel: ambition_authored_logic::DeferredCancel::PendingTicket,
         });
         app.publish_command(sound_descriptor(), sound);
         app.publish_command(advance_clock_descriptor(), advance_clock);

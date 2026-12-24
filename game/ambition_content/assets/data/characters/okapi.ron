@@ -1,0 +1,19 @@
+(
+    characters: {
+        "okapi": (
+            display_name: "Okapi",
+            manifest: "sprites/full/okapi_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(70.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "giraffid", "forest", "browser", "quadruped", "no_hands"],
+            cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
+            barks: (idle: ["*licks its own ear with a long blue tongue*"], hall: ["*licks its own ear with a long blue tongue*"]),
+            hall_dialogue_id: Some("hall_okapi"),
+            max_health: Some(6),
+        ),
+    },
+)

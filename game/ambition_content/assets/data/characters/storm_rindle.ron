@@ -1,0 +1,19 @@
+(
+    characters: {
+        "storm_rindle": (
+            display_name: "Storm Rindle",
+            manifest: "sprites/full/storm_rindle_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["grotesque", "magical", "troublesome", "speedster", "storm"],
+            authoring_description: "Rindle charged with a crackling storm, on the speedster rig.",
+            form_of: Some("rindle"),
+        ),
+    },
+)

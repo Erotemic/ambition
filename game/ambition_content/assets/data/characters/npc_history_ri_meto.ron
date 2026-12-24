@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_ri_meto": (
+            display_name: "Ri-meto",
+            // An original Marshallese navigator (ri-meto), with a stick chart of the swells.
+            manifest: "sprites/full/history_ri_meto_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "marshalls", "peaceful"],
+            barks: (
+                idle: ["Close your eyes. Feel the swell.", "*he traces a curved stick with his finger*", "The east swell is strong today."],
+                hall: ["Sticks for the swells, shells for the islands. Where the bent swells cross, the canoe rocks in its own way: an island is near.", "You learn the chart on land, and leave it at home. At sea you read the water with your body."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_ri_meto"),
+        ),
+    },
+)

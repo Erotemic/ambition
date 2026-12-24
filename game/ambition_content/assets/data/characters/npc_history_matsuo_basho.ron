@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_matsuo_basho": (
+            display_name: "Matsuo Bashō",
+            // Matsuo Bashō (1644-1694), the poet, as a travelling wanderer in a dark robe and straw hat, with a walking staff.
+            manifest: "sprites/full/history_matsuo_basho_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 158 cm.
+            standing_height: Some(61.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "edo", "peaceful"],
+            barks: (
+                idle: ["Seventeen sounds. Not one more.", "*he looks at the pond for a long time*", "Every day is a journey, and the journey itself is home."],
+                hall: ["In 1689 I left my house in Edo and walked north with my friend Sora: some 2,400 kilometres in 150 days. The book of it is The Narrow Road to the Deep North.", "My most famous poem is about a frog jumping into an old pond. People have argued about it for three hundred years. It is about a frog. And the sound of water."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_matsuo_basho"),
+        ),
+    },
+)

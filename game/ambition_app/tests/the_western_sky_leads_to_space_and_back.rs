@@ -204,6 +204,14 @@ fn a_flight_comes_down_among_the_aliens() {
     assert!(rooms[3].starts_with("alien_moon_"), "{rooms:?}");
 }
 
+#[test]
+fn a_flight_comes_down_on_the_comet() {
+    let comet = &PLANETS[3];
+    let rooms = cross(comet, false);
+    assert_eq!(rooms[..3], [WESTERN, SPACE, comet.sky], "{rooms:?}");
+    assert!(rooms[3].starts_with("comet_"), "{rooms:?}");
+}
+
 /// A blow breaks a large rock, and its two pieces are there on the next ticks.
 #[test]
 fn a_rock_comes_apart_when_it_is_struck() {

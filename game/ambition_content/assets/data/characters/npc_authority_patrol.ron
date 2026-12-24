@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_authority_patrol": (
+            display_name: "GA Patrol Officer",
+            tumbles: true,
+            manifest: "sprites/full/authority_patrol_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(69.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "authority_guard_strike",
+            provoked_profile: Some("gate_guard"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            max_health: Some(9),
+            tags: ["authority", "military", "humanoid"],
+            barks: (
+                idle: ["Same route, every hour. The route has never complained.", "Evening. It is always evening on the night shift."],
+                hall: ["Patrol Officer. I walk so the map stays true.", "Nothing to report is a report. I file it twice."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_patrol"),
+        ),
+    },
+)

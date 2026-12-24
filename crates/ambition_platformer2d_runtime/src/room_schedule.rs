@@ -64,7 +64,7 @@ pub(crate) fn carry_crossing_bodies(
             ((was.top() - body.bottom()).abs() <= 2.0 && was.left() < body.right() && was.right() > body.left()).then_some(delta)
         });
         if let Some(delta) = carried {
-            kin.pos += delta;
+            ae::movement::carry_body(&mut kin, None, delta);
         }
     }
 }

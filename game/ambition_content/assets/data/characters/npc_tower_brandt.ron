@@ -1,0 +1,25 @@
+(
+    characters: {
+        "npc_tower_brandt": (
+            display_name: "Major Brandt",
+            // The General's adjutant in the war room.
+            tumbles: true,
+            manifest: "sprites/full/tower_brandt_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 176 cm.
+            standing_height: Some(68.2),
+            composition: None,
+            default_brain: "stand_still",
+            // A fighter: a soldier. Its kit is the body's, so it fights back when
+            // struck, and joins the player's fight in a dangerous room.
+            default_action_set: "striker_swipe",
+            tags: ["townsfolk", "military_tower", "soldier", "adjutant", "officer", "peaceful"],
+            barks: (
+                idle: ["The General will see you.", "Sign here, please."],
+                hall: ["I keep the General's diary. It has one entry a day: 'Inspected the medals.'", "Adjutant means I am the one who knows where everything is."],
+            ),
+            hall_dialogue_id: Some("hall_npc_tower_brandt"),
+        ),
+    },
+)

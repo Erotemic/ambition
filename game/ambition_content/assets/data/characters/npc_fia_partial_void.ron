@@ -1,0 +1,28 @@
+(
+    characters: {
+        "npc_fia_partial_void": (
+            display_name: "Fia (powered)",
+            manifest: "sprites/full/fia_partial_void_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            // Scaled up a little beside Scout (Jon, 2026-12-15); still well taller than him.
+            standing_height: Some(70.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            attack_vfx: Some("fia_strike_fx"),
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
+            tags: ["story", "variant", "void", "smash_skin"],
+            barks: (
+                idle: ["I'm only borrowing it.", "Everything is very clear."],
+                hall: ["It helps, when I let it. I decide how much."],
+            ),
+            // Touched Fia drawing on the void: her touched look with the void's
+            // field around her, fainter than her full void (Jon, 2026-12-15).
+            // Her Smash costumes are this and the full void.
+            form_of: Some("npc_fia"),
+        ),
+    },
+)

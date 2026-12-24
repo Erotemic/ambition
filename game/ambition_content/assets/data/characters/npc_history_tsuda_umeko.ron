@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_tsuda_umeko": (
+            display_name: "Tsuda Umeko",
+            // Tsuda Umeko (1864-1929), educator, who went to the USA at six with the Iwakura Mission, in a dress of the 1880s.
+            manifest: "sprites/full/history_tsuda_umeko_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 145 cm.
+            standing_height: Some(56.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "meiji", "peaceful"],
+            barks: (
+                idle: ["Women can learn anything. Teach them.", "*she corrects an English essay*", "Again, please. More clearly."],
+                hall: ["In 1871 the government sent five girls to America to learn. I was six, the youngest. When I came home at seventeen I had forgotten my Japanese, and Japan had no work for an educated woman.", "So I made some. In 1900 I founded a school of English for women in Tokyo. It is Tsuda University now. My face is on the 5,000 yen note since 2024."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_tsuda_umeko"),
+        ),
+    },
+)

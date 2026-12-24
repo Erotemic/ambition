@@ -1,0 +1,25 @@
+// The `liquid_*` prop sheets. The fields are in `README.md` here.
+{
+    // Periodic animated liquid pools; depth is in world units at native scale.
+    "liquid_pool_lava_16": (),
+    "liquid_pool_lava_32": (),
+    "liquid_pool_lava_64": (),
+    "liquid_pool_acid_16": (),
+    "liquid_pool_acid_32": (),
+    "liquid_pool_acid_64": (),
+    "liquid_pool_broth_16": (),
+    "liquid_pool_broth_32": (),
+    "liquid_pool_broth_64": (),
+    "liquid_pool_soda_16": (),
+    "liquid_pool_soda_32": (),
+    "liquid_pool_soda_64": (),
+    "liquid_pool_tar_16": (),
+    "liquid_pool_tar_32": (),
+    "liquid_pool_tar_64": (),
+    "liquid_pool_ink_16": (),
+    "liquid_pool_ink_32": (),
+    "liquid_pool_ink_64": (),
+    "liquid_pool_marinara_16": (),
+    "liquid_pool_marinara_32": (),
+    "liquid_pool_marinara_64": (),
+}

@@ -1,0 +1,43 @@
+(
+    characters: {
+        // ===== THE HISTORY DIMENSION'S EUROPE: the Ice Age and the Viking north.
+        // Their sheets are in the renderer
+        // (`targets/characters/_history_europe_kit.py`).
+        // The woolly mammoth: the great beast of the Ice Age, in a coat of long
+        // red-brown hair, with long curved tusks. A charge (as the aurochs's):
+        // it trumpets with its trunk up when it sees you, puts its head down and
+        // stamps (its windup row), charges head low and sweeps its tusks up,
+        // then stands a long moment: the opening.
+        "woolly_mammoth": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Woolly Mammoth",
+            manifest: "sprites/full/woolly_mammoth_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(110.0),
+            composition: None,
+            default_action_set: "woolly_mammoth_charge",
+            locomotion: Some((run_speed: 100.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 640.0,
+                attack_range: 80.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.9,
+                // Very slow between charges: the gap is the opening.
+                attack_cooldown_s: 1.3,
+                tactics: (notice_s: 0.7, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(14),
+            mass: Some(10.0),
+            tags: ["enemy", "history", "ice_age", "mammoth"],
+        barks: (
+            on_hit: ["HRRRUMPH!", "That was my good tusk."],
+            provoked: ["*a trumpet that shakes the snow off the pines*"],
+            idle: ["*the crunch of frozen grass*", "*it swings its trunk*", "Cold today. Cold every day. For a hundred thousand years."],
+            hall: ["The last of us lived on Wrangel Island until about four thousand years ago. The Great Pyramid was already built. We were the late guests of history.", "They built their houses out of our bones. Very cosy. I have opinions."],
+        ),
+        hall_dialogue_id: Some("hall_woolly_mammoth"),
+        ),
+    },
+)

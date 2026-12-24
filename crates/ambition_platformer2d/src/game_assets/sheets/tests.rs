@@ -232,7 +232,7 @@ fn registered_prop_sheets_load_with_the_first_game_assets() {
             target: KIND.to_string(),
             tuning: ambition_sprite_sheet::character::SheetTuning::new(1.0, 2),
             packed: false,
-            backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing,
+            resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing,
             repeat_width: None,
         },
     );
@@ -244,7 +244,7 @@ fn registered_prop_sheets_load_with_the_first_game_assets() {
         &ambition_sprite_sheet::test_support::shared_libraries().snapshot().unwrap(),
         &config,
         &characters,
-        &bosses,
+        bosses.sprite_filenames(),
         &ambition_audio::spec::MusicRegistry {
             default_track: String::new(),
             tracks: Vec::new(),
@@ -292,9 +292,9 @@ fn a_prop_row_draws_its_records_page_or_the_pack() {
     app.init_asset::<Image>();
     app.init_asset::<TextureAtlasLayout>();
     let tuning = ambition_sprite_sheet::character::SheetTuning::new(1.0, 2);
-    app.register_prop_sheet("lab_genesis_vat", PropSheetSource { world_provider: None, target: "genesis_vat".to_string(), tuning, packed: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
-    app.register_prop_sheet("intro_cart", PropSheetSource { world_provider: None, target: "intro_cart".to_string(), tuning, packed: true, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
-    app.register_prop_sheet("intro_cart_unpacked", PropSheetSource { world_provider: None, target: "intro_cart".to_string(), tuning, packed: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
+    app.register_prop_sheet("lab_genesis_vat", PropSheetSource { world_provider: None, target: "genesis_vat".to_string(), tuning, packed: false, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
+    app.register_prop_sheet("intro_cart", PropSheetSource { world_provider: None, target: "intro_cart".to_string(), tuning, packed: true, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
+    app.register_prop_sheet("intro_cart_unpacked", PropSheetSource { world_provider: None, target: "intro_cart".to_string(), tuning, packed: false, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
 
     let config = GameAssetConfig::default();
     let characters = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
@@ -303,7 +303,7 @@ fn a_prop_row_draws_its_records_page_or_the_pack() {
         &ambition_sprite_sheet::test_support::shared_libraries().snapshot().unwrap(),
         &config,
         &characters,
-        &bosses,
+        bosses.sprite_filenames(),
         &ambition_audio::spec::MusicRegistry { default_track: String::new(), tracks: Vec::new() },
         &ambition_platformer2d_world::world_manifest::WorldManifest::default(),
     );
@@ -344,14 +344,14 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
     app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
     app.add_plugins((bevy::app::TaskPoolPlugin::default(), bevy::asset::AssetPlugin::default()));
     app.init_asset::<Image>().init_asset::<TextureAtlasLayout>();
-    for kind in ["requested", "other_scenery", "foreign_scenery", "pickup_art"] {
+    for kind in ["requested", "other_scenery", "foreign_scenery", "pickup_art", "unplaced_art", "thrown_art"] {
         let provider = match kind {
             "foreign_scenery" | "pickup_art" => "another_game",
             _ => "fixture",
         };
         app.register_prop_sheet(kind, PropSheetSource {
             world_provider: Some(provider.into()),
-            target: "intro_cart".into(), tuning: Default::default(), packed: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None,
+            target: "intro_cart".into(), tuning: Default::default(), packed: false, resident: kind == "thrown_art", backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None,
         });
     }
     let room = |id| RoomSpec::new(id, ae::World::new(id, ae::Vec2::new(640.0, 480.0), ae::Vec2::ZERO, vec![]));
@@ -369,13 +369,15 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
     let catalog = ambition_platformer2d_assets::platformer_assets::build_platformer2d_asset_catalog(
         &ambition_sprite_sheet::test_support::shared_libraries().snapshot().unwrap(), &config,
         &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
-        &ambition_boss_encounter::BossCatalog::default(),
+        [],
         &ambition_audio::spec::MusicRegistry {default_track: String::new(), tracks: vec![]},
         &Default::default());
     app.insert_resource(config).insert_resource(catalog).init_resource::<GameAssets>()
         .init_resource::<DynamicFeatureViews>().add_systems(Update, load_the_prop_sheets_in_reach);
     app.update();
-    assert!(app.world().resource::<GameAssets>().characters.props.is_empty());
+    let loaded = |app: &App, kind| app.world().resource::<GameAssets>().characters.props.contains_key(kind);
+    assert!(loaded(&app, "thrown_art"), "a resident sheet loads with the session");
+    assert_eq!(app.world().resource::<GameAssets>().characters.props.len(), 1);
 
     let mut incoming = room("incoming");
     incoming.placements.push(PlacementRecord::new(
@@ -418,6 +420,11 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
     assert!(!props.contains_key("other_scenery"));
     assert!(!props.contains_key("foreign_scenery"));
     assert!(props.contains_key("pickup_art"));
+
+    assert!(!loaded(&app, "unplaced_art"), "no room and no reader wants it");
+    assert!(app.world().resource::<GameAssets>().characters.prop_asset_for_kind("unplaced_art").is_none());
+    app.update();
+    assert!(loaded(&app, "unplaced_art"), "a reader asked for it");
 }
 
 /// A hazard's custom art must join the same room residency/reveal barrier as

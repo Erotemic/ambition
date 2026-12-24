@@ -23,6 +23,8 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / "lib"))
+from content_tables import catalog_text  # noqa: E402
 
 # RON subset used by the authored move files: structs, tuples, arrays, maps,
 # strings, numbers, named enum variants, Some/None, and nested comments. Fail
@@ -244,7 +246,7 @@ class Lab:
             for move in self.moves_by_form['oiler_buff']:
                 for cue in move['cues']:
                     cue['effect']=shared.get(cue['effect'],cue['effect'])
-            catalog=Ron((root/'game/ambition_content/assets/data/character_catalog.ron').read_text()).parse()
+            catalog=Ron(catalog_text(root/'game/ambition_content/assets/data/character_catalog.ron')).parse()
             # The catalog's named table has a different owner in some revisions.
             self.standing_heights={}
             def find_height(value,entity):

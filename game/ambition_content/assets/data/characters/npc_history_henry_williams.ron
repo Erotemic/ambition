@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_henry_williams": (
+            display_name: "Henry Williams",
+            // Henry Williams (1792-1867), missionary, who with his son Edward put the Treaty of Waitangi into Māori overnight on 4 February 1840.
+            manifest: "sprites/full/history_henry_williams_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "waitangi", "peaceful"],
+            barks: (
+                idle: ["I have not slept.", "*he crosses out a word, and writes it again*", "'Sovereignty' has no word in Māori."],
+                hall: ["I wrote 'kāwanatanga', governorship, for sovereignty, and that the chiefs keep 'tino rangatiratanga', their full chieftainship. Was that the same thing? No.", "Almost all the chiefs signed the Māori text. New Zealand has argued about the difference ever since."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_henry_williams"),
+        ),
+    },
+)

@@ -12,7 +12,7 @@ implemented_by:
   - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/bob.py
   - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/eve_sculpted.py
   - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/mallory_analyst.py
-  - game/ambition_content/assets/data/character_catalog.ron
+  - game/ambition_content/assets/data/characters
 related_docs:
   - docs/concepts/llm-spatial-authoring-discipline.md
 last_verified: 2026-12-23
@@ -31,7 +31,7 @@ inspiration shows up in name, palette, prop, and dialog rather than in
 literal job titles.
 
 All thirteen are entries in
-`game/ambition_content/assets/data/character_catalog.ron` and have spritesheet
+`game/ambition_content/assets/data/characters` and have spritesheet
 art. Alice, Bob, Eve and Mallory also have authored movesets.
 
 ## Anti-stereotype rule

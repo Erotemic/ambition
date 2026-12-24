@@ -1,0 +1,34 @@
+(
+    characters: {
+        // The asp draws back its head, widens its hood, and spits.
+        "asp": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Asp",
+            manifest: "sprites/full/asp_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_action_set: "asp_spit",
+            locomotion: Some((run_speed: 90.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 560.0,
+                attack_range: 280.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.34,
+                // The head goes back, the hood goes wide, and it spits.
+                ranged_volley: Some((windup_s: 0.5, firing_s: 0.2, recovery_s: 1.1)),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "history", "nile", "snake"],
+        barks: (
+            on_hit: ["Hssst!", "Mind the hood!"],
+            provoked: ["Sssssay that again."],
+            idle: ["Hsssss.", "*flick* *flick*", "Ssssunny today."],
+            hall: ["They say Cleopatra chose me. Historians argue about it. I do not argue with historians. I spit at them.", "I am on the pharaoh's crown, you know. The uraeus. I am practically royalty."],
+        ),
+        hall_dialogue_id: Some("hall_asp"),
+        ),
+    },
+)

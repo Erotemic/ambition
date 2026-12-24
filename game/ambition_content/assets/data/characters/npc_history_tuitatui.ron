@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_tuitatui": (
+            display_name: "Tuʻitātui",
+            // Tuʻitātui, the eleventh Tuʻi Tonga (about 1200), who had the Haʻamonga ʻa Maui built.
+            manifest: "sprites/full/history_tuitatui_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(69.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "tonga_samoa", "peaceful"],
+            barks: (
+                idle: ["Bow to the stone.", "*he looks along the lintel toward the sunrise*", "My canoes go where my word goes."],
+                hall: ["Two uprights and a lintel of coral stone, more than thirty tonnes each. A gate, a calendar, or both? In 1967 a king of Tonga was out at dawn to check.", "No one ever ruled Tonga. We are still a kingdom."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_tuitatui"),
+        ),
+    },
+)

@@ -1,0 +1,28 @@
+(
+    characters: {
+        "gnome_forager": (
+            display_name: "Forager Gnome",
+            hall_dialogue_id: Some("fantasy_forager_gnome"),
+            tumbles: true,
+            manifest: "sprites/full/gnome_forager_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(37.9),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "gnome_brawl",
+            locomotion: Some((run_speed: 119.0, move_style: Walk)),
+            abilities: Some([Walk, Jump, Attack]),
+            provoked_profile: Some("gnome_defender"),
+            max_health: Some(3),
+            tags: ["fantasy", "fey", "gnome", "townsfolk", "npc"],
+            cast: (importance: Background, roles: {"encounter": ["npc"]}),
+            barks: (
+                idle: ["Not that mushroom."],
+                on_hit: ["Ow!"],
+                provoked: ["Keep your hands to yourself."],
+                hall: ["A basket is only useful if you can carry it home."],
+            ),
+        ),
+    },
+)

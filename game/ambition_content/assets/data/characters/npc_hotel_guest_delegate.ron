@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_hotel_guest_delegate": (
+            display_name: "The Conference Delegate",
+            // A delegate to the hotel's never-ending conference on infinity. (renderer `data/townsfolk/hotel_guest_delegate.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_delegate_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*straightens one more badge*", "Session aleph-one is after lunch."],
+                hall: ["The conference on infinity has a session for every session. The coffee breaks are the hard part.", "I presented on countable sets. Questions went on all week."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_delegate"),
+        ),
+    },
+)

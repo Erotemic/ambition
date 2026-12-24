@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_station_reyes": (
+            display_name: "Captain Reyes",
+            manifest: "sprites/full/station_reyes_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 163 cm.
+            standing_height: Some(63.1),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["station", "pilot", "peaceful"],
+            barks: (
+                idle: ["Shift change. Then we burn.", "The Remainder is slow. So is the moon."],
+                hall: ["A ring takes you anywhere a ring is. I take you everywhere else.", "Freight comes through the gate and leaves on my ship.", "No gate on the survey moon. That is what haulers are for."],
+            ),
+            hall_dialogue_id: Some("hall_npc_station_reyes"),
+        ),
+    },
+)

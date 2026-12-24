@@ -1,6 +1,6 @@
 use crate::conditions::*;
 use ambition_persistence::save_data::PersistedEncounterState;
-use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredArg, ConditionOutcome};
+use ambition_authored_logic::{AuthoredArg, ConditionOutcome};
 use bevy::prelude::*;
 
 fn world_with_save() -> App {

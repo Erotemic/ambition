@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_village_daichi": (
+            display_name: "Daichi",
+            // A young villager who wants to pass the dojo's rank exam.
+            manifest: "sprites/full/village_daichi_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 169 cm.
+            standing_height: Some(65.4),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "ninja_village", "peaceful"],
+            barks: (
+                idle: ["Push-up four hundred and one!", "One day I will pass the rank exam. Probably on a Tuesday."],
+                hall: ["I have practised my entrance for three years. The exam is the part after the entrance.", "I shout the name of every move. That is how you know it is a move."],
+            ),
+            hall_dialogue_id: Some("hall_npc_village_daichi"),
+        ),
+    },
+)

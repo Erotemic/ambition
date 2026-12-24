@@ -1,0 +1,37 @@
+(
+    characters: {
+        "pugnacious_polygon": (
+            display_name: "Pugnacious Polygon",
+            tumbles: true,
+            manifest: "sprites/full/pugnacious_polygon_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            // The sword archetype's preset, for the same reason and by the same
+            // rule — see its row above. A brawler is a MainHall melee fighter.
+            default_brain: "melee_brute_striker",
+            default_action_set: "striker_swipe",
+            // Its strikes draw its own sheet (`pugnacious_polygon_strike_fx`), not the stand-in wedge.
+            attack_vfx: Some("pugnacious_polygon_strike_fx"),
+            // THE BODY of the brawler archetype.
+            locomotion: Some((run_speed: 230.0, move_style: Walk)),
+            max_health: Some(6),
+            tags: ["humanoid", "polygonal", "brawler", "animation_reference", "playable_candidate", "svg_rigged"],
+            authoring_description: "The unarmed Fighting Polygon reference archetype: a broad-shouldered 2D humanoid assembled from editable polygon facets with oversized fists and no integral held item. It shares the sword archetype's safe pose vocabulary so animators can compare armed and unarmed versions of the same humanoid skeleton before adding bespoke anatomy or personality.",
+            gameplay_description: "A close-range fundamentals brawler with punches, kicks, uppercuts, a shoulder rush, defensive movement, grabs, pummels, and all four throws. Its simple silhouettes are intentionally useful as baseline poses for future humanoid rigs.",
+            fallback_dialogue: [
+                "STANCE SET.",
+                "Contact pose.",
+                "Build the silhouette before the flourish.",
+            ],
+            barks: (
+                idle: ["FACETS FORWARD.", "GUARD READY."],
+                on_hit: ["RECOMPUTING STANCE.", "FACET SHIFT."],
+                provoked: ["REFERENCE BRAWL."],
+            ),
+            hall_dialogue_id: Some("hall_pugnacious_polygon"),
+        ),
+    },
+)

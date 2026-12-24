@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_leizu": (
+            display_name: "Leizu",
+            // The legendary empress who found silk when a cocoon fell into her tea.
+            manifest: "sprites/full/history_leizu_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(62.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "east_asia", "peaceful"],
+            barks: (
+                idle: ["Tea? Mind the cocoons.", "*she pulls a long shining thread out of her cup*", "Feed the worms the mulberry leaves. Only the mulberry."],
+                hall: ["A cocoon fell into my tea and came apart in one long thread. Most people would make a fuss. I made a dress.", "One cocoon is one thread a kilometre long. Do not ask me how I measured it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_leizu"),
+        ),
+    },
+)

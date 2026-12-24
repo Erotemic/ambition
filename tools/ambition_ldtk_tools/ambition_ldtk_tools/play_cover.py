@@ -26,10 +26,10 @@ import json
 import sys
 from pathlib import Path
 
+from .ldtk.paths import prop_sheets_text
 from .prop_support import WORLDS, body_boxes, drawn, fields
 
 REPO = Path(__file__).resolve().parents[3]
-PROP_SHEETS = REPO / "game/ambition_content/assets/data/prop_sheets.ron"
 #: The entities a player must see: what hurts, stops, carries, rewards,
 #: talks or is a way through.
 FEATURES = frozenset({
@@ -52,7 +52,7 @@ def is_feature(entity) -> bool:
 
 def over_cast_kinds(text: str | None = None) -> set[str]:
     """The prop kinds whose sheet draws them over the cast."""
-    return set(OVER_CAST.findall(PROP_SHEETS.read_text() if text is None else text))
+    return set(OVER_CAST.findall(prop_sheets_text() if text is None else text))
 
 
 def hazard_runs(level) -> list[tuple[float, float, float, float]]:

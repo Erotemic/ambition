@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_eureka_priya": (
+            display_name: "Priya",
+            // A graduate student who has not slept since her experiment started.
+            manifest: "sprites/full/eureka_priya_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(61.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "eureka", "peaceful"],
+            barks: (
+                idle: ["Day four. The data is beautiful. I am not.", "If the run fails I am moving to Math Town."],
+                hall: ["My experiment runs until it ends. So do I.", "Coffee is a reagent. Mina disagrees."],
+            ),
+            hall_dialogue_id: Some("hall_npc_eureka_priya"),
+        ),
+    },
+)

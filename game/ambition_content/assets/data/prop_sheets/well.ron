@@ -1,0 +1,8 @@
+// The `well_*` prop sheets. The fields are in `README.md` here.
+{
+    // The vector well, furnished on each floor its fields make.
+    "well_east_study": (),
+    "well_west_parlour": (),
+    "well_vault_table": (),
+    "well_mistakes": (),
+}

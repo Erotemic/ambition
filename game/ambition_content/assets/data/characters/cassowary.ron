@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The cassowary: the constraint solver, and the most dangerous bird
+        // alive. Slower than the ostrich and the emu; its kick hurts the most.
+        "cassowary": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Cassowary Solver",
+            tumbles: true,
+            manifest: "sprites/full/cassowary_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(82.0),
+            composition: None,
+            default_action_set: "cassowary_kick",
+            locomotion: Some((run_speed: 200.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 700.0,
+                attack_range: 42.0,
+                patrol_effort: 0.5,
+                chase_effort: 1.0,
+                // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): It waits, it waits, it kicks hard.
+                attack_cooldown_s: 0.8,
+                tactics: (notice_s: 0.5, footsies: Some((hold_px: 100.0, wait_s: 1.2)), backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(5),
+            tags: ["enemy", "bird", "minion"],
+            cues: (notice: Some("enemy.cassowary.notice"), tell: Some("enemy.cassowary.tell"), swing: Some("enemy.cassowary.swing"), hit: Some("enemy.cassowary.hit")),
+        barks: (
+            on_hit: ["BOOM.", "That constraint was required."],
+            provoked: ["Your position is now over-constrained."],
+            idle: ["Stay. There.", "Every one of my constraints is required.", "Boom."],
+            hall: ["Give me what must be true, and how much you care about each. I will tell you where you stand. You will not like it.", "Required. Strong. Medium. Weak. You are 'weak'."],
+        ),
+        hall_dialogue_id: Some("hall_cassowary"),
+        ),
+    },
+)

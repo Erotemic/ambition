@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_art_leonardo_da_vinchy": (
+            display_name: "Leonardo da Vinchy",
+            // Draws machines in the Workshop Deeps; a parody of Leonardo da Vinci.
+            manifest: "sprites/full/art_leonardo_da_vinchy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "art", "peaceful"],
+            barks: (
+                on_hit: ["Ow! Write that down. Backwards.", "My notebook!"],
+                provoked: ["I have designed a machine for exactly this."],
+                idle: ["Hm. It needs more wing.", "Read it in a mirror. It is clearer that way."],
+                hall: ["I write backwards so that nobody steals my ideas. Nobody can read them. It works very well.", "This one flies. In theory. In the notebook it flies beautifully."],
+            ),
+            hall_dialogue_id: Some("hall_npc_art_leonardo_da_vinchy"),
+        ),
+    },
+)

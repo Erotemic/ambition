@@ -1507,7 +1507,7 @@
           "summary": "the body that travels with the party under its own control"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "ask one available guard to accompany an individual to a stop and return"
     },
     {
@@ -1528,7 +1528,7 @@
           "summary": "the body that travels with the party under its own control"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "ask the party to keep pace with a companion"
     },
     {
@@ -1549,7 +1549,7 @@
           "summary": "the body that travels with the party under its own control"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "stop waiting for a companion without ending the expedition"
     },
     {
@@ -1565,7 +1565,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "start an outing when the party is together and available"
     },
     {
@@ -1761,7 +1761,7 @@
           "summary": "the body that broke it, such as `@initiator`"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/property.rs",
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
       "summary": "the resident lets a body off what it owes for things that it broke"
     },
     {
@@ -1782,7 +1782,7 @@
           "summary": "the fact; a name that starts with `news.` passes on when residents meet"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/knowledge.rs",
+      "published_at": "crates/ambition_npc_lives/src/knowledge.rs",
       "summary": "the resident learns a fact (it saves; `news.` facts pass on when residents meet)"
     },
     {
@@ -1803,7 +1803,7 @@
           "summary": "the body that broke it, such as `@initiator`"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/property.rs",
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
       "summary": "a body pays the resident what it owes for things that it broke"
     },
     {
@@ -1829,7 +1829,7 @@
           "summary": "the fact; a name that starts with `news.` passes on when residents meet"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/knowledge.rs",
+      "published_at": "crates/ambition_npc_lives/src/knowledge.rs",
       "summary": "a resident who knows a fact tells it to another"
     },
     {
@@ -2742,7 +2742,7 @@
           "summary": "the body that travels with the party under its own control"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is travelling with this companion"
     },
     {
@@ -2755,7 +2755,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party has an outing in progress"
     },
     {
@@ -2768,7 +2768,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is going to the meeting point"
     },
     {
@@ -2786,7 +2786,7 @@
           "summary": "resident name"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "this resident has a task on the active expedition"
     },
     {
@@ -2799,7 +2799,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is working at the objective"
     },
     {
@@ -2812,7 +2812,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "a volunteer must finish a task before leaving"
     },
     {
@@ -2825,7 +2825,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is gathering before entry"
     },
     {
@@ -2838,7 +2838,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party ended the outing after a member was hurt"
     },
     {
@@ -2851,7 +2851,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party returned without a member who died on the trip"
     },
     {
@@ -2864,7 +2864,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is on the way to the objective"
     },
     {
@@ -2877,7 +2877,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is preparing to leave"
     },
     {
@@ -2890,7 +2890,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party returned after it completed the objective"
     },
     {
@@ -2903,7 +2903,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party is on the way home"
     },
     {
@@ -2916,7 +2916,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party ended the outing because its route failed"
     },
     {
@@ -2929,7 +2929,7 @@
           "summary": "the authored expedition"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
       "summary": "the party ended the outing before it completed the objective"
     },
     {
@@ -3017,7 +3017,7 @@
           "summary": "the body that broke it, such as `@initiator`"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/property.rs",
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
       "summary": "true while a body owes the resident as much as they will stand for"
     },
     {
@@ -3035,7 +3035,7 @@
           "summary": "the body that broke it, such as `@initiator`"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/property.rs",
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
       "summary": "true while a body has the coins that it owes the resident"
     },
     {
@@ -3053,7 +3053,7 @@
           "summary": "the body that caused the harm"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
@@ -3071,7 +3071,7 @@
           "summary": "the body that broke it, such as `@initiator`"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/property.rs",
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
       "summary": "true while a body owes the resident for things that it broke in their sight"
     },
     {
@@ -3089,7 +3089,7 @@
           "summary": "the fact or resident id"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
@@ -3107,7 +3107,7 @@
           "summary": "the fact or resident id"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
@@ -3125,7 +3125,7 @@
           "summary": "the fact or resident id"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
@@ -3327,36 +3327,36 @@
   ],
   "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
   "sources": {
-    "crates/ambition_abilities/src/body_conditions.rs": "71e25ca29681bbe0",
-    "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
-    "crates/ambition_breakables/src/lib.rs": "779eb2f9ae065de5",
-    "crates/ambition_conversation/src/plugin.rs": "1076d1ddbc3713a2",
-    "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
-    "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
-    "crates/ambition_held_items/src/lib.rs": "6391ebf58a83170b",
-    "crates/ambition_platformer2d_actor/src/body/delight.rs": "e7754aed6b9e83ba",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "263862733ce3393b",
-    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "0bc918fa2052944c",
-    "crates/ambition_platformer2d_actor/src/body/erasure.rs": "4ea3a1ca5210b329",
-    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "14bbf911a25c7cc6",
-    "crates/ambition_platformer2d_actor/src/body/follow.rs": "f4e90e833cdcac4f",
-    "crates/ambition_platformer2d_actor/src/body/instrument.rs": "64ef3151c800b7ba",
-    "crates/ambition_platformer2d_actor/src/body/knowledge.rs": "61f5dc02f37503de",
-    "crates/ambition_platformer2d_actor/src/body/property.rs": "316a8adb923f5812",
-    "crates/ambition_platformer2d_actor/src/body/riding.rs": "e858875633bac4f5",
-    "crates/ambition_platformer2d_actor/src/body/social.rs": "522a8dd4512f5b4b",
-    "crates/ambition_platformer2d_actor/src/body/watch.rs": "711d96ce1702d502",
-    "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
-    "crates/ambition_platformer2d_items/src/costumes.rs": "0da90ae8da1b203d",
-    "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
-    "crates/ambition_platformer2d_runtime/src/activities.rs": "908176e45ec5bb00",
-    "crates/ambition_platformer2d_runtime/src/milestones.rs": "e49507bbe3d585c5",
-    "crates/ambition_platformer2d_runtime/src/room_fires.rs": "c084abcb10645967",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "d06566e825d2051b",
-    "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "84ead645f06344ca",
-    "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
-    "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",
-    "game/ambition_tables/src/poker.rs": "bdf05df8cbe10f7e",
-    "game/ambition_tables/src/war.rs": "ebf46f13375d55ed"
+    "crates/ambition_abilities/src/body_conditions.rs": "2be70a1063279f34",
+    "crates/ambition_boss_encounter/src/conditions.rs": "02e30ece0be8c9eb",
+    "crates/ambition_breakables/src/lib.rs": "021c5297cbb9a76d",
+    "crates/ambition_conversation/src/plugin.rs": "b532121a27cb56a6",
+    "crates/ambition_encounter/src/authored_commands.rs": "b592edd4e988d66f",
+    "crates/ambition_encounter_features/src/conditions.rs": "69ebbe4913d1d86c",
+    "crates/ambition_held_items/src/lib.rs": "5b0ce92cad1d45ab",
+    "crates/ambition_npc_lives/src/expedition.rs": "2db63c66c01ea8f3",
+    "crates/ambition_npc_lives/src/knowledge.rs": "10a92efbdbb86765",
+    "crates/ambition_npc_lives/src/property.rs": "946f9fadd717ad8d",
+    "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
+    "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "78e634e99319068e",
+    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3d0f9c91a457815c",
+    "crates/ambition_platformer2d_actor/src/body/erasure.rs": "8809d99c89ec7421",
+    "crates/ambition_platformer2d_actor/src/body/follow.rs": "81a12b310dda8cd7",
+    "crates/ambition_platformer2d_actor/src/body/instrument.rs": "1274fe0bbec3abe2",
+    "crates/ambition_platformer2d_actor/src/body/riding.rs": "f9a5ca5648331de1",
+    "crates/ambition_platformer2d_actor/src/body/watch.rs": "37f0b4dd473138fa",
+    "crates/ambition_platformer2d_items/src/conditions.rs": "cc0a7b8d844fbcaf",
+    "crates/ambition_platformer2d_items/src/costumes.rs": "73a56a66eafdd0c7",
+    "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "05f9bb9a6c94175a",
+    "crates/ambition_platformer2d_runtime/src/activities.rs": "a361c39a72ef2a24",
+    "crates/ambition_platformer2d_runtime/src/milestones.rs": "d5699448aefec789",
+    "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "a4d72885d990dcc7",
+    "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "df6bca03d9d60d22",
+    "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
+    "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",
+    "game/ambition_tables/src/poker.rs": "e0d16eb4f7b5d366",
+    "game/ambition_tables/src/war.rs": "4676a36600c24099"
   }
 }

@@ -1,0 +1,36 @@
+(
+    characters: {
+        // The rhesus macaque of the river towns: brown-grey, with a pink-red
+        // face. It lives wherever people leave food about.
+        "rhesus_macaque": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Rhesus Macaque",
+            tumbles: true,
+            manifest: "sprites/full/rhesus_macaque_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(36.0),
+            composition: None,
+            default_action_set: "rhesus_macaque_grab",
+            locomotion: Some((run_speed: 208.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 520.0,
+                attack_range: 56.0,
+                patrol_effort: 0.7,
+                chase_effort: 1.0,
+                attack_cooldown_s: 0.38,
+                tactics: (notice_s: 0.3, waits_its_turn: true, flinch_back_s: 0.14),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "history", "bengal", "beast"],
+        barks: (
+            on_hit: ["*SKREE!*", "*it bares its teeth and backs off*"],
+            provoked: ["*it eyes your bag*"],
+            idle: ["*it opens a bag that is not its bag*", "*it eats a mango, noisily*"],
+            hall: ["The Rh in your blood type is for rhesus: the factor was first found in experiments with us.", "In 1948 a rhesus monkey called Albert rode a rocket from New Mexico. We were in space before you."],
+        ),
+        hall_dialogue_id: Some("hall_rhesus_macaque"),
+        ),
+    },
+)

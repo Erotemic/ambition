@@ -297,7 +297,7 @@ MIRRORS: dict[str, str] = {
     "keep_life_ledger": (
         "\"Keep each living body's facts and plan hour in the ledger\": each row "
         "is overwritten from its body's `Life`, a component the room's snapshot "
-        "restores; a replay sees only its own room's bodies (`body/life.rs`)"
+        "restores; a replay sees only its own room's bodies (`ambition_npc_lives/src/life.rs`)"
     ),
     "keep_journey_records": (
         "overwrites each traveler's `Journeys` row from its body's `Journey`, a "
@@ -373,7 +373,7 @@ SESSION_START: dict[str, str] = {
     "populate_quest_registry": "returns at once while `registry.initialized` (`ambition_content/src/quest.rs`)",
     "complete_durable_restore": "returns at once while `restored.0`; it is the one place that sets it (`durable_horizon.rs`)",
     "restore_inventory_from_save": "\"Apply the saved inventory + wallet to the live state once\" (`items/src/persist.rs`)",
-    "restore_lives_from_save": "returns at once while `restored.0` (`actor_monolith/src/body/life.rs`)",
+    "restore_lives_from_save": "returns at once while `restored.0` (`ambition_npc_lives/src/life.rs`)",
     "restore_checkpoint_on_session_start": "\"Runs once per session: `SessionStartupResume` remembers which generation it has resolved\" (`session/src/checkpoint.rs`)",
     "activate_the_prepared_match": "the match's activation, once per session; a whole-world rewind before it re-runs it from the borrowed plan (`session/src/match_activation.rs`)",
 }

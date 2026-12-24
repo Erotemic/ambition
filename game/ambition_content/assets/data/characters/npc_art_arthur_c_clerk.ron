@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_art_arthur_c_clerk": (
+            display_name: "Arthur C. Clerk",
+            // Wrote the space odyssey with Stanley Cubrick, and files the future in triplicate; a parody of Arthur C. Clarke.
+            manifest: "sprites/full/art_arthur_c_clerk_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 185 cm.
+            standing_height: Some(71.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "art", "film", "peaceful"],
+            barks: (
+                idle: ["Filed under: the future. In triplicate.", "Any sufficiently advanced paperwork is indistinguishable from magic."],
+                hall: ["I put a satellite in orbit on paper twenty years before anybody put one in the sky. I kept the carbon copy. It is this one, on the string.", "I opened the cube's file once. My word. It was full of forms."],
+            ),
+            hall_dialogue_id: Some("hall_npc_art_arthur_c_clerk"),
+        ),
+    },
+)

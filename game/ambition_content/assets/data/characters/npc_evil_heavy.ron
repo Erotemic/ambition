@@ -1,0 +1,41 @@
+(
+    characters: {
+        // The Iron Trooper: the regime's heavy, in riveted plate, with a chain
+        // gun (a held item, not his drawing). He stands back and fires; close
+        // in, he smashes with the gun.
+        "npc_evil_heavy": (
+            display_name: "Iron Trooper",
+            tumbles: true,
+            manifest: "sprites/full/evil_heavy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 205 cm.
+            standing_height: Some(79.4),
+            composition: None,
+            default_action_set: "evil_chain_gun",
+            held_item: Some("evil_chain_gun"),
+            locomotion: Some((run_speed: 170.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 900.0,
+                attack_range: 480.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.7,
+                // Hold aim, fire through the gun's own 0.18 s refire gate,
+                // then provide a clear interval to close the distance.
+                ranged_volley: Some((windup_s: 0.55, firing_s: 0.78, recovery_s: 1.45)),
+                shares_sightings: true,
+                tactics: (backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(10),
+            mass: Some(6.0),
+            tags: ["enemy", "evil", "heavy"],
+        barks: (
+            on_hit: ["Plate holds.", "Iron. All the way down."],
+            idle: ["*the barrels turn, slowly*", "Quota: unmet."],
+            hall: ["Twelve layers of rivets and one layer of orders.", "I do not argue. The gun argues."],
+        ),
+        hall_dialogue_id: Some("hall_npc_evil_heavy"),
+        ),
+    },
+)

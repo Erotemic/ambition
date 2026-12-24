@@ -146,7 +146,10 @@ def character_cast(repo, pack, data, *, save=False):
         path = _source_path(pack / name, repo, pack)
         raw = path.read_bytes()
         doc = Document(raw.decode("utf-8"))
-        start, _ = doc.entries(doc.root())["characters"]
+        span = doc.entries(doc.root()).get("characters")
+        if span is None:
+            continue
+        start = span[0]
         if doc[start] != "{":
             raise ValueError("Expected a characters map.")
         if row := doc.entries(start).get(character):

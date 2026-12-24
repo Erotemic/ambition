@@ -1,0 +1,32 @@
+(
+    characters: {
+        "npc_marie_curry": (
+            display_name: "Marie Curry",
+            tumbles: true,
+            manifest: "sprites/full/marie_curry_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 155 cm.
+            standing_height: Some(60.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "striker_swipe",
+            tags: ["story", "combatant", "scientist_parody", "chemist", "chef", "caster", "mentor"],
+            authoring_description: "Parodies: Marie Curie. A culinary-radiant parody of Marie Curie: the brilliant scientist reimagined as a dangerous curry alchemist whose cookware glows with suspiciously energetic spice. Visual inspiration: Marie Curie portraiture and late-19th-century scholar silhouettes. apron-over-dress chef-scientist hybrid costume. a glowing curry pot carried like lab equipment. green radiance cues kept stylized and playful rather than realistic or grim. Reference hooks: radioactivity and luminous materials. scientific rigor. kitchen alchemy. precise, understated intensity. Design notes: The joke should read instantly as Curie becomes Curry, but the character should still feel competent, prestigious, and formidable. Blend laboratory and kitchen language: apron, stirring spoon, potion pot, notebook-minded posture. She should feel dangerous because she knows exactly what she is doing, not because she is chaotic. The glow should imply radiant chemistry and experimental cooking at once.",
+            gameplay_description: "Role: mid-range alchemist / area-control scientist. Combat identity: stirs volatile curry compounds before releasing them. controls space with splashes, fumes, or radiant puddles. reads as a smart caster rather than a brawler. Signature moves: Radium Roux: a glowing stir that charges her concoction. Curry Burst: a lob or toss of volatile sauce. Half-Life Simmer: a lingering hazard puddle or aura. Authoring notes: This sheet includes a stir attack and a toss animation that can back future spell or projectile mechanics. A later expansion would benefit from a dedicated throw, splash impact, and maybe a 'measure sample' or note-taking pose. Dialog should feel calm, exacting, and a little dry, even while the food chemistry becomes absurd.",
+            fallback_dialogue: [
+                "Careful, it is still reactive.",
+                "Let it simmer.",
+                "A measured dose.",
+                "Observe the glow.",
+                "That mixture was unstable anyway.",
+                "The spice is luminous today.",
+                "Precision matters in both science and cooking.",
+                "People panic around invisible forces. I prefer to study them.",
+                "A good experiment and a good recipe both deserve patience.",
+                "The hazard is usually not the substance. It is the carelessness.",
+            ],
+            hall_dialogue_id: Some("hall_npc_marie_curry"),
+        ),
+    },
+)

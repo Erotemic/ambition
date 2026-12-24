@@ -1,0 +1,37 @@
+(
+    characters: {
+        // The paper tiger: a big tiger of folded newspaper with ROAR printed on
+        // its side. It looks fierce: it crouches (its windup row) and pounces a
+        // long way. It is not: two hits crumple it into a ball.
+        "paper_tiger": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Paper Tiger",
+            manifest: "sprites/full/paper_tiger_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "paper_tiger_pounce",
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 540.0,
+                attack_range: 110.0,
+                patrol_effort: 0.5,
+                chase_effort: 0.9,
+                // It keeps a pounce away, crouches, and leaps.
+                attack_cooldown_s: 1.0,
+                tactics: (notice_s: 0.5, footsies: Some((hold_px: 140.0, wait_s: 0.6))),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "art", "stacks", "paper"],
+        barks: (
+            on_hit: ["Crrrinkle!", "Mind the folds!"],
+            provoked: ["ROAR. It says so right here."],
+            idle: ["*rustle*", "Rawr. Ahem. ROAR.", "*it reads its own side*"],
+            hall: ["I am very fierce. It says so in the headline.", "Yesterday's news, they call me. I am today's tiger. Until somebody sits on me."],
+        ),
+        hall_dialogue_id: Some("hall_paper_tiger"),
+        ),
+    },
+)

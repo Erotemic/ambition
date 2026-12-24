@@ -3,20 +3,13 @@
 //!
 //! The catalog schema, parser, and App-local fragment registry live in
 //! `ambition_characters::actor::character_catalog`. Runtime systems consume
-//! the assembled `CharacterCatalog` resource. The RON stays a loose file here
-//! so the Python tools (`scripts/asset_inspector.py characters`, the hall
-//! generator) can read it from disk.
+//! the assembled `CharacterCatalog` resource. The RON stays in loose files
+//! here so the Python tools can read them (`scripts/lib/content_tables.py`).
 
-/// The authored roster RON, a pack source: read off disk in desktop
-/// development, embedded under `static_content` (see
-/// [`crate::pack::pack_source_text`]). One file, shared with the off-disk
-/// tooling.
+/// The name the cast's fragment registers under: the pack source with its
+/// shared presets. The rows are in `data/characters/`, one file for each
+/// character.
 pub(crate) const CATALOG_SOURCE_PATH: &str = "data/character_catalog.ron";
-
-/// The text of `character_catalog.ron` this build reads.
-pub fn character_catalog_ron() -> String {
-    crate::pack::pack_source_text(CATALOG_SOURCE_PATH)
-}
 
 /// The character catalog `pack` lowered, as an explicit immutable value.
 ///
@@ -1235,7 +1228,7 @@ mod tests {
         for id in shipped_buildable_cast() {
             assert!(
                 catalog.display_name(id).is_some(),
-                "buildable `{id}` has no character_catalog.ron row",
+                "buildable `{id}` has no row in data/characters/",
             );
             assert!(seen.insert(id), "`{id}` is in the buildable cast twice");
         }

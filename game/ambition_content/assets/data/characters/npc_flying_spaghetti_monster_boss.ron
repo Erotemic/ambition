@@ -1,0 +1,26 @@
+(
+    characters: {
+        "npc_flying_spaghetti_monster_boss": (
+            display_name: "Flying Spaghetti Monster",
+            cast: (importance: Secondary, roles: {"story": ["deity"], "encounter": ["boss"]}),
+            manifest: "sprites/full/flying_spaghetti_monster_boss_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            // Its size in its fight, its primary context (Jon, 2026-11-11): the
+            // boss's arena spawn box (168x150) x its sheet's collision_scale over the
+            // frame, applied to this row's idle body.
+            standing_height: Some(79.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "placeholder_brain"],
+        barks: (
+            on_hit: ["Ramen!", "Ow! That was a noodly appendage.", "The sauce thickens!"],
+            provoked: ["Behold the marinara!"],
+            idle: ["Pasta la vista.", "I have created you all with my noodly appendages.", "The sauce of creation is bottomless."],
+            hall: ["You've been touched by My noodly appendage. No refunds.", "Touch the marinara and you're clergy now. Congratulations, I suppose."],
+        ),
+        hall_dialogue_id: Some("hall_npc_flying_spaghetti_monster_boss"),
+        ),
+    },
+)

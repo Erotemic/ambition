@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_hotel_guest_homing_pigeon": (
+            display_name: "The Homing Pigeon",
+            // A pigeon who always finds her room, whatever its number. (renderer `data/townsfolk/hotel_guest_homing_pigeon.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_homing_pigeon_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 158 cm.
+            standing_height: Some(61.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*coos*", "Always home, whatever the number."],
+                hall: ["Give me any number and I'll find the room. It's a gift.", "Digits are just directions with ambition."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_homing_pigeon"),
+        ),
+    },
+)

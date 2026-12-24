@@ -1,0 +1,18 @@
+(
+    characters: {
+        "npc_capital_vendor": (
+            display_name: "Rima Cole",
+            manifest: "sprites/full/capital_vendor_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(62.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (idle: ["Fresh rolls on the left."]),
+        ),
+    },
+)

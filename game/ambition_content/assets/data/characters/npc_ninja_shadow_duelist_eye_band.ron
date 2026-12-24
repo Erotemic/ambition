@@ -1,0 +1,31 @@
+(
+    characters: {
+        // Two more blades of the dojo, who show their eyes (Jon, 2026-10-23):
+        // Looks of the Shadow Duelist's sheet, his bones and poses.
+        "npc_ninja_shadow_duelist_eye_band": (
+            display_name: "Ninja Swordsman",
+            tumbles: true,
+            manifest: "sprites/full/ninja_shadow_duelist_eye_band_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm, as the Shadow Duelist.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "",
+            default_action_set: "ninja_blade",
+            // A body that can fight where it is placed as an enemy: the
+            // examiner of the Ninja Village's rank exam.
+            locomotion: Some((run_speed: 230.0, move_style: Walk)),
+            named_autonomous_profile: Some("ninja_examiner"),
+            max_health: Some(5),
+            tags: ["ninja", "enemy"],
+            cues: (tell: Some("enemy.ninja_duelist.tell"), swing: Some("enemy.shadow_oni.slash")),
+        barks: (
+            on_hit: ["Tch.", "I saw that too late.", "Again, from the guard."],
+            provoked: ["Draw."],
+            hall: ["The Duelist hides his eyes. I would rather see you coming.", "Stand where I can see your hands."],
+        ),
+        hall_dialogue_id: Some("hall_npc_ninja_shadow_duelist_eye_band"),
+        ),
+    },
+)

@@ -1631,6 +1631,20 @@
          "on_invalid": "open",
          "sample": "lift_panel",
          "note": "the `name` of the Prop in this area that the switch is worked through. The prop is its art, and the switch draws nothing. Absent draws the lever. A name with no Prop is refused when the area is read."
+        },
+        {
+         "name": "requires",
+         "presence": "optional",
+         "on_invalid": "open",
+         "sample": "inventory.holds gateauthorization",
+         "note": "an authored condition line. A press runs `on_activate` only while it is satisfied. The press is not refused: a body without the credential still works the panel, and `otherwise` answers it. A line that cannot be asked drops the switch's commands with a warning. Absent is always."
+        },
+        {
+         "name": "otherwise",
+         "presence": "optional",
+         "on_invalid": "open",
+         "sample": "actor.talk_to npc_valley_gatekeeper gate_reader",
+         "note": "one authored command call for a press that does not satisfy `requires`. Absent does nothing."
         }
       ]
     },

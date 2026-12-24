@@ -106,7 +106,7 @@ pub fn init_sandbox_resources(app: &mut App) {
                 .unwrap_or_else(|error| panic!("{error}")),
             &asset_config,
             &character_catalog,
-            &boss_catalog,
+            boss_catalog.sprite_filenames(),
             &music_registry,
             &world_manifest,
         );
@@ -204,7 +204,7 @@ fn init_host_resources_without_ambition(app: &mut App) {
                 .unwrap_or_else(|error| panic!("{error}")),
             &asset_config,
             &character_catalog,
-            &boss_catalog,
+            boss_catalog.sprite_filenames(),
             &music_registry,
             &ambition_platformer2d::world::world_manifest::WorldManifest::default(),
             |_| {},

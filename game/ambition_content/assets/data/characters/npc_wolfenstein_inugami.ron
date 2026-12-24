@@ -1,0 +1,27 @@
+(
+    characters: {
+        // The Inugami: his head, torn off his dead body and risen as a red
+        // spirit (Jon, 2026-10-20). Its fight is `wolfenstein_inugami`. It is
+        // a look of Wolfenstein, not a second character: the Hall's stand is
+        // his.
+        "npc_wolfenstein_inugami": (
+            display_name: "Inugami Wolfenstein",
+            manifest: "sprites/full/wolfenstein_inugami_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            // His head as tall as Wolfenstein stood. Its fight makes it a giant
+            // head, half as tall again (`boss_encounters/wolfenstein_inugami.ron`).
+            standing_height: Some(141.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "evil", "monster", "wolf", "spirit"],
+        barks: (
+            on_hit: ["No BODY orders me now!", "You cannot cut what is not sewn."],
+            idle: ["*a howl with nothing under it*", "Free. FREE. Sorry. Free."],
+            hall: ["They sewed me on. I came off."],
+        ),
+        form_of: Some("npc_wolfenstein_boss"),
+        ),
+    },
+)

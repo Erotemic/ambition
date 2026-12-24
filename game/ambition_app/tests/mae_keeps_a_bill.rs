@@ -2,14 +2,15 @@
 //! saves, and which the player pays or works off.
 
 use ambition_platformer2d::{
-    actors::body::property::owed,
+    authored_logic::{AuthoredArg, AuthoredAsk, CommandId, ConditionCatalog, ConditionId, ConditionOutcome, RunAuthoredCommand},
     breakables::BreakableFeature,
     characters::{actor::BodyWallet, control::DrivingParticipant},
     combat::{
         components::{CenteredAabb, FeatureId},
         events::{HitEvent, HitMode, HitSource, HitTarget},
     },
-    platformer::{authored_logic::{AuthoredArg, AuthoredAsk, CommandId, ConditionCatalog, ConditionId, ConditionOutcome, RunAuthoredCommand}, sim_id::SimId},
+    lives::property::owed,
+    platformer::sim_id::SimId,
 };
 use bevy::prelude::{Entity, With};
 

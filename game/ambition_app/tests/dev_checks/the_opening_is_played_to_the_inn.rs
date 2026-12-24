@@ -57,7 +57,16 @@ fn the_survey_pass_opens_the_high_road() {
         walk_to(&mut pad, meet).expect("Scout can walk to the meeting place");
         route
             .iter()
-            .map(|room| walk_through(&mut pad, room).unwrap_or_else(|why| panic!("walking to {room}: {why}")))
+            .map(|room| {
+                // The pass is for the lift beside Bob. The climbs at the ends of
+                // the meadow need no pass, and the first is far to the west.
+                let leg = if *room == CLEARING {
+                    crate::common::walk::walk_through_zone(&mut pad, room, "meadow_lift_up")
+                } else {
+                    walk_through(&mut pad, room)
+                };
+                leg.unwrap_or_else(|why| panic!("walking to {room}: {why}"))
+            })
             .sum()
     }
 
@@ -335,9 +344,8 @@ impl Phases {
     }
 }
 
-/// The first day and the night: the map errand, the
-/// rest, the raid and Garrett's death. Scout is in the workshop at its end.
-fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
+/// From the cart to the moment that Garrett greets Alice.
+fn stop_the_practice_for_alice(app: &mut App) {
     if !crate::common::walk::walks_every_room() {
         crate::alices_reading_reaches_bob::hurry_unseen_travelers(app);
     }
@@ -348,6 +356,12 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
     converse_walked(app, "npc_alice", &["We can stop here for now."]);
     assert!(take_beats(app, |app| flag(app, "intro_greeting_started") && !a_scene_holds(app), 60 * 20),
         "Garrett comes to meet Alice");
+}
+
+/// The first day and the night: the map errand, the
+/// rest, the raid and Garrett's death. Scout is in the workshop at its end.
+fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
+    stop_the_practice_for_alice(app);
     if do_errand {
         converse_walked(app, "npc_alice", &[ACCEPT_CHOICE]);
         go_route(app, WORKSHOP_TO_BOB);
@@ -438,9 +452,7 @@ fn take_the_royal_key(app: &mut App) {
 fn bob_joins_the_early_fight_in_the_tomb() {
     let mut app = new_game();
     crate::common::walk::the_designed_kit(&mut Keys::new(&mut app));
-    if !crate::common::walk::walks_every_room() {
-        crate::alices_reading_reaches_bob::hurry_unseen_travelers(&mut app);
-    }
+    stop_the_practice_for_alice(&mut app);
     converse_walked(&mut app, "npc_alice", &[ACCEPT_CHOICE]);
     go_route(&mut app, WORKSHOP_TO_BOB);
     converse_walked(&mut app, "npc_bob", &[MAP_CHOICE]);
@@ -484,7 +496,6 @@ fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases, report_at_inn: 
         "both cartographers walk to the gate before Scout decides"
     );
     assert!(flag(app, "bob_back_at_the_plough"));
-    pull(app, "hobford_barrier_lever", "hobford_barrier_lifted");
     converse_walked(app, "npc_alice", &["Not yet."]);
     assert!(flag(app, "intro_departure_deferred") && !flag(app, "intro_departure_begun"));
     converse_walked(app, "npc_alice", &["I'll come."]);

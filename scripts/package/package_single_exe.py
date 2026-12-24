@@ -163,7 +163,7 @@ def unreachable_pack_pages(sources: dict[str, package_asset_guard.SourceFile]) -
         return set()
     targets = measure_pack_reachability.opted_in_targets(measure_pack_reachability.read_prop_rows())
     if not targets:
-        fail(1, "no prop sheet row (game/*/assets/data/prop_sheets.ron) asks for the pack; the reach rule read nothing")
+        fail(1, "no prop sheet row (game/*/assets/data/prop_sheets*) asks for the pack; the reach rule read nothing")
     unused = set()
     for logical, source in catalogs.items():
         catalog = json.loads(source.read_text())

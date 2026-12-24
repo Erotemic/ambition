@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_money_printer": (
+            display_name: "Money Printer of Hangzhou",
+            // An original printer of the Song state's paper money in Hangzhou, about 1200 CE, with a bronze plate and a fresh note.
+            manifest: "sprites/full/history_money_printer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "song", "peaceful"],
+            barks: (
+                idle: ["Fresh money! Do not lick it, the ink is wet.", "*he presses the plate, peels the sheet, admires it*", "Copper is heavy. Paper is the future."],
+                hall: ["The merchants of Sichuan printed notes first; in 1023 the state took them over. Our huizi came in 1160. The plate is the government's, not mine. I checked.", "Print too many and each note buys less. By the end of the dynasty we had learned that more than once."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_money_printer"),
+        ),
+    },
+)

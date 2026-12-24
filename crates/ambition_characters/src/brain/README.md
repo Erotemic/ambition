@@ -107,7 +107,7 @@ and before `PlayerSimulation`, so they read this tick's intent.
 The builder files are in the `actor_spawn/` directory named above.
 
 > **To improve a specific enemy**, first find its brain profile in the game's
-> character catalog (`game/ambition_content/assets/data/character_catalog.ron`).
+> character catalog (`game/ambition_content/assets/data/characters/`).
 > The profile selects the template and its tuning (`BrainProfile` in
 > `profile.rs`). Change the `tick_*` function only when the policy itself must
 > change. The body's character data gives the attacks.

@@ -253,7 +253,7 @@ blocks, so the deck covers it. The rest of the post, the braces and the
 railings draw in front of every prop, as a door does: a house front must not
 hide what the player stands on. A walk itself (a block, a chain) draws behind
 the props that are not backdrops. A picture of a whole wall in front of a
-walk hides it: give the wall `backdrop: true` in `prop_sheets.ron`.
+walk hides it: give the wall `backdrop: true` in its row in `data/prop_sheets/`.
 
 ## Keys, doors and levers
 

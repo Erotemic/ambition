@@ -1,0 +1,63 @@
+(
+    characters: {
+        "player_robot_v2": (
+            // The SAME tuning the `player` row carried when this art was the
+            // protagonist. `frame_sample_inset` decides which pixels count as
+            // body when the bbox is sampled, so it moves the COLLISION box, not
+            // just the drawing -- dropping it re-bodied the duellist.
+            sprite_tuning: Some((collision_scale: 1.35, frame_sample_inset: 1)),
+            display_name: "Player Robot v2",
+            // The far hand is the hand the `shoot` and `interact` rows reach
+            // with: the Robot V1 art, drawn three-quarter on.
+            gesture_hand: Far,
+            manifest: "sprites/full/player_robot_v2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_brain: "",
+            default_action_set: "robot_duelist_kit",
+            tags: ["robot", "player", "former_self", "playable_candidate"],
+            // The robot's body, the same in every incarnation. Morph Ball is not
+            // the robot's: the Ambition experience grants it to its home body,
+            // so the robot seated anywhere else does not curl. Reset stays out
+            // too: authoring it would hand every game that seats the robot a way
+            // to teleport home.
+            max_health: Some(60),
+            locomotion: Some((run_speed: 200.0, move_style: Walk)),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            named_autonomous_profile: Some("robot_duelist"),
+            abilities: Some([
+                RunJump, AirJump, FastFall, WallMobility, WallClimb, Dash, DoubleDash, BurstDash,
+                Blink, PrecisionBlink, BlinkThroughWalls, Flight, Attack, Pogo,
+                DirectionalPrimary, DirectionalSpecial, Rebound, LedgeGrab, Swim,
+                Glide, Dodge, Shield, Interact,
+            ]),
+            // The Hadouken: hold to charge, release to fire.
+            ranged_vfx: Some("hadouken"),
+            ranged_execution: Some(ChargedProjectile),
+            // Built on its sheet's authored body box, 48 tall, and hit on the
+            // torso, not on the head or the arms.
+            posed_body: Some(OwnHeight),
+            hurtbox_insets: Some((left: 0.09, right: 0.21, top: 0.43, bottom: 0.01)),
+            derived_from: Some("robot"),
+            authoring_description: "The player robot as it shipped before the SVG rig replaced it. Preserved as a CHARACTER rather than as history: Ambition wants old versions of yourself to be things you can meet, talk to, and fight, so this keeps its own id, its own sheet, and its own pedestal instead of living in a git object. `robot` is v0, the original. There is no v1 -- that is a joke, not a gap.",
+            gameplay_description: "Mechanically the protagonist minus everything learned since: the same procedural body and the same generic swipe kit, with none of the current kit's blade presentation. The obvious use is a mirror fight -- a former build that moves the way you used to.",
+            fallback_dialogue: [
+                "I was the build that worked.",
+                "You kept the antenna. I noticed.",
+                "Deprecated is not the same as wrong.",
+                "I still remember the jump arc.",
+                "They rebuilt me from a vector file. I am not sure that counts as continuity.",
+                "Version zero is downstairs telling everyone he invented the patch note.",
+                "There is no v1. Ask someone else why.",
+                "Every version of you thinks it is the last one.",
+            ],
+        barks: (
+            hall: ["I was the build that worked.", "There is no v1. Ask someone else why.", "You kept the antenna. I noticed."],
+            on_hit: ["I remember this part.", "You learned that from me."],
+            provoked: ["Then let us see what you kept."],
+        ),
+        hall_dialogue_id: Some("hall_player_robot_v2"),
+        ),
+    },
+)

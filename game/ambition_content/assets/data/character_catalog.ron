@@ -34,6 +34,30 @@
     // `run_speed`), never px/s — §4.7's brain→body seam. A policy that authored
     // absolute speeds could not be shared by a mite and a giant.
     autonomous_profiles: {
+        // A gate guard on the road. The guards stand close enough that a
+        // stranger wakes them together. They come in one at a time, and step
+        // back after a strike. A body outside the radius (each guard's own is
+        // up to a fifth more or less) goes past them.
+        "gate_guard": (
+            template: MeleeBrute,
+            aggro_radius: 300.0,
+            attack_range: 34.0,
+            patrol_effort: 0.3,
+            chase_effort: 0.85,
+            attack_cooldown_s: 0.7,
+            // Far enough to put it behind the next guard, whose turn it is then.
+            retreat_after_swing_s: 0.9,
+            navigates: true,
+            shares_sightings: true,
+            tactics: (notice_s: 0.45, waits_its_turn: true, lurk_px: 90.0, backs_out_of_melee_gap: true),
+        ),
+        // The guard on the raised post holds it, and shoots with a long aim.
+        "gate_guard_post": (
+            template: Sniper,
+            aggro_radius: 480.0,
+            attack_range: 480.0,
+            shares_sightings: true,
+        ),
         "godwin_hound": (
             template: MeleeBrute,
             aggro_radius: 820.0,
@@ -1164,6 +1188,18 @@
             ))),
         ),
         "multi_armed_bandit_punch": (move_style: WalkHeavy),
+        "authority_guard_strike": (move_style: Walk),
+        "authority_guard_sidearm": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Pistol,
+                speed: 360.0,
+                damage: 1,
+                visual: Some("pistol_round"),
+                discharge: Some((muzzle: Offset(x: 0.24, y: -0.16), recoil: 0.0, fire_sfx: Some("enemy.pirate.pistol_shoot"))),
+                refire_s: 1.2,
+            ))),
+        ),
         // First impressions: one halo that splits and curls into a horn-first charge.
         "halo_horns_charge": (
             move_style: Float,
@@ -23023,7 +23059,10 @@
             standing_height: Some(69.8),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "bare_hands",
+            default_action_set: "authority_guard_strike",
+            provoked_profile: Some("gate_guard"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            max_health: Some(9),
             tags: ["authority", "military", "humanoid"],
             barks: (
                 idle: ["Move along. Slowly is also along.", "Papers are a courtesy. The checkpoint is not."],
@@ -23039,7 +23078,10 @@
             standing_height: Some(67.5),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "bare_hands",
+            default_action_set: "authority_guard_sidearm",
+            provoked_profile: Some("gate_guard_post"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            max_health: Some(9),
             tags: ["authority", "military", "humanoid"],
             barks: (
                 idle: ["Eyes front. Mine, I mean. Yours can wander.", "Nothing to see. That is the job, done well."],
@@ -23087,7 +23129,10 @@
             standing_height: Some(69.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "bare_hands",
+            default_action_set: "authority_guard_strike",
+            provoked_profile: Some("gate_guard"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            max_health: Some(9),
             tags: ["authority", "military", "humanoid"],
             barks: (
                 idle: ["Same route, every hour. The route has never complained.", "Evening. It is always evening on the night shift."],

@@ -247,7 +247,7 @@ and the Society's own ship, which has art but no catalog row.
 
 **Start with Western.** Its ring exists, its road is outdoors, and its sky is
 already the point of the view: the gas giant. S2 there is one sky file over
-the belt (`frontier_belt_*`, x -22992 to 41952, y 0 to 1536). The towns stand
+the belt (`frontier_belt` and the three rooms of the Number 9, x -7200 to 57744). The towns stand
 over the road, at y -1536 to 0, so for much of the ring the first ground
 under the sky is a town and not the road. Science comes second: mine yard,
 test range, gate court, quad and elevator station run west to east (x -4672

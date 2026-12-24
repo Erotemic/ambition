@@ -26,8 +26,7 @@ resident lives, `KinematicPath` and the train code.
   bridges sweep a standing rider off; ropes warn of each one, and a crouch or a
   drop between the cars passes it. Mail cranes hold a bag that a jump from a
   roof takes (`rail_line.TRACKSIDE`). Two passengers sit in the first coach of
-  each train, talk to each other, and answer a traveler. A talk goes on while
-  the train crosses into the next room.
+  each train, talk to each other and answer a traveler, and the talk goes on for as long as the ride.
 - **Six stretches have their own land:** Cinder Reach (a burnt cut, a hill
   with a crater, a lava tube), Red Mesa (a mine through a mountain, a halt in
   the rail tunnel, a climb to its top), the Capital Rail Cut (the wreckers'
@@ -53,8 +52,10 @@ resident lives, `KinematicPath` and the train code.
   the Siding line, so Scout comes home from the capital by the road. The coal is
   in three heaps; when they are broken, Abel wires the Siding and the train
   comes, on time.
-- **Eight belt rooms are still one flat road** under an empty viaduct, and three
-  more hold the freight. A stretch gets its land from a module in
+- **The belt is one room,** `frontier_belt`, from Halfway Siding to the dunes
+  behind it, and a ride has no loading zone
+  ([the railway](../game/seamless-railway.md)). The Number 9 is three more.
+- **Eight stretches are still one flat road** under an empty viaduct. A stretch gets its land from a module in
   `generators/frontier/` that `rail_belt.LANDS` lists.
 - **The sheriff's case plays** (`cutscenes/west.ron`, milestones
   `west.witnesses_wanted` to `west.bear_over_the_horizon`). Sheriff Crook asks Scout
@@ -89,10 +90,6 @@ sword) passes the main way. Better abilities find more.
     rails to the top by more than one way.
 14. **[People see what you break](../game/property-and-witnesses.md).** Mae and
     the Wet Whistle first. The brawl of the saloon outing can use it.
-15. **[The belt is one long stage](../game/seamless-railway.md), step 1. Next.**
-    A ride has no loading zones, and a rider jumps off at any place. Jon asked
-    for it on 2026-12-23. Step 2 on that page, a train that is a room of its
-    own, is deferred.
 
 ## Story, on top of the place
 

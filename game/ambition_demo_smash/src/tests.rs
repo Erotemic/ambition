@@ -1456,6 +1456,10 @@ fn every_track_its_code_names_is_declared_by_its_pack() {
         "Smash plays `{}` over its select screen and its pack does not declare it",
         crate::SMASH_SELECT_TRACK
     );
+    let rules = crate::rules::smash_rules_of(crate::smash_pack::PACK.prepared());
+    for id in std::iter::once(&rules.winner_music.anyone).chain(rules.winner_music.fighters.values()) {
+        assert!(music.track(id).is_some_and(|track| track.one_shot), "`{id}` is not a one-shot track of the pack");
+    }
 }
 
 /// Smash's match rules are its `assets/data/match_rules.ron`, read when the

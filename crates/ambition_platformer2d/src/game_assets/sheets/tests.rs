@@ -443,6 +443,7 @@ fn room_prop_kinds_includes_authored_hazard_looks() {
                 team: DamageTeam::Environment, hitstop_seconds: 0.0,
                 respawn: HazardRespawn::Never, path_id: None,
                 look: look.map(str::to_owned),
+                strike: None,
             }),
             ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::ONE),
         ));

@@ -102,6 +102,52 @@ pub struct HazardSpec {
     /// presentation: the damage rule and motion path do not read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<String>,
+    /// How it launches what it touches. `None`: the standard hazard reaction,
+    /// with the victim's own mercy window between two hits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strike: Option<HazardStrike>,
+}
+
+/// A hazard that hits as an attack does: it launches harder the more the
+/// victim is hurt, a shield meets it, and it keeps its own count of whom it
+/// hit. A game with no mercy window (a platform fighter) needs this, or a
+/// hazard hits on each tick.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HazardStrike {
+    /// The launch speed on an unhurt body, as a move's `knockback`.
+    pub knockback: f32,
+    /// As a move's `knockback_growth`. `None`: the room rules' own.
+    #[serde(default)]
+    pub knockback_growth: Option<f32>,
+    /// Which way it launches: x is away from the hazard, y is down.
+    pub launch_dir: (f32, f32),
+    /// It can hit a body again after this long.
+    pub rehit_seconds: f32,
+    /// It hits as a disc across its box, not as the box: a saw.
+    #[serde(default)]
+    pub round: bool,
+}
+
+impl HazardStrike {
+    /// Each value it cannot be built from.
+    pub fn problems(&self) -> Vec<String> {
+        let mut problems = Vec::new();
+        if !(self.knockback.is_finite() && self.knockback >= 0.0) {
+            problems.push(format!("has a `strike.knockback` that must be finite and not negative, not {}", self.knockback));
+        }
+        if self.knockback_growth.is_some_and(|growth| !(growth.is_finite() && growth >= 0.0)) {
+            problems.push(format!("has a `strike.knockback_growth` that must be finite and not negative, not {:?}", self.knockback_growth));
+        }
+        let (x, y) = self.launch_dir;
+        if !(x.is_finite() && y.is_finite()) || (x == 0.0 && y == 0.0) {
+            problems.push(format!("has a `strike.launch_dir` that is no direction: {:?}", self.launch_dir));
+        }
+        if !(self.rehit_seconds.is_finite() && self.rehit_seconds > 0.0) {
+            problems.push(format!("has a `strike.rehit_seconds` that must be finite and positive, not {}", self.rehit_seconds));
+        }
+        problems
+    }
 }
 
 /// Authored interaction data lowered to runtime components when the room loads.

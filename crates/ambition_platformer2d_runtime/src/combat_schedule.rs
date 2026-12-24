@@ -394,6 +394,10 @@ impl Plugin for CombatSchedulePlugin {
                     ambition_combat::damage_box::materialize_damage_boxes
                         .in_set(ambition_combat::strike::EffectExecutionSet)
                         .in_set(GameplayGated),
+                    ambition_combat::hazards::strike_with_hazards
+                        .run_if(bevy::prelude::any_with_component::<ambition_combat::hazard_runtime::HazardFeature>)
+                        .in_set(ambition_combat::strike::EffectExecutionSet)
+                        .in_set(GameplayGated),
                     // ⭐⭐ IN `EffectExecutionSet`, NOT MERELY CHAINED AFTER ITS
                     // OTHER MEMBER. It was chained after `materialize_damage_boxes` without
                     // being in the set, so `ContentSpecials.before(EffectExecutionSet)`

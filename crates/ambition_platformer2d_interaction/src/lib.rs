@@ -306,6 +306,8 @@ pub enum InteractOperation {
     LieDown(usize),
     /// Get up from the body's bed.
     GetUp,
+    /// Sit in with the band at the selected instrument of the book of lives.
+    Play(usize),
     /// The door the body stands in is shut by its mechanism, and the press
     /// calls it (a lift's landing). No target body.
     Call,

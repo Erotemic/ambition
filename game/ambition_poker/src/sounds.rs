@@ -65,7 +65,7 @@ fn interface_sound(control: Control) -> Option<SfxId> {
         Control::Peek => None,
         Control::Speed | Control::Skip | Control::Face => Some(ids::UI_MENU_ACCEPT),
         Control::Leave | Control::Close => Some(ids::UI_MENU_BACK),
-        Control::Fold | Control::CheckCall | Control::Raise | Control::AllIn => None,
+        Control::Fold | Control::CheckCall | Control::Raise | Control::AllIn | Control::TurnUp => None,
     }
 }
 

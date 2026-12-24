@@ -63,6 +63,8 @@ pub fn beat_seconds(beat: &Beat) -> f32 {
         Beat::Deal { order } => pace::deal_seconds(order.len()),
         Beat::Turn(_) => 0.0,
         Beat::Event(event) => pace::event_seconds(event),
+        // The host sends each when its time has come.
+        Beat::Pile(_) => 0.0,
     }
 }
 

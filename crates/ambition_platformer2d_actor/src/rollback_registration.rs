@@ -221,6 +221,16 @@ where
         "actor.playing_item",
         |play| ambition_platformer2d_core::snapshot::checksum_bytes(format!("{play:?}").as_bytes()),
     );
+    registrar.rollback_component_clone_probed::<crate::body::performance::SittingIn>(
+        OWNER,
+        "actor.sitting_in",
+        |part| part.probe(),
+    );
+    registrar.rollback_component_clone_probed::<crate::body::performance::BorrowedInstrument>(
+        OWNER,
+        "actor.borrowed_instrument",
+        |item| ambition_platformer2d_core::snapshot::checksum_bytes(format!("{item:?}").as_bytes()),
+    );
     registrar.declare_rollback_derived_component::<crate::body::VoiceHeld>(
         OWNER,
         "derived.voice_held",

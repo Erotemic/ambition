@@ -18,6 +18,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 GENERATED = REPO / "tools/ambition_music_renderer/generated"
 CHARTS = REPO / "game/ambition_rhythm/assets/charts"
+# The charts of a song that a band plays in the world, one for each instrument.
+PARTS = REPO / "game/ambition_tables/assets/charts"
 LANES = 5
 
 
@@ -123,35 +125,40 @@ def thin(part: list[dict], gap: float) -> list[dict]:
     return kept
 
 
-def phrases(part: list[dict], beat: float) -> list[range]:
+def phrases(part: list[dict], beat: float, rests: bool = True) -> list[range]:
     """The onsets that belong together: one instrument, no rest of a beat and
-    a half, and one line of four bars."""
+    a half (unless `rests` is false), and one line of four bars."""
     found, start = [], 0
     for i in range(1, len(part) + 1):
         if (i == len(part) or part[i]["lead"] != part[i - 1]["lead"]
-                or part[i]["time"] - min(part[i - 1]["end"], part[i]["time"]) > 1.5 * beat
+                or (rests and part[i]["time"] - min(part[i - 1]["end"], part[i]["time"]) > 1.5 * beat)
                 or int(part[i]["time"] / (16 * beat) + 1e-6) != int(part[start]["time"] / (16 * beat) + 1e-6)):
             found.append(range(start, i))
             start = i
     return found
 
 
-def lanes_of(part: list[dict], beat: float) -> list[int]:
+def lanes_of(part: list[dict], beat: float, voice=max, fixed: dict[int, int] | None = None, rests: bool = True) -> list[int]:
     """The lane of each onset's top pitch. In a phrase, one pitch is one lane,
     and the lanes go up as the pitches do. When a phrase has more pitches than
-    there are lanes, a step of the tune still moves to the next lane."""
+    there are lanes, a step of the tune still moves to the next lane.
+
+    `voice` is `min` for a part whose bass note names its chord. `fixed` gives
+    the lane of each pitch, for a drum kit."""
+    if fixed:
+        return [fixed[voice(onset["pitches"])] for onset in part]
     lanes: list[int] = []
-    for phrase in phrases(part, beat):
-        pitches = sorted({max(part[i]["pitches"]) for i in phrase})
+    for phrase in phrases(part, beat, rests):
+        pitches = sorted({voice(part[i]["pitches"]) for i in phrase})
         count = len(pitches)
         spread = min(LANES, count)
         first = (LANES - spread) // 2 if part[phrase.start]["lead"] else 0
         home = {pitch: first + (rank * (spread - 1) + (count - 1) // 2) // max(1, count - 1) for rank, pitch in enumerate(pitches)}
         for i in phrase:
-            top = max(part[i]["pitches"])
+            top = voice(part[i]["pitches"])
             lane = home[top]
             if i > phrase.start:
-                before = max(part[i - 1]["pitches"])
+                before = voice(part[i - 1]["pitches"])
                 if top > before and lane <= lanes[-1]:
                     lane = min(LANES - 1, lanes[-1] + 1)
                 elif top < before and lane >= lanes[-1]:
@@ -160,7 +167,7 @@ def lanes_of(part: list[dict], beat: float) -> list[int]:
     return lanes
 
 
-def draft(timeline: dict, tune: list[str], rhythm: list[str], gap_beats: float) -> dict:
+def draft(timeline: dict, tune: list[str], rhythm: list[str], gap_beats: float, voice=max, fixed=None, rests=True) -> dict:
     grid = timeline["grid"]
     beat = grid[1]["time_seconds"] - grid[0]["time_seconds"]
     end = timeline["duration_seconds"]
@@ -170,7 +177,7 @@ def draft(timeline: dict, tune: list[str], rhythm: list[str], gap_beats: float) 
         onset["time"] = max(0.0, snap(onset["time"], beat / 12))
     part = thin(part, gap_beats * beat)
     notes = []
-    for i, (onset, lane) in enumerate(zip(part, lanes_of(part, beat))):
+    for i, (onset, lane) in enumerate(zip(part, lanes_of(part, beat, voice, fixed, rests))):
         after = part[i + 1]["time"] if i + 1 < len(part) else end
         bits = 1 << lane
         # A strong strum of a chord is two lanes.
@@ -228,15 +235,21 @@ def ron(chart: dict) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("cue")
+    parser.add_argument("--part", help="the instrument, for a song with a chart for each: <cue>.<part>.chart.ron")
     parser.add_argument("--tune", nargs="+", required=True, help="the score's groups that carry the tune, the most important first")
     parser.add_argument("--rhythm", nargs="+", default=[], help="the groups that play where the tune rests")
     parser.add_argument("--gap", type=float, default=0.5, help="the least time between two notes, in beats")
+    parser.add_argument("--lowest", action="store_true", help="the lanes follow the lowest pitch of each chord")
+    parser.add_argument("--sparse", action="store_true", help="a rest does not end a phrase, for chords that are far apart")
+    parser.add_argument("--lane", nargs="+", default=[], metavar="PITCH=LANE", help="the lane of each pitch, for drums",
+                        type=lambda text: tuple(map(int, text.split("="))))
     parser.add_argument("--cut", nargs="+", default=[], metavar="FROM-TO@AT", help="the parts of the render that are the song")
     parser.add_argument("--title", help="the song's name, where the score's is longer")
     parser.add_argument("--force", action="store_true", help="write over a chart that exists")
     args = parser.parse_args()
     [source] = (GENERATED / args.cue / "latest/authoring").glob("*.note_timeline.json")
-    out = CHARTS / f"{args.cue}.chart.ron"
+    name = f"{args.cue}.{args.part}" if args.part else args.cue
+    out = (PARTS if args.part else CHARTS) / f"{name}.chart.ron"
     if out.exists() and not args.force:
         raise SystemExit(f"{out} exists; --force writes over it")
     timeline = json.loads(source.read_text())
@@ -244,7 +257,9 @@ def main() -> None:
         timeline = cut(timeline, args.cut)
     if args.title:
         timeline["title"] = args.title
-    chart = draft(timeline, args.tune, args.rhythm, args.gap)
+    for section in timeline["sections"]:
+        section["label"] = section["label"].split(":")[0]
+    chart = draft(timeline, args.tune, args.rhythm, args.gap, min if args.lowest else max, dict(args.lane), not args.sparse)
     out.write_text(ron(chart))
     notes = chart["notes"]
     print(f"{out.relative_to(REPO)}: {len(notes)} notes, {len(notes) / chart['duration']:.1f} a second")

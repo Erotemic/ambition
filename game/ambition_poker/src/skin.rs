@@ -8,7 +8,7 @@
 //! like the rest of the game's art, so every platform reads it the same way.
 //!
 //! The art loads when a table is asked for and is released when no table is
-//! open or about to open. It is about 34 megapixels, and a game that never
+//! open or about to open. It is tens of megapixels, and a game that never
 //! sits at a table must not decode it at startup (`boot_budget`).
 //!
 //! A table opens only after its art has settled: each file loaded or failed
@@ -20,7 +20,7 @@ use bevy::asset::UntypedAssetId;
 use bevy::prelude::*;
 use bevy::text::FontSource;
 use bevy_poker::skin::{placeholder_skin, CardFaces, ChipArt, Palette};
-use bevy_poker::{PokerSession, PokerSessionSpec, PokerSkin, PuppetLibrary, PuppetSheet, PuppetSheetDef, StartPokerSession};
+use bevy_poker::{PokerSession, PokerSessionSpec, PokerSkin, PresenterSpec, PuppetLibrary, PuppetSheet, PuppetSheetDef, StartPokerSession};
 
 use ambition_platformer2d::asset_manager::{platformer_assets::Platformer2dAssetCatalog, AssetId, AssetKind};
 use ambition_platformer2d::render::ui_fonts::PRODUCT_FAMILY;
@@ -39,15 +39,34 @@ pub(crate) struct SaloonArt {
     images: Vec<(String, Option<Handle<Image>>)>,
     rye: Option<Handle<Font>>,
     sheets: Vec<(&'static str, f32, Option<Handle<Image>>, Option<Handle<PuppetSheetDef>>)>,
+    room: Room,
     settled: bool,
 }
 
-/// A table waiting for its art.
-#[derive(Resource, Default)]
-pub(crate) struct PendingTable(pub(crate) Option<PokerSessionSpec>);
+/// What is behind the players at a table.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Room {
+    #[default]
+    Saloon,
+    /// The common room of a valley inn.
+    Inn,
+}
 
-fn image_files() -> Vec<String> {
-    let mut files: Vec<String> = ["cards", "card_back", "table", "rail_front", "room", "dealer_button"].map(String::from).into();
+impl Room {
+    fn file(self) -> &'static str {
+        match self {
+            Room::Saloon => "room",
+            Room::Inn => "room_inn",
+        }
+    }
+}
+
+/// A table waiting for its art, and the room that it is in.
+#[derive(Resource, Default)]
+pub(crate) struct PendingTable(pub(crate) Option<PokerSessionSpec>, pub(crate) Room);
+
+fn image_files(room: Room) -> Vec<String> {
+    let mut files: Vec<String> = ["cards", "card_back", "table", "rail_front", room.file(), "dealer_button"].map(String::from).into();
     files.extend(CHIPS.map(|value| format!("chip_{value}")));
     files
 }
@@ -62,7 +81,13 @@ pub(crate) fn load_saloon_art(
     catalog: Option<Res<Platformer2dAssetCatalog>>,
     fonts: Option<Res<Assets<Font>>>,
 ) {
-    if pending.0.is_none() || loading.is_some() {
+    let Some(spec) = &pending.0 else { return };
+    // Only the characters who sit at this table: a sheet is about 20 MB when
+    // it is decoded. A later table can seat another.
+    let sits = |id: &str| spec.seats.iter().any(|seat| matches!(&seat.presenter, PresenterSpec::Host(host) if host == id));
+    let wanted: Vec<_> = SHEETS.iter().filter(|(id, _)| sits(id)).collect();
+    let room = pending.1;
+    if loading.is_some_and(|art| art.room == room && wanted.iter().all(|(id, _)| art.sheets.iter().any(|(sheet, ..)| sheet == id))) {
         return;
     }
     let Some(server) = server else { return };
@@ -70,11 +95,11 @@ pub(crate) fn load_saloon_art(
         warn!("poker: no asset catalog; the table uses the plain skin");
     }
     let path = |file: &str, kind: AssetKind| catalog.as_deref().and_then(|c| c.try_library_path_for_load(&format!("{ART_DIR}/{file}"), kind));
-    let images = image_files().into_iter().map(|name| {
+    let images = image_files(room).into_iter().map(|name| {
         let handle = path(&format!("{name}.png"), AssetKind::Image).map(|p| server.load(p));
         (name, handle)
     });
-    let sheets = SHEETS.iter().map(|&(id, scale)| {
+    let sheets = wanted.into_iter().map(|&(id, scale)| {
         let image = path(&format!("{id}.png"), AssetKind::Image).map(|p| server.load(p));
         let def = path(&format!("{id}.puppet.ron"), AssetKind::RonData).map(|p| server.load(p));
         (id, scale, image, def)
@@ -82,7 +107,7 @@ pub(crate) fn load_saloon_art(
     let rye = fonts.as_ref().and(catalog.as_deref())
         .and_then(|catalog| catalog.try_path_for_load(&AssetId::new("font.poker_display")))
         .map(|path| server.load(path));
-    commands.insert_resource(SaloonArt { images: images.collect(), rye, sheets: sheets.collect(), settled: false });
+    commands.insert_resource(SaloonArt { images: images.collect(), rye, sheets: sheets.collect(), room, settled: false });
 }
 
 /// Release the saloon art when no table is open, waiting or starting, so that
@@ -174,7 +199,7 @@ pub(crate) fn settle_saloon_art(
         skin.table_size = Vec2::new(2000.0, 760.0);
         skin.rail_front = take("rail_front", &image("rail_front"));
     }
-    if let Some(room) = take("room", &image("room")) {
+    if let Some(room) = take(art.room.file(), &image(art.room.file())) {
         skin.backdrop = Some(room);
         skin.backdrop_size = Vec2::new(2400.0, 1400.0);
     }

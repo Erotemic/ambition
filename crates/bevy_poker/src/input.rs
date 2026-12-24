@@ -103,8 +103,8 @@ impl Binding {
     }
 
     /// The control this press gives now, if any.
-    pub fn control_now(&self, my_turn: bool, over: bool) -> Option<Control> {
-        self.controls.iter().copied().find(|c| c.applies(my_turn, over))
+    pub fn control_now(&self, my_turn: bool, turns_up: bool, over: bool) -> Option<Control> {
+        self.controls.iter().copied().find(|c| c.applies(my_turn, turns_up, over))
     }
 }
 
@@ -122,10 +122,10 @@ impl Default for PokerBindings {
         let pad = |b: GamepadButton, controls: &[Control]| Binding::new(Press::Button(b), controls);
         Self(vec![
             key(K::KeyF, &[Fold]),
-            key(K::KeyC, &[CheckCall]),
-            key(K::Space, &[CheckCall]),
+            key(K::KeyC, &[CheckCall, TurnUp]),
+            key(K::Space, &[CheckCall, TurnUp]),
             key(K::KeyR, &[Raise]),
-            key(K::Enter, &[Close, Raise, Skip]),
+            key(K::Enter, &[Close, Raise, TurnUp, Skip]),
             key(K::KeyA, &[AllIn]),
             key(K::ArrowUp, &[More]),
             key(K::ArrowRight, &[More]),
@@ -140,7 +140,7 @@ impl Default for PokerBindings {
             key(K::KeyV, &[Face]),
             key(K::KeyP, &[Peek]),
             pad(B::East, &[Fold]),
-            pad(B::South, &[Close, CheckCall, Skip]),
+            pad(B::South, &[Close, CheckCall, TurnUp, Skip]),
             pad(B::North, &[Raise]),
             Binding { hold: true, ..pad(B::West, &[AllIn]) },
             pad(B::DPadUp, &[More]),
@@ -245,7 +245,7 @@ fn read_viewer(
         if peeks && bindings.0.iter().any(|other| other.press == binding.press && other.controls.contains(&Control::Peek)) {
             continue;
         }
-        let Some(control) = binding.control_now(my_turn, over) else { continue };
+        let Some(control) = binding.control_now(my_turn, view.hero_turns_up, over) else { continue };
         let (down, pressed) = match binding.press {
             Press::Key(_) if !source.keyboard => continue,
             Press::Key(k) => (keys.pressed(k), key(k)),
@@ -260,9 +260,9 @@ fn read_viewer(
         }
     }
     for &scroll in scrolls.iter().filter(|_| source.keyboard) {
-        if scroll > 0.0 && Control::More.applies(my_turn, over) {
+        if scroll > 0.0 && Control::More.applies(my_turn, view.hero_turns_up, over) {
             controls.push(Control::More);
-        } else if scroll < 0.0 && Control::Less.applies(my_turn, over) {
+        } else if scroll < 0.0 && Control::Less.applies(my_turn, view.hero_turns_up, over) {
             controls.push(Control::Less);
         }
     }

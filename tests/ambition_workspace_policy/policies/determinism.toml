@@ -42,6 +42,10 @@ why = "OS entropy"
 [[root]]
 path = "crates/bevy_poker_core"
 scope = "engine"
+# The rules of a song, which `ambition_tables::band` runs in the simulation.
+[[root]]
+path = "crates/bevy_note_highway_core"
+scope = "engine"
 [[root]]
 path = "crates/bevy_war_core"
 scope = "engine"

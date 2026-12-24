@@ -164,6 +164,10 @@ fn peer_with_prediction(
         save.set_flag("boss_intro_gradient_sentinel_seen".to_string(), true);
         options = options.with_save(save);
     }
+    if room == crate::a_player_sits_in_with_the_band::INN {
+        // The band plays in the evening.
+        options = options.with_start_hour(crate::a_player_sits_in_with_the_band::SET);
+    }
     let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the room boots");
     bob_beside_alice(&mut sim, room, Some(ambition_platformer2d::characters::control::PlayerSlot(1)));
     prepare(&mut sim);

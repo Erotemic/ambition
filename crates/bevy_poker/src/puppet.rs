@@ -531,6 +531,7 @@ pub(crate) fn direct_puppets(
                     let wait = 0.9 + 0.13 * (puppet.seat % 5) as f32;
                     puppet.act_sequence(&[(P::Rest, wait), (P::Peek, 1.3)]);
                 }
+                ReactionKind::PlayedCard => puppet.act(P::Push, 0.12),
                 ReactionKind::Considering { deliberation } => {
                     if deliberation > 0.45 {
                         puppet.act(P::Think, 0.4 + 1.1 * deliberation);

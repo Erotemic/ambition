@@ -142,6 +142,7 @@ pub fn update_nearest_interactable(
             InteractOperation::Stand => InteractVariant::Stand,
             InteractOperation::LieDown(_) => InteractVariant::LieDown,
             InteractOperation::GetUp => InteractVariant::GetUp,
+            InteractOperation::Play(_) => InteractVariant::Play,
             InteractOperation::Call => InteractVariant::Call,
             InteractOperation::Shut => InteractVariant::Shut,
             InteractOperation::Ride => {

@@ -9,7 +9,7 @@ use bevy::prelude::*;
 use bevy::ui::UiTargetCamera;
 use bevy_poker_core::{Chips, LegalActions, PlayerAction, SessionEnd};
 
-use crate::session::{PokerCommand, PokerSession};
+use crate::session::{PokerCommand, PokerSession, TableGame};
 use crate::skin::PokerSkin;
 use crate::view::{amount_text, TableView};
 use crate::viewer::{InView, TableViewer};
@@ -87,13 +87,16 @@ pub enum Control {
     /// Look at one's own cards, where they rest face down ([`crate::peek`]).
     /// It acts while it is held, so no press gives it.
     Peek,
+    /// Turn up the next card of one's own pile, in a game of piles.
+    TurnUp,
 }
 
 impl Control {
     /// Whether the control can act now: the bet controls at the player's
     /// turn, skip while the session runs, close once it is over.
-    pub fn applies(self, my_turn: bool, over: bool) -> bool {
+    pub fn applies(self, my_turn: bool, turns_up: bool, over: bool) -> bool {
         match self {
+            Control::TurnUp => turns_up,
             Control::Fold | Control::CheckCall | Control::Raise | Control::AllIn | Control::Less | Control::More | Control::Preset(_) => my_turn,
             Control::Skip => !over,
             Control::Close => over,
@@ -255,15 +258,16 @@ pub(crate) fn scale_controls(
 pub(crate) fn build_controls(
     mut commands: Commands,
     viewers: Query<(Entity, &TableViewer, &crate::layout::TableLayout), Added<TableViewer>>,
+    session: Option<Res<PokerSession>>,
     skin: Option<Res<PokerSkin>>,
 ) {
-    let Some(skin) = skin else { return };
+    let (Some(skin), Some(session)) = (skin, session) else { return };
     for (viewer, seen_by, layout) in &viewers {
-        build_view_controls(&mut commands, &skin, viewer, seen_by, layout);
+        build_view_controls(&mut commands, &skin, &session.spec.game, viewer, seen_by, layout);
     }
 }
 
-fn build_view_controls(commands: &mut Commands, skin: &PokerSkin, viewer: Entity, seen_by: &TableViewer, layout: &crate::layout::TableLayout) {
+fn build_view_controls(commands: &mut Commands, skin: &PokerSkin, game: &TableGame, viewer: Entity, seen_by: &TableViewer, layout: &crate::layout::TableLayout) {
     let camera = seen_by.camera;
     let mine = InView(viewer);
     // The bar is on the hero's side of the table, beyond its cards.
@@ -325,8 +329,8 @@ fn build_view_controls(commands: &mut Commands, skin: &PokerSkin, viewer: Entity
     };
 
     // The bar: bottom right, above the player's cards' right side.
-    if seen_by.seat.is_some() {
-        commands.spawn((
+    let bar = || {
+        (
             TableOwned,
             mine,
             UiTargetCamera(camera),
@@ -340,6 +344,23 @@ fn build_view_controls(commands: &mut Commands, skin: &PokerSkin, viewer: Entity
                 ..bar_x(Val::Px(24.0))
             },
             Visibility::Hidden,
+        )
+    };
+    let holdem = *game == TableGame::Holdem;
+    if let (TableGame::Piles { turn_up }, true) = (game, seen_by.seat.is_some()) {
+        commands.spawn((
+            bar(),
+            children![(
+                ButtonRow,
+                mine,
+                Node { flex_direction: FlexDirection::Row, ..default() },
+                children![button(Control::TurnUp, turn_up, p.raise, 230.0)],
+            )],
+        ));
+    }
+    if seen_by.seat.is_some() && holdem {
+        commands.spawn((
+            bar(),
             children![
                 (
                     SizerRow,
@@ -396,7 +417,8 @@ fn build_view_controls(commands: &mut Commands, skin: &PokerSkin, viewer: Entity
         },
         children![small(Control::Speed, "1×"), small(Control::Skip, "Skip >>"), small(Control::Leave, "Leave table")],
     ));
-    if seen_by.seat.is_some() {
+    // A game with no bluff has no use for a poker face.
+    if holdem && seen_by.seat.is_some() {
         // In the hero's corner, beside its name plate.
         commands.spawn((
             TableOwned,
@@ -505,7 +527,7 @@ pub(crate) fn update_controls(
         }
         let show = |shown: bool| if shown { Visibility::Inherited } else { Visibility::Hidden };
         for (mut v, _) in bars.iter_mut().filter(|(_, v)| v.0 == viewer) {
-            *v = show(turn.is_some());
+            *v = show(turn.is_some() || view.hero_turns_up);
         }
         for (mut v, _) in sizers.iter_mut().filter(|(_, v)| v.0 == viewer) {
             *v = show(turn.is_some_and(|l| l.raise.is_some_and(|r| r.min_to < r.max_to)));
@@ -570,6 +592,8 @@ pub(crate) fn update_controls(
                 (Control::Raise, Some(l)) => l.raise.is_some(),
                 (Control::Fold, Some(l)) => !l.can_check,
                 (Control::Face, _) => face.is_some() && view.session_over.is_none(),
+                // The host paces a game of piles.
+                (Control::Speed | Control::Skip, _) => !view.piles,
                 _ => true,
             };
             node.display = if allowed { Display::Flex } else { Display::None };
@@ -600,7 +624,7 @@ pub(crate) fn press_controls(
     let Some(session) = session else { return };
     for (control, interaction, in_view) in &pressed {
         let Ok((view, mut bet)) = viewers.get_mut(in_view.0) else { continue };
-        if *interaction != Interaction::Pressed || !control.applies(view.hero_turn.is_some(), view.session_over.is_some()) {
+        if *interaction != Interaction::Pressed || !control.applies(view.hero_turn.is_some(), view.hero_turns_up, view.session_over.is_some()) {
             continue;
         }
         used.write(crate::ControlUsed(*control));
@@ -643,6 +667,7 @@ pub fn control_order(control: Control, view: &TableView, bet: &mut BetSize, big_
             2 => 4.0,
             _ => 1.0,
         })),
+        Control::TurnUp => view.hero.map(|seat| PokerCommand::TurnUp { seat }),
         Control::Skip => Some(PokerCommand::Skip),
         Control::Leave => view.hero.map(|seat| PokerCommand::Leave { seat }),
         Control::Close => Some(PokerCommand::Close),

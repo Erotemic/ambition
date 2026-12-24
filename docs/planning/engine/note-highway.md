@@ -124,7 +124,11 @@ These apply to NH3, not to the standalone game.
    light of its own, in the paint order of the 2.5D scene (`SceneGuest`).
    Left: the maintainer judges it, and the lock of the music to the fight's
    beat.
-4. **NH4, the tavern.** The minigame below. It needs NH2, not NH3.
+4. **NH4, the tavern.** BUILT 2026-12-23 at the Hobford inn
+   (`ambition_tables::band` decides, `ambition_rhythm::tavern` draws and
+   plays). A player takes an instrument while the band plays, and a second
+   player can double it. Left: the maintainer judges the feel, and the Western
+   saloon's stage.
 5. **NH5, a decision.** The notes of the final boss's solo are attacks on the
    stage (see the final boss page). The track over the stage stays
    presentation.
@@ -154,7 +158,8 @@ that interrupts it ends the song. Do not add a second contract.
 
 Open questions:
 
-- Which tavern and which song are first, and what does a good performance give?
+- What does a good performance give? Today it is recorded as
+  `song.<stage>.great`, `.good` or `.rough`, and nobody speaks about it.
 - What does the minigame draw on a device that uses the 2D view? It can own the
   view while the player plays, so one 3D camera can replace the game's camera.
   Measure this on Android before a decision.

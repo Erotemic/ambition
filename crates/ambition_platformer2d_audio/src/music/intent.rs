@@ -397,7 +397,7 @@ pub fn compute_music_intent(
                 .map_or(0, |sources| sources.priority_of(room))
         });
     if heard.is_some_and(|room| facts.live_music.as_deref()
-        .is_some_and(|music| music.silence.contains(&room.ordinal()))) {
+        .is_some_and(|music| music.silence.contains(&room.ordinal()) || music.taken.contains(&room.ordinal()))) {
         intent.publish(MusicGoal::Silence { context: Some(context), reason: MusicSilenceReason::ScenePause });
         return;
     }

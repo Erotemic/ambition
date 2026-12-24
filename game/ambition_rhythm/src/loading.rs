@@ -20,7 +20,7 @@ const AT_A_TIME: usize = 3;
 
 struct Reel {
     path: String,
-    is_part: bool,
+    track: usize,
     at: f64,
 }
 
@@ -44,11 +44,11 @@ impl SongLoad {
         for (section, at) in &song.sections {
             for (layer, is_part) in song.backing.iter().map(|layer| (layer, false)).chain(song.part.iter().map(|layer| (layer, true))) {
                 let path = format!("audio/music/generated/{}/playback/{section}/{section}.{layer}.ogg", song.cue);
-                waiting.push_back(Reel { path, is_part, at: *at });
+                waiting.push_back(Reel { path, track: Tape::track_of(is_part), at: *at });
             }
         }
         let root = format!("audio/music/generated/{}", song.cue);
-        let mixes = song.sections.iter().map(|(section, at)| Reel { path: format!("{root}/playback/{section}/{section}.full.ogg"), is_part: false, at: *at });
+        let mixes = song.sections.iter().map(|(section, at)| Reel { path: format!("{root}/playback/{section}/{section}.full.ogg"), track: Tape::track_of(false), at: *at });
         Self {
             total: waiting.len(),
             waiting,
@@ -58,7 +58,25 @@ impl SongLoad {
             missing: 0,
             chosen: false,
             mixes: mixes.collect(),
-            whole: Reel { path: format!("{root}/full.ogg"), is_part: false, at: 0.0 },
+            whole: Reel { path: format!("{root}/full.ogg"), track: Tape::track_of(false), at: 0.0 },
+        }
+    }
+
+    /// One section of a song, with a track for each of its `layers`.
+    pub fn of_layers(cue: &str, section: &str, layers: &[String], seconds: f64) -> Self {
+        let root = format!("audio/music/generated/{cue}/playback/{section}/{section}");
+        let waiting: VecDeque<_> =
+            layers.iter().enumerate().map(|(track, layer)| Reel { path: format!("{root}.{layer}.ogg"), track, at: 0.0 }).collect();
+        Self {
+            total: waiting.len(),
+            waiting,
+            loading: Vec::new(),
+            tape: Tape::with_tracks(layers.len(), seconds),
+            gain: 1.0,
+            missing: 0,
+            chosen: true,
+            mixes: Vec::new(),
+            whole: Reel { path: String::new(), track: 0, at: 0.0 },
         }
     }
 
@@ -83,7 +101,7 @@ impl SongLoad {
         let whole = if self.mixes.iter().all(|mix| has(&mix.path)) {
             std::mem::take(&mut self.mixes)
         } else if has(&self.whole.path) {
-            vec![std::mem::replace(&mut self.whole, Reel { path: String::new(), is_part: false, at: 0.0 })]
+            vec![std::mem::replace(&mut self.whole, Reel { path: String::new(), track: Tape::track_of(false), at: 0.0 })]
         } else {
             return;
         };
@@ -110,7 +128,7 @@ impl SongLoad {
         });
         let Some((reel, handle)) = ready.map(|index| self.loading.swap_remove(index)) else { return };
         match sources.remove(&handle).map(|source| source.sound) {
-            Some(sound) if sound.sample_rate == TAPE_RATE => self.tape.record(reel.is_part, reel.at, self.gain, &sound.frames),
+            Some(sound) if sound.sample_rate == TAPE_RATE => self.tape.record(reel.track, reel.at, self.gain, &sound.frames),
             Some(sound) => self.lost(&reel.path, &format!("its rate is {}, not {TAPE_RATE}", sound.sample_rate)),
             None => self.lost(&reel.path, "it did not load"),
         }

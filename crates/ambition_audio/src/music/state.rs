@@ -49,6 +49,8 @@ impl MusicChoice {
 pub struct LiveRoomMusic {
     pub cues: std::collections::BTreeMap<u32, (String, String)>,
     pub silence: std::collections::BTreeSet<u32>,
+    /// Rooms where an activity plays its own sound in place of the music.
+    pub taken: std::collections::BTreeSet<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
